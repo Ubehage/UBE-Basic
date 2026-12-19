@@ -1,0 +1,4 @@
+# -target at the end, without its system (0.0.276).
+arguments = {source} {output} -target
+compiler-exit = 2
+message = Error: -target needs the system the program is for after it: windows or linux.

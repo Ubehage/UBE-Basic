@@ -1,5 +1,13 @@
 UBE: list of changes, newest first.
 
+- **0.0.276** (2026-12-19): `-whole-library`, so the tests check every procedure of the library.
+  - A program gets only the library procedures it calls, and the others are not even read, so a fault in one no
+    program calls went unseen. The case meant to call them all (library-every-procedure, written by hand at
+    0.0.76) reached 251 of today's 554. With `-whole-library` the compiler reads, checks and writes every
+    procedure of the library into the program; the case library-whole uses it on every test run, on Windows and
+    Linux. Programs are made as before.
+  - The options after the two paths come in any order; `-target` without its system has a message of its own.
+
 - **0.0.275** (2026-12-19): a ParamArray in a Declare.
   - `Declare Function F Lib "x" (ByVal Form As String, ParamArray Args()) As Long` is built (the owner's choice):
     each extra argument goes to the DLL as its value, the way C functions with a variable number of arguments

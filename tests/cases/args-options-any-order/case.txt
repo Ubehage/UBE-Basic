@@ -1,0 +1,6 @@
+# The options after the two paths come in any order (0.0.276): -target and its system, and -whole-library.
+arguments = {source} {output} -target windows -whole-library
+linux-arguments = {source} {output} -target linux -whole-library
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

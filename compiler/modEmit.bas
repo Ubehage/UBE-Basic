@@ -325,9 +325,11 @@ Private EmitTarget As Long
 'names carry the module's number (@m<unit>.g<node>, @m<unit>.p<node>), so they never clash. UsesDivide is set
 'when a module needs @ube.divide, UsesMemory when one needs the host's memory routines. Function Main returns
 'an i32 (a Long); Sub Main returns nothing. ProgramTarget: the system the program is for (modBuild, TARGET_*), whose
-'volatile registers an Asm block may change.
-Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal FirstLibrary As Long, ByVal ProgramTarget As Long, ByRef UsesDivide As Boolean, _
-  ByRef UsesMemory As Boolean) As String
+'volatile registers an Asm block may change. WholeLibrary (the compiler's -whole-library, for the tests): every
+'procedure of the library's modules is written too, its statements read and checked first, as for the program's
+'own; a library class whole (EmitClassRoutines).
+Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal FirstLibrary As Long, ByVal ProgramTarget As Long, ByVal WholeLibrary As Boolean, _
+  ByRef UsesDivide As Boolean, ByRef UsesMemory As Boolean) As String
   Dim States() As EmitState
   Dim Scanned() As Long
   Dim Index As Long
@@ -363,6 +365,13 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   For Index = 1 To (FirstLibrary - 1)
     EmitAllProcedures Units(Index), States(Index)
   Next Index
+  If WholeLibrary Then
+    For Index = FirstLibrary To Count
+      If (Units(Index).IsClass And Not States(Index).ClassWritten) Then EmitClassRoutines Units(Index), States(Index)
+      EmitAllProcedures Units(Index), States(Index)
+      If (FailedUnit <> 0) Then Exit Function
+    Next Index
+  End If
   'The procedures called, each written once, until a round finds none new. A class of the library is written
   'whole (its tables and all its procedures, which the tables name) once anything uses it (ReferClass).
   Do

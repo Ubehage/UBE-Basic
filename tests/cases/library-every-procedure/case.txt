@@ -1,7 +1,0 @@
-# Every procedure of UBE's library is reached from this program (checked when it was written: 0.0.73 all 122, 0.0.76 all 158 are in
-# its IR), so the whole library is still written and compiled on every test run, although a program gets only
-# the library procedures it calls (0.0.72). The calls never run.
-compiler-exit = 0
-program-exit = 0
-program-output = expected.txt
-no-message = yes

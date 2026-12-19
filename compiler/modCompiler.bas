@@ -10,8 +10,9 @@ Option Explicit
 Private Const NO_MAIN As String = "The program has no Sub Main() or Function Main() As Long to start in."
 
 'Compiles SourcePath (a .bas, or a .UBE or .vbp project) into the program OutputPath for a system (Target: a
-'TARGET_ value, modBuild), writes the messages and returns the exit code.
-Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As String, ByVal Target As Long) As Long
+'TARGET_ value, modBuild), writes the messages and returns the exit code. WholeLibrary: every procedure of the
+'library goes into the program, not only those it calls (modEmit: EmitProgram).
+Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As String, ByVal Target As Long, ByVal WholeLibrary As Boolean) As Long
   Dim Project As SourceUnit
   Dim Library As SourceUnit
   Dim Modules() As ProjectModule
@@ -314,7 +315,7 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   Else
     SetProgramName FileTitle(SourcePath)
   End If
-  IRParts(2) = EmitProgram(Units, Count, (ModuleCount + 1), Target, UsesDivide, UsesMemory)
+  IRParts(2) = EmitProgram(Units, Count, (ModuleCount + 1), Target, WholeLibrary, UsesDivide, UsesMemory)
   Index = EmitFailedUnit()
   If (Index <> 0) Then
     CompileProgram = Rejected(Units(Index))

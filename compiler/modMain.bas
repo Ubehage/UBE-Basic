@@ -3,7 +3,7 @@ Attribute VB_Name = "modMain"
 'Portable: everything that talks to the operating system is in modHost.
 Option Explicit
 
-Public Const UBE_VERSION As String = "0.0.275"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
+Public Const UBE_VERSION As String = "0.0.276"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
 
 'Exit codes of ube.exe.
 Public Const EXIT_COMPILED As Long = 0         'the program was made
@@ -37,29 +37,45 @@ ReportFault:
 End Sub
 
 'Checks the arguments and files, then compiles the source into the output program. Returns an exit code. The
-'arguments: the source and the program, after them -target and the system the program is for (windows or
-'linux; the compiler's own system when it is left out).
+'arguments: the source and the program, after them in any order -target and the system the program is for
+'(windows or linux; the compiler's own system when it is left out) and -whole-library (every procedure of the
+'library is read, checked and written into the program, not only those it calls: how the tests find a fault in
+'one no program calls yet, 0.0.276).
 Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As Long
   Dim SourcePath As String
   Dim OutputPath As String
   Dim Problem As String
   Dim Target As Long
+  Dim WholeLibrary As Boolean
+  Dim Index As Long
+  Dim Wrong As Boolean
 
   Target = TargetOfName(HostDefaultTarget())
-  If (ArgumentCount = 4) Then
-    If (Arguments(2) = "-target") Then
-      Target = TargetOfName(Arguments(3))
-      If (Target = 0) Then
-        HostWriteError "Error: The system " & Quoted(Arguments(3)) & " after -target is not one UBE makes programs for; it takes windows or linux."
+  Index = 2
+  Do While ((Index < ArgumentCount) And Not Wrong)
+    If (Arguments(Index) = "-target") Then
+      If (Index = (ArgumentCount - 1)) Then
+        HostWriteError "Error: -target needs the system the program is for after it: windows or linux."
         Compile = EXIT_CANNOT_RUN
         Exit Function
       End If
-      ArgumentCount = 2
+      Target = TargetOfName(Arguments(Index + 1))
+      If (Target = 0) Then
+        HostWriteError "Error: The system " & Quoted(Arguments(Index + 1)) & " after -target is not one UBE makes programs for; it takes windows or linux."
+        Compile = EXIT_CANNOT_RUN
+        Exit Function
+      End If
+      Index = (Index + 2)
+    ElseIf (Arguments(Index) = "-whole-library") Then
+      WholeLibrary = True
+      Index = (Index + 1)
+    Else
+      Wrong = True
     End If
-  End If
-  If (ArgumentCount <> 2) Then
+  Loop
+  If ((ArgumentCount < 2) Or Wrong) Then
     HostWriteError "UBE " & UBE_VERSION & ": a compiler for the language of Visual Basic 6."
-    HostWriteError "Usage: ube <source file or project (.UBE)> <output program> [-target windows|linux]"
+    HostWriteError "Usage: ube <source file or project (.UBE)> <output program> [-target windows|linux] [-whole-library]"
     Compile = EXIT_CANNOT_RUN
     Exit Function
   End If
@@ -74,7 +90,7 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
     Exit Function
   End If
 
-  Compile = CompileProgram(SourcePath, OutputPath, Target)
+  Compile = CompileProgram(SourcePath, OutputPath, Target, WholeLibrary)
 End Function
 
 'Returns why the source file cannot be compiled, or "" when it can be read and is not empty.

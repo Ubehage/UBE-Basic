@@ -73,8 +73,9 @@ A program of several modules is a project file, `.UBE`, in the form of VB6's `.v
 Its `Module=<name>; <file>` lines name the modules. Add `-target linux` to make a program for Linux.
 
 Every program is compiled together with UBE's standard library, the `std-lib` folder, and only what the
-program uses ends up in it. UBE looks for `std-lib` in its own folder and one folder up. To use `ube.exe`
-somewhere else, copy `std-lib` next to it.
+program uses ends up in it. `-whole-library` puts all of the library in, every procedure read and checked:
+the tests use it to find a fault in a part no program calls yet. UBE looks for `std-lib` in its own folder
+and one folder up. To use `ube.exe` somewhere else, copy `std-lib` next to it.
 
 ## Building UBE
 
