@@ -3989,6 +3989,8 @@ End Sub
 'value wider than 8 bytes), a ByRef parameter as its address. Afterwards the system's
 'last error is kept for Err.LastDllError (not after a Declare of the library), and the value is cut to the
 'Function's type.
+'A Variant the DLL gives (0.0.274) it writes to 24 bytes it is given first, the 64-bit way for a 24-byte result
+'(Windows' and Linux's): EmitDeclareVariantResult makes them the caller's Variant.
 Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal Procedure As Long)
   Dim Library As Long
   Dim Name As String
@@ -4003,6 +4005,7 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   Dim Entry As String
   Dim Ordinal As Long
   Dim TypeCode As Long
+  Dim VariantResult As Boolean
 
   Library = Unit.Nodes(Procedure).LastChild
   Name = ProcedureName(Unit, Procedure, False)
@@ -4052,8 +4055,19 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     End If
     Node = Unit.Nodes(Node).NextSibling
   Loop
+  If (Unit.Nodes(Procedure).Kind = NODE_FUNCTION) Then VariantResult = IsRecordValue(Unit, Unit.Nodes(Procedure).Link)
+  If VariantResult Then
+    'The caller's place for the Variant comes first, as for the program's own Functions; the DLL gets 24 bytes
+    'of its own first.
+    Parameters = ", ptr " & VariableName(Unit, Unit.Nodes(Procedure).Link) & Parameters
+    Arguments = ", ptr %given" & Arguments
+  End If
   AddLine State, "define internal " & Returns & " " & Name & "(ptr %ctx" & Parameters & ") {"
   AddLine State, "entry:"
+  If VariantResult Then
+    AddLine State, "  %given = alloca [24 x i8], align 8"
+    AddLine State, "  call void @llvm.memset.p0.i64(ptr %given, i8 0, i64 24, i1 false)"
+  End If
   Node = Unit.Nodes(Procedure).FirstChild
   Do While (Node <> 0)
     If IsParameter(Unit, Node) Then
@@ -4104,7 +4118,9 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     AddLine State, "  %lasterrorp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_LAST_DLL_ERROR)
     AddLine State, "  store i32 %lasterror, ptr %lasterrorp"
   End If
-  If (Returns = "void") Then
+  If VariantResult Then
+    EmitDeclareVariantResult State, VariableName(Unit, Unit.Nodes(Procedure).Link)
+  ElseIf (Returns = "void") Then
     AddLine State, "  ret void"
   ElseIf (Unit.Nodes(Unit.Nodes(Procedure).Link).Flags = TYPE_BOOLEAN) Then
     'VB6 reads the low 16 bits; any value but 0 is True (-1) in UBE.
@@ -4122,6 +4138,83 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   'Its own frame is small; what the DLL uses is its own concern (the spare kept below the stack limit).
   AddLine State, FrameName(Unit, Procedure) & " = internal constant i64 64"
   AddDepth State, FrameName(Unit, Procedure), 64, 0
+End Sub
+
+'Writes the end of a Declare that gives a Variant (0.0.274; the owner's choice, 2026-12-19): the 24 bytes the DLL
+'filled (%given, zeroed before the call; laid out as Windows' VARIANT, whose kind and number sit where UBE's do)
+'become the caller's Variant (Place, Empty before the call). A number comes as its value: OLE writes an Integer's
+'2 bytes, a Long's 4, a Single's 4 (UBE holds a Single as a Double), a Boolean's 2 (any but 0 is True), a Byte's 1;
+'a Double, Currency, Date and LongLong whole; a Decimal as it is (UBE's layout is DECIMAL's). OLE's kinds VB has
+'none for become the smallest that holds them: I1 an Integer, UI2 and INT a Long, UI4 and UINT a LongLong, UI8 a
+'LongLong or, beyond one, a Decimal. A kind that holds an address (a String, an object, an array, a ByRef, an error
+'value) or an unknown one is error 13 and the caller's Variant stays Empty: UBE cannot take what the address points
+'to as its own (what the DLL made there is the program's concern, as with As Any).
+Private Sub EmitDeclareVariantResult(State As EmitState, ByVal Place As String)
+  AddLine State, "  %vk = load i16, ptr %given"
+  AddLine State, "  %vk.w = zext i16 %vk to i64"
+  AddLine State, "  %vn.p = getelementptr i8, ptr %given, i64 8"
+  AddLine State, "  %vn = load i64, ptr %vn.p"
+  AddLine State, "  switch i16 %vk, label %vbad [ i16 0, label %vplain i16 1, label %vplain i16 5, label %vwhole i16 6, label %vwhole i16 7, label %vwhole i16 20, label %vwhole " & _
+    "i16 2, label %vi2 i16 3, label %vi4 i16 4, label %vr4 i16 11, label %vbool i16 17, label %vui1 i16 14, label %vdec i16 16, label %vi1 i16 18, label %vui2 " & _
+    "i16 19, label %vui4 i16 21, label %vui8 i16 22, label %vi4 i16 23, label %vui4 ]"
+  AddLine State, "vplain:"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vwhole:"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vi2:"
+  AddLine State, "  %vi2.t = trunc i64 %vn to i16"
+  AddLine State, "  %vi2.n = sext i16 %vi2.t to i64"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vi4:"
+  AddLine State, "  %vi4.t = trunc i64 %vn to i32"
+  AddLine State, "  %vi4.n = sext i32 %vi4.t to i64"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vr4:"
+  AddLine State, "  %vr4.t = trunc i64 %vn to i32"
+  AddLine State, "  %vr4.f = bitcast i32 %vr4.t to float"
+  AddLine State, "  %vr4.d = fpext float %vr4.f to double"
+  AddLine State, "  %vr4.n = bitcast double %vr4.d to i64"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vbool:"
+  AddLine State, "  %vbool.t = trunc i64 %vn to i16"
+  AddLine State, "  %vbool.true = icmp ne i16 %vbool.t, 0"
+  AddLine State, "  %vbool.n = select i1 %vbool.true, i64 -1, i64 0"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vui1:"
+  AddLine State, "  %vui1.n = and i64 %vn, 255"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vdec:"
+  AddLine State, "  %vdec.head = load i64, ptr %given"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vi1:"
+  AddLine State, "  %vi1.t = trunc i64 %vn to i8"
+  AddLine State, "  %vi1.n = sext i8 %vi1.t to i64"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vui2:"
+  AddLine State, "  %vui2.n = and i64 %vn, 65535"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vui4:"
+  AddLine State, "  %vui4.n = and i64 %vn, 4294967295"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vui8:"
+  AddLine State, "  %vui8.large = icmp slt i64 %vn, 0"
+  AddLine State, "  %vui8.k = select i1 %vui8.large, i64 14, i64 20"
+  AddLine State, "  br label %vdone"
+  AddLine State, "vbad:"
+  EmitCallFailure State, ERROR_TYPE_MISMATCH
+  AddLine State, "  ret void"
+  AddLine State, "vdone:"
+  'The first 8 bytes: the kind (a Decimal's with its scale, sign and high 32 bits); then the number.
+  AddLine State, "  %vhead = phi i64 [ %vk.w, %vplain ], [ %vk.w, %vwhole ], [ 2, %vi2 ], [ 3, %vi4 ], [ 4, %vr4 ], [ 11, %vbool ], [ 17, %vui1 ], [ %vdec.head, %vdec ], " & _
+    "[ 2, %vi1 ], [ 3, %vui2 ], [ 20, %vui4 ], [ %vui8.k, %vui8 ]"
+  AddLine State, "  %vnumber = phi i64 [ 0, %vplain ], [ %vn, %vwhole ], [ %vi2.n, %vi2 ], [ %vi4.n, %vi4 ], [ %vr4.n, %vr4 ], [ %vbool.n, %vbool ], [ %vui1.n, %vui1 ], [ %vn, %vdec ], " & _
+    "[ %vi1.n, %vi1 ], [ %vui2.n, %vui2 ], [ %vui4.n, %vui4 ], [ %vn, %vui8 ]"
+  AddLine State, "  store i64 %vhead, ptr " & Place
+  AddLine State, "  %vplace.n = getelementptr i8, ptr " & Place & ", i64 8"
+  AddLine State, "  store i64 %vnumber, ptr %vplace.n"
+  AddLine State, "  %vplace.t = getelementptr i8, ptr " & Place & ", i64 16"
+  AddLine State, "  store i64 0, ptr %vplace.t"
+  AddLine State, "  ret void"
 End Sub
 
 'Writes the failure of a call before it starts (a DLL procedure's first call, a large array without memory):

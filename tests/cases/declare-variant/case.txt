@@ -1,3 +1,0 @@
-# A Declare Function without As is a Variant, not supported yet.
-compiler-exit = 1
-message = Variant

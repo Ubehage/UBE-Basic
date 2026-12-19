@@ -491,33 +491,17 @@ Private Function SkipComment(Unit As SourceUnit, ByRef Position As Long, ByRef L
 End Function
 
 'Reads a # (Position is on it): a date up to the next # on the line (a TOKEN_FLOAT of its text with the # signs,
-'checked by modDate) when the # does not follow a name or number right away (a type character, F#) and only
-'digits, letters, spaces and / - : . come before the next # on the line; else the # alone, a symbol (Print #1,
-'Close #1). Returns False after an error.
+'checked by modDate) when DateEnd finds one there that is a date; else the # alone, a symbol (Print #1, Close #1,
+'and Open "f" For Output As #1: Close #1, where "#1: Close #" is no date; VB6 takes that line, measured
+'2026-12-19). A # that starts no value where one is expected gets the date's message then (DateProblem, from the
+'parser). Returns True.
 Private Function ScanDate(Unit As SourceUnit, ByRef Position As Long, ByVal Line As Long, ByVal LineStart As Long) As Boolean
   Dim Finish As Long
-  Dim Code As Long
-  Dim Problem As String
   Dim Bits As String
 
-  Finish = -1
-  If (Position > 0) Then
-    If IsNamePart(Unit.Text(Position - 1)) Then Finish = 0
-  End If
-  If (Finish = -1) Then
-    Finish = (Position + 1)
-    Do While (Finish < Unit.TextLength)
-      Code = Unit.Text(Finish)
-      If (Code = 35&) Then Exit Do
-      Select Case Code
-        Case 48& To 57&, 65& To 90&, 97& To 122&, 32&, 47&, 45&, 58&, 46&  ' digits, letters, space / - : .
-          Finish = (Finish + 1)
-        Case Else
-          Finish = 0
-          Exit Do
-      End Select
-    Loop
-    If (Finish >= Unit.TextLength) Then Finish = 0
+  Finish = DateEnd(Unit, Position)
+  If (Finish > 0) Then
+    If (Len(DateLiteralValue(CodePointsToText(Unit.Text, Position, ((Finish - Position) + 1)), Bits)) > 0) Then Finish = 0
   End If
   If (Finish <= 0) Then
     AddToken Unit, TOKEN_SYMBOL, Position, 1, Line, ((Position - LineStart) + 1)
@@ -525,14 +509,43 @@ Private Function ScanDate(Unit As SourceUnit, ByRef Position As Long, ByVal Line
     ScanDate = True
     Exit Function
   End If
-  Problem = DateLiteralValue(CodePointsToText(Unit.Text, Position, ((Finish - Position) + 1)), Bits)
-  If (Len(Problem) > 0) Then
-    SetError Unit, Problem, Line, ((Position - LineStart) + 1)
-    Exit Function
-  End If
   AddToken Unit, TOKEN_FLOAT, Position, ((Finish - Position) + 1), Line, ((Position - LineStart) + 1)
   Position = (Finish + 1)
   ScanDate = True
+End Function
+
+'Returns where the date a # starts (Position is on it) ends: the next # on the line, when the # does not follow a
+'name or number right away (a type character, F#) and only digits, letters, spaces and / - : . come before it;
+'else 0.
+Private Function DateEnd(Unit As SourceUnit, ByVal Position As Long) As Long
+  Dim Finish As Long
+  Dim Code As Long
+
+  If (Position > 0) Then
+    If IsNamePart(Unit.Text(Position - 1)) Then Exit Function
+  End If
+  Finish = (Position + 1)
+  Do While (Finish < Unit.TextLength)
+    Code = Unit.Text(Finish)
+    If (Code = 35&) Then Exit Do
+    Select Case Code
+      Case 48& To 57&, 65& To 90&, 97& To 122&, 32&, 47&, 45&, 58&, 46&  ' digits, letters, space / - : .
+        Finish = (Finish + 1)
+      Case Else
+        Exit Function
+    End Select
+  Loop
+  If (Finish < Unit.TextLength) Then DateEnd = Finish
+End Function
+
+'Returns what is wrong with the date a # symbol starts (Position: the #'s place in the text), "" when it starts
+'none: the parser's message where a value was expected (X = #13/45/2026#).
+Public Function DateProblem(Unit As SourceUnit, ByVal Position As Long) As String
+  Dim Finish As Long
+  Dim Bits As String
+
+  Finish = DateEnd(Unit, Position)
+  If (Finish > 0) Then DateProblem = DateLiteralValue(CodePointsToText(Unit.Text, Position, ((Finish - Position) + 1)), Bits)
 End Function
 
 'Reads a string in double quotes; "" inside it stands for one quote. Returns False after an error.

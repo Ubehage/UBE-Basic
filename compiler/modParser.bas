@@ -736,16 +736,13 @@ Private Sub ParseDeclare(Unit As SourceUnit, ByVal StartToken As Long)
     End If
     Call TakeToken(Unit)
   End If
-  If (IsFunction And Not TokenIs(Unit, Unit.Cursor, "as") And (TypeCharacterType(Unit, Unit.Nodes(Node).Extra) <> TYPE_NONE)) Then
-    'Its type from the type character on its name (Declare Function GetTickCount& Lib "kernel32" ()).
+  If (IsFunction And Not TokenIs(Unit, Unit.Cursor, "as")) Then
+    'Its type from the type character on its name (Declare Function GetTickCount& Lib "kernel32" ()), or the
+    'default type: a Variant (since 0.0.274) unless a DefType says otherwise.
     Result = AddNode(Unit, NODE_DIM, Unit.Nodes(Node).Extra, Node)
     UseDefaultType Unit, Result, Unit.Nodes(Node).Extra
     Unit.Nodes(Node).Link = Result
   ElseIf IsFunction Then
-    If Not TokenIs(Unit, Unit.Cursor, "as") Then
-      SetErrorAt Unit, Unit.Cursor, "As and a type were expected here: a Function without a type is a Variant, which a Declare cannot give yet."
-      Exit Sub
-    End If
     If RefuseTypeAndAs(Unit, Unit.Nodes(Node).Extra) Then Exit Sub
     Call TakeToken(Unit)
     If (Unit.Tokens(Unit.Cursor).Kind <> TOKEN_NAME) Then
@@ -4100,6 +4097,9 @@ Private Function ParsePrimary(Unit As SourceUnit, ByVal Depth As Long) As Long
         End If
         Call TakeToken(Unit)
         ParsePrimary = Node
+      ElseIf (SymbolIs(Unit, Token, "#") And (Len(DateProblem(Unit, Unit.Tokens(Token).Start)) > 0)) Then
+        'A # where a value goes starts a date that is wrong (modLexer: ScanDate left the # alone).
+        SetErrorAt Unit, Token, DateProblem(Unit, Unit.Tokens(Token).Start)
       Else
         SetErrorAt Unit, Token, "A value was expected here."
       End If

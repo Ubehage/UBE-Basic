@@ -1,5 +1,16 @@
 UBE: list of changes, newest first.
 
+- **0.0.274** (2026-12-19): a Declare can give a Variant, and a # file number may have a colon after it.
+  - `Declare Function F Lib "x" (...) As Variant`, and a Declare Function without As (a Variant, as in VB6), are
+    built (the owner's choice): UBE gives the DLL 24 bytes to fill, as Windows x64 passes a VARIANT result, and
+    takes the OLE kinds it fills in: each number kind keeps its value (I1 as an Integer, UI2 and INT as a Long,
+    UI4 and UINT as a LongLong, UI8 as a LongLong or a Decimal beyond one), Empty, Null, Date, Boolean and
+    Decimal as they are. A kind that holds an address (a String, an object, an array, ByRef) or is unknown gives
+    error 13 and the target keeps its value.
+  - `Open F For Output As #9: Close #9` on one line was refused ("A date is written as ..."): the # was taken
+    for the start of a date up to the next #. A # starts a date only when the text up to the next # is one; a
+    wrong date where a value goes (`D = #2/30/2026#`) still says what is wrong with it.
+
 - **0.0.273** (2026-12-19): the functions of a Decimal: \, Mod, ^, Fix, Int, Abs, Sgn, Round and Format.
   - \ and Mod round a Decimal half to even to a whole number, as for a Double (a Long, or in 64 bits where VB6 gives
     error 6 beyond a Long); ^ gives a Double. The logic operators already did so.

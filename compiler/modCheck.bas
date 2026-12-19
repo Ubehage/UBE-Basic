@@ -3255,11 +3255,8 @@ Private Function CheckSignature(Unit As SourceUnit, ByVal Procedure As Long) As 
             'nothing taken back; modEmit: EmitRecordTakeWalk). Not yet: a Declare's record value.
             If IsVariantRecord(Unit, Unit.Nodes(Node).Record) Then
               'A Variant parameter (0.0.270): its 24 bytes, ByVal a copy's; nothing taken back (the owner's "Simple
-              'meaning", 2026-12-19). A Declare that gives one is not built yet.
-              If (Node = Unit.Nodes(Procedure).Link) Then
-                SetErrorAt Unit, Unit.Nodes(Node).Extra, "A Declare that gives a Variant is not supported yet."
-                Exit Function
-              End If
+              'meaning", 2026-12-19). A Declare that gives one (0.0.274, the owner's choice of 2026-12-19): the DLL
+              'fills 24 bytes UBE provides (modEmit: EmitLibraryProcedure).
             ElseIf (Node = Unit.Nodes(Procedure).Link) Then
               SetErrorAt Unit, Unit.Nodes(Node).Extra, "A Declare that gives a record is not supported."
               Exit Function

@@ -1,0 +1,9 @@
+# A Declare that gives a Variant (0.0.274, the owner's choice of 2026-12-19): the DLL fills a 24-byte Variant UBE
+# provides (Windows x64: a hidden first argument). oleaut32's VariantCopy declared so copies OLE VARIANTs the program
+# builds (with junk in the bytes a kind does not use): each number kind as its value, I1 as an Integer, UI2 and INT
+# as a Long, UI4 and UINT as a LongLong, UI8 as a LongLong or, beyond one, a Decimal; a kind that holds an address
+# or an unknown kind is error 13 with the target kept. GetTickCount declared As Variant, or without As, gives
+# Empty (VB6 too, measured 2026-12-19). No VB6 output: VB6's VARIANT is 16 bytes, so the values are worked out.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
