@@ -1,5 +1,15 @@
 UBE: list of changes, newest first.
 
+- **0.0.275** (2026-12-19): a ParamArray in a Declare.
+  - `Declare Function F Lib "x" (ByVal Form As String, ParamArray Args()) As Long` is built (the owner's choice):
+    each extra argument goes to the DLL as its value, the way C functions with a variable number of arguments
+    (wsprintfW, printf) take them: a whole number, a Boolean or a Currency (its 64-bit CY) as 64 bits, a Single,
+    Double or Date as a Double, a String as the address of its text, an object as its address, Empty as 0, a
+    Long128 or a Decimal as the address of its 16 bytes. Null is error 94, an array error 13, more than 128 extra
+    arguments error 450; the target keeps its value.
+  - It suits a function with a fixed list of arguments too (MulDiv, pow): on Windows each value goes in both kinds
+    of register, as Windows x64 does for such calls; on Linux whole numbers and Doubles take their own registers.
+
 - **0.0.274** (2026-12-19): a Declare can give a Variant, and a # file number may have a colon after it.
   - `Declare Function F Lib "x" (...) As Variant`, and a Declare Function without As (a Variant, as in VB6), are
     built (the owner's choice): UBE gives the DLL 24 bytes to fill, as Windows x64 passes a VARIANT result, and

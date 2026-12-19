@@ -1,0 +1,11 @@
+# A ParamArray in a Declare (0.0.275, the owner's choice of 2026-12-19): each extra argument as its value, the way C
+# functions with a variable number of arguments take them: whole numbers, Booleans and Currency (its 64-bit CY) as
+# 64 bits, Single, Double and Date as a Double, a String as the address of its text, an object as its address,
+# Empty as 0, a Long128 and a Decimal as the address of their 16 bytes; Null is error 94, an array error 13, more than
+# 128 extra arguments error 450, the target kept. Windows: _snwprintf, and MulDiv and pow (fixed arguments); Linux:
+# snprintf with both kinds of register used up, llabs and pow. No VB6 output: VB6 passes each as a 16-byte VARIANT.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

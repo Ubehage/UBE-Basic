@@ -39,6 +39,10 @@ Private Const ERROR_LOCKED As Long = 10              'ReDim or Erase of an array
 Private Const ERROR_TYPE_MISMATCH As Long = 13       'an array stored into a fixed array passed to an array parameter (VB6); an object of another class from a Variant
 Private Const ERROR_NO_SUCH_MEMBER As Long = 438     'a Variant's object copied without Set (VB6: Object doesn't support this property or method)
 Private Const ERROR_NOTHING As Long = 91             'a Variant's Nothing copied without Set (VB6: Object variable not set)
+Private Const ERROR_NULL As Long = 94                'a Null given to a Declare's ParamArray (VB6: Invalid use of Null)
+Private Const ERROR_ARGUMENT_COUNT As Long = 450     'more arguments for a Declare's ParamArray than a call can take
+'The most arguments a Declare's ParamArray gives a DLL (EmitDeclareParamArray; C promises at least 127).
+Private Const DECLARE_EXTRA_MOST As Long = 128
 'A local array of more than this many bytes takes its memory from the system at each call, not from the stack
 '(EmitLargeArrays).
 Private Const LARGE_ARRAY As Long = 65536
@@ -309,6 +313,8 @@ Private ThreadLastCalls As String
 'The registers an Asm block may change as a call does (EmitAsm, T44), as LLVM's clobbers: the target's volatile ones,
 'Windows x64's (rax, rcx, rdx, r8 to r11, xmm0 to xmm5) or System V's on Linux (rsi, rdi and xmm6 to xmm15 too).
 Private AsmVolatile As String
+'The system the program is for (TARGET_*, modBuild): how a Declare's ParamArray reaches the DLL (EmitDeclareParamArray).
+Private EmitTarget As Long
 
 'Returns the LLVM IR of the program's modules and the library's (Units(1 To Count); the library's from
 'FirstLibrary): each module's variables, strings and procedures. Every procedure of the program's modules is
@@ -338,6 +344,7 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   ThreadEndCalls = ""
   ThreadHookCalls = ""
   ThreadLastCalls = ""
+  EmitTarget = ProgramTarget
   AsmVolatile = "~{rax},~{rcx},~{rdx},~{r8},~{r9},~{r10},~{r11},~{xmm0},~{xmm1},~{xmm2},~{xmm3},~{xmm4},~{xmm5},"
   If (ProgramTarget = TARGET_LINUX) Then
     AsmVolatile = AsmVolatile & "~{rsi},~{rdi},~{xmm6},~{xmm7},~{xmm8},~{xmm9},~{xmm10},~{xmm11},~{xmm12},~{xmm13},~{xmm14},~{xmm15},"
@@ -3990,7 +3997,8 @@ End Sub
 'last error is kept for Err.LastDllError (not after a Declare of the library), and the value is cut to the
 'Function's type.
 'A Variant the DLL gives (0.0.274) it writes to 24 bytes it is given first, the 64-bit way for a 24-byte result
-'(Windows' and Linux's): EmitDeclareVariantResult makes them the caller's Variant.
+'(Windows' and Linux's): EmitDeclareVariantResult makes them the caller's Variant. A ParamArray's arguments (0.0.275)
+'follow the others, each as its value (EmitDeclareParamArray).
 Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal Procedure As Long)
   Dim Library As Long
   Dim Name As String
@@ -4006,6 +4014,7 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   Dim Ordinal As Long
   Dim TypeCode As Long
   Dim VariantResult As Boolean
+  Dim Extra As Long
 
   Library = Unit.Nodes(Procedure).LastChild
   Name = ProcedureName(Unit, Procedure, False)
@@ -4038,7 +4047,10 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     If IsParameter(Unit, Node) Then
       Parameters = Parameters & ", " & ParameterType(Unit, Node) & " %a" & CStr(Node)
       TypeCode = Unit.Nodes(Node).Flags
-      If (Unit.Nodes(Node).Link = PARAMETER_BYREF) Then
+      If (Unit.Nodes(Node).Length = PASSED_AS_ARGUMENTS) Then
+        'A ParamArray: its arguments follow the others (EmitDeclareParamArray).
+        Extra = Node
+      ElseIf (Unit.Nodes(Node).Link = PARAMETER_BYREF) Then
         Arguments = Arguments & ", ptr %a" & CStr(Node)
       ElseIf IsFloatType(TypeCode) Then
         'A Single or Double goes as itself: Windows x64 passes it in a floating-point register.
@@ -4067,6 +4079,12 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   If VariantResult Then
     AddLine State, "  %given = alloca [24 x i8], align 8"
     AddLine State, "  call void @llvm.memset.p0.i64(ptr %given, i8 0, i64 24, i1 false)"
+  End If
+  If (Extra <> 0) Then
+    'The places of the ParamArray's values: in their order (Windows), or by kind and then in order (Linux).
+    AddLine State, "  %xslots = alloca [" & CStr(DECLARE_EXTRA_MOST) & " x i64], align 16"
+    AddLine State, "  %xints = alloca [6 x i64], align 16"
+    AddLine State, "  %xfloats = alloca [8 x i64], align 16"
   End If
   Node = Unit.Nodes(Procedure).FirstChild
   Do While (Node <> 0)
@@ -4104,7 +4122,9 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   AddLine State, Failed
   AddLine State, "call:"
   AddLine State, "  %address = phi ptr [ %known, %entry ], [ %found, %keep ]"
-  If (Returns = "void") Then
+  If (Extra <> 0) Then
+    EmitDeclareParamArray State, Extra, Returns, Arguments, Failed
+  ElseIf (Returns = "void") Then
     AddLine State, "  call void %address(" & Mid$(Arguments, 3) & ")"
   ElseIf ((Returns = "double") Or (Returns = "float")) Then
     'A Single or Double comes back in a floating-point register, as itself.
@@ -4135,9 +4155,207 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     AddLine State, "  ret " & Returns & " %result"
   End If
   AddLine State, "}"
-  'Its own frame is small; what the DLL uses is its own concern (the spare kept below the stack limit).
-  AddLine State, FrameName(Unit, Procedure) & " = internal constant i64 64"
-  AddDepth State, FrameName(Unit, Procedure), 64, 0
+  'Its own frame is small (with a ParamArray, its places and the call's arguments); what the DLL uses is its own
+  'concern (the spare kept below the stack limit).
+  If (Extra <> 0) Then Count = (64 + (16 * (DECLARE_EXTRA_MOST + 32))) Else Count = 64
+  AddLine State, FrameName(Unit, Procedure) & " = internal constant i64 " & CStr(Count)
+  AddDepth State, FrameName(Unit, Procedure), Count, 0
+End Sub
+
+'Writes the call of a Declare with a ParamArray (Extra: its Dim; the owner's choice, 2026-12-19): each argument
+'given to it goes to the DLL as its value after the other arguments (Arguments, their IR), the way C functions with
+'a variable number of arguments take them (wsprintfW, printf): a whole number, a Boolean or a Currency (its 64-bit
+'CY) as 64 bits, a Single, Double or Date as a Double, a String as the address of its text (as for a ByVal String),
+'an object as its address, Empty as 0, a Long128 or a Decimal as the address of its 16 bytes (as Windows passes a
+'value wider than 8 bytes; a Variant's Decimal is laid out as Windows' DECIMAL). Null is error 94, an array or
+'another kind error 13, more than DECLARE_EXTRA_MOST arguments error 450; the caller's statement fails then (Failed:
+'the line that returns). The call is variadic, so it suits a function with a fixed list too: on Windows each value
+'goes as a Double, which a variadic call puts in an integer register and a floating-point register both (Windows
+'x64's rule for them), and each takes the next place; on Linux the whole numbers and addresses take the integer
+'registers left, the Doubles the floating-point ones, and what does not fit goes on the stack in order (System V's
+'rule). Places no argument fills get 0, which the DLL never reads (the caller clears the stack). The call passes
+'8, 32 or DECLARE_EXTRA_MOST places beyond the registers, the fewest that hold them, so a short call copies little.
+'Leaves the DLL's value in %value (not for "void") in the block it ends in.
+Private Sub EmitDeclareParamArray(State As EmitState, ByVal Extra As Long, ByVal Returns As String, ByVal Arguments As String, ByVal Failed As String)
+  Dim Linux As Boolean
+  Dim Rest As String
+  Dim Item As String
+  Dim Cut As Long
+  Dim CallType As String
+  Dim Types As String
+  Dim Integers As Long
+  Dim Floats As Long
+  Dim Sizes(1 To 3) As Long
+  Dim Size As Long
+  Dim Places As String
+  Dim Values As String
+  Dim Slot As Long
+  Dim Need As String
+
+  Linux = (EmitTarget = TARGET_LINUX)
+  'The fixed part's types (its arguments are ", <type> <name>"), and the registers it takes on Linux.
+  Rest = Mid$(Arguments, 3)
+  Do While (Len(Rest) > 0)
+    Cut = InStr(Rest, ", ")
+    If (Cut = 0) Then
+      Item = Rest
+      Rest = ""
+    Else
+      Item = Left$(Rest, (Cut - 1))
+      Rest = Mid$(Rest, (Cut + 2))
+    End If
+    Item = Left$(Item, (InStr(Item, " ") - 1))
+    Types = Types & ", " & Item
+    If ((Item = "double") Or (Item = "float")) Then Floats = (Floats + 1) Else Integers = (Integers + 1)
+  Loop
+  'A whole number comes back as an i64 (EmitLibraryProcedure cuts it), a Single or Double as itself.
+  If ((Returns = "void") Or (Returns = "double") Or (Returns = "float")) Then CallType = Returns Else CallType = "i64"
+  If (Len(Types) > 0) Then Types = (Mid$(Types, 3) & ", ...") Else Types = "..."
+  If (Integers > 6) Then Integers = 6
+  If (Floats > 8) Then Floats = 8
+  Integers = (6 - Integers)
+  Floats = (8 - Floats)
+  Sizes(1) = 8
+  Sizes(2) = 32
+  Sizes(3) = DECLARE_EXTRA_MOST
+
+  AddLine State, "  %xblock = load ptr, ptr %a" & CStr(Extra)
+  AddLine State, "  %xcount.p = getelementptr i8, ptr %xblock, i64 " & CStr(BLOCK_TOTAL)
+  AddLine State, "  %xcount = load i64, ptr %xcount.p"
+  AddLine State, "  %xdata.p = getelementptr i8, ptr %xblock, i64 " & CStr(BLOCK_DATA)
+  AddLine State, "  %xdata = load ptr, ptr %xdata.p"
+  AddLine State, "  %xmany = icmp ugt i64 %xcount, " & CStr(DECLARE_EXTRA_MOST)
+  AddLine State, "  br i1 %xmany, label %xtoomany, label %xstart"
+  AddLine State, "xtoomany:"
+  EmitCallFailure State, ERROR_ARGUMENT_COUNT
+  AddLine State, Failed
+  AddLine State, "xstart:"
+  AddLine State, "  call void @llvm.memset.p0.i64(ptr %xslots, i8 0, i64 " & CStr(8 * DECLARE_EXTRA_MOST) & ", i1 false)"
+  AddLine State, "  call void @llvm.memset.p0.i64(ptr %xints, i8 0, i64 48, i1 false)"
+  AddLine State, "  call void @llvm.memset.p0.i64(ptr %xfloats, i8 0, i64 64, i1 false)"
+  AddLine State, "  br label %xloop"
+  'One argument after another: %xi counts them, %xg, %xf and %xs the integer registers, the floating-point ones and
+  'the places on the stack filled (Linux; on Windows each goes to the next place, %xs).
+  AddLine State, "xloop:"
+  AddLine State, "  %xi = phi i64 [ 0, %xstart ], [ %xi.next, %xput ]"
+  AddLine State, "  %xg = phi i64 [ 0, %xstart ], [ %xg.next, %xput ]"
+  AddLine State, "  %xf = phi i64 [ 0, %xstart ], [ %xf.next, %xput ]"
+  AddLine State, "  %xs = phi i64 [ 0, %xstart ], [ %xs.next, %xput ]"
+  AddLine State, "  %xmore = icmp ult i64 %xi, %xcount"
+  AddLine State, "  br i1 %xmore, label %xitem, label %xdone"
+  AddLine State, "xitem:"
+  AddLine State, "  %xe.o = mul i64 %xi, 24"
+  AddLine State, "  %xe = getelementptr i8, ptr %xdata, i64 %xe.o"
+  AddLine State, "  %xkind = load i16, ptr %xe"
+  AddLine State, "  %xnumber.p = getelementptr i8, ptr %xe, i64 8"
+  AddLine State, "  %xnumber = load i64, ptr %xnumber.p"
+  AddLine State, "  %xtext.p = getelementptr i8, ptr %xe, i64 16"
+  AddLine State, "  %xtext = load i64, ptr %xtext.p"
+  AddLine State, "  %xe.at = ptrtoint ptr %xe to i64"
+  AddLine State, "  %xnumber.at = ptrtoint ptr %xnumber.p to i64"
+  AddLine State, "  switch i16 %xkind, label %xbad [ i16 0, label %xwhole i16 1, label %xnull i16 2, label %xwhole i16 3, label %xwhole " & _
+    "i16 6, label %xwhole i16 9, label %xwhole i16 11, label %xwhole i16 17, label %xwhole i16 20, label %xwhole " & _
+    "i16 4, label %xfloat i16 5, label %xfloat i16 7, label %xfloat i16 8, label %xstring i16 14, label %xdecimal i16 128, label %xwide ]"
+  AddLine State, "xnull:"
+  EmitCallFailure State, ERROR_NULL
+  AddLine State, Failed
+  AddLine State, "xbad:"
+  EmitCallFailure State, ERROR_TYPE_MISMATCH
+  AddLine State, Failed
+  AddLine State, "xwhole:"
+  AddLine State, "  br label %xput"
+  AddLine State, "xfloat:"
+  AddLine State, "  br label %xput"
+  AddLine State, "xstring:"
+  AddLine State, "  br label %xput"
+  AddLine State, "xdecimal:"
+  AddLine State, "  br label %xput"
+  AddLine State, "xwide:"
+  AddLine State, "  br label %xput"
+  'Empty's Number is 0, as is a Nothing's.
+  AddLine State, "xput:"
+  AddLine State, "  %xvalue = phi i64 [ %xnumber, %xwhole ], [ %xnumber, %xfloat ], [ %xtext, %xstring ], [ %xe.at, %xdecimal ], [ %xnumber.at, %xwide ]"
+  AddLine State, "  %xisfloat = phi i1 [ false, %xwhole ], [ true, %xfloat ], [ false, %xstring ], [ false, %xdecimal ], [ false, %xwide ]"
+  AddLine State, "  %xi.next = add i64 %xi, 1"
+  If Linux Then
+    AddLine State, "  %xfroom = icmp ult i64 %xf, " & CStr(Floats)
+    AddLine State, "  %xgroom = icmp ult i64 %xg, " & CStr(Integers)
+    AddLine State, "  %xtofloat = and i1 %xisfloat, %xfroom"
+    AddLine State, "  %xisint = xor i1 %xisfloat, true"
+    AddLine State, "  %xtoint = and i1 %xisint, %xgroom"
+    AddLine State, "  %xinreg = or i1 %xtofloat, %xtoint"
+    AddLine State, "  %xtostack = xor i1 %xinreg, true"
+    AddLine State, "  %xat.f = getelementptr i64, ptr %xfloats, i64 %xf"
+    AddLine State, "  %xat.g = getelementptr i64, ptr %xints, i64 %xg"
+    AddLine State, "  %xat.s = getelementptr i64, ptr %xslots, i64 %xs"
+    AddLine State, "  %xat.gs = select i1 %xtoint, ptr %xat.g, ptr %xat.s"
+    AddLine State, "  %xat = select i1 %xtofloat, ptr %xat.f, ptr %xat.gs"
+    AddLine State, "  store i64 %xvalue, ptr %xat"
+    AddLine State, "  %xf.add = zext i1 %xtofloat to i64"
+    AddLine State, "  %xg.add = zext i1 %xtoint to i64"
+    AddLine State, "  %xs.add = zext i1 %xtostack to i64"
+    AddLine State, "  %xf.next = add i64 %xf, %xf.add"
+    AddLine State, "  %xg.next = add i64 %xg, %xg.add"
+    AddLine State, "  %xs.next = add i64 %xs, %xs.add"
+  Else
+    AddLine State, "  %xat = getelementptr i64, ptr %xslots, i64 %xs"
+    AddLine State, "  store i64 %xvalue, ptr %xat"
+    AddLine State, "  %xf.next = add i64 %xf, 0"
+    AddLine State, "  %xg.next = add i64 %xg, 0"
+    AddLine State, "  %xs.next = add i64 %xs, 1"
+  End If
+  AddLine State, "  br label %xloop"
+
+  'The call, with the fewest places that hold what goes on the stack (Linux) or every argument (Windows).
+  AddLine State, "xdone:"
+  AddLine State, "  br label %xsize1"
+  For Size = 1 To 3
+    AddLine State, "xsize" & CStr(Size) & ":"
+    If (Size < 3) Then
+      AddLine State, "  %xfits" & CStr(Size) & " = icmp ule i64 %xs, " & CStr(Sizes(Size))
+      AddLine State, "  br i1 %xfits" & CStr(Size) & ", label %xcall" & CStr(Size) & ", label %xsize" & CStr(Size + 1)
+    Else
+      AddLine State, "  br label %xcall3"
+    End If
+  Next Size
+  For Size = 1 To 3
+    AddLine State, "xcall" & CStr(Size) & ":"
+    Values = ""
+    If Linux Then
+      For Slot = 0 To (Integers - 1)
+        Places = "%xr" & CStr(Size) & "g" & CStr(Slot)
+        AddLine State, "  " & Places & ".p = getelementptr i64, ptr %xints, i64 " & CStr(Slot)
+        AddLine State, "  " & Places & " = load i64, ptr " & Places & ".p"
+        Values = Values & ", i64 " & Places
+      Next Slot
+      For Slot = 0 To (Floats - 1)
+        Places = "%xr" & CStr(Size) & "f" & CStr(Slot)
+        AddLine State, "  " & Places & ".p = getelementptr i64, ptr %xfloats, i64 " & CStr(Slot)
+        AddLine State, "  " & Places & " = load double, ptr " & Places & ".p"
+        Values = Values & ", double " & Places
+      Next Slot
+      Need = "i64"
+    Else
+      Need = "double"
+    End If
+    For Slot = 0 To (Sizes(Size) - 1)
+      Places = "%xr" & CStr(Size) & "s" & CStr(Slot)
+      AddLine State, "  " & Places & ".p = getelementptr i64, ptr %xslots, i64 " & CStr(Slot)
+      AddLine State, "  " & Places & " = load " & Need & ", ptr " & Places & ".p"
+      Values = Values & ", " & Need & " " & Places
+    Next Slot
+    If (Len(Arguments) > 0) Then Values = (Mid$(Arguments, 3) & Values) Else Values = Mid$(Values, 3)
+    If (Returns = "void") Then
+      AddLine State, "  call void (" & Types & ") %address(" & Values & ")"
+    Else
+      AddLine State, "  %xvalue" & CStr(Size) & " = call " & CallType & " (" & Types & ") %address(" & Values & ")"
+    End If
+    AddLine State, "  br label %xcalled"
+  Next Size
+  AddLine State, "xcalled:"
+  If (Returns <> "void") Then
+    AddLine State, "  %value = phi " & CallType & " [ %xvalue1, %xcall1 ], [ %xvalue2, %xcall2 ], [ %xvalue3, %xcall3 ]"
+  End If
 End Sub
 
 'Writes the end of a Declare that gives a Variant (0.0.274; the owner's choice, 2026-12-19): the 24 bytes the DLL
@@ -5179,6 +5397,8 @@ Private Function IsDeclareArrayTake(Unit As SourceUnit, ByVal Argument As Long) 
   Parameter = Unit.Nodes(Argument).Link
   If (Parameter = 0) Then Exit Function
   If (Unit.Nodes(Parameter).Bounds <> DYNAMIC_BOUNDS) Then Exit Function
+  'A ParamArray gives its arguments as values (EmitDeclareParamArray).
+  If (Unit.Nodes(Parameter).Length = PASSED_AS_ARGUMENTS) Then Exit Function
   Procedure = Unit.Nodes(Parameter).Parent
   If (Procedure = 0) Then Exit Function
   If (Unit.Nodes(Procedure).LastChild = 0) Then Exit Function

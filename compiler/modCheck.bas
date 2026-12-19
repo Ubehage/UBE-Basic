@@ -2676,11 +2676,18 @@ End Function
 
 'Tells whether a parameter (its Dim) is a ParamArray of one of the program's own procedures: its elements are
 'the variables its caller passes themselves (VB6, measured 2026-12-15), each element with a link to its variable
-'(modEmit: EmitLinkedArgument, ParamArrayPlace). The library's ParamArrays (Array) only read theirs.
+'(modEmit: EmitLinkedArgument, ParamArrayPlace). The library's ParamArrays (Array) only read theirs, and a
+'Declare's gives the DLL values (0.0.275).
 Public Function IsLinkedParamArray(Unit As SourceUnit, ByVal Parameter As Long) As Boolean
+  Dim Procedure As Long
+
   If (Parameter = 0) Then Exit Function
   If Not IsParamArray(Unit, Parameter) Then Exit Function
-  If IsLibraryProcedure(Unit, Unit.Nodes(Parameter).Parent) Then Exit Function
+  Procedure = Unit.Nodes(Parameter).Parent
+  If IsLibraryProcedure(Unit, Procedure) Then Exit Function
+  If (Unit.Nodes(Procedure).LastChild <> 0) Then
+    If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind = NODE_LIBRARY) Then Exit Function
+  End If
   IsLinkedParamArray = True
 End Function
 
@@ -3228,15 +3235,9 @@ Private Function CheckSignature(Unit As SourceUnit, ByVal Procedure As Long) As 
       If (IsParameter(Unit, Node) Or (Node = Unit.Nodes(Procedure).Link)) Then
         If Not ResolveType(Unit, Node, Unit.Nodes(Node).Extra) Then Exit Function
         If (Unit.Nodes(Node).Bounds = DYNAMIC_BOUNDS) Then
-          If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind = NODE_LIBRARY) Then
-            If IsParamArray(Unit, Node) Then
-              'VB6 takes one (measured 2026-12-12).
-              SetErrorAt Unit, Unit.Nodes(Node).Token, "A ParamArray in a Declare is not supported yet."
-              Exit Function
-            End If
-            'An array parameter (0.0.270): the address of the array variable, as VB6 passes it; the array goes locked
-            'and is taken back after the call as a record's arrays are (modEmit: EmitCall, IsDeclareArrayTake).
-          End If
+          'In a Declare, an array parameter (0.0.270): the address of the array variable, as VB6 passes it; the array
+          'goes locked and is taken back after the call as a record's arrays are (modEmit: EmitCall,
+          'IsDeclareArrayTake). A ParamArray (0.0.275): each argument as its value (modEmit: EmitDeclareParamArray).
         End If
         If ((Unit.Nodes(Node).Flags = TYPE_LONG128) And (Node = Unit.Nodes(Procedure).Link)) Then
           If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind = NODE_LIBRARY) Then

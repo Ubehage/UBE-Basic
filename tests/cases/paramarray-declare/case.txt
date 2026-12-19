@@ -1,4 +1,0 @@
-# VB6 takes a ParamArray in a Declare (measured 2026-12-12); UBE does not yet.
-compiler-exit = 1
-message = {source}(1,47): error:
-message = A ParamArray in a Declare is not supported yet.
