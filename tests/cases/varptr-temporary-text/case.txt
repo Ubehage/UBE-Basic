@@ -1,0 +1,6 @@
+# VarPtr of a value given to a String parameter is refused (0.0.285): the address would become text, the address
+# of a copy gone once the call returns (VB6 gives it anyway; agent's verdict, reviewed).
+compiler-exit = 1
+message = {source}(7,15): error:
+message = VarPtr needs a variable
+message = given to S, a String parameter

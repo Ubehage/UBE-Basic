@@ -1,0 +1,6 @@
+# VarPtr and StrPtr of values as arguments of an object's methods, early and late bound (0.0.285, T45 items
+# 5 and 15): the methods read the copies. Exit 1 when every read matched.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

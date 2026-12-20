@@ -1,0 +1,11 @@
+# StrPtr of a value as a call's argument gives the address of the characters of a copy that lives until the call
+# returns (agent's verdict, reviewed; T45 item 15; built in 0.0.285, refused until then): a String in quotes (a
+# copy: writing through it leaves the text in quotes), a joined String, a number or Boolean made text (2.5 "2.5",
+# True "True"), a Function's String, a name in parentheses (a copy); read by the program and by a DLL, also nested.
+# An empty String gives 0, as StrPtr(S) of an empty S (VB6 gives an address there). VB6, measured 2026-12-20
+# (scratchpad b285 ptr): the same lengths (2,5). An error raised in the call is kept. On Linux the DLL is libc's
+# memmove.
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

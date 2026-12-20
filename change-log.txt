@@ -1,5 +1,16 @@
 UBE: list of changes, newest first.
 
+- **0.0.285** (2026-12-20): `VarPtr` and `StrPtr` of a value as a call's argument, as in VB6.
+  - As an argument of a call (the program's procedures, a Declare, the library, an object's method), `VarPtr(L + 1)`,
+    `VarPtr(5)`, `VarPtr((L))`, `VarPtr(F())` and `VarPtr(V + 1)` give the address of a copy of the value that lives
+    until the call returns: `CopyMemory R, VarPtr(L + 1), 4` gives L + 1. The copy has the value's own type.
+  - So do `StrPtr("abc")`, `StrPtr(S & "x")`, `StrPtr(L)` and `StrPtr(F())`: the address of the characters of a copy
+    (a number becomes its text). An empty String still gives 0.
+  - The copy is freed after the call, also when the call raises an error. These were refused until now.
+  - Anywhere else (`P = VarPtr(L + 1)`, `VarPtr(L + 1) + 8`, a condition, a Peek) they stay refused, now with a message
+    that says why: the copy would be gone before the address is used. So does a String parameter
+    (`Console.WriteLine VarPtr(L + 1)`), which would keep the address as text.
+
 - **0.0.284** (2026-12-20): `Int`, `Fix`, `Abs` and `Round` of a typed whole number give VB6's type.
   - `Round` of a Byte, Integer, Long or Boolean gives that type in a Variant, `VarType` and `TypeName` (a Boolean's
     an Integer), as `Int`, `Fix` and `Abs` already did: `TypeName(Round(I))` is "Integer", until now "LongLong".

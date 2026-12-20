@@ -1,0 +1,5 @@
+# A later argument raises error 11 before the call is made (0.0.285, T45 item 5): the Variant and record
+# copies of VarPtr made for the call are still freed: 300000 rounds in 32 MB. Exit 1 when the error is 11.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

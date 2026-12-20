@@ -1,0 +1,5 @@
+# VarPtr of a value given to a Peek is refused (0.0.285): a Peek is no call of a procedure, so no copy is kept for it.
+compiler-exit = 1
+message = {source}(3,26): error:
+message = VarPtr needs a variable
+message = only as an argument of a call

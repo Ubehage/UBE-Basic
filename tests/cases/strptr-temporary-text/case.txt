@@ -1,0 +1,6 @@
+# StrPtr of a value given to Console.WriteLine (its String parameter Text) is refused (0.0.285): the address would
+# become text, the address of a copy gone once the call returns (VB6 gives it anyway; agent's verdict, reviewed).
+compiler-exit = 1
+message = {source}(4,28): error:
+message = StrPtr needs a String variable
+message = given to Text, a String parameter

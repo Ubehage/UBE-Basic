@@ -1,0 +1,5 @@
+# The copies VarPtr and StrPtr of values give a call (0.0.285, T45 items 5 and 15) are freed after the call, also
+# when it raises an error: 300000 rounds in 32 MB. Exit 1 when every round matched and the last error is 5.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

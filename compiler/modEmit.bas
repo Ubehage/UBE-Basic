@@ -5379,6 +5379,7 @@ Private Sub EmitStringArgumentsDone(Unit As SourceUnit, State As EmitState, ByVa
   Argument = Unit.Nodes(CallNode).FirstChild
   Do While (Argument <> 0)
     Parameter = Unit.Nodes(Argument).Link
+    If (Unit.Nodes(Argument).FirstChild <> 0) Then EmitTemporaryAddressDone Unit, State, Unit.Nodes(Argument).FirstChild
     If ((Unit.Nodes(Argument).Size = CONVERT_TO_VARIANT) Or (Unit.Nodes(Argument).Size = CONVERT_VARIANT_COPY)) Then
       'The String of the call's own Variant (VariantArgumentPlace).
       EmitReleaseTemp State, "%v" & CStr(Argument) & ".t"
@@ -5399,6 +5400,115 @@ Private Sub EmitStringArgumentsDone(Unit As SourceUnit, State As EmitState, ByVa
     End If
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
+End Sub
+
+'Writes VarPtr or StrPtr (Node) of a value as a call's argument (ARGUMENT_TEMPORARY; LANGUAGE.md, 0.0.285): the
+'value, worked out, goes into a copy of its own (%tp<node>) of the type in Node's Offset, which lives until the call
+'returns (EmitTemporaryAddressDone). VarPtr gives the copy's address, StrPtr the address of its characters (0 for
+'an empty String). A String's copy is a temporary slot (freed by the statement's exits too); a Variant's or
+'record's a place of the procedure's, copied whole and freed after the call (when an error stops the call before it
+'is made: at the copy's next use, or as the procedure ends); a number
+'must fit its type (error 6, the call is not made).
+Private Sub EmitTemporaryAddress(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Prefix As String)
+  Dim Argument As Long
+  Dim Top As Long
+  Dim TypeCode As Long
+  Dim Place As String
+  Dim Value As String
+  Dim Name As String
+  Dim Carry As String
+  Dim TypeNode As Long
+
+  Argument = Unit.Nodes(Node).FirstChild
+  Top = Unit.Nodes(Argument).FirstChild
+  TypeCode = Unit.Nodes(Node).Offset
+  Place = TemporarySlot(Unit, Node)
+  Name = NewTemp(State)
+  If (TypeCode = TYPE_STRING) Then
+    If ((Unit.Nodes(Argument).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING)) Then
+      Value = EmitNumberAsString(Unit, State, Top, (Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING), Place, Prefix)
+    Else
+      If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+      If IsNewString(Unit, Top) Then
+        'A new String: kept in its own slot (TemporarySlot).
+        Value = State.Values(Top)
+      Else
+        'A String that is there already (in quotes, a variable in parentheses): a copy, so a write through the
+        'address changes only the copy.
+        AddTempSlot State, Place
+        Value = EmitStringCall(Unit, State, "stringcopy", "i64 " & State.Values(Top), Prefix)
+        AddLine State, "  store i64 " & Value & ", ptr " & Place
+      End If
+    End If
+    If (Unit.Nodes(Node).Kind = NODE_STRPTR) Then
+      State.Values(Node) = Value
+    Else
+      AddLine State, "  " & Name & " = ptrtoint ptr " & Place & " to i64"
+      State.Values(Node) = Name
+    End If
+    Exit Sub
+  End If
+  If (TypeCode = TYPE_RECORD) Then
+    TypeNode = ReferenceRecord(Unit, Top)
+    If (InStr(State.SlotsMade, " " & Place & " ") = 0) Then
+      State.SlotsMade = State.SlotsMade & Place & " "
+      State.EntryAllocas = State.EntryAllocas & vbLf & "  " & Place & " = alloca " & RecordIRType(Unit, TypeNode) & ", align 8" & vbLf & _
+        "  call void @llvm.memset.p0.i64(ptr " & Place & ", i8 0, i64 " & CStr(Unit.Nodes(TypeNode).Size) & ", i1 false)"
+      AddFrame State, Unit.Nodes(TypeNode).Size
+      If (InStr(State.ResultPlaces, " " & Place & ":") = 0) Then State.ResultPlaces = State.ResultPlaces & Place & ":" & CStr(TypeNode) & " "
+    End If
+    EmitRecordCopy Unit, State, TypeNode, Place, State.Values(Top), Prefix
+    AddLine State, "  " & Name & " = ptrtoint ptr " & Place & " to i64"
+    State.Values(Node) = Name
+    Exit Sub
+  End If
+  If (InStr(State.SlotsMade, " " & Place & " ") = 0) Then
+    State.SlotsMade = State.SlotsMade & Place & " "
+    State.EntryAllocas = State.EntryAllocas & vbLf & "  " & Place & " = alloca " & IRType(TypeCode) & ", align 8"
+    AddFrame State, 16
+  End If
+  Value = State.Values(Top)
+  Carry = CarryOf(Unit, Top)
+  If (IsFloatType(TypeCode) Or (TypeCode = TYPE_CURRENCY) Or (TypeCode = TYPE_LONG128)) Then
+    'The value has that type already.
+    AddLine State, "  store " & IRType(TypeCode) & " " & Value & ", ptr " & Place
+  ElseIf (TypeCode = TYPE_BOOLEAN) Then
+    AddLine State, "  " & Name & ".true = icmp ne " & Carry & " " & Value & ", 0"
+    AddLine State, "  " & Name & ".b = select i1 " & Name & ".true, i16 -1, i16 0"
+    AddLine State, "  store i16 " & Name & ".b, ptr " & Place
+  Else
+    AddLine State, "  br i1 " & EmitFitsTest(State, Name & ".n", Value, Carry, TypeCode) & ", label %" & Mid$(Name, 2) & ".pass, label %" & Prefix & ".overflow"
+    AddLine State, Mid$(Name, 2) & ".pass:"
+    EmitNarrow State, Name & ".n", Value, Carry, TypeCode
+    AddLine State, "  store " & IRType(TypeCode) & " " & Name & ".n, ptr " & Place
+  End If
+  AddLine State, "  " & Name & " = ptrtoint ptr " & Place & " to i64"
+  State.Values(Node) = Name
+End Sub
+
+'Returns the place of the copy VarPtr or StrPtr (Node) makes of a value as a call's argument (EmitTemporaryAddress):
+'a new String's own slot (%c<its node>, where it was made), else %tp<node>.
+Private Function TemporarySlot(Unit As SourceUnit, ByVal Node As Long) As String
+  Dim Argument As Long
+
+  Argument = Unit.Nodes(Node).FirstChild
+  TemporarySlot = "%tp" & CStr(Node)
+  If (Unit.Nodes(Node).Offset <> TYPE_STRING) Then Exit Function
+  If ((Unit.Nodes(Argument).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING)) Then Exit Function
+  If IsNewString(Unit, Unit.Nodes(Argument).FirstChild) Then TemporarySlot = "%c" & CStr(Unit.Nodes(Argument).FirstChild)
+End Function
+
+'Frees, after a call, the copy VarPtr or StrPtr (Node: an argument's whole expression) made of a value for it
+'(EmitTemporaryAddress): a String's, or a Variant's or record's Strings; nothing for any other node.
+Private Sub EmitTemporaryAddressDone(Unit As SourceUnit, State As EmitState, ByVal Node As Long)
+  If ((Unit.Nodes(Node).Kind <> NODE_VARPTR) And (Unit.Nodes(Node).Kind <> NODE_STRPTR)) Then Exit Sub
+  If (Unit.Nodes(Unit.Nodes(Node).FirstChild).Flags <> ARGUMENT_TEMPORARY) Then Exit Sub
+  If (Unit.Nodes(Node).Offset = TYPE_STRING) Then
+    EmitReleaseTemp State, TemporarySlot(Unit, Node)
+  ElseIf (Unit.Nodes(Node).Offset = TYPE_RECORD) Then
+    AddLine State, "  notail call void " & RecordRoutine(Unit, State, ReferenceRecord(Unit, Unit.Nodes(Unit.Nodes(Node).FirstChild).FirstChild), "free") & _
+      "(ptr %ctx, ptr %tp" & CStr(Node) & ")"
+  End If
 End Sub
 
 'Tells whether an argument (its NODE_ARGUMENT) is for a ByVal String parameter of a Declare, passed as the
@@ -10505,9 +10615,13 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
       Case NODE_ASM
         EmitAsm Unit, State, Node
       Case NODE_VARPTR
-        Operation = NewTemp(State)
-        AddLine State, "  " & Operation & " = ptrtoint " & State.Values(Unit.Nodes(Node).FirstChild) & " to i64"
-        State.Values(Node) = Operation
+        If (Unit.Nodes(Unit.Nodes(Node).FirstChild).Flags = ARGUMENT_TEMPORARY) Then
+          EmitTemporaryAddress Unit, State, Node, Prefix
+        Else
+          Operation = NewTemp(State)
+          AddLine State, "  " & Operation & " = ptrtoint " & State.Values(Unit.Nodes(Node).FirstChild) & " to i64"
+          State.Values(Node) = Operation
+        End If
       Case NODE_ADDRESS_OF
         Operation = NewTemp(State)
         AddLine State, "  " & Operation & " = ptrtoint ptr " & CallbackEntry(Unit, State, Unit.Nodes(Node).Link) & " to i64"
@@ -10515,7 +10629,9 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
       Case NODE_STRPTR
         'The String variable holds the address of its characters (0 when it is empty). An argument passed as a
         'value is vbNullString (the checks allow no other): 0, as in VB6.
-        If (Unit.Nodes(Unit.Nodes(Node).FirstChild).Flags <> ARGUMENT_BY_REFERENCE) Then
+        If (Unit.Nodes(Unit.Nodes(Node).FirstChild).Flags = ARGUMENT_TEMPORARY) Then
+          EmitTemporaryAddress Unit, State, Node, Prefix
+        ElseIf (Unit.Nodes(Unit.Nodes(Node).FirstChild).Flags <> ARGUMENT_BY_REFERENCE) Then
           State.Values(Node) = "0"
         Else
           Operation = NewTemp(State)

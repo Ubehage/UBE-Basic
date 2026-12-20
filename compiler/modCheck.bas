@@ -5,6 +5,8 @@ Option Explicit
 
 Private Const MAX_RECORD_SIZE As Long = 2147483632  'the most bytes a record may have: 2 GB less 16 (VB6: 64K)
 Private Const MAX_CONSTANT_STRING As Long = 1048576   'the most characters a String constant may have
+Private Const ADDRESS_VARIABLE As Long = 1          'AddressKind: a variable, an element or a member of one
+Private Const ADDRESS_CONSTANT As Long = 2          'AddressKind: a constant
 'Why a String is refused where it stands (CheckStringUses), a guarded catch-all: since 0.0.282 text is read as a
 'number wherever a number is needed (the owner, 2026-12-20: text works as in VB6; operators, stores, conditions,
 'indexes, bounds, For values, Err, Case items, arguments of built-in functions, Enum members, LANGUAGE.md "Strings"),
@@ -10744,9 +10746,11 @@ End Function
 
 'Checks a call of VarPtr, StrPtr, a Peek or a Poke (Kind, from MemoryKind) and turns it into that node kind:
 'VarPtr, StrPtr and Peek give a value, Poke is a statement; the number of arguments; VarPtr's argument is a
-'variable (or a member), StrPtr's a String one, whose address is passed; the others' are values, never a record. The arguments' expressions are
-'checked already. Returns False after recording an error.
-Private Function CheckMemoryCall(Unit As SourceUnit, ByVal CallNode As Long, ByVal Kind As Long, ByVal TypeCode As Long) As Boolean
+'variable (or a member), StrPtr's a String one, whose address is passed; the others' are values, never a record. As
+'a call's argument, VarPtr and StrPtr of a value give the address of a copy that lives until the call returns
+'(CheckTemporaryAddress; 0.0.285, T45 items 5 and 15). The arguments' expressions are checked already (what they
+'give in Kinds). Returns False after recording an error.
+Private Function CheckMemoryCall(Unit As SourceUnit, ByVal CallNode As Long, ByVal Kind As Long, ByVal TypeCode As Long, Kinds() As Long) As Boolean
   Dim Token As Long
   Dim Wanted As Long
   Dim Given As Long
@@ -10787,12 +10791,15 @@ Private Function CheckMemoryCall(Unit As SourceUnit, ByVal CallNode As Long, ByV
     If ((Kind = NODE_VARPTR) Or (Kind = NODE_STRPTR)) Then
       If ((Kind = NODE_STRPTR) And IsNullStringConstant(Unit, Top)) Then
         'StrPtr(vbNullString) is 0, as in VB6 (the argument stays a value, which the emitter reads as 0).
-      Else
-        If Not CheckAddressable(Unit, Argument, Token) Then Exit Function
-        If (Kind = NODE_STRPTR) Then
-          If Not CheckStringVariable(Unit, Argument, Token) Then Exit Function
-        End If
+      ElseIf ((AddressKind(Unit, Argument) = ADDRESS_VARIABLE) And ((Kind = NODE_VARPTR) Or (ReferenceType(Unit, Top) = TYPE_STRING))) Then
         Unit.Nodes(Argument).Flags = ARGUMENT_BY_REFERENCE
+      ElseIf IsArgumentTop(Unit, CallNode) Then
+        'A value as a call's argument: a copy of its own (whether the call is one of a procedure is checked once
+        'the call is: CheckTemporaryCalls).
+        If Not CheckTemporaryAddress(Unit, CallNode, Kind, Argument, Kinds) Then Exit Function
+      Else
+        ReportNoAddress Unit, Kind, Argument, Token
+        Exit Function
       End If
     Else
       If IsUnreadVariant(Unit, Top) Then
@@ -10936,67 +10943,199 @@ Private Function IsNullStringConstant(Unit As SourceUnit, ByVal Node As Long) As
   IsNullStringConstant = (Unit.Nodes(Node).Link = Unit.BuiltInConstants(BUILT_IN_VBNULLSTRING))
 End Function
 
-'Checks that the argument of VarPtr or StrPtr (its name is CallToken) is a variable or a member of one, written alone (not in parentheses, which
-'make a copy): only a variable has an address of its own. A value's would be the address of a copy that is
-'gone after the statement (VB6 passes one), so it is refused. Returns False after recording an error.
-Private Function CheckAddressable(Unit As SourceUnit, ByVal Argument As Long, ByVal CallToken As Long) As Boolean
+'Returns what VarPtr's or StrPtr's argument (its NODE_ARGUMENT) is: ADDRESS_VARIABLE for a variable, an
+'element or a member of one, written alone (it has an address of its own); ADDRESS_CONSTANT for a constant;
+'0 for any other value (a number, a String in quotes, an expression, a Function's result, a name in
+'parentheses).
+Private Function AddressKind(Unit As SourceUnit, ByVal Argument As Long) As Long
   Dim Top As Long
   Dim Found As Long
 
   Top = Unit.Nodes(Argument).FirstChild
   If IsElement(Unit, Top) Then
     'An array's element, or a member of one.
-    If (FirstToken(Unit, ElementOf(Unit, Top)) = Unit.Nodes(Argument).Token) Then
-      CheckAddressable = True
-      Exit Function
-    End If
+    If (FirstToken(Unit, ElementOf(Unit, Top)) = Unit.Nodes(Argument).Token) Then AddressKind = ADDRESS_VARIABLE
   ElseIf (Unit.Nodes(Top).Kind = NODE_NAME) Then
     If (FirstToken(Unit, Top) = Unit.Nodes(Argument).Token) Then
       Found = Unit.Nodes(Top).Link
       If (Found <> 0) Then
-        If (Unit.Nodes(Found).Kind = NODE_DIM) Then
-          CheckAddressable = True
-          Exit Function
-        End If
-        If (Unit.Nodes(Found).Kind = NODE_CONST) Then
-          SetErrorAt Unit, Unit.Nodes(Argument).Token, AddressNeeds(Unit, CallToken) & ": " & TokenText(Unit, Unit.Nodes(Top).Token) & _
-            " is a constant, which has no address of its own."
-          Exit Function
-        End If
+        If (Unit.Nodes(Found).Kind = NODE_DIM) Then AddressKind = ADDRESS_VARIABLE
+        If (Unit.Nodes(Found).Kind = NODE_CONST) Then AddressKind = ADDRESS_CONSTANT
       End If
     End If
   End If
-  SetErrorAt Unit, Unit.Nodes(Argument).Token, AddressNeeds(Unit, CallToken) & ", or a member of a record: only a variable has an address of its own, " & _
-    "a value (a number, a String in quotes, an expression, a Function's result, a name in parentheses) has none."
 End Function
 
-'Returns the start of the message that VarPtr or StrPtr (its name is CallToken) needs a variable.
-Private Function AddressNeeds(Unit As SourceUnit, ByVal CallToken As Long) As String
-  If TokenNameIs(Unit, CallToken, "strptr") Then
-    AddressNeeds = TokenText(Unit, CallToken) & " needs a String variable"
-  Else
-    AddressNeeds = TokenText(Unit, CallToken) & " needs a variable"
-  End If
+'Tells whether a node is the whole expression of an argument (the NODE_ARGUMENT made right after it has it as
+'its only child), so it may be a call's argument.
+Private Function IsArgumentTop(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  If (Node >= Unit.NodeCount) Then Exit Function
+  If (Unit.Nodes(Node + 1).Kind <> NODE_ARGUMENT) Then Exit Function
+  IsArgumentTop = (Unit.Nodes(Node + 1).FirstChild = Node)
 End Function
 
-'Checks that StrPtr's argument, a variable (CheckAddressable), is a String: a number would be made into a new
-'String first (VB6), whose characters are gone after the statement. Returns False after recording an error.
-Private Function CheckStringVariable(Unit As SourceUnit, ByVal Argument As Long, ByVal CallToken As Long) As Boolean
+'Checks VarPtr or StrPtr (Node, a NODE_CALL that becomes Kind) of a value that is no variable (Argument: its
+'NODE_ARGUMENT, checked, what it gives in Kinds) as a call's argument, and marks it ARGUMENT_TEMPORARY: the value is
+'worked out into a copy of its own, which lives until the call returns (freed after it, also when it fails:
+'EmitStringArgumentsDone). The copy's type goes into Node's Offset: VarPtr's is the value's own (a String; a
+'Variant's or record's, copied; a number's or Boolean's VB6 type, VariantKindOf: 5 an Integer, L + 1 a Long);
+'StrPtr's is a String: a Variant read as text, a number or Boolean made text as a store makes it. VB6 does the
+'same (measured 2026-12-20). An object is not supported yet. Agent's verdict, reviewed (T45 items 5 and 15;
+'0.0.285). Returns False after recording an error.
+Private Function CheckTemporaryAddress(Unit As SourceUnit, ByVal Node As Long, ByVal Kind As Long, ByVal Argument As Long, Kinds() As Long) As Boolean
   Dim Top As Long
-  Dim TypeCode As Long
+  Dim Name As String
+
+  Top = Unit.Nodes(Argument).FirstChild
+  Name = TokenText(Unit, Unit.Nodes(Node).Token)
+  If (Kinds(Top) = VALUE_OBJECT) Then
+    SetErrorAt Unit, Unit.Nodes(Argument).Token, Name & " of an object that is no variable is not supported yet; store it in a variable first."
+    Exit Function
+  End If
+  If (Kind = NODE_STRPTR) Then
+    If (Kinds(Top) = VALUE_STRING) Then
+      'A String of its own (a copy unless it is new).
+    ElseIf IsUnreadVariant(Unit, Top) Then
+      'A Variant read as a String, a new one.
+      Unit.Nodes(Top).Length = TYPE_STRING
+    ElseIf (ValueType(Unit, Top) = TYPE_RECORD) Then
+      SetErrorAt Unit, Unit.Nodes(Argument).Token, Name & " needs a String: this is a record, which has no text."
+      Exit Function
+    ElseIf Not MarkArgumentToString(Unit, Argument, Top, Kinds(Top)) Then
+      Exit Function
+    End If
+    Unit.Nodes(Node).Offset = TYPE_STRING
+  ElseIf (Kinds(Top) = VALUE_STRING) Then
+    Unit.Nodes(Node).Offset = TYPE_STRING
+  ElseIf (IsUnreadVariant(Unit, Top) Or (ValueType(Unit, Top) = TYPE_RECORD)) Then
+    'A Variant or a record: copied whole (its place is not read as a value).
+    If (VariantReadType(Unit, Top) = READ_VARIANT_PENDING) Then Unit.Nodes(Top).Length = 0
+    If (ReferenceRecord(Unit, Top) = 0) Then
+      SetErrorAt Unit, Unit.Nodes(Argument).Token, Name & " of this value is not supported yet; store it in a variable first."
+      Exit Function
+    End If
+    Unit.Nodes(Node).Offset = TYPE_RECORD
+  Else
+    Unit.Nodes(Node).Offset = TemporaryNumberType(Unit, Top)
+    'A Single, Double, Date, Currency or Long128 is wanted as one (EmitTemporaryAddress stores it as it is).
+    If (IsFloatType(Unit.Nodes(Node).Offset) Or (Unit.Nodes(Node).Offset = TYPE_CURRENCY) Or (Unit.Nodes(Node).Offset = TYPE_LONG128)) Then
+      Unit.Nodes(Top).Wanted = Unit.Nodes(Node).Offset
+    End If
+  End If
+  Unit.Nodes(Argument).Flags = ARGUMENT_TEMPORARY
+  CheckTemporaryAddress = True
+End Function
+
+'Returns the type of the copy VarPtr makes of a number or Boolean (Top, checked): a Single, Double, Currency, Date or
+'Long128 its own; a whole number or Boolean the type VB6 gives it in a Variant (VariantKindOf; a LongLong beyond).
+Private Function TemporaryNumberType(Unit As SourceUnit, ByVal Top As Long) As Long
+  Select Case Unit.Nodes(Top).Numeric
+    Case TYPE_SINGLE, TYPE_DOUBLE, TYPE_CURRENCY, TYPE_DATE, TYPE_LONG128
+      TemporaryNumberType = Unit.Nodes(Top).Numeric
+      Exit Function
+  End Select
+  Select Case VariantKindOf(Unit, ExpressionFirst(Unit, Top), Top)
+    Case VARIANT_BOOLEAN
+      TemporaryNumberType = TYPE_BOOLEAN
+    Case VARIANT_BYTE
+      TemporaryNumberType = TYPE_BYTE
+    Case VARIANT_INTEGER
+      TemporaryNumberType = TYPE_INTEGER
+    Case VARIANT_LONG
+      TemporaryNumberType = TYPE_LONG
+    Case Else
+      TemporaryNumberType = TYPE_LONGLONG
+  End Select
+End Function
+
+'Checks, once an expression (First to Top) is checked, that each VarPtr and StrPtr of a value (ARGUMENT_TEMPORARY)
+'is an argument of a call of a procedure (the program's, a Declare's, the library's, an object's), whose call
+'keeps its copy until it returns; anywhere else (a string function, an index, a Peek) it is refused
+'(ReportNoAddress). A String parameter takes it too, but as text: the address of a copy gone once the call returns,
+'refused as well (Console.WriteLine VarPtr(A); agent's verdict, T45 items 5 and 15). Returns False after recording
+'an error.
+Private Function CheckTemporaryCalls(Unit As SourceUnit, ByVal First As Long, ByVal Top As Long) As Boolean
+  Dim Node As Long
+  Dim Holder As Long
+  Dim Child As Long
+  Dim IsCall As Boolean
+  Dim Parameter As Long
+
+  For Node = First To Top
+    If ((Unit.Nodes(Node).Kind = NODE_VARPTR) Or (Unit.Nodes(Node).Kind = NODE_STRPTR)) Then
+      If (Unit.Nodes(Unit.Nodes(Node).FirstChild).Flags = ARGUMENT_TEMPORARY) Then
+        'The node whose argument it is (Node + 1, its NODE_ARGUMENT).
+        IsCall = False
+        For Holder = (Node + 2) To Top
+          Child = Unit.Nodes(Holder).FirstChild
+          Do While ((Child <> 0) And (Child < Holder))
+            If (Child = (Node + 1)) Then Exit Do
+            Child = Unit.Nodes(Child).NextSibling
+          Loop
+          If (Child = (Node + 1)) Then
+            If (Unit.Nodes(Holder).Kind = NODE_CALL) Then
+              If (Unit.Nodes(Holder).Link <> 0) Then IsCall = IsProcedure(Unit, Unit.Nodes(Holder).Link)
+            End If
+            Exit For
+          End If
+        Next Holder
+        If Not IsCall Then
+          ReportNoAddress Unit, Unit.Nodes(Node).Kind, Unit.Nodes(Node).FirstChild, Unit.Nodes(Node).Token
+          Exit Function
+        End If
+        Parameter = Unit.Nodes(Node + 1).Link
+        If (Parameter <> 0) Then
+          If (IsParameter(Unit, Parameter) And (Unit.Nodes(Parameter).Bounds = 0) And (Unit.Nodes(Parameter).Flags = TYPE_STRING)) Then
+            ReportNoAddress Unit, Unit.Nodes(Node).Kind, Unit.Nodes(Node).FirstChild, Unit.Nodes(Node).Token, Parameter
+            Exit Function
+          End If
+        End If
+      End If
+    End If
+  Next Node
+  CheckTemporaryCalls = True
+End Function
+
+'Records that VarPtr or StrPtr (Kind; its name is CallToken) was given a value where no copy of it can live
+'(Argument: its NODE_ARGUMENT): only as a call's argument does it get one, until the call returns; elsewhere the
+'copy would be gone before the address is used. VB6 compiles these and gives that address, of freed memory; UBE
+'refuses them on purpose (agent's verdict, reviewed; T45 items 5 and 15). TextParameter: the String parameter it was
+'given to, whose text of the address would outlive the copy, or 0.
+Private Sub ReportNoAddress(Unit As SourceUnit, ByVal Kind As Long, ByVal Argument As Long, ByVal CallToken As Long, Optional ByVal TextParameter As Long = 0)
+  Dim Top As Long
+  Dim Name As String
+  Dim What As String
   Dim Title As String
 
   Top = Unit.Nodes(Argument).FirstChild
-  TypeCode = ReferenceType(Unit, Top)
-  If (TypeCode = TYPE_STRING) Then
-    CheckStringVariable = True
-    Exit Function
+  Name = TokenText(Unit, CallToken)
+  If (AddressKind(Unit, Argument) = ADDRESS_CONSTANT) Then
+    What = TokenText(Unit, Unit.Nodes(Top).Token) & " is a constant, which has no address of its own"
+  ElseIf ((Kind = NODE_STRPTR) And (AddressKind(Unit, Argument) = ADDRESS_VARIABLE)) Then
+    Title = TypeTitle(ReferenceType(Unit, Top), True)
+    If (Len(Title) = 0) Then Title = "a record"
+    What = "this is " & Title & ", whose characters would be a new String"
+  ElseIf (Kind = NODE_STRPTR) Then
+    What = "a value (a String in quotes, an expression, a Function's result, a name in parentheses) has no characters of its own that stay"
+  Else
+    What = "a value (a number, a String in quotes, an expression, a Function's result, a name in parentheses) has no address of its own"
   End If
-  Title = TypeTitle(TypeCode, True)
-  If (Len(Title) = 0) Then Title = "a record"
-  SetErrorAt Unit, Unit.Nodes(Argument).Token, AddressNeeds(Unit, CallToken) & ": this is " & Title & _
-    ", whose characters would be a new String, gone after the statement. Store it in a String variable first."
-End Function
+  If (Kind = NODE_STRPTR) Then
+    Title = Name & " needs a String variable"
+  Else
+    Title = Name & " needs a variable (or a member of a record)"
+  End If
+  If (TextParameter <> 0) Then
+    SetErrorAt Unit, Unit.Nodes(Argument).Token, Title & ": " & What & "; given to " & TokenText(Unit, Unit.Nodes(TextParameter).Token) & _
+      ", a String parameter, the address would become text, the address of a copy that is gone once the call returns (VB6 gives it " & _
+      "anyway). A parameter of a number, a Variant or As Any takes it. Store the value in a variable first."
+    Exit Sub
+  End If
+  SetErrorAt Unit, Unit.Nodes(Argument).Token, Title & ": " & What & "; only as an argument of a call of a procedure (the program's, a " & _
+    "Declare's, the library's or an object's) does " & Name & " give the address of a copy, which lives until the call returns. Here the copy would be " & _
+    "gone before the address is used (VB6 gives that address anyway, of memory already freed). Store the value in a variable first."
+End Sub
+
 
 'Records that VarPtr, a Peek or a Poke (Kind, from MemoryKind) was given another number of arguments (VB6:
 'Argument not optional, or Wrong number of arguments).
@@ -11592,7 +11731,7 @@ Private Function CheckExpression(Unit As SourceUnit, Scope As NameScope, ByVal F
         ElseIf (Kind <> 0) Then
           If Not CheckNoneLeftOut(Unit, Node) Then Exit Function
           If Not CheckNoObjectArgument(Unit, Node, Kinds) Then Exit Function
-          If Not CheckMemoryCall(Unit, Node, Kind, TypeCode) Then Exit Function
+          If Not CheckMemoryCall(Unit, Node, Kind, TypeCode, Kinds) Then Exit Function
         Else
           If Not CheckCall(Unit, Scope, Node, Kinds) Then Exit Function
           If (ArrayCallValue(Unit, Node) <> 0) Then
@@ -11857,6 +11996,7 @@ Private Function CheckExpression(Unit As SourceUnit, Scope As NameScope, ByVal F
     If (Kinds(Node) = VALUE_STRING) Then HasStrings = True
   Next Node
   Scope.VariantRead = 0
+  If Not CheckTemporaryCalls(Unit, First, Top) Then Exit Function
   'An object as the whole expression: only a Set's value, or a call statement whose Function's object is
   'not used.
   If (Kinds(Top) = VALUE_OBJECT) And Not TakesObject Then

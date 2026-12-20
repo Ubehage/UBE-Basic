@@ -1,0 +1,5 @@
+# VarPtr of a Variant holding a String as a call's argument (0.0.285, T45 item 5): the Variant copy is freed
+# after the call: 300000 rounds in 32 MB. Exit 1 when every read gave the Variant's type 8 twice per round.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

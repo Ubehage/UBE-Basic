@@ -430,6 +430,9 @@ Public Const ARGUMENT_ARRAY As Long = 3
 'The call's own Variant (CONVERT_TO_VARIANT, the variable's VarType in Length) gets the variable's value, and the
 'procedure a link to the variable, through which a store into the Variant reaches it (EmitLinkedArgument).
 Public Const ARGUMENT_LINKED As Long = 4
+'Flags of the NODE_ARGUMENT of VarPtr or StrPtr given a value as a call's argument: a copy of its own (its type in the
+'VarPtr's Offset), which lives until the call returns (0.0.285; modCheck: CheckTemporaryAddress).
+Public Const ARGUMENT_TEMPORARY As Long = 5
 
 'Flags of the NODE_CALL that an assignment's target A(...) is parsed into (an array's element, once checked).
 Public Const CALL_TARGET As Long = 2

@@ -1,0 +1,12 @@
+literal 3 97
+joined 5 97
+number 2 52
+function 5 104
+double 3 boolean 4 empty -1
+parentheses 2 97
+literal after write abc
+copy written, S ab
+variable written, S zb
+nested 1
+e 0
+raised 5
