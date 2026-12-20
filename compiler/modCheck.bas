@@ -8549,12 +8549,13 @@ End Function
 
 'Checks an argument against its parameter (its expression checked, what it gives in Kinds) for Strings: a
 'ByVal parameter of the other kind converts it (any store converts, owner 2026-12-09; the argument's Size
-'says how), a ByRef one of the other kind is refused. Records are checked by CheckRecordArgument. Returns
-'False after recording an error.
+'says how), and so does a ByRef one, whose copy then is the converted value (SStr 42, SInt "5", SInt (S); VB6 the
+'same, measured 2026-12-20; agent's verdict, reviewed; T45 item 7, 0.0.286). A variable of the other kind passed
+'itself to a ByRef one is refused by CheckByReference (VB6: ByRef argument type mismatch). Records are checked by
+'CheckRecordArgument. Returns False after recording an error.
 Private Function CheckArgumentKind(Unit As SourceUnit, Scope As NameScope, ByVal Argument As Long, ByVal Procedure As Long, Kinds() As Long) As Boolean
   Dim Parameter As Long
   Dim Top As Long
-  Dim Described As String
   Dim IsString As Boolean
 
   CheckArgumentKind = True
@@ -8577,59 +8578,50 @@ Private Function CheckArgumentKind(Unit As SourceUnit, Scope As NameScope, ByVal
   If ((Unit.Nodes(Parameter).Bounds = 0) And (Kinds(Top) <> VALUE_STRING)) Then SetStoreWanted Unit, Top, Unit.Nodes(Parameter).Flags, Kinds(Top)
   IsString = (Kinds(Top) = VALUE_STRING)
   If ((Unit.Nodes(Parameter).Flags = TYPE_STRING) = IsString) Then Exit Function
-  If (Unit.Nodes(Parameter).Link <> PARAMETER_BYREF) Then
-    If IsString Then
-      If (Unit.Nodes(Parameter).Flags = TYPE_DATE) Then
-        If Not RequireDateText(Unit, ExpressionStart(Unit, Top)) Then
-          CheckArgumentKind = False
-          Exit Function
-        End If
-      ElseIf IsFloatType(Unit.Nodes(Parameter).Flags) Then
-        If Not RequireFloatText(Unit, ExpressionStart(Unit, Top)) Then
-          CheckArgumentKind = False
-          Exit Function
-        End If
-      ElseIf (Unit.Nodes(Parameter).Flags = TYPE_CURRENCY) Then
-        If Not RequireCurrencyText(Unit, ExpressionStart(Unit, Top)) Then
-          CheckArgumentKind = False
-          Exit Function
-        End If
-      ElseIf (Unit.Nodes(Parameter).Flags = TYPE_LONG128) Then
-        If Not RequireLong128Text(Unit, ExpressionStart(Unit, Top)) Then
-          CheckArgumentKind = False
-          Exit Function
-        End If
-      End If
-      Unit.Nodes(Argument).Size = CONVERT_TO_NUMBER
-    Else
-      If Not RequireStrings(Unit, Scope, ExpressionStart(Unit, Top)) Then
+  If IsString Then
+    If (Unit.Nodes(Parameter).Flags = TYPE_DATE) Then
+      If Not RequireDateText(Unit, ExpressionStart(Unit, Top)) Then
         CheckArgumentKind = False
         Exit Function
       End If
-      'A Single, Double or Currency becomes text as it is.
-      If Not KeepAsText(Unit, Top) Then
+    ElseIf IsFloatType(Unit.Nodes(Parameter).Flags) Then
+      If Not RequireFloatText(Unit, ExpressionStart(Unit, Top)) Then
         CheckArgumentKind = False
         Exit Function
       End If
-      If (Kinds(Top) = VALUE_BOOLEAN) Then Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING Else Unit.Nodes(Argument).Size = CONVERT_TO_STRING
+    ElseIf (Unit.Nodes(Parameter).Flags = TYPE_CURRENCY) Then
+      If Not RequireCurrencyText(Unit, ExpressionStart(Unit, Top)) Then
+        CheckArgumentKind = False
+        Exit Function
+      End If
+    ElseIf (Unit.Nodes(Parameter).Flags = TYPE_LONG128) Then
+      If Not RequireLong128Text(Unit, ExpressionStart(Unit, Top)) Then
+        CheckArgumentKind = False
+        Exit Function
+      End If
     End If
-    Exit Function
-  End If
-  Described = TokenText(Unit, Unit.Nodes(Parameter).Token) & " of " & TokenText(Unit, Unit.Nodes(Procedure).Extra)
-  If Not IsString Then
-    SetErrorAt Unit, ExpressionStart(Unit, Top), Described & " is a ByRef String; this is a number. Only a String can be passed for it " & _
-      "(a ByVal String would take a number and make it a String)."
+    Unit.Nodes(Argument).Size = CONVERT_TO_NUMBER
   Else
-    SetErrorAt Unit, ExpressionStart(Unit, Top), Described & " is a ByRef " & TypeTitle(Unit.Nodes(Parameter).Flags, False) & "; this is a String. Only a " & _
-      "number can be passed for it (a ByVal parameter would read the String as a number)."
+    If Not RequireStrings(Unit, Scope, ExpressionStart(Unit, Top)) Then
+      CheckArgumentKind = False
+      Exit Function
+    End If
+    'A Single, Double or Currency becomes text as it is.
+    If Not KeepAsText(Unit, Top) Then
+      CheckArgumentKind = False
+      Exit Function
+    End If
+    If (Kinds(Top) = VALUE_BOOLEAN) Then Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING Else Unit.Nodes(Argument).Size = CONVERT_TO_STRING
   End If
-  CheckArgumentKind = False
 End Function
 
 'Checks a Variant passed to a parameter of another type (Argument; its expression, checked, is the Variant
 'alone): its value is read as the parameter's type (VB6 converts it the same way) and passed as a value. A
-'ByRef parameter takes it only in parentheses, (V), as a copy (VB6: ByRef argument type mismatch); an array
-'parameter not at all. Returns False after recording an error.
+'ByRef parameter takes a variable, element or member only in parentheses, (V), as a copy (VB6: ByRef argument
+'type mismatch); a Function's Variant, Empty (the library's VariantEmpty) and an object's field from outside
+'(C.V, as CheckByReference passes it) are no variable and go as a copy too (VB6 the same, measured 2026-12-20,
+'scratchpad b286 f; T45 item 7, 0.0.286). An array parameter takes none. Returns False after
+'recording an error.
 Private Function ReadVariantArgument(Unit As SourceUnit, ByVal Argument As Long, ByVal Procedure As Long, Kinds() As Long) As Boolean
   Dim Parameter As Long
   Dim Top As Long
@@ -8644,10 +8636,16 @@ Private Function ReadVariantArgument(Unit As SourceUnit, ByVal Argument As Long,
     SetErrorAt Unit, ExpressionStart(Unit, Top), Described & " is an array; a Variant cannot be passed for it (VB6: Type mismatch)."
     Exit Function
   End If
-  If (Unit.Nodes(Parameter).Link = PARAMETER_BYREF) Then
+  If ((Unit.Nodes(Parameter).Link = PARAMETER_BYREF) And Not IsProcedureResult(Unit, Top) And Not IsObjectField(Unit, Top)) Then
     If (FirstToken(Unit, Top) = Unit.Nodes(Argument).Token) Then
-      SetErrorAt Unit, ExpressionStart(Unit, Top), "ByRef argument type mismatch: " & Described & " is a ByRef " & TypeTitle(TypeCode, False) & _
-        ", and this is a Variant. Pass a copy of its value in parentheses: (" & TokenText(Unit, FirstToken(Unit, Top)) & ")."
+      'The example names a plain variable only: an element or a member is more than its first word.
+      If ((Unit.Nodes(Top).Kind = NODE_NAME) And (Unit.Nodes(Top).Member = 0)) Then
+        Described = Described & " is a ByRef " & TypeTitle(TypeCode, False) & ", and this is a Variant. Pass a copy of its value in parentheses: (" & _
+          TokenText(Unit, FirstToken(Unit, Top)) & ")."
+      Else
+        Described = Described & " is a ByRef " & TypeTitle(TypeCode, False) & ", and this is a Variant. Pass a copy of its value: write it in parentheses."
+      End If
+      SetErrorAt Unit, ExpressionStart(Unit, Top), "ByRef argument type mismatch: " & Described
       Exit Function
     End If
   End If
@@ -8660,6 +8658,21 @@ Private Function ReadVariantArgument(Unit As SourceUnit, ByVal Argument As Long,
     SetStoreWanted Unit, Top, TypeCode, VALUE_NUMBER
   End If
   ReadVariantArgument = True
+End Function
+
+'Tells whether a checked expression node is a field of an object reached from outside its class (C.V, also through
+'an element, A(1).V), which goes to a ByRef parameter as a copy, as VB6 passes a property (CheckByReference).
+Private Function IsObjectField(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  If ((Unit.Nodes(Node).Kind <> NODE_NAME) And (Unit.Nodes(Node).Kind <> NODE_MEMBER)) Then Exit Function
+  IsObjectField = IsClassMember(Unit, Unit.Nodes(Node).Member)
+End Function
+
+'Tells whether a checked expression node is what a call of a Function gives (F(), F, Empty as the library's
+'VariantEmpty), a value that is no variable.
+Private Function IsProcedureResult(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  If ((Unit.Nodes(Node).Kind <> NODE_CALL) And (Unit.Nodes(Node).Kind <> NODE_NAME)) Then Exit Function
+  If (Unit.Nodes(Node).Link = 0) Then Exit Function
+  IsProcedureResult = IsProcedure(Unit, Unit.Nodes(Node).Link)
 End Function
 
 'Records that an array's element (CallNode) stands as a statement, where only a Sub or Function can. Returns

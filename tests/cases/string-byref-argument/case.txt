@@ -1,4 +1,5 @@
-# A String passed to a ByRef Long parameter is refused (VB6: ByRef argument type mismatch).
+# A String variable passed itself to a ByRef Long parameter is refused (VB6: ByRef argument type mismatch); since
+# 0.0.286 with the message for a variable of another type ((S) passes a converted copy, T45 item 7).
 compiler-exit = 1
 message = {source}(6,5): error:
-message = this is a String
+message = ByRef argument type mismatch: S is String, but X of P is a ByRef Long

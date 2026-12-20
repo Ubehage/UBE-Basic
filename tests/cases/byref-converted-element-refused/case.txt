@@ -1,0 +1,4 @@
+# An element of another kind passed itself for a ByRef parameter stays refused (VB6: ByRef argument type mismatch,
+# measured 2026-12-20 for a Long element and a ByRef Integer); in parentheses it goes as a converted copy (0.0.286).
+compiler-exit = 1
+message = {source}(6,8): error: ByRef argument type mismatch: an element of A

@@ -1,0 +1,8 @@
+# An object's field from outside is passed as a copy, as in VB6 (measured 2026-12-20, scratchpad b286 f): a Variant
+# field for a ByRef Long is read and converted as a String field is (0.0.286, T45 item 7; until the review's fix a
+# Variant field was refused), and Inc C.LFld leaves the field. Inside the class the field by its plain name is a
+# variable: Inc LFld writes it (VB6 the same; SLng VFld there is ByRef argument type mismatch in VB6 and UBE).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

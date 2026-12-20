@@ -1,5 +1,19 @@
 UBE: list of changes, newest first.
 
+- **0.0.286** (2026-12-20): a value that is no variable goes to a ByRef parameter of the other kind as a converted
+  copy, as in VB6.
+  - `Show 42` for `Sub Show(Msg As String)` gives "42"; `Inc "5"`, `Inc (S)` and `Inc S & "1"` for `Sub Inc(N As Long)`
+    read the text as a number. So do a Function's value, a Function's Variant, Empty (0 or "") and a Declare's ByRef
+    parameter (`CopyL DL, "9", 4`). These were refused until now.
+  - The callee's writes go to the copy, which is freed after the call, also when the call raises an error. Text that
+    is no number is error 13, a value that does not fit error 6 (`SInt "40000"`), and the call is not made.
+  - A variable, element or member of the other kind passed itself stays refused (VB6: ByRef argument type mismatch),
+    now with the message that names the variable and offers `(S)` for a copy.
+  - An object's field from outside (`SLng C.VFld`, a Variant field) goes as a converted copy too, as a String field
+    already did and as VB6 passes it; inside the class the field by its plain name stays a variable.
+  - The message for an element of a Variant array given to a ByRef parameter no longer suggests the array's name
+    alone in parentheses (`(VA)` for `VA(1)`); it says to write the element in parentheses.
+
 - **0.0.285** (2026-12-20): `VarPtr` and `StrPtr` of a value as a call's argument, as in VB6.
   - As an argument of a call (the program's procedures, a Declare, the library, an object's method), `VarPtr(L + 1)`,
     `VarPtr(5)`, `VarPtr((L))`, `VarPtr(F())` and `VarPtr(V + 1)` give the address of a copy of the value that lives

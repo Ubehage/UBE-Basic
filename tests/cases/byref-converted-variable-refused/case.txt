@@ -1,0 +1,4 @@
+# A variable of another kind passed itself for a ByRef parameter stays refused (VB6: ByRef argument type mismatch,
+# measured 2026-12-20, scratchpad b286 r); (L) passes a converted copy (0.0.286, T45 item 7).
+compiler-exit = 1
+message = {source}(6,8): error: ByRef argument type mismatch: L is Long, but S of SStr is a ByRef String. Pass a variable of that type, or write (L) to pass a copy.
