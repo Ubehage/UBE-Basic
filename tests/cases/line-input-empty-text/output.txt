@@ -1,0 +1,7 @@
+line input empty text 0
+line input [abc]
+line input empty Variant 8 0 text
+line input empty, code page file text 0
+code page line 233
+ReadLine empty text 0
+ReadLine [xyz]

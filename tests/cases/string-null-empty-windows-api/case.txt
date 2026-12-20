@@ -1,0 +1,8 @@
+# Windows' functions tell "" from vbNullString as in VB6 (agent's verdict, reviewed; T45 item 8; built in 0.0.287,
+# until then "" went as 0 too): SetEnvironmentVariableW with "" keeps the variable, empty (last error 0), with
+# vbNullString or a String never set deletes it (203); WritePrivateProfileStringW with "" writes K=, with
+# vbNullString deletes the key J. VB6, measured 2026-12-20 with the A functions (scratchpad b287 m1): the same.
+linux = skip Windows' environment and profile functions; the null and empty Strings a DLL gets are checked on Linux by string-null-empty-declare
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

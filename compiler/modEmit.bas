@@ -879,6 +879,70 @@ Private Sub EmitStringConstants(Unit As SourceUnit, State As EmitState)
   End If
 End Sub
 
+'Returns the value to give a DLL for a String's address (Value, an i64): the shared empty text becomes an empty
+'text of the call's own (a zeroed 16-byte place of the procedure: its length 0, then a 0), so what a DLL writes into
+'it, past its end too, reaches no other String (T45 item 8, 0.0.287); any other address goes as it is.
+Private Function EmitOwnEmptyText(State As EmitState, ByVal Value As String) As String
+  Dim Name As String
+
+  Name = NewTemp(State)
+  State.EntryAllocas = State.EntryAllocas & vbLf & "  " & Name & ".fe = alloca [2 x i64], align 8"
+  AddFrame State, 16
+  AddLine State, "  store i64 0, ptr " & Name & ".fe"
+  AddLine State, "  " & Name & ".ft = getelementptr i8, ptr " & Name & ".fe, i64 8"
+  AddLine State, "  store i64 0, ptr " & Name & ".ft"
+  AddLine State, "  " & Name & ".fi = ptrtoint ptr " & Name & ".ft to i64"
+  AddLine State, "  " & Name & ".e = getelementptr i8, ptr @ube.emptytext, i64 8"
+  AddLine State, "  " & Name & ".ei = ptrtoint ptr " & Name & ".e to i64"
+  AddLine State, "  " & Name & ".is = icmp eq i64 " & Value & ", " & Name & ".ei"
+  AddLine State, "  " & Name & " = select i1 " & Name & ".is, i64 " & Name & ".fi, i64 " & Value
+  EmitOwnEmptyText = Name
+End Function
+
+'Tells whether a call of a DLL's procedure (CallNode) may give the DLL the shared empty text or its address, which
+'it could write into, so that the text is checked after the call (EmitCall; T45 item 8, 0.0.287): an argument for a
+'Variant, a record, an array, a ParamArray or As Any, or a whole number passed ByVal (it may be a StrPtr). A String
+'itself goes as an empty text of the call's own (EmitOwnEmptyText). The library's own calls are not checked: they
+'give a DLL no String's characters to write into past its length (memory blocks, handles, sizes and text to read).
+Private Function MayGiveEmptyText(Unit As SourceUnit, ByVal CallNode As Long) As Boolean
+  Dim Argument As Long
+  Dim Parameter As Long
+  Dim TypeCode As Long
+
+  If (Unit.FirstLibrary <> 0) Then
+    If (Unit.Index >= Unit.FirstLibrary) Then Exit Function
+  End If
+  Argument = Unit.Nodes(CallNode).FirstChild
+  Do While (Argument <> 0)
+    If (Unit.Nodes(Argument).Kind = NODE_ARGUMENT) Then
+      Parameter = Unit.Nodes(Argument).Link
+      If (Parameter = 0) Then
+        MayGiveEmptyText = True
+      ElseIf IsParamArrayArgument(Unit, Argument) Then
+        MayGiveEmptyText = True
+      Else
+        TypeCode = Unit.Nodes(Parameter).Flags
+        If ((Unit.Nodes(Parameter).Bounds <> 0) Or (TypeCode = TYPE_RECORD) Or (Unit.Nodes(Parameter).Length = PASSED_AS_ANY)) Then MayGiveEmptyText = True
+        If (Unit.Nodes(Parameter).Link = PARAMETER_BYVAL) Then
+          If ((TypeCode = TYPE_LONGPTR) Or (TypeCode = TYPE_LONGLONG) Or (TypeCode = TYPE_LONG)) Then MayGiveEmptyText = True
+        End If
+      End If
+      If MayGiveEmptyText Then Exit Function
+    End If
+    Argument = Unit.Nodes(Argument).NextSibling
+  Loop
+End Function
+
+'Writes the value of the empty text (@ube.emptytext, 8 bytes in: T45 item 8, 0.0.287) and returns its name.
+Private Function EmitEmptyText(State As EmitState) As String
+  Dim Name As String
+
+  Name = NewTemp(State)
+  AddLine State, "  " & Name & ".p = getelementptr i8, ptr @ube.emptytext, i64 8"
+  AddLine State, "  " & Name & " = ptrtoint ptr " & Name & ".p to i64"
+  EmitEmptyText = Name
+End Function
+
 'Returns the IR name of the constant of a string in quotes (EmitStringConstants).
 Private Function StringConstantName(Unit As SourceUnit, ByVal Node As Long) As String
   StringConstantName = "@m" & CStr(Unit.Index) & ".s" & CStr(Node)
@@ -913,6 +977,12 @@ Public Function EmitShared(ByVal UsesDivide As Boolean) As String
   'How many threads run the program's code (T43): the main thread from the start, another while the system calls
   'the program on it (EmitCallbackEntries) or while it ends (@ube.thread.end). The collector runs only at 1.
   AddLine State, "@ube.threads.running = internal global i64 1, align 8"
+  'The empty text (T45 item 8, 0.0.287): "" and every empty String an operation makes is the address 8 bytes in (its
+  'length 0, then a 0; EmitEmptyText); vbNullString and a String never set are 0. The library never copies or
+  'frees it (StringCopy, StringFree). It is writable: a DLL gets an empty text of the call's own instead
+  '(EmitOwnEmptyText), and it is made whole again after a DLL call that may have got it (MayGiveEmptyText).
+  'It has a 64-byte line of its own, so the threads' reads of it share no line with anything written.
+  AddLine State, "@ube.emptytext = internal global [8 x i64] zeroinitializer, align 64"
   'The program's name as a String's constant (its length, then its characters and a 0), for Err.Source.
   If (Len(ProgramName) > 0) Then
     AddLine State, "@ube.program.name = private unnamed_addr constant <{ i64, [" & CStr(Len(ProgramName) + 1) & " x i16] }> <{ i64 " & _
@@ -1023,6 +1093,17 @@ Private Sub EmitStringFreeRoutine(State As EmitState)
   AddLine State, ""
   AddLine State, "define internal void @ube.string.free.some(ptr %ctx, i64 %text, ptr %free) noinline {"
   AddLine State, "entry:"
+  'A text of length 0 is never freed (StringFree): the shared empty text, or a ByRef String's own one on the stack
+  'during a DLL's call, which a callback may free. StringFree is not called for it (T45 item 8, 0.0.287; tested
+  'inline too, it made the compiler 20% larger and its self-build 13% slower, measured 2026-12-20).
+  AddLine State, "  %length.at = sub i64 %text, 8"
+  AddLine State, "  %length.p = inttoptr i64 %length.at to ptr"
+  AddLine State, "  %length = load i64, ptr %length.p"
+  AddLine State, "  %empty = icmp eq i64 %length, 0"
+  AddLine State, "  br i1 %empty, label %skip, label %call"
+  AddLine State, "skip:"
+  AddLine State, "  ret void"
+  AddLine State, "call:"
   AddLine State, "  %limitp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_LIMIT)
   AddLine State, "  %limit = load i64, ptr %limitp"
   AddLine State, "  %lower = sub i64 %limit, " & CStr(LIBRARY_STACK)
@@ -4095,6 +4176,8 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     AddLine State, "  %xslots = alloca [" & CStr(DECLARE_EXTRA_MOST) & " x i64], align 16"
     AddLine State, "  %xints = alloca [6 x i64], align 16"
     AddLine State, "  %xfloats = alloca [8 x i64], align 16"
+    'An empty text of each String's own (T45 item 8, 0.0.287; EmitDeclareParamArray).
+    AddLine State, "  %xempties = alloca [" & CStr(DECLARE_EXTRA_MOST) & " x [2 x i64]], align 16"
   End If
   Node = Unit.Nodes(Procedure).FirstChild
   Do While (Node <> 0)
@@ -4167,7 +4250,7 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   AddLine State, "}"
   'Its own frame is small (with a ParamArray, its places and the call's arguments); what the DLL uses is its own
   'concern (the spare kept below the stack limit).
-  If (Extra <> 0) Then Count = (64 + (16 * (DECLARE_EXTRA_MOST + 32))) Else Count = 64
+  If (Extra <> 0) Then Count = (64 + (16 * (DECLARE_EXTRA_MOST + 32)) + (16 * DECLARE_EXTRA_MOST)) Else Count = 64
   AddLine State, FrameName(Unit, Procedure) & " = internal constant i64 " & CStr(Count)
   AddDepth State, FrameName(Unit, Procedure), Count, 0
 End Sub
@@ -4277,12 +4360,24 @@ Private Sub EmitDeclareParamArray(State As EmitState, ByVal Extra As Long, ByVal
   AddLine State, "xfloat:"
   AddLine State, "  br label %xput"
   AddLine State, "xstring:"
+  'The shared empty text goes as an empty text of its own (a zeroed place of %xempties), so what the DLL writes into
+  'it reaches no other String (T45 item 8, 0.0.287).
+  AddLine State, "  %xown.o = mul i64 %xi, 16"
+  AddLine State, "  %xown = getelementptr i8, ptr %xempties, i64 %xown.o"
+  AddLine State, "  store i64 0, ptr %xown"
+  AddLine State, "  %xown.t = getelementptr i8, ptr %xown, i64 8"
+  AddLine State, "  store i64 0, ptr %xown.t"
+  AddLine State, "  %xown.v = ptrtoint ptr %xown.t to i64"
+  AddLine State, "  %xshared.p = getelementptr i8, ptr @ube.emptytext, i64 8"
+  AddLine State, "  %xshared = ptrtoint ptr %xshared.p to i64"
+  AddLine State, "  %xisshared = icmp eq i64 %xtext, %xshared"
+  AddLine State, "  %xtext.own = select i1 %xisshared, i64 %xown.v, i64 %xtext"
   AddLine State, "  br label %xput"
   AddLine State, "xwide:"
   AddLine State, "  br label %xput"
   'Empty's Number is 0, as is a Nothing's.
   AddLine State, "xput:"
-  AddLine State, "  %xvalue = phi i64 [ %xnumber, %xwhole ], [ %xnumber, %xfloat ], [ %xtext, %xstring ], [ %xnumber.at, %xwide ]"
+  AddLine State, "  %xvalue = phi i64 [ %xnumber, %xwhole ], [ %xnumber, %xfloat ], [ %xtext.own, %xstring ], [ %xnumber.at, %xwide ]"
   AddLine State, "  %xisfloat = phi i1 [ false, %xwhole ], [ true, %xfloat ], [ false, %xstring ], [ false, %xwide ]"
   AddLine State, "  %xi.next = add i64 %xi, 1"
   If Linux Then
@@ -4985,6 +5080,8 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
   Dim SnapsValue As String
   Dim Unsnaps As String
   Dim Saved As String
+  Dim Swaps As String
+  Dim Restores As String
 
   FitsValue = "true"
   SnapsValue = "true"
@@ -5076,6 +5173,19 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
       AddLine State, "  " & Old & ".at = ptrtoint " & State.Values(Argument) & " to i64"
       Takes = Takes & vbLf & "  notail call void " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringtakeunits"), False) & _
         "(ptr %ctx, i64 " & Old & ".at, i64 " & Old & ")"
+      'Holding the shared empty text, the variable holds an empty text of the call's own during the call (a zeroed
+      '16-byte place: its length 0, then a 0), so what the DLL writes into it reaches no other String; still there
+      'after the call, it is the shared one again, else what the DLL left is taken as before (T45 item 8, 0.0.287).
+      State.EntryAllocas = State.EntryAllocas & vbLf & "  " & Old & ".fe = alloca [2 x i64], align 8"
+      AddFrame State, 16
+      Swaps = Swaps & vbLf & "  store i64 0, ptr " & Old & ".fe" & vbLf & "  " & Old & ".ft = getelementptr i8, ptr " & Old & ".fe, i64 8" & _
+        vbLf & "  store i64 0, ptr " & Old & ".ft" & vbLf & "  " & Old & ".fi = ptrtoint ptr " & Old & ".ft to i64" & _
+        vbLf & "  " & Old & ".e = getelementptr i8, ptr @ube.emptytext, i64 8" & vbLf & "  " & Old & ".ei = ptrtoint ptr " & Old & ".e to i64" & _
+        vbLf & "  " & Old & ".is = icmp eq i64 " & Old & ", " & Old & ".ei" & _
+        vbLf & "  " & Old & ".in = select i1 " & Old & ".is, i64 " & Old & ".fi, i64 " & Old & vbLf & "  store i64 " & Old & ".in, " & State.Values(Argument)
+      Restores = Restores & vbLf & "  " & Old & ".now = load i64, " & State.Values(Argument) & _
+        vbLf & "  " & Old & ".same = icmp eq i64 " & Old & ".now, " & Old & ".fi" & _
+        vbLf & "  " & Old & ".back = select i1 " & Old & ".same, i64 " & Old & ", i64 " & Old & ".now" & vbLf & "  store i64 " & Old & ".back, " & State.Values(Argument)
     ElseIf IsDeclareRecordTake(Unit, Argument) Then
       'A record with Strings: a copy of its bytes (%t<n>.rec, in the entry block), which its take routine compares
       'with after the call.
@@ -5145,6 +5255,7 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
     AddLine State, Mid$(Name, 2) & ".snapped:"
     AddLines State, Locks
   End If
+  AddLines State, Swaps
   Returns = ReturnType(Unit, Procedure)
   CallLine = State.Count
   If (Returns = "void") Then
@@ -5169,6 +5280,28 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
   Else
     AddLine State, "  " & Name & ".value = notail call " & Returns & " " & CalledName(Unit, State, Procedure, IsMain) & "(ptr %ctx" & Arguments & ")"
     EmitCall = Widened(State, Name & ".value", Unit.Nodes(Unit.Nodes(Procedure).Link).Flags)
+  End If
+  AddLines State, Restores
+  If (Unit.Nodes(Procedure).LastChild <> 0) Then
+    If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind = NODE_LIBRARY) Then
+      If MayGiveEmptyText(Unit, CallNode) Then
+        'After a DLL's call that may have got the shared empty text (in a record, an array or a Variant, or its
+        'address as a number), it is made whole again (its length 0, then 0s) when it is not: read first, written
+        'only when changed, both atomic (other threads read it meanwhile; T45 item 8, 0.0.287).
+        Old = NewTemp(State)
+        AddLine State, "  " & Old & ".el = load atomic i64, ptr @ube.emptytext monotonic, align 8"
+        AddLine State, "  " & Old & ".et = getelementptr i8, ptr @ube.emptytext, i64 8"
+        AddLine State, "  " & Old & ".ec = load atomic i64, ptr " & Old & ".et monotonic, align 8"
+        AddLine State, "  " & Old & ".eo = or i64 " & Old & ".el, " & Old & ".ec"
+        AddLine State, "  " & Old & ".ebad = icmp ne i64 " & Old & ".eo, 0"
+        AddLine State, "  br i1 " & Old & ".ebad, label %" & Mid$(Old, 2) & ".efix, label %" & Mid$(Old, 2) & ".eok"
+        AddLine State, Mid$(Old, 2) & ".efix:"
+        AddLine State, "  store atomic i64 0, ptr @ube.emptytext monotonic, align 8"
+        AddLine State, "  store atomic i64 0, ptr " & Old & ".et monotonic, align 8"
+        AddLine State, "  br label %" & Mid$(Old, 2) & ".eok"
+        AddLine State, Mid$(Old, 2) & ".eok:"
+      End If
+    End If
   End If
   'What follows the call before its raise check (freeing its arguments' Strings, unlocking arrays, letting go
   'of objects) calls the library, whose own raise checks would take a raised error for theirs and clear it:
@@ -10525,9 +10658,12 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
             State.Values(Node) = Unit.Nodes(Unit.Nodes(Node).Link).Value
           ElseIf (Unit.Nodes(Unit.Nodes(Node).Link).Flags <> TYPE_STRING) Then
             State.Values(Node) = WholeToDecimal(Unit.Nodes(Unit.Nodes(Node).Link).Value)
-          ElseIf (Len(Unit.Nodes(Unit.Nodes(Node).Link).Value) = 1) Then
-            'The empty String.
+          ElseIf (Unit.Nodes(Unit.Nodes(Node).Link).Length = 1) Then
+            'vbNullString, or a constant made from it alone: the null String, 0 (T45 item 8, 0.0.287).
             State.Values(Node) = "0"
+          ElseIf (Len(Unit.Nodes(Unit.Nodes(Node).Link).Value) = 1) Then
+            'A constant "": the empty text.
+            State.Values(Node) = EmitEmptyText(State)
           Else
             'The address of its characters in its constant (EmitStringConstants).
             Operation = NewTemp(State)
@@ -10627,12 +10763,16 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
         AddLine State, "  " & Operation & " = ptrtoint ptr " & CallbackEntry(Unit, State, Unit.Nodes(Node).Link) & " to i64"
         State.Values(Node) = Operation
       Case NODE_STRPTR
-        'The String variable holds the address of its characters (0 when it is empty). An argument passed as a
-        'value is vbNullString (the checks allow no other): 0, as in VB6.
+        'The String variable holds the address of its characters (0 for the null String). An argument passed as a
+        'value is vbNullString or a constant made from it alone, 0 as in VB6, or "" or a constant that is "", the empty
+        'text (the checks allow no other; T45 item 8).
         If (Unit.Nodes(Unit.Nodes(Node).FirstChild).Flags = ARGUMENT_TEMPORARY) Then
           EmitTemporaryAddress Unit, State, Node, Prefix
         ElseIf (Unit.Nodes(Unit.Nodes(Node).FirstChild).Flags <> ARGUMENT_BY_REFERENCE) Then
-          State.Values(Node) = "0"
+          State.Values(Node) = EmitEmptyText(State)
+          If (Unit.Nodes(Unit.Nodes(Unit.Nodes(Node).FirstChild).FirstChild).Kind = NODE_NAME) Then
+            If (Unit.Nodes(Unit.Nodes(Unit.Nodes(Unit.Nodes(Node).FirstChild).FirstChild).Link).Length = 1) Then State.Values(Node) = "0"
+          End If
         Else
           Operation = NewTemp(State)
           AddLine State, "  " & Operation & " = load i64, " & State.Values(Unit.Nodes(Node).FirstChild)
@@ -10689,14 +10829,14 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
       Case NODE_BOOLEAN
         State.Values(Node) = CStr(Unit.Nodes(Node).Flags)
       Case NODE_STRING
-        'The address of its characters in its constant (EmitStringConstants); the empty string's is 0.
+        'The address of its characters in its constant (EmitStringConstants); "" is the empty text (EmitEmptyText).
         If (Unit.Tokens(Unit.Nodes(Node).Token).Length > 2) Then
           Operation = NewTemp(State)
           AddLine State, "  " & Operation & ".p = getelementptr i8, ptr " & StringConstantName(Unit, Node) & ", i64 8"
           AddLine State, "  " & Operation & " = ptrtoint ptr " & Operation & ".p to i64"
           State.Values(Node) = Operation
         Else
-          State.Values(Node) = "0"
+          State.Values(Node) = EmitEmptyText(State)
         End If
       Case NODE_LEN
         If (Unit.Nodes(Node).Size = -1) Then
@@ -11450,6 +11590,8 @@ Private Sub EmitArgumentValue(Unit As SourceUnit, State As EmitState, ByVal Node
       Else
         Value = State.Values(Unit.Nodes(Node).FirstChild)
       End If
+      'The shared empty text goes as an empty text of the call's own (T45 item 8, 0.0.287).
+      Value = EmitOwnEmptyText(State, Value)
       State.Values(Node) = "i64 " & Value
       Exit Sub
     End If

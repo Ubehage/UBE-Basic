@@ -1,5 +1,31 @@
 UBE: list of changes, newest first.
 
+- **0.0.287** (2026-12-20): "" and vbNullString differ, as in VB6.
+  - A String never set, `vbNullString` and copies of them stay the null String (`StrPtr` 0). `""` and every empty
+    String an operation makes (`&`, `Left$`, `Mid$`, `Trim$`, `UCase$`, `String$`, `Space$`, `CStr`, `Replace`,
+    `StrConv`) are now the empty text: one shared, never freed address of a 0. `Replace` starting past the end and
+    `Join` of no elements give the null String, as VB6.
+  - A DLL gets 0 only for the null String: `SetEnvironmentVariableW "X", ""` keeps X with an empty value and
+    `WritePrivateProfileStringW "S", "K", "", F` writes `K=`, where both deleted until now. `StrPtr("")` and
+    `StrPtr` after `S = ""` give the empty text's address (0 until now); `StrPtr("")` may stand anywhere.
+  - Comparisons, `Len`, `LenB`, `StrComp`, `&` and Variants treat both alike, as before.
+  - A conversion function's value (`CStr(V)`, `CVar(L)`) goes to a ByRef parameter as a copy; it was refused as a
+    Variant variable would be.
+  - A constant made from `vbNullString` alone (`Const K = vbNullString`, also `As String` or through another such
+    constant, and an Optional default) is the null String, as VB6; it was the empty text. `StrPtr(K)` is allowed
+    and gives 0.
+  - `Format` of `""`, `Empty`, `Null` or `vbNullString` gives the null String, another empty result the empty text;
+    `Environ$` of a variable that does not exist gives the empty text (it gave the null String); `StrReverse` of
+    the null String gives the null String. All measured in VB6.
+  - `Line Input #` and `Console.ReadLine` of an empty line give the empty text (they gave the null String), as VB6's
+    Line Input.
+  - Every `""` shares one empty text, so a DLL given an empty String (ByVal, ByRef, `ByVal As Any`, in a ParamArray) now
+    gets an empty text of the call's own: what it writes past the end reaches no other String. The shared one is
+    made whole again after a DLL call that may have got it (read first, written only when changed). A String of
+    length 0 is never freed, so a callback may assign to a String a running DLL call holds ByRef. `StrPtr(K)` of
+    `Const K = ""` is allowed, as `StrPtr("")`.
+  - Freeing a String of length 0 no longer calls the library's StringFree.
+
 - **0.0.286** (2026-12-20): a value that is no variable goes to a ByRef parameter of the other kind as a converted
   copy, as in VB6.
   - `Show 42` for `Sub Show(Msg As String)` gives "42"; `Inc "5"`, `Inc (S)` and `Inc S & "1"` for `Sub Inc(N As Long)`

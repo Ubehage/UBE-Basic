@@ -1,7 +1,8 @@
 # A ByRef String in a Declare (0.0.262; the owner's choice, 2026-12-18): the DLL gets the address of the String
 # variable, which holds the address of its UTF-16 text (a 0 after it). VB6 passes the address of a variable that
 # points at an ANSI copy (measured 2026-12-18). When the DLL points the variable somewhere new, UBE copies the
-# text found there and frees the old String; 0 makes it "". An element, a record's member, an expression (its
+# text found there and frees the old String; 0 makes it the null String. "" passed is the empty text (0.0.287).
+# An element, a record's member, an expression (its
 # copy: nothing comes back), a String Function's value (string-declare-byref-no-leak: many calls in 32 MB).
 compiler-exit = 0
 program-exit = 0

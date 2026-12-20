@@ -39,5 +39,5 @@ Sub Main()
   PutPtr Twice("z"), Q, 8
   Console.WriteLine "expression " & S
   ReadPtr P, "", 8
-  Console.WriteLine "empty " & P
+  Console.WriteLine "empty " & CStr(P <> 0)
 End Sub

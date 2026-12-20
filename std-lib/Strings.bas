@@ -1,6 +1,9 @@
 Attribute VB_Name = "Strings"
 'VB6's strings (VBA.Strings), as UBE library code. A String is the address of its characters (UTF-16, with a
-'0 after the last), or 0 for the empty string; the LongLong just before the characters is their number. The
+'0 after the last), or 0 for the null String (vbNullString, never set); the LongLong just before the characters is
+'their number. An empty text ("", and every empty String an operation makes, as VB6's) is the program's one empty
+'text, StrPtr("") (the compiler's @ube.emptytext: its length 0, then a 0), which is never copied or freed (T45
+'item 8, 0.0.287): a copy of a String of length 0 is that one. The
 'compiler calls the Private procedures here for every String: a value stored is a new copy (StringCopy), a
 'value replaced or a procedure's local String at its end is freed (StringFree). Memory is asked for, given
 'back, copied and compared through the module Platform (std-lib\win-lib on Windows), so nothing here is tied
@@ -46,13 +49,18 @@ Private PerThread FloatPowerHigh(0 To 675) As Double
 Private PerThread FloatPowerLow(0 To 675) As Double
 Private PerThread FloatPowerShift(0 To 675) As Long
 
-'Returns a new copy of a String (an empty one stays 0). Without memory for it: error 7 (Out of memory).
+'Returns a new copy of a String (the null String stays 0, the empty text stays itself). Without memory for it:
+'error 7 (Out of memory).
 Private Function StringCopy(ByVal Text As LongPtr) As LongPtr
   Dim Length As LongLong
   Dim Block As LongPtr
 
   If (Text = 0) Then Exit Function
   Length = PeekLongLong(Text - 8)
+  If (Length = 0) Then
+    StringCopy = StrPtr("")
+    Exit Function
+  End If
   Block = StringBlock(Length)
   If (Block = 0) Then Err.Raise 7
   PokeLongLong Block, Length
@@ -60,8 +68,10 @@ Private Function StringCopy(ByVal Text As LongPtr) As LongPtr
   StringCopy = (Block + 8)
 End Function
 
-'Gives back the memory of a String made by StringCopy or StringMake (0 is nothing to free): one below
-'STEP_LIMIT characters is kept for StringBlock.
+'Gives back the memory of a String made by StringCopy or StringMake (0, the null String, and any text of length 0
+'are nothing to free: no String of length 0 is on the heap, the shared empty text stands for them all, and a
+'ByRef String given to a DLL holds an empty text of the call's own on the stack meanwhile, which a callback may
+'free; T45 item 8): one below STEP_LIMIT characters is kept for StringBlock.
 Private Sub StringFree(ByVal Text As LongPtr)
   Dim Length As LongLong
   Dim Count As Long
@@ -69,6 +79,7 @@ Private Sub StringFree(ByVal Text As LongPtr)
 
   If (Text = 0) Then Exit Sub
   Length = PeekLongLong(Text - 8)
+  If (Length = 0) Then Exit Sub
   If (Length < REUSE_LENGTHS) Then
     Count = FreeCounts(Length)
     If (Count < REUSE_DEPTH) Then
@@ -150,13 +161,17 @@ Private Function StringLength(ByVal Text As LongPtr) As LongLong
   StringLength = PeekLongLong(Text - 8)
 End Function
 
-'Returns a new String of Length characters (not 0), still to be filled in (its 0 at the end is written), or
-'0 without memory for it: the routine the compiler called raises error 7 then (an error raised here would
-'only end the caller's statement, not the caller). A length whose bytes would not fit a LongLong is no memory
-'there is.
+'Returns a new String of Length characters, still to be filled in (its 0 at the end is written); for 0 the shared
+'empty text (no String of length 0 is on the heap, StringFree; T45 item 8). 0 without memory for it: the routine
+'the compiler called raises error 7 then (an error raised here would only end the caller's statement, not the
+'caller). A length whose bytes would not fit a LongLong is no memory there is.
 Private Function StringMake(ByVal Length As LongLong) As LongPtr
   Dim Block As LongPtr
 
+  If (Length = 0) Then
+    StringMake = StrPtr("")
+    Exit Function
+  End If
   If (Length > 4611686018427387000) Then Exit Function
   Block = StringBlock(Length)
   If (Block = 0) Then Exit Function
@@ -196,8 +211,8 @@ Private Sub StringTakeUnits(ByVal Place As LongPtr, ByVal Old As LongPtr)
   StringFree Old
 End Sub
 
-'Does the work of StringFromUnits: returns a new String with the UTF-16 text at Address up to its first 0 (0, or
-'a 0 first, gives 0, the empty String). Without memory: 0, with Failed set.
+'Does the work of StringFromUnits: returns a new String with the UTF-16 text at Address up to its first 0 (0 gives
+'0, the null String; a 0 first the empty text). Without memory: 0, with Failed set.
 Private Function StringUnitsCopy(ByVal Address As LongPtr, ByRef Failed As Boolean) As LongPtr
   Dim Length As LongLong
   Dim Text As LongPtr
@@ -206,7 +221,10 @@ Private Function StringUnitsCopy(ByVal Address As LongPtr, ByRef Failed As Boole
   Do Until (PeekInteger(Address + (Length * 2)) = 0)
     Length = (Length + 1)
   Loop
-  If (Length = 0) Then Exit Function
+  If (Length = 0) Then
+    StringUnitsCopy = StrPtr("")
+    Exit Function
+  End If
   Text = StringMake(Length)
   If (Text = 0) Then
     Failed = True
@@ -216,7 +234,8 @@ Private Function StringUnitsCopy(ByVal Address As LongPtr, ByRef Failed As Boole
   StringUnitsCopy = Text
 End Function
 
-'Returns a new String of two joined (VB6: First & Other).
+'Returns a new String of two joined (VB6: First & Other; two empty ones give the empty text, also two null ones,
+'as VB6's).
 Private Function StringJoin(ByVal First As LongPtr, ByVal Other As LongPtr) As LongPtr
   Dim FirstLength As LongLong
   Dim SecondLength As LongLong
@@ -224,7 +243,10 @@ Private Function StringJoin(ByVal First As LongPtr, ByVal Other As LongPtr) As L
 
   FirstLength = StringLength(First)
   SecondLength = StringLength(Other)
-  If ((FirstLength + SecondLength) = 0) Then Exit Function
+  If ((FirstLength + SecondLength) = 0) Then
+    StringJoin = StrPtr("")
+    Exit Function
+  End If
   Text = StringMake(FirstLength + SecondLength)
   If (Text = 0) Then Err.Raise 7
   If (FirstLength > 0) Then Call PlatformCopy(Text, First, (FirstLength * 2))
@@ -326,10 +348,13 @@ Private Function StringMid(ByVal Text As LongPtr, ByVal Start As LongLong, ByVal
 
   If ((Start < 1) Or (Length < 0)) Then Err.Raise 5
   Total = StringLength(Text)
-  If (Start > Total) Then Exit Function
+  If (Start > Total) Then Length = 0
   Rest = ((Total - Start) + 1)
   If (Length > Rest) Then Length = Rest
-  If (Length = 0) Then Exit Function
+  If (Length <= 0) Then
+    StringMid = StrPtr("")
+    Exit Function
+  End If
   StringMid = StringPart(Text, (Start - 1), Length)
   If (StringMid = 0) Then Err.Raise 7
 End Function
@@ -342,7 +367,10 @@ Private Function StringLeft(ByVal Text As LongPtr, ByVal Count As LongLong) As L
   If (Count < 0) Then Err.Raise 5
   Total = StringLength(Text)
   If (Count > Total) Then Count = Total
-  If (Count = 0) Then Exit Function
+  If (Count = 0) Then
+    StringLeft = StrPtr("")
+    Exit Function
+  End If
   StringLeft = StringPart(Text, 0, Count)
   If (StringLeft = 0) Then Err.Raise 7
 End Function
@@ -355,7 +383,10 @@ Private Function StringRight(ByVal Text As LongPtr, ByVal Count As LongLong) As 
   If (Count < 0) Then Err.Raise 5
   Total = StringLength(Text)
   If (Count > Total) Then Count = Total
-  If (Count = 0) Then Exit Function
+  If (Count = 0) Then
+    StringRight = StrPtr("")
+    Exit Function
+  End If
   StringRight = StringPart(Text, (Total - Count), Count)
   If (StringRight = 0) Then Err.Raise 7
 End Function
@@ -363,7 +394,7 @@ End Function
 'Returns the code of the first character of Text, 0 to 65535 (VB6: AscW, which gives -32768 to 32767; owner,
 '2026-12-09). An empty String is error 5 (VB6).
 Private Function StringAscW(ByVal Text As LongPtr) As Long
-  If (Text = 0) Then Err.Raise 5
+  If (StringLength(Text) = 0) Then Err.Raise 5
   StringAscW = (PeekInteger(Text) And 65535)
 End Function
 
@@ -415,7 +446,7 @@ End Function
 'on a Western PC; owner, 2026-12-13): the closest character where 1252 has no such one, as VB6 ("a" for
 'U+0101), else 63, "?" (StringAnsiByte). An empty String is error 5 (VB6).
 Private Function StringAscA(ByVal Text As LongPtr) As Long
-  If (Text = 0) Then Err.Raise 5
+  If (StringLength(Text) = 0) Then Err.Raise 5
   StringAscA = StringAnsiByte(StringUnitAt(Text, 0))
 End Function
 
@@ -781,8 +812,11 @@ End Function
 'Returns a String of Count times the first character of Text (VB6: String$ with a String). A count below 0
 'or an empty Text is error 5 (VB6). Without memory: error 7.
 Private Function StringRepeat(ByVal Count As LongLong, ByVal Text As LongPtr) As LongPtr
-  If ((Count < 0) Or (Text = 0)) Then Err.Raise 5
-  If (Count = 0) Then Exit Function
+  If ((Count < 0) Or (StringLength(Text) = 0)) Then Err.Raise 5
+  If (Count = 0) Then
+    StringRepeat = StrPtr("")
+    Exit Function
+  End If
   StringRepeat = StringFill(Count, PeekInteger(Text))
   If (StringRepeat = 0) Then Err.Raise 7
 End Function
@@ -794,7 +828,10 @@ Private Function StringRepeatCode(ByVal Count As LongLong, ByVal Code As LongLon
   Dim Unit As Integer
 
   If ((Count < 0) Or (Code < 0) Or (Code > 65535)) Then Err.Raise 5
-  If (Count = 0) Then Exit Function
+  If (Count = 0) Then
+    StringRepeatCode = StrPtr("")
+    Exit Function
+  End If
   If (Code > 32767) Then Code = (Code - 65536)
   Unit = Code
   StringRepeatCode = StringFill(Count, Unit)
@@ -825,17 +862,17 @@ End Function
 'Returns Text in upper case (VB6: UCase$), unit by unit as StringUpperUnit maps it. Without memory: error 7.
 Private Function StringUpperCase(ByVal Text As LongPtr) As LongPtr
   StringUpperCase = StringCaseMap(Text, True)
-  If ((StringUpperCase = 0) And (Text <> 0)) Then Err.Raise 7
+  If (StringUpperCase = 0) Then Err.Raise 7
 End Function
 
 'Returns Text in lower case (VB6: LCase$), unit by unit as StringLowerUnit maps it. Without memory: error 7.
 Private Function StringLowerCase(ByVal Text As LongPtr) As LongPtr
   StringLowerCase = StringCaseMap(Text, False)
-  If ((StringLowerCase = 0) And (Text <> 0)) Then Err.Raise 7
+  If (StringLowerCase = 0) Then Err.Raise 7
 End Function
 
-'Returns a copy of Text with each UTF-16 unit in upper case (Upper) or lower case. Without memory for a Text
-'that is not "": 0 (the caller raises error 7, as for StringMake).
+'Returns a copy of Text with each UTF-16 unit in upper case (Upper) or lower case; an empty or null Text gives the
+'empty text (VB6). Without memory: 0 (the caller raises error 7, as for StringMake).
 Private Function StringCaseMap(ByVal Text As LongPtr, ByVal Upper As Boolean) As LongPtr
   Dim Result As LongPtr
   Dim Length As LongLong
@@ -843,7 +880,10 @@ Private Function StringCaseMap(ByVal Text As LongPtr, ByVal Upper As Boolean) As
   Dim Code As Long
   Dim Mapped As Long
 
-  If (Text = 0) Then Exit Function
+  If (StringLength(Text) = 0) Then
+    StringCaseMap = StrPtr("")
+    Exit Function
+  End If
   Result = StringMake(StringLength(Text))
   If (Result = 0) Then Exit Function
   Call PlatformCopy(Result, Text, (StringLength(Text) * 2))
@@ -1452,8 +1492,8 @@ Private Function StringTrimSpacesEnd(ByVal Text As LongPtr) As LongPtr
   If (Fault <> 0) Then Err.Raise Fault
 End Function
 
-'Returns Text without the spaces (U+0020 and U+3000) at its start (AtStart) and its end (AtEnd). Without
-'memory: 0 with Fault 7 (the caller raises it; 0 alone is also "", all spaces).
+'Returns Text without the spaces (U+0020 and U+3000) at its start (AtStart) and its end (AtEnd); nothing left
+'gives the empty text (VB6, also of a null Text). Without memory: 0 with Fault 7 (the caller raises it).
 Private Function StringTrimEnds(ByVal Text As LongPtr, ByVal AtStart As Boolean, ByVal AtEnd As Boolean, ByRef Fault As Long) As LongPtr
   Dim First As LongLong
   Dim Last As LongLong
@@ -1474,7 +1514,10 @@ Private Function StringTrimEnds(ByVal Text As LongPtr, ByVal AtStart As Boolean,
       Last = (Last - 1)
     Loop
   End If
-  If (Last < First) Then Exit Function
+  If (Last < First) Then
+    StringTrimEnds = StrPtr("")
+    Exit Function
+  End If
   StringTrimEnds = StringPart(Text, First, ((Last - First) + 1))
   If (StringTrimEnds = 0) Then Fault = 7
 End Function
@@ -1482,7 +1525,10 @@ End Function
 'Returns a String of Count spaces (VB6: Space$). A count below 0 is error 5 (VB6). Without memory: error 7.
 Private Function StringSpaces(ByVal Count As LongLong) As LongPtr
   If (Count < 0) Then Err.Raise 5
-  If (Count = 0) Then Exit Function
+  If (Count = 0) Then
+    StringSpaces = StrPtr("")
+    Exit Function
+  End If
   StringSpaces = StringFill(Count, 32)
   If (StringSpaces = 0) Then Err.Raise 7
 End Function
@@ -1672,8 +1718,13 @@ Private Function StringReverse(ByVal Text As LongPtr) As LongPtr
   Dim Result As LongPtr
   Dim Index As LongLong
 
+  'The null String stays null, an empty text stays the empty text (VB6, measured 2026-12-20).
+  If (Text = 0) Then Exit Function
   Length = StringLength(Text)
-  If (Length = 0) Then Exit Function
+  If (Length = 0) Then
+    StringReverse = StrPtr("")
+    Exit Function
+  End If
   Result = StringMake(Length)
   If (Result = 0) Then Err.Raise 7
   For Index = 0 To (Length - 1)
@@ -1684,8 +1735,9 @@ End Function
 
 'Returns Text from character Start on (1 is the first), with Find replaced by Value at most Count times (-1:
 'every time), from left to right without overlaps (VB6: Replace$, a binary comparison; measured 2026-12-13). A
-'start below 1 or a count below -1 is error 5, also for an empty Text; a start past the end gives "". An empty
-'Find or a count of 0 changes nothing. Without memory: error 7.
+'start below 1 or a count below -1 is error 5, also for an empty Text; a start past the end gives the empty text,
+'one more past it the null String (VB6, measured 2026-12-20). An empty Find or a count of 0 changes nothing.
+'Without memory: error 7.
 Private Function StringReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByVal Value As LongPtr, ByVal Start As LongLong, ByVal Count As LongLong) As LongPtr
   Dim Total As LongLong
   Dim FindLength As LongLong
@@ -1700,7 +1752,11 @@ Private Function StringReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByV
 
   If ((Start < 1) Or (Count < -1)) Then Err.Raise 5
   Total = StringLength(Text)
-  If (Start > Total) Then Exit Function
+  If (Start > (Total + 1)) Then Exit Function
+  If (Start > Total) Then
+    StringReplace = StrPtr("")
+    Exit Function
+  End If
   FindLength = StringLength(Find)
   ValueLength = StringLength(Value)
   'First count the matches, so the result is made once.
@@ -1713,7 +1769,10 @@ Private Function StringReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByV
     Loop
   End If
   Length = (((Total - Start) + 1) + (Matches * (ValueLength - FindLength)))
-  If (Length = 0) Then Exit Function
+  If (Length = 0) Then
+    StringReplace = StrPtr("")
+    Exit Function
+  End If
   Result = StringMake(Length)
   If (Result = 0) Then Err.Raise 7
   'Place: the next character of Text to copy (1 is the first); Written: the characters of Result so far.
@@ -1736,7 +1795,8 @@ Private Function StringReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByV
 End Function
 
 'Returns the elements of a String array joined, Separator between every two (VB6: Join). Place holds the
-'address of the array's block (0: a dynamic array without elements, which gives "" as in VB6). An array of
+'address of the array's block (0: a dynamic array without elements, which gives the null String as in VB6;
+'elements that join to nothing give the empty text). An array of
 'more than one dimension is error 5 (VB6, measured 2026-12-10). Without memory: error 7.
 Private Function StringJoinArray(ByVal Place As LongPtr, ByVal Separator As LongPtr) As LongPtr
   Dim Fault As Long
@@ -1788,7 +1848,10 @@ Private Function StringJoinElements(ByVal Place As LongPtr, ByVal Separator As L
     Item = PeekLongPtr(Elements + (Index * 8))
     Length = (Length + StringLength(Item))
   Next Index
-  If (Length = 0) Then Exit Function
+  If (Length = 0) Then
+    StringJoinElements = StrPtr("")
+    Exit Function
+  End If
   Text = StringMake(Length)
   If (Text = 0) Then
     Fault = 7
@@ -3382,7 +3445,11 @@ Public Function StrConv(ByVal Text As String, ByVal Conversion As Long, Optional
 
   If (LocaleID <> 0) Then Err.Raise 5
   If ((Conversion <> 64) And (Conversion <> 128)) Then Err.Raise 5
-  If (Len(Text) = 0) Then Exit Function
+  'An empty Text, also a null one, gives the empty text (VB6, measured 2026-12-20).
+  If (Len(Text) = 0) Then
+    StrConv = ""
+    Exit Function
+  End If
   If (Len(Text) > 1073741823) Then Err.Raise 7
   Count = Len(Text)
   If (Conversion = 128) Then
@@ -3396,7 +3463,10 @@ Public Function StrConv(ByVal Text As String, ByVal Conversion As Long, Optional
     'The last byte is the high one of the last character.
     Call PlatformCopy(VarPtr(Last), ((StrPtr(Text) + Bytes) - 2), 2)
     If ((Last And -256) = 0) Then Bytes = (Bytes - 1)
-    If (Bytes = 0) Then Exit Function
+    If (Bytes = 0) Then
+      StrConv = ""
+      Exit Function
+    End If
     Count = PlatformFromAnsi(StrPtr(Text), Bytes, 0, 0)
     If (Count = 0) Then Err.Raise 5
     Result = String$(Count, 0)

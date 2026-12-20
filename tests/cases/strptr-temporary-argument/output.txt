@@ -2,7 +2,7 @@ literal 3 97
 joined 5 97
 number 2 52
 function 5 104
-double 3 boolean 4 empty -1
+double 3 boolean 4 empty 0
 parentheses 2 97
 literal after write abc
 copy written, S ab

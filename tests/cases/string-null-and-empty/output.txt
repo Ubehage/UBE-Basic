@@ -1,0 +1,44 @@
+never set null
+S = "" text
+S = vbNullString null
+null & "" text
+null & null text
+empty & empty text
+T = null S null
+T = empty S text
+Left$ 0 text
+Left$ null 0 text
+Mid$ 4 text
+Mid$ 5 text
+Mid$ 2 0 text
+Right$ 0 text
+Trim$ spaces text
+Trim$ null text
+Replace to empty text
+Replace start 5 null
+Replace null text
+UCase$ empty text
+UCase$ null text
+String$ 0 text
+Space$ 0 text
+CStr empty text
+Function "" text
+Function never set null
+member never set null
+member "" text
+element never set null
+element "" text
+element after Erase null
+ReDim element null
+ReDim Preserve "" text
+S = V empty text
+S = V null null
+CStr(V null) null
+Join of Split empty null
+StrConv null text
+ByVal "" text
+ByVal vbNullString null
+eq True True True len 00 lenb 00 strcomp 0 instr 001
+V null vartype 8 len 0 eq True
+V = null & empty 8
+[][]

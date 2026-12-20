@@ -121,8 +121,9 @@ Private PerThread PlaceCapacity As Long
 'Returns a value as text by a format (VB6: Format and Format$, which are the same here: the result is always a
 'String in VB6 too). Without a format (or an empty one) a number is written as CStr writes it but with the PC's
 'decimal separator, a Date by the PC's short date and long time, a Boolean "True" or "False", text that is a
-'number as that number, other text as it is; Empty and Null give "". A named format ("Fixed", "Long Date", ...)
-'or the format's own characters say how. Style is the format's text (a number is written as without a format
+'number as that number, other text as it is; Empty, Null, "" and vbNullString give the null String, an
+'empty result of other values the empty text (VB6). A named format ("Fixed", "Long Date", ...) or the format's
+'own characters say how. Style is the format's text (a number is written as without a format
 'first, as VB6 does; it ends at a Chr(0)); Null is error 94. FirstDayOfWeek (vbSunday without it, 0 the PC's)
 'and FirstWeekOfYear (vbFirstJan1 without it, 0 the PC's) count the w and ww of a date format; values outside
 'them are error 5 on every call. An array is error 13, an object 438 (the program's classes have no default
@@ -152,6 +153,16 @@ Public Function Format(Expression As Variant, Optional ByVal Style As Variant, O
     Format = FormatStyled(Expression, Text, FirstDayOfWeek, FirstWeekOfYear, Fault)
   End If
   If (Fault <> 0) Then Err.Raise Fault
+  'An empty result is the empty text, but the null String for an expression without text: Empty, Null, "" or
+  'vbNullString (VB6, measured 2026-12-20: Format$("") null, Format$(5, ";;;") an empty text; T45 item 8).
+  If (Len(Format) = 0) Then
+    Format = ""
+    If (IsEmpty(Expression) Or IsNull(Expression)) Then
+      Format = vbNullString
+    ElseIf (VarType(Expression) = 8) Then
+      If (Len(Expression) = 0) Then Format = vbNullString
+    End If
+  End If
   Exit Function
 Failed:
   'A cache may be half made: read the format again next time.

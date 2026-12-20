@@ -1,0 +1,8 @@
+never set 0
+empty address
+literal address
+vbNullString 0
+Left$ address
+byref never set 0
+byref empty True
+units 0 length 0

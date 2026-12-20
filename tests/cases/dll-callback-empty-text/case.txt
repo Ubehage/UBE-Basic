@@ -1,0 +1,11 @@
+# A callback assigns to a String that the running DLL call (CallWindowProcW) holds ByRef: the String holds the call's
+# own empty text on the stack then, and the assignment frees it. A String of length 0 is never freed, so that empty
+# text never reaches the system's heap (a callback replacing a non-empty String this way is a separate fault, T45
+# follow-up 0.0.288) (T45 item 8, 0.0.287, second review: 0.0.287 handed the stack address to HeapFree as
+# the thread ended, 0xC0000374). On the main thread, on three others, with a nested DLL call in the callback giving
+# "" (it gets an empty text of its own, not the shared one: memset gives back its address; it writes past its end), and two threads writing past
+# the end of "" given to a DLL at once.
+linux = skip CallWindowProcW and CreateThread are Windows'; the empty text a DLL gets on Linux is checked by string-empty-text-dll-write
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

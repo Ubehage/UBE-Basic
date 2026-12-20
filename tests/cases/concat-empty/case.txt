@@ -1,4 +1,4 @@
-# Joining empty strings gives the empty string (0 in memory).
+# Joining empty strings gives the empty text (not the null String, 0, since 0.0.287, T45 item 8; VB6 the same).
 compiler-exit = 0
 no-message = yes
 program-exit = 1

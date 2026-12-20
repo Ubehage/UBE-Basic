@@ -81,6 +81,8 @@ Public Function Environ(ByVal Expression As Variant) As String
       End If
     End If
   Loop
+  'None: the empty text, not the null String (VB6, measured 2026-12-20; T45 item 8).
+  Environ = ""
   Exit Function
 Failed:
   Err.Raise Err.Number
@@ -99,7 +101,11 @@ Public Function Command() As String
   Position = 1
   If (Left$(Text, 1) = """") Then
     Position = InStr(2, Text, """")
-    If (Position = 0) Then Exit Function
+    If (Position = 0) Then
+      'A name whose closing " is missing: nothing after it, the empty text as VB6's Command$ (T45 item 8).
+      Command = ""
+      Exit Function
+    End If
     Position = (Position + 1)
   Else
     Do While (Position <= Len(Text))

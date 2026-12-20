@@ -1,0 +1,10 @@
+# A DLL that writes past the end of an empty String damages no other String (T45 item 8, 0.0.287; review of
+# 0.0.287): every "" shares one empty text, so a DLL given an empty String ByVal, ByVal As Any or in a ParamArray gets
+# an empty text of the call's own (memset of 6 bytes into it), one given ByRef has its variable hold one during the
+# call (memmove shows the address the DLL got) and the shared one after it, and the shared text given as a number
+# (StrPtr) is made whole again after the call. A new "" then reads 0 for strlen, its first unit and length word 0.
+# In VB6 such an overrun damages only that String's own memory. msvcrt on Windows, libc on Linux.
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,9 @@
+# A String goes to a DLL as in VB6 (agent's verdict, reviewed; T45 item 8; built in 0.0.287, until then both as 0):
+# "" and an operation's empty String as the address of an empty text (a 0, its length 0 before it), vbNullString and
+# a String never set as 0; ByRef the variable holds 0 or that address. VB6, measured 2026-12-20 (scratchpad b287
+# m1): ByVal "" an address, vbNullString 0; ByRef 0 and an address. On Windows the DLL is msvcrt's memmove (it gives
+# back its first argument), on Linux libc's.
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

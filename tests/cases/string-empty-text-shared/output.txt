@@ -1,0 +1,8 @@
+start 0 True 0 0
+DLL wrote the terminator 0 True 0 0
+DLL wrote the terminator of a literal 0 True 0 0
+Mid stmt on empty err 5 []
+Mid stmt x on empty err 5 []
+Mid statements 0 True 0 0
+grown [abc]
+grown 0 True 0 0

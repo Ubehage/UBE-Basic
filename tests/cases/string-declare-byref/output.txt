@@ -5,4 +5,4 @@ zero [] 0
 from empty other
 element other member other
 expression other
-empty 0
+empty True

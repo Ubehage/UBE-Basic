@@ -506,12 +506,14 @@ Private Function CopyDeclaration(Target As SourceUnit, Source As SourceUnit, ByV
       Target.Nodes(ChildCopy).Origin = Source.Nodes(Node).Member
       Target.Nodes(ChildCopy).Flags = Source.Nodes(Source.Nodes(Node).Member).Flags
       Target.Nodes(ChildCopy).Value = Source.Nodes(Source.Nodes(Node).Member).Value
+      Target.Nodes(ChildCopy).Length = Source.Nodes(Source.Nodes(Node).Member).Length
       Target.Nodes(Copy).Member = ChildCopy
     End If
   ElseIf (Source.Nodes(Node).Kind = NODE_CONST) Then
     'Its value is copied once it is worked out (CopyConstantValues).
     Target.Nodes(Copy).Link = Source.Nodes(Node).Link
     Target.Nodes(Copy).Value = Source.Nodes(Node).Value
+    Target.Nodes(Copy).Length = Source.Nodes(Node).Length
     'A member of an Enum: the copy of its Enum (CopyEnums).
     If (Source.Nodes(Node).Record <> 0) Then Target.Nodes(Copy).Record = EnumCopyOf(Target, Source, Source.Nodes(Node).Record)
   Else
@@ -594,6 +596,7 @@ Private Function CopyConstantValues(Target As SourceUnit, Source As SourceUnit) 
             If ((Len(Target.Nodes(Copy).Value) = 0) And (Len(Source.Nodes(Target.Nodes(Copy).Origin).Value) > 0)) Then
               Target.Nodes(Copy).Value = Source.Nodes(Target.Nodes(Copy).Origin).Value
               Target.Nodes(Copy).Flags = Source.Nodes(Target.Nodes(Copy).Origin).Flags
+              Target.Nodes(Copy).Length = Source.Nodes(Target.Nodes(Copy).Origin).Length
               CopyConstantValues = (CopyConstantValues + 1)
             End If
           ElseIf (Target.Nodes(Copy).Kind = NODE_DIM) Then
@@ -1117,6 +1120,7 @@ Public Function EvaluateDefaults(Units() As SourceUnit, ByVal Count As Long) As 
               If (DefaultValue <> 0) Then
                 Units(Index).Nodes(DefaultValue).Value = Units(Source).Nodes(Units(Index).Nodes(DefaultValue).Origin).Value
                 Units(Index).Nodes(DefaultValue).Flags = Units(Source).Nodes(Units(Index).Nodes(DefaultValue).Origin).Flags
+                Units(Index).Nodes(DefaultValue).Length = Units(Source).Nodes(Units(Index).Nodes(DefaultValue).Origin).Length
               End If
               Parameter = NextParameter(Units(Index), Units(Index).Nodes(Parameter).NextSibling)
             Loop
@@ -4359,6 +4363,8 @@ Private Function FindBuiltInConstant(Unit As SourceUnit, Scope As NameScope, ByV
         Unit.Nodes(Node).Value = "$" & ChrW$(11)
       Case BUILT_IN_VBNULLSTRING
         Unit.Nodes(Node).Value = "$"
+        'The null String (Length marks it, as a constant made from it alone; T45 item 8).
+        Unit.Nodes(Node).Length = 1
       Case BUILT_IN_VBOBJECTERROR
         Unit.Nodes(Node).Flags = TYPE_LONG
         Unit.Nodes(Node).Value = WholeFromDecimal("-2147221504", Overflow)
@@ -8620,8 +8626,8 @@ End Function
 'ByRef parameter takes a variable, element or member only in parentheses, (V), as a copy (VB6: ByRef argument
 'type mismatch); a Function's Variant, Empty (the library's VariantEmpty) and an object's field from outside
 '(C.V, as CheckByReference passes it) are no variable and go as a copy too (VB6 the same, measured 2026-12-20,
-'scratchpad b286 f; T45 item 7, 0.0.286). An array parameter takes none. Returns False after
-'recording an error.
+'scratchpad b286 f; T45 item 7, 0.0.286), and so is any other value, such as CStr(V) or CVar(L) (IsVariablePlace,
+'0.0.287). An array parameter takes none. Returns False after recording an error.
 Private Function ReadVariantArgument(Unit As SourceUnit, ByVal Argument As Long, ByVal Procedure As Long, Kinds() As Long) As Boolean
   Dim Parameter As Long
   Dim Top As Long
@@ -8636,7 +8642,7 @@ Private Function ReadVariantArgument(Unit As SourceUnit, ByVal Argument As Long,
     SetErrorAt Unit, ExpressionStart(Unit, Top), Described & " is an array; a Variant cannot be passed for it (VB6: Type mismatch)."
     Exit Function
   End If
-  If ((Unit.Nodes(Parameter).Link = PARAMETER_BYREF) And Not IsProcedureResult(Unit, Top) And Not IsObjectField(Unit, Top)) Then
+  If ((Unit.Nodes(Parameter).Link = PARAMETER_BYREF) And IsVariablePlace(Unit, Top) And Not IsObjectField(Unit, Top)) Then
     If (FirstToken(Unit, Top) = Unit.Nodes(Argument).Token) Then
       'The example names a plain variable only: an element or a member is more than its first word.
       If ((Unit.Nodes(Top).Kind = NODE_NAME) And (Unit.Nodes(Top).Member = 0)) Then
@@ -8667,12 +8673,14 @@ Private Function IsObjectField(Unit As SourceUnit, ByVal Node As Long) As Boolea
   IsObjectField = IsClassMember(Unit, Unit.Nodes(Node).Member)
 End Function
 
-'Tells whether a checked expression node is what a call of a Function gives (F(), F, Empty as the library's
-'VariantEmpty), a value that is no variable.
-Private Function IsProcedureResult(Unit As SourceUnit, ByVal Node As Long) As Boolean
-  If ((Unit.Nodes(Node).Kind <> NODE_CALL) And (Unit.Nodes(Node).Kind <> NODE_NAME)) Then Exit Function
-  If (Unit.Nodes(Node).Link = 0) Then Exit Function
-  IsProcedureResult = IsProcedure(Unit, Unit.Nodes(Node).Link)
+'Tells whether a checked expression node is a variable, a member of one or an array's element (a place a ByRef
+'parameter could get itself), not a value worked out.
+Private Function IsVariablePlace(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  If (Unit.Nodes(Node).Kind = NODE_INDEX) Then
+    IsVariablePlace = True
+  ElseIf ((Unit.Nodes(Node).Kind = NODE_NAME) And (Unit.Nodes(Node).Link <> 0)) Then
+    IsVariablePlace = (Unit.Nodes(Unit.Nodes(Node).Link).Kind = NODE_DIM)
+  End If
 End Function
 
 'Records that an array's element (CallNode) stands as a statement, where only a Sub or Function can. Returns
@@ -10802,8 +10810,10 @@ Private Function CheckMemoryCall(Unit As SourceUnit, ByVal CallNode As Long, ByV
   Do While (Argument <> 0)
     Top = Unit.Nodes(Argument).FirstChild
     If ((Kind = NODE_VARPTR) Or (Kind = NODE_STRPTR)) Then
-      If ((Kind = NODE_STRPTR) And IsNullStringConstant(Unit, Top)) Then
-        'StrPtr(vbNullString) is 0, as in VB6 (the argument stays a value, which the emitter reads as 0).
+      If ((Kind = NODE_STRPTR) And (IsNullStringConstant(Unit, Top) Or IsEmptyStringLiteral(Unit, Top))) Then
+        'StrPtr(vbNullString) is 0, as in VB6, and StrPtr("") the empty text, which lives as long as the program, so
+        'it stands anywhere (T45 item 8, 0.0.287; VB6 gives a copy's address); the argument stays a value, which the
+        'emitter reads.
       ElseIf ((AddressKind(Unit, Argument) = ADDRESS_VARIABLE) And ((Kind = NODE_VARPTR) Or (ReferenceType(Unit, Top) = TYPE_STRING))) Then
         Unit.Nodes(Argument).Flags = ARGUMENT_BY_REFERENCE
       ElseIf IsArgumentTop(Unit, CallNode) Then
@@ -10948,12 +10958,27 @@ Private Function CheckAsm(Unit As SourceUnit, Scope As NameScope, ByVal CallNode
   CheckAsm = True
 End Function
 
-'Tells whether an expression node is the built-in constant vbNullString alone (a name found as it).
+'Tells whether an expression node is "", a String in quotes without characters, or a constant that is "" (Const K =
+'""; StrPtr of either is the empty text, which lasts as long as the program).
+Private Function IsEmptyStringLiteral(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  If (Unit.Nodes(Node).Kind = NODE_STRING) Then
+    IsEmptyStringLiteral = (Unit.Tokens(Unit.Nodes(Node).Token).Length = 2)
+  ElseIf (Unit.Nodes(Node).Kind = NODE_NAME) Then
+    If (Unit.Nodes(Node).Link = 0) Then Exit Function
+    If (Unit.Nodes(Unit.Nodes(Node).Link).Kind <> NODE_CONST) Then Exit Function
+    If (Unit.Nodes(Unit.Nodes(Node).Link).Flags <> TYPE_STRING) Then Exit Function
+    IsEmptyStringLiteral = ((Unit.Nodes(Unit.Nodes(Node).Link).Value = "$") And (Unit.Nodes(Unit.Nodes(Node).Link).Length = 0))
+  End If
+End Function
+
+'Tells whether an expression node is the built-in constant vbNullString alone, or a constant made from it alone
+'(a name found as one; its NODE_CONST's Length is 1).
 Private Function IsNullStringConstant(Unit As SourceUnit, ByVal Node As Long) As Boolean
   If (Node = 0) Then Exit Function
   If (Unit.Nodes(Node).Kind <> NODE_NAME) Then Exit Function
-  If (Unit.BuiltInConstants(BUILT_IN_VBNULLSTRING) = 0) Then Exit Function
-  IsNullStringConstant = (Unit.Nodes(Node).Link = Unit.BuiltInConstants(BUILT_IN_VBNULLSTRING))
+  If (Unit.Nodes(Node).Link = 0) Then Exit Function
+  If (Unit.Nodes(Unit.Nodes(Node).Link).Kind <> NODE_CONST) Then Exit Function
+  IsNullStringConstant = (Unit.Nodes(Unit.Nodes(Node).Link).Length = 1)
 End Function
 
 'Returns what VarPtr's or StrPtr's argument (its NODE_ARGUMENT) is: ADDRESS_VARIABLE for a variable, an
@@ -13415,6 +13440,13 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
     ElseIf ((TypeCode = TYPE_NONE) Or (TypeCode = TYPE_STRING)) Then
       Unit.Nodes(Constant).Flags = TYPE_STRING
       Unit.Nodes(Constant).Value = Values(Top)
+      'A constant made from vbNullString alone, or from another such constant, is the null String too (VB6,
+      'measured 2026-12-20: Const K = vbNullString and Const K As String = vbNullString give StrPtr(K) 0, Const K =
+      'vbNullString & "" the empty text; T45 item 8, 0.0.287).
+      Unit.Nodes(Constant).Length = 0
+      If (Unit.Nodes(Top).Kind = NODE_NAME) Then
+        If (Unit.Nodes(Top).Link <> 0) Then Unit.Nodes(Constant).Length = Unit.Nodes(Unit.Nodes(Top).Link).Length
+      End If
       EvaluateConstant = True
       Exit Function
     End If

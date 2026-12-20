@@ -159,7 +159,7 @@ Public Const NODE_BYTES_SET As Long = 69  '<dynamic Byte array> = <String>, made
                                           'target and value as there)
 Public Const NODE_ARRAY_SET As Long = 70  '<dynamic array> = <array>, made from a NODE_ASSIGNMENT by the checks (its target
                                           'and value as there; the value is the name of an array of the same type)
-Public Const NODE_STRPTR As Long = 71     'StrPtr(S): the address of a String variable's characters, 0 when it is empty (its
+Public Const NODE_STRPTR As Long = 71     'StrPtr(S): the address of a String variable's characters, 0 for the null String (its
                                           'argument has Flags = ARGUMENT_BY_REFERENCE, as VarPtr's; made like a NODE_VARPTR)
 Public Const NODE_ERR_TEXT_SET As Long = 72 'Err.Description, Err.Source or Err.HelpFile = <value> (Link: its ERR_MEMBER_
                                           'value), made from a NODE_ASSIGNMENT by the checks (its value as there; Size =
@@ -520,7 +520,8 @@ Public Type NodeInfo
                        'lay it out, as its arrays may need constants of other modules); a NODE_LEN: the size it gives;
                        'an array's Dim: its bytes, once its bounds are worked out (0 before)
   Length As Long       'an assignment marked CONVERT_TO_VARIANT: the VarType its value gets (a NODE_TYPE's Len
-                       'is its Size since 0.0.283)
+                       'is its Size since 0.0.283); a String NODE_CONST: 1 when it is the null String
+                       '(vbNullString, or a constant made from it alone)
   Bounds As Long       'an array's Dim: its first NODE_BOUND (0 for a variable that is no array, DYNAMIC_BOUNDS for
                        'a dynamic one); a NODE_REDIM's new bounds; an element of the array an object's Variant field
                        'holds (X.V(1), Make().V(1): a NODE_VARIANT_OPERATION whose Holder is X's Dim or the node that gives the

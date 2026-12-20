@@ -620,6 +620,9 @@ Public Function FileLineInput(ByVal Number As Long) As String
     FileLineInput = BytesToText(Numbers(Number).IsUtf8, Bytes, Used)
     'Used bytes are at least one character: "" is a text that could not be made.
     If (Len(FileLineInput) = 0) Then Err.Raise 7
+  Else
+    'An empty line: the empty text, not the null String (VB6, measured 2026-12-20, scratchpad b287 m5; T45 item 8).
+    FileLineInput = ""
   End If
 End Function
 

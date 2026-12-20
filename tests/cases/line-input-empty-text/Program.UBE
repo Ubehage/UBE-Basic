@@ -1,0 +1,3 @@
+Type=Exe
+Module=Program; Program.bas
+Startup="Sub Main"

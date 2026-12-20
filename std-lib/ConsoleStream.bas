@@ -222,6 +222,8 @@ Public Function StreamReadLine(ByRef Ended As Boolean) As String
   Dim Locked As Boolean
 
   On Error GoTo Failed
+  'An empty line is the empty text, as VB6's Line Input gives it (T45 item 8).
+  Line = ""
   LockEnter VarPtr(InputLock)
   Locked = True
   Do

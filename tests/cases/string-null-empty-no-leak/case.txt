@@ -1,0 +1,6 @@
+# Empty texts and null Strings (0.0.287, T45 item 8) stored, copied, joined, passed, held in Variants, records and
+# arrays, also when an error is raised: nothing is leaked and the empty text is never freed; 300000 rounds in 32 MB.
+# Exit 1 when every round matched (an empty text's StrPtr is not 0, a null one's is) and the last error is 5.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32
