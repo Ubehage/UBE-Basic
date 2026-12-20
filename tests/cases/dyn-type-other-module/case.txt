@@ -1,4 +1,5 @@
 # A Public Type of another module with a dynamic array, and a Public variable of it there.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(T) 16 (VB6: 8), so 3 + 3 + 16.
 source = Program.UBE
 compiler-exit = 0
-program-exit = 14
+program-exit = 22

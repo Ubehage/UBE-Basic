@@ -1,3 +1,4 @@
 # VB6 (measured): a member ByRef (Bump .L), whole records in and out (.A = X, Y = .A), Len(.L), Len(.A).
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(.A) 8 (VB6: 5).
 compiler-exit = 0
-program-exit = 445
+program-exit = 448

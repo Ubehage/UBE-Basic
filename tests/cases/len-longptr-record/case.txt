@@ -1,3 +1,4 @@
 # A LongPtr member: Len adds 8 (1 + 8), LenB is the 64-bit layout (16).
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len 16 (until then 1 + 8).
 compiler-exit = 0
-program-exit = 916
+program-exit = 1616

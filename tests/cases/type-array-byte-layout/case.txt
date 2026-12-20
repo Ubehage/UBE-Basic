@@ -1,3 +1,4 @@
 # VB6 (measured): TB (B(2) As Byte, L As Long) has Len 7, LenB 8, L at 4.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(B) 8 (VB6: 7).
 compiler-exit = 0
-program-exit = 784
+program-exit = 884

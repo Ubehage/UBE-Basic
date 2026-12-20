@@ -1,0 +1,6 @@
+# si.cb = Len(si) for STARTUPINFO gives 104, its size as laid out on 64-bit Windows, which 64-bit Windows needs
+# (owner, 2026-12-20: "The 64-bit size"; built in 0.0.283; VB6: 68; UBE until then 96,
+# a String as 8 bytes without padding). The same on Linux: it is
+# UBE's layout.
+compiler-exit = 0
+program-exit = 104

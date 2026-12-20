@@ -1,3 +1,4 @@
 # VB6 (measured): Len and LenB of a Function's record do not call it (Calls stays 0); also without parentheses and of a member.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): 8 + 8 + 8 + 4 (VB6: 5 + 8 + 5 + 4).
 compiler-exit = 0
-program-exit = 22
+program-exit = 28

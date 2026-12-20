@@ -1,6 +1,7 @@
 # T22: Module1's Type holds Module2's, which holds a later Type of Module1. VB6 refuses this (Circular
 # dependencies between modules, measured): it refuses any two modules whose declarations use each other's
 # types, which UBE allows for variables and parameters (since T7.1), so members follow. No record holds itself.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(X) 8 (VB6 and UBE until then: 6).
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0

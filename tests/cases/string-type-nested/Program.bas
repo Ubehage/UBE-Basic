@@ -20,5 +20,5 @@ Function Main() As Long
   If N.Inner.S & N.Many(1).S = "xy" Then Main = Main + 2
   N2.Inner = N.Many(1)
   If N2.Inner.S = "y" Then Main = Main + 4
-  If Len(N) = 1 + 9 + 18 Then Main = Main + 8
+  If Len(N) = 8 + 16 + 32 Then Main = Main + 8
 End Function

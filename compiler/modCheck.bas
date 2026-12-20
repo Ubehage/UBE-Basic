@@ -622,8 +622,9 @@ Private Function CopyConstantValues(Target As SourceUnit, Source As SourceUnit) 
   Loop
 End Function
 
-'Copies the layout of a Type of Source, worked out (LayoutType), to its copy in Target (CopyTypes): its size,
-'Len and alignment, and each member's offset, with an array's size and bounds.
+'Copies the layout of a Type of Source, worked out (LayoutType), to its copy in Target (CopyTypes): its size
+'and alignment (Length is no longer set since 0.0.283; the copy of it goes in 0.0.284), and each member's
+'offset, with an array's size and bounds.
 Private Sub CopyLayout(Target As SourceUnit, Source As SourceUnit, ByVal Copy As Long)
   Dim Node As Long
   Dim Member As Long
@@ -1455,16 +1456,15 @@ End Function
 'Lays out one of the unit's own Types (checked by CheckTypes) once the bounds of its arrays are known and the
 'Types of its record members are laid out; until then its Size stays 0 (the constant rounds try again). The
 'layout is as on 64-bit Windows: each member at a multiple of its own alignment (an array's is its
-'element's), the record's alignment that of its largest member, its size a multiple of that. Length adds the
-'members' Len, an array's for each element (VB6, measured). Returns False after recording an error.
+'element's), the record's alignment that of its largest member, its size a multiple of that. This size is also
+'its Len (owner, 2026-12-20: "The 64-bit size"; VB6 adds its members' 32-bit sizes). Returns False after
+'recording an error.
 Private Function LayoutType(Unit As SourceUnit, Scope As NameScope, ByVal TypeNode As Long) As Boolean
   Dim Member As Long
   Dim Size As Long
   Dim Alignment As Long
-  Dim Length As Long
   Dim Total As Long
   Dim Largest As Long
-  Dim Lengths As Long
 
   Member = Unit.Nodes(TypeNode).FirstChild
   Do While (Member <> 0)
@@ -1488,22 +1488,16 @@ Private Function LayoutType(Unit As SourceUnit, Scope As NameScope, ByVal TypeNo
     If (Unit.Nodes(Member).Flags = TYPE_RECORD) Then
       Size = Unit.Nodes(Unit.Nodes(Member).Record).Size
       Alignment = Unit.Nodes(Unit.Nodes(Member).Record).Offset
-      Length = Unit.Nodes(Unit.Nodes(Member).Record).Length
-      'A Variant counts 16 in Len, as VB6's VARIANT (measured 2026-12-11).
-      If IsVariantRecord(Unit, Unit.Nodes(Member).Record) Then Length = 16
     Else
       Size = (TypeBits(Unit.Nodes(Member).Flags) \ 8)
       Alignment = Size
-      Length = Size
     End If
     If (Unit.Nodes(Member).Bounds = DYNAMIC_BOUNDS) Then
-      'A dynamic array: the address of its block (Len counts 4, as VB6's LenB does, measured 2026-12-09).
+      'A dynamic array: the address of its block.
       Size = 8
       Alignment = 8
-      Length = 4
     ElseIf (Unit.Nodes(Member).Bounds <> 0) Then
       'An array: its elements side by side (at most 2 GB, EvaluateBounds).
-      Length = ((Unit.Nodes(Member).Size \ Size) * Length)
       Size = Unit.Nodes(Member).Size
     End If
     'Total never passes MAX_RECORD_SIZE, a multiple of 16, so rounding it up fits a Long, and so does the
@@ -1516,12 +1510,10 @@ Private Function LayoutType(Unit As SourceUnit, Scope As NameScope, ByVal TypeNo
       Exit Function
     End If
     Total = (Unit.Nodes(Member).Offset + Size)
-    Lengths = (Lengths + Length)
     If (Alignment > Largest) Then Largest = Alignment
     Member = Unit.Nodes(Member).NextSibling
   Loop
   Unit.Nodes(TypeNode).Offset = Largest
-  Unit.Nodes(TypeNode).Length = Lengths
   Unit.Nodes(TypeNode).Size = RoundUp(Total, Largest)
   LayoutType = True
 End Function
@@ -12760,9 +12752,9 @@ Private Function IsWithName(Unit As SourceUnit, ByVal Node As Long) As Boolean
 End Function
 
 'Checks Len(X) or LenB(X), X already checked, and works out its size (VB6, measured): X must be a variable, a
-'member, or a record a Function returns; Len of a record adds its members' sizes, LenB is its size as laid
-'out. X is never worked out (VB6 does not call the Function), so its nodes become NODE_UNUSED. Returns
-'False after recording an error.
+'member, or a record a Function returns; Len and LenB of a record are its size as laid out on 64 bits (owner,
+'2026-12-20: "The 64-bit size"; VB6's Len adds its members' 32-bit sizes). X is never worked out (VB6 does
+'not call the Function), so its nodes become NODE_UNUSED. Returns False after recording an error.
 Private Function CheckLen(Unit As SourceUnit, ByVal Node As Long) As Boolean
   Dim Argument As Long
   Dim IsVariable As Boolean
@@ -12815,10 +12807,8 @@ Private Function CheckLen(Unit As SourceUnit, ByVal Node As Long) As Boolean
   End If
   If (TypeCode <> TYPE_RECORD) Then
     Unit.Nodes(Node).Size = (TypeBits(TypeCode) \ 8)
-  ElseIf (Unit.Nodes(Node).Flags = 1) Then
-    Unit.Nodes(Node).Size = Unit.Nodes(ReferenceRecord(Unit, Argument)).Size
   Else
-    Unit.Nodes(Node).Size = Unit.Nodes(ReferenceRecord(Unit, Argument)).Length
+    Unit.Nodes(Node).Size = Unit.Nodes(ReferenceRecord(Unit, Argument)).Size
   End If
   For Other = Unit.Nodes(Node).Extra To (Node - 1)
     Unit.Nodes(Other).Kind = NODE_UNUSED

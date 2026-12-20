@@ -1,3 +1,4 @@
 # VB6 (measured): Len of a record adds its members without padding, LenB is its size (5/8, 4/6, 6/12, 3/4, 5/8).
+# Since 0.0.283 Len of a record is its size as laid out, the same as LenB (owner, 2026-12-20); the program checks that.
 compiler-exit = 0
 program-exit = 42

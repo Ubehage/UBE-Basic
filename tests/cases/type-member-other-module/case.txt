@@ -1,6 +1,7 @@
 # T22 (0.0.140): members whose type is a Public Type of another module: plain, an array of them, Module2.TP,
 # in a class's Private Type, with a String, a dynamic array and a Variant inside; copied whole, passed ByRef.
 # Measured in VB6: the same values; Len 149 36 and 38 there, as UBE counts a String member 8 (LANGUAGE.md).
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len 240 56 and 64 (until then 165 40 and 42).
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0

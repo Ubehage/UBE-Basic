@@ -1,3 +1,4 @@
 # VB6 (measured): TV has Len 14, LenB 16, V at 4.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(R) 16 (VB6: 14).
 compiler-exit = 0
-program-exit = 14164
+program-exit = 16164

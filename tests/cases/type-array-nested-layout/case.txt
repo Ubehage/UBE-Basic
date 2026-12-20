@@ -1,3 +1,4 @@
 # VB6 (measured): TW (Byte, TV) has Len 15, LenB 20, W at 4, W.V(3) at 16.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(W) 20 (VB6: 15).
 compiler-exit = 0
-program-exit = 1520416
+program-exit = 2020416

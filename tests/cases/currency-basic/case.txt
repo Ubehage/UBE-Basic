@@ -4,6 +4,7 @@
 # with a Single or Double gives a Currency for + and -, a Double for *), comparisons (as Currency), If,
 # Boolean, rounding into whole numbers, text with &, parameters, ByRef, Function values, arrays, records,
 # module variables, For counters with and without Step, Select Case.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(R) 16 (VB6: 9).
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt

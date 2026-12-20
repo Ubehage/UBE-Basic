@@ -1,7 +1,7 @@
 ' Variant members of a Type (0.0.104), as VB6 (measured 2026-12-11): stored, read, copied with the record,
-' passed ByRef, in nested records, arrays of them, a Function's record, With, Select Case; a Variant counts 16
-' in Len, as in VB6. VB6 writes 2.5 as "2,5" on this PC; UBE always "2.5" (owner's rule). Len(R) is 28 and Len(O) 60
-' (VB6 24 and 56): a String member counts 8 in UBE (LANGUAGE.md, 0.0.43); LenB is UBE's 64-bit layout (VB6 24).
+' passed ByRef, in nested records, arrays of them, a Function's record, With, Select Case. VB6 writes 2.5 as
+' "2,5" on this PC; UBE always "2.5" (owner's rule). Len of a record is UBE's 64-bit layout, as LenB, since 0.0.283
+' (owner, 2026-12-20): Len(R) 40, Len(P) 32, Len(O) 88 (VB6 24, 17 and 56; a Variant counts 16 there).
 Option Explicit
 Private Type Rec
   A As Long

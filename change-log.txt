@@ -1,5 +1,12 @@
 UBE: list of changes, newest first.
 
+- **0.0.283** (2026-12-20): `Len` of a record is its 64-bit size, the same as `LenB` (owner's decision, 2026-12-20).
+  - `si.cb = Len(si)` now gives the 104 bytes 64-bit Windows needs for STARTUPINFO. Until now `Len` added the
+    members' sizes without padding, as VB6 does (68 in VB6; 96 in UBE, which counted a String as 8 bytes).
+  - This holds for every record: a variable, a member, an array element, a parameter, a class's field and a Function's
+    record, with Strings, arrays, objects, Variants, LongPtr and nested records. `LenB` is unchanged.
+  - Record files (`Put`/`Get`, not built yet) will use the same size.
+
 - **0.0.282** (2026-12-20): text where a number is needed, part 4 (the last): arguments of built-in functions, as in VB6.
   - Text where a string function takes a number is read as one when the program runs: `Mid$`, `Left$`, `Right$`,
     `InStr`'s and `InStrRev`'s start, `Replace`'s start and count, `Chr$`, `ChrW$`, `Hex$`, `Oct$`, `Space$` and

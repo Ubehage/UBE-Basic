@@ -6,6 +6,7 @@
 # members, module variables; the largest and smallest Double. UBE rounds every Single and Double result as
 # IEEE does: VB6's native code keeps Singles in 80-bit registers, so it gave 30 for F * 3 - 1 and F * I - 1,
 # kept 16777217 in a Single and did not reach 0 for the smallest Double / 2.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(P) 24 (VB6: 13).
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt

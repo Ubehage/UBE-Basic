@@ -1,4 +1,5 @@
 # Variant members of a Type, as VB6 (0.0.104; refused before).
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(R) 40, Len(P) 32, Len(O) 88.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt

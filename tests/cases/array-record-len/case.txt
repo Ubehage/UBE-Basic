@@ -1,3 +1,4 @@
 # VB6 (measured): Len 5 and LenB 8 of a TA element.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len 8 (VB6: 5).
 compiler-exit = 0
-program-exit = 58
+program-exit = 88

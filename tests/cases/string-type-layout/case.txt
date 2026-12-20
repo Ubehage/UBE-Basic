@@ -1,4 +1,5 @@
 # A String member is 8 bytes on 64 bits, aligned like a LongPtr (VB6, 32-bit, measured 2026-12-09: 4 bytes,
 # Len 9 and LenB 12 for this TS).
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len 24 and 32 (until then 13 and 26).
 compiler-exit = 0
 program-exit = 15

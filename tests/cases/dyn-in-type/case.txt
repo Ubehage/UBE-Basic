@@ -1,3 +1,4 @@
 # A dynamic array in a Type (T16.4); Len counts 4 for it, as VB6 does.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): the array's address counts 8 (VB6: 4).
 compiler-exit = 0
-program-exit = 9
+program-exit = 13

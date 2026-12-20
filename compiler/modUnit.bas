@@ -516,8 +516,8 @@ Public Type NodeInfo
   Size As Long         'a NODE_TYPE: its size in bytes, as laid out on 64-bit Windows (0 until the constant rounds
                        'lay it out, as its arrays may need constants of other modules); a NODE_LEN: the size it gives;
                        'an array's Dim: its bytes, once its bounds are worked out (0 before)
-  Length As Long       'a NODE_TYPE: the sum of its members' sizes (VB6's Len of a record, without padding); an
-                       'assignment marked CONVERT_TO_VARIANT: the VarType its value gets
+  Length As Long       'an assignment marked CONVERT_TO_VARIANT: the VarType its value gets (a NODE_TYPE's Len
+                       'is its Size since 0.0.283)
   Bounds As Long       'an array's Dim: its first NODE_BOUND (0 for a variable that is no array, DYNAMIC_BOUNDS for
                        'a dynamic one); a NODE_REDIM's new bounds; an element of the array an object's Variant field
                        'holds (X.V(1), Make().V(1): a NODE_VARIANT_OPERATION whose Holder is X's Dim or the node that gives the

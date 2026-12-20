@@ -1,4 +1,4 @@
-Len(R)=28 LenB(R)=40 Len(P)=17 Len(O)=60
+Len(R)=40 LenB(R)=40 Len(P)=32 Len(O)=88
 fresh: VarType 0 []
 5: VarType 2 [5]
 text: VarType 8 [text]

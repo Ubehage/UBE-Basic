@@ -9,7 +9,7 @@ single big 16777216
 if 0.4 True
 if 0 False
 bool True -1000 0
-len 8 4 13
+len 8 4 24
 byref 2500
 byval 1500 1250 333333333
 array 0 500 1500

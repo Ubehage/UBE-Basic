@@ -1,3 +1,4 @@
 # VB6 (measured): Len of ByRef and ByVal parameters, a record parameter and a module variable.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(P) 8 (VB6: 5), so 3004.
 compiler-exit = 0
-program-exit = 4
+program-exit = 3004
