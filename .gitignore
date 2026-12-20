@@ -6,3 +6,4 @@
 !/media/icon.png
 *-idea.md
 /help/*.md
+!/builds/ube.exe

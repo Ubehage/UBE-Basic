@@ -77,6 +77,10 @@ program uses ends up in it. `-whole-library` puts all of the library in, every p
 the tests use it to find a fault in a part no program calls yet. UBE looks for `std-lib` in its own folder
 and one folder up. To use `ube.exe` somewhere else, copy `std-lib` next to it.
 
+**Ready-built.** The `builds` folder holds the latest compiler, built from the source in the repository:
+`ube.exe` for Windows and `ube-linux` for Linux (rename it to `ube` there if you like). Both find `std-lib` one
+folder up, so they work right where they are. Building UBE yourself, below, needs only VB6 and LLVM.
+
 ## Building UBE
 
 You need VB6 and [LLVM](https://llvm.org) (clang and lld, installed in `C:\Program Files\LLVM`).
@@ -117,6 +121,7 @@ the same way and makes Linux programs:
 | Folder | Contents |
 |---|---|
 | `bootstrap` | The projects: `UBE.vbp` (the seed, built by VB6), `UBE64.ube` (UBE on Windows), `UBELinux.ube` (UBE on Linux). All list the same compiler modules; `.ube` is UBE's own project file, which VB6 does not open. |
+| `builds` | The latest compiler, ready-built: `ube.exe` (Windows) and `ube-linux` (Linux). |
 | `compiler` | The compiler itself, the same on every system. |
 | `host` | The small part that talks to each system: command line, console, files, running LLVM. |
 | `std-lib` | The standard library, written in UBE. `win-lib` and `lin-lib` hold what is tied to one system. |
