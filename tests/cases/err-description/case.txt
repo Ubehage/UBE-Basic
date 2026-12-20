@@ -1,4 +1,4 @@
 # Err.Description gives a String (T17.5), which an If condition cannot use.
 compiler-exit = 1
 message = {source}(2,6): error:
-message = refused here: a String becomes a number only when it is stored
+message = refused here: a String is not read as a number here yet

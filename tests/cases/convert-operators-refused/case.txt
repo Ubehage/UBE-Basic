@@ -1,4 +1,0 @@
-# A String in arithmetic stays refused: only a store converts (owner, 2026-12-09).
-compiler-exit = 1
-message = {source}(3,10): error:
-message = + of a String and a number is refused

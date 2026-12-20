@@ -1,3 +1,4 @@
-# A String in arithmetic is refused (LANGUAGE.md: + with a string and a number; the rest comes later).
-compiler-exit = 1
-message = {source}(4,10): error:
+# A String variable + a number reads it as a number (0.0.279, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 2

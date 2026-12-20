@@ -1,4 +1,4 @@
 # A String as an index is refused (only a store converts a String, owner 2026-12-09).
 compiler-exit = 1
 message = {source}(4,12): error:
-message = refused here: a String becomes a number only when it is stored
+message = refused here: a String is not read as a number here yet

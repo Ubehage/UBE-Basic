@@ -1,0 +1,6 @@
+# Two Strings in - * / \ Mod ^ And are both read as numbers ("3" * "4" is 12, VB6, measured 2026-12-20); + joins
+# them and comparisons compare text, as before; & joins. Operators with a Variant are unchanged (the library's
+# VariantArithmetic). output.txt is VB6's.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

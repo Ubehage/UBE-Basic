@@ -1,3 +1,4 @@
-# And of Strings is refused.
-compiler-exit = 1
-message = {source}(3,6): error:
+# And of Strings reads them as numbers (0.0.279, VB6; refused until then): "3" And "1" is 1.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

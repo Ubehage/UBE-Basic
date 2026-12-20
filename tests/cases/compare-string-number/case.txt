@@ -1,4 +1,4 @@
-# Comparing a String with a number is refused.
-compiler-exit = 1
-message = {source}(3,6): error:
-message = Comparing a String with a number is refused (VB6 would read the String as a number when the program runs). Compare it with a String (S = "5", or S = (N & "")).
+# A String compared with a number compares as numbers (0.0.279, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

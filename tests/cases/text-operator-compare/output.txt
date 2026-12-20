@@ -1,0 +1,47 @@
+S > I Boolean True
+S < L Boolean False
+S = D Boolean False
+I = S Boolean False
+I <> S Boolean True
+I >= S Boolean False
+I <= S Boolean True
+S <= 12 Boolean True
+S >= 12.5 Boolean False
+S = LL Boolean True
+"9" > I Boolean True
+"9" > 10 Boolean False
+"-5" = -5 Boolean True
+" 4 " = 3 Boolean False
+5 = "5" Boolean True
+"16777217" = F Boolean True
+F = "16777217" Boolean True
+"16777217" > F Boolean False
+"0.1" = CSng(0.1) Boolean True
+S <> C Boolean True
+C = S Boolean False
+"3" = C Boolean True
+"0.00005" = 0@ Boolean True
+"0.00015" = 0.0002@ Boolean True
+"1e300" > C error 6
+"1e300" > L Boolean True
+S > T Boolean False
+T = S Boolean True
+"True" = T Boolean True
+"-1" = T Boolean True
+"false" = False Boolean True
+"True" <> True Boolean False
+True < "0" Boolean True
+"0" = T Boolean False
+"0.4" = T Boolean True
+(I > 1) = "True" Boolean True
+"1e300" = T Boolean True
+"2000-01-02" = Dt Boolean True
+Dt = "2000-01-02" Boolean True
+"36527" = Dt Boolean True
+Dt = "36527" Boolean True
+S = Dt Boolean False
+Dt > S Boolean True
+Dt > "12:00:00" Boolean True
+"2000-01-02 12:00" > Dt Boolean True
+"10" > "9" Boolean False
+"a" < "b" Boolean True

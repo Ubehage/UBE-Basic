@@ -1,5 +1,5 @@
-# + of a String and a number is refused (VB6 reads it as a number when the program runs; UBE says to use &).
-compiler-exit = 1
-message = {source}(2,10): error:
-message = &
-message = + of a String and a number is refused (VB6 would read the String as a number when the program runs). Join them with & ("1" & 5 is "15").
+# A string in quotes + a number is read as a number (0.0.279, owner 2026-12-20: "Work like VB6"; until then
+# refused, pointing to &): "1" + 5 is 6.
+compiler-exit = 0
+no-message = yes
+program-exit = 6

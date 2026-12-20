@@ -2273,7 +2273,8 @@ Private Function StringFromCurrency(ByVal Units As LongLong) As LongPtr
 End Function
 
 'Returns the Boolean a String reads as, -1 (True) or 0 (False): "True" or "False" in any case, spaces or
-'tabs around, or a number (StringToWhole's rules), True when it is not 0 (VB6). Anything else is error 13.
+'tabs around, or a number (StringToDouble's rules), True when it is not 0 (VB6, measured 2026-12-20: "0.4" is True;
+'until 0.0.279 the number was rounded to a whole one first, so "0.4" was False). Anything else is error 13.
 Private Function StringToBoolean(ByVal Text As LongPtr) As Long
   Dim Fault As Long
   Dim First As LongLong
@@ -2289,7 +2290,7 @@ Private Function StringToBoolean(ByVal Text As LongPtr) As Long
     Exit Function
   End If
   If (Word = 2) Then Exit Function
-  If (StringReadWhole(Text, Fault) <> 0) Then StringToBoolean = -1
+  If (StringReadFloat(Text, 53, -1074, 1023, Fault) <> 0) Then StringToBoolean = -1
   If (Fault <> 0) Then Err.Raise Fault
 End Function
 

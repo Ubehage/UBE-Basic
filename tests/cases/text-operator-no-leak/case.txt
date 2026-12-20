@@ -1,0 +1,7 @@
+# Text read as a number in operators frees its temporary Strings (0.0.279; from the independent review): reads
+# as a Double, Date, Currency and Boolean, negation, Not, \, two Strings, text that is no number (error 13), and a
+# String temporary still held when the other operand raises (Txt(I) + Boom(), Boom() + Txt(I)); 300000 rounds in
+# 32 MB. Exit 1 when every round ran and the last error of a round is 13.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

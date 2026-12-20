@@ -1,4 +1,4 @@
-# + of an element of a String array and a number is refused, as for a String variable.
-compiler-exit = 1
-message = {source}(3,14): error:
-message = + of a String and a number is refused
+# An element of a String array + a number reads it as a number, as a String variable (0.0.279, VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 5

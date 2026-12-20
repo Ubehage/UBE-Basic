@@ -10334,6 +10334,12 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
 
   For Node = First To Last
     Select Case Unit.Nodes(Node).Kind
+      Case NODE_NEGATE, NODE_ADD, NODE_SUBTRACT, NODE_MULTIPLY, NODE_DIVIDE, NODE_INT_DIVIDE, NODE_MOD, NODE_POWER, NODE_COMPARE, NODE_NOT, NODE_AND, _
+        NODE_OR, NODE_XOR, NODE_EQV, NODE_IMP
+        'A String operand is read as a number now that both operands are worked out (ReadTextOperands).
+        EmitTextOperands Unit, State, Node, Top, Prefix
+    End Select
+    Select Case Unit.Nodes(Node).Kind
       Case NODE_NUMBER
         State.Values(Node) = NumberValue(Unit, Node)
       Case NODE_FLOAT
@@ -10591,10 +10597,42 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
   Next Node
 End Sub
 
+'Makes a node's value (worked out) the kind its user needs (EmitValueConversion), but a String its operator reads as
+'a number, which the operator converts (EmitTextOperands; Top: the expression's top node).
+Private Sub EmitNodeConversion(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Top As Long, ByVal Prefix As String)
+  If (Unit.Nodes(Node).TextRead <> 0) Then Exit Sub
+  EmitValueConversion Unit, State, Node, Top, Prefix
+End Sub
+
+'Reads the String operands of an operator (Node; its operands worked out) that the checks marked (TextRead,
+'ReadTextOperands) as numbers: as a Double (Strings.StringToDouble), a Currency (StringToCurrency), a Boolean
+'(StringToBoolean) or a Date (Dates.StringToDateOrDays), each raising error 13 for text that is no such value (the statement fails). Then each
+'is made the kind the operator needs (EmitValueConversion). VB6 reads them at the operator, after both operands are
+'worked out (measured 2026-12-20: in "abc" + F(), F runs before error 13). A String of the operator's own is freed.
+Private Sub EmitTextOperands(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Top As Long, ByVal Prefix As String)
+  Dim Operand As Long
+  Dim Turn As Long
+
+  For Turn = 1 To 2
+    If (Turn = 1) Then Operand = Unit.Nodes(Node).FirstChild Else Operand = Unit.Nodes(Node).LastChild
+    If ((Operand <> 0) And (Operand < Node) And Not ((Turn = 2) And (Operand = Unit.Nodes(Node).FirstChild))) Then
+      If (Unit.Nodes(Operand).TextRead = TYPE_DATE) Then
+        If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+        State.Values(Operand) = EmitLibraryCall(Unit, State, "dates", "stringtodateordays", "i64 " & State.Values(Operand), Prefix)
+        ReleaseNodeTemp Unit, State, Operand
+        EmitValueConversion Unit, State, Operand, Top, Prefix
+      ElseIf (Unit.Nodes(Operand).TextRead <> 0) Then
+        State.Values(Operand) = EmitStringAsNumber(Unit, State, Operand, Unit.Nodes(Operand).TextRead, Prefix)
+        EmitValueConversion Unit, State, Operand, Top, Prefix
+      End If
+    End If
+  Next Turn
+End Sub
+
 'Makes a node's value (worked out) the kind its user needs: a Variant read as its type (error 13 when it does
 'not convert), a number of the kind wanted, a Boolean stored into a Byte as 255 (a node passed ByRef itself has
 'no value; Top: the expression's top node).
-Private Sub EmitNodeConversion(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Top As Long, ByVal Prefix As String)
+Private Sub EmitValueConversion(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Top As Long, ByVal Prefix As String)
   Dim Operation As String
 
   If (VariantReadType(Unit, Node) > 0) Then

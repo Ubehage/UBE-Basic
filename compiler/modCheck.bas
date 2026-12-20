@@ -6,10 +6,11 @@ Option Explicit
 Private Const MAX_RECORD_SIZE As Long = 2147483632  'the most bytes a record may have: 2 GB less 16 (VB6: 64K)
 Private Const MAX_CONSTANT_STRING As Long = 1048576   'the most characters a String constant may have
 'What a String can do so far, for messages.
-'Why a String is refused where it stands (the owner's rule of 2026-12-09, LANGUAGE.md "Strings"): it becomes a
-'number only when it is stored. The text names no document: users do not have LANGUAGE.md.
-Private Const STRING_USES As String = "a String becomes a number only when it is stored in a number variable (N = S). VB6 " & _
-  "would read it as a number here when the program runs."
+'Why a String is refused where it stands: reading text as a number there is not built yet (the owner, 2026-12-20:
+'text works as in VB6 wherever a number is needed; operators and stores read it so far, LANGUAGE.md "Strings").
+'The text names no document: users do not have LANGUAGE.md.
+Private Const STRING_USES As String = "a String is not read as a number here yet (an operator or a store reads it: S + 0, " & _
+  "N = S). VB6 reads it as a number here when the program runs."
 'What AddressOf's procedure may take and give (CheckAddressOf).
 Private Const CALLBACK_TYPES As String = "A procedure the system calls takes numbers (Byte, Integer, Long, LongLong, LongPtr, Boolean, " & _
   "Single, Double, Currency, Date) ByVal or ByRef, and Long128s and records of numbers ByRef; a Function gives one of those numbers."
@@ -11860,13 +11861,12 @@ End Function
 'Works out what a checked expression node gives (a VALUE_), from its children's (Kinds, set for the nodes
 'before it), the way VB6 does for & (measured 2026-12-09): True and False, comparisons, Boolean variables and
 'Not, And, Or, Xor, Eqv and Imp of Booleans only are Booleans; -True, True + True and B And 3 are numbers.
-'+ of two Strings becomes a NODE_CONCAT; + or a comparison of a String and a number is refused, and a string
-'comparison is marked (Size = 1). Other places a String may not stand are found by CheckStringUses. Returns
-'False after recording an error.
+'+ of two Strings becomes a NODE_CONCAT and a comparison of two Strings is marked (Size = 1); a String in any other
+'operator is read as a number when the program runs (ReadTextOperands). Other places a String may not stand are
+'found by CheckStringUses. Returns False after recording an error.
 Private Function SetValueKind(Unit As SourceUnit, ByVal Node As Long, Kinds() As Long) As Boolean
   Dim LeftKind As Long
   Dim RightKind As Long
-  Dim Wrong As Long
   Dim TypeCode As Long
 
   'An operand comes before its operator; a call's arguments the checks made for Optional parameters left out
@@ -11912,8 +11912,19 @@ Private Function SetValueKind(Unit As SourceUnit, ByVal Node As Long, Kinds() As
       If (Unit.Nodes(Node).Flags = 2) Then Kinds(Node) = VALUE_BOOLEAN
     Case NODE_NOT
       If (LeftKind = VALUE_BOOLEAN) Then Kinds(Node) = VALUE_BOOLEAN
+      If (LeftKind = VALUE_STRING) Then
+        If Not ReadTextOperands(Unit, Node, Kinds) Then Exit Function
+      End If
     Case NODE_AND, NODE_OR, NODE_XOR, NODE_EQV, NODE_IMP
       If ((LeftKind = VALUE_BOOLEAN) And (RightKind = VALUE_BOOLEAN)) Then Kinds(Node) = VALUE_BOOLEAN
+      If ((LeftKind = VALUE_STRING) Or (RightKind = VALUE_STRING)) Then
+        If Not ReadTextOperands(Unit, Node, Kinds) Then Exit Function
+      End If
+    Case NODE_NEGATE, NODE_SUBTRACT, NODE_MULTIPLY, NODE_DIVIDE, NODE_INT_DIVIDE, NODE_MOD, NODE_POWER
+      'Also of two Strings ("3" * "4" is 12, VB6).
+      If ((LeftKind = VALUE_STRING) Or (RightKind = VALUE_STRING)) Then
+        If Not ReadTextOperands(Unit, Node, Kinds) Then Exit Function
+      End If
     Case NODE_CONCAT
       'A Variant joined is read as text (Null as "", VB6).
       If ReadAsText(Unit, Unit.Nodes(Node).FirstChild, Kinds) Then LeftKind = VALUE_STRING
@@ -11929,23 +11940,76 @@ Private Function SetValueKind(Unit As SourceUnit, ByVal Node As Long, Kinds() As
         Unit.Nodes(Node).Flags = (VALUE_STRING + (VALUE_STRING * 4&))
         Kinds(Node) = VALUE_STRING
       ElseIf ((LeftKind = VALUE_STRING) Or (RightKind = VALUE_STRING)) Then
-        If (LeftKind = VALUE_STRING) Then Wrong = Unit.Nodes(Node).FirstChild Else Wrong = Unit.Nodes(Node).LastChild
-        SetErrorAt Unit, ExpressionStart(Unit, Wrong), "+ of a String and a number is refused (VB6 would read the String as a number when " & _
-          "the program runs). Join them with & (""1"" & 5 is ""15"")."
-        Exit Function
+        'A String and a number: the String is read as a number ("1" + 5 is 6).
+        If Not ReadTextOperands(Unit, Node, Kinds) Then Exit Function
       End If
     Case NODE_COMPARE
       If ((LeftKind = VALUE_STRING) And (RightKind = VALUE_STRING)) Then
         Unit.Nodes(Node).Size = 1
       ElseIf ((LeftKind = VALUE_STRING) Or (RightKind = VALUE_STRING)) Then
-        If (LeftKind = VALUE_STRING) Then Wrong = Unit.Nodes(Node).FirstChild Else Wrong = Unit.Nodes(Node).LastChild
-        SetErrorAt Unit, ExpressionStart(Unit, Wrong), "Comparing a String with a number is refused (VB6 would read the String as a number " & _
-          "when the program runs). Compare it with a String (S = ""5"", or S = (N & """"))."
-        Exit Function
+        'A String and a number compare as numbers ("9" > 3 is True, VB6).
+        If Not ReadTextOperands(Unit, Node, Kinds) Then Exit Function
       End If
       Kinds(Node) = VALUE_BOOLEAN
   End Select
   SetValueKind = True
+End Function
+
+'Marks the String operands of an operator (Node: + - * / \ Mod ^, negation, a comparison, Not, And, Or, Xor, Eqv,
+'Imp; not + or a comparison of two Strings) to be read as numbers when the program runs, as VB6 does (owner,
+'2026-12-20, "Work like VB6": text where a number is needed is read as a number; text that is none is error 13,
+'and the statement fails). VB6 reads the String as a Double, and the operator then works as with a Double (VB6,
+'measured 2026-12-20: "12" + 3 is a Double 15, "12" * 1.5@ a Double, "12" \ 5 a whole number; UBE's whole numbers
+'are 64 bits, so "30000000000" \ 3 is 10000000000 where VB6 gives error 6). With a Currency, + - and a comparison
+'read it as a Currency, to the 1/10000 as written ("0.00015" + 0@ is 0.0002, a Double would give 0.0001). A
+'comparison with a Boolean reads it as a Boolean ("True" = True and "12" > True are True and False, StringToBoolean),
+'and a comparison with a Date, or + with a Date, reads it as a Date ("2000-01-02" = #1/2/2000#; "12" + a Date is 12
+'days later): a date's text or a number of days (Dates.StringToDateOrDays). The operand keeps its VALUE_STRING (the
+'checks of Strings see it: CheckStringUses); its TextRead says what it is read as, and its Numeric is that number's.
+'Returns False after recording an error.
+Private Function ReadTextOperands(Unit As SourceUnit, ByVal Node As Long, Kinds() As Long) As Boolean
+  Dim Operand As Long
+  Dim Other As Long
+  Dim Turn As Long
+  Dim ReadType As Long
+
+  For Turn = 1 To 2
+    If (Turn = 1) Then
+      Operand = Unit.Nodes(Node).FirstChild
+      Other = Unit.Nodes(Node).LastChild
+    Else
+      Operand = Unit.Nodes(Node).LastChild
+      Other = Unit.Nodes(Node).FirstChild
+    End If
+    If ((Operand <> 0) And (Operand < Node) And Not ((Turn = 2) And (Operand = Unit.Nodes(Node).FirstChild))) Then
+      If (Kinds(Operand) = VALUE_STRING) Then
+        ReadType = TYPE_DOUBLE
+        If ((Unit.Nodes(Node).Kind = NODE_COMPARE) Or (Unit.Nodes(Node).Kind = NODE_ADD)) Then
+          If (Unit.Nodes(Other).Numeric = TYPE_DATE) Then ReadType = TYPE_DATE
+        End If
+        If ((Unit.Nodes(Node).Kind = NODE_COMPARE) Or (Unit.Nodes(Node).Kind = NODE_ADD) Or (Unit.Nodes(Node).Kind = NODE_SUBTRACT)) Then
+          If (Unit.Nodes(Other).Numeric = TYPE_CURRENCY) Then ReadType = TYPE_CURRENCY
+        End If
+        If (Unit.Nodes(Node).Kind = NODE_COMPARE) Then
+          If (Kinds(Other) = VALUE_BOOLEAN) Then ReadType = TYPE_BOOLEAN
+        End If
+        If (ReadType = TYPE_DOUBLE) Then
+          If Not RequireFloatText(Unit, ExpressionStart(Unit, Operand)) Then Exit Function
+        ElseIf (ReadType = TYPE_CURRENCY) Then
+          If Not RequireCurrencyText(Unit, ExpressionStart(Unit, Operand)) Then Exit Function
+        ElseIf (ReadType = TYPE_DATE) Then
+          If (FindLibraryProcedure(Unit, "dates", "stringtodateordays") = 0) Then
+            SetErrorAt Unit, ExpressionStart(Unit, Operand), "Text with a Date needs StringToDateOrDays in the module Dates of UBE's library, " & _
+              "and the library has none or an older one. Use the library that comes with this version of UBE."
+            Exit Function
+          End If
+        End If
+        Unit.Nodes(Operand).TextRead = ReadType
+        Unit.Nodes(Operand).Numeric = NumericOfType(ReadType)
+      End If
+    End If
+  Next Turn
+  ReadTextOperands = True
 End Function
 
 'Returns the type of the value a checked name, call, element or members gives: what a Variant is read as
@@ -12333,7 +12397,7 @@ End Function
 
 'Checks that the Strings of the expression nodes First to Top (Kinds: from SetValueKind) stand only where UBE
 'can use them so far: as the whole value stored in a String or of a call statement (Scope.StringValue), in
-'Len or LenB, in &, in a comparison of two Strings, in VarPtr, as an argument of a string function (which
+'Len or LenB, in &, in a comparison of two Strings, as an operand an operator reads as a number (TextRead), in VarPtr, as an argument of a string function (which
 'checked where it takes one) or for a String parameter. Returns False after recording an error.
 Private Function CheckStringUses(Unit As SourceUnit, Scope As NameScope, ByVal First As Long, ByVal Top As Long, Kinds() As Long) As Boolean
   Dim Users() As Long
@@ -12361,6 +12425,9 @@ Private Function CheckStringUses(Unit As SourceUnit, Scope As NameScope, ByVal F
       User = Users(Node)
       If (User = 0) Then
         Allowed = ((Node = Scope.StringValue) Or (Node = Scope.StringTarget))
+      ElseIf (Unit.Nodes(Node).TextRead <> 0) Then
+        'Read as a number by its operator (ReadTextOperands).
+        Allowed = True
       ElseIf ((Unit.Nodes(User).Kind = NODE_LEN) Or (Unit.Nodes(User).Kind = NODE_CONCAT) Or (Unit.Nodes(User).Kind = NODE_VARIANT_OPERATION)) Then
         'A Variant operation takes a String in a Variant of its own.
         Allowed = True
@@ -12615,7 +12682,8 @@ End Function
 'operators) and checks that it fits the constant's type; a constant without a type gets the type of its value,
 'as in VB6. Its expression may use numbers, True, False, strings in quotes and constants: those above it in
 'its procedure or module, and Public ones of other modules. Strings may be joined (&, also with numbers and
-'Booleans as a program joins them; + of two Strings) and compared, nothing else (VB6, measured 2026-12-09); a
+'Booleans as a program joins them; + of two Strings) and compared, and in any other operator a String is read as a
+'number as a program reads it (ConstantTextOperand; VB6 the same, measured 2026-12-20: Const K = "1" + 5 is 6); a
 'String's value is "$" and its UTF-16 characters (IsConstantString). The default of an Optional parameter may
 'also call some built-in functions, and use Len (ConstantCall). A constant without a type gets the type a program
 'gives its value in a Variant (VariantKindOf; VB6 types it the same way, measured 2026-12-18): a number written
@@ -12695,6 +12763,9 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
       RightType = Types(Unit.Nodes(Node).LastChild)
     End If
     Kinds(Node) = VALUE_NUMBER
+    'A String in an operator is read as a number, as a program reads it when it runs (ConstantTextOperand).
+    If Not ConstantTextOperand(Unit, Constant, Node, True, LeftValue, LeftKind, LeftNumeric, LeftType, RightKind, RightNumeric) Then Exit Function
+    If Not ConstantTextOperand(Unit, Constant, Node, False, RightValue, RightKind, RightNumeric, RightType, LeftKind, LeftNumeric) Then Exit Function
     'A Single, Double (its value: its bits, FloatBits) or Currency (its 1/10000ths) is rounded to a whole number
     'for the operators that work on whole numbers, as in a program (2.5 is 2); & joins its text as CStr writes
     'it, as it does of a Date.
@@ -12734,25 +12805,14 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
         End If
     End Select
     If ((LeftKind = VALUE_STRING) Or (RightKind = VALUE_STRING)) Then
-      'Only &, + and comparisons take a String here (VB6: Type mismatch for the others).
+      'What is left with a String: &, + and comparisons of two Strings (an operator read the others as numbers above).
       If (LeftKind = VALUE_STRING) Then Wrong = Unit.Nodes(Node).FirstChild Else Wrong = Unit.Nodes(Node).LastChild
       Select Case Unit.Nodes(Node).Kind
-        Case NODE_CONCAT, NODE_ARGUMENT, NODE_CALL, NODE_LEN
+        Case NODE_CONCAT, NODE_ARGUMENT, NODE_CALL, NODE_LEN, NODE_ADD, NODE_COMPARE
           'A call and Len take their String themselves (ConstantCall).
-        Case NODE_ADD
-          If ((LeftKind <> VALUE_STRING) Or (RightKind <> VALUE_STRING)) Then
-            SetErrorAt Unit, ExpressionStart(Unit, Wrong), "+ of a String and a number is refused (VB6: Type mismatch). Join them with & " & _
-              "(""1"" & 5 is ""15"")."
-            Exit Function
-          End If
-        Case NODE_COMPARE
-          If ((LeftKind <> VALUE_STRING) Or (RightKind <> VALUE_STRING)) Then
-            SetErrorAt Unit, ExpressionStart(Unit, Wrong), "Comparing a String with a number is refused. Compare it with a String."
-            Exit Function
-          End If
         Case Else
           SetErrorAt Unit, ExpressionStart(Unit, Wrong), "This is a String; in " & ValueOwner(Unit, Constant, False) & " a String can only be " & _
-            "joined (&) or compared (VB6: Type mismatch)."
+            "joined (&), compared or used in an operator (VB6: Type mismatch)."
           Exit Function
       End Select
     End If
@@ -13138,6 +13198,86 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
   EvaluateConstant = True
 End Function
 
+'Reads a String operand of an operator in a constant's expression (Node: the operator; IsLeft: its first operand, else
+'its second; Value, Kind, Numeric and TypeCode: the operand's, as EvaluateConstant has them; OtherKind and
+'OtherNumeric: the other operand's) as a number, as a program reads it when it runs (ReadTextOperands): a Double, a
+'Currency in + - or a comparison with a Currency, a Boolean in a comparison with a Boolean, a date's text or a number of days in a comparison with a Date or + with one
+'(VB6 the same by the PC's regional settings, measured 2026-12-20: Const K = "1" + 5 is a Double 6, "12" + #1/2/2000#
+'the Date 2000-01-14, "36527" = #1/2/2000# True). + and comparisons of two Strings keep them. Text that is none is
+'refused (VB6: Type mismatch). Returns False after recording an error.
+Private Function ConstantTextOperand(Unit As SourceUnit, ByVal Constant As Long, ByVal Node As Long, ByVal IsLeft As Boolean, ByRef Value As String, _
+  ByRef Kind As Long, ByRef Numeric As Long, ByRef TypeCode As Long, ByVal OtherKind As Long, ByVal OtherNumeric As Long) As Boolean
+  Dim Operand As Long
+  Dim ReadType As Long
+  Dim Text As String
+  Dim Bits As String
+
+  ConstantTextOperand = True
+  If (Kind <> VALUE_STRING) Then Exit Function
+  Select Case Unit.Nodes(Node).Kind
+    Case NODE_ADD, NODE_COMPARE
+      If (OtherKind = VALUE_STRING) Then Exit Function
+    Case NODE_NEGATE, NODE_SUBTRACT, NODE_MULTIPLY, NODE_DIVIDE, NODE_INT_DIVIDE, NODE_MOD, NODE_POWER, NODE_NOT, NODE_AND, NODE_OR, NODE_XOR, _
+      NODE_EQV, NODE_IMP
+    Case Else
+      Exit Function
+  End Select
+  If IsLeft Then Operand = Unit.Nodes(Node).FirstChild Else Operand = Unit.Nodes(Node).LastChild
+  ReadType = TYPE_DOUBLE
+  If ((Unit.Nodes(Node).Kind = NODE_COMPARE) Or (Unit.Nodes(Node).Kind = NODE_ADD)) Then
+    If (OtherNumeric = TYPE_DATE) Then ReadType = TYPE_DATE
+  End If
+  If ((Unit.Nodes(Node).Kind = NODE_COMPARE) Or (Unit.Nodes(Node).Kind = NODE_ADD) Or (Unit.Nodes(Node).Kind = NODE_SUBTRACT)) Then
+    If (OtherNumeric = TYPE_CURRENCY) Then ReadType = TYPE_CURRENCY
+  End If
+  If ((Unit.Nodes(Node).Kind = NODE_COMPARE) And (OtherKind = VALUE_BOOLEAN)) Then ReadType = TYPE_BOOLEAN
+  Text = Mid$(Value, 2)
+  ConstantTextOperand = False
+  If (ReadType = TYPE_DATE) Then
+    If DateTextBits(Text, Bits) Then
+      Value = Bits
+    Else
+      If Not IsNumberTextBody(Text) Then
+        SetErrorAt Unit, ExpressionStart(Unit, Operand), "In the value of " & ConstantTitle(Unit, Constant) & ", the text """ & Shortened(Text) & _
+          """ is no date or number (VB6: Type mismatch)."
+        Exit Function
+      End If
+      If Not ConstantFromText(Unit, Constant, Operand, Text, TYPE_DOUBLE, Value, Numeric, Kind) Then Exit Function
+      If (Numeric = 0) Then Value = FloatFromDecimal(WholeToDecimal(Value), False)
+      If ((FloatCompare(Value, FloatFromDecimal("-657435", False)) <= 0) Or (FloatCompare(Value, FloatFromDecimal("2958466", False)) >= 0)) Then
+        SetErrorAt Unit, ExpressionStart(Unit, Operand), "In the value of " & ConstantTitle(Unit, Constant) & ", the text """ & Shortened(Text) & _
+          """ is no date: a number of days must be from 0100-01-01 to 9999-12-31 (VB6: Type mismatch)."
+        Exit Function
+      End If
+    End If
+    Kind = VALUE_NUMBER
+    Numeric = TYPE_DATE
+    TypeCode = 0
+  ElseIf (ReadType = TYPE_CURRENCY) Then
+    If Not ConstantFromText(Unit, Constant, Operand, Text, TYPE_CURRENCY, Value, Numeric, Kind) Then Exit Function
+    If (Numeric = 0) Then
+      'Hex or octal: a whole number of units, made 1/10000ths.
+      If Not ConstantCurrency(Unit, Constant, Operand, Value, 0) Then Exit Function
+    End If
+    Kind = VALUE_NUMBER
+    Numeric = TYPE_CURRENCY
+    TypeCode = 0
+  ElseIf (ReadType = TYPE_BOOLEAN) Then
+    If Not ConstantFromText(Unit, Constant, Operand, Text, TYPE_BOOLEAN, Value, Numeric, Kind) Then Exit Function
+    Value = WholeFromBoolean(Not WholeIsZero(Value))
+    Kind = VALUE_BOOLEAN
+    Numeric = NUMERIC_SMALL
+    TypeCode = TYPE_BOOLEAN
+  Else
+    If Not ConstantFromText(Unit, Constant, Operand, Text, TYPE_DOUBLE, Value, Numeric, Kind) Then Exit Function
+    If (Numeric = 0) Then Value = FloatFromDecimal(WholeToDecimal(Value), False)
+    Kind = VALUE_NUMBER
+    Numeric = TYPE_DOUBLE
+    TypeCode = 0
+  End If
+  ConstantTextOperand = True
+End Function
+
 'Works out a call (Node, a NODE_CALL) in the default of an Optional parameter as a program would. VB6 lets a
 'default call Abs, CBool, CByte, CCur, CDate, CDbl, CInt, CLng, CSng, CStr, CVar, CVErr, Fix, Int and Sgn (and
 'use Len and LenB, NODE_LEN), with one argument written in order that is constant itself; it refuses every other
@@ -13452,6 +13592,13 @@ Private Function ConstantFromText(Unit As SourceUnit, ByVal Constant As Long, By
       SetErrorAt Unit, ExpressionStart(Unit, Top), Shown & " is too large: beyond 64 bits (VB6: Overflow)."
       Exit Function
     End If
+  ElseIf (TypeCode = TYPE_BOOLEAN) Then
+    'True for any number but 0, its fraction too ("0.4" is True), as a program reads it (Strings.StringToBoolean; VB6).
+    If (Len(FloatBits(Body, Bits)) > 0) Then
+      SetErrorAt Unit, ExpressionStart(Unit, Top), Shown & " is too large for a Double (about 1.8E+308 at most) (VB6: Overflow)."
+      Exit Function
+    End If
+    Value = WholeFromBoolean(Not FloatIsZero(Bits))
   ElseIf IsFloatType(TypeCode) Then
     If (TypeCode = TYPE_SINGLE) Then
       If (Len(FloatBits(Body & "!", Bits)) > 0) Then
@@ -13500,6 +13647,20 @@ Private Function ConstantFromText(Unit As SourceUnit, ByVal Constant As Long, By
     End If
   End If
   ConstantFromText = True
+End Function
+
+'Tells whether a constant's text (Text, spaces or tabs around allowed) reads as a number (NumberTextBody), for the
+'message when a text read as a date in a constant's expression is neither (ConstantTextOperand).
+Private Function IsNumberTextBody(ByVal Text As String) As Boolean
+  Dim Negative As Boolean
+
+  Do While ((Left$(Text, 1) = " ") Or (Left$(Text, 1) = ChrW$(9)))
+    Text = Mid$(Text, 2)
+  Loop
+  Do While ((Right$(Text, 1) = " ") Or (Right$(Text, 1) = ChrW$(9)))
+    Text = Left$(Text, (Len(Text) - 1))
+  Loop
+  IsNumberTextBody = NumberTextBody(Text, Negative)
 End Function
 
 'Checks the text of a number read from a String (ConstantFromText, its spaces and tabs around taken away) and

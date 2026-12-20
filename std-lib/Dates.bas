@@ -644,6 +644,33 @@ Private Function StringToDate(ByVal Text As LongPtr) As Double
   StringToDate = Value
 End Function
 
+'Returns a String read as a Date where an operator compares it with a Date or adds it to one ("2000-01-02" =
+'#1/2/2000#, "12" + D; the compiler calls it, modEmit EmitTextOperands): a date's text as StringToDate reads it,
+'else a number of days as a String stored in a Double reads it. VB6 reads both there (measured 2026-12-20:
+'"36527" = #1/2/2000# is True, "12" + #1/2/2000# is 2000-01-14). Anything else, and a number outside the dates,
+'is error 13 (VB6: "1e300" + D and "-700000" + D are 13); without memory to read it, error 7.
+Private Function StringToDateOrDays(ByVal Text As LongPtr) As Double
+  Dim Value As Double
+  Dim Held As String
+
+  On Error GoTo Failed
+  If DateRead(Text, Value) Then
+    StringToDateOrDays = Value
+    Exit Function
+  End If
+  'Held borrows Text's characters for the reading (it is no String of its own) and gives them back at once.
+  PokeLongLong VarPtr(Held), Text
+  Value = Held
+  PokeLongLong VarPtr(Held), 0
+  If DateIsOutside(Value) Then Err.Raise 13
+  StringToDateOrDays = Value
+  Exit Function
+Failed:
+  PokeLongLong VarPtr(Held), 0
+  If (Err.Number = 7) Then Err.Raise 7
+  Err.Raise 13
+End Function
+
 'Reads a String (Text: its address, 0 for the empty one) as StringToDate does: returns True and sets Value, or
 'False when it is no date.
 Private Function DateRead(ByVal Text As LongPtr, ByRef Value As Double) As Boolean

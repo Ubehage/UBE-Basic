@@ -1,4 +1,5 @@
-Sub Main()
+Function Main() As Long
   Dim D As Double
   D = "2" ^ 3
-End Sub
+  Main = D
+End Function

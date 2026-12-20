@@ -1,4 +1,5 @@
 Function Main() As Long
   Dim A(2) As String
-  Main = Len(A(1) + 1)
-End Function
+  A(1) = "4"
+  Main = A(1) + 1
+End Function

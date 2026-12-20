@@ -1,5 +1,21 @@
 UBE: list of changes, newest first.
 
+- **0.0.279** (2026-12-20): text where a number is needed, part 1: operators, as in VB6.
+  - A String with a number in `+ - * / \ Mod ^ And Or Xor Eqv Imp`, `-S`, `Not S` and the comparisons is read as a
+    number when the program runs (`"1" + 5` is 6, `"9" > 3` is True). Until now the compiler refused these. Text that
+    is no number is error 13 and the statement fails; the text rules are UBE's, the same on every PC (a point).
+  - Types as VB6: the String counts as a Double (`"12" + 3` is a Double); with a Currency, `+`, `-` and comparisons read
+    it as a Currency; compared with a Boolean it is read as a Boolean (`"True" = True`); compared with a Date, or added
+    to one, as a Date: a date's text or a number of days (`"12" + D` is 12 days later). `\`, `Mod`, `And` and the like
+    give a 64-bit whole number, as with a Double (VB6 gives a Long and fails above 32 bits).
+  - Two Strings in `- * / \ Mod ^ And Or Xor Eqv Imp` are both read (`"3" * "4"` is 12); `+` still joins two Strings and
+    comparisons of two Strings still compare text.
+  - Constants do the same when compiling (`Const K = "1" + 5` is 6).
+  - A String read as a Boolean keeps its fraction: `"0.4"` is True (as VB6), also when stored in a Boolean; it was
+    False.
+  - Still refused: a String as a condition, an index, a ReDim bound, a `For` start, in mixed `Case` items and as a
+    function's argument of the other type.
+
 - **0.0.278** (2026-12-20): `Err.Raise` under `On Error Resume Next` goes on, as in VB6.
   - With `On Error Resume Next` active, `Err.Raise` sets Err and the next statement runs (until now it left the
     procedure). Without it, `Err.Raise` leaves the procedure as before, and `On Error GoTo <label>` still sends it

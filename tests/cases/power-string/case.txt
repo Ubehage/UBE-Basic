@@ -1,4 +1,4 @@
-# A String in ^ is refused, as in the other arithmetic (VB6 would read it as a number when the program runs).
-compiler-exit = 1
-message = {source}(3,7): error:
-message = refused here: a String becomes a number only when it is stored
+# A String in ^ is read as a number, as in the other arithmetic (0.0.279, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 8

@@ -1,0 +1,8 @@
+# A String with a Date (owner, 2026-12-20: "Work like VB6"): + reads it as a Date, a date's text or a number of
+# days ("12" + D is 12 days later, "2000-01-02" + D adds 36527 days), as comparisons do; - * / and ^ read it as a
+# Double ("2000-01-02" there is error 13). A number outside the dates is error 13, a result outside them error 6.
+# output.txt is VB6's (measured 2026-12-20), with dates written as UBE writes them (ISO; VB6 on a Danish PC
+# 14-01-2000) and a point.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

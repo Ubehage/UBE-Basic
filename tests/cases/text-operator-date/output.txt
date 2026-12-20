@@ -1,0 +1,27 @@
+S + Dt Date 2000-01-14
+Dt + S Date 2000-01-14
+Dt - S Date 1999-12-21
+S - Dt Date 1800-01-08
+Dts + Dt Date 2100-01-04
+Dt + Dts Date 2100-01-04
+Dn + Dt Date 2100-01-04
+Dt + Tm Date 2000-01-02 12:00:00
+Tm + Dt Date 2000-01-02 12:00:00
+Dt - Dts error 13
+Dts - Dt error 13
+Dt - Tm error 13
+Dts + 1 error 13
+S * Dt Double 438324
+Dt * S Double 438324
+Dt / S Double 3043.91666666667
+Dt * Tm error 13
+S ^ Dt error 6
+"1e300" + Dt error 13
+Dt + "1e300" error 13
+Dt - "1e300" error 6
+"-700000" + Dt error 13
+"1e300" = Dt error 13
+"abc" = Dt error 13
+"abc" < Dt error 13
+Dt = "" error 13
+"2000-02-30" = Dt error 13
