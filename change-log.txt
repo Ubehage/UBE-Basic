@@ -1,5 +1,13 @@
 UBE: list of changes, newest first.
 
+- **0.0.284** (2026-12-20): `Int`, `Fix`, `Abs` and `Round` of a typed whole number give VB6's type.
+  - `Round` of a Byte, Integer, Long or Boolean gives that type in a Variant, `VarType` and `TypeName` (a Boolean's
+    an Integer), as `Int`, `Fix` and `Abs` already did: `TypeName(Round(I))` is "Integer", until now "LongLong".
+  - `Hex$` and `Oct$` of `Int`, `Fix`, `Abs` or `Round` of a typed whole number show the digits of its type:
+    `Hex$(Int(I))` of -1 is "FFFF", as `Hex$(I)`; until now 16 digits.
+  - The value is still worked out in 64 bits: `X&& = Abs(L)` of the smallest Long is 2147483648, and
+    `Abs(I) * 1000` is 100000 (VB6: Overflow).
+
 - **0.0.283** (2026-12-20): `Len` of a record is its 64-bit size, the same as `LenB` (owner's decision, 2026-12-20).
   - `si.cb = Len(si)` now gives the 104 bytes 64-bit Windows needs for STARTUPINFO. Until now `Len` added the
     members' sizes without padding, as VB6 does (68 in VB6; 96 in UBE, which counted a String as 8 bytes).

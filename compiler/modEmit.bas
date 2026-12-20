@@ -6458,7 +6458,8 @@ End Sub
 
 'Returns how many bits Hex$ and Oct$ show of a negative number (Node: its argument's top node, checked): its declared
 'type's for a variable, an element, a member or a Function's value (VB6), else 64, a LongLong's, also for a
-'constant (owner, 2026-12-10, LANGUAGE.md).
+'constant (owner, 2026-12-10, LANGUAGE.md). The library's Abs, Fix, Int and Round of a whole number give its
+'argument's (VB6's type of them; since 0.0.284, T45 item 4).
 Private Function HexBits(Unit As SourceUnit, ByVal Node As Long) As Long
   Dim TypeCode As Long
 
@@ -6468,12 +6469,30 @@ Private Function HexBits(Unit As SourceUnit, ByVal Node As Long) As Long
       If ((Unit.Nodes(Node).Member = 0) And (Unit.Nodes(Node).Link <> 0)) Then
         If (Unit.Nodes(Unit.Nodes(Node).Link).Kind = NODE_CONST) Then Exit Function
       End If
+      If IsWholeKeepingFunction(Unit, Node) Then
+        HexBits = HexBits(Unit, Unit.Nodes(Unit.Nodes(Node).FirstChild).FirstChild)
+        Exit Function
+      End If
       TypeCode = ReferenceType(Unit, Node)
       Select Case TypeCode
         Case TYPE_BYTE, TYPE_INTEGER, TYPE_LONG, TYPE_LONGLONG, TYPE_BOOLEAN, TYPE_LONGPTR
           HexBits = TypeBits(TypeCode)
       End Select
   End Select
+End Function
+
+'Tells whether a call node (checked) calls the library's Abs, Fix, Int or Round of a whole number (Math's own,
+'not the version for another type FloatVersion chose), which VB6 types as its argument.
+Private Function IsWholeKeepingFunction(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  Dim Found As Long
+
+  If (Unit.Nodes(Node).Kind <> NODE_CALL) Then Exit Function
+  If (Unit.Nodes(Node).Member <> 0) Then Exit Function
+  Found = Unit.Nodes(Node).Link
+  If (Found = 0) Then Exit Function
+  If (Unit.Nodes(Node).FirstChild = 0) Then Exit Function
+  IsWholeKeepingFunction = ((Found = FindLibraryProcedure(Unit, "math", "abs")) Or (Found = FindLibraryProcedure(Unit, "math", "fix")) Or _
+    (Found = FindLibraryProcedure(Unit, "math", "int")) Or (Found = FindLibraryProcedure(Unit, "math", "round")))
 End Function
 
 'Tells whether a checked expression node gives a String (its IR value is the address of the characters, an

@@ -1,0 +1,8 @@
+# Int, Fix, Abs and Round of a typed whole number give its type, a Boolean's an Integer, in a Variant, TypeName and
+# VarType (VB6, measured 2026-12-20, scratchpad b284 funcs: the same lines; UBE's LongLong is its own). Round gave
+# a LongLong until 0.0.284 (Int, Fix and Abs since 0.0.250). The value is still worked out in 64 bits (agent's
+# verdict, reviewed; T45 item 4): where VB6 gives error 6 (Abs(I) * 1000 and Abs(I) + Abs(I) as Integers, Abs of
+# -32768% and of the smallest Long), UBE gives the value, in a Variant the next larger type that holds it.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

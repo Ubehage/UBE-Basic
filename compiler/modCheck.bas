@@ -623,8 +623,7 @@ Private Function CopyConstantValues(Target As SourceUnit, Source As SourceUnit) 
 End Function
 
 'Copies the layout of a Type of Source, worked out (LayoutType), to its copy in Target (CopyTypes): its size
-'and alignment (Length is no longer set since 0.0.283; the copy of it goes in 0.0.284), and each member's
-'offset, with an array's size and bounds.
+'and alignment, and each member's offset, with an array's size and bounds.
 Private Sub CopyLayout(Target As SourceUnit, Source As SourceUnit, ByVal Copy As Long)
   Dim Node As Long
   Dim Member As Long
@@ -632,7 +631,6 @@ Private Sub CopyLayout(Target As SourceUnit, Source As SourceUnit, ByVal Copy As
 
   Node = Target.Nodes(Copy).Origin
   Target.Nodes(Copy).Size = Source.Nodes(Node).Size
-  Target.Nodes(Copy).Length = Source.Nodes(Node).Length
   Target.Nodes(Copy).Offset = Source.Nodes(Node).Offset
   Member = Target.Nodes(Copy).FirstChild
   Do While (Member <> 0)
@@ -6592,8 +6590,8 @@ Private Function VariantKindOf(Unit As SourceUnit, ByVal First As Long, ByVal To
           If (Unit.Nodes(Found).Kind = NODE_CONST) Then
             Kind = VariantKindOfType(Unit.Nodes(Found).Flags)
           ElseIf IsWholeKeepingCall(Unit, Node, Found, First) Then
-            'Abs, Fix and Int of a whole number: its type, a Boolean's an Integer (VB6, measured 2026-12-18; the
-            'library's take and give a LongLong).
+            'Abs, Fix, Int and Round of a whole number: its type, a Boolean's an Integer (VB6, measured 2026-12-18
+            'and 2026-12-20; the library's take and give a LongLong).
             Kind = LargerWholeKind(Kinds(Unit.Nodes(Unit.Nodes(Node).FirstChild).FirstChild), VARIANT_BYTE)
           Else
             Kind = VariantKindOfType(ReferenceType(Unit, Node))
@@ -6628,15 +6626,16 @@ Private Function VariantKindOf(Unit As SourceUnit, ByVal First As Long, ByVal To
   VariantKindOf = Kinds(Top)
 End Function
 
-'Tells whether a call (Node, its procedure Found) is the library's Abs, Fix or Int of a whole number (the
-'versions for other types give their own type), with its argument among the nodes First to Node.
+'Tells whether a call (Node, its procedure Found) is the library's Abs, Fix, Int or Round of a whole number (the
+'versions for other types give their own type), with its argument among the nodes First to Node. Round since
+'0.0.284 (VB6, measured 2026-12-20; T45 item 4).
 Private Function IsWholeKeepingCall(Unit As SourceUnit, ByVal Node As Long, ByVal Found As Long, ByVal First As Long) As Boolean
   Dim Argument As Long
   Dim Top As Long
 
   If (Unit.Nodes(Node).Kind <> NODE_CALL) Then Exit Function
   If ((Found <> FindLibraryProcedure(Unit, "math", "abs")) And (Found <> FindLibraryProcedure(Unit, "math", "fix")) And _
-    (Found <> FindLibraryProcedure(Unit, "math", "int"))) Then Exit Function
+    (Found <> FindLibraryProcedure(Unit, "math", "int")) And (Found <> FindLibraryProcedure(Unit, "math", "round"))) Then Exit Function
   Argument = Unit.Nodes(Node).FirstChild
   If ((Argument < First) Or (Argument >= Node)) Then Exit Function
   Top = Unit.Nodes(Argument).FirstChild

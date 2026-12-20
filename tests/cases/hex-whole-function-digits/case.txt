@@ -1,0 +1,7 @@
+# Hex$ and Oct$ of Int, Fix, Abs or Round of a typed whole number show the digits of its type, as Hex$ of the
+# variable does (VB6, measured 2026-12-20, scratchpad b284 hex; built in 0.0.284, T45 item 4; until then 16 digits, as
+# a LongLong's). Not VB6: Abs of -32768% and of the smallest Long give the positive value (64-bit rule; VB6 error
+# 6), and a calculated argument counts as a LongLong, as Hex$ of any calculated value (VB6: Int(I - 2) FFFD).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
