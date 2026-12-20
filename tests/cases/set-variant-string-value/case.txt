@@ -1,0 +1,4 @@
+# Set of a String into a Variant: a message of its own (0.0.282; until then the message for a String where a
+# number is needed). VB6, measured 2026-12-20: Object required.
+compiler-exit = 1
+message = {source}(8,11): error: Set stores an object: New <class>, Nothing, an object variable, element or field, Me, a Function that returns an object, or a Variant that holds one; this is a String, no object (VB6: Object required).

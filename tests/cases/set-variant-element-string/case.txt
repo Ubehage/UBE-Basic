@@ -1,0 +1,5 @@
+# Set of text into an element of the array a Variant holds is refused when compiling. VB6, measured 2026-12-20,
+# compiles it and gives error 424 (Object required) when the program runs; the message says so (until 0.0.282 it
+# said VB6: Object required, as if when compiling).
+compiler-exit = 1
+message = {source}(8,14): error: Set stores an object: New <class>, Nothing, an object variable, element or field, Me, a Function that returns an object, or a Variant that holds one; this is a String, no object (VB6: Object required when the program runs, error 424).

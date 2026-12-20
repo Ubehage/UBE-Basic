@@ -1,0 +1,6 @@
+# Text as an address of Peek and Poke (UBE's own) and as Poke's value is read as a number where it stands, as any
+# number argument (0.0.282; refused until then): the address as a whole number of 64 bits, the value as the type
+# Poke writes ("300" for PokeByte error 6, "2.5" is 2, "x" error 13; the statement fails).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

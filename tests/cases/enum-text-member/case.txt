@@ -1,0 +1,7 @@
+# An Enum member whose value is text reads it as a Long when compiling, as a program reads text (0.0.282; refused
+# until then): "3" is 3 and the next member 4, "2.5" is 2 (half to even), " &H10 " 16. VB6, measured 2026-12-20
+# (scratchpad b282b c3, c7): A = "3" gives 3, the next 4, a Long; "2,5" 2 on a Danish PC (UBE's text rules: a
+# point).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

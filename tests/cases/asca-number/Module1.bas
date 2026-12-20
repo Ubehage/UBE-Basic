@@ -1,7 +1,8 @@
 Attribute VB_Name = "Module1"
 Option Explicit
 
-Sub Main()
+Function Main() As Long
   Dim N As Long
   N = AscA(5)
-End Sub
+  Main = N
+End Function

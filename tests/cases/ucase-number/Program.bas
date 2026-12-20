@@ -1,6 +1,7 @@
-' UCase of a number is refused (0.0.107): VB6 would make it a String when the program runs.
+' UCase of a number makes it a String first (0.0.282; refused since 0.0.107), as VB6 does.
 Option Explicit
-Sub Main()
+Function Main() As Long
   Dim S As String
   S = UCase(12)
-End Sub
+  Main = CLng(S)
+End Function

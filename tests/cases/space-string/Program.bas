@@ -1,6 +1,7 @@
-' Space of a String is refused (0.0.107): VB6 would read it as a number when the program runs.
+' Space of a String reads it as a number (0.0.282; refused since 0.0.107), as VB6 does.
 Option Explicit
-Sub Main()
+Function Main() As Long
   Dim S As String
   S = Space$("4")
-End Sub
+  Main = Len(S)
+End Function

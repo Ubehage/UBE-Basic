@@ -1,3 +1,4 @@
-# With on a String is refused (it needs a record).
+# With on a String is refused: it needs an object or a record (VB6, measured 2026-12-20: With object must be
+# user-defined type, Object, or Variant). Until 0.0.282 it got the message for a String where a number is needed.
 compiler-exit = 1
-message = {source}(3,
+message = {source}(3,8): error: With needs an object or a record here: a variable, a member, an element or a Function's value of a class, Object, Variant or Type (VB6: With object must be user-defined type, Object, or Variant).

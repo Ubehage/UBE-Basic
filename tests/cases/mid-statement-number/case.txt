@@ -1,4 +1,7 @@
-# A number put into a String with the Mid$ statement is refused (VB6 makes it a String when it runs).
-compiler-exit = 1
-message = {source}(4,16): error:
-message = needs a String
+# The Mid statement puts in a number, Boolean, Double, Date or Currency as its text, as a store into a String
+# makes it (0.0.282; refused until then): Mid$(S, 1) = 5 puts "5", = True "True", = 12345678 as much as fits. VB6,
+# measured 2026-12-20 (scratchpad b282c mid): the same (UBE's text: a point, ISO dates); a value that fails (1 / 0)
+# fails the statement, S unchanged, error 11.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,11 @@
+twice 2.5 = [4] Long err 0
+twice abc = [-] String err 13
+twice 1e30 = [-] String err 6
+half = [1.5] Double err 0
+opt 4.5 = [4] Long err 0
+opt none = [7] Long err 0
+opt text = [2] Long err 0
+paramarray = [String 5] String err 0
+declare = [8] Long err 0
+declare x = [-] String err 13
+class = [7 4 5] String err 0

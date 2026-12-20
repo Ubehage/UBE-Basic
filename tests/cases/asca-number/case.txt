@@ -1,4 +1,4 @@
-# AscA of a number is refused (VB6's Asc turns 5 into "5" when the program runs). (0.0.136)
+# AscA makes a number a String first, as VB6's Asc does (0.0.282; refused since 0.0.136): AscA(5) is 53, the code of "5".
 source = Program.UBE
-compiler-exit = 1
-message = Module1.bas(6,12): error: AscA needs a String as its first argument; this is a number (VB6 would turn it into a String when the program runs). Make it a String with &, as in (N & "").
+compiler-exit = 0
+program-exit = 53

@@ -1,3 +1,3 @@
 Function Main() As Long
-  Main = InStr("1", "abc", "a")
+  Main = InStr("2", "abca", "a")
 End Function

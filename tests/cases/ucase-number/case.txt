@@ -1,4 +1,3 @@
-# UCase of a number is refused when compiling (VB6 makes it a String when it runs; 0.0.107).
-compiler-exit = 1
-message = {source}(5,13): error:
-message = UCase needs a String as its first argument; this is a number (VB6 would turn it into a String when the program runs). Make it a String with &, as in (N & "").
+# UCase of a number makes it a String first, as VB6 does (0.0.282; refused since 0.0.107): UCase(12) is "12".
+compiler-exit = 0
+program-exit = 12

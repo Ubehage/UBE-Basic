@@ -1,7 +1,8 @@
 Attribute VB_Name = "Module1"
 Option Explicit
 
-Sub Main()
+Function Main() As Long
   Dim S As String
   S = Chr("65")
-End Sub
+  Main = AscW(S)
+End Function

@@ -1,0 +1,4 @@
+Type=Exe
+Module=Program; ProgramLinux.bas
+Class=Kid; Kid.cls
+Startup="Sub Main"

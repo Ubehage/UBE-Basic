@@ -1,0 +1,10 @@
+# Text where a string function takes a number is read as one where it stands when the program runs (0.0.282;
+# refused until then): Mid$, Left$, Right$, InStr's start, InStrRev's start, Replace's start and count, Chr$,
+# ChrW$, Hex$, Oct$, Space$ and String$'s count. VB6, measured 2026-12-20 (scratchpad b282a): "2.5" is 2 and "3.5"
+# 4 (half to even), spaces and &H allowed, "abc" and "" error 13, "1e30" error 6, Chr$("300") error 5. VB6 reads
+# a Long; UBE a whole number of 64 bits, as for a number argument (LANGUAGE.md): Mid$("abcdef", "3000000000") is ""
+# and Hex$("3000000000") "B2D05E00" (VB6: error 6), Hex$("-1") shows 64 bits (VB6: FFFFFFFF), Chr$("300") is
+# U+012C and Chr$("3000000000") error 5 (Unicode Chr, LANGUAGE.md). UBE's text rules: a point.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

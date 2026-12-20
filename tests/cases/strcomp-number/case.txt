@@ -1,4 +1,4 @@
-# StrComp needs Strings: a number is refused (VB6 would turn it into a String when the program runs).
-compiler-exit = 1
-message = {source}(2,23): error:
-message = needs a String as its second argument
+# StrComp makes a number a String first and compares text, as VB6 does (0.0.282; refused until then): StrComp("2", 1)
+# is 1.
+compiler-exit = 0
+program-exit = 1

@@ -1,0 +1,8 @@
+# Local constants with a type take their value in that type, as module constants do (0.0.282): text read as the
+# type ("3" a Long 3, "2000-01-02" a Date), text in an operator ("3" + 1 a Long 4), a Currency 3.5@ an Integer 4, 2.5
+# a Long 2, 5 a String "5", and constants that use them. Until 0.0.282 the type was found after the value: As Long =
+# "3" gave Internal error 5, As Double = "3" made clang fail and = "3" + 1 hung the compiler. VB6, measured
+# 2026-12-20 (scratchpad b282c lconst): the same values and types (UBE's text: a point, ISO dates).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

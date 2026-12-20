@@ -1,4 +1,4 @@
-# StrReverse of a number is refused (VB6 turns 123 into "321" when the program runs). (0.0.135)
+# StrReverse of a number makes it a String first, as VB6 does (0.0.282; refused since 0.0.135): 123 gives "321".
 source = Program.UBE
-compiler-exit = 1
-message = Module1.bas(6,18): error: StrReverse needs a String as its first argument; this is a number (VB6 would turn it into a String when the program runs). Make it a String with &, as in (N & "").
+compiler-exit = 0
+program-exit = 321

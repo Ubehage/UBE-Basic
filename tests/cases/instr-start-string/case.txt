@@ -1,4 +1,4 @@
-# InStr with 3 arguments needs a number as its start.
-compiler-exit = 1
-message = {source}(2,16): error:
-message = needs a number as its first argument
+# InStr with 3 arguments reads a String start as a number, as VB6 does (0.0.282; refused until then):
+# InStr("2", "abca", "a") is 4.
+compiler-exit = 0
+program-exit = 4

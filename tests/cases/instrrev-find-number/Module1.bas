@@ -1,7 +1,8 @@
 Attribute VB_Name = "Module1"
 Option Explicit
 
-Sub Main()
+Function Main() As Long
   Dim N As Long
-  N = InStrRev("abc", 2)
-End Sub
+  N = InStrRev("abc2", 2)
+  Main = N
+End Function

@@ -1,5 +1,18 @@
 UBE: list of changes, newest first.
 
+- **0.0.282** (2026-12-20): text where a number is needed, part 4 (the last): arguments of built-in functions, as in VB6.
+  - Text where a string function takes a number is read as one when the program runs: `Mid$`, `Left$`, `Right$`,
+    `InStr`'s and `InStrRev`'s start, `Replace`'s start and count, `Chr$`, `ChrW$`, `Hex$`, `Oct$`, `Space$` and
+    `String$`'s count (`Left$("abcdef", "2.5")` is "ab", `Chr$("65")` "A"; "abc" is error 13). So is the address of
+    `Peek` and `Poke` and Poke's value. The compiler refused these until now.
+  - A number, Boolean or Date where a string function takes a String becomes its text first (`Left$(12345, 2)` is
+    "12", `UCase$(5)` "5", `InStr(12345, 3)` 3, `LCase$(True)` "true"). Refused until now too.
+  - An `Enum` member may be text, read as a Long when compiling (`A = "3"` is 3).
+  - The Mid statement puts in a number, Boolean or Date as its text (`Mid$(S, 1) = 5`). Refused until now.
+  - `Set O = S` with a String, `With S` and a String stored into a record get messages of their own; `Set O = 5` now
+    says VB6's Type mismatch (Object required stays for a Variant).
+  - Fixed: a local `Const` with a type (`Const M As Long = "3"`, `As Double = 3`, `= "3" + 1`) gave Internal error 5,
+    a clang failure or hung the compiler: its type was found after its value.
 - **0.0.281** (2026-12-20): text where a number is needed, part 3: Select Case, as in VB6.
   - In a `Select Case` on a number, a String `Case` item is read as the Select's type when the program runs (`Case
     "2.4"` matches a Long 2; a Date takes a date's text or a number of days, a Boolean "True" or a number). Text that

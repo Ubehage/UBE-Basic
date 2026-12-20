@@ -1,4 +1,4 @@
-# Join's separator must be a String.
-compiler-exit = 1
-message = {source}(4,15): error:
-message = Join needs a String as its second argument
+# Join makes a number separator a String first, as VB6 does (0.0.282; refused until then): Join(A, 5) of "a" and "b" is
+# "a5b".
+compiler-exit = 0
+program-exit = 1

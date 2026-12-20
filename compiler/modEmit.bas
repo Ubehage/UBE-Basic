@@ -6279,7 +6279,8 @@ End Sub
 
 'Writes a call of one of UBE's string functions (NODE_STRING_FUNCTION): its library routine
 '(std-lib\Strings.bas) gets the Strings as they are and the numbers as LongLongs (one that does not fit is
-'error 6; Mid$ without a length gets the largest LongLong), and raises the function's errors itself. The new
+'error 6; Mid$ without a length gets the largest LongLong; text read as a number, MarkTextRead, is one), and a number
+'where it takes a String as its text (EmitNumberAsString, freed after the call), and raises the function's errors itself. The new
 'String goes into a temporary slot (%c<node>); a number (AscW, StrComp, InStr, CLng) is widened. StrComp's
 'third argument (vbBinaryCompare, checked) is left out, as InStrRev's fourth and Replace's sixth; InStr
 'without a start gets 1, InStrRev without one -1, Replace without a start 1 and without a count -1. CLng of a number calls
@@ -6359,7 +6360,11 @@ Private Sub EmitStringFunction(Unit As SourceUnit, State As EmitState, ByVal Nod
     ElseIf (Unit.Nodes(Argument).Flags = ARGUMENT_ARRAY) Then
       'Join's array: the address of its place (EmitMemoryArgument).
       Arguments = Arguments & "i64 " & State.Values(Argument)
-    ElseIf IsStringValue(Unit, Unit.Nodes(Argument).FirstChild) Then
+    ElseIf ((Unit.Nodes(Argument).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING)) Then
+      'A number where a String is taken: its text, freed after the call (MarkArgumentToString).
+      Arguments = Arguments & "i64 " & EmitNumberAsString(Unit, State, Unit.Nodes(Argument).FirstChild, (Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING), _
+        "%c" & CStr(Unit.Nodes(Argument).FirstChild) & ".s", Prefix)
+    ElseIf (IsStringValue(Unit, Unit.Nodes(Argument).FirstChild) And (Unit.Nodes(Unit.Nodes(Argument).FirstChild).TextRead = 0)) Then
       Arguments = Arguments & "i64 " & Value
     Else
       Arguments = Arguments & "i64 " & EmitLongLongValue(Unit, State, Unit.Nodes(Argument).FirstChild, Prefix)
@@ -6391,7 +6396,11 @@ Private Sub EmitStringFunction(Unit As SourceUnit, State As EmitState, ByVal Nod
   'The arguments are used: their temporary Strings go.
   Argument = Unit.Nodes(Node).FirstChild
   Do While (Argument <> 0)
-    ReleaseNodeTemp Unit, State, Unit.Nodes(Argument).FirstChild
+    If ((Unit.Nodes(Argument).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING)) Then
+      EmitReleaseTemp State, "%c" & CStr(Unit.Nodes(Argument).FirstChild) & ".s"
+    Else
+      ReleaseNodeTemp Unit, State, Unit.Nodes(Argument).FirstChild
+    End If
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
 End Sub
@@ -6545,7 +6554,12 @@ Private Sub EmitMidStatement(Unit As SourceUnit, State As EmitState, ByVal State
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
   If (CountChildren(Unit, Target) = 2) Then Arguments = Arguments & ", i64 " & TypeLargest(TYPE_LONGLONG)
-  Arguments = Arguments & ", i64 " & State.Values(Value)
+  If ((Unit.Nodes(Statement).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Statement).Size = CONVERT_BOOLEAN_TO_STRING)) Then
+    'A number put in: its text (CheckMidStatement), freed after.
+    Arguments = Arguments & ", i64 " & EmitNumberAsString(Unit, State, Value, (Unit.Nodes(Statement).Size = CONVERT_BOOLEAN_TO_STRING), "%c" & CStr(Value) & ".s", Prefix)
+  Else
+    Arguments = Arguments & ", i64 " & State.Values(Value)
+  End If
   'The String it changes is read now, after the other arguments and the value (one may have replaced it): its
   'argument gave its address ("ptr <address>", CheckMidTarget).
   Address = NewTemp(State)
@@ -6591,6 +6605,9 @@ Private Sub EmitMidStatement(Unit As SourceUnit, State As EmitState, ByVal State
   If IsCharacterWrite(Unit, Value) Then
     'The value is ChrW$'s code (EmitCharacterCode): the character is written without a String of its own.
     Call EmitStringCall(Unit, State, "stringputunit", Arguments, Prefix)
+  ElseIf ((Unit.Nodes(Statement).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Statement).Size = CONVERT_BOOLEAN_TO_STRING)) Then
+    Call EmitStringCall(Unit, State, "stringput", Arguments, Prefix)
+    EmitReleaseTemp State, "%c" & CStr(Value) & ".s"
   Else
     Call EmitStringCall(Unit, State, "stringput", Arguments, Prefix)
     ReleaseNodeTemp Unit, State, Value

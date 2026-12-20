@@ -1,4 +1,4 @@
-# Set of a record member after an element to a number (VB6: Object required).
+# Set of a record member after an element to a number (VB6, measured 2026-12-20: Type mismatch).
 source = Program.UBE
 compiler-exit = 1
-message = Module1.bas(11,20): error: Set stores an object: New <class>, Nothing, an object variable, element or field, Me, a Function that returns an object, or a Variant that holds one; this is no object (VB6: Object required).
+message = Module1.bas(11,20): error: Set stores an object: New <class>, Nothing, an object variable, element or field, Me, a Function that returns an object, or a Variant that holds one; this is no object (VB6: Type mismatch).

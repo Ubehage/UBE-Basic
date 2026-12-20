@@ -5,14 +5,15 @@ Option Explicit
 
 Private Const MAX_RECORD_SIZE As Long = 2147483632  'the most bytes a record may have: 2 GB less 16 (VB6: 64K)
 Private Const MAX_CONSTANT_STRING As Long = 1048576   'the most characters a String constant may have
-'What a String can do so far, for messages.
-'Why a String is refused where it stands: reading text as a number there is not built yet (the owner, 2026-12-20:
-'text works as in VB6 wherever a number is needed; operators, stores, conditions, indexes, bounds, For values and
-'Err read it so far, and Case items since 0.0.281, LANGUAGE.md "Strings"; not yet a number argument of a built-in
-'function; a ByRef parameter of a number type is refused by a rule).
-'The text names no document: users do not have LANGUAGE.md.
-Private Const STRING_USES As String = "a String is not read as a number here yet (an operator, a store, a condition, an index " & _
-  "and a For value read it: S + 0, N = S, If S, A(S)). VB6 reads it as a number here when the program runs."
+'Why a String is refused where it stands (CheckStringUses), a guarded catch-all: since 0.0.282 text is read as a
+'number wherever a number is needed (the owner, 2026-12-20: text works as in VB6; operators, stores, conditions,
+'indexes, bounds, For values, Err, Case items, arguments of built-in functions, Enum members, LANGUAGE.md "Strings"),
+'and the places that take no number (Set, With, a record store) have messages of their own; no known program gets
+'this one (some 130 statements and expressions tried after the review of 0.0.282). A
+'ByRef parameter of a number type is refused by a rule, with its own message. The text names no document: users do
+'not have LANGUAGE.md.
+Private Const STRING_USES As String = "UBE does not take a String in this place. Text is read as a number wherever VB6 reads " & _
+  "it (S + 0, N = S, If S, A(S), Left$(X, S)), so this message points at a fault in UBE; please report it with this line."
 'What AddressOf's procedure may take and give (CheckAddressOf).
 Private Const CALLBACK_TYPES As String = "A procedure the system calls takes numbers (Byte, Integer, Long, LongLong, LongPtr, Boolean, " & _
   "Single, Double, Currency, Date) ByVal or ByRef, and Long128s and records of numbers ByRef; a Function gives one of those numbers."
@@ -3739,7 +3740,10 @@ Private Function CheckProcedure(Unit As SourceUnit, Scope As NameScope, ByVal Pr
       Case NODE_ERASE
         If Not CheckErase(Unit, Scope, Statement) Then Exit Function
       Case NODE_CONST
-        'Its value first: the constant is declared from the end of its line on (VB6, measured 2026-12-09).
+        'Its type, then its value, made that type (until 0.0.282 the type was found after the value, so a local
+        'Const M As Long = "3" kept the text, Internal error 5, and = "3" + 1 the Double's bits, which hung the
+        'compiler); the name last: the constant is declared from the end of its line on (VB6, measured 2026-12-09).
+        If Not ResolveConstantType(Unit, Statement) Then Exit Function
         If Not EvaluateConstant(Unit, Scope, Statement) Then Exit Function
         If (Len(Unit.Nodes(Statement).Value) = 0) Then
           'Only a module's constants can wait for another module's; theirs are all known by now.
@@ -4773,6 +4777,7 @@ Private Function CheckSet(Unit As SourceUnit, Scope As NameScope, ByVal Statemen
   Dim Holds As Long
   Dim Offset As Long
   Dim Handled As Boolean
+  Dim Ok As Boolean
 
   If Not LowerChain(Unit, Scope, Statement) Then Exit Function
   If Not CheckPropertyStore(Unit, Scope, Statement, PROPERTY_SET, Handled) Then Exit Function
@@ -4814,7 +4819,11 @@ Private Function CheckSet(Unit As SourceUnit, Scope As NameScope, ByVal Statemen
   Value = Unit.Nodes(Statement).Extra
   Scope.TakesObject = True
   Scope.VariantRead = READ_VARIANT_OBJECT
-  If Not CheckExpression(Unit, Scope, Unit.Nodes(Statement).Flags, Value) Then Exit Function
+  'A String is let through to CheckSetValue, which says it is no object.
+  Scope.StringValue = Value
+  Ok = CheckExpression(Unit, Scope, Unit.Nodes(Statement).Flags, Value)
+  Scope.StringValue = 0
+  If Not Ok Then Exit Function
   CheckSet = CheckSetValue(Unit, Scope, Value, Holds)
 End Function
 
@@ -4825,8 +4834,11 @@ Private Function CheckSetValue(Unit As SourceUnit, Scope As NameScope, ByVal Val
   Dim Found As Long
 
   If (Scope.TopKind <> VALUE_OBJECT) Then
-    SetErrorAt Unit, ExpressionStart(Unit, Value), "Set stores an object: New <class>, Nothing, an object variable, element or field, Me, a Function " & _
-      "that returns an object, or a Variant that holds one; this is no object (VB6: Object required)."
+    If (Unit.Nodes(Holds).Flags = TYPE_RECORD) Then
+      ReportSetNoObject Unit, Scope, Value, "Object required"
+    Else
+      ReportSetNoObject Unit, Scope, Value, "Type mismatch"
+    End If
     Exit Function
   End If
   If (Unit.Nodes(Holds).Flags = TYPE_RECORD) Then
@@ -4853,6 +4865,19 @@ Private Function CheckSetValue(Unit As SourceUnit, Scope As NameScope, ByVal Val
   CheckSetValue = True
 End Function
 
+'Reports a Set whose value (Value: its top node, checked; Scope.TopKind its kind) is no object, a String or a number,
+'with what VB6 says (Said; measured 2026-12-20: Type mismatch into an object variable or element, Set O = S, = "x",
+'= 5, Set GOA(1) = 5; Object required into a Variant, Set V = S; error 424 when the program runs into an element of
+'the array a Variant holds, Set V(0) = "x"). Until 0.0.282 a String got the message for a String where a number is
+'needed.
+Private Sub ReportSetNoObject(Unit As SourceUnit, Scope As NameScope, ByVal Value As Long, ByVal Said As String)
+  Dim What As String
+
+  If (Scope.TopKind = VALUE_STRING) Then What = "this is a String, no object" Else What = "this is no object"
+  SetErrorAt Unit, ExpressionStart(Unit, Value), "Set stores an object: New <class>, Nothing, an object variable, element or field, Me, a Function " & _
+    "that returns an object, or a Variant that holds one; " & What & " (VB6: " & Said & ")."
+End Sub
+
 'Checks Set <element> = <value> (a NODE_SET whose Index is the target: an element of an array of objects,
 'A(1), or a field of the object one holds, A(1).Other): the expression holds the indexes, the target and the
 'value, in that order, as for an element assignment (CheckElementAssignment), and so it is linked: Link = the
@@ -4865,20 +4890,23 @@ Private Function CheckElementSet(Unit As SourceUnit, Scope As NameScope, ByVal S
   Dim Ok As Boolean
 
   Value = Unit.Nodes(Statement).Extra
-  'The target may be a String field here (Set A(1).Name = X); that it holds no object is reported below.
+  'The target may be a String field here (Set A(1).Name = X); that it holds no object is reported below. A String
+  'value is let through too: that it is no object is reported below (ReportSetNoObject).
   Scope.TakesObject = True
   Scope.VariantRead = READ_VARIANT_OBJECT
   Scope.StringTarget = Unit.Nodes(Statement).Index
+  Scope.StringValue = Value
   Ok = CheckExpression(Unit, Scope, Unit.Nodes(Statement).Flags, Value)
   Scope.StringTarget = 0
+  Scope.StringValue = 0
   If Not Ok Then Exit Function
   Target = Unit.Nodes(Statement).Index
   If (Unit.Nodes(Target).Kind = NODE_VARIANT_OPERATION) Then
     'An element of the array a Variant holds (Set V(0) = X): any object; the library checks the element takes
     'one (an Object or Variant array; else error 13, VB6).
     If (Scope.TopKind <> VALUE_OBJECT) Then
-      SetErrorAt Unit, ExpressionStart(Unit, Value), "Set stores an object: New <class>, Nothing, an object variable, element or field, Me, a Function " & _
-        "that returns an object, or a Variant that holds one; this is no object (VB6: Object required)."
+      'VB6 compiles it and gives error 424 when the program runs (measured 2026-12-20: Set V(0) = "x" and = 5).
+      ReportSetNoObject Unit, Scope, Value, "Object required when the program runs, error 424"
       Exit Function
     End If
     Unit.Nodes(Statement).Link = 0
@@ -6101,11 +6129,14 @@ Private Function CheckAssignment(Unit As SourceUnit, Scope As NameScope, ByVal S
         CheckAssignment = CheckVariantStore(Unit, Scope, Statement)
         Exit Function
       End If
-      'A whole record: the value must be a record of the same Type (a name, a Function's record, members).
+      'A whole record: the value must be a record of the same Type (a name, a Function's record, members). A String
+      'is let through, to get the message below (until 0.0.282 it got the one for a String where a number is needed).
       Value = Unit.Nodes(Statement).Extra
       Scope.RecordValue = Value
+      Scope.StringValue = Value
       CheckAssignment = CheckExpression(Unit, Scope, Unit.Nodes(Statement).Flags, Value)
       Scope.RecordValue = 0
+      Scope.StringValue = 0
       If Not CheckAssignment Then Exit Function
       If (ReferenceType(Unit, Value) = TYPE_RECORD) Then
         If IsSameRecord(Unit, ReferenceRecord(Unit, Value), ReferenceRecord(Unit, Statement)) Then
@@ -9815,9 +9846,9 @@ Private Function IsStringArgument(ByVal Which As Long, ByVal Position As Long) A
 End Function
 
 'Checks a call of one of UBE's string functions (Which: a STRING_FUNCTION_ value; its arguments' expressions
-'are checked, what they give in Kinds): it gives a value, not a statement; the number of arguments; a String
-'where the function takes one and a number elsewhere, never a record (VB6 would turn a String into a number or
-'back when the program runs); the library has its routine. Makes the call a NODE_STRING_FUNCTION. Returns
+'are checked, what they give in Kinds): it gives a value, not a statement; the number of arguments; never a record
+'or an object; a number where the function takes a String becomes its text, and text where it takes a number is
+'read as one (since 0.0.282, as VB6); the library has its routine. Makes the call a NODE_STRING_FUNCTION. Returns
 'False after recording an error.
 Private Function CheckStringFunction(Unit As SourceUnit, ByVal CallNode As Long, ByVal Which As Long, Kinds() As Long) As Boolean
   Dim Token As Long
@@ -9922,15 +9953,19 @@ Private Function CheckStringFunction(Unit As SourceUnit, ByVal CallNode As Long,
           Exit Function
         End If
       ElseIf IsStringArgument(Which, Position) Then
-        If (Kinds(Top) <> VALUE_STRING) Then
-          SetErrorAt Unit, ExpressionStart(Unit, Top), Name & " needs a String" & Place & "; this is a number (VB6 would turn it into a String when " & _
-            "the program runs). Make it a String with &, as in (N & """")."
+        If (Kinds(Top) = VALUE_OBJECT) Then
+          SetErrorAt Unit, ExpressionStart(Unit, Top), Name & " needs a String" & Place & "; this is an object (VB6: Type mismatch)."
           Exit Function
+        ElseIf (Kinds(Top) <> VALUE_STRING) Then
+          'A number, Boolean or Date becomes its text first, as a store into a String makes it (0.0.282; VB6, measured
+          '2026-12-20: Left$(12345, 2) is "12", UCase$(5) "5", LCase$(True) "true"; until 0.0.282 refused).
+          If Not MarkArgumentToString(Unit, Argument, Top, Kinds(Top)) Then Exit Function
         End If
       ElseIf (Kinds(Top) = VALUE_STRING) Then
-        SetErrorAt Unit, ExpressionStart(Unit, Top), Name & " needs a number" & Place & "; this is a String (VB6 would read it as a number when " & _
-          "the program runs)."
-        Exit Function
+        'Text for a number is read as one where it stands, a whole number of 64 bits rounded half to even, as for an
+        'index (0.0.282; VB6, measured 2026-12-20: Left$("abcdef", "2.5") is "ab", Chr$("65.5") "B", "abc" error 13;
+        'VB6 reads a Long; until 0.0.282 refused).
+        If Not MarkTextRead(Unit, Top, TYPE_LONGLONG) Then Exit Function
       End If
     End If
     Argument = Unit.Nodes(Argument).NextSibling
@@ -9965,6 +10000,11 @@ Private Sub MarkCharacterRead(Unit As SourceUnit, ByVal CallNode As Long)
   Part = Unit.Nodes(Unit.Nodes(CallNode).FirstChild).FirstChild
   If (Unit.Nodes(Part).Kind <> NODE_STRING_FUNCTION) Then Exit Sub
   If (Unit.Nodes(Part).Extra <> STRING_FUNCTION_MID) Then Exit Sub
+  'A number that becomes the Mid$'s String (MarkArgumentToString) has no characters to read in place.
+  Select Case Unit.Nodes(Unit.Nodes(Part).FirstChild).Size
+    Case CONVERT_TO_STRING, CONVERT_BOOLEAN_TO_STRING
+      Exit Sub
+  End Select
   If (CountArguments(Unit, Part) = 3) Then
     Length = Unit.Nodes(Unit.Nodes(Unit.Nodes(Unit.Nodes(Part).FirstChild).NextSibling).NextSibling).FirstChild
     If (Unit.Nodes(Length).Kind <> NODE_NUMBER) Then Exit Sub
@@ -9976,6 +10016,19 @@ Private Sub MarkCharacterRead(Unit As SourceUnit, ByVal CallNode As Long)
   If (FindLibraryProcedure(Unit, "strings", "stringascwat") = 0) Then Exit Sub
   Unit.Nodes(Part).Link = CallNode
 End Sub
+
+'Marks a number, Boolean or Date argument (Argument: its NODE_ARGUMENT; Top: its value's top node, checked; Kind:
+'its VALUE_) where a string function takes a String as becoming its text when the program runs, as a store into a
+'String makes it (UBE's text: a point, ISO dates, "True"/"False"). Returns False after recording an error.
+Private Function MarkArgumentToString(Unit As SourceUnit, ByVal Argument As Long, ByVal Top As Long, ByVal Kind As Long) As Boolean
+  If Not KeepAsText(Unit, Top) Then Exit Function
+  If (Kind = VALUE_BOOLEAN) Then
+    Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING
+  Else
+    Unit.Nodes(Argument).Size = CONVERT_TO_STRING
+  End If
+  MarkArgumentToString = True
+End Function
 
 'Tells whether a call (CallNode, its arguments checked) has an argument that is a Variant whose value was
 'not read yet.
@@ -10466,8 +10519,9 @@ Private Sub ReportStringFunctionArguments(Unit As SourceUnit, ByVal Token As Lon
 End Sub
 
 'Checks the Mid$ statement, Mid$(S, Start[, Length]) = Value (Statement: its assignment, whose target is the
-'call, checked by CheckMidTarget): the value is a String (VB6 would make a number one when the program runs).
-'Returns False after recording an error.
+'call, checked by CheckMidTarget): the value is a String; a number, Boolean, Currency or Date becomes its text first,
+'as a store into a String makes it (MarkToString; 0.0.282, refused until then; VB6, measured 2026-12-20:
+'Mid$(S, 1) = 5 puts "5", = True "True", = 1.5 its text). Returns False after recording an error.
 Private Function CheckMidStatement(Unit As SourceUnit, Scope As NameScope, ByVal Statement As Long) As Boolean
   Dim Value As Long
   Dim Ok As Boolean
@@ -10480,9 +10534,12 @@ Private Function CheckMidStatement(Unit As SourceUnit, Scope As NameScope, ByVal
   Scope.StringValue = 0
   If Not Ok Then Exit Function
   If Not IsStringNode(Unit, Value) Then
-    SetErrorAt Unit, ExpressionStart(Unit, Value), "The " & TokenText(Unit, Unit.Nodes(Unit.Nodes(Statement).Index).Token) & _
-      " statement needs a String to put in; this is a number (VB6 would make it a String when the program runs). " & _
-      "Make it a String with &, as in (N & """")."
+    If (Scope.TopKind = VALUE_OBJECT) Then
+      SetErrorAt Unit, ExpressionStart(Unit, Value), "The " & TokenText(Unit, Unit.Nodes(Unit.Nodes(Statement).Index).Token) & _
+        " statement needs a String to put in; this is an object (VB6: Type mismatch)."
+      Exit Function
+    End If
+    CheckMidStatement = MarkToString(Unit, Scope, Statement, Value)
     Exit Function
   End If
   'Mid$(S, Start[, Length]) = ChrW$(Code) makes no String for the ChrW$: the library's StringPutUnit writes the
@@ -10759,6 +10816,15 @@ Private Function CheckMemoryCall(Unit As SourceUnit, ByVal CallNode As Long, ByV
           ReportRecordValue Unit, FirstToken(Unit, Top), ReferenceRecord(Unit, Top)
         End If
         Exit Function
+      End If
+      If IsStringNode(Unit, Top) Then
+        'Text is read as a number where it stands, as for any number argument (0.0.282; refused until then): the
+        'address as a LongLong, Poke's value as the type it writes ("300" for PokeByte is error 6).
+        If ((Argument = Unit.Nodes(CallNode).FirstChild) Or (TypeCode = TYPE_LONGPTR)) Then
+          If Not MarkTextRead(Unit, Top, TYPE_LONGLONG) Then Exit Function
+        Else
+          If Not MarkTextRead(Unit, Top, TypeCode) Then Exit Function
+        End If
       End If
       If (Argument = Unit.Nodes(CallNode).FirstChild) Then Unit.Nodes(Argument).Flags = ARGUMENT_ADDRESS
     End If
@@ -11112,18 +11178,25 @@ Private Function CheckDim(Unit As SourceUnit, Names As NameTable, ByVal Procedur
     End If
   End If
   If (Unit.Nodes(Node).Kind = NODE_CONST) Then
-    'A constant's type is optional: As and its name follow the constant's name, or a type character is
-    'right after it (Const F! = 0.5, Const K@ = 1.5; ParseConst refused both).
-    If TokenIs(Unit, (Unit.Nodes(Node).Token + 1), "as") Then
-      If Not ResolveType(Unit, Node, (Unit.Nodes(Node).Token + 2)) Then Exit Function
-    ElseIf (TypeCharacterType(Unit, Unit.Nodes(Node).Token) > TYPE_NONE) Then
-      Unit.Nodes(Node).Flags = TypeCharacterType(Unit, Unit.Nodes(Node).Token)
-    End If
+    If Not ResolveConstantType(Unit, Node) Then Exit Function
   ElseIf Not ResolveType(Unit, Node, Unit.Nodes(Node).Extra) Then
     Exit Function
   End If
   AddName Names, Folded, Node
   CheckDim = True
+End Function
+
+'Finds the type of a constant (Node: a NODE_CONST) into its Flags, before its value is worked out, which is made that
+'type (EvaluateConstant). A constant's type is optional: As and its name follow the constant's name, or a type
+'character is right after it (Const F! = 0.5, Const K@ = 1.5; ParseConst refused both). Returns False after
+'recording an error.
+Private Function ResolveConstantType(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  If TokenIs(Unit, (Unit.Nodes(Node).Token + 1), "as") Then
+    If Not ResolveType(Unit, Node, (Unit.Nodes(Node).Token + 2)) Then Exit Function
+  ElseIf (TypeCharacterType(Unit, Unit.Nodes(Node).Token) > TYPE_NONE) Then
+    Unit.Nodes(Node).Flags = TypeCharacterType(Unit, Unit.Nodes(Node).Token)
+  End If
+  ResolveConstantType = True
 End Function
 
 'Tells whether a module's declaration Node may have the name of the earlier one Found: both are members of
@@ -12628,8 +12701,12 @@ Private Function CheckWith(Unit As SourceUnit, Scope As NameScope, ByVal WithNod
   Top = Unit.Nodes(WithNode).Extra
   Scope.RecordValue = Top
   Scope.TakesObject = True
+  'A String is let through, to get the message below that With takes none (until 0.0.282 it got the message for a
+  'String where a number is needed).
+  Scope.StringValue = Top
   CheckWith = CheckExpression(Unit, Scope, Unit.Nodes(WithNode).Flags, Top)
   Scope.RecordValue = 0
+  Scope.StringValue = 0
   If Not CheckWith Then Exit Function
   CheckWith = False
   Place = Unit.Nodes(WithNode).FirstChild
@@ -13174,8 +13251,10 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
     End If
     If (Unit.Nodes(Constant).Kind = NODE_CONST) Then
       If (Unit.Nodes(Constant).Record <> 0) Then
-        SetErrorAt Unit, ExpressionStart(Unit, Top), "A member of an Enum is a whole number (a Long); this is a String (VB6: Type mismatch)."
-        Exit Function
+        'An Enum's member reads text as a Long, as a program reads it (0.0.282; refused until then; VB6, measured
+        '2026-12-20: A = "3" is 3 and the next member 4, "2,5" 2 on a Danish PC, "x" Type mismatch, "3000000000"
+        'Overflow).
+        TypeCode = TYPE_LONG
       End If
     End If
     If (TypeCode = TYPE_DATE) Then

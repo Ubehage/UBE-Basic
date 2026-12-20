@@ -1,4 +1,4 @@
-# A number where a String is needed is refused (VB6 would make it a String when the program runs).
-compiler-exit = 1
-message = {source}(3,12): error:
-message = needs a String
+# A number where a string function takes a String becomes its text first, as VB6 does (0.0.282; refused until
+# then): Mid$(5, 1) is "5".
+compiler-exit = 0
+program-exit = 1

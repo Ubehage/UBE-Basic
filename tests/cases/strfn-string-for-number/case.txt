@@ -1,4 +1,4 @@
-# A String where a number is needed is refused (VB6 would read it as a number when the program runs).
-compiler-exit = 1
-message = {source}(3,20): error:
-message = needs a number
+# Text where a string function takes a number is read as one when the program runs, as VB6 does (0.0.282; refused
+# until then): Left$("abc", "2") is "ab".
+compiler-exit = 0
+program-exit = 1

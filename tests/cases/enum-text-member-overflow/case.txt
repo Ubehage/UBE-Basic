@@ -1,0 +1,4 @@
+# An Enum member whose text is beyond a Long is refused when compiling, at the member (0.0.282; VB6, measured
+# 2026-12-20: Overflow at that line).
+compiler-exit = 1
+message = {source}(7,3): error: The value of Beta, 3000000000, does not fit in a Long (-2147483648 to 2147483647) (VB6: Overflow).

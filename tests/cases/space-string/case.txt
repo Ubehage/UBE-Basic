@@ -1,4 +1,3 @@
-# Space$ of a String is refused when compiling (VB6 reads it as a number when it runs; 0.0.107).
-compiler-exit = 1
-message = {source}(5,14): error:
-message = Space$ needs a number as its first argument; this is a String (VB6 would read it as a number when the program runs).
+# Space$ of a String reads it as a number, as VB6 does (0.0.282; refused since 0.0.107): Space$("4") is 4 spaces.
+compiler-exit = 0
+program-exit = 4

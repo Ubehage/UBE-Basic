@@ -1,0 +1,4 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Kid; Kid.cls
+Startup="Sub Main"

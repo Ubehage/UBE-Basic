@@ -1,3 +1,4 @@
-# A String as the address of a Peek is refused.
-compiler-exit = 1
-message = {source}(3,19): error:
+# Text as the address of a Peek is read as a number when the program runs (0.0.282; refused until then): "" is
+# error 13 and the statement fails, Main keeping 5 until it is set to the error.
+compiler-exit = 0
+program-exit = 13

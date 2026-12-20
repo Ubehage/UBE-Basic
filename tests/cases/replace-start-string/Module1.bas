@@ -1,7 +1,8 @@
 Attribute VB_Name = "Module1"
 Option Explicit
 
-Sub Main()
+Function Main() As Long
   Dim S As String
   S = Replace("abc", "b", "x", "2")
-End Sub
+  If (S = "xc") Then Main = 1
+End Function

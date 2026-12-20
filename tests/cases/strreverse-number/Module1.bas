@@ -1,7 +1,8 @@
 Attribute VB_Name = "Module1"
 Option Explicit
 
-Sub Main()
+Function Main() As Long
   Dim S As String
   S = StrReverse(123)
-End Sub
+  Main = CLng(S)
+End Function

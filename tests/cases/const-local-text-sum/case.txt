@@ -1,0 +1,4 @@
+# A local Const M As Long = "3" + 1, used in X = M, gives 4 (VB6, measured 2026-12-20). Until 0.0.282 the compiler
+# hung on it: the value was kept as a Double's bits, which the Long's decimal digits never ended on (WholeToDecimal).
+compiler-exit = 0
+program-exit = 4

@@ -1,3 +1,4 @@
-# The Mid$ statement refuses a number to put in; the message names no document users do not have.
-compiler-exit = 1
-message = {source}(4,19): error: The Mid$ statement needs a String to put in; this is a number (VB6 would make it a String when the program runs). Make it a String with &, as in (N & "").
+# The Mid$ statement puts a number in as its text (0.0.282; refused until then with a message naming
+# no document): Mid$(S, 1, 1) = 5 makes "abc" into "5bc", as VB6 does (measured 2026-12-20, scratchpad b282c mid).
+compiler-exit = 0
+program-exit = 7

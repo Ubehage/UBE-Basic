@@ -1,4 +1,3 @@
-# InStr needs Strings to search: a number is refused (VB6 would turn it into a String when the program runs).
-compiler-exit = 1
-message = {source}(2,23): error:
-message = needs a String as its second argument
+# InStr makes a number to find a String first, as VB6 does (0.0.282; refused until then): InStr("123", 2) is 2.
+compiler-exit = 0
+program-exit = 2

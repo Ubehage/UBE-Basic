@@ -1,3 +1,3 @@
 Function Main() As Long
-  Main = StrComp("1", 1)
+  Main = StrComp("2", 1)
 End Function

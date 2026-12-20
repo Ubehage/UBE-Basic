@@ -1,4 +1,4 @@
-# A String as a member value (VB6: Type mismatch).
+# A member value of text that is no number (VB6: Type mismatch). Text that is a number is read since 0.0.282.
 compiler-exit = 1
 message = {source}(2,7): error:
-message = String
+message = the text "a", is no number (VB6: Type mismatch)

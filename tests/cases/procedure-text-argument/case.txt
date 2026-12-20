@@ -1,0 +1,10 @@
+# Text passed ByVal to a number parameter is read as its type, as VB6 does (measured 2026-12-20, scratchpad b282a,
+# b282b): the program's procedures (Twice("2.5") is 4, "abc" error 13 and the call is not made), an Optional
+# parameter given text or with text as its default (OptText() 2), a Declare's (MulDiv("6", "4", "3") is 8), a
+# class's field, Property Let and method. A ParamArray keeps the String. Built before 0.0.282; checked with it.
+source = Program.UBE
+# On Linux the Declare is libc's labs (kernel32 is Windows'): MulDiv("-8") is 8, "x" error 13, the same output.
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

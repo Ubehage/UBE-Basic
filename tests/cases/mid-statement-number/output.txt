@@ -1,0 +1,9 @@
+5 [5bcdef] 0
+long [a12345] 0
+true [aTrdef] 0
+1.5 [1.5def] 0
+date [2000-01-02k] 0
+cur [2.5def] 0
+mid 789 [ab7def] 0
+variant [42cdef] 0
+fail [abcdef] 11
