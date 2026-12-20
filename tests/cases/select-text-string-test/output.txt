@@ -1,0 +1,15 @@
+S12 12 match err 0
+S12 5 To 20 else err 0
+S12 Is < 5 match err 0
+S12 12.5 else err 0
+S12 L * 2 match err 0
+S12.5 12.5 match err 0
+STrue True match err 0
+STrue 1 = 1 match err 0
+S-1 True else err 0
+Siso date match err 0
+S1.5 C match err 0
+S12 V12 match err 0
+S12 V5-20 else err 0
+S12 list match err 0
+Sabc div else err 11

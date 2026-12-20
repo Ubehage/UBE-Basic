@@ -1,0 +1,27 @@
+not true err 0
+not 5 err 0
+and false err 0
+or true err 0
+xor true err 0
+eqv false err 0
+imp false err 0
+func true err 0
+elem true err 0
+member true err 0
+cbool true err 0
+iif true err 0
+iif -1 else err 0
+int not else err 13
+long else err 13
+l+1 2.4 err 0
+l+1 big else err 0
+i+1 else err 0
+by+by else err 0
+cint 2.4 err 0
+cint 40000 else err 0
+d*2 2.5 err 0
+d+1 date err 0
+not var true err 0
+not var 5 err 0
+l+1 var 2.4 err 0
+i+1 var else err 0

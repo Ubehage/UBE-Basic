@@ -1,3 +1,5 @@
-# Select Case on a number with a String as a Case is refused.
-compiler-exit = 1
-message = {source}(4,15): error:
+# Select Case on a number reads a String Case as a number (0.0.281, VB6; refused until then); "x" is error 13 and
+# the item counts as no match, so Case Else runs (VB6 under Resume Next enters the item's Case).
+compiler-exit = 0
+no-message = yes
+program-exit = 13

@@ -1,3 +1,4 @@
-# Select Case on a String with a number as a Case is refused (VB6 would compare them when the program runs).
-compiler-exit = 1
-message = {source}(5,10): error:
+# Select Case on a String with a number as a Case compares the number's text (0.0.281, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

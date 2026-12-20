@@ -8222,7 +8222,10 @@ End Sub
 
 'Starts a Case of the Select Case whose block is Label: tries its items in order, and goes on to the Case's
 'statements at the first that matches, or to the next Case (or past the Select Case) when none does. A
-'run-time error in an item counts as False: the next item is tried. Returns the Case's first statement.
+'run-time error in an item counts as False: the next item is tried. A range (low To high) works out both ends,
+'the high one also when the low one does not match (VB6, measured 2026-12-20; until 0.0.281 it was skipped). A low
+'end that fails with an error is a failed item: the high one is not worked out.
+'Returns the Case's first statement.
 Private Function EmitCaseStart(Unit As SourceUnit, State As EmitState, ByVal CaseNode As Long, ByVal Label As String) As Long
   Dim Name As String
   Dim NextCase As String
@@ -8235,6 +8238,7 @@ Private Function EmitCaseStart(Unit As SourceUnit, State As EmitState, ByVal Cas
   Dim Test As String
   Dim Kind As String
   Dim Compare As String
+  Dim Low As String
 
   Name = Label & ".c" & CStr(CaseNode)
   If (Unit.Nodes(CaseNode).NextSibling <> 0) Then
@@ -8260,21 +8264,25 @@ Private Function EmitCaseStart(Unit As SourceUnit, State As EmitState, ByVal Cas
       Test = NewTemp(State)
       If (Unit.Nodes(Item).Kind = NODE_CASE_LOW) Then
         AddLine State, "  " & Test & " = icmp sge i32 " & Bound & ", 0"
-        AddLine State, "  br i1 " & Test & ", label %" & ItemName & ".high, label %" & NoMatch
+        AddLine State, "  br label %" & ItemName & ".high"
         AddLine State, ItemName & ".high:"
+        Low = Test
         Bound = EmitCaseOrder(Unit, State, Unit.Nodes(Item).NextSibling, Value, ItemName & ".h", NoMatch)
         Test = NewTemp(State)
-        AddLine State, "  " & Test & " = icmp sle i32 " & Bound & ", 0"
+        AddLine State, "  " & Test & ".high = icmp sle i32 " & Bound & ", 0"
+        AddLine State, "  " & Test & " = and i1 " & Low & ", " & Test & ".high"
       Else
         AddLine State, "  " & Test & " = icmp " & PredicateOf(Unit.Nodes(Item).Link) & " i32 " & Bound & ", 0"
       End If
     ElseIf (Unit.Nodes(Unit.Nodes(CaseNode).Parent).Size = 2) Then
       'A Variant: the library compares (EmitCaseVariant); only True matches, Null does not.
       If (Unit.Nodes(Item).Kind = NODE_CASE_LOW) Then
-        Test = EmitCaseVariant(Unit, State, Item, COMPARE_GREATER_OR_EQUAL, ItemName, NoMatch)
-        AddLine State, "  br i1 " & Test & ", label %" & ItemName & ".high, label %" & NoMatch
+        Low = EmitCaseVariant(Unit, State, Item, COMPARE_GREATER_OR_EQUAL, ItemName, NoMatch)
+        AddLine State, "  br label %" & ItemName & ".high"
         AddLine State, ItemName & ".high:"
-        Test = EmitCaseVariant(Unit, State, Unit.Nodes(Item).NextSibling, COMPARE_LESS_OR_EQUAL, ItemName & ".h", NoMatch)
+        Bound = EmitCaseVariant(Unit, State, Unit.Nodes(Item).NextSibling, COMPARE_LESS_OR_EQUAL, ItemName & ".h", NoMatch)
+        Test = NewTemp(State)
+        AddLine State, "  " & Test & " = and i1 " & Low & ", " & Bound
       Else
         Test = EmitCaseVariant(Unit, State, Item, Unit.Nodes(Item).Link, ItemName, NoMatch)
       End If
@@ -8286,11 +8294,13 @@ Private Function EmitCaseStart(Unit As SourceUnit, State As EmitState, ByVal Cas
       Test = NewTemp(State)
       If (Unit.Nodes(Item).Kind = NODE_CASE_LOW) Then
         EmitCaseTest Unit, State, Test, Kind, Value, Item, Bound, COMPARE_GREATER_OR_EQUAL
-        AddLine State, "  br i1 " & Test & ", label %" & ItemName & ".high, label %" & NoMatch
+        AddLine State, "  br label %" & ItemName & ".high"
         AddLine State, ItemName & ".high:"
+        Low = Test
         Bound = EmitValue(Unit, State, Unit.Nodes(Item).NextSibling, ItemName & ".h", NoMatch)
         Test = NewTemp(State)
-        EmitCaseTest Unit, State, Test, Kind, Value, Unit.Nodes(Item).NextSibling, Bound, COMPARE_LESS_OR_EQUAL
+        EmitCaseTest Unit, State, Test & ".high", Kind, Value, Unit.Nodes(Item).NextSibling, Bound, COMPARE_LESS_OR_EQUAL
+        AddLine State, "  " & Test & " = and i1 " & Low & ", " & Test & ".high"
       Else
         EmitCaseTest Unit, State, Test, Kind, Value, Item, Bound, Unit.Nodes(Item).Link
       End If
@@ -8426,16 +8436,24 @@ End Function
 
 'Works out a Case item of a Select Case on Strings (Item: its node) as the statement whose exits are named
 'Prefix (an error goes to ErrorLabel: the next item) and compares the String in Selected with it (the
-'library's StringCompare). Returns the IR name of the order (i32: below, at or above 0). The item's temporary
-'String is freed then.
+'library's StringCompare). A number or Boolean item (its Size CONVERT_TO_STRING or CONVERT_BOOLEAN_TO_STRING,
+'modCheck) is made its text first (EmitNumberAsString). Returns the IR name of the order (i32: below, at or above
+'0). The item's temporary String is freed then.
 Private Function EmitCaseOrder(Unit As SourceUnit, State As EmitState, ByVal Item As Long, ByVal Selected As String, ByVal Prefix As String, ByVal ErrorLabel As String) As String
   Dim Top As Long
+  Dim Text As String
 
   If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
   Top = Unit.Nodes(Item).Extra
   EmitExpression Unit, State, Unit.Nodes(Item).Flags, Top, Prefix
-  EmitCaseOrder = EmitStringCall(Unit, State, "stringcompare", "i64 " & Selected & ", i64 " & State.Values(Top), Prefix)
-  ReleaseNodeTemp Unit, State, Top
+  If ((Unit.Nodes(Item).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Item).Size = CONVERT_BOOLEAN_TO_STRING)) Then
+    Text = EmitNumberAsString(Unit, State, Top, (Unit.Nodes(Item).Size = CONVERT_BOOLEAN_TO_STRING), "%c" & CStr(Top) & ".s", Prefix)
+    EmitCaseOrder = EmitStringCall(Unit, State, "stringcompare", "i64 " & Selected & ", i64 " & Text, Prefix)
+    EmitReleaseTemp State, "%c" & CStr(Top) & ".s"
+  Else
+    EmitCaseOrder = EmitStringCall(Unit, State, "stringcompare", "i64 " & Selected & ", i64 " & State.Values(Top), Prefix)
+    ReleaseNodeTemp Unit, State, Top
+  End If
   AddLine State, "  br label %" & Prefix & ".ok"
   EmitErrorExits State, Prefix, ErrorLabel
   AddLine State, Prefix & ".ok:"

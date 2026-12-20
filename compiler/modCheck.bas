@@ -8,8 +8,8 @@ Private Const MAX_CONSTANT_STRING As Long = 1048576   'the most characters a Str
 'What a String can do so far, for messages.
 'Why a String is refused where it stands: reading text as a number there is not built yet (the owner, 2026-12-20:
 'text works as in VB6 wherever a number is needed; operators, stores, conditions, indexes, bounds, For values and
-'Err read it so far, LANGUAGE.md "Strings"; not yet a number argument of a built-in function, nor a Case item; a
-'ByRef parameter of a number type is refused by a rule).
+'Err read it so far, and Case items since 0.0.281, LANGUAGE.md "Strings"; not yet a number argument of a built-in
+'function; a ByRef parameter of a number type is refused by a rule).
 'The text names no document: users do not have LANGUAGE.md.
 Private Const STRING_USES As String = "a String is not read as a number here yet (an operator, a store, a condition, an index " & _
   "and a For value read it: S + 0, N = S, If S, A(S)). VB6 reads it as a number here when the program runs."
@@ -4184,9 +4184,10 @@ End Function
 
 
 'Checks the value of a Select Case (Node: NODE_SELECT) or of one of its Case items. A Select Case on a String
-'(its Size set to 1) compares Strings: each item must be a String; on a number, each must be a number (VB6
-'would convert one into the other when the program runs, as for a comparison: refused, LANGUAGE.md); a Variant
-'Case is read as the Select's type. A Select Case on a Variant (Size 2) takes any Case, Null and Empty too:
+'(its Size set to 1) compares Strings: a number or Boolean item becomes its text, as a store into a String makes
+'it (MarkToString; 0.0.281). On a number, a String item is read as the Select's type where it stands
+'(MarkTextRead, SelectReadType; 0.0.281), as a Variant Case is. VB6 does both (measured 2026-12-20: the Select's
+'value decides; until 0.0.281 refused). A Select Case on a Variant (Size 2) takes any Case, Null and Empty too:
 'each is marked as passed to the library's comparison (Size 1: a Variant itself; else Length: its VarType).
 'Returns False after recording an error.
 Private Function CheckSelectValue(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long) As Boolean
@@ -4255,15 +4256,15 @@ Private Function CheckSelectValue(Unit As SourceUnit, Scope As NameScope, ByVal 
     End If
   Else
     If (Unit.Nodes(SelectNode).Size = 1) Then
+      'A number or Boolean: its text, compared as text (VB6, measured 2026-12-20: "12" matches 12 and Is < 5, not 5
+      'To 20). The item's Size says so (CONVERT_TO_STRING; modEmit: EmitCaseOrder).
       If Not IsStringNode(Unit, Top) Then
-        SetErrorAt Unit, ExpressionStart(Unit, Top), "This Select Case compares Strings; this Case is a number (VB6 would compare them when the " & _
-          "program runs). Write it as a String (""5"")."
-        Exit Function
+        If Not MarkToString(Unit, Scope, Node, Top) Then Exit Function
       End If
     ElseIf IsStringNode(Unit, Top) Then
-      SetErrorAt Unit, ExpressionStart(Unit, Top), "This Select Case compares numbers; this Case is a String (VB6 would compare them when the " & _
-        "program runs)."
-      Exit Function
+      'Read as the Select's type (VB6, measured 2026-12-20: Long 2 matches "2,4", Currency 0 "0,00004", a Date
+      '"36527", a Boolean "5"); text that is no number fails the item, which counts as no match.
+      If Not MarkTextRead(Unit, Top, SelectReadType(Unit, Unit.Nodes(SelectNode).Extra)) Then Exit Function
     End If
     If (IsFloatType(Unit.Nodes(Unit.Nodes(SelectNode).Extra).Numeric) Or (Unit.Nodes(Unit.Nodes(SelectNode).Extra).Numeric = TYPE_CURRENCY)) Then
       Unit.Nodes(Top).Wanted = Unit.Nodes(Unit.Nodes(SelectNode).Extra).Numeric
@@ -4272,21 +4273,31 @@ Private Function CheckSelectValue(Unit As SourceUnit, Scope As NameScope, ByVal 
   CheckSelectValue = True
 End Function
 
-'Returns the type a Variant Case of a Select Case on numbers (Top: the checked top node of its value) is read
-'as, the Select's own (VB6 converts the Case to it, measured 2026-12-11): a Single, Double, Currency or Date as
-'such; a variable, element, member or Function of a whole type or Boolean that type; any other a LongLong.
+'Returns the type a Variant or String Case of a Select Case on numbers (Top: the checked top node of the Select's
+'value) is read as, the Select's own type as VB6 gives it (VB6 converts the Case to it, measured 2026-12-11 and
+'2026-12-20): a Single, Double, Currency, Date or Long128 as such; else the type VariantKindOf gives the value, so
+'a Boolean for True, a comparison, Not, And, Or, Xor, Eqv or Imp of Booleans, CBool or a Boolean variable,
+'element, member or Function (VB6, measured 2026-12-20: Select Case (Not C) matches Case "True"), an Integer for
+'CInt or I + 1 of an Integer I, a Long for L + 1 of a Long L; a LongLong for any other.
 Private Function SelectReadType(Unit As SourceUnit, ByVal Top As Long) As Long
-  SelectReadType = TYPE_LONGLONG
-  If (IsFloatType(Unit.Nodes(Top).Numeric) Or (Unit.Nodes(Top).Numeric = TYPE_CURRENCY) Or (Unit.Nodes(Top).Numeric = TYPE_DATE)) Then
+  If (IsFloatType(Unit.Nodes(Top).Numeric) Or (Unit.Nodes(Top).Numeric = TYPE_CURRENCY) Or (Unit.Nodes(Top).Numeric = TYPE_DATE) Or _
+      (Unit.Nodes(Top).Numeric = TYPE_LONG128)) Then
     SelectReadType = Unit.Nodes(Top).Numeric
     Exit Function
   End If
-  Select Case Unit.Nodes(Top).Kind
-    Case NODE_NAME, NODE_CALL, NODE_INDEX, NODE_MEMBER
-      Select Case ValueType(Unit, Top)
-        Case TYPE_BYTE, TYPE_INTEGER, TYPE_LONG, TYPE_BOOLEAN
-          SelectReadType = ValueType(Unit, Top)
-      End Select
+  Select Case VariantKindOf(Unit, ExpressionFirst(Unit, Top), Top)
+    Case VARIANT_BYTE
+      SelectReadType = TYPE_BYTE
+    Case VARIANT_INTEGER
+      SelectReadType = TYPE_INTEGER
+    Case VARIANT_LONG
+      SelectReadType = TYPE_LONG
+    Case VARIANT_BOOLEAN
+      SelectReadType = TYPE_BOOLEAN
+    Case VARIANT_LONG128
+      SelectReadType = TYPE_LONG128
+    Case Else
+      SelectReadType = TYPE_LONGLONG
   End Select
 End Function
 
@@ -6502,7 +6513,7 @@ End Function
 
 'Returns the VarType a value (the checked expression First to Top, no Variant) gets in a Variant, as VB6 types
 'it (measured 2026-12-11): a String 8, a Single 4, a Double 5, a Currency 6, a Date 7, a Boolean 11 (True, False,
-'a comparison, Booleans joined by Not, And, Or, Xor, Eqv or Imp); a whole number the type of its operands, the
+'a comparison, Is, TypeOf, Booleans joined by Not, And, Or, Xor, Eqv or Imp); a whole number the type of its operands, the
 'largest of them (Byte 17, Integer 2, Long 3, LongLong 20, Long128 128; a Boolean counts as an Integer, - of a Byte is an
 'Integer), a number written in the source the smallest of Integer, Long and LongLong that holds it. A whole value
 'that does not fit its type becomes the next larger one when it is stored (VB6 widens in a Variant too).
@@ -6566,6 +6577,9 @@ Private Function VariantKindOf(Unit As SourceUnit, ByVal First As Long, ByVal To
           End If
         End If
       Case NODE_BOOLEAN, NODE_WAS_ERROR, NODE_COMPARE
+        Kind = VARIANT_BOOLEAN
+      Case NODE_IS, NODE_TYPEOF
+        'Is and TypeOf give a Boolean (VB6, measured 2026-12-20: VarType(O Is Nothing) is 11; until 0.0.281 a Long).
         Kind = VARIANT_BOOLEAN
       Case NODE_ADDRESS_OF
         'A LongPtr (T42; VB6's 32-bit address is a Long).

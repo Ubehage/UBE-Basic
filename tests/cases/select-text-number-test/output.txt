@@ -1,0 +1,24 @@
+L2 2.4 match err 0
+L2 S2 match err 0
+L3 2.5 else err 0
+I2 2.4 match err 0
+I2 40000 else err 0
+By -1 else err 0
+D 2.5 match err 0
+Sg 0.1 match err 0
+C 0.00004 match err 0
+Dt iso match err 0
+Dt 36527 match err 0
+B True match err 0
+B 5 match err 0
+cmp True match err 0
+lit -1 match err 0
+Q 1e20 match err 0
+L7 5 To 20 match err 0
+L7 Is > 10 else err 0
+L7 list match err 0
+L abc then 2 err 13
+L abc,2 match err 13
+L 1e30 then 2 err 6
+L empty else err 13
+L bad low else err 13

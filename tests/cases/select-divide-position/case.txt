@@ -1,4 +1,4 @@
 # A message about an expression with / points at its start (the L), not at the /.
 compiler-exit = 1
-message = {source}(4,10): error:
-message = This Select Case compares Strings; this Case is a number (VB6 would compare them when the program runs). Write it as a String ("5").
+message = {source}(3,8): error:
+message = statement needs a String variable as its first argument

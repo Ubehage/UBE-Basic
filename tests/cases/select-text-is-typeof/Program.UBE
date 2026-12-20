@@ -1,0 +1,4 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Thing; Thing.cls
+Startup="Sub Main"

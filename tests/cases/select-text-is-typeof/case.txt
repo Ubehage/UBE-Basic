@@ -1,0 +1,8 @@
+# Is, TypeOf, Not of a Boolean function and Or of Booleans give a Boolean, so a Select Case on one reads a String
+# Case "True" as a Boolean, and a Variant stores them with VarType 11 (0.0.281; until then the Select refused a
+# String Case, and Is and TypeOf counted as a Long in a Variant, VarType 3). VB6, measured 2026-12-20 (scratchpad
+# p281g): all match, VarType 11.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

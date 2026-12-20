@@ -1,5 +1,16 @@
 UBE: list of changes, newest first.
 
+- **0.0.281** (2026-12-20): text where a number is needed, part 3: Select Case, as in VB6.
+  - In a `Select Case` on a number, a String `Case` item is read as the Select's type when the program runs (`Case
+    "2.4"` matches a Long 2; a Date takes a date's text or a number of days, a Boolean "True" or a number). Text that
+    is no number is error 13 and the item counts as no match. The compiler refused these until now. The type is
+    the value's own as VB6 gives it, not only a variable's: `Select Case (Not C)` or `(A And B)` of Booleans, `O Is
+    Nothing` or `TypeOf` read "True" as a Boolean, `(L + 1)` reads as a Long, `CInt(X)` as an Integer.
+  - `Is` and `TypeOf` stored in a Variant give a Boolean (VarType 11) as in VB6; until now a Long.
+  - In a `Select Case` on a String, a number or Boolean `Case` item becomes its text and is compared as text
+    (`Select Case "12"` matches `Case 12` and `Case Is < 5`, not `Case 5 To 20`). Refused until now too.
+  - A `Case low To high` works out both ends before comparing, as VB6 does; the high end was skipped when the low
+    one did not match (it matters when they call a function).
 - **0.0.280** (2026-12-20): text where a number is needed, part 2: conditions, indexes, bounds and For, as in VB6.
   - A String as a condition (`If`, `ElseIf`, `Do While`/`Until`, `Loop While`/`Until`, `While`) is read as a Boolean
     when the program runs: "True" or "False", or a number, True when not 0 (`If "12"` is True, `If "0"` False). Text

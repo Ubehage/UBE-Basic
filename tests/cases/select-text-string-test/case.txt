@@ -1,0 +1,9 @@
+# A number or Boolean Case item of a Select Case on a String becomes its text, as a store into a String makes it,
+# and is compared as text (0.0.281; refused until then). VB6, measured 2026-12-20 (scratchpad tn279b, b281a): "12"
+# matches 12 and Is < 5 but not 5 To 20 (text order); "12,5" matches 12.5; "True" matches True, "-1" does not; a
+# Currency 1.5 matches "1,5"; a Variant 12 matches "12", 5 To 20 does not. UBE's text: a point, a Date as ISO
+# ("2000-01-02" matches #1/2/2000#; VB6 writes the date by the PC's settings, CStr). An item that fails (1 \ 0)
+# counts as no match (LANGUAGE.md).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
