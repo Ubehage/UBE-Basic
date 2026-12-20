@@ -1,3 +1,0 @@
-# UBE (owner, 2026-12-09): On Error Resume Next is no handler, so Err.Raise still leaves.
-compiler-exit = 0
-program-exit = 1

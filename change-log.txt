@@ -1,5 +1,10 @@
 UBE: list of changes, newest first.
 
+- **0.0.278** (2026-12-20): `Err.Raise` under `On Error Resume Next` goes on, as in VB6.
+  - With `On Error Resume Next` active, `Err.Raise` sets Err and the next statement runs (until now it left the
+    procedure). Without it, `Err.Raise` leaves the procedure as before, and `On Error GoTo <label>` still sends it
+    to the label. Inside a running error handler it still leaves the procedure, as VB6 does.
+
 - **0.0.277** (2026-12-20): a Currency or Decimal given to a DLL as its value, a String a DLL gives in a Variant.
   - A Currency or a Decimal given to a Declare's ParamArray goes as a Double of its value, so
     `printf("%.1f", CCur(1.5))` prints 1.5 (0.0.275 passed the Currency's 15000 and a Decimal's address). The

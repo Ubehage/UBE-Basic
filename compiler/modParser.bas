@@ -1339,7 +1339,8 @@ Private Sub ParseGoTo(Unit As SourceUnit, ByVal Container As Long)
 End Sub
 
 'Parses On Error GoTo <label>, On Error GoTo 0, On Error GoTo -1 or On Error Resume Next; anything else is a
-'syntax error in VB6 (measured 2026-12-09). On Error Resume Next is On Error GoTo 0 in UBE (LANGUAGE.md).
+'syntax error in VB6 (measured 2026-12-09). On Error Resume Next takes the handler away as On Error GoTo 0 does,
+'and an Err.Raise under it goes on (LANGUAGE.md).
 'On <value> GoTo, which jumps by a number, is not supported yet.
 Private Sub ParseOnError(Unit As SourceUnit, ByVal Container As Long)
   Dim OnToken As Long
@@ -1357,6 +1358,7 @@ Private Sub ParseOnError(Unit As SourceUnit, ByVal Container As Long)
   Token = Unit.Cursor
   If TokenIs(Unit, Token, "resume") Then
     If TokenIs(Unit, (Token + 1), "next") Then
+      Unit.Nodes(Node).Flags = ON_ERROR_RESUME_NEXT
       Unit.Cursor = (Token + 2)
       Exit Sub
     End If

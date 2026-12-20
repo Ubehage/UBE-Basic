@@ -193,6 +193,7 @@ Private Type EmitState
   'can happen is a site, numbered from 1: where UBE goes on after it without a handler (SiteNext, also
   'Resume Next) and the block that runs its statement again (SiteRetry, for Resume).
   HasHandler As Boolean
+  HasResumeNext As Boolean 'the procedure has On Error Resume Next and Err.Raise: eh.rn is 1 while Resume Next is on
   RetryLabel As String   'the block that starts the statement (or condition, Case item, Next) being written
   SiteNext() As String
   SiteRetry() As String
@@ -4518,11 +4519,14 @@ End Function
 
 'Gets a procedure ready for error handling: HasHandler when it has an On Error GoTo <label>, and then the
 'memory its call needs (eh.handler: the label's node number or 0; eh.busy: 1 while the handler runs;
-'eh.last: the site of the last error; eh.site: the site of the error being handled).
+'eh.last: the site of the last error; eh.site: the site of the error being handled). HasResumeNext when it has
+'On Error Resume Next and Err.Raise, and then eh.rn: 1 while Resume Next is on (EmitOnError, EmitErrRaise).
 Private Sub StartHandling(Unit As SourceUnit, State As EmitState, ByVal Procedure As Long)
   Dim Node As Long
   Dim Index As Long
   Dim Name As String
+  Dim ResumesNext As Boolean
+  Dim Raises As Boolean
 
   State.HasHandler = False
   State.UsesLeave = False
@@ -4533,7 +4537,9 @@ Private Sub StartHandling(Unit As SourceUnit, State As EmitState, ByVal Procedur
   ReDim State.Handlers(1 To 4) As String
   Node = Unit.Nodes(Procedure).FirstChild
   Do While (Node <> 0)
+    If (Unit.Nodes(Node).Kind = NODE_ERR_RAISE) Then Raises = True
     If (Unit.Nodes(Node).Kind = NODE_ON_ERROR) Then
+      If (Unit.Nodes(Node).Flags = ON_ERROR_RESUME_NEXT) Then ResumesNext = True
       If (Unit.Nodes(Node).Flags = ON_ERROR_GOTO) Then
         State.HasHandler = True
         Name = CStr(Unit.Nodes(Node).Link)
@@ -4549,6 +4555,11 @@ Private Sub StartHandling(Unit As SourceUnit, State As EmitState, ByVal Procedur
     End If
     Node = NextInSource(Unit, Node, Procedure)
   Loop
+  State.HasResumeNext = (ResumesNext And Raises)
+  If State.HasResumeNext Then
+    AddLine State, "  %eh.rn = alloca i8"
+    AddLine State, "  store i8 0, ptr %eh.rn"
+  End If
   If State.HasHandler Then
     AddLine State, "  %eh.handler = alloca i32"
     AddLine State, "  store i32 0, ptr %eh.handler"
@@ -4641,15 +4652,24 @@ Private Sub EmitErrorJump(State As EmitState, ByVal Site As Long, ByVal Target A
 End Sub
 
 'Writes On Error (Kind: an ON_ERROR_ value; Label: the handler's NODE_LABEL for ON_ERROR_GOTO). Every form
-'clears Err (VB6, measured 2026-12-09). GoTo <label> sets the handler, GoTo 0 and Resume Next (the same in
-'UBE) take it away, GoTo -1 ends the handling of an error so a new one reaches the handler again.
+'clears Err (VB6, measured 2026-12-09). GoTo <label> sets the handler, GoTo 0 and Resume Next take it away,
+'GoTo -1 ends the handling of an error so a new one reaches the handler again. Resume Next turns eh.rn on, GoTo
+'<label> and GoTo 0 turn it off, GoTo -1 leaves it (VB6, measured 2026-12-20).
 Private Sub EmitOnError(State As EmitState, ByVal Kind As Long, ByVal Label As Long)
   EmitClearError State
+  If State.HasResumeNext Then
+    Select Case Kind
+      Case ON_ERROR_RESUME_NEXT
+        AddLine State, "  store i8 1, ptr %eh.rn"
+      Case ON_ERROR_GOTO, ON_ERROR_OFF
+        AddLine State, "  store i8 0, ptr %eh.rn"
+    End Select
+  End If
   If Not State.HasHandler Then Exit Sub
   Select Case Kind
     Case ON_ERROR_GOTO
       AddLine State, "  store i32 " & CStr(Label) & ", ptr %eh.handler"
-    Case ON_ERROR_OFF
+    Case ON_ERROR_OFF, ON_ERROR_RESUME_NEXT
       AddLine State, "  store i32 0, ptr %eh.handler"
     Case ON_ERROR_RESET
       AddLine State, "  store i8 0, ptr %eh.busy"
@@ -4664,7 +4684,8 @@ End Sub
 'number does (EmitKeepErrText). A source, help file or help context left out keeps what Err has (VB6, measured
 '2026-12-18), except that a source the program never gave becomes the program's name; in the library's modules
 'Err.Raise is a run-time error of VB6's own, so they become the program's name, "" and 0 (EmitRunTimeSource).
-'The error goes to the handler when one is set and not running; otherwise the procedure is left at once
+'The error goes to the handler when one is set and not running; else, while On Error Resume Next is on and no
+'handler runs, on to the next statement (VB6; owner, 2026-12-20); otherwise the procedure is left at once
 '(LANGUAGE.md), with the raising flag set so the caller's statement fails.
 Private Sub EmitErrRaise(Unit As SourceUnit, State As EmitState, ByVal Statement As Long, ByVal Prefix As String)
   Dim Value As String
@@ -4737,9 +4758,20 @@ Private Sub EmitErrRaise(Unit As SourceUnit, State As EmitState, ByVal Statement
     AddLine State, "  " & Name & ".free = icmp eq i8 " & Name & ".b, 0"
     AddLine State, "  " & Name & ".on = icmp ne i32 " & Name & ".h, 0"
     AddLine State, "  " & Name & ".go = and i1 " & Name & ".free, " & Name & ".on"
-    AddLine State, "  br i1 " & Name & ".go, label %" & Prefix & ".catch, label %" & Prefix & ".leave"
+    AddLine State, "  br i1 " & Name & ".go, label %" & Prefix & ".catch, label %" & Prefix & ".uncaught"
     AddLine State, Prefix & ".catch:"
     EmitErrorJump State, NewSite(State, Prefix & ".end"), Prefix & ".end"
+    AddLine State, Prefix & ".uncaught:"
+  End If
+  If State.HasResumeNext Then
+    AddLine State, "  " & Name & ".rn = load i8, ptr %eh.rn"
+    AddLine State, "  " & Name & ".goon = icmp ne i8 " & Name & ".rn, 0"
+    If State.HasHandler Then
+      AddLine State, "  " & Name & ".goonfree = and i1 " & Name & ".goon, " & Name & ".free"
+      AddLine State, "  br i1 " & Name & ".goonfree, label %" & Prefix & ".end, label %" & Prefix & ".leave"
+    Else
+      AddLine State, "  br i1 " & Name & ".goon, label %" & Prefix & ".end, label %" & Prefix & ".leave"
+    End If
   Else
     AddLine State, "  br label %" & Prefix & ".leave"
   End If

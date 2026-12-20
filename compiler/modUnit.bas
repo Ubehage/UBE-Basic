@@ -400,10 +400,12 @@ Public Const PLACE_ADDRESS As Long = 4
 'the program, like a module's variable, and keeps its value between calls; only its procedure sees it.
 Public Const VARIABLE_STATIC As Long = 5
 
-'Flags of NODE_ON_ERROR. On Error Resume Next is On Error GoTo 0 in UBE (owner, 2026-12-09, LANGUAGE.md).
-Public Const ON_ERROR_OFF As Long = 0     'On Error GoTo 0, On Error Resume Next: no handler
+'Flags of NODE_ON_ERROR. On Error Resume Next takes the handler away as On Error GoTo 0 does (owner, 2026-12-09);
+'an Err.Raise under it goes on with the next statement, as in VB6 (owner, 2026-12-20; LANGUAGE.md).
+Public Const ON_ERROR_OFF As Long = 0     'On Error GoTo 0: no handler
 Public Const ON_ERROR_GOTO As Long = 1    'On Error GoTo <label>
 Public Const ON_ERROR_RESET As Long = 2   'On Error GoTo -1
+Public Const ON_ERROR_RESUME_NEXT As Long = 3 'On Error Resume Next: no handler, and Err.Raise goes on
 
 'Flags of NODE_RESUME.
 Public Const RESUME_RETRY As Long = 0     'Resume, Resume 0: runs the statement that failed again
