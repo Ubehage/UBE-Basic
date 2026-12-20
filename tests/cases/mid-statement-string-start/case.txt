@@ -1,3 +1,4 @@
-# The Mid statement refuses a String for where to start; the message names no document users do not have.
-compiler-exit = 1
-message = {source}(4,10): error: The Mid statement needs a number for where to start and how many characters; this is a String (VB6 would read it as a number when the program runs).
+# A String as where the Mid statement starts is read as a whole number (0.0.280, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 120

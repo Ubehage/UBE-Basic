@@ -1,5 +1,20 @@
 UBE: list of changes, newest first.
 
+- **0.0.280** (2026-12-20): text where a number is needed, part 2: conditions, indexes, bounds and For, as in VB6.
+  - A String as a condition (`If`, `ElseIf`, `Do While`/`Until`, `Loop While`/`Until`, `While`) is read as a Boolean
+    when the program runs: "True" or "False", or a number, True when not 0 (`If "12"` is True, `If "0"` False). Text
+    that is none is error 13 and the condition counts as False, as any failed condition in UBE.
+  - A String as an index (also of the array a Variant holds, and of an element stored into), the dimension of
+    `LBound` and `UBound`, a bound of `ReDim`, and where the Mid statement starts and how many characters it changes is
+    read as a whole number, rounded half to even (`A("2")`, `A("2.5")` is `A(2)`, `ReDim R("1" To "3")`).
+  - A String as a `For` start, end or step is read as the counter's type (`For I = "2" To S Step "5"`); for a Date
+    counter as a date's text or a number of days. `Err.Number = "5"` and `Err.Raise "7"` read it as a Long.
+  - Until now the compiler refused all these. The String is read where it stands; text that is no number is error
+    13, a number too large error 6, and the statement fails.
+  - Text as an array's bound in `Dim` is read when compiling (`Dim Q(1 To "3")`, `Const K = "3": Dim W(K)`); it was
+    refused.
+  - A constant's text compared with a Date (`Const K = "1e400" = #1/2/2000#`) that is too large for a number is now
+    refused as no date (Type mismatch, as VB6) instead of as an Overflow.
 - **0.0.279** (2026-12-20): text where a number is needed, part 1: operators, as in VB6.
   - A String with a number in `+ - * / \ Mod ^ And Or Xor Eqv Imp`, `-S`, `Not S` and the comparisons is read as a
     number when the program runs (`"1" + 5` is 6, `"9" > 3` is True). Until now the compiler refused these. Text that

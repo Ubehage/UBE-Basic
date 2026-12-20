@@ -1,4 +1,6 @@
-# A String as an index of a Variant's array is refused: not built yet (T45 item 2; message since 0.0.279).
+# A String as an index of a Variant's array is read as a whole number (0.0.280, VB6; refused until then, T45
+# item 2).
 source = Program.bas
-compiler-exit = 1
-message = {source}(8,28): error: A String as an index is refused: a String is not read as a number here yet (an operator or a store reads it: S + 0, N = S). VB6 reads it as a number here when the program runs.
+compiler-exit = 0
+no-message = yes
+program-exit = 11

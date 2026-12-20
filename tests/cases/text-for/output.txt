@@ -1,0 +1,11 @@
+Long 2 7 12
+Double 0.5 1 1.5
+half 2 3 4
+Single 0.25 0.5 0.75 1
+Currency 0 0.0001 0.0002
+Date 2000-01-01 2000-01-02
+days 1 2
+Byte 1 2 3 4
+abc error 13
+1e30 error 6
+300 error 6

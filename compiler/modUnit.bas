@@ -548,10 +548,13 @@ Public Type NodeInfo
   PerThread As Long    'a module variable declared PerThread (T43), of which each thread has its own: 1 from the
                        'parser, then its place in each thread's context, in bytes from the context's start
                        '(modCheck: LayoutPerThread; a copy under a NODE_FOREIGN gets it too); else 0
-  TextRead As Long     'an expression node that gives a String and is an operand of an operator with a number ("1" + 5, S > 3;
-                       'owner, 2026-12-20: text where a number is needed works as in VB6): the type its text is read as,
-                       'TYPE_DOUBLE, TYPE_CURRENCY, TYPE_BOOLEAN or TYPE_DATE, when the operator works (modCheck: ReadTextOperands;
-                       'modEmit: EmitTextOperands); else 0
+  TextRead As Long     'an expression node that gives a String where a number is needed (owner, 2026-12-20: text where a
+                       'number is needed works as in VB6): the type its text is read as. Above 0 for an operand of an
+                       'operator with a number ("1" + 5, S > 3), read when the operator works: TYPE_DOUBLE, TYPE_CURRENCY,
+                       'TYPE_BOOLEAN or TYPE_DATE (modCheck: ReadTextOperands; modEmit: EmitTextOperands). Below 0 (minus
+                       'the type) for one read where it stands: a condition (TYPE_BOOLEAN), an index or bound (TYPE_LONGLONG),
+                       'a For value (its counter's type), Err.Number's value and Err.Raise's (TYPE_LONG) (modCheck:
+                       'MarkTextRead; modEmit: EmitTextRead). Else 0
 End Type
 
 'A source file and everything the compiler has found in it.

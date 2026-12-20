@@ -7,10 +7,12 @@ Private Const MAX_RECORD_SIZE As Long = 2147483632  'the most bytes a record may
 Private Const MAX_CONSTANT_STRING As Long = 1048576   'the most characters a String constant may have
 'What a String can do so far, for messages.
 'Why a String is refused where it stands: reading text as a number there is not built yet (the owner, 2026-12-20:
-'text works as in VB6 wherever a number is needed; operators and stores read it so far, LANGUAGE.md "Strings").
+'text works as in VB6 wherever a number is needed; operators, stores, conditions, indexes, bounds, For values and
+'Err read it so far, LANGUAGE.md "Strings"; not yet a number argument of a built-in function, nor a Case item; a
+'ByRef parameter of a number type is refused by a rule).
 'The text names no document: users do not have LANGUAGE.md.
-Private Const STRING_USES As String = "a String is not read as a number here yet (an operator or a store reads it: S + 0, " & _
-  "N = S). VB6 reads it as a number here when the program runs."
+Private Const STRING_USES As String = "a String is not read as a number here yet (an operator, a store, a condition, an index " & _
+  "and a For value read it: S + 0, N = S, If S, A(S)). VB6 reads it as a number here when the program runs."
 'What AddressOf's procedure may take and give (CheckAddressOf).
 Private Const CALLBACK_TYPES As String = "A procedure the system calls takes numbers (Byte, Integer, Long, LongLong, LongPtr, Boolean, " & _
   "Single, Double, Currency, Date) ByVal or ByRef, and Long128s and records of numbers ByRef; a Function gives one of those numbers."
@@ -10103,7 +10105,8 @@ End Function
 'that gives it: V(0)(1), F()(1), A(1)(2)), a NODE_VARIANT_OPERATION that calls the library's VariantItem: the
 'element of the array V holds, as a Variant of its type (VB6, measured 2026-12-14; error 13 when V holds no
 'array, 9 for an index outside its bounds or another number of them). Extra = VARIANT_ITEM, Holder = Source.
-'Each index is a whole number (a Variant one read as a LongLong), none a record or a String, left out or named.
+'Each index is a whole number (a Variant one read as a LongLong, a String one as well: CheckStringUses), none a
+'record, left out or named.
 'As the target of a store (CALL_TARGET: V(1) = 5, Set V(0) = X, V(1)(2) = 5) it calls VariantItemStore instead
 '(Extra = VARIANT_ITEM_STORE), and the elements of Variants on its way give their own Variant (MarkVariantPlaces).
 'Returns False after recording an error.
@@ -10158,9 +10161,6 @@ Private Function MakeVariantItem(Unit As SourceUnit, ByVal CallNode As Long, ByV
       Unit.Nodes(Top).Numeric = NumericOfType(TYPE_LONGLONG)
     ElseIf (ValueType(Unit, Top) = TYPE_RECORD) Then
       ReportRecordValue Unit, FirstToken(Unit, Top), ReferenceRecord(Unit, Top)
-      Exit Function
-    ElseIf IsStringNode(Unit, Top) Then
-      SetErrorAt Unit, ExpressionStart(Unit, Top), "A String as an index is refused: " & STRING_USES
       Exit Function
     End If
     Argument = Unit.Nodes(Argument).NextSibling
@@ -10485,7 +10485,7 @@ End Function
 'what they give in Kinds): 2 or 3 arguments; S is a String or Variant variable, element or member written
 'alone, the one that changes (VB6: Variable required; a Variant's argument gets Size MID_TARGET_VARIANT), or an
 'element of the array a Variant holds written alone (MakeMidItem);
-'Start and Length are numbers; the library has StringPut. Makes the call a NODE_MID_TARGET. Returns False
+'Start and Length are numbers or Strings read as whole numbers (CheckStringUses); the library has StringPut. Makes the call a NODE_MID_TARGET. Returns False
 'after recording an error.
 Private Function CheckMidTarget(Unit As SourceUnit, ByVal CallNode As Long, Kinds() As Long) As Boolean
   Dim Token As Long
@@ -10559,11 +10559,7 @@ Private Function CheckMidTarget(Unit As SourceUnit, ByVal CallNode As Long, Kind
       End If
       Exit Function
     End If
-    If (Kinds(Top) = VALUE_STRING) Then
-      SetErrorAt Unit, ExpressionStart(Unit, Top), "The " & Name & " statement needs a number for where to start and how many characters; this is " & _
-        "a String (VB6 would read it as a number when the program runs)."
-      Exit Function
-    End If
+    'A String is read as a whole number (CheckStringUses; 0.0.280, VB6, measured 2026-12-20: Mid$(X, "2") = "ZZ").
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
   If (FindLibraryProcedure(Unit, "strings", "stringput") = 0) Then
@@ -11268,7 +11264,8 @@ Private Function CheckReDim(Unit As SourceUnit, Scope As NameScope, ByVal Node A
   Bound = Unit.Nodes(Node).Bounds
   Do While (Bound <> 0)
     If (Unit.Nodes(Bound).Extra <> 0) Then
-      'A Variant is read as a whole number (VB6, measured 2026-12-11: "3" 3, 2.5 2, Null error 94).
+      'A Variant is read as a whole number (VB6, measured 2026-12-11: "3" 3, 2.5 2, Null error 94), and so is a
+      'String (CheckStringUses; 0.0.280, VB6, measured 2026-12-20: ReDim R("4")).
       Scope.VariantRead = TYPE_LONGLONG
       If Not CheckExpression(Unit, Scope, (Bound + 1), Unit.Nodes(Bound).Extra) Then Exit Function
     End If
@@ -11353,7 +11350,8 @@ Private Function CheckVariantReDim(Unit As SourceUnit, Scope As NameScope, ByVal
   Bound = Unit.Nodes(Node).Bounds
   Do While (Bound <> 0)
     If (Unit.Nodes(Bound).Extra <> 0) Then
-      'A Variant is read as a whole number (VB6, measured 2026-12-11: "3" 3, 2.5 2, Null error 94).
+      'A Variant is read as a whole number (VB6, measured 2026-12-11: "3" 3, 2.5 2, Null error 94), and so is a
+      'String (CheckStringUses; 0.0.280).
       Scope.VariantRead = TYPE_LONGLONG
       If Not CheckExpression(Unit, Scope, (Bound + 1), Unit.Nodes(Bound).Extra) Then Exit Function
     End If
@@ -11819,7 +11817,7 @@ Private Function CheckExpression(Unit As SourceUnit, Scope As NameScope, ByVal F
   Next Node
   Scope.TopKind = Kinds(Top)
   If HasStrings Then
-    CheckExpression = CheckStringUses(Unit, Scope, First, Top, Kinds)
+    CheckExpression = CheckStringUses(Unit, Scope, First, Top, Kinds, Reading)
   Else
     CheckExpression = True
   End If
@@ -11998,11 +11996,7 @@ Private Function ReadTextOperands(Unit As SourceUnit, ByVal Node As Long, Kinds(
         ElseIf (ReadType = TYPE_CURRENCY) Then
           If Not RequireCurrencyText(Unit, ExpressionStart(Unit, Operand)) Then Exit Function
         ElseIf (ReadType = TYPE_DATE) Then
-          If (FindLibraryProcedure(Unit, "dates", "stringtodateordays") = 0) Then
-            SetErrorAt Unit, ExpressionStart(Unit, Operand), "Text with a Date needs StringToDateOrDays in the module Dates of UBE's library, " & _
-              "and the library has none or an older one. Use the library that comes with this version of UBE."
-            Exit Function
-          End If
+          If Not RequireDateOrDaysText(Unit, ExpressionStart(Unit, Operand)) Then Exit Function
         End If
         Unit.Nodes(Operand).TextRead = ReadType
         Unit.Nodes(Operand).Numeric = NumericOfType(ReadType)
@@ -12398,12 +12392,16 @@ End Function
 'Checks that the Strings of the expression nodes First to Top (Kinds: from SetValueKind) stand only where UBE
 'can use them so far: as the whole value stored in a String or of a call statement (Scope.StringValue), in
 'Len or LenB, in &, in a comparison of two Strings, as an operand an operator reads as a number (TextRead), in VarPtr, as an argument of a string function (which
-'checked where it takes one) or for a String parameter. Returns False after recording an error.
-Private Function CheckStringUses(Unit As SourceUnit, Scope As NameScope, ByVal First As Long, ByVal Top As Long, Kinds() As Long) As Boolean
+'checked where it takes one) or for a String parameter. Where a number is needed, a String is read as one where
+'it stands (MarkTextRead, 0.0.280): as the whole expression of a condition, a For value, a bound of ReDim,
+'Err.Number's value or Err.Raise's number (Reading: what a Variant there is read as, TextReadType), and as an
+'index or dimension (IsIndexArgument). Returns False after recording an error.
+Private Function CheckStringUses(Unit As SourceUnit, Scope As NameScope, ByVal First As Long, ByVal Top As Long, Kinds() As Long, ByVal Reading As Long) As Boolean
   Dim Users() As Long
   Dim Node As Long
   Dim Child As Long
   Dim User As Long
+  Dim ReadType As Long
   Dim Allowed As Boolean
 
   'The node each node is a child of (0 for the top). A call's argument made after it (a default,
@@ -12425,8 +12423,19 @@ Private Function CheckStringUses(Unit As SourceUnit, Scope As NameScope, ByVal F
       User = Users(Node)
       If (User = 0) Then
         Allowed = ((Node = Scope.StringValue) Or (Node = Scope.StringTarget))
+        If Not Allowed Then
+          ReadType = TextReadType(Reading)
+          If (ReadType <> 0) Then
+            If Not MarkTextRead(Unit, Node, ReadType) Then Exit Function
+            Scope.TopKind = VALUE_NUMBER
+            Allowed = True
+          End If
+        End If
       ElseIf (Unit.Nodes(Node).TextRead <> 0) Then
         'Read as a number by its operator (ReadTextOperands).
+        Allowed = True
+      ElseIf IsIndexArgument(Unit, User, Users) Then
+        If Not MarkTextRead(Unit, Node, TYPE_LONGLONG) Then Exit Function
         Allowed = True
       ElseIf ((Unit.Nodes(User).Kind = NODE_LEN) Or (Unit.Nodes(User).Kind = NODE_CONCAT) Or (Unit.Nodes(User).Kind = NODE_VARIANT_OPERATION)) Then
         'A Variant operation takes a String in a Variant of its own.
@@ -12463,10 +12472,80 @@ Private Function CheckStringUses(Unit As SourceUnit, Scope As NameScope, ByVal F
         Exit Function
       End If
       If Not RequireStrings(Unit, Scope, ExpressionStart(Unit, Node)) Then Exit Function
-      If (User <> 0) Then MarkCopiedRead Unit, Node, User, Users
+      'One read where it stands is not read later.
+      If ((User <> 0) And (Unit.Nodes(Node).TextRead >= 0)) Then MarkCopiedRead Unit, Node, User, Users
     End If
   Next Node
   CheckStringUses = True
+End Function
+
+'Returns the type a String that is a whole expression is read as where a number is needed (CheckStringUses), from
+'what a Variant there is read as (Reading: Scope.VariantRead): a Boolean for a condition (If, ElseIf, Do, Loop,
+'While), else that number type (a For value: its counter's; a bound of ReDim: a LongLong; Err.Number's value and
+'Err.Raise's number: a Long). 0 where no number is read.
+Private Function TextReadType(ByVal Reading As Long) As Long
+  Select Case Reading
+    Case READ_VARIANT_CONDITION
+      TextReadType = TYPE_BOOLEAN
+    Case TYPE_BYTE, TYPE_INTEGER, TYPE_LONG, TYPE_LONGLONG, TYPE_LONGPTR, TYPE_BOOLEAN, TYPE_SINGLE, TYPE_DOUBLE, TYPE_CURRENCY, TYPE_DATE, TYPE_LONG128
+      TextReadType = Reading
+  End Select
+End Function
+
+'Tells whether the user of an expression node (User; Users: each node's user, CheckStringUses) is an argument that
+'is an index or a dimension: of an array's element (NODE_INDEX), of the array a Variant holds (VariantItem and the
+'steps of a store), the dimension of LBound or UBound (NODE_ARRAY_BOUND, whose array argument is no longer used),
+'or where the Mid statement starts or how many characters it changes (NODE_MID_TARGET, after its String).
+Private Function IsIndexArgument(Unit As SourceUnit, ByVal User As Long, Users() As Long) As Boolean
+  Dim Owner As Long
+
+  If (Unit.Nodes(User).Kind <> NODE_ARGUMENT) Then Exit Function
+  Owner = Users(User)
+  If (Owner = 0) Then Exit Function
+  Select Case Unit.Nodes(Owner).Kind
+    Case NODE_INDEX, NODE_ARRAY_BOUND
+      IsIndexArgument = True
+    Case NODE_MID_TARGET
+      IsIndexArgument = (User <> Unit.Nodes(Owner).FirstChild)
+    Case NODE_VARIANT_OPERATION
+      Select Case Unit.Nodes(Owner).Extra
+        Case VARIANT_ITEM, VARIANT_ITEM_STORE, VARIANT_ITEM_PLACE, VARIANT_ITEM_LINK, VARIANT_ITEM_TEXT
+          IsIndexArgument = True
+      End Select
+  End Select
+End Function
+
+'Marks a String expression node (Node) that stands where a number is needed (TextReadType, IsIndexArgument) to be
+'read as a ReadType where it stands when the program runs, as a store into a ReadType reads it (owner, 2026-12-20:
+'text where a number is needed works as in VB6; text that is none is error 13, a number too large error 6, and
+'the statement fails, a condition counting as False): an index "2.5" is 2, a condition "12" True and "0" False. A
+'Date is read as a date's text or a number of days, as an operator with a Date reads it (VB6, measured
+'2026-12-20: For D = "1" To "2" gives the days 1 and 2). Its TextRead is minus ReadType, its Numeric that type's
+'(modEmit: EmitTextRead). Checks that the library has the routine. Returns False after recording an error.
+Private Function MarkTextRead(Unit As SourceUnit, ByVal Node As Long, ByVal ReadType As Long) As Boolean
+  If (ReadType = TYPE_DATE) Then
+    If Not RequireDateOrDaysText(Unit, ExpressionStart(Unit, Node)) Then Exit Function
+  ElseIf IsFloatType(ReadType) Then
+    If Not RequireFloatText(Unit, ExpressionStart(Unit, Node)) Then Exit Function
+  ElseIf (ReadType = TYPE_CURRENCY) Then
+    If Not RequireCurrencyText(Unit, ExpressionStart(Unit, Node)) Then Exit Function
+  ElseIf (ReadType = TYPE_LONG128) Then
+    If Not RequireLong128Text(Unit, ExpressionStart(Unit, Node)) Then Exit Function
+  End If
+  Unit.Nodes(Node).TextRead = -ReadType
+  Unit.Nodes(Node).Numeric = NumericOfType(ReadType)
+  MarkTextRead = True
+End Function
+
+'Checks that UBE's library has Dates.StringToDateOrDays, which reads text as a date or a number of days (Token: where
+'it is needed). Returns False after recording an error.
+Private Function RequireDateOrDaysText(Unit As SourceUnit, ByVal Token As Long) As Boolean
+  If (FindLibraryProcedure(Unit, "dates", "stringtodateordays") = 0) Then
+    SetErrorAt Unit, Token, "Text with a Date needs StringToDateOrDays in the module Dates of UBE's library, " & _
+      "and the library has none or an older one. Use the library that comes with this version of UBE."
+    Exit Function
+  End If
+  RequireDateOrDaysText = True
 End Function
 
 'Marks a String variable or element that is read (Node) as READ_COPIED when a procedure is called after it is
@@ -13075,8 +13154,9 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
   TypeCode = Unit.Nodes(Constant).Flags
   If (Kinds(Top) = VALUE_STRING) Then
     If (Unit.Nodes(Constant).Kind = NODE_BOUND) Then
-      SetErrorAt Unit, ExpressionStart(Unit, Top), "An array's bound is a whole number; this is a String."
-      Exit Function
+      'Read as a whole number below, as a program reads a String bound of ReDim (0.0.280; refused until then;
+      'VB6, measured 2026-12-20: Dim Q(1 To "3") and Const K = "3": Dim W(K) give UBound 3).
+      TypeCode = TYPE_LONGLONG
     End If
     If (Unit.Nodes(Constant).Kind = NODE_CONST) Then
       If (Unit.Nodes(Constant).Record <> 0) Then
@@ -13240,6 +13320,13 @@ Private Function ConstantTextOperand(Unit As SourceUnit, ByVal Constant As Long,
       If Not IsNumberTextBody(Text) Then
         SetErrorAt Unit, ExpressionStart(Unit, Operand), "In the value of " & ConstantTitle(Unit, Constant) & ", the text """ & Shortened(Text) & _
           """ is no date or number (VB6: Type mismatch)."
+        Exit Function
+      End If
+      'A number too large is no date either: a program's StringToDateOrDays gives error 13 (VB6, measured 2026-12-20:
+      'Const K = "1e400" = #1/2/2000# Type mismatch; until 0.0.280 Overflow here).
+      If IsTextBeyondNumber(Text) Then
+        SetErrorAt Unit, ExpressionStart(Unit, Operand), "In the value of " & ConstantTitle(Unit, Constant) & ", the text """ & Shortened(Text) & _
+          """ is no date: a number of days must be from 0100-01-01 to 9999-12-31 (VB6: Type mismatch)."
         Exit Function
       End If
       If Not ConstantFromText(Unit, Constant, Operand, Text, TYPE_DOUBLE, Value, Numeric, Kind) Then Exit Function
@@ -13661,6 +13748,27 @@ Private Function IsNumberTextBody(ByVal Text As String) As Boolean
     Text = Left$(Text, (Len(Text) - 1))
   Loop
   IsNumberTextBody = NumberTextBody(Text, Negative)
+End Function
+
+'Tells whether a constant's text that reads as a number (IsNumberTextBody) is too large to read: beyond a Double, or
+'&H or &O digits beyond 64 bits (ConstantFromText refuses it as an Overflow).
+Private Function IsTextBeyondNumber(ByVal Text As String) As Boolean
+  Dim Negative As Boolean
+  Dim Bits As String
+  Dim Value As String
+
+  Do While ((Left$(Text, 1) = " ") Or (Left$(Text, 1) = ChrW$(9)))
+    Text = Mid$(Text, 2)
+  Loop
+  Do While ((Right$(Text, 1) = " ") Or (Right$(Text, 1) = ChrW$(9)))
+    Text = Left$(Text, (Len(Text) - 1))
+  Loop
+  If Not NumberTextBody(Text, Negative) Then Exit Function
+  If (Left$(Text, 1) = "&") Then
+    IsTextBeyondNumber = (BasedTextWhole(Text, Negative, Value) <> 0)
+  Else
+    IsTextBeyondNumber = (Len(FloatBits(Text, Bits)) > 0)
+  End If
 End Function
 
 'Checks the text of a number read from a String (ConstantFromText, its spaces and tabs around taken away) and

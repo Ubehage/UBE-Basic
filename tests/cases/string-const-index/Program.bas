@@ -1,6 +1,7 @@
 Const S = "3"
 
-Sub Main()
+Function Main() As Long
   Dim A(1 To 5) As Long
   A(S) = 1
-End Sub
+  Main = A(3)
+End Function

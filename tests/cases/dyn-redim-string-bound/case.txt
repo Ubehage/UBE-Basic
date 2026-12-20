@@ -1,3 +1,4 @@
-# A bound must be a whole number: a String is refused (only a store converts, owner 2026-12-09).
-compiler-exit = 1
-message = {source}(4,11): error:
+# A String as a bound of ReDim is read as a whole number (0.0.280, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 4

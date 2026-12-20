@@ -1,3 +1,4 @@
-# A String as a condition is refused.
-compiler-exit = 1
-message = {source}(3,6): error:
+# A String as a condition is read as a Boolean (0.0.280, VB6; refused until then): "1" is True.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

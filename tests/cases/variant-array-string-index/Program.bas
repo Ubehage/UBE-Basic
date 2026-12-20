@@ -1,9 +1,9 @@
-' A String as an index of the array a Variant holds is refused: a String becomes a number only when stored
-' (owner, 2026-12-09); VB6 would read it as a number when the program runs.
+' A String as an index of the array a Variant holds is read as a whole number (0.0.280, VB6; refused until
+' then).
 Option Explicit
-Sub Main()
+Function Main() As Long
   Dim V As Variant, S As String
   V = Array(10, 11, 12)
   S = "1"
-  Console.WriteLine CStr(V(S))
-End Sub
+  Main = V(S)
+End Function

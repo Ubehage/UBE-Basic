@@ -1,5 +1,6 @@
 Const S = "3"
 
-Sub Main()
+Function Main() As Long
   Dim A(1 To S) As Long
-End Sub
+  Main = UBound(A)
+End Function

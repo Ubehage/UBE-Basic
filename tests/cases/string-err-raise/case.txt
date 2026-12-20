@@ -1,3 +1,5 @@
-# Err.Raise with a String is refused.
-compiler-exit = 1
-message = {source}(3,13): error:
+# Err.Raise with a String reads it as a Long (0.0.280, VB6, measured 2026-12-20: Err.Raise "7" is 7; refused until
+# then).
+compiler-exit = 0
+no-message = yes
+program-exit = 7

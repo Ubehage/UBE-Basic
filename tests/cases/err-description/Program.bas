@@ -1,3 +1,4 @@
-Sub Main()
-  If Err.Description Then Exit Sub
-End Sub
+Function Main() As Long
+  Err.Description = "True"
+  If Err.Description Then Main = 1
+End Function

@@ -1,0 +1,23 @@
+If "12" then
+If "0" else, error 0
+If "True" then
+If "false" else, error 0
+If " 1 " then
+If "0.4" then
+If "-1" then
+If "&H0" else, error 0
+If "abc" else, error 13
+If "" else, error 13
+If "1e400" else, error 6
+If " True " then
+ElseIf 5 then
+joined then
+Left$ else
+Do While 3
+Do Until 2
+Loop While 2
+Loop Until 3
+While 2
+aba
+Do While abc 0 error 13
+IIf x error 13

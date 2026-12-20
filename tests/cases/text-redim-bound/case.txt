@@ -1,0 +1,7 @@
+# A String as a bound of ReDim (also To, Preserve, a Variant's array, several dimensions) is read as a whole number,
+# as a store into a LongLong reads it, rounded half to even (0.0.280; refused until then). VB6, measured
+# 2026-12-20: ReDim R("4") 0 To 4, R("1" To "3"), ReDim Preserve R("1" To "5") keeps the elements, R("2,5") UBound
+# 2, R("abc") error 13 and R keeps its bounds. UBE's text rules: "2.5" with a point (VB6 by the PC's settings).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

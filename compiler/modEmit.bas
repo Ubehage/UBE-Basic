@@ -10589,6 +10589,8 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
       Case NODE_VARIANT_OPERATION
         EmitVariantOperation Unit, State, Node, Prefix
     End Select
+    'A String where a number is needed is read where it stands (MarkTextRead), before its conversion.
+    If (Unit.Nodes(Node).TextRead < 0) Then EmitTextRead Unit, State, Node, Prefix
     If (Len(State.HeldNodes) = 0) Then
       EmitNodeConversion Unit, State, Node, Top, Prefix
     ElseIf (InStr(State.HeldNodes, " " & CStr(Node) & " ") = 0) Then
@@ -10600,8 +10602,22 @@ End Sub
 'Makes a node's value (worked out) the kind its user needs (EmitValueConversion), but a String its operator reads as
 'a number, which the operator converts (EmitTextOperands; Top: the expression's top node).
 Private Sub EmitNodeConversion(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Top As Long, ByVal Prefix As String)
-  If (Unit.Nodes(Node).TextRead <> 0) Then Exit Sub
+  If (Unit.Nodes(Node).TextRead > 0) Then Exit Sub
   EmitValueConversion Unit, State, Node, Top, Prefix
+End Sub
+
+'Reads a String that stands where a number is needed (Node, worked out; its TextRead minus the type, MarkTextRead)
+'as that number where it stands: a Date by Dates.StringToDateOrDays, anything else as a store reads it
+'(EmitStringAsNumber), each raising error 13 for text that is no such value and 6 for a number too large (the
+'statement fails). A String of its own is freed. Its user's conversion follows (EmitNodeConversion).
+Private Sub EmitTextRead(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Prefix As String)
+  If (Unit.Nodes(Node).TextRead = -TYPE_DATE) Then
+    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+    State.Values(Node) = EmitLibraryCall(Unit, State, "dates", "stringtodateordays", "i64 " & State.Values(Node), Prefix)
+    ReleaseNodeTemp Unit, State, Node
+  Else
+    State.Values(Node) = EmitStringAsNumber(Unit, State, Node, -Unit.Nodes(Node).TextRead, Prefix)
+  End If
 End Sub
 
 'Reads the String operands of an operator (Node; its operands worked out) that the checks marked (TextRead,
@@ -10621,7 +10637,7 @@ Private Sub EmitTextOperands(Unit As SourceUnit, State As EmitState, ByVal Node 
         State.Values(Operand) = EmitLibraryCall(Unit, State, "dates", "stringtodateordays", "i64 " & State.Values(Operand), Prefix)
         ReleaseNodeTemp Unit, State, Operand
         EmitValueConversion Unit, State, Operand, Top, Prefix
-      ElseIf (Unit.Nodes(Operand).TextRead <> 0) Then
+      ElseIf (Unit.Nodes(Operand).TextRead > 0) Then
         State.Values(Operand) = EmitStringAsNumber(Unit, State, Operand, Unit.Nodes(Operand).TextRead, Prefix)
         EmitValueConversion Unit, State, Operand, Top, Prefix
       End If
