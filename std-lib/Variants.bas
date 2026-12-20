@@ -623,6 +623,44 @@ Failed:
   Err.Raise Err.Number
 End Function
 
+'Makes a value given to a Declare's ParamArray what the DLL takes (0.0.277; modEmit: EmitDeclareParamArray): a
+'Currency or a Decimal becomes a Double of its value, as C's functions with a variable number of arguments take a
+'number with a fraction (printf's %f). Other kinds stay as they are. The compiler calls it for the call's own copy,
+'so the program's variable keeps its Currency or Decimal.
+Private Sub VariantForDeclare(Value As Variant)
+  Dim D As Double
+
+  On Error GoTo Failed
+  If ((Value.Kind = 6) Or (Value.Kind = 14)) Then
+    D = VariantToDouble(Value)
+    'The kind's whole first 8 bytes: a Decimal's scale, sign and high bits are there.
+    PokeLongLong VarPtr(Value), 5
+    PokeLongLong (VarPtr(Value) + 8), PeekLongLong(VarPtr(D))
+  End If
+  Exit Sub
+Failed:
+  Err.Raise Err.Number
+End Sub
+
+'After a Declare that gives a Variant (0.0.277; modEmit: EmitDeclareVariantResult): a String the DLL gave in it
+'(Kind 8, the address of an OLE BSTR in Number, 0 for none) becomes the Variant's own String, with all its
+'characters, and the BSTR, the program's once the DLL gave it, is freed. Without memory: error 7, the Variant
+'Empty and the BSTR freed all the same.
+Private Sub VariantFromDeclare(Value As Variant)
+  Dim Address As LongLong
+
+  On Error GoTo Failed
+  If (Value.Kind <> 8) Then Exit Sub
+  Address = Value.Number
+  If (Address = 0) Then Exit Sub
+  Value.Number = 0
+  Value.Text = PlatformTakeOleText(Address)
+  Exit Sub
+Failed:
+  Value.Kind = 0
+  Err.Raise Err.Number
+End Sub
+
 'Returns a Variant's value as a Single.
 Private Function VariantToSingle(Value As Variant) As Single
   Dim S As Single

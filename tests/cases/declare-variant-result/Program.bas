@@ -1,12 +1,16 @@
 'A Declare that gives a Variant (0.0.274): the DLL fills a 24-byte Variant that UBE provides. oleaut32's
 'VariantCopy, declared so, copies an OLE VARIANT the program builds into it: every number kind comes through as its
 'value (a Long's 4 bytes with their sign, a Single widened), OLE's other kinds as the smallest type that holds them,
-'and a kind that holds an address (a String, an object, a ByRef, an error value) is error 13, the target kept.
+'a String (an OLE BSTR, 0.0.277) as a copy of its text, all its characters, the BSTR freed; a kind that holds
+'another address (an object, a ByRef, an error value) is error 13, the target kept.
 Option Explicit
 
 Private Declare Function VariantCopyV Lib "oleaut32" Alias "VariantCopy" (ByVal Source As LongPtr) As Variant
 Private Declare Function GetTickCountV Lib "kernel32" Alias "GetTickCount" () As Variant
 Private Declare Function NoType Lib "kernel32" Alias "GetTickCount" ()
+Private Declare Function SysAllocStringLen Lib "oleaut32" (ByVal Text As String, ByVal Count As Long) As LongPtr
+Private Declare Sub SysFreeString Lib "oleaut32" (ByVal Text As LongPtr)
+Private Declare Function SysAllocStringByteLen Lib "oleaut32" (ByVal Text As String, ByVal Count As Long) As LongPtr
 
 Private B(23) As Byte
 
@@ -37,6 +41,7 @@ End Sub
 
 Sub Main()
   Dim V As Variant
+  Dim Text As LongPtr
 
   Console.Show
   Build 2, &H7777FFFB: Copy "I2 -5"
@@ -65,6 +70,34 @@ Sub Main()
   On Error GoTo 0
   Build 10, 0: Copy "ERROR"
   Build 8, 0: Copy "BSTR null"
+  Text = SysAllocStringLen("Hello", 5)
+  Build 8, Text: Copy "BSTR Hello"
+  SysFreeString Text
+  Text = SysAllocStringLen("A" & ChrW$(0) & "B", 3)
+  Build 8, Text
+  V = VariantCopyV(VarPtr(B(0)))
+  Console.WriteLine "BSTR with a 0: " & CStr(VarType(V)) & " " & CStr(Len(V)) & " " & CStr(AscW(Mid$(V, 3, 1)))
+  SysFreeString Text
+  On Error Resume Next
+  Err.Number = 5
+  Text = SysAllocStringLen("Kept", 4)
+  Build 8, Text
+  V = VariantCopyV(VarPtr(B(0)))
+  Console.WriteLine "BSTR, err kept: " & CStr(Err.Number) & " " & CStr(V)
+  SysFreeString Text
+  Err.Clear
+  On Error GoTo 0
+  'Three bytes ("a", 0, "b" of the UTF-16 "abc"): the odd last byte is a last character of its own.
+  Text = SysAllocStringByteLen("abc", 3)
+  Build 8, Text
+  V = VariantCopyV(VarPtr(B(0)))
+  Console.WriteLine "BSTR of 3 bytes: " & CStr(Len(V)) & " " & CStr(AscW(Mid$(V, 1, 1))) & " " & CStr(AscW(Mid$(V, 2, 1)))
+  SysFreeString Text
+  Text = SysAllocStringLen(String$(1000000, "x") & "end", 1000003)
+  Build 8, Text
+  V = VariantCopyV(VarPtr(B(0)))
+  Console.WriteLine "BSTR of 1000003: " & CStr(Len(V)) & " " & Right$(V, 4) & " " & CStr(InStr(V, "e"))
+  SysFreeString Text
   Build 13, 0: Copy "UNKNOWN null"
   Build &H4003&, VarPtr(B(0)): Copy "BYREF I4"
   V = GetTickCountV()

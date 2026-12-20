@@ -1,0 +1,8 @@
+# A Declare's Variant result holding a large OLE BSTR, with too little memory to take its text (0.0.277): the
+# statement fails with error 7, the target is kept, and the BSTR is freed once (the next tries work the same, so
+# nothing leaked; a BSTR freed twice would crash). 12 MB BSTRs under 32 MB: the copy cannot fit; 9 MB ones: it may
+# fit, then the text is whole. Exit 7: every try ended one of those ways.
+compiler-exit = 0
+program-exit = 7
+program-memory-limit = 32
+linux = skip oleaut32 and its BSTR are Windows'

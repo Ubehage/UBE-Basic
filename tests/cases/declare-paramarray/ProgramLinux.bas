@@ -2,7 +2,8 @@ Attribute VB_Name = "Program"
 'A ParamArray in a Declare on Linux (0.0.275): each extra argument goes as its value, whole numbers in the integer
 'registers, Doubles in the floating-point registers, the rest on the stack in order. snprintf shows what arrived
 '(12 whole numbers and 12 Doubles mixed: both kinds of register run out); llabs and pow take fixed arguments
-'through one; memmove shows that a Long128, a Decimal and a String go as addresses.
+'through one; memmove shows that a Long128 and a String go as addresses; a Currency or a Decimal goes as a Double
+'(0.0.277).
 Option Explicit
 
 Private Declare Function Printed Lib "libc.so.6" Alias "snprintf" (ByRef Buffer As Byte, ByVal Room As LongPtr, ByRef Form As Byte, ParamArray Args()) As Long
@@ -52,7 +53,7 @@ Sub Main()
   Dim L As Long128
   Dim Got As Long128
   Dim D As Variant
-  Dim Back As Variant
+  Dim C As Currency
 
   Console.Show
   On Error Resume Next
@@ -67,7 +68,7 @@ Sub Main()
   Show Printed(Buffer(0), 300, Form(0), 97, 98)
   SetForm "%d %.1f %d %.1f %d %.1f %d %.1f %d %.1f %d %.1f %d %.1f %d %.1f %d %.1f %d %.1f %d %.1f %d %.1f"
   Show Printed(Buffer(0), 300, Form(0), 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10, 10.5, 11, 11.5, 12, 12.5)
-  SetForm "%d %d %d %lld %.1f %.1f"
+  SetForm "%d %d %d %.1f %.1f %.1f"
   Show Printed(Buffer(0), 300, Form(0), True, CByte(200), CInt(-7), CCur(1.5), CSng(0.5), #1/2/2000#)
   V = 42
   W = 2.5
@@ -93,10 +94,21 @@ Sub Main()
   CopyAny VarPtr(Got), L, 16
   Console.WriteLine "Long128 " & CStr(Got)
   D = CDec("1234567890.123456789")
-  CopyAny VarPtr(Back), D, 16
-  Console.WriteLine "Decimal " & CStr(Back) & " " & TypeName(Back)
+  V = CCur(-0.0001)
+  SetForm "%.6f %.4f %.1f"
+  Show Printed(Buffer(0), 300, Form(0), D, V, CDec(2.5))
+  Console.WriteLine "kept " & CStr(D) & " " & TypeName(D) & ", " & CStr(V) & " " & TypeName(V)
   Got = 0
   CopyAny VarPtr(Got), "AB", 4
   Console.WriteLine "String " & CStr(Got)
+  C = 2.25
+  SetForm "%.2f"
+  Show Printed(Buffer(0), 300, Form(0), C)
+  Console.WriteLine "kept " & CStr(C) & " " & TypeName(C)
+  Err.Number = 5
+  SetForm "%.1f"
+  Show Printed(Buffer(0), 300, Form(0), CCur(0.5))
+  Console.WriteLine "err kept " & CStr(Err.Number)
+  Err.Clear
   Console.WriteLine "err " & CStr(Err.Number)
 End Sub

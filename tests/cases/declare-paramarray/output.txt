@@ -3,7 +3,7 @@
 1.50 -2.250
 abc+de
 1 1.5 2 2.5 3 3.5 4 4.5 5 5.5 6 6.5
--1 200 -7 15000 0.5 36527.0
+-1 200 -7 1.5 0.5 36527.0
 42 2.50 0 0
 none
 Null: err 94, kept 77
@@ -13,7 +13,12 @@ MulDiv 21
 pow 1024
 ticks True
 Long128 18446744073709551616007
-Decimal 1234567890.123456789 Decimal
+1234567890.123457 -0.0001 2.5
+kept 1234567890.123456789 Decimal, -0.0001 Currency
 String 4325441
 VariantCopy 5 Integer
+2.25
+kept 2.25 Currency
+0.5
+err kept 5
 err 0

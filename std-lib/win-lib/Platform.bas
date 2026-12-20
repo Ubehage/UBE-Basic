@@ -717,6 +717,32 @@ Failed:
   Err.Raise Err.Number
 End Function
 
+'Returns the text of an OLE BSTR a DLL gave (Address, not 0; its length in bytes is the 4 bytes before its
+'characters), with all its characters, and frees the BSTR, which became the program's when the DLL gave it (a
+'Declare's Variant result, 0.0.277; Variants: VariantFromDeclare). An odd length (a BSTR of bytes) keeps its last
+'byte as the low byte of a last character. The text is made in the result itself and the BSTR freed last, when
+'nothing can fail any more, so it is freed exactly once. Without memory: error 7, the BSTR freed all the same.
+Public Function PlatformTakeOleText(ByVal Address As LongPtr) As String
+  Dim Bytes As LongLong
+  Dim Count As LongLong
+  Dim Number As Long
+
+  On Error GoTo Failed
+  Call PlatformCopy(VarPtr(Bytes), (Address - 4), 4)
+  Count = ((Bytes + 1) \ 2)
+  If (Count > 0) Then
+    PlatformTakeOleText = String$(Count, 0)
+    If (Len(PlatformTakeOleText) <> Count) Then Err.Raise 7
+    Call PlatformCopy(StrPtr(PlatformTakeOleText), Address, Bytes)
+  End If
+  SysFreeString Address
+  Exit Function
+Failed:
+  Number = Err.Number
+  SysFreeString Address
+  Err.Raise Number
+End Function
+
 'Returns the word OLE Automation writes for a Boolean with one of its named formats (Style: "Yes/No",
 '"True/False" or "On/Off"; VarFormat with the user's language), or Fallback when it gives none. Without memory:
 'error 7 (never a part of it).

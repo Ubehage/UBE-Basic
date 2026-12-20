@@ -1,5 +1,6 @@
 # Arguments for a Declare's ParamArray 1000000 times leave no memory behind (0.0.275): a new String, a Variant
-# holding a String, and a call that fails with Null after a new String (error 94). Exit 7: the lengths came back.
+# holding a String, a call that fails with Null after a new String (error 94), and a Currency and a Decimal through
+# pow (0.0.277). Exit 7: the lengths came back.
 compiler-exit = 0
 program-exit = 7
 program-memory-limit = 32

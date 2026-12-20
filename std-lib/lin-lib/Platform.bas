@@ -144,6 +144,13 @@ Public Sub PlatformFree(ByVal Address As LongPtr)
   If (Address <> 0) Then LibcFree Address
 End Sub
 
+'Returns the text of an OLE BSTR a DLL gave (Windows' VariantFromDeclare does; 0.0.277): Linux has no OLE, and a
+'Declare's Variant result never holds one here (modEmit: EmitDeclareVariantResult gives error 13 for a String), so
+'this is error 13 too.
+Public Function PlatformTakeOleText(ByVal Address As LongPtr) As String
+  Err.Raise 13
+End Function
+
 'Copies Length bytes from Source to Destination; the two may overlap (memmove).
 Public Sub PlatformCopy(ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr)
   If (Length <= 0) Then Exit Sub

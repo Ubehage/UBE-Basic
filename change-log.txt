@@ -1,5 +1,13 @@
 UBE: list of changes, newest first.
 
+- **0.0.277** (2026-12-20): a Currency or Decimal given to a DLL as its value, a String a DLL gives in a Variant.
+  - A Currency or a Decimal given to a Declare's ParamArray goes as a Double of its value, so
+    `printf("%.1f", CCur(1.5))` prints 1.5 (0.0.275 passed the Currency's 15000 and a Decimal's address). The
+    program's variable keeps its type.
+  - A String a DLL gives in a Declare's Variant result (an OLE BSTR, Windows) becomes a String of the program's own,
+    all its characters, and the BSTR is freed (0.0.274 gave error 13). On Linux it stays error 13.
+  - Neither changes Err unless it fails.
+
 - **0.0.276** (2026-12-19): `-whole-library`, so the tests check every procedure of the library.
   - A program gets only the library procedures it calls, and the others are not even read, so a fault in one no
     program calls went unseen. The case meant to call them all (library-every-procedure, written by hand at

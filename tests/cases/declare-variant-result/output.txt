@@ -19,7 +19,12 @@ EMPTY: 0
 NULL: 1 Null
 DATE 45000.5: 7 45000.5
 ERROR: err 13, kept
-BSTR null: err 13, kept
+BSTR null: 8 
+BSTR Hello: 8 Hello
+BSTR with a 0: 8 3 66
+BSTR, err kept: 5 Kept
+BSTR of 3 bytes: 2 97 98
+BSTR of 1000003: 1000003 xend 1000001
 UNKNOWN null: err 13, kept
 BYREF I4: err 13, kept
 GetTickCount as Variant: 0

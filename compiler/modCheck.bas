@@ -925,6 +925,41 @@ Private Function CheckDeclareStrings(Unit As SourceUnit, ByVal Procedure As Long
     End If
     Node = Unit.Nodes(Node).NextSibling
   Loop
+  CheckDeclareStrings = CheckDeclareVariants(Unit, Procedure)
+End Function
+
+'Checks that UBE's library has what a Declare's Variants need (0.0.277; Procedure: a Declare): VariantFromDeclare
+'for one that gives a Variant (a String the DLL gives in it is copied), VariantForDeclare for a ParamArray (a
+'Currency or a Decimal given to it goes as a Double); modEmit: EmitCall. Returns False after recording an error.
+Private Function CheckDeclareVariants(Unit As SourceUnit, ByVal Procedure As Long) As Boolean
+  Dim Node As Long
+  Dim Needed As String
+
+  If (Unit.Nodes(Procedure).Kind = NODE_FUNCTION) Then
+    Node = Unit.Nodes(Procedure).Link
+    If (Node <> 0) Then
+      If (Unit.Nodes(Node).Flags = TYPE_RECORD) Then
+        If IsVariantRecord(Unit, Unit.Nodes(Node).Record) Then
+          If (FindLibraryProcedure(Unit, "variants", "variantfromdeclare") = 0) Then Needed = "A Declare that gives a Variant needs VariantFromDeclare"
+        End If
+      End If
+    End If
+  End If
+  Node = Unit.Nodes(Procedure).FirstChild
+  Do While ((Node <> 0) And (Len(Needed) = 0))
+    If IsParameter(Unit, Node) Then
+      If (Unit.Nodes(Node).Length = PASSED_AS_ARGUMENTS) Then
+        If (FindLibraryProcedure(Unit, "variants", "variantfordeclare") = 0) Then Needed = "A ParamArray in a Declare needs VariantForDeclare"
+      End If
+    End If
+    Node = Unit.Nodes(Node).NextSibling
+  Loop
+  If (Len(Needed) > 0) Then
+    SetErrorAt Unit, Unit.Nodes(Procedure).Token, Needed & " in the module Variants of UBE's library (std-lib\Variants.bas), and the " & _
+      "library has none or an older one. Use the library that comes with this version of UBE."
+    Exit Function
+  End If
+  CheckDeclareVariants = True
 End Function
 
 'Checks that UBE's library has StringTakeUnits when a parameter of a Declare (Parameter: its Dim, or the one an

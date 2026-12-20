@@ -4173,11 +4173,12 @@ End Sub
 
 'Writes the call of a Declare with a ParamArray (Extra: its Dim; the owner's choice, 2026-12-19): each argument
 'given to it goes to the DLL as its value after the other arguments (Arguments, their IR), the way C functions with
-'a variable number of arguments take them (wsprintfW, printf): a whole number, a Boolean or a Currency (its 64-bit
-'CY) as 64 bits, a Single, Double or Date as a Double, a String as the address of its text (as for a ByVal String),
-'an object as its address, Empty as 0, a Long128 or a Decimal as the address of its 16 bytes (as Windows passes a
-'value wider than 8 bytes; a Variant's Decimal is laid out as Windows' DECIMAL). Null is error 94, an array or
-'another kind error 13, more than DECLARE_EXTRA_MOST arguments error 450; the caller's statement fails then (Failed:
+'a variable number of arguments take them (wsprintfW, printf): a whole number or a Boolean as 64 bits, a Single,
+'Double or Date as a Double (a Currency or a Decimal too: the caller made it one, EmitCall, 0.0.277), a String as
+'the address of its text (as for a ByVal String), an object as its address, Empty as 0, a Long128 as the address of
+'its 16 bytes (as Windows passes a value wider than 8 bytes). Null is error 94, an array or another kind (a
+'Currency or a Decimal the caller did not make a Double) error 13, more than DECLARE_EXTRA_MOST arguments error
+'450; the caller's statement fails then (Failed:
 'the line that returns). The call is variadic, so it suits a function with a fixed list too: on Windows each value
 'goes as a Double, which a variadic call puts in an integer register and a floating-point register both (Windows
 'x64's rule for them), and each takes the next place; on Linux the whole numbers and addresses take the integer
@@ -4260,11 +4261,10 @@ Private Sub EmitDeclareParamArray(State As EmitState, ByVal Extra As Long, ByVal
   AddLine State, "  %xnumber = load i64, ptr %xnumber.p"
   AddLine State, "  %xtext.p = getelementptr i8, ptr %xe, i64 16"
   AddLine State, "  %xtext = load i64, ptr %xtext.p"
-  AddLine State, "  %xe.at = ptrtoint ptr %xe to i64"
   AddLine State, "  %xnumber.at = ptrtoint ptr %xnumber.p to i64"
   AddLine State, "  switch i16 %xkind, label %xbad [ i16 0, label %xwhole i16 1, label %xnull i16 2, label %xwhole i16 3, label %xwhole " & _
-    "i16 6, label %xwhole i16 9, label %xwhole i16 11, label %xwhole i16 17, label %xwhole i16 20, label %xwhole " & _
-    "i16 4, label %xfloat i16 5, label %xfloat i16 7, label %xfloat i16 8, label %xstring i16 14, label %xdecimal i16 128, label %xwide ]"
+    "i16 9, label %xwhole i16 11, label %xwhole i16 17, label %xwhole i16 20, label %xwhole " & _
+    "i16 4, label %xfloat i16 5, label %xfloat i16 7, label %xfloat i16 8, label %xstring i16 128, label %xwide ]"
   AddLine State, "xnull:"
   EmitCallFailure State, ERROR_NULL
   AddLine State, Failed
@@ -4277,14 +4277,12 @@ Private Sub EmitDeclareParamArray(State As EmitState, ByVal Extra As Long, ByVal
   AddLine State, "  br label %xput"
   AddLine State, "xstring:"
   AddLine State, "  br label %xput"
-  AddLine State, "xdecimal:"
-  AddLine State, "  br label %xput"
   AddLine State, "xwide:"
   AddLine State, "  br label %xput"
   'Empty's Number is 0, as is a Nothing's.
   AddLine State, "xput:"
-  AddLine State, "  %xvalue = phi i64 [ %xnumber, %xwhole ], [ %xnumber, %xfloat ], [ %xtext, %xstring ], [ %xe.at, %xdecimal ], [ %xnumber.at, %xwide ]"
-  AddLine State, "  %xisfloat = phi i1 [ false, %xwhole ], [ true, %xfloat ], [ false, %xstring ], [ false, %xdecimal ], [ false, %xwide ]"
+  AddLine State, "  %xvalue = phi i64 [ %xnumber, %xwhole ], [ %xnumber, %xfloat ], [ %xtext, %xstring ], [ %xnumber.at, %xwide ]"
+  AddLine State, "  %xisfloat = phi i1 [ false, %xwhole ], [ true, %xfloat ], [ false, %xstring ], [ false, %xwide ]"
   AddLine State, "  %xi.next = add i64 %xi, 1"
   If Linux Then
     AddLine State, "  %xfroom = icmp ult i64 %xf, " & CStr(Floats)
@@ -4369,21 +4367,29 @@ End Sub
 
 'Writes the end of a Declare that gives a Variant (0.0.274; the owner's choice, 2026-12-19): the 24 bytes the DLL
 'filled (%given, zeroed before the call; laid out as Windows' VARIANT, whose kind and number sit where UBE's do)
-'become the caller's Variant (Place, Empty before the call). A number comes as its value: OLE writes an Integer's
-'2 bytes, a Long's 4, a Single's 4 (UBE holds a Single as a Double), a Boolean's 2 (any but 0 is True), a Byte's 1;
-'a Double, Currency, Date and LongLong whole; a Decimal as it is (UBE's layout is DECIMAL's). OLE's kinds VB has
-'none for become the smallest that holds them: I1 an Integer, UI2 and INT a Long, UI4 and UINT a LongLong, UI8 a
-'LongLong or, beyond one, a Decimal. A kind that holds an address (a String, an object, an array, a ByRef, an error
-'value) or an unknown one is error 13 and the caller's Variant stays Empty: UBE cannot take what the address points
-'to as its own (what the DLL made there is the program's concern, as with As Any).
+'become the caller's Variant (Place, Empty before the call). A number comes as its value: OLE writes an Integer's 2
+'bytes, a Long's 4, a Single's 4 (UBE holds a Single as a Double), a Boolean's 2 (any but 0 is True), a Byte's 1; a
+'Double, Currency, Date and LongLong whole; a Decimal as it is (UBE's layout is DECIMAL's). OLE's kinds VB has none
+'for become the smallest that holds them: I1 an Integer, UI2 and INT a Long, UI4 and UINT a LongLong, UI8 a LongLong
+'or, beyond one, a Decimal. A String (an OLE BSTR, Windows; 0.0.277) goes on as kind 8 with the BSTR's address as its
+'Number and no Text, for the caller's VariantFromDeclare, which copies its text into a String of the program's own
+'and frees it (EmitCall). Every call of the wrapper must be followed by that call (EmitCall is the only caller), or
+'the program gets "" and the BSTR is lost. Any other kind that holds an address (an object, an array, a ByRef, an
+'error value), a String on Linux (which has no OLE) or an unknown kind is error 13 and the caller's Variant stays
+'Empty: UBE cannot take what the address points to as its own (what the DLL made there is the program's concern, as
+'with As Any).
 Private Sub EmitDeclareVariantResult(State As EmitState, ByVal Place As String)
+  Dim Text As String
+
+  'Windows: a BSTR is passed on as it is (vwhole keeps the kind and the address).
+  If (EmitTarget <> TARGET_LINUX) Then Text = " i16 8, label %vwhole"
   AddLine State, "  %vk = load i16, ptr %given"
   AddLine State, "  %vk.w = zext i16 %vk to i64"
   AddLine State, "  %vn.p = getelementptr i8, ptr %given, i64 8"
   AddLine State, "  %vn = load i64, ptr %vn.p"
   AddLine State, "  switch i16 %vk, label %vbad [ i16 0, label %vplain i16 1, label %vplain i16 5, label %vwhole i16 6, label %vwhole i16 7, label %vwhole i16 20, label %vwhole " & _
     "i16 2, label %vi2 i16 3, label %vi4 i16 4, label %vr4 i16 11, label %vbool i16 17, label %vui1 i16 14, label %vdec i16 16, label %vi1 i16 18, label %vui2 " & _
-    "i16 19, label %vui4 i16 21, label %vui8 i16 22, label %vi4 i16 23, label %vui4 ]"
+    "i16 19, label %vui4 i16 21, label %vui8 i16 22, label %vi4 i16 23, label %vui4" & Text & " ]"
   AddLine State, "vplain:"
   AddLine State, "  br label %vdone"
   AddLine State, "vwhole:"
@@ -4946,6 +4952,7 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
   Dim Snaps As String
   Dim SnapsValue As String
   Dim Unsnaps As String
+  Dim Saved As String
 
   FitsValue = "true"
   SnapsValue = "true"
@@ -4999,7 +5006,23 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
     End If
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
-  If TakesParamArray(Unit, Procedure) Then Arguments = Arguments & ", ptr " & ParamArrayPlace(Unit, State, CallNode)
+  If TakesParamArray(Unit, Procedure) Then
+    If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind = NODE_LIBRARY) Then
+      'A Currency or a Decimal given to a Declare's ParamArray goes as a Double of its value (0.0.277): the library's
+      'VariantForDeclare makes the call's own copy of it one, once every argument is worked out. It uses On Error,
+      'which clears Err: the program's Err is kept, as by a conversion (it puts its own error there when it fails).
+      Argument = Unit.Nodes(CallNode).FirstChild
+      Do While (Argument <> 0)
+        If IsDeclareDoubleArgument(Unit, Argument) Then
+          Saved = EmitSaveError(State)
+          Call EmitLibraryCall(Unit, State, "variants", "variantfordeclare", "ptr %v" & CStr(Argument), Prefix)
+          EmitRestoreError State, Saved
+        End If
+        Argument = Unit.Nodes(Argument).NextSibling
+      Loop
+    End If
+    Arguments = Arguments & ", ptr " & ParamArrayPlace(Unit, State, CallNode)
+  End If
   If IsLibrarySquareRoot(Unit, Procedure, Arguments) Then
     EmitCall = EmitSquareRoot(State, Mid$(Arguments, 10), Prefix)
     Exit Function
@@ -5064,9 +5087,9 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
     End If
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
-  If (IsDeclareStringValue(Unit, Procedure) Or (Len(Takes) > 0)) Then
-    'Room for the library's StringFromUnits or StringTakeUnits too, called after it without a check of their own
-    '(below).
+  If (IsDeclareStringValue(Unit, Procedure) Or IsDeclareVariantValue(Unit, Procedure) Or (Len(Takes) > 0)) Then
+    'Room for the library's StringFromUnits, VariantFromDeclare or StringTakeUnits too, called after it without a
+    'check of their own (below).
     EmitStackCheck Unit, State, Procedure, Name, Prefix, LIBRARY_STACK
   Else
     EmitStackCheck Unit, State, Procedure, Name, Prefix, 0
@@ -5132,6 +5155,21 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
     EmitCall = NewTemp(State)
     EmitKeptCall State, "  " & EmitCall & " = notail call i64 " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfromunits"), False) & "(ptr %ctx, i64 " & Name & ")", Kept & ".p", KeptValue
     AddLine State, "  store i64 " & EmitCall & ", ptr %c" & CStr(CallNode)
+  End If
+  If IsDeclareVariantValue(Unit, Procedure) Then
+    'A String a DLL gives in its Variant (an OLE BSTR, 0.0.277) becomes the Variant's own String and the BSTR is freed
+    '(the library's VariantFromDeclare; nothing for other kinds, or after a failed call, which leaves it Empty). Its
+    'error 7 joins the call's flag (EmitKeptCall); the stack check before the call made room for it. It uses On
+    'Error, which clears Err: unless it fails, Err is put back as the call left it (the DLL's call's own error, or
+    'the program's).
+    Saved = EmitSaveError(State)
+    AddLine State, "  notail call void " & CalledName(Unit, State, FindLibraryProcedure(Unit, "variants", "variantfromdeclare"), False) & "(ptr %ctx, ptr " & Record & ")"
+    EmitRestoreErrorUnless State, Saved, Kept & ".p"
+    Old = NewTemp(State)
+    AddLine State, "  " & Old & ".raised = load i8, ptr " & Kept & ".p"
+    AddLine State, "  " & Old & " = or i8 " & KeptValue & ", " & Old & ".raised"
+    AddLine State, "  store i8 0, ptr " & Kept & ".p"
+    KeptValue = Old
   End If
   'A Declare's ByRef String the DLL pointed somewhere new gets a copy of the text there, its old String freed
   '(StringTakeUnits; also after a failed call, where nothing changed), and so do the Strings of a record it got
@@ -5355,6 +5393,28 @@ Private Function IsDeclareStringValue(Unit As SourceUnit, ByVal Procedure As Lon
   If (Unit.Nodes(Procedure).LastChild = 0) Then Exit Function
   If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind <> NODE_LIBRARY) Then Exit Function
   IsDeclareStringValue = (Unit.Nodes(Unit.Nodes(Procedure).Link).Flags = TYPE_STRING)
+End Function
+
+'Tells whether a procedure is a Declare that gives a Variant (0.0.274): a String the DLL gives in it is taken by
+'VariantFromDeclare after the call (EmitCall, 0.0.277).
+Private Function IsDeclareVariantValue(Unit As SourceUnit, ByVal Procedure As Long) As Boolean
+  If (Unit.Nodes(Procedure).Kind <> NODE_FUNCTION) Then Exit Function
+  If (Unit.Nodes(Procedure).LastChild = 0) Then Exit Function
+  If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind <> NODE_LIBRARY) Then Exit Function
+  IsDeclareVariantValue = IsRecordValue(Unit, Unit.Nodes(Procedure).Link)
+End Function
+
+'Tells whether an argument (its NODE_ARGUMENT) for a Declare's ParamArray may hold a Currency or a Decimal, which
+'VariantForDeclare makes a Double before the call (EmitCall, 0.0.277): a Currency stored into the call's Variant,
+'or a copy of a Variant.
+Private Function IsDeclareDoubleArgument(Unit As SourceUnit, ByVal Argument As Long) As Boolean
+  If (Unit.Nodes(Argument).Kind <> NODE_ARGUMENT) Then Exit Function
+  If Not IsParamArrayArgument(Unit, Argument) Then Exit Function
+  If (Unit.Nodes(Argument).Size = CONVERT_VARIANT_COPY) Then
+    IsDeclareDoubleArgument = True
+  ElseIf (Unit.Nodes(Argument).Size = CONVERT_TO_VARIANT) Then
+    IsDeclareDoubleArgument = (Unit.Nodes(Argument).Length = VARIANT_CURRENCY)
+  End If
 End Function
 
 'Tells whether an argument (its NODE_ARGUMENT) is for a ByRef String parameter of a Declare: the DLL may point
@@ -8850,6 +8910,28 @@ Private Sub EmitRestoreError(State As EmitState, ByVal Name As String)
   AddLine State, "  store i8 " & Name & ".srckind, ptr " & Name & ".srckindp"
   AddLine State, "  store i8 " & Name & ".hashelp, ptr " & Name & ".hashelpp"
   AddLine State, "  store i32 " & Name & ".helpctx, ptr " & Name & ".helpctxp"
+End Sub
+
+'Writes the restore of the program's Err that EmitSaveError saved (Name) unless the call just made raised an
+'error (the raising flag at FlagPlace is set; its error stays in Err), without a branch: for the library calls
+'after a call while its flag is kept aside (EmitCall).
+Private Sub EmitRestoreErrorUnless(State As EmitState, ByVal Name As String, ByVal FlagPlace As String)
+  AddLine State, "  " & Name & ".raisedflag = load i8, ptr " & FlagPlace
+  AddLine State, "  " & Name & ".keep = icmp ne i8 " & Name & ".raisedflag, 0"
+  EmitRestoreField State, Name, "errnumber", "i32", "%ctx"
+  EmitRestoreField State, Name, "errwas", "i8", Name & ".errwasp"
+  EmitRestoreField State, Name, "errtext", "i8", Name & ".errtextp"
+  EmitRestoreField State, Name, "srckind", "i8", Name & ".srckindp"
+  EmitRestoreField State, Name, "hashelp", "i8", Name & ".hashelpp"
+  EmitRestoreField State, Name, "helpctx", "i32", Name & ".helpctxp"
+End Sub
+
+'Writes one field of EmitRestoreErrorUnless: its saved value (Name.Field, FieldType) goes back to Place unless
+'Name.keep says the call's own error stays.
+Private Sub EmitRestoreField(State As EmitState, ByVal Name As String, ByVal Field As String, ByVal FieldType As String, ByVal Place As String)
+  AddLine State, "  " & Name & "." & Field & ".now = load " & FieldType & ", ptr " & Place
+  AddLine State, "  " & Name & "." & Field & ".back = select i1 " & Name & ".keep, " & FieldType & " " & Name & "." & Field & ".now, " & FieldType & " " & Name & "." & Field
+  AddLine State, "  store " & FieldType & " " & Name & "." & Field & ".back, ptr " & Place
 End Sub
 
 'Clears Err, WasError's flag, a description of the program's own, the source and the help (Err.Clear, On
