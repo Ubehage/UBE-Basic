@@ -4,7 +4,9 @@
 # SafeArrayRedim and SafeArrayDestroy are refused (DISP_E_ARRAYISLOCKED) instead of crashing; a SAFEARRAY it puts in
 # the record is taken over (copied, the DLL's freed); one with another element size is error 13 and the old array
 # stays; bounds beyond 32 bits are error 6 before the call (the callback never runs); no array: no lock, no error.
+# Linux: bsearch calls back in CallWindowProcW's place; stand-ins in the program make and read SAFEARRAYs as oleaut32 (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

@@ -1,6 +1,10 @@
 # A Declare's Variant result holding an OLE BSTR 1000000 times leaves no memory behind (0.0.277): each becomes a String
 # of the program's own and the BSTR is freed. Exit 7: every copy had the text expected.
+# Linux: ProgramLinux.bas, memcpy As Variant 1000000 rounds of a String kind (error 13, target kept: Linux has no BSTR), a whole number and a Decimal, in 32 MB; exit 7.
+# The "BSTR freed" part cannot be tested on Linux: Linux has no OLE, so no DLL gives a BSTR and UBE never frees one
+# there (a Variant result of a String kind is error 13, nothing taken); what is tested is that the target's String
+# and the other kinds (a whole number, a Decimal) leave nothing behind in 1000000 rounds.
 compiler-exit = 0
 program-exit = 7
 program-memory-limit = 32
-linux = skip oleaut32 and its BSTR are Windows'
+linux-source = ProgramLinux.bas

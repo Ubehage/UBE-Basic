@@ -1,0 +1,4 @@
+size 144 56, file 1000 True 1 True True True
+output same True
+error same True
+date 1970 1 2 5 0 1 0 GMT

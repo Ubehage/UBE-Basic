@@ -1,3 +1,6 @@
 # VB6: Alias names the function in the DLL; the DLL name in any case and with .dll.
+# Linux: libm's frexp under an Alias writes 259 through a ByRef Long (shown minus 256); "LIBM.SO.6" is no library (Linux names have case).
 compiler-exit = 0
 program-exit = 259
+linux-source = ProgramLinux.bas
+linux-program-exit = 3

@@ -1,0 +1,8 @@
+ansi len 12, chars 6, back [Ærø og Œuvre]
+even 4 2 [abcd]
+upper [ÆRØ OG ŒUVRE]
+lacking [Ox]
+bytes 79 120 128 63
+name True
+empty [] 1 4 8 64 128
+upper case err 5

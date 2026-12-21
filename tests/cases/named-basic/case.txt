@@ -2,6 +2,8 @@
 # order, names without case, Optional ones left out, A :=5 and A: =5, Subs with and without Call, ByRef, a
 # Declare. UBE works them out in the order they are written (LANGUAGE.md: left to right everywhere); VB6
 # works them out in the parameters' order (its "order 123" both times).
+# Linux: the Declare is libc's dlopen(0) with its two arguments named in the other order.
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt
+linux-source = ProgramLinux.bas

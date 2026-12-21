@@ -1,7 +1,8 @@
 # A record's dynamic array a DLL replaces by a SAFEARRAY of its own (0.0.265): the old array and the DLL's are
 # freed, UBE's copy kept; 200000 calls with arrays of 1000 Longs in a program that may commit only 32 MB (1.6 GB if
 # kept). Without a handler a failed statement is silent, so the handler gives 100 + I \ 10000 then.
+# Linux: bsearch calls back in CallWindowProcW's place; the DLL's SAFEARRAYs laid out as oleaut32's in memory it reuses (UBE gives a DLL nothing back on Linux) (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 7
 program-memory-limit = 32
-linux = skip
+linux-source = ProgramLinux.bas

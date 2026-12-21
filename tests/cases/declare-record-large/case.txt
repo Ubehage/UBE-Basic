@@ -1,4 +1,6 @@
 # A record over 64 KB (100,004 bytes) passed ByRef to a Declare: the DLL fills all of it (a local and a Static
 # record); the record next to it is untouched (T26, 0.0.146: records up to 2 GB; no case had used one in a Declare).
+# Linux: memset of the C library in RtlFillMemory's place (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 3
+linux-source = ProgramLinux.bas

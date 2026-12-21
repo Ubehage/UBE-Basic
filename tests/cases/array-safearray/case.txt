@@ -4,7 +4,9 @@
 # element's address. A lock oleaut32 puts on an array is UBE's lock: ReDim then gives error 10. Bounds that do not
 # fit 32 bits stay UBE's own (the owner's choice, 2026-12-19).
 # SafeArrayPtrOfIndex takes the first dimension's index first (measured 2026-12-19: the other order is DISP_E_BADINDEX).
+# Linux (no oleaut32): the program reads the SAFEARRAY part itself and adds the lock as SafeArrayLock does (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

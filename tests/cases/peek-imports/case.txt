@@ -3,3 +3,5 @@ compiler-exit = 0
 program-exit = 0
 # GetLocaleInfoW: every program asks for the user's locale once at its start (since 0.0.228; modTargetWindows).
 program-imports = kernel32.dll!AddVectoredExceptionHandler, kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW
+# Linux: the fault handler is registered with sigaction and signal.
+linux-program-imports = libc.so.6: __libc_start_main, exit, getrlimit, memset, newlocale, setrlimit, sigaction, signal

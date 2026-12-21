@@ -1,6 +1,9 @@
 # Single and Double in a Declare (0.0.78): passed ByVal in the floating-point registers (Windows x64), mixed
 # with whole numbers (ldexp), ByRef (modf, VarR8Round), and Single and Double values (sqrtf, sqrt). The values
 # were worked out by hand; fma's is the exact rest of 0.1 * 10 - 1 (2^-54).
+# Linux: the same functions from libm.so.6; lrint and sincos instead of oleaut32's VarR8Round.
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

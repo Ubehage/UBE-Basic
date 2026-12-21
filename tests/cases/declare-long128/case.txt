@@ -1,5 +1,9 @@
 # A Long128 to a DLL: ByRef as its address; ByVal as the address of a copy, as Windows x64 passes any value
 # wider than 8 bytes (RtlMoveMemory copies from that address, so it shows what arrived). The caller's own
 # value stays as it was.
+# Linux: Linux's rule: ByRef through memmove, ByVal in two registers or whole on the stack (snprintf), and Long128 results (libgcc_s's __int128 routines).
 compiler-exit = 0
 program-exit = 7
+linux-source = ProgramLinux.bas
+linux-program-exit = 0
+linux-program-output = output-linux.txt

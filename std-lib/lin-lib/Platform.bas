@@ -34,6 +34,9 @@ Private Declare Function LibcNewLocale Lib "libc.so.6" Alias "newlocale" (ByVal 
 Private Declare Function LibcLangInfo Lib "libc.so.6" Alias "nl_langinfo_l" (ByVal Item As Long, ByVal Settings As LongPtr) As LongPtr
 Private Declare Function LibcStrFTime Lib "libc.so.6" Alias "strftime_l" (ByVal Buffer As LongPtr, ByVal Size As LongPtr, ByVal Style As LongPtr, ByVal Parts As LongPtr, ByVal Settings As LongPtr) As LongPtr
 Private Declare Function LibcErrnoPlace Lib "libc.so.6" Alias "__errno_location" () As LongPtr
+Private Declare Function LibcFindName Lib "libc.so.6" Alias "dlsym" (ByVal Library As LongPtr, ByVal Name As LongPtr) As LongPtr
+Private Declare Function LibcTextLength Lib "libc.so.6" Alias "strlen" (ByVal Text As LongPtr) As LongPtr
+Private Declare Function LibcMemCompare Lib "libc.so.6" Alias "memcmp" (ByVal First As LongPtr, ByVal Second As LongPtr, ByVal Length As LongPtr) As Long
 
 'errno values (PlatformErrno after a libc call) on Linux.
 Private Const ERRNO_EPERM As Long = 1
@@ -114,14 +117,16 @@ Private HasColors As Boolean
 Private Locale As LongPtr
 Private LocaleTried As Boolean
 
-'The environment and the command line as PlatformEnvironment and PlatformCommandLine give them, read once
-'(EnvironmentRead, CommandLineRead): /proc/self/environ and /proc/self/cmdline always hold what the program was
-'started with, and reading them at every call made Environ slow in a large environment (measured 2026-12-17:
-'100,000 rounds took 20.9 s instead of 2.6 s with a 14.5 KB variable in the environment).
-Private EnvironmentText As String
-Private EnvironmentRead As Boolean
+'The command line as PlatformCommandLine gives it, read once (CommandLineRead): /proc/self/cmdline always holds what
+'the program was started with.
 Private CommandLineText As String
 Private CommandLineRead As Boolean
+'The environment as PlatformEnvironment made it last: the place of libc's environ (found once), the bytes of the
+'list's texts then, each with its 0 (EnvironTotal of them; 0 when no text is made), and the text made of them.
+Private EnvironPlace As LongPtr
+Private EnvironBytes() As Byte
+Private EnvironTotal As LongLong
+Private EnvironText As String
 
 'Lets one thread at a time make or read the locale, the environment and the command line above (T43,
 'LockEnter), so two threads never make them both or read one while it is made.
@@ -1091,33 +1096,91 @@ Public Sub PlatformFileClose(ByVal Handle As LongPtr)
   Call LibcClose((Handle - 1))
 End Sub
 
-'Returns the program's environment as Linux gave it at the start (/proc/self/environ): each variable as
-'"NAME=value" followed by ChrW$(0), in Linux's order, as Windows' version gives it; "" when it cannot be read.
-'Names keep their case: on Linux PATH and Path are two variables. Read once (EnvironmentText). Without memory:
-'error 7.
+'Returns the program's environment as it is now (libc's environ, which setenv, unsetenv and putenv change, as
+'Windows' version sees what SetEnvironmentVariableW changed): each variable as "NAME=value" followed by ChrW$(0), in
+'Linux's order, as Windows' version gives it; "" when there is none. Names keep their case: on Linux PATH and Path
+'are two variables. Looked at at each call (/proc/self/environ only holds the environment the program started
+'with); the text is made again only when libc's list holds other bytes than when it was made (EnvironBytes, compared
+'with memcmp: setenv and unsetenv change the list, and a text given with putenv stays the program's own, so it can
+'change at the same address), as Environ in a loop must stay fast. Without memory: error 7.
 Public Function PlatformEnvironment() As String
-  Dim Bytes() As Byte
-  Dim Size As LongLong
+  Dim CName() As Byte
+  Dim Fault As Long
+  Dim List As LongPtr
+  Dim Entry As LongPtr
+  Dim Index As LongLong
+  Dim Total As LongLong
+  Dim Length As LongLong
+  Dim Same As Boolean
   Dim Locked As Boolean
 
   On Error GoTo Failed
   LockEnter VarPtr(ReadOnceLock)
   Locked = True
-  If Not EnvironmentRead Then
-    Size = PlatformReadWholeFile("/proc/self/environ", Bytes)
-    If (Size > 0) Then
-      EnvironmentText = PlatformTextOfBytes(VarPtr(Bytes(0)), Size)
-      EnvironmentRead = True
+  If (EnvironPlace = 0) Then
+    If Not PlatformCText("environ", CName, Fault) Then
+      If (Fault <> 0) Then Err.Raise Fault
+      GoTo Done
     End If
+    'RTLD_DEFAULT (0) finds environ in libc: the place of the address of a list of "NAME=value" texts ended by 0.
+    EnvironPlace = LibcFindName(0, VarPtr(CName(0)))
+    If (EnvironPlace = 0) Then GoTo Done
   End If
-  PlatformEnvironment = EnvironmentText
-  If (Len(PlatformEnvironment) <> Len(EnvironmentText)) Then Err.Raise 7
+  List = PeekLongLong(EnvironPlace)
+  If (List = 0) Then
+    EnvironTotal = 0
+    EnvironText = ""
+    GoTo Done
+  End If
+  'The same bytes as when the text was made: every entry's text and its 0 as kept, and no more entries.
+  Same = (EnvironTotal > 0)
+  Do
+    Entry = PeekLongLong(List + (Index * 8))
+    If (Entry = 0) Then Exit Do
+    Length = LibcTextLength(Entry)
+    If Same Then
+      If ((Total + Length) >= EnvironTotal) Then
+        Same = False
+      ElseIf (LibcMemCompare(Entry, VarPtr(EnvironBytes(Total)), (Length + 1)) <> 0) Then
+        Same = False
+      End If
+    End If
+    Total = (Total + Length + 1)
+    Index = (Index + 1)
+  Loop
+  If (Same And (Total = EnvironTotal)) Then GoTo Done
+  EnvironTotal = 0
+  EnvironText = ""
+  If (Total = 0) Then GoTo Done
+  ReDim EnvironBytes(0 To (Total - 1)) As Byte
+  'Each text and its 0 (the new array's bytes are 0); a list another thread made longer meanwhile is cut at the room.
+  Total = 0
+  Index = 0
+  Do
+    Entry = PeekLongLong(List + (Index * 8))
+    If (Entry = 0) Then Exit Do
+    Length = LibcTextLength(Entry)
+    If ((Total + Length) > UBound(EnvironBytes)) Then Exit Do
+    Call LibcMemMove(VarPtr(EnvironBytes(Total)), Entry, Length)
+    Total = (Total + Length + 1)
+    Index = (Index + 1)
+  Loop
+  If (Total > 0) Then
+    EnvironText = PlatformTextOfBytes(VarPtr(EnvironBytes(0)), Total)
+    EnvironTotal = Total
+  End If
+Done:
+  PlatformEnvironment = EnvironText
+  If (Len(PlatformEnvironment) <> Len(EnvironText)) Then Err.Raise 7
   Locked = False
   LockLeave VarPtr(ReadOnceLock)
   Exit Function
 Failed:
+  Fault = Err.Number
+  'A text not made whole is made again at the next call.
+  EnvironTotal = 0
   If Locked Then LockLeave VarPtr(ReadOnceLock)
-  Err.Raise Err.Number
+  Err.Raise Fault
 End Function
 
 'Returns the program's command line in Windows' form, the program's own name first (/proc/self/cmdline: the
@@ -1225,9 +1288,9 @@ End Function
 '(Windows' ICURRENCY 0 to 3 and INEGCURR 0 to 15), 11 the date separator, 12 the time separator, 13 the short date,
 '14 the long date and 15 the long time (Windows' patterns: d M y H h m s t and 'text'), 16 and 17 the morning and
 'evening designators (AM, PM), and 18 to 23 the words of Format's "Yes/No", "True/False" and "On/Off": English on
-'Linux (owner, 2026-12-16). From glibc's locale (nl_langinfo_l); the C locale's when the user's cannot be made.
-'Linux has no long date: 14 is "" (Format uses the short date then). "" also when a setting is not given. Without
-'memory: error 7.
+'Linux (owner, 2026-12-21: English on both systems). From glibc's locale (nl_langinfo_l); the C locale's when the
+'user's cannot be made. Linux has no long date: 14 is "" (Format uses the short date then). "" also when a setting
+'is not given. Without memory: error 7.
 Public Function PlatformRegionalText(ByVal Which As Long) As String
   Dim Digits As Long
 

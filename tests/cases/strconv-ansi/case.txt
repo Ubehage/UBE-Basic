@@ -1,6 +1,9 @@
 # StrConv with vbFromUnicode and vbUnicode (0.0.94) for a DLL's "A" functions: lstrlenA, CharUpperA in place,
 # GetModuleFileNameA into a buffer; round trips with an odd and an even count of bytes; Windows' nearest
 # character as in VB6; the built-in constants; other conversions error 5 (not supported yet).
+# Linux: ProgramLinux.bas, strlen, memmove of the upper-case bytes in place and readlink of /proc/self/exe; code page 1252 there too, the same output.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

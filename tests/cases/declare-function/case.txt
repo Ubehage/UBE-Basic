@@ -1,3 +1,5 @@
 # A Declare Function without parameters: GetTickCount.
+# Linux: libc's getpid.
 compiler-exit = 0
 program-exit = 1
+linux-source = ProgramLinux.bas

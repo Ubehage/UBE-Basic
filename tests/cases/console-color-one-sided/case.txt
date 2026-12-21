@@ -9,3 +9,5 @@ program-console-colors = yes
 program-output = expected.txt
 # A console program (Console=Yes): it runs in a console of its own, with no window.
 source = Program.UBE
+# Linux: the terminal gets ANSI's colour sequences; a colour left out is the terminal's own at first (39 or 49).
+linux-program-output = output-linux.txt

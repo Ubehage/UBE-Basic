@@ -1,6 +1,9 @@
 # Windows fills records through a Declare (0.0.93): STARTUPINFOW (104 bytes, as C's on x64; the redirected
 # output's handles read back as GetStdHandle's) and SYSTEMTIME (FILETIME of one day: 1601-01-02, a Tuesday).
 # This is the test of the owner's 64-bit record layout decision (2026-12-11) with the API.
+# Linux: stat and fstat fill a struct stat, gmtime_r a struct tm (one day after 1970-01-01) (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

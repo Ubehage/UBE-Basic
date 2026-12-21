@@ -1,5 +1,7 @@
 # A record with a String for As Any (0.0.263; refused until 0.0.262): it goes as for a Declare's record
 # parameter, its Strings as the addresses of their UTF-16 text (declare-record-strings has more); both empty here.
+# Linux: memmove in RtlMoveMemory's place, also with texts, each check its own exit code, 7 when all are right (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
-linux = skip Windows' RtlMoveMemory (declare-record-strings has a Linux version)
+linux-source = ProgramLinux.bas
+linux-program-exit = 7

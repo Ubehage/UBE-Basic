@@ -1,7 +1,10 @@
 # Flush # (UBE's own; owner, 2026-12-17: "introduce a new keyword/function that flush the buffer immediately on
 # command", chosen form Flush #1): the forms, the numbers' errors (as Close's), Err kept when it succeeds, a file
 # open for Input, no file open. Sizes on the disk read through a handle of their own (T41, 0.0.243).
+# Linux: ProgramLinux.UBE (Module1Linux.bas), sizes through open/lseek/close; Print # writes LF there, so the sizes are Linux's.
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.UBE
+linux-program-output = output-linux.txt

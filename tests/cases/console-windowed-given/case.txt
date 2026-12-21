@@ -8,3 +8,6 @@ compiler-exit = 0
 program-exit = 85
 program-output = expected.txt
 program-subsystem = windows
+# Linux: no console windows there; ProgramLinux.bas checks that the given standard output serves each Show (85).
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

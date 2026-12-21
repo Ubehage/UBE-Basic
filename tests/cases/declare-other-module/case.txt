@@ -1,4 +1,6 @@
 # A Public Declare of another module, with and without the module in front.
+# Linux: Module2Linux.bas's Public Declare is libc's getpid; Module1 the same.
 source = Program.UBE
 compiler-exit = 0
 program-exit = 3
+linux-source = ProgramLinux.UBE

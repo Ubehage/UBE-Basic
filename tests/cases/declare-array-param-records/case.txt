@@ -1,7 +1,9 @@
 # An array of records with Strings and arrays as a parameter of a Declare (0.0.270): taken back after the call as a
 # record's arrays are (0.0.266): a String or array the DLL put into an element becomes UBE's copy, and an array of
 # records the DLL puts in the variable's place becomes UBE's. Through CallWindowProcW with AddressOf.
+# Linux: bsearch calls back in CallWindowProcW's place; stand-ins in the program make and read SAFEARRAYs as oleaut32 (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip CallWindowProcW and oleaut32 are Windows'
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

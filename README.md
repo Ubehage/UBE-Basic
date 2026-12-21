@@ -108,7 +108,8 @@ ube.exe bootstrap\UBELinux.ube ube -target linux
 ```
 
 Copy that `ube` and the repository to Linux, with `std-lib` beside it or one folder up. It needs LLVM's `clang`
-and `ld.lld` in `/usr/bin` (on Debian, Ubuntu or Mint: `sudo apt install clang lld`). There it builds itself
+and `ld.lld` in a folder PATH names (on Debian, Ubuntu or Mint: `sudo apt install clang lld` puts them in
+`/usr/bin`). There it builds itself
 the same way and makes Linux programs:
 
 ```

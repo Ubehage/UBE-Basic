@@ -1,3 +1,5 @@
 # VB6 (233, -700): Integer, Byte and Boolean arguments reach the DLL widened, True as -1.
+# Linux: libc's abs and div: Integer, Byte and Boolean arguments widened, True as -1, an Integer result.
 compiler-exit = 0
 program-exit = 1
+linux-source = ProgramLinux.bas

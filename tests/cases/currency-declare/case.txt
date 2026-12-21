@@ -1,6 +1,9 @@
 # Currency in a Declare (T19.6a): ByVal goes to the DLL as its 64-bit whole number of 1/10000ths, ByRef as its
 # address, a result comes back the same way (OLE Automation's own Currency routines; the same output as VB6,
 # measured 2026-12-11).
+# Linux: libc's llabs and memmove, libm's llrint: a Currency as its 64-bit whole number of 1/10000ths, ByRef as its address, a result the same way.
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

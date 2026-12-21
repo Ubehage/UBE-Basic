@@ -1,0 +1,9 @@
+# Environ sees the program's own changes to its environment at once (0.0.291): a new variable, its value
+# overwritten shorter and longer, a variable the program started with overwritten, one removed; by name and by number.
+# Linux: ProgramLinux.bas, setenv and unsetenv in SetEnvironmentVariableW's place, and putenv, whose text stays the
+# program's own: a change made in that text (the same address) is seen too, as libc's getenv sees it.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

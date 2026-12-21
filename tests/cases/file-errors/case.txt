@@ -4,3 +4,6 @@ source = Program.UBE
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+# Linux: ProgramLinux.bas writes the missing folder with / and the bad name with a 0 (\ and ? are ordinary in Linux names); Lock never fails (LANGUAGE.md "Linux").
+linux-source = ProgramLinux.UBE
+linux-program-output = output-linux.txt

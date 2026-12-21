@@ -3,6 +3,9 @@
 # names =... never found), by number (rounded half to even; Windows' hidden variables left out; "" past the last;
 # 0 or below error 5), Null error 94. UBE's own: no limit at 255 (VB6: error 5 above it, error 6 past an
 # Integer), and the text is Unicode (VB6: the PC's code page). The program sets its own variables first.
+# Linux: ProgramLinux.bas starts itself again (execve) with the test's variables and a hidden =UBE:, compares Environ(N) with libc's environ list; names differ in case there; a variable set with setenv must be found.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

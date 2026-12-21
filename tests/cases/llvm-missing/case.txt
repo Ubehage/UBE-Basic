@@ -3,3 +3,6 @@ llvm = none
 compiler-exit = 2
 message = LLVM was not found in
 message = UBE needs LLVM (clang, lld-link and llvm-dlltool) to make programs.
+# Linux: the compiler finds LLVM through PATH; the test gives it a PATH with no LLVM.
+linux-message = LLVM was not found in any folder PATH names
+linux-message = UBE needs LLVM (clang and ld.lld) to make programs.

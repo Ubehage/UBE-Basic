@@ -1,0 +1,4 @@
+Type=Exe
+Module=Module1; Module1Linux.bas
+ExeName32="Program.exe"
+Name="Program"

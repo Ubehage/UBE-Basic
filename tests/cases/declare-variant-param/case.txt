@@ -3,7 +3,9 @@
 # number or a Double's bits at 8), and what it writes there stays, nothing taken back; ByVal, the address of a copy,
 # so the program's Variant keeps its value (as Windows x64 passes a VARIANT by value). An element goes as itself, an
 # expression as a copy. Through CallWindowProcW with AddressOf.
+# Linux: ProgramLinux.bas, libc's bsearch in CallWindowProcW's place (it calls the program's procedure with the key's and the element's addresses); the same output.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip CallWindowProcW is Windows'
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

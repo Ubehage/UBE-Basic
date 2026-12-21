@@ -4,3 +4,5 @@
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+# Linux: glibc's Danish currency order ("kr. 1.234,57") and the English Yes/No words (LANGUAGE.md "Linux").
+linux-program-output = output-linux.txt

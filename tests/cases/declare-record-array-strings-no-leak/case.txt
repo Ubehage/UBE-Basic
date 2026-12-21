@@ -4,7 +4,8 @@
 # (160 MB of copies if kept), then 40000 calls of each kind with ten 1000-character Strings, in a program that may
 # commit only 32 MB (about 3 GB if kept). Without a handler a failed statement is silent, so the handler gives
 # 100 + I \ 10000 then.
+# Linux: bsearch calls back in CallWindowProcW's place; the DLL's SAFEARRAYs laid out as oleaut32's in memory it reuses (UBE gives a DLL nothing back on Linux) (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 7
 program-memory-limit = 32
-linux = skip
+linux-source = ProgramLinux.bas

@@ -1,0 +1,11 @@
+access empty: r -1 lasterr 2
+access null: r -1 lasterr 14
+access empty var: r -1 lasterr 2
+access never set var: r -1 lasterr 14
+env empty: there True n 0 lasterr 0
+env empty var: there True n 0 lasterr 0
+env deleted: there False
+write empty: 2 lasterr 0
+write null: -1 lasterr 14
+write never set var: -1 lasterr 14
+file: 2 bytes

@@ -7,3 +7,8 @@ program-input = input.txt
 program-output = expected.txt
 # A console program (Console=Yes, since 0.0.130): it runs in a console of its own, or with no window at all.
 source = Program.UBE
+# Linux: on a terminal Ctrl+D ends the input (LANGUAGE.md "Linux") and is not echoed; text typed ahead is echoed when it is typed.
+linux-program-input = input-linux.txt
+linux-program-output = output-linux.txt
+# Linux: linux-program-console-typed runs it again with each line typed after the program waits for it, as a user types after the prompt; then nothing is typed ahead.
+linux-program-console-typed = output-linux-typed.txt

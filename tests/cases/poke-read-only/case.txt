@@ -1,3 +1,7 @@
 # The program's own header cannot be written: error 5, and it is unchanged (77).
+# Linux: the ELF header found as in peek-image: Poke gives 5 and it stays 127, shown.
 compiler-exit = 0
 program-exit = 5077
+linux-source = ProgramLinux.bas
+linux-program-exit = 0
+linux-program-output = output-linux.txt

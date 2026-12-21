@@ -1,0 +1,4 @@
+in a window
+after Close
+after Nothing
+a new Console

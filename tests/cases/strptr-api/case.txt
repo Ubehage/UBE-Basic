@@ -1,3 +1,5 @@
 # StrPtr passed to a DLL that reads the characters.
+# Linux: libc's memcmp reads the characters StrPtr gives (libc has no UTF-16 strlen).
 compiler-exit = 0
 program-exit = 5
+linux-source = ProgramLinux.bas

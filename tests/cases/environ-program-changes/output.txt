@@ -1,0 +1,6 @@
+set [one] 1 UBE_A=one
+overwrite [two] 1 UBE_A=two
+longer [three and more] 1 UBE_A=three and more
+shorter [4] 1 UBE_A=4
+existing [/x] 1
+unset [] 0 none

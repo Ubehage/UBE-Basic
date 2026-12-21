@@ -2,7 +2,12 @@
 # statement fails with error 7, the target is kept, and the BSTR is freed once (the next tries work the same, so
 # nothing leaked; a BSTR freed twice would crash). 12 MB BSTRs under 32 MB: the copy cannot fit; 9 MB ones: it may
 # fit, then the text is whole. Exit 7: every try ended one of those ways.
+# Linux: ProgramLinux.bas, memcpy As Variant; the memory filled until a copy of the text fails with 7, then a String kind is still error 13 with the target kept (no BSTR, nothing copied) and a number comes through; exit 7.
+# Why the error-7 path is not reached on Linux: on Windows error 7 comes from copying a BSTR's text into a String of
+# the program's own. Linux has no OLE and no BSTR, so a Declare's Variant result of a String kind is refused with
+# error 13 before any text is copied (LANGUAGE.md, 0.0.277): there is no copy that could run out of memory. What can be
+# tested is that a full memory changes nothing: 13, the target kept, no crash, and the next result still works.
 compiler-exit = 0
 program-exit = 7
 program-memory-limit = 32
-linux = skip oleaut32 and its BSTR are Windows'
+linux-source = ProgramLinux.bas

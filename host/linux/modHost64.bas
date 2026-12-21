@@ -43,8 +43,6 @@ Private Declare Function LibcMemMove Lib "libc.so.6" Alias "memmove" (ByVal Dest
 
 'The library's project file (the list of its portable modules), from a folder the compiler looks in.
 Private Const LIBRARY_PROJECT As String = "std-lib/UBECore.vbp"
-'Where LLVM's tools are: a Linux system's own LLVM packages put clang and ld.lld here.
-Private Const LLVM_FOLDER As String = "/usr/bin/"
 
 'open's flags on x86-64 Linux, and the mode of a new file (rw for all, less the umask) or program (rwx).
 Private Const OPEN_READ As Long = 0
@@ -57,6 +55,8 @@ Private Const OPEN_PATH_ONLY As Long = &H200000
 Private Const FILE_MODE As Long = 438     'octal 666
 Private Const PROGRAM_MODE As Long = 511  'octal 777
 Private Const FOLDER_MODE As Long = 448   'octal 700
+'access: the right to run a file (X_OK).
+Private Const ACCESS_RUN As Long = 1
 
 'errno values.
 Private Const ERRNO_EINTR As Long = 4
@@ -765,9 +765,48 @@ Public Function HostDefaultTarget() As String
   HostDefaultTarget = "linux"
 End Function
 
-'Returns LLVM's bin folder with / at the end.
+'Returns LLVM's bin folder with / at the end: the first folder PATH names that holds both clang and ld.lld as programs
+'the compiler may run, as a shell finds programs (Linux's LLVM packages put them in /usr/bin; an LLVM elsewhere is
+'found through PATH). As bash and dash do (seen on Linux Mint 22.2, 2026-12-21): a file without the right to run it
+'is passed over; an empty entry, and a PATH that is set but empty, is the current folder; without PATH, the folders
+'those shells give PATH when it is missing. "" when no folder holds both.
 Public Function HostLlvmFolder() As String
-  HostLlvmFolder = LLVM_FOLDER
+  Dim CName() As Byte
+  Dim Place As LongPtr
+  Dim Folders As String
+  Dim Folder As String
+  Dim Start As Long
+  Dim Ends As Long
+
+  If Not CText("PATH", CName) Then Exit Function
+  Place = LibcGetEnv(VarPtr(CName(0)))
+  If (Place = 0) Then
+    Folders = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+  Else
+    Folders = TextOfC(Place)
+  End If
+  Start = 1
+  Do While (Start <= (Len(Folders) + 1))
+    Ends = InStr(Start, Folders, ":")
+    If (Ends = 0) Then Ends = (Len(Folders) + 1)
+    Folder = Mid$(Folders, Start, (Ends - Start))
+    If (Len(Folder) = 0) Then Folder = "."
+    If (Right$(Folder, 1) <> "/") Then Folder = Folder & "/"
+    If (IsProgram(Folder & "clang") And IsProgram(Folder & "ld.lld")) Then
+      HostLlvmFolder = Folder
+      Exit Function
+    End If
+    Start = (Ends + 1)
+  Loop
+End Function
+
+'Tells whether a path is a file the compiler has the right to run (access X_OK), as a shell needs to run it.
+Private Function IsProgram(ByVal Path As String) As Boolean
+  Dim CPath() As Byte
+
+  If (HostPathKind(Path) <> PATH_FILE) Then Exit Function
+  If Not CText(Path, CPath) Then Exit Function
+  IsProgram = (LibcAccess(VarPtr(CPath(0)), ACCESS_RUN) = 0)
 End Function
 
 'Returns the path of one of LLVM's tools (its name, such as clang) in a folder: on Linux the name alone.

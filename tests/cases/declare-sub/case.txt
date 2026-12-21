@@ -1,3 +1,5 @@
 # A Declare Sub, called with and without Call.
+# Linux: libc's memcpy as a Declare Sub, with and without Call.
 compiler-exit = 0
 program-exit = 6
+linux-source = ProgramLinux.bas

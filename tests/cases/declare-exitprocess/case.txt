@@ -1,3 +1,5 @@
 # A program may end itself through the DLL: ExitProcess 7.
+# Linux: libc's exit 7.
 compiler-exit = 0
 program-exit = 7
+linux-source = ProgramLinux.bas

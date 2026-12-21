@@ -1,5 +1,8 @@
 # Strings in a Declare (0.0.94), ByVal, as Unicode (the owner's decision, 2026-12-11): lstrlenW counts them,
 # CharUpperW changes the variable's own characters (Unicode letters too), GetModuleFileNameW fills a buffer.
+# Linux: ProgramLinux.bas, memcmp checks the UTF-16 units and 0 the DLL sees, memmove writes towupper's upper case in place, readlink of /proc/self/exe fills a String$(260, 0) buffer.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

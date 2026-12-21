@@ -1,0 +1,49 @@
+mid yz
+mid$ y
+mid in order y
+left xy
+right z
+split a|b,c
+split2 a|b c
+split3 a|b|c
+join a-b
+format 1,50
+format2 2,25
+format3 1
+dateserial 2001 2 3
+timeserial 3 4
+dateadd 5
+datediff 9
+datepart 10
+weekday 7
+weekdayname man
+monthname februar
+replace aQcb
+replace start cXX
+replace compare aXcXX
+replace gap aXcXb
+replace gaps aXcXX
+instrrev 4
+instrrev start 2
+instrrev compare 4
+instrrev gap 4
+chr ABC
+asc 65 66
+string xxxAA
+space   |
+case ABcd
+trim [a][b ][ c]
+strreverse cba
+hex FF 10
+oct 10
+str [ 5]
+val 12
+iif 2
+round 2 4
+math 4 1 0 0 1 0 0
+environ True
+is True False True True
+vartype 1 Null
+datevalue 2001 4
+rnd True
+done

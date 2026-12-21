@@ -1,5 +1,7 @@
 # Optional in a Declare (VB6, measured 2026-12-10): GetModuleHandleW with its name left out
 # gives the program's own module.
+# Linux: libc's dlopen with both its arguments Optional (0 and RTLD_NOW) gives the program itself.
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt
+linux-source = ProgramLinux.bas

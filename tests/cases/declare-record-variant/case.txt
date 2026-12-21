@@ -4,7 +4,9 @@
 # locked (SafeArrayRedim refused: DISP_E_ARRAYISLOCKED); one the DLL replaces or empties is error 13, and the
 # program's array stays. A Variant in a record of an array the DLL hands over as its own is Empty (its bytes are
 # OLE's, here a BSTR, which UBE does not take). A String beside them is still taken. Through CallWindowProcW with AddressOf.
+# Linux: bsearch calls back in CallWindowProcW's place; stand-ins in the program make and read SAFEARRAYs as oleaut32 (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip CallWindowProcW and oleaut32 are Windows'
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

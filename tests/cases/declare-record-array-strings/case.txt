@@ -5,7 +5,9 @@
 # freed; a record element is taken as a record is (its Strings, its arrays). An array the DLL replaces with one of its
 # own (a VT_BSTR array, an array of records made with SafeArrayAllocDescriptor) becomes UBE's copy: its texts copied,
 # its arrays taken over; null empties the array; another element size is error 13 and the old array stays.
+# Linux: bsearch calls back in CallWindowProcW's place; stand-ins in the program make and read SAFEARRAYs as oleaut32 (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

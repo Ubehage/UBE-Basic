@@ -1,5 +1,8 @@
 # Records ByRef in a Declare (0.0.93): passed as their address, laid out as C (padding before an 8-byte member):
 # a whole record, an array's element, a record inside a record, a member through With; RtlMoveMemory copies.
+# Linux: memmove of the C library in RtlMoveMemory's place (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

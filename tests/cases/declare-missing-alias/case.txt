@@ -1,3 +1,7 @@
 # VB6: also when its Alias is not in the DLL (453).
+# Linux: libc.so.6 without the Alias: 453, shown.
 compiler-exit = 0
 program-exit = 453
+linux-source = ProgramLinux.bas
+linux-program-exit = 0
+linux-program-output = output-linux.txt

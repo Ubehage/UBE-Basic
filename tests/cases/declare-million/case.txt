@@ -1,3 +1,5 @@
 # A million calls through a Declare: the DLL is found once.
+# Linux: a million calls of libc's abs.
 compiler-exit = 0
 program-exit = 42
+linux-source = ProgramLinux.bas

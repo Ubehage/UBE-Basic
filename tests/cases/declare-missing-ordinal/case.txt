@@ -1,3 +1,7 @@
 # An ordinal (#n) the DLL does not have is error 453.
+# Linux: Linux libraries have no ordinals: #65000 and #1 in libc.so.6 are 453, shown.
 compiler-exit = 0
 program-exit = 453
+linux-source = ProgramLinux.bas
+linux-program-exit = 0
+linux-program-output = output-linux.txt

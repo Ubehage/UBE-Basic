@@ -577,6 +577,7 @@ Public Type SourceUnit
   Index As Long           'the module's number in the program (from 1), for names in the IR
   FirstLibrary As Long    'the number of the library's first module: the program's modules come before it, the
                           'library's from it on (0 until the library is read)
+  Target As Long          'the system the program is made for (modBuild's TARGET_WINDOWS or TARGET_LINUX)
   ModuleName As String    'its Attribute VB_Name, else the name the project gives it
   ModuleNamedBy As String 'where ModuleName comes from: "attribute", "project", or "file" (a source file given alone,
                           'named after its file; modCompiler LoadModules)

@@ -1,6 +1,8 @@
 # Array under Option Base 1 (ArrayFromOne, 0.0.264): the lower bound 1 is UBE's and the SAFEARRAY's, which
 # Windows' oleaut32 reads.
+# Linux (no oleaut32): the program reads the bounds from the SAFEARRAY part itself (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

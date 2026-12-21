@@ -2,7 +2,9 @@
 # token, which a program that may commit only 32 MB cannot copy, and points its context at the short rest. The
 # result's failed copy no longer leaves the raising flag set while the ByRef String is taken (0.0.261 and 0.0.262
 # did): the rest is still taken and the statement fails with error 7 (exit 7; 8 when the rest was not taken).
+# Linux: ProgramLinux.bas, libc's wcstok (32-bit units, each two UTF-16 characters, the delimiter unit "hx"); Linux's limit is on address space, so 20 (+16) MB: the 20 MB text fits, its copy does not.
 compiler-exit = 0
 program-exit = 7
 program-memory-limit = 32
-linux = skip
+linux-source = ProgramLinux.bas
+linux-program-memory-limit = 20

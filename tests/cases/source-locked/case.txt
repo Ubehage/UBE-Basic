@@ -2,3 +2,4 @@
 lock-source = yes
 compiler-exit = 2
 message = The source file "{source}" cannot be read:
+# Linux: the file is unreadable (chmod a-r) instead, as Linux has no enforced locks.

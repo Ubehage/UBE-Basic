@@ -1,3 +1,5 @@
 # An Enum as the type of a Declare's value (VB6, measured): a Long.
+# Linux: libc's getpid As E.
 compiler-exit = 0
 program-exit = 1
+linux-source = ProgramLinux.bas

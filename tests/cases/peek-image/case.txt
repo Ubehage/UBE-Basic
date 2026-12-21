@@ -1,3 +1,7 @@
 # The program's own file starts with MZ (77, 90) in memory.
+# Linux: the image found by getauxval(AT_PHDR) and dladdr starts with 127 69 76 70 (ELF), shown.
 compiler-exit = 0
 program-exit = 77090
+linux-source = ProgramLinux.bas
+linux-program-exit = 0
+linux-program-output = output-linux.txt

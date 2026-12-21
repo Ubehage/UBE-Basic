@@ -2,7 +2,9 @@
 # them, of records without Strings or arrays, and in a record passed As Any. Each is locked during the call (the
 # callback's SafeArrayDestroy is refused) and taken over when the DLL puts a SAFEARRAY of its own there; a record
 # copied As Any onto another by the DLL gives the other a copy of the array, each keeping its own.
+# Linux: bsearch calls back in CallWindowProcW's place; stand-ins in the program make and read SAFEARRAYs as oleaut32 (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

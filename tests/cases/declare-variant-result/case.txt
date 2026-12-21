@@ -5,6 +5,9 @@
 # characters (0.0.277: a null one is ""), the BSTR freed; a kind that holds another address or an unknown kind is
 # error 13 with the target kept. GetTickCount declared As Variant, or without As, gives
 # Empty (VB6 too, measured 2026-12-19). No VB6 output: VB6's VARIANT is 16 bytes, so the values are worked out.
+# Linux: ProgramLinux.bas, libc's memcpy As Variant (the hidden first argument is its destination) copies the VARIANTs; no OLE there, so a String kind is error 13 with the target kept; getpid gives Empty.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

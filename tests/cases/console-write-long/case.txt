@@ -3,3 +3,5 @@
 compiler-exit = 0
 program-exit = 32288
 program-output-length = 32293
+# Linux: the line ends in LF, one byte less (LANGUAGE.md "Linux").
+linux-program-output-length = 32292

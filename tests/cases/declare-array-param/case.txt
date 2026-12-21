@@ -5,7 +5,9 @@
 # A fixed array passed (a block the caller makes) cannot be replaced or emptied: error 13, the array kept. Bounds
 # beyond 32 bits: error 6, no call. A Variant array the DLL replaces: error 13 (0.0.269's rule for a record's).
 # Through CallWindowProcW with AddressOf, the program's own procedure as the DLL.
+# Linux: bsearch calls back in CallWindowProcW's place; stand-ins in the program make and read SAFEARRAYs as oleaut32 (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip CallWindowProcW and oleaut32 are Windows'
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

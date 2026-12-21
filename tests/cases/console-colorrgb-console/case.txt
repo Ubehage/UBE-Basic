@@ -10,3 +10,6 @@ program-console-colors = yes
 program-output = expected.txt
 # A console program (Console=Yes): it runs in a console of its own, with no window.
 source = Program.UBE
+# Linux: ProgramLinux.UBE (no console mode to check there); the nearest of the 16 without COLORTERM, the RGB values with COLORTERM=truecolor.
+linux-source = ProgramLinux.UBE
+linux-program-output = output-linux.txt

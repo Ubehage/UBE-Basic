@@ -5,3 +5,4 @@ program-console = yes
 program-output = empty.txt
 # A console program (Console=Yes, since 0.0.130): it runs in a console of its own, or with no window at all.
 source = Program.UBE
+# Linux: on a terminal (run-tests.sh: a pseudo-terminal) the same.

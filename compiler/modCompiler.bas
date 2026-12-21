@@ -99,6 +99,7 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   ReDim Units(1 To Count) As SourceUnit
   For Index = 1 To Count
     Units(Index).FirstLibrary = (ModuleCount + 1)
+    Units(Index).Target = Target
   Next Index
   'The program's name (its project's Name=, else the file's name) may stand in front of the program's names, as
   'VB6's project name does (RF.Program.Total, RF.Kid); not when a module has it (Program.UBE with a module Program).
@@ -150,6 +151,7 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   End If
   For Other = 1 To Count
     Units(Other).FirstLibrary = (ModuleCount + 1)
+    Units(Other).Target = Target
   Next Other
   If (Index <> 0) Then
     CompileProgram = Rejected(Units(Index))

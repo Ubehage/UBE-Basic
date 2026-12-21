@@ -4988,8 +4988,9 @@ End Sub
 'nothing else. The DLL is loaded and the procedure found at the first call, as in VB6, and its address is
 'kept (@<name>.address). When either is missing, the call fails like Err.Raise 53 or 453, so the caller's
 'statement is abandoned; the next call tries again. Every whole number goes to the DLL widened to 64 bits
-'(Byte without a sign, True as -1, as VB6 does) but a Long128 (the address of a copy, as Windows passes any
-'value wider than 8 bytes), a ByRef parameter as its address. Afterwards the system's
+'(Byte without a sign, True as -1, as VB6 does) but a Long128 (on Windows the address of a copy, as Windows passes
+'any value wider than 8 bytes; on Linux in two registers, and it may be the result there), a ByRef parameter as its
+'address. Afterwards the system's
 'last error is kept for Err.LastDllError (not after a Declare of the library), and the value is cut to the
 'Function's type.
 'A Variant the DLL gives (0.0.274) it writes to 24 bytes it is given first, the 64-bit way for a 24-byte result
@@ -5011,6 +5012,7 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   Dim TypeCode As Long
   Dim VariantResult As Boolean
   Dim Extra As Long
+  Dim Registers As Long
 
   Library = Unit.Nodes(Procedure).LastChild
   Name = ProcedureName(Unit, Procedure, False)
@@ -5038,6 +5040,9 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     AddLine State, Entry & " = private constant [" & CStr(Count) & " x i8] " & Elements
   End If
 
+  'Linux: the integer registers the arguments take so far (of six), the Variant result's place first.
+  If (Unit.Nodes(Procedure).Kind = NODE_FUNCTION) Then VariantResult = IsRecordValue(Unit, Unit.Nodes(Procedure).Link)
+  If VariantResult Then Registers = 1
   Node = Unit.Nodes(Procedure).FirstChild
   Do While (Node <> 0)
     If IsParameter(Unit, Node) Then
@@ -5048,22 +5053,35 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
         Extra = Node
       ElseIf (Unit.Nodes(Node).Link = PARAMETER_BYREF) Then
         Arguments = Arguments & ", ptr %a" & CStr(Node)
+        Registers = (Registers + 1)
       ElseIf IsFloatType(TypeCode) Then
         'A Single or Double goes as itself: Windows x64 passes it in a floating-point register.
         Arguments = Arguments & ", " & IRType(TypeCode) & " %a" & CStr(Node)
+      ElseIf ((TypeCode = TYPE_LONG128) And (EmitTarget = TARGET_LINUX)) Then
+        'On Linux a Long128 goes as System V passes __int128: in two integer registers, or whole on the stack when
+        'fewer than two are left, and then a later whole number still takes the one left, as GCC does and the System V
+        'psABI says (Mint's clang 18.1.3 does not: it leaves that register empty and puts the next one on the stack, seen
+        'in 2026-12-21's review; raw LLVM i128 did the same, measured 2026-12-21 with snprintf).
+        If (Registers <= 4) Then
+          Arguments = Arguments & ", i128 %a" & CStr(Node)
+          Registers = (Registers + 2)
+        Else
+          Arguments = Arguments & ", ptr byval(i128) align 16 %w" & CStr(Node)
+        End If
       ElseIf (TypeCode = TYPE_LONG128) Then
         'A Long128 goes as Windows x64 passes any value wider than 8 bytes: as the address of a copy (made
         'below; LLVM itself would pass an i128 in two registers).
         Arguments = Arguments & ", ptr %w" & CStr(Node)
       ElseIf (TypeBits(TypeCode) = 64) Then
         Arguments = Arguments & ", i64 %a" & CStr(Node)
+        Registers = (Registers + 1)
       Else
         Arguments = Arguments & ", i64 %w" & CStr(Node)
+        Registers = (Registers + 1)
       End If
     End If
     Node = Unit.Nodes(Node).NextSibling
   Loop
-  If (Unit.Nodes(Procedure).Kind = NODE_FUNCTION) Then VariantResult = IsRecordValue(Unit, Unit.Nodes(Procedure).Link)
   If VariantResult Then
     'The caller's place for the Variant comes first, as for the program's own Functions; the DLL gets 24 bytes
     'of its own first.
@@ -5089,6 +5107,7 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     If IsParameter(Unit, Node) Then
       TypeCode = Unit.Nodes(Node).Flags
       If ((Unit.Nodes(Node).Link <> PARAMETER_BYREF) And (TypeCode = TYPE_LONG128)) Then
+        'The copy a Long128 goes as (Windows, and Linux when no two registers are left; LLVM drops it when unused).
         AddLine State, "  %w" & CStr(Node) & " = alloca i128, align 16"
         AddLine State, "  store i128 %a" & CStr(Node) & ", ptr %w" & CStr(Node)
       ElseIf ((Unit.Nodes(Node).Link <> PARAMETER_BYREF) And (TypeBits(TypeCode) <> 64) And Not IsFloatType(TypeCode)) Then
@@ -5127,6 +5146,9 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   ElseIf ((Returns = "double") Or (Returns = "float")) Then
     'A Single or Double comes back in a floating-point register, as itself.
     AddLine State, "  %value = call " & Returns & " %address(" & Mid$(Arguments, 3) & ")"
+  ElseIf (Returns = "i128") Then
+    'A Long128 (Linux only, modCheck) comes back in rax and rdx, as System V gives an __int128.
+    AddLine State, "  %value = call i128 %address(" & Mid$(Arguments, 3) & ")"
   Else
     AddLine State, "  %value = call i64 %address(" & Mid$(Arguments, 3) & ")"
   End If
@@ -5146,7 +5168,7 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     AddLine State, "  %true = icmp ne i16 %short, 0"
     AddLine State, "  %result = select i1 %true, i16 -1, i16 0"
     AddLine State, "  ret i16 %result"
-  ElseIf ((Returns = "i64") Or (Returns = "double") Or (Returns = "float")) Then
+  ElseIf ((Returns = "i64") Or (Returns = "i128") Or (Returns = "double") Or (Returns = "float")) Then
     AddLine State, "  ret " & Returns & " %value"
   Else
     AddLine State, "  %result = trunc i64 %value to " & Returns
@@ -5203,12 +5225,23 @@ Private Sub EmitDeclareParamArray(State As EmitState, ByVal Extra As Long, ByVal
       Item = Left$(Rest, (Cut - 1))
       Rest = Mid$(Rest, (Cut + 2))
     End If
-    Item = Left$(Item, (InStr(Item, " ") - 1))
+    If (InStr(Item, " byval(") > 0) Then
+      'A Long128 on the stack (Linux, EmitLibraryProcedure): no register.
+      Item = Left$(Item, (InStr(Item, " ") - 1))
+    Else
+      Item = Left$(Item, (InStr(Item, " ") - 1))
+      If ((Item = "double") Or (Item = "float")) Then
+        Floats = (Floats + 1)
+      ElseIf (Item = "i128") Then
+        Integers = (Integers + 2)
+      Else
+        Integers = (Integers + 1)
+      End If
+    End If
     Types = Types & ", " & Item
-    If ((Item = "double") Or (Item = "float")) Then Floats = (Floats + 1) Else Integers = (Integers + 1)
   Loop
   'A whole number comes back as an i64 (EmitLibraryProcedure cuts it), a Single or Double as itself.
-  If ((Returns = "void") Or (Returns = "double") Or (Returns = "float")) Then CallType = Returns Else CallType = "i64"
+  If ((Returns = "void") Or (Returns = "double") Or (Returns = "float") Or (Returns = "i128")) Then CallType = Returns Else CallType = "i64"
   If (Len(Types) > 0) Then Types = (Mid$(Types, 3) & ", ...") Else Types = "..."
   If (Integers > 6) Then Integers = 6
   If (Floats > 8) Then Floats = 8

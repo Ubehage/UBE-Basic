@@ -2,8 +2,11 @@
 # two date formats, Standard, Long Date, text) take under 1 s: about 0.5 s since 0.0.161 (0.75 s in 0.0.160, 3.1 s in 0.0.158). VB6's output
 # (measured 2026-12-14 on a Danish PC; the results follow the PC's regional settings, as the other format
 # cases). The time-limit of its own makes it run alone, with the speed tests.
+# Linux: ProgramLinux.UBE (Module1Linux.bas), clock_gettime, the limit times UBE_TESTS_FACTOR; Long Date shows the short date there (approved).
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
 time-limit = 20000
+linux-source = ProgramLinux.UBE
+linux-program-output = output-linux.txt

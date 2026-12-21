@@ -1,6 +1,8 @@
 # A Declare that gives a String (0.0.261; refused from 0.0.94 to 0.0.260): GetCommandLineW's text, copied; the
 # command line names the program, an .exe.
+# Linux: ProgramLinux.bas, wcsdup puts the program's path (readlink) into the C library's memory and memcpy (length 0) As String gives it back; the copy outlives the freed block.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-linux = skip Windows' GetCommandLineW (string-declare-result has a Linux version)
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

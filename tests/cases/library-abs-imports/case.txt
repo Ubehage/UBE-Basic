@@ -4,3 +4,5 @@ no-message = yes
 program-exit = 4
 # GetLocaleInfoW: every program asks for the user's locale once at its start (since 0.0.228; modTargetWindows).
 program-imports = kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW
+# Linux: what every program takes from libc (its start, the stack's size, the locale), nothing more.
+linux-program-imports = libc.so.6: __libc_start_main, exit, getrlimit, memset, newlocale, setrlimit

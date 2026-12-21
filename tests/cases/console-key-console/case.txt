@@ -8,3 +8,6 @@ program-input = input.txt
 program-output = expected.txt
 # A console program (Console=Yes, since 0.0.130): it runs in a console of its own, or with no window at all.
 source = Program.UBE
+# Linux: typed on a terminal (run-tests.sh: a pseudo-terminal) as a terminal sends the keys: a, Up (ESC [ A), e with an acute accent in UTF-8, Enter (CR), F1 (ESC O P), Z; Shift and Ctrl alone send nothing there. The same codes come back; the output has the terminal's CR LF.
+linux-program-input = input-linux.txt
+linux-program-output = output-linux.txt

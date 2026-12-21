@@ -1,4 +1,11 @@
-# The library's own calls of the system do not change Err.LastDllError.
+# The library's own calls of the system do not change Err.LastDllError, also when one of them fails inside: the
+# console's check of standard output (GetConsoleMode, LastError 6; Linux isatty, errno 25) while the line is written,
+# and an Open of a missing file (LastError 2 / errno 2, error 53 for the program). Without the guard the case gives
+# one of those numbers (proved by taking the guard out, 0.0.291).
+# Linux: LastDllError is errno, set to 123 by a memcpy into errno.
 compiler-exit = 0
 no-message = yes
 program-exit = 1234
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-exit = 123

@@ -3,3 +3,9 @@
 compiler-exit = 1
 message = {source}(1,75): error:
 message = Long128
+# Linux: System V gives 128 bits back in two registers, so there it compiles and gives the value (LANGUAGE.md "Linux").
+linux-source = ProgramLinux.bas
+linux-compiler-exit = 0
+linux-message = none
+linux-no-message = yes
+linux-program-exit = 7

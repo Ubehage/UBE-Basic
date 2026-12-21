@@ -1,3 +1,5 @@
 # VB6: GetCurrentProcess() is -1; as a LongPtr and as a Long (VB6 code keeps handles in Longs).
+# Linux: libc's lseek(-1, 0, 0) gives the 64-bit -1, as a LongPtr and as a Long.
 compiler-exit = 0
 program-exit = 3
+linux-source = ProgramLinux.bas

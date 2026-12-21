@@ -1,4 +1,6 @@
 # Type characters on a Declare (GetTickCount&), Property Get P$, For I% / Next I%, ReDim and Erase Arr%, Mid$(S$), Len(W%), VarPtr(V%), With .X%, a Const list, an Enum member M2&, Function Twice&: VB6's output (measured 2026-12-15; T34).
+# Linux: the Declare GetTickCount& is libc's getpid.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas

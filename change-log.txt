@@ -1,5 +1,46 @@
 UBE: list of changes, newest first.
 
+- **0.0.291** (2026-12-21): Linux: every case has a Linux form, and four things that did not work on Linux work now.
+  - A Long128 in a Declare on Linux goes as the System V psABI passes __int128 (as GCC does; Mint's clang 18 does not):
+    ByVal in two registers, or whole on the stack when fewer than two are left, and then a later whole number still
+    takes the register left (0.0.290 passed the address of a copy, Windows' rule, so a Linux library got an
+    address). A Declare may give a Long128 on Linux (rax and rdx); one for Windows stays refused, its message now says
+    it is Windows' limit.
+  - Environ on Linux sees what the program set itself through setenv, unsetenv or putenv, as on Windows (it read the
+    start's environment once from /proc/self/environ), also a putenv text the program then changes in place. Its text
+    is made again only when libc's list holds other texts than it was made of (compared byte for byte), so Environ in
+    a loop stays fast (200,000 calls: 0.72 s with a 7 KB environment, 0.67 s when only addresses were compared). New
+    case environ-program-changes (both systems).
+  - The Linux compiler finds LLVM through PATH as bash and dash find a program: the first folder that holds clang and
+    ld.lld that may be run (it looked in /usr/bin only; a clang without the right to run it gave "Internal error ...
+    Permission denied (13)"); a PATH that is set but empty means the current folder, no PATH the shells' default
+    folders. Without one it names PATH in its message. New cases llvm-path-not-runnable, llvm-path-empty,
+    llvm-path-unset.
+  - tests/run-tests.sh: a program-console case runs on a terminal of its own (a pseudo-terminal made by script); its
+    input is typed when the program waits for it. program-subsystem is not checked on Linux, program-imports needs
+    linux-program-imports (the libc names the program takes, readelf), lock-source and lock-library make the file
+    unreadable, llvm = none and no-program change the compiler's PATH, and "linux-message = none" expects no message.
+    So no case is left out on Linux any more. linux-program-console-typed runs a console case once more with each
+    line typed only after the program waits for it (console-read-console, console-key-after-line), and its input
+    reaches script through a fifo while the run watches script itself, so a program that ends before it is seen no
+    longer waits out the limits (the console cases took 17 s at 8 jobs, now 10 s; under full load 4 of them were
+    stopped at 10 s, now none).
+  - Linux versions (ProgramLinux.bas with libc, libm and libgcc_s in place of Windows' DLLs, or linux- keys for
+    Linux's approved differences) of the 54 cases that failed and the 45 left out on Linux: Declare kinds, ByRef,
+    records, arrays and SAFEARRAYs a DLL gets, Variants, Strings, callbacks (bsearch, pthread_create), LastDllError
+    as errno, missing libraries, functions and ordinals, Peek and Poke on the program's own image, the write buffer,
+    regional settings, and the console's keys and colours on a terminal. declare-any-record-strings passed on Linux
+    for a wrong reason (its kernel32 call failed silently and nothing was checked): it checks its copies now.
+  - Linux versions made as strong as their Windows cases (review): file-print-buffered fills the buffer exactly (512
+    bytes with LF), declare-string-unicode gives S, "abc", "" and S & "!" straight to the Declare, declare-floats-stack
+    checks all ten Singles (1 to 8 in xmm0 to xmm7 in order, read through snprintf's register save area), declare-million
+    passes a changing value, double-declare takes lrint's C long as a LongLong, declare-any-record-strings keeps the
+    ByVal As Any and Byte declarations, cstr-double and format-speed use a clock that does not wrap; the two Variant
+    result cases say why their BSTR parts cannot happen on Linux.
+  - string-lastdllerror-kept (both systems) can fail now: the library's console check of standard output
+    (GetConsoleMode, isatty) and an Open of a missing file fail inside the library; without the library's guard the
+    program sees 2 (shown by building a compiler without it), with it 1234 (Linux 123).
+
 - **0.0.290** (2026-12-21): Stores through a path of names, rebuilt; colons between a module's declarations.
   - The target of an assignment or a Set is now worked out name by name, as VB6 does it, through variables (also
     another module's, or with the program's name in front: `Mod2.GH`, `Program.A(1)`), array elements, calls with and

@@ -1,5 +1,8 @@
 # Singles from the fifth argument on go on the stack (Windows x64): GDI+'s GdipCreateMatrix2 takes six Singles
 # and a pointer; GdipGetMatrixElements reads them back. No window is made (0.0.78).
+# Linux: Linux's rule (8 float registers, counted apart from whole numbers): 10 Singles and 4 whole numbers to snprintf (a variadic call, an empty ParamArray after them): Singles 1-8 read from the float registers xmm0-xmm7 in order, 9 and 10 from the stack.
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

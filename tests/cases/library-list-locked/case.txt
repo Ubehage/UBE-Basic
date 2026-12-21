@@ -3,3 +3,5 @@
 compiler-exit = 2
 message = cannot be read:
 lock-library = win-lib\UBEWin.vbp
+# Linux: the Linux part's list of modules is unreadable (chmod a-r; Linux has no enforced locks).
+linux-lock-library = lin-lib\UBELin.vbp

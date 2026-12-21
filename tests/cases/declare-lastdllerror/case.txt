@@ -1,3 +1,5 @@
 # VB6: Err.LastDllError is the DLL's last error after each call, kept through other statements, also On Error; Err.Clear sets it to 0.
+# Linux: LastDllError is errno: close(-1) gives 9 (EBADF), a memcpy into errno sets it.
 compiler-exit = 0
 program-exit = 1
+linux-source = ProgramLinux.bas

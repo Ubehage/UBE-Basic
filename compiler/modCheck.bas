@@ -3405,10 +3405,11 @@ Private Function CheckSignature(Unit As SourceUnit, ByVal Procedure As Long) As 
           'IsDeclareArrayTake). A ParamArray (0.0.275): each argument as its value (modEmit: EmitDeclareParamArray).
         End If
         If ((Unit.Nodes(Node).Flags = TYPE_LONG128) And (Node = Unit.Nodes(Procedure).Link)) Then
-          If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind = NODE_LIBRARY) Then
+          If ((Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind = NODE_LIBRARY) And (Unit.Target <> TARGET_LINUX)) Then
             'Windows x64 has no rule for giving back 128 bits (Microsoft's C has no such type), so no DLL can be
-            'relied on to give one; a parameter (ByRef) can.
-            SetErrorAt Unit, Unit.Nodes(Node).Extra, "A Declare that gives a Long128 is not supported: Windows has no rule for giving one back; let the DLL write it to a ByRef Long128 parameter."
+            'relied on to give one; a parameter (ByRef) can. Linux has one (rax and rdx, System V), so a program for Linux
+            'may (LANGUAGE.md "Linux").
+            SetErrorAt Unit, Unit.Nodes(Node).Extra, "A Declare that gives a Long128 is not supported in a program for Windows: Windows has no rule for giving one back; let the DLL write it to a ByRef Long128 parameter."
             Exit Function
           End If
         End If

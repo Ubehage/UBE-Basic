@@ -1,4 +1,6 @@
 # Lib as a name, as VB6 takes it (0.0.178; owner, 2026-12-14). VB6's output, measured 2026-12-14.
+# Linux: the Declare is libc's getpid.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas

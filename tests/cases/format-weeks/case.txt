@@ -8,3 +8,5 @@ source = Program.UBE
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+# Linux: glibc's Danish day abbreviations ("man", "tir") and no long date (LANGUAGE.md "Linux").
+linux-program-output = output-linux.txt

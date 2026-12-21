@@ -1,0 +1,21 @@
+numbers True True 0 [] []
+name [first value] 8
+lower [] 8
+spaced [first value] 8
+tab [] 8
+empty value [] 8
+missing [] 8
+prefix [] 8
+hidden [] 8
+blank err 5
+spaces err 5
+zero err 5
+minus err 5
+null err 94
+emptyvar err 5
+equals [] 8
+numtext [] 8
+half True True
+dollar [first value]
+wide True
+set by the program [set later]

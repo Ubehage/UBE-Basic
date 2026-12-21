@@ -1,4 +1,6 @@
 # A declared Function named Lib, as VB6 takes it (0.0.178).
+# Linux: the Function named Lib is libc's getpid.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas

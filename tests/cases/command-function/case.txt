@@ -5,3 +5,5 @@ compiler-exit = 0
 program-exit = 0
 program-arguments = alpha  "b c" /x
 program-output = output.txt
+# Linux: Command is the arguments joined with one space, one with a space in quotes (LANGUAGE.md "Linux").
+linux-program-output = output-linux.txt

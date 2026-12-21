@@ -5,7 +5,9 @@
 # thread, on three others, with a nested DLL call in the callback giving "" (it gets an empty text of its own, not
 # the shared one: memset gives back its address; it writes past its end), and two threads writing past the end of ""
 # given to a DLL at once.
-linux = skip CallWindowProcW and CreateThread are Windows'; the empty text a DLL gets on Linux is checked by string-empty-text-dll-write
+# Linux: bsearch calls back in CallWindowProcW's place, pthread_create and pthread_join for the threads, libc's memset and strlen (ProgramLinux.bas).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

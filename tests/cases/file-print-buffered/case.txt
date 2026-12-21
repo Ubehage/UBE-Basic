@@ -2,6 +2,7 @@
 # VB6"): VB6's output (measured 2026-12-17) but for one place, "1602 1602" where VB6 gives "1602 1600": VB6 buffers
 # each item and line end of a Print # by itself, UBE a statement's text at once. c.txt and d.txt are left open:
 # the program's end writes them out.
+# Linux: ProgramLinux.UBE (Module1Linux.bas), sizes through open/lseek/close and labels of Linux's sizes (LF line ends); the files differ from the expected only in LF.
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0
@@ -9,3 +10,5 @@ program-output = output.txt
 program-file = b.txt b-expected.txt
 program-file = c.txt c-expected.txt
 program-file = d.txt d-expected.txt
+linux-source = ProgramLinux.UBE
+linux-program-output = output-linux.txt
