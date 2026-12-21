@@ -1,5 +1,132 @@
 UBE: list of changes, newest first.
 
+- **0.0.290** (2026-12-21): Stores through a path of names, rebuilt; colons between a module's declarations.
+  - The target of an assignment or a Set is now worked out name by name, as VB6 does it, through variables (also
+    another module's, or with the program's name in front: `Mod2.GH`, `Program.A(1)`), array elements, calls with and
+    without parentheses, records' members (also ones that hold objects or arrays of objects), With (also nested), Me,
+    and objects As Object or in a Variant (late bound from there on). The last name may be a field, an element, a
+    property with or without arguments (Let or Set, with Optional and named arguments) or a late-bound member. These
+    work now: `R(1).K.P2(2) = 3`, `R.KA(1).P2(1) = 7`, `S.K.P2(2) = 3`, `Program.A(1).W("x") = 1`, `MakeH.W("a") = 1`,
+    `Mod2.GH.P2(2) = 3`, `Program.GH.P2(2) = 3`, `A(1).W(J:="x") = 2`, `A(1).K.W(2) = 1`, `H.K.W(2) = 1`,
+    `.K.W(2) = 1` in a With, late `O.K.W(2) = 1`, `V(0).W(2) = 1` and `R.V.K.W(2) = 1`, and their Set forms
+    (`Set H.K.OK(3) = New Kid`), also through records in records and module names: `S.I(1).K.P2(1) = 7` (an element of
+    a record's array of records), `.I(1).K.P2(1) = 2` in `With GT(1)`, a ByRef record's `R.I(0).K.P2(2) = 5`,
+    `Program.GT(1).H.K.M = 8`, `Mod2.GT(1).H.P2(1) = 6`, `MakeR().I(1).K.P2(1) = 7`, `Mod2.MakeR2.H.K.W("b") = 2`. They
+    were refused as not built yet ("A procedure of an object in an element's or a Function's record cannot be called
+    yet") or with untrue reasons ("H.K is no object").
+  - Faults fixed: an unknown name in the middle of such a store was skipped (`H.Nope.W("x") = 5` ran `H.W("x") = 5`,
+    `K.Zzz.P2(3) = 5` set K's own P2, `GH.Nope.W(2) = 1` with GH Nothing ran without an error); it is now VB6's "Method
+    or data member not found". `Set Mod2.GH = New Holder` (another module's object variable) was refused ("GH is no
+    object variable"). A late-bound store into a field with arguments (`O.VA(1) = 11`, `O.M(1) = 2`) gave error 450;
+    it is 451 as in VB6, and 438 for a field that holds an object.
+  - Messages as VB6 gives them, measured: arguments for a property whose Let takes only the value (Invalid use of
+    property), for a field (Can't assign to read-only property; it said "a member of a record") or for a field that
+    holds an object, Set into a property with only a Let or a value into one with only a Set (Invalid use of property;
+    `Me.PO(1) = 1` and `PO(1) = 1` inside the class said it had no member PO, or that PO was not declared), Set into a
+    property with a Let and a Get that gives no object (Type mismatch), a property with only a Let or a Set in the
+    middle of a path (`GH.W("a").M = 1`, `Set Mod2.PS.K = X`, `Me.W("a").M = 1`, and `W("a").M = 1` or `PS.M = 1`
+    inside the class: Invalid use of property; it said there was no such member, module or variable), arguments for
+    a field of an object reached through a record's element or a Function's record (`S.I(1).K.M(1) = 2`: Can't assign
+    to read-only property; it said M was a member of a record), a property with arguments that gives no object followed by a name (`GH.P2(1).M = 1`: Invalid qualifier;
+    it called P2 a field), a Private field of Me in the middle (`Me.PK.P2(1) = 4`: Method or data member not found; it
+    said Me.PK was no object), the name that gives no object is the one named (`GH.K.M.X = 2`: M; it said GH.K), a Sub
+    given a value (Expected Function or variable, also `Me.Go = 1`), a name after a property that gives no object (`GH.K.W(1).M = 3`:
+    Invalid qualifier; it said "W is no Variant field"), too few or too many arguments (Argument not optional; Wrong
+    number of arguments or invalid property assignment), `MakeH.Nope.W = 1` (it said a member after a Function
+    without parentheses is not supported), a name after a record's member that is no record (Invalid qualifier).
+  - A store that VB6 sends to the default member of an object (a value into a property with only a Set and a Get that
+    gives an object, `H.K.OK(1) = 5`; Set into one with a Let and such a Get; any store into one with only such a Get;
+    `Set H.K(1) = X` for a field that holds an object; VB6 measured): for a class without a default member VB6 compiles
+    it and fails when it runs (error 438, 91 for Nothing), which UBE refuses when compiling and says so (agent's
+    decision, as UBE refuses obvious errors); for a class with one (`Attribute Value.VB_UserMemId = 0`) UBE says that
+    default members are not built yet, or gives VB6's compile error where that member cannot take the store (Invalid
+    use of property, Argument not optional, Wrong number of arguments or invalid property assignment, Type mismatch).
+    `K = 5` for an object variable or field whose class has a default member says the same (it said "it is given one
+    with Set, as in VB6"). A value given with arguments to a field that holds an object (`H.K(1) = 5`) is VB6's Wrong
+    number of arguments or invalid property assignment, with or without a default member. VB6's mark of a field as the
+    default member (`Attribute M.VB_VarUserMemId = 0` after the field's line) is taken; it was refused ("= was expected
+    here"). Through a property whose Get gives a Variant (`Set P.Y = New Kid` with a Let and no Set, `P.G = 5` or
+    `Set P.G = X` with only a Get), VB6 compiles the store and sends it to the default member of the object the Variant
+    holds when the program runs (error 424 when it holds none; measured); UBE says default members are not built yet.
+    It said "Can't assign to read-only property".
+  - ReDim of an array or Variant reached through an object is refused with VB6's reason (measured): through an object
+    As <class> or Me (`ReDim H.V(2)`, `ReDim H.K.VA(2)`, `ReDim .V(2)` in a With of one, `ReDim Me.V(2)`), Method or
+    data member not found; through one As Object (`ReDim O.V(2)`, `ReDim H.O.V(2)`, `ReDim .V(2)` in `With O`,
+    `ReDim MakeO().V(2)`), Invalid ReDim. `ReDim H.V(2)` and the With form compiled; the others said "V is not an
+    array", "H.K is no object" or "The name of an array was expected here".
+    `For .M = 1 To 2` in a With of an object gives VB6's reason as `For GH.M`
+    does (it said "A member of a With's record ... is not supported yet"). A Property Get alone as a statement
+    (`H.K.W 1 = 2`, `K.W "a"`, `Call H.K.W("a")`, `GP 1`) is refused (VB6: Invalid use of property, measured); it
+    compiled. A dot with no name after an element or a call (`R(1)..K = 1`, `MakeH(). = 1`) says so (VB6: Syntax
+    error); the message was garbled ("a member of ), ..."). A name after a property that gives a number, read
+    (`X = H.K.W(1).Nope`), gives VB6's Invalid qualifier as the store does, and "is no object" names only the member
+    (`H.M.Nope = 1`: "M is no object"; it said "H.M").
+  - ReDim and Erase that would change only a copy of an object's member fail (owner's decision: "Refuse at compile.
+    Though, there is a gray area: Such instructions can sneak past the compiler, so they must also create a
+    runtime-error. And do not ever risk refusing to compile something that would work."). VB6 compiles them; when the
+    program runs it reads the member and changes only that copy, which it drops, or raises an error (no object, no
+    such member, for Erase no array in it): the object's array never changes (measured). Where the compiler knows it,
+    Erase through an object As <class> or Me of a Variant field or of a Property Get or Function that gives a Variant
+    or an array (`Erase H.K.VA`, `Erase H.V`, `Erase Me.V`, `Erase H.PGA`) is refused when compiling, saying so.
+    Through an object bound late (`ReDim VV.V(2)`, `ReDim O.K.VA(2)`, `ReDim H.V.VA(2)`, `ReDim A(1).V(2)` for an array
+    of Variants, `Erase O.V`, `Erase VV.V`, `Erase .V` in `With O`) they compile, raise VB6's errors where VB6 raises
+    one (6, 91, 424, 438, 13), and error 10 where VB6 would change only the copy (the number is the agent's decision:
+    VB6's error for a ReDim or Erase that may not change its array). They said "V is not an array", or that the name
+    before it "is no object". Any other name after an object in an Erase gives VB6's reason, measured:
+    a Sub (`Erase H.DoIt`: Expected Function or variable; it said "DoIt is not an array"), a property with only a Let
+    or a Set (`Erase H.PL`: Invalid use of property; it said H had no member PL), `Erase Me.Nope` and a Private array
+    `Erase Me.mArr` (Method or data member not found; it said "The name of an array was expected here").
+  - Erase of a Variant in a record (`Erase R.V`, `Erase RA(1).V`, `Erase .V` in a With of one, `Erase Mod2.GT.V`) and
+    of another module's Variant named with the module (`Erase Mod2.GV`) empties the array it holds and keeps its
+    VarType, as `Erase V` does (error 13 when it holds no array; VB6, measured). It was refused ("V is not an array").
+  - A field of an object as the counter of a For (`For GH.M = 1 To 2`, `For GH.K.M = ...`) is refused with VB6's reason
+    (Variable required - can't assign to this expression, measured); it said "A member of a record as the counter of
+    a For is not supported yet", or "GH.K is no object". A counter with (...) after it (`For A(1) = ...`, still not
+    supported) no longer calls every such name an array's element (`For GH.P2(1) = ...`).
+  - The parts of such a store are worked out left to right: the object, the arguments, the value. VB6 works out the
+    value before the arguments (and, late bound, the object last); UBE keeps its left-to-right order.
+  - Colons between a module's declarations, as VB6 takes them: `Const C = 1: Const D = C`, `Dim X: Dim Y`, a scope word,
+    Option, Type, Enum and Declare lines, a colon at the end, a Type on one line (`Type TT: A As Long: End Type`) and
+    its members after a colon, a colon alone on a line or before a declaration (`: Dim X`). A Sub, Function, Property,
+    Declare or Friend after such a colon is refused with VB6's reason; they were all refused ("Nothing more was
+    expected on this line", "Only a Sub or a Function can be written here"). A second Option Explicit in a module is
+    refused (VB6: Duplicate Option statement); it was taken.
+  - `Empty.X`, `Null.X` and `Nothing.X` are refused as VB6's Syntax error, in a value and as a store's target
+    (`Nothing.X = 1`, `Set Nothing.X = Nothing`, the statement `Nothing.X`); `L = Empty.X` and `Empty.X = 1` compiled
+    and ran, a constant's `= Empty.X` said "Empty is a Function here", and `Nothing.X = 1` said "Nothing" was not
+    supported yet. `Const C = Null` no longer advises a typed constant, which cannot hold Null.
+  - Tests: property-store-path, property-store-path-module, property-store-path-records, property-store-late-errors
+    and module-colon-declarations (VB6's output, measured), property-store-path-order (UBE's order), and the messages
+    property-store-let-only-middle-message, -set-only-module-message, -me-set-only-message,
+    -set-only-unqualified-message, -property-value-middle-message, -field-value-middle-message,
+    -me-private-middle-message, -me-let-only-middle-message, -unqualified-set-only-middle-message,
+    -record-field-arguments-message, for-counter-object-member-message,
+    property-store-unknown-middle-message, -unknown-middle-kid-message, -unknown-middle-nothing-message,
+    -unknown-middle-call-message, -unknown-middle-with-message, -value-only-message, -field-arguments-message,
+    -result-member-message, -set-let-only-message, -let-set-only-message, -sub-target-message,
+    -object-field-arguments-message, module-colon-procedure-message, module-colon-declare-message,
+    option-explicit-twice-message, const-null-advice-message, empty-dot-value-message, empty-dot-store-message,
+    null-dot-set-message, empty-dot-const-message and nothing-dot-message; after the review: module-colon-type-lines
+    and class-default-member-attributes (output), property-store-unknown-middle-silent-message (0.0.289 compiled it
+    and printed "1006 53"), property-store-default-member-message, -default-member-refused-message,
+    -default-field-message, -object-field-set-arguments-message, object-variable-default-member-message,
+    nothing-dot-store-message, -statement-message, -set-message, redim-object-member-message,
+    redim-object-variant-message, redim-with-object-member-message, erase-object-member-message,
+    erase-object-variant-message, for-counter-with-object-member-message, dot-after-element-message,
+    dot-after-call-message, property-statement-message, -call-message, -module-message,
+    read-property-value-member-message, module-colon-friend-message and module-colon-leading-procedure-message; after
+    the second review: redim-late-object-message, -late-object-field-message, -with-late-object-message,
+    -me-member-message, property-set-variant-get-message, -variant-get-only-message and
+    property-store-variant-get-only-message; after the third review: erase-record-variant (VB6's output),
+    erase-object-no-member-message, -not-array-message, -sub-message, -let-only-message, -get-long-message,
+    -get-array-message, erase-element-field-message and erase-me-private-message; after the owner's decision:
+    redim-erase-late-copy-errors, redim-late-variant-error, -late-chain-error, -variant-field-object-error,
+    -variant-element-object-error and erase-late-object-error (VB6's output, with error 10 where VB6 gives 0). The
+    unknown-middle cases' class no longer has a line 0.0.289 refused, so they show what 0.0.289 did. The four cases that expected "not built
+    yet" for such stores (property-store-chain-arguments-message, property-store-element-named-message,
+    property-store-late-element-message, property-store-late-path-message) are removed: those forms work now and are
+    in property-store-path.
+
 - **0.0.289** (2026-12-21): Optional defaults: across modules, Long128, Null and Empty; Optional before a property's value.
   - `Public Sub OptA(Optional V As Variant = "a")` in one module, called as `OptA` from another module or a class's
     method called from outside the class, gives V its default as in VB6 (VarType 8, "a"); 0.0.288 gave it VarType 10

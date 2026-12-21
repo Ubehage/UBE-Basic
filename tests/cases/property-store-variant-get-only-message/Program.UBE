@@ -1,0 +1,8 @@
+Type=Exe
+Module=Program; Program.bas
+Class=VP; VP.cls
+Class=Kid; Kid.cls
+Startup="Sub Main"
+ExeName32="p.exe"
+Name="p"
+Console=Yes

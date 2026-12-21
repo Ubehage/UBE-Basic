@@ -71,6 +71,7 @@ Private Sub ParseWithText(Unit As SourceUnit, ByVal Text As String)
   Unit.ArrayBase = 0
   Unit.BaseToken = 0
   Unit.FirstArray = 0
+  Unit.DefaultMember = 0
   ScanTokens Unit
   If Not HasError(Unit) Then ParseModule Unit
 End Sub
@@ -247,8 +248,9 @@ Private Function PropertyStoreText(Units() As SourceUnit, ByVal Count As Long, B
 End Function
 
 'Returns the hidden procedures of a Public field (Name, of the kind Kind): read; given a value (an object field
-'is VB6's default member then, which UBE's classes have none of: error 91 when it holds Nothing, else 438,
-'measured 2026-12-12; a value field refuses an object, error 13); given an object (an object or Variant field).
+'goes to the default member of the object it holds in VB6: error 91 when it holds Nothing, else 438 for a class
+'without one, measured 2026-12-12; default members are not built yet, so a class with one gives 438 too; a value
+'field refuses an object, error 13); given an object (an object or Variant field).
 Private Function FieldText(ByVal Name As String, ByVal Kind As Long) As String
   Dim Text As String
 
@@ -443,8 +445,9 @@ Public Function LateEntry(Unit As SourceUnit, ByVal Folded As String, ByVal Requ
         Wrapper = FindHidden(Unit, "ube_latelet_" & Folded)
         Required = 1
         Total = 1
+        FieldTooMany Unit, Field, TooMany
       ElseIf (Reader <> 0) Then
-        'Its object's default member (VB6: 438), or no store at all (451).
+        'Its object's default member (VB6: 438 for a class without one; not built yet), or no store at all (451).
         If (Unit.Nodes(Unit.Nodes(Reader).Link).Flags = TYPE_OBJECT) Then Failure = 438 Else Failure = 451
       Else
         Failure = 451
@@ -458,6 +461,7 @@ Public Function LateEntry(Unit As SourceUnit, ByVal Folded As String, ByVal Requ
         If (Wrapper = 0) Then Failure = 451
         Required = 1
         Total = 1
+        FieldTooMany Unit, Field, TooMany
       ElseIf (Letter <> 0) Then
         Failure = 450
       Else
@@ -467,6 +471,13 @@ Public Function LateEntry(Unit As SourceUnit, ByVal Folded As String, ByVal Requ
   'A member that cannot be reached late (a ParamArray, an array or a record among its parameters).
   If ((Wrapper = 0) And (Failure = 0)) Then Failure = 438
 End Function
+
+'Sets the error a store into a field reached late gives with arguments (O.M(1) = 5; TooMany): 438 for a field that
+'holds an object (VB6 sends the store to the default member of the object it holds: 438 for a class without one;
+'default members are not built yet, so a class with one gives 438 too), else 451 (VB6, measured 2026-12-21).
+Private Sub FieldTooMany(Unit As SourceUnit, ByVal Field As Long, ByRef TooMany As Long)
+  If (Unit.Nodes(Field).Flags = TYPE_OBJECT) Then TooMany = 438 Else TooMany = 451
+End Sub
 
 'Counts a procedure's parameters (Total) and those that are not Optional (Required).
 Private Sub CountParameters(Unit As SourceUnit, ByVal Procedure As Long, ByRef Required As Long, ByRef Total As Long)

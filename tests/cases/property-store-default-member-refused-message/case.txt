@@ -1,0 +1,7 @@
+# Set into a property with only a Property Get whose object's default member has no Property Set (Set H.K.RK = New
+# Kid, Value with a Get and a Let; VB6, measured 2026-12-21: Invalid use of property). Before 0.0.290: "RK is a
+# property without the procedure this store calls ... (VB6: Can't assign to read-only property)".
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(9,11): error:
+message = RK is a property with only a Property Get: VB6 sends this store to Value, the default member of the Kid it gives, which cannot take it (VB6: Invalid use of property).

@@ -1,4 +1,4 @@
-# A member of an element's record that holds an object, alone as a statement (R(1).First): nothing to call. VB6 compiles it and calls the object's default member when the program runs; UBE's classes have none (measured 2026-12-13).
+# A member of an element's record that holds an object, alone as a statement (R(1).First): nothing to call. VB6 compiles it and calls the object's default member when the program runs (error 438 for a class without one, measured 2026-12-13); default members are not built yet.
 source = Program.UBE
 compiler-exit = 1
 message = Module1.bas(11,8): error: First is a member of a record in R; it cannot be called.

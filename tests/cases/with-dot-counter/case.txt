@@ -1,4 +1,4 @@
 # VB6 compiles it; a member as counter is not supported yet (as X.L).
 compiler-exit = 1
-message = {source}(17,9): error:
+message = {source}(17,10): error:
 message = not supported yet

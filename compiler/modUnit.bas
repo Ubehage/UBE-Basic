@@ -386,6 +386,10 @@ Public Const VARIANT_BYREF As Long = 16384 'added to an array's VarType: the arr
                                            'Variant owns nothing; EmitLinkedArgument)
 Public Const ERASE_VARIANT As Long = 1     'Size of a NODE_ERASE of a Variant variable (Erase V): its array is given back,
                                            'its VarType kept; error 13 when it holds no array (CheckErase)
+Public Const ARRAY_COPY As Long = -1       'Size of a NODE_REDIM or NODE_ERASE that reaches a member through an object bound late
+                                           '(ReDim VV.V(2), Erase O.V): it reads the member (Index: that value, after the
+                                           'statement's nodes for X(1).V, else from its Length) and fails, as it could change only
+                                           'a copy (FindArrayStatement, EmitArrayCopy)
 Public Const VARIANT_RECORD_PENDING As Long = -1   'the Record of a Type's Variant member until the Types are copied
 Public Const FOREIGN_RECORD_PENDING As Long = -2   'the Record of a Type's member whose type is another module's, until the Types are copied
 
@@ -601,6 +605,9 @@ Public Type SourceUnit
   BaseToken As Long       'the token of the module's Option Base (0 while there is none)
   ConsoleToken As Long    'the token of the module's Option Console (0 while there is none; modCompiler checks where)
   FirstArray As Long      'the name token of the module's first array, a Type's member included (0 while there is none)
+  DefaultMember As Long   'a class: the name token of its default member, which VB6 marks with Attribute <name>.VB_UserMemId = 0
+                          'in a procedure or Attribute <name>.VB_VarUserMemId = 0 after a field (modParser); 0 for none.
+                          'Default members are not built yet: the checks only tell such a class apart
   ErrorText As String     'the first error; "" while there is none
   ErrorLine As Long       '0 when the error names no place in the file
   ErrorColumn As Long

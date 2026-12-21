@@ -1,0 +1,6 @@
+# A Sub after a colon at the start of a line (: Sub F(); VB6, measured 2026-12-21: Expected: statement or end of
+# statement). Before: "Only a Sub or a Function can be written here".
+source = Program.bas
+compiler-exit = 1
+message = Program.bas(5,3): error:
+message = A Sub, Function, Property or Declare starts a line of its own, not after a colon (VB6: Expected: statement or end of statement).

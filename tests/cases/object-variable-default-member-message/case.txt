@@ -1,0 +1,7 @@
+# A value given to an object variable without Set, whose class has a default member (K = 5): VB6 stores it into the
+# default member (measured 2026-12-21). Default members are not built yet. Before: "it is given one with Set, as in
+# VB6".
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(8,3): error:
+message = K holds an object: VB6 sends this store to Value, the default member of the Kid it holds; default members are not built yet.

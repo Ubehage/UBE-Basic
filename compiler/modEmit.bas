@@ -10976,6 +10976,10 @@ Private Sub EmitReDim(Unit As SourceUnit, State As EmitState, ByVal Statement As
     EmitReDimVariant Unit, State, Statement, Prefix
     Exit Sub
   End If
+  If (Unit.Nodes(Statement).Size = ARRAY_COPY) Then
+    EmitArrayCopy Unit, State, Statement, Prefix
+    Exit Sub
+  End If
   DimNode = ArrayOf(Unit, Statement)
   EmitWithCheck Unit, State, Statement, Prefix
   EmitHeldArray Unit, State, Statement, Prefix
@@ -11490,6 +11494,51 @@ Private Sub EmitBytesSet(Unit As SourceUnit, State As EmitState, ByVal Statement
   AddLine State, Prefix & ".end:"
 End Sub
 
+'Writes a ReDim or Erase that reaches a member through an object bound late (Statement: Size ARRAY_COPY; ReDim VV.V(2),
+'ReDim A(1).V(2), Erase O.V) as the statement whose block is Prefix. VB6 works out a ReDim's bounds, reads the member
+'and changes only that copy, which it drops (measured 2026-12-21). UBE does the same up to the read, so the errors are
+'VB6's (6 for a bound, 91 for Nothing, 424 when there is no object, 438 when it has no such member, 13 when what Erase
+'reads holds no array), then fails where VB6 would do nothing, with error 10, "This array is fixed or temporarily
+'locked": the statement could change only a copy, never the object's member (owner's decision, 2026-12-21, that such a
+'statement must raise an error; the number is the agent's decision: VB6's error for a ReDim or Erase that may not
+'change the array it names).
+Private Sub EmitArrayCopy(Unit As SourceUnit, State As EmitState, ByVal Statement As Long, ByVal Prefix As String)
+  Dim First As Long
+  Dim Top As Long
+  Dim Name As String
+
+  EmitWithCheck Unit, State, Statement, Prefix
+  If (Unit.Nodes(Statement).Kind = NODE_REDIM) Then Call EmitReDimLimits(Unit, State, Statement, Prefix)
+  Top = Unit.Nodes(Statement).Index
+  If (Unit.Nodes(Statement).Qualifier <> 0) Then
+    'Written with dots (ReDim VV.V(2)): its value's nodes were added by the checks, from its Length (ArrayCopyValue).
+    First = Unit.Nodes(Statement).Length
+  Else
+    'After an element or a call (ReDim A(1).V(2)): right after the statement's node (ParseArrayName).
+    First = (Statement + 1)
+  End If
+  EmitExpression Unit, State, First, Top, Prefix
+  Name = NewTemp(State)
+  If (Unit.Nodes(Statement).Kind = NODE_ERASE) Then
+    AddLine State, "  " & Name & ".kind = load i16, ptr " & State.Values(Top)
+    AddLine State, "  " & Name & ".isarray = icmp uge i16 " & Name & ".kind, " & CStr(VARIANT_ARRAY)
+  End If
+  ReleaseNodeTemp Unit, State, Top
+  If (Unit.Nodes(Statement).Kind = NODE_ERASE) Then
+    AddLine State, "  br i1 " & Name & ".isarray, label %" & Prefix & ".copy, label %" & Prefix & ".notarray"
+    AddLine State, Prefix & ".notarray:"
+    EmitSetError State, ERROR_TYPE_MISMATCH
+    EmitErrorJump State, NewSite(State, Prefix & ".end"), Prefix & ".end"
+  Else
+    AddLine State, "  br label %" & Prefix & ".copy"
+  End If
+  AddLine State, Prefix & ".copy:"
+  EmitSetError State, ERROR_LOCKED
+  EmitErrorJump State, NewSite(State, Prefix & ".end"), Prefix & ".end"
+  EmitErrorExits State, Prefix, Prefix & ".end"
+  AddLine State, Prefix & ".end:"
+End Sub
+
 'Writes one array of an Erase as the statement whose block is Prefix: a dynamic array's elements are given
 'back (error 10 while it is locked), a fixed array's set to 0.
 Private Sub EmitErase(Unit As SourceUnit, State As EmitState, ByVal Statement As Long, ByVal Prefix As String)
@@ -11499,6 +11548,10 @@ Private Sub EmitErase(Unit As SourceUnit, State As EmitState, ByVal Statement As
 
   If (Unit.Nodes(Statement).Size = ERASE_VARIANT) Then
     EmitEraseVariant Unit, State, Statement, Prefix
+    Exit Sub
+  End If
+  If (Unit.Nodes(Statement).Size = ARRAY_COPY) Then
+    EmitArrayCopy Unit, State, Statement, Prefix
     Exit Sub
   End If
   DimNode = ArrayOf(Unit, Statement)
@@ -11540,14 +11593,21 @@ Private Sub EmitErase(Unit As SourceUnit, State As EmitState, ByVal Statement As
   AddLine State, Prefix & ".end:"
 End Sub
 
-'Writes Erase of a Variant variable (Statement: its NODE_ERASE, Size ERASE_VARIANT) as the statement whose block
-'is Prefix: the array it holds is given back with its elements and its VarType stays, with no elements (VB6,
-'measured 2026-12-14); a Variant that holds no array raises error 13 and keeps its value.
+'Writes Erase of a Variant (Statement: its NODE_ERASE, Size ERASE_VARIANT; a variable or one in a record) as the
+'statement whose block is Prefix: the array it holds is given back with its elements and its VarType stays, with no
+'elements (VB6, measured 2026-12-14 and 2026-12-21); a Variant that holds no array raises error 13 and keeps its value.
 Private Sub EmitEraseVariant(Unit As SourceUnit, State As EmitState, ByVal Statement As Long, ByVal Prefix As String)
   Dim Place As String
   Dim Name As String
 
-  Place = VariablePlace(Unit, State, Unit.Nodes(Statement).Link, 0)
+  EmitWithCheck Unit, State, Statement, Prefix
+  EmitHeldArray Unit, State, Statement, Prefix
+  If (Unit.Nodes(Statement).Index <> 0) Then
+    'The Variant in a record an element gives (Erase H(2).V): where the reference's value says.
+    Place = State.Values(Unit.Nodes(Statement).Index)
+  Else
+    Place = VariablePlace(Unit, State, Unit.Nodes(Statement).Link, Unit.Nodes(Statement).Offset)
+  End If
   If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
   Name = NewTemp(State)
   AddLine State, "  " & Name & ".kind = load i16, ptr " & Place

@@ -1,4 +1,4 @@
 # A Sub of an object given a value: only a field or a property (with a Property Let) can be.
 source = Program.UBE
 compiler-exit = 1
-message = Run is a Sub, not a field or a property; it cannot be given a value.
+message = Run is a Sub, not a field or a property; it cannot be given a value (VB6: Expected Function or variable).

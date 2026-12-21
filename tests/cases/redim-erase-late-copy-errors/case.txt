@@ -1,0 +1,11 @@
+# ReDim and Erase of a member reached through an object bound late (a Variant's object, an object As Object, With O,
+# an element of an array of Variants, a chain O.K.V) compile, and when the program runs they read the member and
+# fail: with VB6's error where VB6 raises one (VB6, measured 2026-12-21: 13 when Erase reads no array, 438 for a
+# missing member, 6 for a bound, before the read, 424 for no object, 91 for Nothing), else with error 10, where VB6
+# changes only the copy it read and goes on with Err 0 (owner's decision, 2026-12-21: such statements must give a
+# run-time error; the number is the agent's decision). output.txt is VB6's output with 10 in place of those 0s.
+# Before 0.0.290: "V is not an array"; an earlier round of 0.0.290 refused them when compiling.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

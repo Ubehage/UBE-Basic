@@ -1,0 +1,6 @@
+# A name after Empty and a dot in a constant's value (Const CL As Long = Empty.X; VB6, measured 2026-12-21: Syntax
+# error). Before 0.0.290: "Empty is a Function here".
+source = Program.bas
+compiler-exit = 1
+message = Program.bas(5,25): error:
+message = Empty is a value, not an object or a module's name, so no name can follow it after a dot (VB6: Syntax error).

@@ -1,0 +1,5 @@
+# A Property Set without a Get of a module in the middle of a path (Set Mod2.PS.K = X; VB6 measured 2026-12-21: Invalid use of property).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(6,12): error:
+message = PS is a property with a Property Set and no Property Get: it can only be given an object, as Set PS = <object> (VB6: Invalid use of property).

@@ -1,4 +1,4 @@
 # A name after a member of an object that is no object (a String field): VB6's Invalid qualifier.
 source = Program.UBE
 compiler-exit = 1
-message = X.Name is no object, so no name can follow it after a dot (VB6: Invalid qualifier).
+message = Name is no object, so no name can follow it after a dot (VB6: Invalid qualifier).

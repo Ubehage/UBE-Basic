@@ -1,0 +1,6 @@
+# A field that holds an object given a value with arguments at the end of a store's path (H.K.KK(1) = 5; VB6, measured
+# 2026-12-21: Wrong number of arguments or invalid property assignment, with or without a default member).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(7,7): error:
+message = KK is a field that holds an object; it takes no arguments, and a value is given to it with Set KK = <object> (VB6: Wrong number of arguments or invalid property assignment).

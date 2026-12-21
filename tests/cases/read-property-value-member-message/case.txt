@@ -1,0 +1,6 @@
+# A name after a property that gives a number, read (X = H.K.W("a").Nope; VB6, measured 2026-12-21: Invalid
+# qualifier), as the store gives it. Before: "W gives a Long, not a record; it has no members."
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(8,18): error:
+message = W gives a Long, not an object or a record, so no name can follow it after a dot (VB6: Invalid qualifier).

@@ -1,0 +1,6 @@
+# A Sub after a colon behind a module's declaration (Dim X As Long: Sub Main(); VB6, measured 2026-12-21: Expected:
+# statement or end of statement). Before 0.0.290 every colon there was refused.
+source = Program.bas
+compiler-exit = 1
+message = Program.bas(5,16): error:
+message = A Sub, Function, Property or Declare starts a line of its own, not after a colon (VB6: Expected: statement or end of statement).

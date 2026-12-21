@@ -1,6 +1,0 @@
-# A store with arguments into a member of the object an element of an array of Variants holds (V(0).W("x") = 2) is
-# not built yet (planned: 0.0.290); 0.0.289 before its review said "W is no Variant field of the object".
-source = Program.UBE
-compiler-exit = 1
-message = Program.bas(8,8): error:
-message = A store with arguments into W, a member of an object reached late (As Object or in a Variant) through an array's element, a call or more than one dot (V(0).W(...) = <value>), is not built yet. Store through a variable that holds the object (Set O = V(0), then O.W(...) = <value>).

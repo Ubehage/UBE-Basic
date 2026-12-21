@@ -1,0 +1,8 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Kid; Kid.cls
+Class=Holder; Holder.cls
+Startup="Sub Main"
+ExeName32="p.exe"
+Name="p"
+Console=Yes

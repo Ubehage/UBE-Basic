@@ -1,4 +1,4 @@
 # Module2.V.Y in a constant's value, V a variable: refused (VB6: Invalid qualifier; T34).
 source = Program.UBE
 compiler-exit = 1
-message = Program.bas(5,29): error: V is a Long, not a record; it has no members.
+message = Program.bas(5,29): error: V is a Long, not a record; it has no members (VB6: Invalid qualifier).

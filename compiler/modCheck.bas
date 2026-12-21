@@ -7,6 +7,9 @@ Private Const MAX_RECORD_SIZE As Long = 2147483632  'the most bytes a record may
 Private Const MAX_CONSTANT_STRING As Long = 1048576   'the most characters a String constant may have
 Private Const ADDRESS_VARIABLE As Long = 1          'AddressKind: a variable, an element or a member of one
 Private Const ADDRESS_CONSTANT As Long = 2          'AddressKind: a constant
+Private Const HELD_BY_CLASS As Long = 1             'PathObjectKind: the object is declared As <class> (Me too)
+Private Const HELD_BY_OBJECT As Long = 2            'PathObjectKind: the object is declared As Object
+Private Const HELD_LATE As Long = 3                 'PathObjectKind: a Variant's object, or one a late-bound member gives
 'Why a String is refused where it stands (CheckStringUses), a guarded catch-all: since 0.0.282 text is read as a
 'number wherever a number is needed (the owner, 2026-12-20: text works as in VB6; operators, stores, conditions,
 'indexes, bounds, For values, Err, Case items, arguments of built-in functions, Enum members, LANGUAGE.md "Strings"),
@@ -2372,18 +2375,107 @@ Private Function FindObjectMember(Unit As SourceUnit, ByVal Base As Long, ByVal 
     Exit Function
   End If
   If (Part <> Last) Then
-    'Objects in the middle were made steps (LowerChain): this member gives none.
-    SetErrorAt Unit, (Part + 2), TokenText(Unit, First) & "." & TokenText(Unit, Part) & " is no object, so no name can follow it after a dot " & _
-      "(VB6: Invalid qualifier)."
+    'Objects in the middle were made steps (LowerChain): one of the names gives none, or is no member.
+    If (MemberClass(Unit, Found) = 0) Then
+      SetErrorAt Unit, (Part + 2), TokenText(Unit, Part) & " is no object, so no name can follow it after a dot " & _
+        "(VB6: Invalid qualifier)."
+    Else
+      ReportPathRun Unit, MemberClass(Unit, Found), (Part + 2), Last
+    End If
     Exit Function
   End If
   FindObjectMember = Found
 End Function
 
+'Records why the names Part to Last (every second token) after an object of the class ClassNode were not made steps
+'(LowerChain): the first name that is no member of its object's class (VB6: Method or data member not found), or the
+'first one before Last that gives no object (VB6: Invalid qualifier).
+Private Sub ReportPathRun(Unit As SourceUnit, ByVal ClassNode As Long, ByVal Part As Long, ByVal Last As Long)
+  Dim Found As Long
+
+  Do While (Part < Last)
+    Found = FindClassMember(Unit, ClassNode, Part)
+    If (Found = 0) Then
+      ReportNoClassMember Unit, ClassNode, Part
+      Exit Sub
+    End If
+    ClassNode = MemberClass(Unit, Found)
+    If (ClassNode = 0) Then
+      SetErrorAt Unit, (Part + 1), TokenText(Unit, Part) & " is no object, so no name can follow it after a dot (VB6: Invalid qualifier)."
+      Exit Sub
+    End If
+    Part = (Part + 2)
+  Loop
+  'Every name before Last gives an object: the statement takes no names through more than one object here (For, ReDim).
+  SetErrorAt Unit, Part, TokenText(Unit, Part) & " is reached through more than one object; that cannot be used here yet (not supported yet)."
+End Sub
+
 'Records that the class ClassNode (a NODE_CLASS) has no Public member that Token names.
+'A property with only a Let or a Set (GH.W("a").M = 1, GH.Q2.M = 1) can only be stored into (VB6, measured 2026-12-21:
+'Invalid use of property).
 Private Sub ReportNoClassMember(Unit As SourceUnit, ByVal ClassNode As Long, ByVal Token As Long)
-  SetErrorAt Unit, Token, TokenText(Unit, Unit.Nodes(ClassNode).Extra) & " has no Public member called " & TokenText(Unit, Token) & _
-    " (VB6: Method or data member not found)."
+  If IsLateGroup(Unit, ClassNode) Then
+    SetErrorAt Unit, Token, TokenText(Unit, Unit.Nodes(ClassNode).Extra) & " has no Public member called " & TokenText(Unit, Token) & _
+      " (VB6: Method or data member not found)."
+  ElseIf (FindClassAccessor(Unit, ClassNode, Token, PROPERTY_LET) <> 0) Then
+    ReportStoreOnlyProperty Unit, Token, PROPERTY_LET
+  ElseIf (FindClassAccessor(Unit, ClassNode, Token, PROPERTY_SET) <> 0) Then
+    ReportStoreOnlyProperty Unit, Token, PROPERTY_SET
+  Else
+    SetErrorAt Unit, Token, TokenText(Unit, Unit.Nodes(ClassNode).Extra) & " has no Public member called " & TokenText(Unit, Token) & _
+      " (VB6: Method or data member not found)."
+  End If
+End Sub
+
+'When the name Token (after Qualifier if not 0: Me or a module's name; LookUpStoreName) is a property with only a
+'Property Let or only a Property Set, records that it can only be stored into (ReportStoreOnlyProperty; VB6, measured
+'2026-12-21: Invalid use of property) and returns True.
+Private Function ReportedStoreOnly(Unit As SourceUnit, Scope As NameScope, ByVal Token As Long, ByVal Qualifier As Long) As Boolean
+  Dim Found As Long
+
+  If (LookUpStoreName(Unit, Scope, Token, Qualifier, "") <> 0) Then Exit Function
+  Found = LookUpStoreName(Unit, Scope, Token, Qualifier, AccessorSuffix(PROPERTY_LET))
+  If (Found <> 0) Then
+    If (Unit.Nodes(Found).Accessor = PROPERTY_LET) Then
+      ReportStoreOnlyProperty Unit, Token, PROPERTY_LET
+      ReportedStoreOnly = True
+      Exit Function
+    End If
+  End If
+  Found = LookUpStoreName(Unit, Scope, Token, Qualifier, AccessorSuffix(PROPERTY_SET))
+  If (Found <> 0) Then
+    If (Unit.Nodes(Found).Accessor = PROPERTY_SET) Then
+      ReportStoreOnlyProperty Unit, Token, PROPERTY_SET
+      ReportedStoreOnly = True
+    End If
+  End If
+End Function
+
+'Records that a property with only a Property Let or only a Property Set (Accessor: the one it has; Token: its name) is
+'used as something else than the store it takes (VB6: Invalid use of property).
+Private Sub ReportStoreOnlyProperty(Unit As SourceUnit, ByVal Token As Long, ByVal Accessor As Long)
+  Dim Name As String
+
+  Name = TokenText(Unit, Token)
+  If (Accessor = PROPERTY_LET) Then
+    SetErrorAt Unit, Token, Name & " is a property with a Property Let and no Property Get: it can only be given a value, as " & Name & " = <value> " & _
+      "(VB6: Invalid use of property)."
+  Else
+    SetErrorAt Unit, Token, Name & " is a property with a Property Set and no Property Get: it can only be given an object, as Set " & Name & " = <object> " & _
+      "(VB6: Invalid use of property)."
+  End If
+End Sub
+
+'Records why names after the object a call or an element gives (Node: a NODE_MEMBER with more than one name, its
+'child checked, A(1).Nope.Name) were not made steps (LowerMemberRun): the first name that is no member of its
+'object's class (VB6: Method or data member not found), or the first one that gives no object (VB6: Invalid
+'qualifier).
+Private Sub ReportMemberRun(Unit As SourceUnit, ByVal Node As Long)
+  Dim ClassNode As Long
+
+  ClassNode = ObjectClass(Unit, Unit.Nodes(Node).FirstChild)
+  If (ClassNode <> 0) Then ClassNode = MemberGroup(Unit, ClassNode) Else ClassNode = LateGroup(Unit)
+  ReportPathRun Unit, ClassNode, Unit.Nodes(Node).Token, Unit.Nodes(Node).Extra
 End Sub
 
 'Tells whether a token is Me in a class (Me.<name>, FindOwnMember).
@@ -2393,11 +2485,13 @@ Private Function IsMe(Unit As SourceUnit, ByVal Token As Long) As Boolean
 End Function
 
 'Records that a member of an object that is a procedure (Token: its name) is given a value: only a field or a
-'property with a Let (or for Set, a Set) can be (CheckPropertyStore).
+'property with a Let (or for Set, a Set) can be (ResolveStoreTarget).
 Private Sub ReportMemberNoVariable(Unit As SourceUnit, ByVal Token As Long, ByVal Procedure As Long)
   If (Unit.Nodes(Procedure).Accessor = PROPERTY_GET) Then
     SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a property without the procedure this store calls: a Property Let for " & TokenText(Unit, Token) & _
       " = <value>, a Property Set for Set " & TokenText(Unit, Token) & " = <object> (VB6: Can't assign to read-only property)."
+  ElseIf (Unit.Nodes(Procedure).Kind = NODE_SUB) Then
+    SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a Sub, not a field or a property; it cannot be given a value (VB6: Expected Function or variable)."
   Else
     SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a " & ProcedureKind(Unit, Procedure) & ", not a field or a property; it cannot be given a value."
   End If
@@ -2411,10 +2505,6 @@ Private Function FindOwnMember(Unit As SourceUnit, Scope As NameScope, ByVal Fir
   Dim Found As Long
 
   Part = (First + 2)
-  If (Part <> Last) Then
-    SetErrorAt Unit, (Part + 2), "Me." & TokenText(Unit, Part) & " is no object, so no name can follow it after a dot (VB6: Invalid qualifier)."
-    Exit Function
-  End If
   Found = LookUp(Scope.Module, TokenFolded(Unit, Part))
   If (Found <> 0) Then
     If (Unit.Nodes(Found).Kind <> NODE_DIM) Then
@@ -2430,8 +2520,18 @@ Private Function FindOwnMember(Unit As SourceUnit, Scope As NameScope, ByVal Fir
     End If
   End If
   If (Found = 0) Then
+    If ReportedStoreOnly(Unit, Scope, Part, First) Then Exit Function
     SetErrorAt Unit, Part, Unit.ModuleName & " has no Public member called " & TokenText(Unit, Part) & "; Me reaches only those, as in VB6 " & _
       "(VB6: Method or data member not found)."
+    Exit Function
+  End If
+  If (Part <> Last) Then
+    'Objects in the middle were made steps (LowerChain): one of the names gives none, or is no member.
+    If (MemberClass(Unit, Found) = 0) Then
+      SetErrorAt Unit, (Part + 2), TokenText(Unit, Part) & " is no object, so no name can follow it after a dot (VB6: Invalid qualifier)."
+    Else
+      ReportPathRun Unit, MemberClass(Unit, Found), (Part + 2), Last
+    End If
     Exit Function
   End If
   FindOwnMember = Found
@@ -2453,11 +2553,11 @@ Private Function WalkMembers(Unit As SourceUnit, Scope As NameScope, ByVal Base 
   Current = Base
   Do
     If (Unit.Nodes(Current).Kind <> NODE_DIM) Then
-      SetErrorAt Unit, Part, TokenText(Unit, (Part - 2)) & " is not a record; it has no members."
+      SetErrorAt Unit, Part, TokenText(Unit, (Part - 2)) & " is not a record; it has no members (VB6: Invalid qualifier)."
       Exit Function
     End If
     If (Unit.Nodes(Current).Flags <> TYPE_RECORD) Then
-      SetErrorAt Unit, Part, TokenText(Unit, (Part - 2)) & " is " & TypeTitle(Unit.Nodes(Current).Flags, True) & ", not a record; it has no members."
+      SetErrorAt Unit, Part, TokenText(Unit, (Part - 2)) & " is " & TypeTitle(Unit.Nodes(Current).Flags, True) & ", not a record; it has no members (VB6: Invalid qualifier)."
       Exit Function
     End If
     If IsLateVariant(Unit, Current) Then
@@ -2919,7 +3019,7 @@ Private Function CheckCallMembers(Unit As SourceUnit, Scope As NameScope, ByVal 
   End If
   If (Unit.Nodes(Value).Flags <> TYPE_RECORD) Then
     SetErrorAt Unit, Unit.Nodes(Node).Token, TokenText(Unit, Unit.Nodes(CallNode).Token) & " gives " & TypeTitle(Unit.Nodes(Value).Flags, True) & _
-      ", not a record; it has no members."
+      ", not an object or a record, so no name can follow it after a dot (VB6: Invalid qualifier)."
     Exit Function
   End If
   If Not WalkMembers(Unit, Scope, Value, Unit.Nodes(Node).Token, Unit.Nodes(Node).Extra, Member, Offset) Then Exit Function
@@ -3202,9 +3302,18 @@ Private Function FindQualified(Unit As SourceUnit, Scope As NameScope, ByVal Qua
   If HasError(Unit) Then Exit Function
   If (Found <> 0) Then
     If IsObjectFunction(Unit, Found) Then
-      SetErrorAt Unit, Qualifier, TokenText(Unit, Qualifier) & " is a Function that gives an object; a member after it without the call's " & _
-        "parentheses is not supported yet: write " & TokenText(Unit, Qualifier) & "()." & TokenText(Unit, Token) & ", or store the object " & _
-        "first (Set X = " & TokenText(Unit, Qualifier) & "())."
+      'Make.Name reads the object Make gives (LowerChain); it comes here only when a name after it is wrong.
+      Group = ObjectGroupOf(Unit, Unit.Nodes(Found).Link)
+      If (FindClassMember(Unit, Group, Token) = 0) Then
+        ReportNoClassMember Unit, Group, Token
+      ElseIf SymbolIs(Unit, (Token + 1), ".") Then
+        SetErrorAt Unit, (Token + 1), TokenText(Unit, Token) & " is no object, so no name can follow it after a dot " & _
+          "(VB6: Invalid qualifier)."
+      Else
+        SetErrorAt Unit, Qualifier, TokenText(Unit, Qualifier) & " is a Function that gives an object; a member after it without the call's " & _
+          "parentheses is not supported yet here: write " & TokenText(Unit, Qualifier) & "()." & TokenText(Unit, Token) & ", or store the object " & _
+          "first (Set X = " & TokenText(Unit, Qualifier) & "())."
+      End If
       Exit Function
     End If
     SetErrorAt Unit, Qualifier, TokenText(Unit, Qualifier) & " is a " & ProcedureKind(Unit, Found) & " here, not a module, so no name can follow it after a dot."
@@ -3220,6 +3329,8 @@ Private Function FindQualified(Unit As SourceUnit, Scope As NameScope, ByVal Qua
     If TokenNameIs(Unit, Qualifier, "debug") Then
       'VB6's Debug object (Debug.Print, Debug.Assert) writes to the IDE's Immediate window.
       SetErrorAt Unit, Qualifier, "Debug." & TokenText(Unit, Token) & " is part of VB6 but not supported by UBE yet; Console.WriteLine writes text."
+    ElseIf ReportedStoreOnly(Unit, Scope, Qualifier, 0) Then
+      'A property with only a Let or a Set before the dot (PS.M = 1 in its class).
     Else
       SetErrorAt Unit, Qualifier, "There is no module called """ & TokenText(Unit, Qualifier) & """."
     End If
@@ -3246,6 +3357,8 @@ Private Function FindQualified(Unit As SourceUnit, Scope As NameScope, ByVal Qua
         "; give the module another name (VB6: Method or data member not found)."
       Exit Function
     End If
+    'A property with only a Let or a Set (Set Mod2.PS.K = X; VB6, measured 2026-12-21: Invalid use of property).
+    If ReportedStoreOnly(Unit, Scope, Token, Qualifier) Then Exit Function
     SetErrorAt Unit, Token, TokenText(Unit, Qualifier) & " has no Sub, Function or module variable called """ & TokenText(Unit, Token) & _
       """ (VB6: Method or data member not found)."
     Exit Function
@@ -3839,6 +3952,13 @@ Private Function CheckProcedure(Unit As SourceUnit, Scope As NameScope, ByVal Pr
           Ok = CheckExpression(Unit, Scope, Unit.Nodes(Statement).Flags, Unit.Nodes(Statement).Extra)
           Scope.StringValue = 0
           If Not Ok Then Exit Function
+          If IsPropertyGetCall(Unit, Unit.Nodes(Statement).Extra) Then
+            'A property alone as a statement (H.K.W "a", Call H.K.W("a"), H.K.W 1 = 2, P 1; VB6, measured 2026-12-21:
+            'Invalid use of property), as a Function's value can be left unused but a property's cannot.
+            SetErrorAt Unit, Unit.Nodes(Unit.Nodes(Statement).Extra).Token, TokenText(Unit, Unit.Nodes(Unit.Nodes(Statement).Extra).Token) & _
+              " is a property: it gives a value or is given one, and cannot be a statement (VB6: Invalid use of property)."
+            Exit Function
+          End If
           'Its value is not used: a Single or Double is not made a whole number (which could fail).
           Unit.Nodes(Unit.Nodes(Statement).Extra).Wanted = Unit.Nodes(Unit.Nodes(Statement).Extra).Numeric
         End If
@@ -4825,9 +4945,7 @@ Private Function CheckSet(Unit As SourceUnit, Scope As NameScope, ByVal Statemen
   Dim Handled As Boolean
   Dim Ok As Boolean
 
-  If Not CheckPathStore(Unit, Scope, Statement, PROPERTY_SET) Then Exit Function
-  If Not LowerChain(Unit, Scope, Statement) Then Exit Function
-  If Not CheckPropertyStore(Unit, Scope, Statement, PROPERTY_SET, Handled) Then Exit Function
+  If Not ResolveStoreTarget(Unit, Scope, Statement, PROPERTY_SET, Handled) Then Exit Function
   If Handled Then
     CheckSet = True
     Exit Function
@@ -5135,7 +5253,7 @@ Private Function CheckHeldMember(Unit As SourceUnit, ByVal Node As Long) As Bool
     Exit Function
   End If
   If (Unit.Nodes(Node).Flags = CALL_TARGET) Then
-    'A store into a procedure (a property's Let or Set is called by CheckPropertyStore).
+    'A store into a procedure (a property's Let or Set is called by ResolveStoreTarget).
     ReportMemberNoVariable Unit, Token, Found
     Exit Function
   End If
@@ -5411,8 +5529,8 @@ End Function
 'Finds a name with a dot that Set stores into or reads (First: its first token, Last: its name): a field of the
 'object a variable holds (X.Other: the variable is returned, the field's copy goes into Holds; R.First.Other:
 'the record, Offset the object's place in it), one of the class's own fields (Me.Other: the field, returned and
-'in Holds), or a member of a record (R.First: the record, the member in Holds, Offset its place). Returns 0
-'after recording an error.
+'in Holds), a module's variable (Module2.O: returned and in Holds), or a member of a record (R.First: the record, the
+'member in Holds, Offset its place). Returns 0 after recording an error.
 Private Function FindSetPath(Unit As SourceUnit, Scope As NameScope, ByVal First As Long, ByVal Last As Long, ByRef Holds As Long, ByRef Offset As Long) As Long
   Dim Found As Long
   Dim Member As Long
@@ -5424,9 +5542,10 @@ Private Function FindSetPath(Unit As SourceUnit, Scope As NameScope, ByVal First
   ElseIf IsMe(Unit, First) Then
     Holds = Found
   Else
-    SetErrorAt Unit, Last, TokenText(Unit, Last) & " is no object variable; Set stores an object, into a variable declared As <class>, an object's field " & _
-      "or a record's member (VB6: Object required)."
-    Exit Function
+    '<module>.<variable> (Set Module2.O = X; VB6 too): the variable itself, as an assignment finds it.
+    Found = FindQualifiedVariable(Unit, Scope, First, Last)
+    If (Found = 0) Then Exit Function
+    Holds = Found
   End If
   If (Unit.Nodes(Holds).Kind <> NODE_DIM) Then
     ReportMemberNoVariable Unit, Last, Holds
@@ -5577,6 +5696,7 @@ End Function
 Public Sub CopyClassMembers(Target As SourceUnit, Source As SourceUnit)
   Dim Group As Long
   Dim Node As Long
+  Dim Copy As Long
   Dim IsPublic As Boolean
 
   Group = ClassNodeOf(Target, Source.Index)
@@ -5589,10 +5709,28 @@ Public Sub CopyClassMembers(Target As SourceUnit, Source As SourceUnit)
     ElseIf (Source.Nodes(Node).Kind = NODE_DIM) Then
       IsPublic = (Source.Nodes(Node).Link = VARIABLE_PUBLIC)
     End If
-    If IsPublic Then Call CopyDeclaration(Target, Source, Node, Group)
+    If IsPublic Then
+      Copy = CopyDeclaration(Target, Source, Node, Group)
+      If (Source.DefaultMember <> 0) Then
+        'The class's default member (Attribute <name>.VB_UserMemId = 0): its first copy of the name, in the group's
+        'Member (DefaultMemberOf).
+        If (Target.Nodes(Group).Member = 0) Then
+          If (StrComp(TokenFolded(Source, DeclarationName(Source, Node)), TokenFolded(Source, Source.DefaultMember), vbBinaryCompare) = 0) Then Target.Nodes(Group).Member = Copy
+        End If
+      End If
+    End If
     Node = Source.Nodes(Node).NextSibling
   Loop
 End Sub
+
+'Returns the default member of the class ClassNode (a NODE_CLASS; its copy of the member VB6 marks with
+'Attribute <name>.VB_UserMemId = 0, CopyClassMembers), or 0 for a class without one and for an object whose class is
+'known only when the program runs.
+Private Function DefaultMemberOf(Unit As SourceUnit, ByVal ClassNode As Long) As Long
+  If (ClassNode = 0) Then Exit Function
+  If (Unit.Nodes(ClassNode).Kind <> NODE_CLASS) Then Exit Function
+  DefaultMemberOf = Unit.Nodes(ClassNode).Member
+End Function
 
 'Returns the copy under a NODE_CLASS of the member a token names (CopyClassMembers), or 0: a variable, a
 'Sub, a Function or a Property Get, never a Property Let or Set (FindClassAccessor).
@@ -5609,7 +5747,7 @@ Private Function FindClassAccessor(Unit As SourceUnit, ByVal ClassNode As Long, 
   If (ClassNode = 0) Then Exit Function
   If IsLateGroup(Unit, ClassNode) Then
     'An object whose class is known only when the program runs: a member found by name then; a store's Let or Set
-    'takes the value (CheckPropertyStore counts the arguments again).
+    'takes the value (ResolveStoreTarget counts the arguments again).
     If (Accessor = PROPERTY_LET) Then
       FindClassAccessor = LateMember(Unit, Token, LATE_LET, 1)
     ElseIf (Accessor = PROPERTY_SET) Then
@@ -6061,9 +6199,7 @@ Private Function CheckAssignment(Unit As SourceUnit, Scope As NameScope, ByVal S
   Dim Ok As Boolean
   Dim Handled As Boolean
 
-  If Not CheckPathStore(Unit, Scope, Statement, PROPERTY_LET) Then Exit Function
-  If Not LowerChain(Unit, Scope, Statement) Then Exit Function
-  If Not CheckPropertyStore(Unit, Scope, Statement, PROPERTY_LET, Handled) Then Exit Function
+  If Not ResolveStoreTarget(Unit, Scope, Statement, PROPERTY_LET, Handled) Then Exit Function
   If Handled Then
     CheckAssignment = True
     Exit Function
@@ -6156,6 +6292,11 @@ Private Function CheckAssignment(Unit As SourceUnit, Scope As NameScope, ByVal S
       Exit Function
     End If
     If (Unit.Nodes(Member).Flags = TYPE_OBJECT) Then
+      If (DefaultMemberOf(Unit, ObjectGroupOf(Unit, Member)) <> 0) Then
+        'Its class has a default member, which VB6 gives the value (H.K = 5; measured 2026-12-21).
+        ReportDefaultStore Unit, Token, WrittenName(Unit, Statement) & " holds an object", ObjectGroupOf(Unit, Member), PROPERTY_LET, 0, "it holds"
+        Exit Function
+      End If
       SetErrorAt Unit, Token, WrittenName(Unit, Statement) & " holds an object: it is given one with Set (Set " & WrittenName(Unit, Statement) & _
         " = <object>), as in VB6."
       Exit Function
@@ -6997,97 +7138,100 @@ Private Sub ReportNotVariable(Unit As SourceUnit, Scope As NameScope, ByVal Toke
   End If
 End Sub
 
-'Checks a store through a property (Statement: an assignment, Accessor = PROPERTY_LET, or a Set,
-'PROPERTY_SET): X.Name = 5 for an object variable X, Name = 5 inside its class or module, Me.Name = 5,
-'Module1.Name = 5, and with arguments X.Item(2) = 7. When the target is such a property, the statement becomes
-'a call of its Let or Set (the call the parser reserved, ReserveStoreCall) with the target's arguments and
-'then the value, in that order, as VB6 calls it; Handled tells whether it did. Any other target is left to the
-'statement's own checks. Returns False after recording an error.
-Private Function CheckPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVal Statement As Long, ByVal Accessor As Long, Handled As Boolean) As Boolean
+'Works out the target of a store (Statement: an assignment, Accessor = PROPERTY_LET, or a Set, PROPERTY_SET) name by
+'name, as VB6 does (early bound). First the names written with dots that give objects become steps (LowerChain,
+'LowerStoreTarget), each read as a value; the last name is then a member of the object they give (X.K.Name = 5,
+'A(1).K.Item(2) = 5, Make().Item(2) = 5: a NODE_MEMBER, or a call over one, worked out from the names alone:
+'StaticObjectClass). Else it is a member of the object a variable, a record's member, a module's variable or Me holds,
+'or With's object (X.Name, R.First.Item(2), Module2.O.Name, Me.Name, .Name: FindNamedStore), or a name of the
+'module's own (Name = 5, Item(2) = 5). When it is a property, or the object is reached late (As Object, a Variant),
+'the statement becomes a call of its Let or Set: the call the parser reserved (ReserveStoreCall), given the target's
+'arguments and then the value, worked out left to right (the object, the arguments, the value; VB6, measured
+'2026-12-21, works out the value before the arguments). A name that is no member of its object's class is an error
+'(VB6: Method or data member not found), and so is a member that cannot take the store (FindStoreMember). A field,
+'an element and every other target are left to the statement's own checks, which read the steps as values; Handled
+'tells whether the statement became a call. Returns False after recording an error.
+Private Function ResolveStoreTarget(Unit As SourceUnit, Scope As NameScope, ByVal Statement As Long, ByVal Accessor As Long, Handled As Boolean) As Boolean
   Dim Target As Long
+  Dim Member As Long
   Dim Token As Long
   Dim Found As Long
   Dim Holder As Long
+  Dim Offset As Long
+  Dim ClassNode As Long
   Dim CallNode As Long
   Dim Argument As Long
   Dim Value As Long
-  Dim Offset As Long
   Dim InVariant As Boolean
 
   Handled = False
-  Holder = 0
-  CheckPropertyStore = True
-  CallNode = Unit.Nodes(Statement).Bounds
-  If (CallNode = 0) Then Exit Function
+  If Not LowerChain(Unit, Scope, Statement) Then Exit Function
   Target = Unit.Nodes(Statement).Index
   If (Target <> 0) Then
-    Token = Unit.Nodes(Target).Token
-    If (Unit.Nodes(Target).Kind = NODE_MEMBER) Then
-      'Pick(X).Count = 5, A(1).Count = 5, X.Other.Count = 5: one member after the object an expression gives,
-      'which is worked out as a value first (Holder). Make().Kid.Count = 5 becomes such steps first.
-      If (Token <> Unit.Nodes(Target).Extra) Then
-        If Not LowerChain(Unit, Scope, Target) Then
-          CheckPropertyStore = False
-          Exit Function
-        End If
-        Token = Unit.Nodes(Target).Token
-        If (Token <> Unit.Nodes(Target).Extra) Then Exit Function
-      End If
-      Holder = Unit.Nodes(Target).FirstChild
-      Found = FindHeldPropertyStore(Unit, Scope, Holder, Token, Accessor)
+    If Not LowerStoreTarget(Unit, Scope, Target) Then Exit Function
+  End If
+  ResolveStoreTarget = True
+  CallNode = Unit.Nodes(Statement).Bounds
+  If (CallNode = 0) Then Exit Function
+  If (Target = 0) Then
+    Token = Unit.Nodes(Statement).Token
+    Found = FindNamedStore(Unit, Scope, Unit.Nodes(Statement).Qualifier, Token, Accessor, False, Holder, Offset, InVariant)
+  ElseIf (Unit.Nodes(Target).Kind = NODE_MEMBER) Then
+    'One name after the object a call, an element or the steps give (Pick(X).Count = 5, A(1).Name = 5, X.K.Name = 5).
+    'A run of names (T(1).A.L = 5, R(1).First.Name = 5) is a walk through records, which the statement's own checks
+    'follow and report.
+    If (Unit.Nodes(Target).Token <> Unit.Nodes(Target).Extra) Then Exit Function
+    Member = Target
+  ElseIf (Unit.Nodes(Target).Kind = NODE_CALL) Then
+    If (Unit.Nodes(Target).Extra <> 0) Then
+      'A name with arguments after such an object (A(1).Item(2) = 5, X.K.Item(2) = 5, Make().Item(2) = 5); not an element
+      'of the array a call gives (F()(1) = 5), nor of an array in a record (T(1).V(2) = 5).
+      Member = Unit.Nodes(Target).Extra
+      If (Unit.Nodes(Member).Kind <> NODE_MEMBER) Then Exit Function
+      If (Unit.Nodes(Member).Token <> Unit.Nodes(Member).Extra) Then Exit Function
     Else
-      'Item(2) = 7, X.Item(2) = 7, .Item(2) = 7: a name with arguments, not after an object (Make().Item(2)).
-      If (Unit.Nodes(Target).Kind <> NODE_CALL) Then Exit Function
-      If (Unit.Nodes(Target).Extra <> 0) Then Exit Function
-      Found = FindPropertyStore(Unit, Scope, Token, Unit.Nodes(Target).Qualifier, Accessor, Holder)
+      Token = Unit.Nodes(Target).Token
+      Found = FindNamedStore(Unit, Scope, Unit.Nodes(Target).Qualifier, Token, Accessor, True, Holder, Offset, InVariant)
     End If
   Else
-    Token = Unit.Nodes(Statement).Token
-    Found = FindPropertyStore(Unit, Scope, Token, Unit.Nodes(Statement).Qualifier, Accessor, Holder)
-  End If
-  If HasError(Unit) Then
-    CheckPropertyStore = False
     Exit Function
   End If
-  If (Found = 0) Then
-    'A member reached by late binding through more than one dot (R.V.Name = 1, Module1.Kept.Name = 1).
-    If (Target = 0) Then
-      Found = FindLatePathStore(Unit, Scope, Unit.Nodes(Statement).Qualifier, Token, Accessor, Holder, Offset, InVariant)
-    ElseIf (Unit.Nodes(Target).Kind = NODE_CALL) Then
-      Found = FindLatePathStore(Unit, Scope, Unit.Nodes(Target).Qualifier, Token, Accessor, Holder, Offset, InVariant)
-    End If
-    If HasError(Unit) Then
-      CheckPropertyStore = False
-      Exit Function
-    End If
-  ElseIf IsVariantDim(Unit, Holder) Then
-    InVariant = True
+  If (Member <> 0) Then
+    Token = Unit.Nodes(Member).Extra
+    Holder = Unit.Nodes(Member).FirstChild
+    ClassNode = StaticObjectClass(Unit, Scope, Holder)
+    If (ClassNode <> 0) Then Found = FindStoreMember(Unit, ClassNode, Token, Accessor, (Unit.Nodes(Target).Kind = NODE_CALL))
+  End If
+  If HasError(Unit) Then
+    ResolveStoreTarget = False
+    Exit Function
   End If
   If (Found = 0) Then Exit Function
-  CheckPropertyStore = False
+  ResolveStoreTarget = False
   If IsLateMember(Unit, Found) Then
     'Late binding: the Let or Set with the target's arguments and the value; the object a Variant holds.
     If InVariant Then Unit.Nodes(CallNode).HeldInVariant = 1
-    Unit.Nodes(CallNode).Offset = Offset
-    If (Target <> 0) Then
-      If (Unit.Nodes(Target).Kind = NODE_CALL) Then
-        If Not CheckLateArguments(Unit, Target, Token) Then Exit Function
-        Found = LateMember(Unit, Token, LateRequest(Unit, Found), (CountArguments(Unit, Target) + 1))
-      End If
+    If (Unit.Nodes(Target).Kind = NODE_CALL) Then
+      If Not CheckLateArguments(Unit, Target, Token) Then Exit Function
+      Found = LateMember(Unit, Token, LateRequest(Unit, Found), (CountArguments(Unit, Target) + 1))
     End If
   End If
+  'Offset: the object's place in a record (R.First.Item(2) = 5), else 0.
+  Unit.Nodes(CallNode).Offset = Offset
   Value = Unit.Nodes(CallNode).FirstChild
   Unit.Nodes(Value).Kind = NODE_ARGUMENT
   Unit.Nodes(Value).Parent = CallNode
+  If (Member <> 0) Then
+    'A member after an object: the object (Holder, the member's child) is read as a value, and the member goes with
+    'the call, as in Make().Twice(2), so the object is kept while the arguments and the value are worked out
+    '(EmitKeepHolder).
+    ClearTargetFlags Unit, Holder
+    Unit.Nodes(Member).Flags = 0
+    Unit.Nodes(Member).Index = CallNode
+    Unit.Nodes(CallNode).Extra = Member
+  End If
   If (Target <> 0) Then
-    If (Unit.Nodes(Target).Kind = NODE_MEMBER) Then
-      'A member after an object: the object (its child, Holder) is read as a value, and the member goes with
-      'the call, as in Make().Twice(2), so the object is kept while the value is worked out (EmitKeepHolder).
-      Unit.Nodes(Holder).Flags = 0
-      Unit.Nodes(Target).Flags = 0
-      Unit.Nodes(Target).Index = CallNode
-      Unit.Nodes(CallNode).Extra = Target
-    Else
+    If (Unit.Nodes(Target).Kind = NODE_CALL) Then
       'The target's arguments go in front of the value; the target itself is no longer used.
       Argument = Unit.Nodes(Target).FirstChild
       If (Argument <> 0) Then
@@ -7099,6 +7243,8 @@ Private Function CheckPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVa
         Loop
       End If
       Unit.Nodes(Target).Kind = NODE_UNUSED
+      Unit.Nodes(Target).Extra = 0
+      Unit.Nodes(Target).Flags = 0
       Unit.Nodes(Target).FirstChild = 0
       Unit.Nodes(Target).LastChild = 0
     End If
@@ -7114,151 +7260,434 @@ Private Function CheckPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVa
   Unit.Nodes(Statement).Bounds = 0
   If Not CheckExpression(Unit, Scope, Unit.Nodes(Statement).Flags, CallNode) Then Exit Function
   Handled = True
-  CheckPropertyStore = True
+  ResolveStoreTarget = True
 End Function
 
-'Checks, before a store's names are made into steps (LowerChain), that its target (Statement: an assignment or a
-'Set; Accessor: PROPERTY_LET or PROPERTY_SET) is no property with arguments reached through more than one dot or an
-'array's element (IsPathPropertyStore), which is not built yet. Returns False after recording an error.
-Private Function CheckPathStore(Unit As SourceUnit, Scope As NameScope, ByVal Statement As Long, ByVal Accessor As Long) As Boolean
-  Dim Target As Long
+'Makes the names written with dots in a store's target with parentheses (Target: the statement's Index) steps where
+'objects stand in them (LowerChain), before the target is worked out (ResolveStoreTarget): X.K.Item(2) (the call's
+'own names), A(1).K.Item(2) and A(1).K.Name (the names after an element or a call). Returns False after recording an
+'error.
+Private Function LowerStoreTarget(Unit As SourceUnit, Scope As NameScope, ByVal Target As Long) As Boolean
+  Dim Member As Long
 
-  Target = Unit.Nodes(Statement).Index
-  If (Target <> 0) Then
-    If (Unit.Nodes(Target).Kind = NODE_CALL) Then
-      If IsPathPropertyStore(Unit, Scope, Target, Accessor) Then Exit Function
-      If HasError(Unit) Then Exit Function
+  If (Unit.Nodes(Target).Kind = NODE_CALL) Then
+    If (Unit.Nodes(Target).Chain <> 0) Then
+      If Not LowerChain(Unit, Scope, Target) Then Exit Function
+    End If
+    Member = Unit.Nodes(Target).Extra
+    If (Member <> 0) Then
+      If (Unit.Nodes(Member).Kind = NODE_MEMBER) Then
+        If (Unit.Nodes(Member).Chain <> 0) Then
+          If Not LowerChain(Unit, Scope, Member) Then Exit Function
+        End If
+      End If
+    End If
+  ElseIf (Unit.Nodes(Target).Kind = NODE_MEMBER) Then
+    If (Unit.Nodes(Target).Chain <> 0) Then
+      If Not LowerChain(Unit, Scope, Target) Then Exit Function
     End If
   End If
-  CheckPathStore = True
+  LowerStoreTarget = True
 End Function
 
-'Tells whether a store's target (Target: a NODE_CALL, a name with arguments) is a member of an object reached
-'through an array's element or a call (Extra: its NODE_MEMBER; A(1).W(2) = 5, A(1).K.W(2) = 5, Make().W(2) = 5) or
-'through an object in the middle of more than one dot (X.K.W(2) = 5, Module1.O.K.W(2) = 5), and records that such a
-'store is not built yet: a property of the class the names give, or any member when the object is reached late
-'(As Object, a Variant). Returns False for any other target (an element of the array a Variant field holds, an
-'array in a record, X.W(2) = 5 and R.V.W(2) = 5, which work), which the store's own checks take.
-Private Function IsPathPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVal Target As Long, ByVal Accessor As Long) As Boolean
+'Clears the mark of a store's target (CALL_TARGET) on the nodes that give the object a store through a property goes
+'to (Node: the member's child, then down its elements and members: A(1).K in A(1).K.Item(2) = 5), which are read as
+'values.
+Private Sub ClearTargetFlags(Unit As SourceUnit, ByVal Node As Long)
+  Do While (Node <> 0)
+    If ((Unit.Nodes(Node).Kind = NODE_CALL) Or (Unit.Nodes(Node).Kind = NODE_MEMBER)) Then
+      If (Unit.Nodes(Node).Flags = CALL_TARGET) Then Unit.Nodes(Node).Flags = 0
+    End If
+    If (Unit.Nodes(Node).Kind = NODE_MEMBER) Then
+      Node = Unit.Nodes(Node).FirstChild
+    ElseIf (Unit.Nodes(Node).Kind = NODE_CALL) Then
+      Node = Unit.Nodes(Node).Extra
+    Else
+      Exit Do
+    End If
+  Loop
+End Sub
+
+'Finds the Let or Set (Accessor: PROPERTY_LET or PROPERTY_SET) a store's target written as names (Token, after
+'Qualifier when not 0; WithArguments: written with parentheses) goes to: of the object a variable holds (X.Name, .Name
+'in With, V.Name for a Variant's: late), of the object a record's member or a module's variable holds (R.First.Name,
+'Module2.O.Name, R.V.Name: Holder = the variable, Offset = the object's place in it, InVariant when that is a
+'Variant), of Me, or a module's property (Module1.Name, Name). Names with objects between them were made steps
+'(LowerChain); when one of them is no member or gives no object, they are left as written, and FindPath reports it
+'(H.Nope.Name = 5: VB6, Method or data member not found). Returns 0 when the target is no such property (a field, a
+'variable, an element: the statement's own checks), or after recording an error.
+Private Function FindNamedStore(Unit As SourceUnit, Scope As NameScope, ByVal Qualifier As Long, ByVal Token As Long, ByVal Accessor As Long, ByVal WithArguments As Boolean, Holder As Long, Offset As Long, InVariant As Boolean) As Long
+  Dim Base As Long
   Dim ClassNode As Long
-  Dim Owner As Long
-  Dim Part As Long
-  Dim Token As Long
-  Dim Qualifier As Long
   Dim BaseEnd As Long
   Dim BaseKind As Long
-  Dim Name As String
-
-  Token = Unit.Nodes(Target).Token
-  Owner = Unit.Nodes(Target).Extra
-  Qualifier = Unit.Nodes(Target).Qualifier
-  If (Owner <> 0) Then
-    If (Unit.Nodes(Owner).Kind <> NODE_MEMBER) Then Exit Function
-    ClassNode = StaticObjectClass(Unit, Scope, Unit.Nodes(Owner).FirstChild)
-    For Part = Unit.Nodes(Owner).Token To Unit.Nodes(Owner).Extra Step 2
-      If ((Part = Token) Or (ClassNode = 0)) Then Exit For
-      If IsLateGroup(Unit, ClassNode) Then Exit For
-      ClassNode = MemberClass(Unit, FindClassMember(Unit, ClassNode, Part))
-    Next Part
-  ElseIf (Qualifier <> 0) Then
-    If SymbolIs(Unit, Qualifier, ".") Then Exit Function
-    ClassNode = FindChainBase(Unit, Scope, Qualifier, Token, BaseEnd, BaseKind)
-    If HasError(Unit) Then Exit Function
-    'The object right before the name (X.W, R.V.W, Module1.O.W) is the store's own (FindPropertyStore, FindLatePathStore).
-    If ((BaseEnd = 0) Or (BaseEnd >= (Token - 2))) Then Exit Function
-    For Part = (BaseEnd + 2) To (Token - 2) Step 2
-      If (ClassNode = 0) Then Exit For
-      If IsLateGroup(Unit, ClassNode) Then Exit For
-      ClassNode = MemberClass(Unit, FindClassMember(Unit, ClassNode, Part))
-    Next Part
-  End If
-  If HasError(Unit) Then Exit Function
-  If (ClassNode = 0) Then Exit Function
-  Name = TokenText(Unit, Token)
-  If IsLateGroup(Unit, ClassNode) Then
-    SetErrorAt Unit, Token, "A store with arguments into " & Name & ", a member of an object reached late (As Object or in a Variant) through an " & _
-      "array's element, a call or more than one dot (V(0)." & Name & "(...) = <value>), is not built yet. Store through a variable that holds " & _
-      "the object (Set O = V(0), then O." & Name & "(...) = <value>)."
-  Else
-    If (FindClassAccessor(Unit, ClassNode, Token, Accessor) = 0) Then Exit Function
-    SetErrorAt Unit, Token, Name & " is a property of the object; a store into a property with arguments through an array's element, a call or " & _
-      "more than one dot (A(1)." & Name & "(...) = <value>) is not built yet. Store through a variable that holds the object (Set O = A(1), " & _
-      "then O." & Name & "(...) = <value>)."
-  End If
-  IsPathPropertyStore = True
-End Function
-
-'Finds the Let or Set (Accessor: PROPERTY_LET or PROPERTY_SET) of the property a store names (Token, after
-'Qualifier if not 0): of the class of the object variable Qualifier (Holder = its Dim), of Me, of a module by
-'name, or without a qualifier one the procedure can see, unless a variable of that name hides it (in the
-'Property Get of a name, the name is its value). Returns 0 when the target is no such property, or after
-'recording an error.
-Private Function FindPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVal Token As Long, ByVal Qualifier As Long, ByVal Accessor As Long, Holder As Long) As Long
-  Dim Key As String
-  Dim Base As Long
-  Dim Module As Long
-  Dim Found As Long
+  Dim Member As Long
 
   Holder = 0
-  Key = TokenFolded(Unit, Token) & AccessorSuffix(Accessor)
+  Offset = 0
+  InVariant = False
+  If (Qualifier = 0) Then
+    FindNamedStore = FindPropertyStore(Unit, Scope, Token, 0, Accessor)
+    Exit Function
+  End If
+  If SymbolIs(Unit, Qualifier, ".") Then Exit Function
+  If ((Token - Qualifier) = 2) Then
+    'One name in front: a variable that holds an object (or Me, or a module: FindPropertyStore).
+    If IsMe(Unit, Qualifier) Then
+      FindNamedStore = FindPropertyStore(Unit, Scope, Token, Qualifier, Accessor)
+      Exit Function
+    End If
+    Base = FindVariable(Unit, Scope, Qualifier)
+    If HasError(Unit) Then Exit Function
+    If (Base = 0) Then
+      FindNamedStore = FindPropertyStore(Unit, Scope, Token, Qualifier, Accessor)
+      Exit Function
+    End If
+    ClassNode = ObjectGroupOf(Unit, Base)
+    If (ClassNode = 0) Then Exit Function
+    Holder = Base
+    InVariant = IsVariantDim(Unit, Base)
+    FindNamedStore = FindStoreMember(Unit, ClassNode, Token, Accessor, WithArguments)
+    Exit Function
+  End If
+  'More names in front: the object is the last of them (R.First.Name, Module2.O.Name).
+  ClassNode = FindChainBase(Unit, Scope, Qualifier, Token, BaseEnd, BaseKind)
+  If HasError(Unit) Then Exit Function
+  If ((BaseEnd = 0) Or (BaseEnd >= Token)) Then Exit Function
+  If ((BaseEnd < (Token - 2)) Or (BaseKind <> NODE_NAME)) Then
+    Call FindPath(Unit, Scope, Qualifier, Token, Member, Offset)
+    If Not HasError(Unit) Then SetErrorAt Unit, Token, "Internal error: the names before " & TokenText(Unit, Token) & " were not made steps (FindNamedStore)."
+    Exit Function
+  End If
+  Base = FindPath(Unit, Scope, Qualifier, BaseEnd, Member, Offset)
+  If (Base = 0) Then Exit Function
+  Holder = Base
+  If (Member <> 0) Then InVariant = IsVariantDim(Unit, Member) Else InVariant = IsVariantDim(Unit, Base)
+  FindNamedStore = FindStoreMember(Unit, ClassNode, Token, Accessor, WithArguments)
+End Function
+
+'Finds the Let or Set (Accessor) a store goes to in the class ClassNode (Token: the member's name; WithArguments: the
+'target has parentheses): its copy, or for an object reached late a late member (FindClassAccessor). Returns 0 for
+'a field that takes the store itself (X.Name = 5, Set X.Other = Y, and an element of the array a Variant field holds,
+'X.V(1) = 5), and records why any other member cannot take it (ReportStoreMember).
+Private Function FindStoreMember(Unit As SourceUnit, ByVal ClassNode As Long, ByVal Token As Long, ByVal Accessor As Long, ByVal WithArguments As Boolean) As Long
+  Dim Found As Long
+
+  Found = FindClassAccessor(Unit, ClassNode, Token, Accessor)
+  If (Found <> 0) Then
+    If (IsLateGroup(Unit, ClassNode) Or (Unit.Nodes(Found).Accessor = Accessor)) Then
+      FindStoreMember = Found
+      Exit Function
+    End If
+  End If
+  Found = FindClassMember(Unit, ClassNode, Token)
+  If (Found <> 0) Then
+    If (Unit.Nodes(Found).Kind = NODE_DIM) Then
+      If Not WithArguments Then Exit Function
+      If IsVariantDim(Unit, Found) Then Exit Function
+    End If
+  End If
+  ReportStoreMember Unit, ClassNode, Token, Accessor, Found
+End Function
+
+'Records why the member Token of the class ClassNode (Found: its field, Sub, Function or Property Get, or 0) cannot
+'take a store (Accessor: PROPERTY_LET or PROPERTY_SET) VB6 makes there (measured 2026-12-21).
+Private Sub ReportStoreMember(Unit As SourceUnit, ByVal ClassNode As Long, ByVal Token As Long, ByVal Accessor As Long, ByVal Found As Long)
+  Dim Name As String
+  Dim Other As Long
+  Dim GivesObject As Boolean
+
+  Name = TokenText(Unit, Token)
+  If (Accessor = PROPERTY_LET) Then Other = FindClassAccessor(Unit, ClassNode, Token, PROPERTY_SET) Else Other = FindClassAccessor(Unit, ClassNode, Token, PROPERTY_LET)
+  If ((Found = 0) And (Other = 0)) Then
+    ReportNoClassMember Unit, ClassNode, Token
+  ElseIf (Found = 0) Then
+    'Only the other store's procedure, no Get (VB6: Invalid use of property).
+    ReportOtherAccessor Unit, Token, Accessor
+  ElseIf (Unit.Nodes(Found).Kind = NODE_DIM) Then
+    ReportFieldArguments Unit, Token, Found, Accessor
+  ElseIf (Unit.Nodes(Found).Accessor = PROPERTY_GET) Then
+    'A Get that gives an object As <class> or As Object, or a Variant (VB6, measured 2026-12-21: a store VB6 sends to
+    'the default member of what a Variant Get gives compiles, and fails when the program runs with error 424 when the
+    'Variant holds no object).
+    GivesObject = (ObjectGroupOf(Unit, Unit.Nodes(Found).Link) <> 0)
+    If IsLateVariant(Unit, Unit.Nodes(Found).Link) Then
+      If (Other <> 0) Then
+        If (Accessor = PROPERTY_SET) Then Name = Name & " is a property with a Property Let and no Property Set" Else Name = Name & " is a property with a Property Set and no Property Let"
+        Name = Name & ": VB6 sends this store to the default member of the object its Property Get gives"
+      Else
+        Name = Name & " is a property with only a Property Get: VB6 sends this store to the default member of the object it gives"
+      End If
+      SetErrorAt Unit, Token, Name & ", a Variant, when the program runs (error 424 when it holds no object); default members are not built yet."
+      Exit Sub
+    End If
+    If (Other <> 0) Then
+      If ((Accessor = PROPERTY_SET) And GivesObject) Then
+        'VB6 sets the default member of the object the Get gives.
+        ReportDefaultStore Unit, Token, Name & " is a property with a Property Let and no Property Set", ObjectGroupOf(Unit, Unit.Nodes(Found).Link), _
+          Accessor, 0, "its Property Get gives"
+      ElseIf (Accessor = PROPERTY_SET) Then
+        SetErrorAt Unit, Token, Name & " is a property with a Property Let and no Property Set: it is given a value as " & Name & " = <value>, not an object " & _
+          "with Set (VB6: Type mismatch)."
+      Else
+        'VB6 stores the value into the default member of the object the Get gives.
+        ReportDefaultStore Unit, Token, Name & " is a property with a Property Set and no Property Let", ObjectGroupOf(Unit, Unit.Nodes(Found).Link), _
+          Accessor, 0, "its Property Get gives"
+      End If
+    ElseIf GivesObject Then
+      'VB6 stores into the default member of the object the Get gives, for Set too.
+      ReportDefaultStore Unit, Token, Name & " is a property with only a Property Get", ObjectGroupOf(Unit, Unit.Nodes(Found).Link), Accessor, 0, "it gives"
+    ElseIf (Accessor = PROPERTY_SET) Then
+      SetErrorAt Unit, Token, Name & " is a property with only a Property Get; Set cannot store into it (VB6: Invalid use of property)."
+    Else
+      ReportMemberNoVariable Unit, Token, Found
+    End If
+  ElseIf (Unit.Nodes(Found).Kind = NODE_SUB) Then
+    SetErrorAt Unit, Token, Name & " is a Sub, not a field or a property; it cannot be given a value (VB6: Expected Function or variable)."
+  Else
+    SetErrorAt Unit, Token, Name & " is a Function, not a field or a property; it cannot be given a value."
+  End If
+End Sub
+
+'Records that a store gives arguments to a field of an object (Token; Field: its Dim; Accessor: the store's,
+'PROPERTY_LET or PROPERTY_SET; VB6, measured 2026-12-21). A value given so is always refused (Wrong number of
+'arguments or invalid property assignment, also when the object the field holds has a default member that takes
+'them); Set K(...) goes to the default member of the object K holds.
+Private Sub ReportFieldArguments(Unit As SourceUnit, ByVal Token As Long, ByVal Field As Long, ByVal Accessor As Long)
+  Dim Name As String
+
+  Name = TokenText(Unit, Token)
+  If ((Unit.Nodes(Field).Flags = TYPE_OBJECT) And (Accessor = PROPERTY_SET)) Then
+    ReportDefaultStore Unit, Token, Name & " is a field that holds an object; it takes no arguments", ObjectGroupOf(Unit, Field), Accessor, _
+      ArgumentsWritten(Unit, Token), "it holds"
+  ElseIf (Unit.Nodes(Field).Flags = TYPE_OBJECT) Then
+    SetErrorAt Unit, Token, Name & " is a field that holds an object; it takes no arguments, and a value is given to it with Set " & Name & _
+      " = <object> (VB6: Wrong number of arguments or invalid property assignment)."
+  Else
+    SetErrorAt Unit, Token, Name & " is a field of the object, not an array or a property with arguments; it is given a value as " & Name & _
+      " = <value> (VB6: Can't assign to read-only property)."
+  End If
+End Sub
+
+'Records why a store VB6 sends to the default member of an object cannot be made (Lead: the start of the message,
+'naming the member that gives the object and what it lacks; ClassNode: the object's class, or the group of late
+'binding (0 too) when its class is known only when the program runs; Accessor: the store's, PROPERTY_LET or
+'PROPERTY_SET; Given: the arguments the default member gets; Gives: "it gives" or "it holds", for the object).
+'VB6, measured 2026-12-21: a class without a default member compiles and fails when the program runs (error 438;
+'91 for Nothing), which UBE refuses when compiling as an obvious error; a default member that cannot take the store
+'is refused when compiling (DefaultStoreRefusal); one that can takes it. Default members are not built yet.
+Private Sub ReportDefaultStore(Unit As SourceUnit, ByVal Token As Long, ByVal Lead As String, ByVal ClassNode As Long, ByVal Accessor As Long, ByVal Given As Long, ByVal Gives As String)
+  Dim DefaultNode As Long
+  Dim Title As String
+  Dim Reason As String
+
+  If ((ClassNode = 0) Or IsLateGroup(Unit, ClassNode)) Then
+    SetErrorAt Unit, Token, Lead & ": VB6 sends this store to the default member of the object " & Gives & " when the program runs; default members " & _
+      "are not built yet."
+    Exit Sub
+  End If
+  Title = TokenText(Unit, Unit.Nodes(ClassNode).Extra)
+  DefaultNode = DefaultMemberOf(Unit, ClassNode)
+  If (DefaultNode = 0) Then
+    SetErrorAt Unit, Token, Lead & ": VB6 sends this store to the default member of the " & Title & " " & Gives & ", and " & Title & " has none " & _
+      "(VB6: error 438 when the program runs, 91 when it is Nothing)."
+    Exit Sub
+  End If
+  Reason = DefaultStoreRefusal(Unit, ClassNode, DefaultNode, Accessor, Given)
+  If (Len(Reason) > 0) Then
+    SetErrorAt Unit, Token, Lead & ": VB6 sends this store to " & TokenText(Unit, DeclarationName(Unit, DefaultNode)) & ", the default member of the " & Title & " " & _
+      Gives & ", which cannot take it (VB6: " & Reason & ")."
+  Else
+    SetErrorAt Unit, Token, Lead & ": VB6 sends this store to " & TokenText(Unit, DeclarationName(Unit, DefaultNode)) & ", the default member of the " & Title & " " & _
+      Gives & "; default members are not built yet."
+  End If
+End Sub
+
+'Returns VB6's reason why the default member DefaultNode of the class ClassNode cannot take a store (Accessor:
+'PROPERTY_LET or PROPERTY_SET; Given: its arguments), or "" when it can (VB6, measured 2026-12-21): a field takes
+'no arguments (Wrong number of arguments or invalid property assignment) and Set only when it holds an object or a
+'Variant (Invalid use of property); a property needs the store's procedure (Invalid use of property; for Set with
+'arguments: Wrong number of arguments or invalid property assignment when its other procedures take fewer, else
+'Type mismatch) and the arguments it takes (Argument not optional; Wrong number of arguments or invalid property
+'assignment).
+Private Function DefaultStoreRefusal(Unit As SourceUnit, ByVal ClassNode As Long, ByVal DefaultNode As Long, ByVal Accessor As Long, ByVal Given As Long) As String
+  Dim Store As Long
+  Dim Required As Long
+  Dim Total As Long
+
+  If (Unit.Nodes(DefaultNode).Kind = NODE_DIM) Then
+    If (Given > 0) Then
+      DefaultStoreRefusal = "Wrong number of arguments or invalid property assignment"
+    ElseIf ((Accessor = PROPERTY_SET) And (Unit.Nodes(DefaultNode).Flags <> TYPE_OBJECT) And Not IsVariantDim(Unit, DefaultNode)) Then
+      DefaultStoreRefusal = "Invalid use of property"
+    End If
+    Exit Function
+  End If
+  Store = FindClassAccessor(Unit, ClassNode, DeclarationName(Unit, DefaultNode), Accessor)
+  If (Store = 0) Then
+    If (Given = 0) Then
+      DefaultStoreRefusal = "Invalid use of property"
+    Else
+      CountStoreArguments Unit, DefaultNode, Required, Total
+      If (Given > Total) Then DefaultStoreRefusal = "Wrong number of arguments or invalid property assignment" Else DefaultStoreRefusal = "Type mismatch"
+    End If
+    Exit Function
+  End If
+  CountStoreArguments Unit, Store, Required, Total
+  If (Given < Required) Then
+    DefaultStoreRefusal = "Argument not optional"
+  ElseIf (Given > Total) Then
+    DefaultStoreRefusal = "Wrong number of arguments or invalid property assignment"
+  End If
+End Function
+
+'Counts the arguments a member of a class (Member: its copy) takes, without the value a Property Let or Set gets:
+'all of them (Total) and those that are not Optional (Required). A ParamArray takes any number.
+Private Sub CountStoreArguments(Unit As SourceUnit, ByVal Member As Long, ByRef Required As Long, ByRef Total As Long)
+  Dim Child As Long
+
+  Required = 0
+  Total = 0
+  Child = Unit.Nodes(Member).FirstChild
+  Do While (Child <> 0)
+    If IsParameter(Unit, Child) Then
+      If IsParamArray(Unit, Child) Then
+        Total = 1000000
+      Else
+        Total = (Total + 1)
+        If (Unit.Nodes(Child).Member = 0) Then Required = (Required + 1)
+      End If
+    End If
+    Child = Unit.Nodes(Child).NextSibling
+  Loop
+  If ((Unit.Nodes(Member).Accessor = PROPERTY_LET) Or (Unit.Nodes(Member).Accessor = PROPERTY_SET)) Then
+    If (Total > 0) Then Total = (Total - 1)
+    If (Required > 0) Then Required = (Required - 1)
+  End If
+End Sub
+
+'Returns how many arguments are written in parentheses right after the name Token (K(1, 2): 2), 0 without them.
+Private Function ArgumentsWritten(Unit As SourceUnit, ByVal Token As Long) As Long
+  Dim Index As Long
+  Dim Depth As Long
+
+  Index = (Token + 1)
+  If Not SymbolIs(Unit, Index, "(") Then Exit Function
+  If SymbolIs(Unit, (Index + 1), ")") Then Exit Function
+  ArgumentsWritten = 1
+  Do While ((Unit.Tokens(Index).Kind <> TOKEN_END_OF_LINE) And (Unit.Tokens(Index).Kind <> TOKEN_END_OF_FILE))
+    If SymbolIs(Unit, Index, "(") Then
+      Depth = (Depth + 1)
+    ElseIf SymbolIs(Unit, Index, ")") Then
+      Depth = (Depth - 1)
+      If (Depth = 0) Then Exit Function
+    ElseIf (SymbolIs(Unit, Index, ",") And (Depth = 1)) Then
+      ArgumentsWritten = (ArgumentsWritten + 1)
+    End If
+    Index = (Index + 1)
+  Loop
+End Function
+
+'Tells whether an expression node (a statement's call) calls a Property Get bound early: of the module or of an
+'object whose class is known when compiling.
+Private Function IsPropertyGetCall(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  Dim Called As Long
+
+  If ((Unit.Nodes(Node).Kind <> NODE_CALL) And (Unit.Nodes(Node).Kind <> NODE_NAME)) Then Exit Function
+  Called = Unit.Nodes(Node).Link
+  If (Called = 0) Then Exit Function
+  If (Unit.Nodes(Called).Accessor <> PROPERTY_GET) Then Exit Function
+  If IsLateGroup(Unit, Unit.Nodes(Called).Parent) Then Exit Function
+  IsPropertyGetCall = True
+End Function
+
+'Returns PROPERTY_SET when Node is part of a Set statement's target, else PROPERTY_LET (its parents up to the statement).
+Private Function StoreAccessor(Unit As SourceUnit, ByVal Node As Long) As Long
+  Dim Steps As Long
+
+  StoreAccessor = PROPERTY_LET
+  Do While ((Node <> 0) And (Steps < 1000))
+    If (Unit.Nodes(Node).Kind = NODE_SET) Then
+      StoreAccessor = PROPERTY_SET
+      Exit Function
+    End If
+    If (Unit.Nodes(Node).Kind = NODE_ASSIGNMENT) Then Exit Function
+    Node = Unit.Nodes(Node).Parent
+    Steps = (Steps + 1)
+  Loop
+End Function
+
+'Finds the Let or Set (Accessor: PROPERTY_LET or PROPERTY_SET) of the property a store names (Token, after Qualifier
+'if not 0): of Me, of a module by name, or without a qualifier one the procedure can see, unless a variable of that
+'name hides it (in the Property Get of a name, the name is its value). Returns 0 when the target is no such
+'property, or after recording an error.
+Private Function FindPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVal Token As Long, ByVal Qualifier As Long, ByVal Accessor As Long) As Long
+  Dim Found As Long
+  Dim Other As Long
+
   If (Qualifier = 0) Then
     If (FindVariable(Unit, Scope, Token) <> 0) Then Exit Function
     If HasError(Unit) Then Exit Function
-    Found = LookUp(Scope.Procedures, Key)
-    If (Found = 0) Then Found = LookUp(Scope.Foreign, Key)
-  ElseIf IsMe(Unit, Qualifier) Then
-    'Me reaches only Public members (FindOwnMember).
-    Found = LookUp(Scope.Procedures, Key)
-    If (Found <> 0) Then
-      If TokenIs(Unit, Unit.Nodes(Found).Token, "private") Then Found = 0
-    End If
-  Else
-    Base = FindVariable(Unit, Scope, Qualifier)
-    If HasError(Unit) Then Exit Function
-    If (Base <> 0) Then
-      If IsObjectDim(Unit, Base) Then
-        Found = FindClassAccessor(Unit, MemberGroup(Unit, Unit.Nodes(Base).Record), Token, Accessor)
-      ElseIf IsLateVariant(Unit, Base) Then
-        'The object a Variant holds (V.Name = 1; late binding).
-        Found = FindClassAccessor(Unit, LateGroup(Unit), Token, Accessor)
-      Else
-        Exit Function
-      End If
-      Holder = Base
-    Else
-      Module = LookUp(Scope.Modules, TokenFolded(Unit, Qualifier))
-      If (Module = Unit.Root) Then
-        Found = LookUp(Scope.Procedures, Key)
-      ElseIf (Module <> 0) Then
-        Found = LookUp(Scope.Members, TokenFolded(Unit, Qualifier) & "." & Key)
-      End If
-    End If
   End If
-  If (Found = 0) Then Exit Function
+  Found = LookUpStoreName(Unit, Scope, Token, Qualifier, AccessorSuffix(Accessor))
+  If (Found = 0) Then
+    'Only the other store's procedure and no Get (Me.PO(1) = 1, PO a Property Set; VB6, measured 2026-12-21: Invalid use
+    'of property).
+    If (LookUpStoreName(Unit, Scope, Token, Qualifier, "") <> 0) Then Exit Function
+    If (Accessor = PROPERTY_LET) Then Other = PROPERTY_SET Else Other = PROPERTY_LET
+    Found = LookUpStoreName(Unit, Scope, Token, Qualifier, AccessorSuffix(Other))
+    If (Found = 0) Then Exit Function
+    If (Unit.Nodes(Found).Accessor <> Other) Then Exit Function
+    ReportOtherAccessor Unit, Token, Accessor
+    Exit Function
+  End If
   'The library's names for setting the clock (Date=, AddLibraryAliases) are Subs of their own.
   If (Unit.Nodes(Found).Accessor <> Accessor) Then Exit Function
   FindPropertyStore = Found
 End Function
 
-'Finds the Let or Set (Accessor) of a member reached by late binding through a name with more than one dot
-'(Qualifier to Token: R.V.Name, R.O.Name, Module1.Kept.Name), the way a read finds it (FindPath): Holder = the
-'variable (a record, or the module's Variant or object), Offset = the place of the object or Variant in it,
-'InVariant whether that is a Variant. Returns 0 when the target is no such member (the store's own checks
-'follow), or after recording an error.
-Private Function FindLatePathStore(Unit As SourceUnit, Scope As NameScope, ByVal Qualifier As Long, ByVal Token As Long, ByVal Accessor As Long, Holder As Long, Offset As Long, InVariant As Boolean) As Long
-  Dim Base As Long
-  Dim Member As Long
+'Looks up the procedure of the name a store names (Token, after Qualifier if not 0) with Suffix (AccessorSuffix: "" for
+'a Sub, Function or Property Get): of Me (Public only, FindOwnMember), of a module by name, or without a qualifier one
+'the procedure can see. Returns 0 when there is none.
+Private Function LookUpStoreName(Unit As SourceUnit, Scope As NameScope, ByVal Token As Long, ByVal Qualifier As Long, ByVal Suffix As String) As Long
+  Dim Key As String
+  Dim Module As Long
+  Dim Found As Long
 
-  If (Qualifier = 0) Then Exit Function
-  If ((Token - Qualifier) < 4) Then Exit Function
-  If IsMe(Unit, Qualifier) Then Exit Function
-  Base = FindPath(Unit, Scope, Qualifier, Token, Member, Offset)
-  If (Base = 0) Then Exit Function
-  If Not IsLateMember(Unit, Member) Then Exit Function
-  Holder = Base
-  InVariant = IsHeldInVariant(Unit, Scope, Base, Qualifier, Token)
-  FindLatePathStore = FindClassAccessor(Unit, LateGroup(Unit), Token, Accessor)
+  Key = TokenFolded(Unit, Token) & Suffix
+  If (Qualifier = 0) Then
+    Found = LookUp(Scope.Procedures, Key)
+    If (Found = 0) Then Found = LookUp(Scope.Foreign, Key)
+  ElseIf IsMe(Unit, Qualifier) Then
+    Found = LookUp(Scope.Procedures, Key)
+    If (Found <> 0) Then
+      If TokenIs(Unit, Unit.Nodes(Found).Token, "private") Then Found = 0
+    End If
+  Else
+    Module = LookUp(Scope.Modules, TokenFolded(Unit, Qualifier))
+    If (Module = Unit.Root) Then
+      Found = LookUp(Scope.Procedures, Key)
+    ElseIf (Module <> 0) Then
+      Found = LookUp(Scope.Members, TokenFolded(Unit, Qualifier) & "." & Key)
+    End If
+  End If
+  LookUpStoreName = Found
 End Function
+
+'Records that a store goes into a property (Token) that has only the other store's procedure and no Get (Accessor: the
+'store's, PROPERTY_LET or PROPERTY_SET; VB6: Invalid use of property).
+Private Sub ReportOtherAccessor(Unit As SourceUnit, ByVal Token As Long, ByVal Accessor As Long)
+  Dim Name As String
+
+  Name = TokenText(Unit, Token)
+  If (Accessor = PROPERTY_SET) Then
+    SetErrorAt Unit, Token, Name & " is a property with a Property Let and no Property Set: it is given a value as " & Name & " = <value>, not an object " & _
+      "with Set (VB6: Invalid use of property)."
+  Else
+    SetErrorAt Unit, Token, Name & " is a property with a Property Set and no Property Let: it is given an object with Set " & Name & " = <object> " & _
+      "(VB6: Invalid use of property)."
+  End If
+End Sub
 
 'Checks that a store through a property (CallNode: its call, the value the last argument) gives its Let or Set
 '(Procedure) as many arguments as it has parameters before the value. Optional ones left out at the end, before
@@ -7274,6 +7703,7 @@ Private Function CheckPropertyArguments(Unit As SourceUnit, ByVal CallNode As Lo
   Dim Named As Boolean
   Dim Before As Long
   Dim Position As Long
+  Dim Citation As String
   Dim Argument As Long
   Dim Value As Long
 
@@ -7322,14 +7752,15 @@ Private Function CheckPropertyArguments(Unit As SourceUnit, ByVal CallNode As Lo
     Given = Wanted
   End If
   If (Given <> Wanted) Then
+    If (Given < Wanted) Then Citation = " (VB6: Argument not optional)" Else Citation = " (VB6: Wrong number of arguments or invalid property assignment)"
     If (Wanted = 1) Then
-      SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a property without arguments; it is given a value as " & TokenText(Unit, Token) & " = <value>."
+      SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a property without arguments; it is given a value as " & TokenText(Unit, Token) & " = <value> (VB6: Invalid use of property)."
     ElseIf (Wanted = 2) Then
       SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a property with 1 argument before the value (" & TokenText(Unit, Token) & "(...) = <value>); " & _
-        CStr(Given - 1) & " are given here."
+        CStr(Given - 1) & " are given here" & Citation & "."
     Else
       SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a property with " & CStr(Wanted - 1) & " arguments before the value (" & TokenText(Unit, Token) & _
-        "(...) = <value>); " & CStr(Given - 1) & " are given here."
+        "(...) = <value>); " & CStr(Given - 1) & " are given here" & Citation & "."
     End If
     Exit Function
   End If
@@ -7599,7 +8030,7 @@ Private Sub LowerMemberRun(Unit As SourceUnit, Scope As NameScope, ByVal Owner A
   End If
   If ((RecordEnd < Unit.Nodes(Owner).Token) And (Unit.Nodes(Inner).Kind = NODE_CALL) And (Unit.Nodes(Inner).Flags = CALL_TARGET)) Then
     'In a store's target, the call or element gives the object the members go through (V(0).Inner.X = 13,
-    'A(1)(0).Inner.X = 8): it is read, not stored into, as CheckPropertyStore reads the one before a single member.
+    'A(1)(0).Inner.X = 8): it is read, not stored into, as ResolveStoreTarget reads the one before a single member.
     Unit.Nodes(Inner).Flags = 0
   End If
   Previous = Inner
@@ -7637,31 +8068,17 @@ Private Function RecordObjectClass(Unit As SourceUnit, Scope As NameScope, ByVal
   Dim Found As Long
   Dim TypeNode As Long
   Dim Part As Long
+  Dim Element As Boolean
+  Dim ClassNode As Long
 
   RecordEnd = 0
-  If (Unit.Nodes(Inner).Kind = NODE_INDEX) Then
-    Found = ArrayOf(Unit, Inner)
-  ElseIf (Unit.Nodes(Inner).Kind = NODE_CALL) Then
-    If ((Unit.Nodes(Inner).Extra <> 0) Or (Unit.Nodes(Inner).Qualifier <> 0)) Then Exit Function
-    Found = FindVariable(Unit, Scope, Unit.Nodes(Inner).Token)
-    If HasError(Unit) Then Exit Function
-    If (Found = 0) Then
-      Found = LookUpProcedure(Unit, Scope, Unit.Nodes(Inner).Token)
-      If HasError(Unit) Then Exit Function
-      If (Found = 0) Then Exit Function
-      If (Unit.Nodes(Found).Kind <> NODE_FUNCTION) Then Exit Function
-      Found = Unit.Nodes(Found).Link
-    ElseIf (Unit.Nodes(Found).Kind <> NODE_DIM) Then
-      Exit Function
-    ElseIf (Unit.Nodes(Found).Bounds = 0) Then
-      Exit Function
-    End If
-  Else
-    Exit Function
-  End If
-  If (Found = 0) Then Exit Function
-  If (Unit.Nodes(Found).Flags <> TYPE_RECORD) Then Exit Function
-  TypeNode = Unit.Nodes(Found).Record
+  If ((Unit.Nodes(Inner).Kind <> NODE_INDEX) And (Unit.Nodes(Inner).Kind <> NODE_CALL)) Then Exit Function
+  'The record the element or call gives, from its names (StaticDeclaration): also through records, modules and With
+  '(S.I(1), Program.GT(1), .I(1), MakeR().I(1)), before the store's own checks have read them.
+  Found = StaticDeclaration(Unit, Scope, Inner, Element)
+  If HasError(Unit) Then Exit Function
+  StaticGiven Unit, Found, Element, ClassNode, TypeNode
+  If (TypeNode = 0) Then Exit Function
   For Part = First To (Last - 2) Step 2
     If IsVariantRecord(Unit, TypeNode) Then Exit Function
     Found = LookUp(Scope.Fields, MemberKey(Unit, TypeNode, Part))
@@ -7766,155 +8183,214 @@ Private Function FindChainBase(Unit As SourceUnit, Scope As NameScope, ByVal Fir
 End Function
 
 'Returns the class (a NODE_CLASS) of the object an expression node gives, worked out from its names before it
-'is checked (a call of a Function, an element of an array of objects, a name or members written with dots,
-'Me), or 0 when that is not known so.
+'is checked (StaticDeclaration: a variable, a call of a Function, an element of an array of objects or Variants,
+'names written with dots through modules, records and objects, members after a call or an element, Me), the group
+'of late binding (LateGroup) for an object As Object or a Variant's, or 0 when it gives none or that is not known so.
 Private Function StaticObjectClass(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long) As Long
-  Dim Found As Long
-  Dim Part As Long
-  Dim ClassNode As Long
+  Dim Declaration As Long
+  Dim Element As Boolean
+  Dim RecordNode As Long
 
+  If (Unit.Nodes(Node).Kind = NODE_ME) Then
+    If Unit.IsClass Then StaticObjectClass = ClassNodeOf(Unit, Unit.Index)
+    Exit Function
+  End If
+  Declaration = StaticDeclaration(Unit, Scope, Node, Element)
+  If HasError(Unit) Then Exit Function
+  StaticGiven Unit, Declaration, Element, StaticObjectClass, RecordNode
+End Function
+
+'Works out what a declaration gives (Declaration: a Dim, or 0; Element: an element of it is meant, of its array or
+'of the array the Variant holds): ClassNode = the class of its object (the group of late binding for As Object or a
+'Variant, but in the library's module Variants, which reads a Variant's own parts), or RecordNode = the NODE_TYPE of
+'its record; both 0 for anything else (a number, a String, a whole array).
+Private Sub StaticGiven(Unit As SourceUnit, ByVal Declaration As Long, ByVal Element As Boolean, ByRef ClassNode As Long, ByRef RecordNode As Long)
+  Dim InVariants As Boolean
+
+  ClassNode = 0
+  RecordNode = 0
+  If (Declaration = 0) Then Exit Sub
+  If (Unit.Nodes(Declaration).Kind <> NODE_DIM) Then Exit Sub
+  InVariants = ((Unit.Index >= Unit.FirstLibrary) And (FoldName(Unit.ModuleName) = "variants"))
+  If (Unit.Nodes(Declaration).Bounds <> 0) Then
+    'A whole array gives nothing here.
+    If Not Element Then Exit Sub
+  ElseIf Element Then
+    'An element of the array a Variant holds: a Variant.
+    If (IsVariantDim(Unit, Declaration) And Not InVariants) Then ClassNode = LateGroup(Unit)
+    Exit Sub
+  End If
+  If (Unit.Nodes(Declaration).Flags = TYPE_OBJECT) Then
+    ClassNode = MemberGroup(Unit, Unit.Nodes(Declaration).Record)
+  ElseIf (Unit.Nodes(Declaration).Flags = TYPE_RECORD) Then
+    If IsVariantRecord(Unit, Unit.Nodes(Declaration).Record) Then
+      If Not InVariants Then ClassNode = LateGroup(Unit)
+    Else
+      RecordNode = Unit.Nodes(Declaration).Record
+    End If
+  End If
+End Sub
+
+'Returns the declaration whose type the value of an expression node has, worked out from its names before it is
+'checked (a variable, record member or field: its Dim; a call of a Function or Property Get: the Dim of its value),
+'with Element = True when the node is an element of it (A(1), R.KA(1), T(1).V(2), Program.A(1): of its array; V(0),
+'X.V(1): of the array a Variant holds). Returns 0 when that is not known so.
+Private Function StaticDeclaration(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long, ByRef Element As Boolean) As Long
+  Dim Found As Long
+  Dim Inner As Boolean
+  Dim ClassNode As Long
+  Dim RecordNode As Long
+  Dim Part As Long
+
+  Element = False
   Select Case Unit.Nodes(Node).Kind
-    Case NODE_ME
-      If Unit.IsClass Then StaticObjectClass = ClassNodeOf(Unit, Unit.Index)
     Case NODE_NAME
       If (Unit.Nodes(Node).Qualifier = 0) Then
-        Found = FindVariable(Unit, Scope, Unit.Nodes(Node).Token)
-        If (Found = 0) Then Exit Function
-        If (Unit.Nodes(Found).Kind = NODE_DIM) Then StaticObjectClass = ObjectGroupOf(Unit, Found)
+        StaticDeclaration = StaticNameDeclaration(Unit, Scope, Unit.Nodes(Node).Token)
       ElseIf Not SymbolIs(Unit, Unit.Nodes(Node).Qualifier, ".") Then
-        StaticObjectClass = StaticChainClass(Unit, Scope, Unit.Nodes(Node).Qualifier, Unit.Nodes(Node).Token)
+        StaticDeclaration = StaticPathDeclaration(Unit, Scope, Unit.Nodes(Node).Qualifier, Unit.Nodes(Node).Token)
       End If
     Case NODE_CALL
       If (Unit.Nodes(Node).Extra <> 0) Then
-        If (Unit.Nodes(Unit.Nodes(Node).Extra).Kind <> NODE_MEMBER) Then
-          'An element of the array a call gives (Items()(2)): the class of the call's elements.
-          StaticObjectClass = StaticObjectClass(Unit, Scope, Unit.Nodes(Node).Extra)
-          Exit Function
-        End If
-        ClassNode = StaticObjectClass(Unit, Scope, Unit.Nodes(Node).Extra)
-        If (ClassNode <> 0) Then
-          StaticObjectClass = MemberClass(Unit, FindClassMember(Unit, ClassNode, Unit.Nodes(Node).Token))
+        Found = StaticDeclaration(Unit, Scope, Unit.Nodes(Node).Extra, Inner)
+        If (Found = 0) Then Exit Function
+        If (Unit.Nodes(Unit.Nodes(Node).Extra).Kind = NODE_MEMBER) Then
+          'The member's arguments: a Function or Property Get called with them, or an element of an array or of the
+          'array a Variant holds.
+          Element = Not IsFunctionValue(Unit, Found)
         Else
-          'An element of the array a record element's Variant holds (H(1).V(0).Name = 1).
-          StaticObjectClass = RecordElementVariantClass(Unit, Scope, Unit.Nodes(Node).Extra, Unit.Nodes(Node).Token)
+          'An element of the array a call or an element gives (F()(2), A(1)(2), V(0)(1)).
+          Element = True
         End If
-      ElseIf (Unit.Nodes(Node).Qualifier <> 0) Then
-        If Not SymbolIs(Unit, Unit.Nodes(Node).Qualifier, ".") Then
-          StaticObjectClass = StaticChainClass(Unit, Scope, Unit.Nodes(Node).Qualifier, Unit.Nodes(Node).Token)
-          If HasError(Unit) Then Exit Function
-          If (StaticObjectClass = 0) Then StaticObjectClass = QualifiedVariantClass(Unit, Scope, Node)
-        End If
+        StaticDeclaration = Found
       Else
-        Found = FindVariable(Unit, Scope, Unit.Nodes(Node).Token)
-        If HasError(Unit) Then Exit Function
-        If (Found <> 0) Then
-          If (Unit.Nodes(Found).Kind <> NODE_DIM) Then Exit Function
-          If (Unit.Nodes(Found).Bounds = 0) Then
-            'An element of the array a Variant holds: the object it holds (late binding, V(0).Name = 1; VB6,
-            'measured 2026-12-15). Not inside a Function of that name, where V(0) calls it.
-            If (IsVariantDim(Unit, Found) And (Not IsFunctionValue(Unit, Found))) Then
-              If Not ((Unit.Index >= Unit.FirstLibrary) And (FoldName(Unit.ModuleName) = "variants")) Then StaticObjectClass = LateGroup(Unit)
-            End If
+        If (Unit.Nodes(Node).Qualifier = 0) Then
+          Found = FindVariable(Unit, Scope, Unit.Nodes(Node).Token)
+          If HasError(Unit) Then Exit Function
+          If (Found <> 0) Then
+            If (Unit.Nodes(Found).Kind <> NODE_DIM) Then Exit Function
+            'Inside a Function of that name, F(...) calls it (CheckCall).
+            If IsFunctionValue(Unit, Found) Then Exit Function
+            Element = True
+            StaticDeclaration = Found
             Exit Function
           End If
-          If (Unit.Nodes(Found).Flags = TYPE_OBJECT) Then
-            StaticObjectClass = MemberGroup(Unit, Unit.Nodes(Found).Record)
-          ElseIf (Unit.Nodes(Found).Flags = TYPE_RECORD) Then
-            'An element of an array of Variants: the object it holds (late binding, A(1).Name = 1).
-            If IsVariantRecord(Unit, Unit.Nodes(Found).Record) Then
-              If Not ((Unit.Index >= Unit.FirstLibrary) And (FoldName(Unit.ModuleName) = "variants")) Then StaticObjectClass = LateGroup(Unit)
-            End If
-          End If
-        Else
-          Found = LookUpProcedure(Unit, Scope, Unit.Nodes(Node).Token)
-          If (Found = 0) Then Exit Function
-          If (Unit.Nodes(Found).Kind <> NODE_FUNCTION) Then Exit Function
-          StaticObjectClass = ObjectGroupOf(Unit, Unit.Nodes(Found).Link)
+          Found = StaticNameDeclaration(Unit, Scope, Unit.Nodes(Node).Token)
+        ElseIf Not SymbolIs(Unit, Unit.Nodes(Node).Qualifier, ".") Then
+          Found = StaticPathDeclaration(Unit, Scope, Unit.Nodes(Node).Qualifier, Unit.Nodes(Node).Token)
         End If
+        If (Found = 0) Then Exit Function
+        Element = Not IsFunctionValue(Unit, Found)
+        StaticDeclaration = Found
       End If
+    Case NODE_INDEX
+      'An element, checked already.
+      Element = True
+      StaticDeclaration = ArrayOf(Unit, Node)
     Case NODE_MEMBER
-      ClassNode = StaticObjectClass(Unit, Scope, Unit.Nodes(Node).FirstChild)
+      'Its names, from what the node before them gives (an object's members or a record's).
+      If (Unit.Nodes(Unit.Nodes(Node).FirstChild).Kind = NODE_ME) Then
+        If Unit.IsClass Then ClassNode = ClassNodeOf(Unit, Unit.Index)
+      Else
+        Found = StaticDeclaration(Unit, Scope, Unit.Nodes(Node).FirstChild, Inner)
+        StaticGiven Unit, Found, Inner, ClassNode, RecordNode
+      End If
       For Part = Unit.Nodes(Node).Token To Unit.Nodes(Node).Extra Step 2
-        If (ClassNode = 0) Then Exit Function
-        ClassNode = MemberClass(Unit, FindClassMember(Unit, ClassNode, Part))
+        Found = StaticMemberDeclaration(Unit, Scope, ClassNode, RecordNode, Part)
+        If (Found = 0) Then Exit Function
+        If (Part = Unit.Nodes(Node).Extra) Then Exit For
+        StaticGiven Unit, Found, False, ClassNode, RecordNode
       Next Part
-      StaticObjectClass = ClassNode
+      StaticDeclaration = Found
   End Select
 End Function
 
-'Returns the group of late binding (LateGroup) when Last, the last name of Owner (a NODE_MEMBER not checked yet,
-'over an element of an array of records, whose names end with the call's own: H(1).V in H(1).V(0), H(1).R.V in
-'H(1).R.V(0)), is a single Variant of those records, reached from the names alone; else 0.
-Private Function RecordElementVariantClass(Unit As SourceUnit, Scope As NameScope, ByVal Owner As Long, ByVal Last As Long) As Long
-  Dim Inner As Long
+'Returns the declaration a name alone stands for, from the names the procedure can see: a variable's Dim, or the Dim
+'of the value of a Function or Property Get of that name; else 0.
+Private Function StaticNameDeclaration(Unit As SourceUnit, Scope As NameScope, ByVal Token As Long) As Long
   Dim Found As Long
-  Dim Record As Long
+
+  Found = FindVariable(Unit, Scope, Token)
+  If HasError(Unit) Then Exit Function
+  If (Found = 0) Then
+    Found = LookUpProcedure(Unit, Scope, Token)
+    If HasError(Unit) Then Exit Function
+  End If
+  StaticNameDeclaration = ValueDeclaration(Unit, Found)
+End Function
+
+'Returns the Dim a found name gives its value from (Found: a Dim, or a Function or Property Get whose value's Dim is
+'returned), or 0 for anything else (a constant, a Sub, 0).
+Private Function ValueDeclaration(Unit As SourceUnit, ByVal Found As Long) As Long
+  If (Found = 0) Then Exit Function
+  If (Unit.Nodes(Found).Kind = NODE_FUNCTION) Then Found = Unit.Nodes(Found).Link
+  If (Found = 0) Then Exit Function
+  If (Unit.Nodes(Found).Kind = NODE_DIM) Then ValueDeclaration = Found
+End Function
+
+'Returns the declaration of the member Part of what ClassNode or RecordNode is (StaticGiven): a field's or record
+'member's Dim, or the Dim of the value of a Function or Property Get of the class; a member of an object reached late
+'is a Variant. Returns 0 when there is no such member.
+Private Function StaticMemberDeclaration(Unit As SourceUnit, Scope As NameScope, ByVal ClassNode As Long, ByVal RecordNode As Long, ByVal Part As Long) As Long
+  If (ClassNode <> 0) Then
+    StaticMemberDeclaration = ValueDeclaration(Unit, FindClassMember(Unit, ClassNode, Part))
+  ElseIf (RecordNode <> 0) Then
+    StaticMemberDeclaration = ValueDeclaration(Unit, LookUp(Scope.Fields, MemberKey(Unit, RecordNode, Part)))
+  End If
+End Function
+
+'Returns the declaration a name written with dots stands for (First to Last, the names every second token), from
+'the names alone: Me's members, a variable, a Function or Property Get without arguments, or a module's name in front
+'(Module2.O, Program.A), then each name after it a member of the record or object the one before gives
+'(StaticMemberDeclaration). Returns 0 when that is not known so.
+Private Function StaticPathDeclaration(Unit As SourceUnit, Scope As NameScope, ByVal First As Long, ByVal Last As Long) As Long
+  Dim Found As Long
+  Dim Group As Long
   Dim Part As Long
-
-  If (Unit.Nodes(Owner).Kind <> NODE_MEMBER) Then Exit Function
-  If (Unit.Nodes(Owner).Extra <> Last) Then Exit Function
-  If ((Unit.Index >= Unit.FirstLibrary) And (FoldName(Unit.ModuleName) = "variants")) Then Exit Function
-  Inner = Unit.Nodes(Owner).FirstChild
-  If (Unit.Nodes(Inner).Kind <> NODE_CALL) Then Exit Function
-  If ((Unit.Nodes(Inner).Qualifier <> 0) Or (Unit.Nodes(Inner).Extra <> 0)) Then Exit Function
-  Found = FindVariable(Unit, Scope, Unit.Nodes(Inner).Token)
-  If HasError(Unit) Then Exit Function
-  If (Found = 0) Then Exit Function
-  If (Unit.Nodes(Found).Kind <> NODE_DIM) Then Exit Function
-  If (Unit.Nodes(Found).Bounds = 0) Then Exit Function
-  If (Unit.Nodes(Found).Flags <> TYPE_RECORD) Then Exit Function
-  Record = Unit.Nodes(Found).Record
-  'Each name before Last: a member of the record before it that is a record itself.
-  For Part = Unit.Nodes(Owner).Token To (Last - 2) Step 2
-    If IsVariantRecord(Unit, Record) Then Exit Function
-    Found = LookUp(Scope.Fields, MemberKey(Unit, Record, Part))
-    If (Found = 0) Then Exit Function
-    If (Unit.Nodes(Found).Bounds <> 0) Then Exit Function
-    If (Unit.Nodes(Found).Flags <> TYPE_RECORD) Then Exit Function
-    Record = Unit.Nodes(Found).Record
-  Next Part
-  If IsVariantRecord(Unit, Record) Then Exit Function
-  Found = LookUp(Scope.Fields, MemberKey(Unit, Record, Last))
-  If (Found = 0) Then Exit Function
-  If IsVariantDim(Unit, Found) Then RecordElementVariantClass = LateGroup(Unit)
-End Function
-
-'Returns the group of late binding (LateGroup) when Node, a call written with dots before its name (R.V(0),
-'Module1.G(0), H(1).V(0) is not one: its Extra), is an element of the array a single Variant holds that the
-'names reach (a record's member or a module's variable), as IsHeldTargetCall finds it; else 0.
-Private Function QualifiedVariantClass(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long) As Long
-  Dim Found As Long
-  Dim Member As Long
-  Dim Offset As Long
-  Dim BaseEnd As Long
-  Dim BaseKind As Long
-
-  If ((Unit.Index >= Unit.FirstLibrary) And (FoldName(Unit.ModuleName) = "variants")) Then Exit Function
-  Call FindChainBase(Unit, Scope, Unit.Nodes(Node).Qualifier, Unit.Nodes(Node).Token, BaseEnd, BaseKind)
-  If HasError(Unit) Then Exit Function
-  If ((BaseEnd <> Unit.Nodes(Node).Token) Or (BaseKind <> NODE_NAME)) Then Exit Function
-  Found = FindPath(Unit, Scope, Unit.Nodes(Node).Qualifier, Unit.Nodes(Node).Token, Member, Offset)
-  If HasError(Unit) Then Exit Function
-  If (Member <> 0) Then Found = Member
-  If (Found = 0) Then Exit Function
-  If IsVariantDim(Unit, Found) Then QualifiedVariantClass = LateGroup(Unit)
-End Function
-
-'Returns the class of the object a reference written with dots gives (First to Last), from its names alone
-'(FindChainBase, then the members of each object), or 0.
-Private Function StaticChainClass(Unit As SourceUnit, Scope As NameScope, ByVal First As Long, ByVal Last As Long) As Long
   Dim ClassNode As Long
-  Dim BaseEnd As Long
-  Dim BaseKind As Long
-  Dim Part As Long
+  Dim RecordNode As Long
 
-  ClassNode = FindChainBase(Unit, Scope, First, Last, BaseEnd, BaseKind)
-  If (BaseEnd = 0) Then Exit Function
-  For Part = (BaseEnd + 2) To Last Step 2
-    If (ClassNode = 0) Then Exit Function
-    ClassNode = MemberClass(Unit, FindClassMember(Unit, ClassNode, Part))
-  Next Part
-  StaticChainClass = ClassNode
+  Part = First
+  If TokenIs(Unit, First, "me") Then
+    If Not Unit.IsClass Then Exit Function
+    If (First = Last) Then Exit Function
+    ClassNode = ClassNodeOf(Unit, Unit.Index)
+  Else
+    Found = FindVariable(Unit, Scope, First)
+    If HasError(Unit) Then Exit Function
+    If (Found = 0) Then
+      Found = LookUpProcedure(Unit, Scope, First)
+      If HasError(Unit) Then Exit Function
+    End If
+    If (Found = 0) Then
+      'A module's name in front (Module2.O, Program.A).
+      Group = LookUp(Scope.Modules, TokenFolded(Unit, First))
+      If (Group = 0) Then Exit Function
+      Part = (First + 2)
+      If (Part > Last) Then Exit Function
+      If (Group = Unit.Root) Then
+        Found = LookUp(Scope.Module, TokenFolded(Unit, Part))
+        If (Found = 0) Then Found = LookUp(Scope.Procedures, TokenFolded(Unit, Part))
+      Else
+        Found = LookUp(Scope.Members, TokenFolded(Unit, First) & "." & TokenFolded(Unit, Part))
+      End If
+    End If
+    Found = ValueDeclaration(Unit, Found)
+    If (Found = 0) Then Exit Function
+    If (Part = Last) Then
+      StaticPathDeclaration = Found
+      Exit Function
+    End If
+    StaticGiven Unit, Found, False, ClassNode, RecordNode
+  End If
+  Do While (Part < Last)
+    Part = (Part + 2)
+    Found = StaticMemberDeclaration(Unit, Scope, ClassNode, RecordNode, Part)
+    If (Found = 0) Then Exit Function
+    If (Part = Last) Then Exit Do
+    StaticGiven Unit, Found, False, ClassNode, RecordNode
+  Loop
+  StaticPathDeclaration = Found
 End Function
 
 'Tells whether a call in a store's target (Node: Flags = CALL_TARGET) gives the object whose member the store
@@ -7926,7 +8402,13 @@ Private Function IsHeldTargetCall(Unit As SourceUnit, Scope As NameScope, ByVal 
   Dim BaseEnd As Long
   Dim BaseKind As Long
   Dim ClassNode As Long
+  Dim After As Long
 
+  'Only a call a member follows (the target itself, Set R.A(1) = X, is the element stored into).
+  After = NodeAfter(Unit, Node)
+  If (After = 0) Then Exit Function
+  If (Unit.Nodes(After).Kind <> NODE_MEMBER) Then Exit Function
+  If (Unit.Nodes(After).FirstChild <> Node) Then Exit Function
   If ((Unit.Nodes(Node).Qualifier = 0) And (Unit.Nodes(Node).Extra = 0)) Then
     Found = FindVariable(Unit, Scope, Unit.Nodes(Node).Token)
     If (Found <> 0) Then Exit Function
@@ -7958,8 +8440,9 @@ Private Function IsHeldTargetCall(Unit As SourceUnit, Scope As NameScope, ByVal 
     End If
   ElseIf (Unit.Nodes(Node).Extra <> 0) Then
     If (Unit.Nodes(Unit.Nodes(Node).Extra).Kind <> NODE_MEMBER) Then
-      'An element of the array the Variant a call gives holds (Gives()(1) = 5; the call is checked).
-      If IsUnreadVariant(Unit, Unit.Nodes(Node).Extra) Then Exit Function
+      'An element of the array a call gives, or the Variant a call gives holds (Items()(1).Name = "a", Gives()(1) = 5):
+      'the element is the place the store goes through (CheckCallElement), the call is checked.
+      Exit Function
     ElseIf (HeldVariantField(Unit, Node) <> 0) Then
       'A Variant field of the object a call or an element gives (Make().V(1) = 5): an element of its array.
       Exit Function
@@ -7996,21 +8479,6 @@ End Function
 'Returns the first token of a call's name: its module's name in front, or the name itself.
 Private Function FirstOfCall(Unit As SourceUnit, ByVal Node As Long) As Long
   If (Unit.Nodes(Node).Qualifier <> 0) Then FirstOfCall = Unit.Nodes(Node).Qualifier Else FirstOfCall = Unit.Nodes(Node).Token
-End Function
-
-'Finds the Let or Set (Accessor) of the property Token of the object that Inner gives, the node before a
-'member in a store (Pick(X).Count = 5, A(1).Count = 5): a NODE_CALL of a Function that returns an object, or
-'of an array of objects (its element). Returns 0 when it is no such property, or after recording an error.
-Private Function FindHeldPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVal Inner As Long, ByVal Token As Long, ByVal Accessor As Long) As Long
-  Dim Found As Long
-  Dim ClassNode As Long
-
-  ClassNode = StaticObjectClass(Unit, Scope, Inner)
-  If (ClassNode = 0) Then Exit Function
-  Found = FindClassAccessor(Unit, ClassNode, Token, Accessor)
-  If (Found = 0) Then Exit Function
-  If (Unit.Nodes(Found).Accessor <> Accessor) Then Exit Function
-  FindHeldPropertyStore = Found
 End Function
 
 'Checks Date = X, Time = X, Date$ = X or Time$ = X (Statement, a NODE_ASSIGNMENT whose name is no variable;
@@ -8109,7 +8577,7 @@ Private Function CheckCall(Unit As SourceUnit, Scope As NameScope, ByVal CallNod
     Unit.Nodes(CallNode).Bounds = Found
   End If
   If (Unit.Nodes(CallNode).Bounds <> 0) Then
-    'A store through a property (CheckPropertyStore), a setting of the clock (CheckClockSetting) or a file
+    'A store through a property (ResolveStoreTarget), a setting of the clock (CheckClockSetting) or a file
     'statement: the procedure is found already, and the object's variable is in Holder.
     Found = Unit.Nodes(CallNode).Bounds
     Resolved = True
@@ -8885,9 +9353,12 @@ Private Function CheckMemberElement(Unit As SourceUnit, Scope As NameScope, ByVa
     If (Unit.Nodes(CallNode).Flags = 1) Then
       'A statement of the member (R(1).First, Call R(1).Count, R(1).First 5): nothing is called. VB6 refuses one that
       'holds a value (Expected Sub, Function, or Property) and calls an object's default member when the
-      'program runs, which UBE's classes have none of (measured 2026-12-13).
+      'program runs (measured 2026-12-13; error 438 for a class without one). Default members are not built yet.
       SetErrorAt Unit, Unit.Nodes(CallNode).Token, Name & " is a member of a record in " & TokenText(Unit, FirstToken(Unit, Unit.Nodes(CallNode).Extra)) & _
         "; it cannot be called."
+    ElseIf IsClassMember(Unit, Member) Then
+      'A field of an object reached through a record (S.I(1).K.M(1) = 2, MakeR.H.M(1) = 2), as ReportStoreMember.
+      ReportFieldArguments Unit, Unit.Nodes(CallNode).Token, Member, StoreAccessor(Unit, CallNode)
     Else
       SetErrorAt Unit, Unit.Nodes(CallNode).Token, Name & " is a member of a record, not an array, so it has no elements (VB6: Expected array)."
     End If
@@ -9359,6 +9830,24 @@ Private Sub ReportArgumentCount(Unit As SourceUnit, ByVal Token As Long, ByVal P
   End If
 End Sub
 
+'Records why a call in a store's target that a member of an object gives (CallNode: Make().V(1) = 5, X.K.W(1).M = 5) has
+'nothing to store into: a member follows a call that gives no object (VB6: Invalid qualifier), or the call is no
+'Variant field's element.
+Private Sub ReportHeldTarget(Unit As SourceUnit, ByVal CallNode As Long)
+  Dim After As Long
+  Dim Name As String
+
+  Name = TokenText(Unit, Unit.Nodes(CallNode).Token)
+  After = NodeAfter(Unit, CallNode)
+  If (After <> 0) Then
+    If ((Unit.Nodes(After).Kind = NODE_MEMBER) And (Unit.Nodes(After).FirstChild = CallNode)) Then
+      SetErrorAt Unit, Unit.Nodes(After).Token, Name & "(...) gives no object, so no name can follow it after a dot (VB6: Invalid qualifier)."
+      Exit Sub
+    End If
+  End If
+  SetErrorAt Unit, Unit.Nodes(CallNode).Token, Name & " is no Variant field of the object; it has no elements to store into."
+End Sub
+
 'Checks the target of an assignment to an array's element (a NODE_CALL with Flags = CALL_TARGET; its indexes
 'are checked): the name is an array, and the indexes fit it (CheckIndex). Returns False after recording why
 'not.
@@ -9380,7 +9869,7 @@ Private Function CheckTarget(Unit As SourceUnit, Scope As NameScope, ByVal CallN
       'IsHeldTargetCall lets only such a field through).
       Found = HeldVariantField(Unit, CallNode)
       If (Found = 0) Then
-        If Not HasError(Unit) Then SetErrorAt Unit, Token, Name & " is no Variant field of the object; it has no elements to store into."
+        If Not HasError(Unit) Then ReportHeldTarget Unit, CallNode
         Exit Function
       End If
       CheckTarget = MakeFieldVariantItem(Unit, CallNode, Unit.Nodes(Unit.Nodes(CallNode).Extra).Holder, 0, Found)
@@ -9409,6 +9898,16 @@ Private Function CheckTarget(Unit As SourceUnit, Scope As NameScope, ByVal CallN
         'An element of the array a record's Variant holds (R.V(1) = 5).
         CheckTarget = MakeVariantItem(Unit, CallNode, Found)
         Unit.Nodes(CallNode).Offset = Offset
+        Exit Function
+      End If
+      If IsClassMember(Unit, Member) Then
+        If (Unit.Nodes(Member).Kind <> NODE_DIM) Then
+          'A property or Function with arguments whose value gives no object, a name after it (GH.P2(1).X = 1).
+          ReportHeldTarget Unit, CallNode
+          Exit Function
+        End If
+        SetErrorAt Unit, Token, Name & " is a field of the object, not an array or a property with arguments; it is given a value as " & Name & _
+          " = <value> (VB6: Can't assign to read-only property)."
         Exit Function
       End If
       SetErrorAt Unit, Token, Name & " is a member of a record; a member is no array, so it has no elements (VB6: Expected array)."
@@ -11447,9 +11946,20 @@ Private Function CheckCounter(Unit As SourceUnit, Scope As NameScope, ByVal Loop
   Dim Counter As Long
   Dim Member As Long
   Dim Offset As Long
+  Dim BaseEnd As Long
+  Dim BaseKind As Long
 
   Counter = Unit.Nodes(LoopNode).Extra
   If (Unit.Nodes(LoopNode).Qualifier <> 0) Then
+    'A member of an object (For GH.M = 1 To 2, For GH.K.M = ...; VB6, measured 2026-12-21: Variable required - can't
+    'assign to this expression).
+    Call FindChainBase(Unit, Scope, Unit.Nodes(LoopNode).Qualifier, Counter, BaseEnd, BaseKind)
+    If ((BaseEnd <> 0) And (BaseEnd < Counter)) Then
+      SetErrorAt Unit, Counter, TokenText(Unit, Counter) & " is reached through an object; the counter of a For is a variable (VB6: Variable required - " & _
+        "can't assign to this expression)."
+      Exit Function
+    End If
+    If HasError(Unit) Then Exit Function
     If (FindPath(Unit, Scope, Unit.Nodes(LoopNode).Qualifier, Counter, Member, Offset) = 0) Then Exit Function
     If (Member <> 0) Then
       SetErrorAt Unit, Counter, "A member of a record as the counter of a For is not supported yet."
@@ -11624,6 +12134,10 @@ Private Function FindArrayStatement(Unit As SourceUnit, Scope As NameScope, ByVa
   Dim Offset As Long
   Dim Held As Long
   Dim Ok As Boolean
+  Dim BaseEnd As Long
+  Dim BaseKind As Long
+  Dim ClassNode As Long
+  Dim HolderKind As Long
 
   Token = Unit.Nodes(Node).Token
   Held = Unit.Nodes(Node).Index
@@ -11633,7 +12147,40 @@ Private Function FindArrayStatement(Unit As SourceUnit, Scope As NameScope, ByVa
     Scope.ArrayValue = 0
     If Not Ok Then Exit Function
     If (Unit.Nodes(Held).Kind = NODE_MEMBER) Then
-      If (Unit.Nodes(Held).Holder = 0) Then Member = Unit.Nodes(Held).Member
+      If (Unit.Nodes(Held).Holder = 0) Then
+        Member = Unit.Nodes(Held).Member
+      Else
+        'A field of the object an element or a call gives (ReDim A(1).V(2)), as through an object below.
+        HolderKind = HeldObjectKind(Unit, Unit.Nodes(Held).Holder)
+        If ((Statement = "Erase") And (HolderKind = HELD_BY_CLASS)) Then
+          If Not IsErasableCopy(Unit, Unit.Nodes(Held).Member) Then
+            SetErrorAt Unit, Token, TokenText(Unit, Token) & " is not an array; " & Statement & " needs the name of an array (VB6: Expected array)."
+            Exit Function
+          End If
+        End If
+        If IsArrayCopyStatement(Statement, HolderKind) Then
+          Unit.Nodes(Node).Size = ARRAY_COPY
+          Exit Function
+        End If
+        ReportObjectArrayStatement Unit, Token, Statement, HolderKind
+        Exit Function
+      End If
+    ElseIf ((Unit.Nodes(Held).Kind = NODE_CALL) And (Unit.Nodes(Held).Holder <> 0)) Then
+      'A member of the object an element or a call gives that became a call of it (CheckHeldMember: a late-bound
+      'member, ReDim A(1).V(2) for an array of Variants; a Property Get).
+      HolderKind = HeldObjectKind(Unit, Unit.Nodes(Held).Holder)
+      If ((Statement = "Erase") And (HolderKind = HELD_BY_CLASS)) Then
+        If Not IsErasableCopy(Unit, Unit.Nodes(Unit.Nodes(Held).Link).Link) Then
+          SetErrorAt Unit, Token, TokenText(Unit, Token) & " is not an array; " & Statement & " needs the name of an array (VB6: Expected array)."
+          Exit Function
+        End If
+      End If
+      If IsArrayCopyStatement(Statement, HolderKind) Then
+        Unit.Nodes(Node).Size = ARRAY_COPY
+        Exit Function
+      End If
+      ReportObjectArrayStatement Unit, Token, Statement, HolderKind
+      Exit Function
     End If
     If (Member = 0) Then
       SetErrorAt Unit, Token, TokenText(Unit, Token) & " is not an array; " & Statement & " needs the name of an array (VB6: Expected array)."
@@ -11641,6 +12188,24 @@ Private Function FindArrayStatement(Unit As SourceUnit, Scope As NameScope, ByVa
     End If
     Found = Member
   ElseIf (Unit.Nodes(Node).Qualifier <> 0) Then
+    'Through an object (ReDim H.V(2), ReDim H.K.VA(2), Erase H.K.VA; also in a With of an object).
+    ClassNode = FindChainBase(Unit, Scope, Unit.Nodes(Node).Qualifier, Token, BaseEnd, BaseKind)
+    If HasError(Unit) Then Exit Function
+    If ((BaseEnd <> 0) And (BaseEnd < Token)) Then
+      HolderKind = PathObjectKind(Unit, Scope, Unit.Nodes(Node).Qualifier, Token, ClassNode, BaseEnd, BaseKind)
+      If (HolderKind = 0) Then Exit Function
+      If ((Statement = "Erase") And (HolderKind = HELD_BY_CLASS)) Then
+        'The last name is checked as VB6 does (CheckErasedMember); a late one only when the program runs.
+        If Not CheckErasedMember(Unit, ClassNode, Token) Then Exit Function
+      End If
+      If IsArrayCopyStatement(Statement, HolderKind) Then
+        'The member is read as a value when the program runs (ArrayCopyValue).
+        Call ArrayCopyValue(Unit, Scope, Node)
+        Exit Function
+      End If
+      ReportObjectArrayStatement Unit, Token, Statement, HolderKind
+      Exit Function
+    End If
     Found = FindPath(Unit, Scope, Unit.Nodes(Node).Qualifier, Token, Member, Offset)
     If (Found = 0) Then Exit Function
   Else
@@ -11665,8 +12230,8 @@ Private Function FindArrayStatement(Unit As SourceUnit, Scope As NameScope, ByVa
     Exit Function
   End If
   If (Unit.Nodes(Found).Bounds = 0) Then
-    If ((Statement = "ReDim") And IsVariantDim(Unit, Found)) Then
-      'A Variant: ReDim gives it an array of its own (CheckVariantReDim).
+    If IsVariantDim(Unit, Found) Then
+      'A Variant: ReDim gives it an array of its own (CheckVariantReDim), Erase empties the array it holds (CheckErase).
       FindArrayStatement = Found
       Exit Function
     End If
@@ -11674,6 +12239,213 @@ Private Function FindArrayStatement(Unit As SourceUnit, Scope As NameScope, ByVa
     Exit Function
   End If
   FindArrayStatement = Found
+End Function
+
+'Records that a ReDim or Erase (Statement) names an array or Variant (Token) that is reached through an object
+'(ReDim H.V(2), ReDim H.K.VA(2), Erase H.K.VA, in a With of an object too; HolderKind: what the object directly
+'before Token is, PathObjectKind), where the compiler knows it can never change it (owner's decision, 2026-12-21:
+'"Refuse at compile."). VB6, measured 2026-12-21: ReDim through an object As <class> is refused (Method or data member
+'not found, for a field and a property alike), through one As Object too (Invalid ReDim: ReDim O.V(2), ReDim H.O.V(2),
+'ReDim .V(2) in With O). Erase through an object As <class> of a Variant field, or of a Function or Property Get that
+'gives a Variant or an array (CheckErasedMember: VB6 refuses any other member), VB6 compiles; when the program runs it
+'reads the member and empties that copy, or raises an error (91 for Nothing, 13 when the member holds no array): the
+'object's member never changes. Through an object bound late the compiler cannot know that, so those compile and fail
+'when the program runs (IsArrayCopyStatement).
+Private Sub ReportObjectArrayStatement(Unit As SourceUnit, ByVal Token As Long, ByVal Statement As String, ByVal HolderKind As Long)
+  Dim Name As String
+
+  Name = TokenText(Unit, Token)
+  If (Statement = "Erase") Then
+    SetErrorAt Unit, Token, "Erase cannot empty " & Name & " through an object: VB6 compiles this, but when the program runs it reads " & Name & _
+      " and empties only that copy, so the object's " & Name & " never changes (or it raises an error, when there is no object or " & Name & _
+      " holds no array); UBE refuses it as an obvious error. To empty it, let its class Erase the variable that holds it, with no object in front."
+  ElseIf (HolderKind = HELD_BY_CLASS) Then
+    SetErrorAt Unit, Token, "ReDim cannot reach " & Name & " through an object: only an array of a variable or of a record " & _
+      "can be given new bounds this way (VB6: Method or data member not found)."
+  Else
+    SetErrorAt Unit, Token, "ReDim cannot reach " & Name & " through an object As Object: only an array of a variable or of a record " & _
+      "can be given new bounds this way (VB6: Invalid ReDim)."
+  End If
+End Sub
+
+'Checks the last name (Token) of an Erase through an object As <class> (ClassNode: the class of the object right before
+'it; Erase H.V, Erase H.K.VA, Erase Me.V) as VB6 does (measured 2026-12-21): it compiles a Variant field, or a Function
+'or Property Get without arguments that gives a Variant or an array (IsErasableCopy); it refuses a name that is no
+'Public member (Method or data member not found; a property with only a Let or a Set: Invalid use of property), a Sub
+'(Expected Function or variable), one that needs arguments (Argument not optional) and any other field or value (Expected
+'array). Returns False after recording such an error.
+Private Function CheckErasedMember(Unit As SourceUnit, ByVal ClassNode As Long, ByVal Token As Long) As Boolean
+  Dim Found As Long
+  Dim Value As Long
+
+  Found = FindClassMember(Unit, ClassNode, Token)
+  If (Found = 0) Then
+    ReportNoClassMember Unit, ClassNode, Token
+    Exit Function
+  End If
+  If (Unit.Nodes(Found).Kind = NODE_SUB) Then
+    SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a Sub; Erase needs the name of an array (VB6: Expected Function or variable)."
+    Exit Function
+  End If
+  If (Unit.Nodes(Found).Kind = NODE_FUNCTION) Then
+    If (RequiredCount(Unit, Found) > 0) Then
+      ReportArgumentCount Unit, Token, Found, 0
+      Exit Function
+    End If
+    Value = Unit.Nodes(Found).Link
+  Else
+    Value = Found
+  End If
+  If Not IsErasableCopy(Unit, Value) Then
+    SetErrorAt Unit, Token, TokenText(Unit, Token) & " is not an array; Erase needs the name of an array (VB6: Expected array)."
+    Exit Function
+  End If
+  CheckErasedMember = True
+End Function
+
+'Tells whether a ReDim or Erase (Statement) of a member of an object (HolderKind: what that object is,
+'PathObjectKind) is compiled to fail when the program runs (ARRAY_COPY), because only then is it known what the member
+'is (owner's decision, 2026-12-21: "Refuse at compile. Though, there is a gray area: Such instructions can sneak past
+'the compiler, so they must also create a runtime-error. And do not ever risk refusing to compile something that would
+'work."): through an object bound late, which VB6 compiles too (ReDim VV.V(2), ReDim A(1).V(2) for an array of
+'Variants, Erase O.V for O As Object). ReDim through an object As Object or As <class> VB6 refuses when compiling.
+Private Function IsArrayCopyStatement(ByVal Statement As String, ByVal HolderKind As Long) As Boolean
+  If (HolderKind = HELD_LATE) Then
+    IsArrayCopyStatement = True
+  ElseIf ((Statement = "Erase") And (HolderKind = HELD_BY_OBJECT)) Then
+    IsArrayCopyStatement = True
+  End If
+End Function
+
+'Makes a ReDim or Erase (Node) that names a member through an object bound late, written with dots (ReDim VV.V(2),
+'Erase O.K.VA, Erase .V in With O), read that member as a value when the program runs: its value nodes are added after
+'the unit's (ParseReferenceName) and checked as a value; Index is its top, Length its first node, Size ARRAY_COPY (EmitArrayCopy). Returns
+'False after recording an error.
+Private Function ArrayCopyValue(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long) As Boolean
+  Dim First As Long
+  Dim Top As Long
+  Dim Ok As Boolean
+
+  First = (Unit.NodeCount + 1)
+  Top = ParseReferenceName(Unit, Unit.Nodes(Node).Qualifier, Unit.Nodes(Node).Token)
+  Scope.VariantRead = 0
+  'Read as the whole reference of the statement, as after an element (FindArrayStatement).
+  Scope.ArrayValue = Top
+  Ok = CheckExpression(Unit, Scope, First, Top)
+  Scope.ArrayValue = 0
+  If Not Ok Then Exit Function
+  Unit.Nodes(Node).Index = Top
+  Unit.Nodes(Node).Length = First
+  Unit.Nodes(Node).Size = ARRAY_COPY
+  ArrayCopyValue = True
+End Function
+
+'Checks the rest of a ReDim or Erase whose member is read when the program runs (Node: Size ARRAY_COPY,
+'IsArrayCopyStatement): a ReDim's bounds and type after As as for a Variant's (CheckVariantReDim). Returns False after
+'recording an error.
+Private Function CheckArrayCopy(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long) As Boolean
+  If (Unit.Nodes(Node).Kind = NODE_REDIM) Then
+    If Not CheckVariantReDim(Unit, Scope, Node, 0) Then Exit Function
+    Unit.Nodes(Node).Size = ARRAY_COPY
+  End If
+  'What the member's value holds is given back, its Strings by the library's StringFree.
+  If Not RequireStrings(Unit, Scope, Unit.Nodes(Node).Token) Then Exit Function
+  CheckArrayCopy = True
+End Function
+
+'Tells whether VB6 compiles Erase of what a member of an object gives (Value: the Dim of a field, or of a Function's or
+'Property Get's value; CheckErasedMember): a Variant or an array.
+Private Function IsErasableCopy(Unit As SourceUnit, ByVal Value As Long) As Boolean
+  If (Value = 0) Then Exit Function
+  If (Unit.Nodes(Value).Kind <> NODE_DIM) Then Exit Function
+  IsErasableCopy = ((Unit.Nodes(Value).Bounds <> 0) Or IsVariantDim(Unit, Value))
+End Function
+
+'Returns what the object a call or an element gives is (Held: its checked expression; PathObjectKind): a Variant's
+'object (A(1) for an array of Variants, F() for a Function As Variant), one As Object, or one As <class>.
+Private Function HeldObjectKind(Unit As SourceUnit, ByVal Held As Long) As Long
+  If (VariantReadType(Unit, Held) = READ_VARIANT_OBJECT) Then
+    HeldObjectKind = HELD_LATE
+  ElseIf (ObjectClass(Unit, Held) = 0) Then
+    HeldObjectKind = HELD_BY_OBJECT
+  Else
+    HeldObjectKind = HELD_BY_CLASS
+  End If
+End Function
+
+'Works out what the object right before the last name (Token) of a reference written with dots is (Qualifier: its
+'first token; ClassNode, BaseEnd, BaseKind: its first object, FindChainBase): HELD_BY_CLASS for one declared As
+'<class> or Me, HELD_BY_OBJECT for one declared As Object, HELD_LATE for a Variant's object or one that a member of an
+'object bound late gives (O.K for O As Object: VB6 takes what a late-bound member gives as a Variant); ClassNode is then
+'the class of that object (the group of late binding for one bound late). Returns 0 after recording an error: a name
+'that is no member of its object's class (VB6: Method or data member not found), one that gives no object (VB6:
+'Invalid qualifier).
+Private Function PathObjectKind(Unit As SourceUnit, Scope As NameScope, ByVal Qualifier As Long, ByVal Token As Long, ByRef ClassNode As Long, ByVal BaseEnd As Long, ByVal BaseKind As Long) As Long
+  Dim Holder As Long
+  Dim Found As Long
+  Dim Member As Long
+  Dim Offset As Long
+  Dim Part As Long
+
+  If (BaseKind = NODE_ME) Then
+    Holder = 0
+  ElseIf (BaseKind = NODE_CALL) Then
+    'A Function without arguments, maybe after a module's name (Module2.MakeH), as FindChainBase found it.
+    If (Qualifier = BaseEnd) Then
+      Found = LookUpProcedure(Unit, Scope, BaseEnd)
+      If HasError(Unit) Then Exit Function
+    ElseIf (LookUp(Scope.Modules, TokenFolded(Unit, Qualifier)) = Unit.Root) Then
+      Found = LookUp(Scope.Procedures, TokenFolded(Unit, BaseEnd))
+    Else
+      Found = LookUp(Scope.Members, TokenFolded(Unit, Qualifier) & "." & TokenFolded(Unit, BaseEnd))
+    End If
+    If (Found = 0) Then
+      SetErrorAt Unit, BaseEnd, "Internal error: the Function " & TokenText(Unit, BaseEnd) & " was not found again (PathObjectKind)."
+      Exit Function
+    End If
+    Holder = Unit.Nodes(Found).Link
+  ElseIf (BaseEnd = Qualifier) Then
+    'A variable (also a With's hidden one).
+    Holder = FindVariable(Unit, Scope, Qualifier)
+    If (Holder = 0) Then
+      If Not HasError(Unit) Then SetErrorAt Unit, Qualifier, "Internal error: the variable " & TokenText(Unit, Qualifier) & " was not found again (PathObjectKind)."
+      Exit Function
+    End If
+  Else
+    'A record's member or another module's variable (R.O, Mod2.GH).
+    Found = FindPath(Unit, Scope, Qualifier, BaseEnd, Member, Offset)
+    If (Found = 0) Then Exit Function
+    If (Member <> 0) Then Holder = Member Else Holder = Found
+  End If
+  Part = (BaseEnd + 2)
+  Do While (Part < Token)
+    If IsLateGroup(Unit, ClassNode) Then
+      'What a late-bound member gives is a Variant.
+      PathObjectKind = HELD_LATE
+      Exit Function
+    End If
+    Found = FindClassMember(Unit, ClassNode, Part)
+    If (Found = 0) Then
+      ReportNoClassMember Unit, ClassNode, Part
+      Exit Function
+    End If
+    If (Unit.Nodes(Found).Kind = NODE_FUNCTION) Then Holder = Unit.Nodes(Found).Link Else Holder = Found
+    ClassNode = MemberClass(Unit, Found)
+    If (ClassNode = 0) Then
+      SetErrorAt Unit, (Part + 1), TokenText(Unit, Part) & " is no object, so no name can follow it after a dot (VB6: Invalid qualifier)."
+      Exit Function
+    End If
+    Part = (Part + 2)
+  Loop
+  If (Holder = 0) Then
+    PathObjectKind = HELD_BY_CLASS
+  ElseIf IsLateVariant(Unit, Holder) Then
+    PathObjectKind = HELD_LATE
+  ElseIf IsLateGroup(Unit, ClassNode) Then
+    PathObjectKind = HELD_BY_OBJECT
+  Else
+    PathObjectKind = HELD_BY_CLASS
+  End If
 End Function
 
 'Checks one array of a ReDim (Node: NODE_REDIM): a dynamic array, the type after As its own, every bound a whole
@@ -11688,6 +12460,12 @@ Private Function CheckReDim(Unit As SourceUnit, Scope As NameScope, ByVal Node A
 
   Token = Unit.Nodes(Node).Token
   Found = FindArrayStatement(Unit, Scope, Node, "ReDim")
+  If (Unit.Nodes(Node).Size = ARRAY_COPY) Then
+    'A member through an object bound late: it fails when the program runs (IsArrayCopyStatement).
+    If HasError(Unit) Then Exit Function
+    CheckReDim = CheckArrayCopy(Unit, Scope, Node)
+    Exit Function
+  End If
   If (Found = 0) Then Exit Function
   If (Unit.Nodes(Found).Bounds = 0) Then
     CheckReDim = CheckVariantReDim(Unit, Scope, Node, Found)
@@ -11846,8 +12624,9 @@ Private Function CheckVariantReDim(Unit As SourceUnit, Scope As NameScope, ByVal
 End Function
 
 'Checks one array of an Erase (Node: NODE_ERASE): any array (a fixed one is set to 0 or "", a dynamic one
-'given back), or a Variant variable (Size ERASE_VARIANT: the array it holds is given back and its VarType stays,
-'VB6, measured 2026-12-14; error 13 and the value kept when it holds none). Sets Link to the array's Dim.
+'given back), or a Variant, a variable or one in a record (Size ERASE_VARIANT: the array it holds is given back and its
+'VarType stays, VB6, measured 2026-12-14 and 2026-12-21; error 13 and the value kept when it holds none). Sets Link to
+'the array's Dim (the record's variable or With place, Member and Offset for one in a record; FindArrayStatement).
 'Returns False after recording an error.
 Private Function CheckErase(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long) As Boolean
   Dim Found As Long
@@ -11866,7 +12645,21 @@ Private Function CheckErase(Unit As SourceUnit, Scope As NameScope, ByVal Node A
     End If
   End If
   Found = FindArrayStatement(Unit, Scope, Node, "Erase")
+  If (Unit.Nodes(Node).Size = ARRAY_COPY) Then
+    'A member through an object bound late: it fails when the program runs (IsArrayCopyStatement).
+    If HasError(Unit) Then Exit Function
+    CheckErase = CheckArrayCopy(Unit, Scope, Node)
+    Exit Function
+  End If
   If (Found = 0) Then Exit Function
+  If (Unit.Nodes(Found).Bounds = 0) Then
+    'A Variant in a record (Erase R.V, Erase RA(1).V, Erase .V in a With of a record, Erase Mod2.GT.V), or another
+    'module's (Erase Mod2.GV): as a Variant variable (VB6, measured 2026-12-21).
+    Unit.Nodes(Node).Size = ERASE_VARIANT
+    If Not RequireStrings(Unit, Scope, Unit.Nodes(Node).Token) Then Exit Function
+    CheckErase = True
+    Exit Function
+  End If
   If IsParamArray(Unit, Found) Then
     ReportParamArrayChanged Unit, Unit.Nodes(Node).Token
     Exit Function
@@ -12188,8 +12981,7 @@ Private Function CheckExpression(Unit As SourceUnit, Scope As NameScope, ByVal F
           'with the call after the member, which takes the object (CheckCall); a Function without them
           '(Make().Size) becomes that call itself, and a field (A(1).Name) stays a member (CheckHeldMember).
           If (Unit.Nodes(Node).Token <> Unit.Nodes(Node).Extra) Then
-            SetErrorAt Unit, (Unit.Nodes(Node).Token + 1), TokenText(Unit, Unit.Nodes(Node).Token) & " is no object, so no name can follow it after a dot " & _
-              "(VB6: Invalid qualifier)."
+            ReportMemberRun Unit, Node
             Exit Function
           End If
           Unit.Nodes(Node).Holder = Unit.Nodes(Node).FirstChild
@@ -14863,8 +15655,14 @@ Private Sub ReportWordInConstant(Unit As SourceUnit, ByVal Constant As Long, ByV
     SetErrorAt Unit, Unit.Nodes(Node).Token, TokenText(Unit, Unit.Nodes(Constant).Token) & " is a constant of type " & TypeTitle(Unit.Nodes(Constant).Flags, False) & _
       ", which cannot hold Null; only a Variant can (VB6: Invalid use of Null)."
   ElseIf Alone Then
-    SetErrorAt Unit, Unit.Nodes(Node).Token, "A constant of " & Word & " (Const C = " & Word & ") is a constant of type Variant, which UBE has not " & _
-      "built yet; write " & Word & " itself where it is used, or give the constant a type (Const C As Long = Empty is 0)."
+    If TokenIs(Unit, Unit.Nodes(Node).Token, "null") Then
+      'Only a Variant holds Null, so a type is no way out.
+      SetErrorAt Unit, Unit.Nodes(Node).Token, "A constant of Null (Const C = Null) is a constant of type Variant, which UBE has not built yet; write " & _
+        "Null itself where it is used."
+    Else
+      SetErrorAt Unit, Unit.Nodes(Node).Token, "A constant of " & Word & " (Const C = " & Word & ") is a constant of type Variant, which UBE has not " & _
+        "built yet; write " & Word & " itself where it is used, or give the constant a type (Const C As Long = Empty is 0)."
+    End If
   ElseIf TokenIs(Unit, Unit.Nodes(Node).Token, "null") Then
     SetErrorAt Unit, Unit.Nodes(Node).Token, "Null can only be stored into a Variant, passed for a Variant parameter or be an Optional Variant's " & _
       "default alone (= Null); written anywhere else it is refused (where VB6 needs a value of another type, it fails there with Invalid use " & _
@@ -14990,6 +15788,8 @@ Private Function FindName(Unit As SourceUnit, Scope As NameScope, ByVal Token As
       'Recorded.
     ElseIf IsVB6LibraryName(FoldName(TokenText(Unit, Token))) And Not IsUnknownInBrackets(Unit, Token) Then
       SetErrorAt Unit, Token, """" & TokenText(Unit, Token) & """ is part of VB6 but not supported by UBE yet."
+    ElseIf ReportedStoreOnly(Unit, Scope, Token, 0) Then
+      'A property with only a Let or a Set (W("a").M = 1 in its class).
     Else
       SetErrorAt Unit, Token, """" & TokenText(Unit, Token) & """ is not declared. Declare it with Dim before it is used."
     End If

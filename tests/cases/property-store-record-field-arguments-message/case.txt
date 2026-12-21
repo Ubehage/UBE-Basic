@@ -1,0 +1,5 @@
+# Arguments for a field of an object reached through an element of a record's array of records (S.I(1).K.M(1) = 2; VB6: Can't assign to read-only property).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(14,12): error:
+message = M is a field of the object, not an array or a property with arguments; it is given a value as M = <value> (VB6: Can't assign to read-only property).

@@ -99,6 +99,21 @@ Private Function ExpectLineEnd(Unit As SourceUnit) As Boolean
   End If
 End Function
 
+'Expects the end of a declaration outside procedures and moves past it: the end of the line, or a colon (or more)
+'with the next declaration after it on the same line (Const C = 1: Const D = C, Dim X: Dim Y; VB6 too, measured
+'2026-12-21), which ParseTopLevel parses next. Records an error otherwise.
+Private Function ExpectDeclarationEnd(Unit As SourceUnit) As Boolean
+  If Not SymbolIs(Unit, Unit.Cursor, ":") Then
+    ExpectDeclarationEnd = ExpectLineEnd(Unit)
+    Exit Function
+  End If
+  Do While SymbolIs(Unit, Unit.Cursor, ":")
+    Call TakeToken(Unit)
+  Loop
+  If (Unit.Tokens(Unit.Cursor).Kind = TOKEN_END_OF_LINE) Then Unit.Cursor = (Unit.Cursor + 1)
+  ExpectDeclarationEnd = True
+End Function
+
 'Parses one line outside any procedure. AfterProcedure tells whether a procedure came before; it is set
 'here when one does.
 Private Sub ParseTopLevel(Unit As SourceUnit, ByRef AfterProcedure As Boolean)
@@ -109,8 +124,26 @@ Private Sub ParseTopLevel(Unit As SourceUnit, ByRef AfterProcedure As Boolean)
   Dim Before As Long
   Dim Node As Long
 
+  If SymbolIs(Unit, Unit.Cursor, ":") Then
+    'Colons alone on a line, or before a declaration (: Dim X; VB6 too, measured 2026-12-21).
+    Do While SymbolIs(Unit, Unit.Cursor, ":")
+      Call TakeToken(Unit)
+    Loop
+    If ((Unit.Tokens(Unit.Cursor).Kind = TOKEN_END_OF_LINE) Or (Unit.Tokens(Unit.Cursor).Kind = TOKEN_END_OF_FILE)) Then Exit Sub
+  End If
   Token = Unit.Cursor
   Words = ProcedureWords(Unit, Token)
+  If (Token > 1) Then
+    If SymbolIs(Unit, (Token - 1), ":") Then
+      'After a colon (ExpectDeclarationEnd, or at the start of the line): a declaration, but no procedure (VB6,
+      'measured 2026-12-21; Friend too, in a class).
+      If ((Words >= 0) Or TokenIs(Unit, Token, "declare") Or (IsScopeWord(Unit, Token) And TokenIs(Unit, (Token + 1), "declare")) Or _
+          TokenIs(Unit, Token, "friend")) Then
+        SetErrorAt Unit, Token, "A Sub, Function, Property or Declare starts a line of its own, not after a colon (VB6: Expected: statement or end of statement)."
+        Exit Sub
+      End If
+    End If
+  End If
   If TokenIs(Unit, Token, "attribute") Then
     ParseAttribute Unit
   ElseIf TokenIs(Unit, Token, "option") Then
@@ -171,7 +204,7 @@ Private Sub ParseTopLevel(Unit As SourceUnit, ByRef AfterProcedure As Boolean)
       ParseConst Unit, Unit.Root, 0
     End If
     If HasError(Unit) Then Exit Sub
-    Call ExpectLineEnd(Unit)
+    Call ExpectDeclarationEnd(Unit)
   ElseIf (TokenIs(Unit, Token, "dim") Or TokenIs(Unit, Token, "private") Or TokenIs(Unit, Token, "public") Or TokenIs(Unit, Token, "global")) Then
     'Variables of the module: before the first procedure, as in VB6 ("Only comments may appear after End Sub").
     If AfterProcedure Then
@@ -189,7 +222,7 @@ Private Sub ParseTopLevel(Unit As SourceUnit, ByRef AfterProcedure As Boolean)
         Node = Unit.Nodes(Node).NextSibling
       Loop
     End If
-    Call ExpectLineEnd(Unit)
+    Call ExpectDeclarationEnd(Unit)
   ElseIf (TokenIs(Unit, Token, "end") And TokenIs(Unit, (Token + 1), "type")) Then
     SetErrorAt Unit, Token, "This End Type has no Type to end (VB6: Statement invalid outside Type block)."
   ElseIf TokenIs(Unit, Token, "end") Then
@@ -248,9 +281,12 @@ Private Function IsPropertyStart(Unit As SourceUnit, ByVal Token As Long) As Boo
 End Function
 
 'Parses Attribute <name> = "<text>", the line VB6 writes at the top of a module. The node keeps the name's
-'token in Extra and the string's in Flags.
+'token in Extra and the string's in Flags. VB6 writes Attribute <field>.<name> = <value> after a field's line
+'(Attribute M.VB_VarUserMemId = 0 marks the class's default member, kept for the checks; VB6 ignores the others the
+'program cannot see): the node keeps the field's token in Qualifier and 0 in Extra.
 Private Sub ParseAttribute(Unit As SourceUnit)
   Dim Node As Long
+  Dim Key As Long
 
   Node = AddNode(Unit, NODE_ATTRIBUTE, TakeToken(Unit), Unit.Root)
   If (Unit.Tokens(Unit.Cursor).Kind <> TOKEN_NAME) Then
@@ -258,6 +294,16 @@ Private Sub ParseAttribute(Unit As SourceUnit)
     Exit Sub
   End If
   Unit.Nodes(Node).Extra = TakeToken(Unit)
+  If SymbolIs(Unit, Unit.Cursor, ".") Then
+    Unit.Nodes(Node).Qualifier = Unit.Nodes(Node).Extra
+    Unit.Nodes(Node).Extra = 0
+    Call TakeToken(Unit)
+    If (Unit.Tokens(Unit.Cursor).Kind <> TOKEN_NAME) Then
+      SetErrorAt Unit, Unit.Cursor, "The name of the attribute is missing."
+      Exit Sub
+    End If
+    Key = TakeToken(Unit)
+  End If
   If Not SymbolIs(Unit, Unit.Cursor, "=") Then
     SetErrorAt Unit, Unit.Cursor, "= was expected here."
     Exit Sub
@@ -272,15 +318,22 @@ Private Sub ParseAttribute(Unit As SourceUnit)
     SetErrorAt Unit, Unit.Cursor, "The value of the attribute must be a string, True, False or a whole number."
     Exit Sub
   End If
+  If (Key <> 0) Then
+    If ((TokenFolded(Unit, Key) = "vb_varusermemid") And (TokenText(Unit, Unit.Nodes(Node).Flags) = "0") And Unit.IsClass) Then
+      Unit.DefaultMember = Unit.Nodes(Node).Qualifier
+    End If
+  End If
   Call ExpectLineEnd(Unit)
 End Sub
 
 'Parses Option Explicit, which is always on in UBE, Option Console (UBE's own), and Option Base 0 or 1: the lower bound of the module's
 'arrays where they leave it out, but not of the arrays in a Type (VB6, measured 2026-12-09). Option Base comes
 'once, before the module's first array and its first procedure. Every Option comes before the first procedure
-'(VB6: Only comments may appear after End Sub ...); AfterProcedure tells whether a procedure came before.
+'(VB6: Only comments may appear after End Sub ...); AfterProcedure tells whether a procedure came before. Each Option
+'comes once (VB6: Duplicate Option statement).
 Private Sub ParseOption(Unit As SourceUnit, ByVal AfterProcedure As Boolean)
   Dim Token As Long
+  Dim Node As Long
 
   Token = TakeToken(Unit)
   If TokenIs(Unit, Unit.Cursor, "base") Then
@@ -303,7 +356,7 @@ Private Sub ParseOption(Unit As SourceUnit, ByVal AfterProcedure As Boolean)
       If ((TokenText(Unit, Unit.Cursor) = "0") Or (TokenText(Unit, Unit.Cursor) = "1")) Then
         Unit.BaseToken = Token
         Call TakeToken(Unit)
-        Call ExpectLineEnd(Unit)
+        Call ExpectDeclarationEnd(Unit)
         Exit Sub
       End If
     End If
@@ -323,7 +376,7 @@ Private Sub ParseOption(Unit As SourceUnit, ByVal AfterProcedure As Boolean)
     End If
     Unit.ConsoleToken = Token
     Call TakeToken(Unit)
-    Call ExpectLineEnd(Unit)
+    Call ExpectDeclarationEnd(Unit)
     Exit Sub
   End If
   If Not TokenIs(Unit, Unit.Cursor, "explicit") Then
@@ -334,9 +387,17 @@ Private Sub ParseOption(Unit As SourceUnit, ByVal AfterProcedure As Boolean)
     SetErrorAt Unit, Token, "Option Explicit must come before the first Sub or Function; only comments may come after them."
     Exit Sub
   End If
+  Node = Unit.Nodes(Unit.Root).FirstChild
+  Do While (Node <> 0)
+    If (Unit.Nodes(Node).Kind = NODE_OPTION_EXPLICIT) Then
+      SetErrorAt Unit, Token, "This module already has an Option Explicit, on line " & CStr(Unit.Tokens(Unit.Nodes(Node).Token).Line) & " (VB6: Duplicate Option statement)."
+      Exit Sub
+    End If
+    Node = Unit.Nodes(Node).NextSibling
+  Loop
   Call TakeToken(Unit)
   Call AddNode(Unit, NODE_OPTION_EXPLICIT, Token, Unit.Root)
-  Call ExpectLineEnd(Unit)
+  Call ExpectDeclarationEnd(Unit)
 End Sub
 
 'Parses a Sub, Function or Property procedure, its parameters, its statements and its End. StartToken is its
@@ -505,6 +566,10 @@ Private Function ParseProcedureAttributes(Unit As SourceUnit, ByVal Node As Long
     Else
       SetErrorAt Unit, Unit.Cursor, "The value of the attribute must be a string, True, False or a whole number."
       Exit Function
+    End If
+    If ((TokenFolded(Unit, Key) = "vb_usermemid") And (TokenText(Unit, Value) = "0") And Unit.IsClass) Then
+      'VB6's mark of the class's default member (Attribute Value.VB_UserMemId = 0), for the checks.
+      Unit.DefaultMember = Unit.Nodes(Node).Extra
     End If
     If (Left$(TokenFolded(Unit, Key), 4) = "ube_") Then
       If (TokenFolded(Unit, Name) <> TokenFolded(Unit, Unit.Nodes(Node).Extra)) Then
@@ -758,7 +823,7 @@ Private Sub ParseDeclare(Unit As SourceUnit, ByVal StartToken As Long)
       Exit Sub
     End If
   End If
-  If Not ExpectLineEnd(Unit) Then Exit Sub
+  If Not ExpectDeclarationEnd(Unit) Then Exit Sub
   Result = AddNode(Unit, NODE_LIBRARY, LibraryToken, Node)
   Unit.Nodes(Result).Extra = AliasToken
 End Sub
@@ -780,7 +845,7 @@ Private Sub ParseType(Unit As SourceUnit, ByVal StartToken As Long)
   Node = AddNode(Unit, NODE_TYPE, StartToken, Unit.Root)
   Unit.Nodes(Node).Extra = TakeToken(Unit)
   If Not TokenIs(Unit, StartToken, "private") Then Unit.Nodes(Node).Link = VARIABLE_PUBLIC
-  If Not ExpectLineEnd(Unit) Then Exit Sub
+  If Not ExpectDeclarationEnd(Unit) Then Exit Sub
   Do
     SkipEmptyLines Unit
     Token = Unit.Cursor
@@ -790,7 +855,7 @@ Private Sub ParseType(Unit As SourceUnit, ByVal StartToken As Long)
     End If
     If (TokenIs(Unit, Token, "end") And TokenIs(Unit, (Token + 1), "type")) Then
       Unit.Cursor = (Token + 2)
-      If Not ExpectLineEnd(Unit) Then Exit Sub
+      If Not ExpectDeclarationEnd(Unit) Then Exit Sub
       If (Unit.Nodes(Node).FirstChild = 0) Then
         SetErrorAt Unit, Unit.Nodes(Node).Extra, "Type " & TokenText(Unit, Unit.Nodes(Node).Extra) & " has no members (VB6: User-defined type without members not allowed)."
       End If
@@ -830,7 +895,10 @@ Private Sub ParseType(Unit As SourceUnit, ByVal StartToken As Long)
     Unit.Cursor = (Unit.Cursor + 1)
     If Not ParseTypeName(Unit, Member) Then Exit Sub
     If RefuseFixedLengthString(Unit, Member) Then Exit Sub
-    If ((Unit.Tokens(Unit.Cursor).Kind <> TOKEN_END_OF_LINE) And (Unit.Tokens(Unit.Cursor).Kind <> TOKEN_END_OF_FILE)) Then
+    If SymbolIs(Unit, Unit.Cursor, ":") Then
+      'More on the line after a colon (A As Long: B As Long, ... : End Type; VB6 too, measured 2026-12-21).
+      Call ExpectDeclarationEnd(Unit)
+    ElseIf ((Unit.Tokens(Unit.Cursor).Kind <> TOKEN_END_OF_LINE) And (Unit.Tokens(Unit.Cursor).Kind <> TOKEN_END_OF_FILE)) Then
       ReportInsideType Unit, Unit.Cursor
       Exit Sub
     End If
@@ -839,7 +907,7 @@ End Sub
 
 'Records what is wrong with a token inside a Type block.
 Private Sub ReportInsideType(Unit As SourceUnit, ByVal Token As Long)
-  SetErrorAt Unit, Token, "Only members (<name> As <type>, one on each line) and End Type can be inside a Type block (VB6: Statement invalid inside Type block)."
+  SetErrorAt Unit, Token, "Only members (<name> As <type>, each on a line of its own or after a colon) and End Type can be inside a Type block (VB6: Statement invalid inside Type block)."
 End Sub
 
 'Parses an Enum: [Public | Private | Global] Enum <name>, then one member a line (<name>, or <name> = <value>),
@@ -872,7 +940,7 @@ Private Sub ParseEnum(Unit As SourceUnit, ByVal StartToken As Long)
     End If
     If (TokenIs(Unit, Token, "end") And TokenIs(Unit, (Token + 1), "enum")) Then
       Unit.Cursor = (Token + 2)
-      If Not ExpectLineEnd(Unit) Then Exit Sub
+      If Not ExpectDeclarationEnd(Unit) Then Exit Sub
       If (Previous = 0) Then
         SetErrorAt Unit, Unit.Nodes(Node).Extra, "Enum " & TokenText(Unit, Unit.Nodes(Node).Extra) & " has no members (VB6: Enum without members not allowed)."
       End If
@@ -1682,20 +1750,17 @@ Private Sub ParseFor(Unit As SourceUnit, ByVal Procedure As Long, Blocks As Bloc
     SetErrorAt Unit, Counter, "For Each is not supported yet."
     Exit Sub
   End If
-  If (Unit.Tokens(Counter).Length = 0) Then
-    'VB6 compiles it; as a member written in full (For X.L), not yet.
-    SetErrorAt Unit, Counter, "A member of a With's record as the counter of a For is not supported yet."
-    Exit Sub
-  End If
-  If ((Unit.Tokens(Counter).Kind <> TOKEN_NAME) Or TokenIsKeyword(Unit, Counter)) Then
+  'A member of the With's object or record (For .M = ...; the With's hidden name, of length 0) is checked as one
+  'written in full (CheckCounter).
+  If (((Unit.Tokens(Counter).Kind <> TOKEN_NAME) Or TokenIsKeyword(Unit, Counter)) And (Unit.Tokens(Counter).Length <> 0)) Then
     SetErrorAt Unit, Counter, "The name of the counter variable was expected here."
     Exit Sub
   End If
   Member = QualifiedEnd(Unit, Counter)
   If (Member = 0) Then Exit Sub
   If SymbolIs(Unit, (Member + 1), "(") Then
-    'VB6 compiles For A(1) = ...
-    SetErrorAt Unit, Counter, "An element of an array as the counter of a For is not supported yet."
+    'VB6 compiles For A(1) = ... (an array's element); a property with arguments there (For GH.P2(1)) VB6 refuses.
+    SetErrorAt Unit, Counter, "A name with (...) after it as the counter of a For is not supported yet (VB6 takes an array's element there)."
     Exit Sub
   End If
   For Index = 1 To Blocks.Count
@@ -2138,6 +2203,11 @@ Private Sub ParseStatement(Unit As SourceUnit, ByVal Container As Long)
   If ParseFileStatement(Unit, Container) Then Exit Sub
   If IsUnsupportedStatement(Unit, Unit.Cursor) Then Exit Sub
   If (TokenIs(Unit, Unit.Cursor, "let") And (Unit.Tokens(Unit.Cursor + 1).Kind = TOKEN_NAME)) Then Call TakeToken(Unit)
+  If (TokenIs(Unit, Unit.Cursor, "nothing") And SymbolIs(Unit, (Unit.Cursor + 1), ".")) Then
+    'Nothing.X = 1, Nothing.X (VB6, measured 2026-12-21: Syntax error, as Empty.X and Null.X in QualifiedEnd).
+    ReportValueBeforeDot Unit, Unit.Cursor
+    Exit Sub
+  End If
   Token = Unit.Cursor
   Member = Token
   If StartsName(Unit, Token) Then
@@ -2210,6 +2280,10 @@ Private Sub ParseSet(Unit As SourceUnit, ByVal Container As Long)
 
   Call TakeToken(Unit)
   Token = Unit.Cursor
+  If (TokenIs(Unit, Token, "nothing") And SymbolIs(Unit, (Token + 1), ".")) Then
+    ReportValueBeforeDot Unit, Token
+    Exit Sub
+  End If
   If Not StartsName(Unit, Token) Then
     SetErrorAt Unit, Token, "The name of an object variable was expected after Set."
     Exit Sub
@@ -2644,6 +2718,34 @@ Private Function ParseAsmName(Unit As SourceUnit, ByRef Token As Long) As Long
   ParseAsmName = Node
 End Function
 
+'Adds the value nodes of a name written with dots, First to Last (its first token, maybe a With's hidden name, and
+'its last name), as ParsePrimary parses one: the room for its steps (ReserveChain), then its NODE_NAME. The checks
+'use it to read, as a value, the member a ReDim or Erase reaches through an object bound late (ReadArrayCopy), after
+'the statement's own nodes. Returns the NODE_NAME; the nodes from (Unit.NodeCount + 1) before the call to it are
+'the value's.
+Public Function ParseReferenceName(Unit As SourceUnit, ByVal First As Long, ByVal Last As Long) As Long
+  Dim Reserved As Long
+  Dim Node As Long
+  Dim Index As Long
+
+  Reserved = 0
+  If (Last <> First) Then
+    Reserved = (Unit.NodeCount + 1)
+    For Index = 1 To DotCount(First, Last)
+      Call AddNode(Unit, NODE_UNUSED, Last, 0)
+    Next Index
+  End If
+  Node = AddNode(Unit, NODE_NAME, Last, 0)
+  If (Last <> First) Then Unit.Nodes(Node).Qualifier = First
+  If (Reserved <> 0) Then
+    Unit.Nodes(Node).Chain = Reserved
+    For Index = Reserved To (Node - 1)
+      Unit.Nodes(Index).Holder = Node
+    Next Index
+  End If
+  ParseReferenceName = Node
+End Function
+
 'Returns the token of the name a reference ends in: the name token itself, or the last name of a reference
 'written with dots: <module>.<name>, <record>.<member>, Module2.N.A.L. The names are every second token
 'from the first; the checks find out what each is. As in VB6 (measured 2026-12-08), each dot touches both
@@ -2654,11 +2756,20 @@ Private Function QualifiedEnd(Unit As SourceUnit, ByVal Token As Long) As Long
   Dim Dot As Long
 
   Member = Token
+  If SymbolIs(Unit, (Token + 1), ".") Then
+    If (TokenIs(Unit, Token, "empty") Or TokenIs(Unit, Token, "null") Or TokenIs(Unit, Token, "nothing")) Then
+      ReportValueBeforeDot Unit, Token
+      Exit Function
+    End If
+  End If
   Do While SymbolIs(Unit, (Member + 1), ".")
     Dot = (Member + 1)
     If (Unit.Tokens(Dot + 1).Kind <> TOKEN_NAME) Then
       If (Unit.Tokens(Member).Length = 0) Then
         SetErrorAt Unit, (Dot + 1), "A name was expected after the dot: a member of the With's object or record."
+      ElseIf (Unit.Tokens(Member).Kind <> TOKEN_NAME) Then
+        'After an element or a call (R(1)..K = 1, MakeH(). = 1; VB6, measured 2026-12-21: Syntax error).
+        SetErrorAt Unit, (Dot + 1), "A name was expected after the dot: a member of the object or record before it (VB6: Syntax error)."
       Else
         SetErrorAt Unit, (Dot + 1), "A name was expected after the dot: a member of " & TokenText(Unit, Member) & _
           ", or a Sub, Function or variable when " & TokenText(Unit, Member) & " is a module."
@@ -3538,11 +3649,12 @@ Private Function ParseArrayName(Unit As SourceUnit, ByVal Kind As Long, ByVal St
   Dim Top As Long
 
   Token = Unit.Cursor
-  If ((Unit.Tokens(Token).Kind <> TOKEN_NAME) Or TokenIsKeyword(Unit, Token)) Then
+  If (TokenIs(Unit, Token, "me") And SymbolIs(Unit, (Token + 1), ".")) Then
+    'A member of Me (ReDim Me.V(2)): the checker gives VB6's reason (FindArrayStatement).
+  ElseIf ((Unit.Tokens(Token).Kind <> TOKEN_NAME) Or TokenIsKeyword(Unit, Token)) Then
     SetErrorAt Unit, Token, "The name of an array was expected here, after " & Statement & "."
     Exit Function
-  End If
-  If Not Unit.Tokens(Token).Bracketed Then
+  ElseIf Not Unit.Tokens(Token).Bracketed Then
     'VB6 takes ReDim [A](3) and Erase [A] (measured 2026-12-17).
     If RefuseReservedWord(Unit, Token, "variable", "Syntax error") Then Exit Function
   End If
@@ -4085,6 +4197,12 @@ Private Function ParsePower(Unit As SourceUnit, ByVal Depth As Long) As Long
   ParsePower = LeftNode
 End Function
 
+'Records that a dot follows Empty, Null or Nothing (Token), which are values, not objects or modules (Empty.X;
+'VB6, measured 2026-12-21: Syntax error).
+Private Sub ReportValueBeforeDot(Unit As SourceUnit, ByVal Token As Long)
+  SetErrorAt Unit, (Token + 1), TokenText(Unit, Token) & " is a value, not an object or a module's name, so no name can follow it after a dot (VB6: Syntax error)."
+End Sub
+
 'Parses a number or an expression in parentheses. Returns its top node.
 Private Function ParsePrimary(Unit As SourceUnit, ByVal Depth As Long) As Long
   Dim Token As Long
@@ -4138,6 +4256,8 @@ Private Function ParsePrimary(Unit As SourceUnit, ByVal Depth As Long) As Long
       ElseIf (TokenNameIs(Unit, Token, "len") Or TokenNameIs(Unit, Token, "lenb")) Then
         'Len and LenB are functions in VB6, so [Len] is Len too (measured 2026-12-17).
         ParsePrimary = ParseLen(Unit, Depth)
+      ElseIf ((TokenIs(Unit, Token, "empty") Or TokenIs(Unit, Token, "null") Or TokenIs(Unit, Token, "nothing")) And SymbolIs(Unit, (Token + 1), ".")) Then
+        ReportValueBeforeDot Unit, Token
       ElseIf TokenIs(Unit, Token, "nothing") Then
         ParsePrimary = AddNode(Unit, NODE_NOTHING, TakeToken(Unit), 0)
       ElseIf (TokenIs(Unit, Token, "me") And Not SymbolIs(Unit, (Token + 1), ".")) Then

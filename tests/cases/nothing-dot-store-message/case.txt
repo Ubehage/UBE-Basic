@@ -1,0 +1,6 @@
+# A value stored into a name after Nothing and a dot (Nothing.X = 1; VB6, measured 2026-12-21: Syntax error). Before:
+# '"Nothing" is not supported yet.'
+source = Program.bas
+compiler-exit = 1
+message = Program.bas(6,10): error:
+message = Nothing is a value, not an object or a module's name, so no name can follow it after a dot (VB6: Syntax error).

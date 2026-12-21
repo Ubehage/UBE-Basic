@@ -1,0 +1,15 @@
+getk 1
+ix 2
+vl 3
+o1 32
+geto 1
+ix 2
+vl 4
+o2 42
+getk 1
+ix 2
+getk 3
+o3 2
+ix 5
+vl 6
+o4 65

@@ -1,0 +1,6 @@
+# Friend after a declaration and a colon in a class (Dim X As Long: Friend Sub F(); VB6, measured 2026-12-21: Expected:
+# statement or end of statement). Before 0.0.290: "Nothing more was expected on this line".
+source = Program.UBE
+compiler-exit = 1
+message = Holder.cls(10,16): error:
+message = A Sub, Function, Property or Declare starts a line of its own, not after a colon (VB6: Expected: statement or end of statement).

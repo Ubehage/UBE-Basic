@@ -1,0 +1,5 @@
+# Set into a property with only a Property Let, through a path (Set H.K.W(1) = New Kid; VB6: Type mismatch).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(6,11): error:
+message = W is a property with a Property Let and no Property Set: it is given a value as W = <value>, not an object with Set (VB6: Type mismatch).

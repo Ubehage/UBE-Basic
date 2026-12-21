@@ -1,0 +1,6 @@
+# A dot with no name after a call (MakeH(). = 1; VB6, measured 2026-12-21: Syntax error). Before: "a member of ), or a
+# Sub, Function or variable when ) is a module".
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(9,12): error:
+message = A name was expected after the dot: a member of the object or record before it (VB6: Syntax error).

@@ -1,4 +1,4 @@
 # A name after a record's member that holds no object (R(1).Count.Run, Count As Long).
 source = Program.UBE
 compiler-exit = 1
-message = Module1.bas(13,14): error: Count is a Long, not a record; it has no members.
+message = Module1.bas(13,14): error: Count is a Long, not a record; it has no members (VB6: Invalid qualifier).

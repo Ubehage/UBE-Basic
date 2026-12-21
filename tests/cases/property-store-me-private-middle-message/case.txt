@@ -1,0 +1,5 @@
+# A Private field of Me in the middle of a path (Me.PK.P2(1) = 4; VB6 measured 2026-12-21: Method or data member not found).
+source = Program.UBE
+compiler-exit = 1
+message = Holder.cls(46,6): error:
+message = Holder has no Public member called PK; Me reaches only those, as in VB6 (VB6: Method or data member not found).

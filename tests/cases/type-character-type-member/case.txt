@@ -1,4 +1,4 @@
 # A type character that does not fit, refused (X% in a Type; VB6: Statement invalid inside Type block; T34).
 compiler-exit = 1
 message = {source}(3,3): error:
-message = Only members (<name> As <type>, one on each line) and End Type can be inside a Type block
+message = Only members (<name> As <type>, each on a line of its own or after a colon) and End Type can be inside a Type block

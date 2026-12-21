@@ -1,6 +1,0 @@
-# A store with a named argument into a property of an array element's object (A(1).W(J:="x") = 2) is not built yet
-# (planned: 0.0.290); 0.0.289 before its review said only a Sub, Function, Declare or VB6 function takes named arguments.
-source = Program.UBE
-compiler-exit = 1
-message = Program.bas(7,8): error:
-message = W is a property of the object; a store into a property with arguments through an array's element, a call or more than one dot (A(1).W(...) = <value>) is not built yet. Store through a variable that holds the object (Set O = A(1), then O.W(...) = <value>).

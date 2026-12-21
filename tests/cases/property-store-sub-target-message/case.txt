@@ -1,0 +1,5 @@
+# A Sub given a value at the end of a store's path (GH.MeChain = 1; VB6: Expected Function or variable).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(6,6): error:
+message = MeChain is a Sub, not a field or a property; it cannot be given a value (VB6: Expected Function or variable).

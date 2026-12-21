@@ -1,0 +1,5 @@
+# A property with only a Property Set in the middle of a path, inside its class (PS.M = 1; VB6: Invalid use of property, as Set Mod2.PS.K = X measured 2026-12-21).
+source = Program.UBE
+compiler-exit = 1
+message = Holder.cls(47,3): error:
+message = PS is a property with a Property Set and no Property Get: it can only be given an object, as Set PS = <object> (VB6: Invalid use of property).
