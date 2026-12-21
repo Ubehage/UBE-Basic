@@ -1,8 +1,9 @@
 # Format of a Decimal with the named formats (Currency, Standard, Percent, Scientific, Yes/No, General Number,
 # Fixed) and number formats with sections, an exponent and 28 places: every digit counts, halves away from zero
-# (0.0.273). VB6's output (measured 2026-12-19 on this Danish PC; Format follows the PC's regional settings).
+# (0.0.273). VB6's output (measured 2026-12-19 on this Danish PC; Format follows the PC's regional settings), but
+# Yes/No in English on every system (0.0.292; owner, 2026-12-21: English on both systems; VB6 gives "Ja", "Nej").
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-# Linux: glibc's Danish currency order ("kr. 1.234,57") and the English Yes/No words (LANGUAGE.md "Linux").
+# Linux: glibc's Danish currency order ("kr. 1.234,57") (LANGUAGE.md "Linux").
 linux-program-output = output-linux.txt

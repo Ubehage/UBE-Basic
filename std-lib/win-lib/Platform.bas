@@ -65,7 +65,6 @@ Private Declare Function MultiByteToWideChar Lib "kernel32" (ByVal CodePage As L
 Private Declare Function GetEnvironmentStringsW Lib "kernel32" () As LongPtr
 Private Declare Function FreeEnvironmentStringsW Lib "kernel32" (ByVal Block As LongPtr) As Long
 Private Declare Function GetCommandLineW Lib "kernel32" () As LongPtr
-Private Declare Function VarFormat Lib "oleaut32" (ByVal Value As LongPtr, ByVal Style As LongPtr, ByVal FirstDay As Long, ByVal FirstWeek As Long, ByVal Flags As Long, ByRef Result As LongPtr) As Long
 Private Declare Sub SysFreeString Lib "oleaut32" (ByVal Text As LongPtr)
 Private Declare Function CreateFileW Lib "kernel32" (ByVal Name As LongPtr, ByVal Access As Long, ByVal Sharing As Long, ByVal Security As LongPtr, ByVal Disposition As Long, ByVal Flags As Long, ByVal Template As LongPtr) As LongPtr
 Private Declare Function SetFilePointerEx Lib "kernel32" (ByVal Handle As LongPtr, ByVal Distance As LongLong, ByVal NewPlace As LongPtr, ByVal Method As Long) As Long
@@ -660,8 +659,8 @@ End Function
 '8 its count of decimals, 9 and 10 the order of a positive and a negative amount (Windows' ICURRENCY 0 to 3 and
 'INEGCURR 0 to 15), 11 the date separator, 12 the time separator, 13 the short date, 14 the long date and 15 the
 'long time (Windows' patterns: d M y H h m s t and 'text'), 16 and 17 the morning and evening designators (AM,
-'PM), and 18 to 23 the words of Format's "Yes/No", "True/False" and "On/Off" (Yes, No, True, False, On, Off) in
-'the PC's language, as VB6 writes them (Windows' OLE Automation has them: "Ja" and "Nej" on a Danish PC).
+'PM). The words of Format's "Yes/No", "True/False" and "On/Off" are no setting: they are English on every system
+'(Formatting).
 Public Function PlatformRegionalText(ByVal Which As Long) As String
   On Error GoTo Failed
   Select Case Which
@@ -699,18 +698,6 @@ Public Function PlatformRegionalText(ByVal Which As Long) As String
       PlatformRegionalText = PlatformLocaleText(&H28&)
     Case 17
       PlatformRegionalText = PlatformLocaleText(&H29&)
-    Case 18
-      PlatformRegionalText = PlatformTruthWord("Yes/No", True, "Yes")
-    Case 19
-      PlatformRegionalText = PlatformTruthWord("Yes/No", False, "No")
-    Case 20
-      PlatformRegionalText = PlatformTruthWord("True/False", True, "True")
-    Case 21
-      PlatformRegionalText = PlatformTruthWord("True/False", False, "False")
-    Case 22
-      PlatformRegionalText = PlatformTruthWord("On/Off", True, "On")
-    Case 23
-      PlatformRegionalText = PlatformTruthWord("On/Off", False, "Off")
   End Select
   Exit Function
 Failed:
@@ -741,39 +728,6 @@ Failed:
   Number = Err.Number
   SysFreeString Address
   Err.Raise Number
-End Function
-
-'Returns the word OLE Automation writes for a Boolean with one of its named formats (Style: "Yes/No",
-'"True/False" or "On/Off"; VarFormat with the user's language), or Fallback when it gives none. Without memory:
-'error 7 (never a part of it).
-Private Function PlatformTruthWord(ByVal Style As String, ByVal Value As Boolean, ByVal Fallback As String) As String
-  Dim Data(0 To 2) As LongLong
-  Dim Units(0 To 15) As Integer
-  Dim Result As LongPtr
-  Dim Count As Long
-  Dim Index As Long
-
-  'Read in place: nothing is made, so nothing can fail.
-  For Index = 0 To (Len(Style) - 1)
-    Units(Index) = PeekInteger(StrPtr(Style) + (Index * 2))
-  Next Index
-  'A VARIANT: VT_BOOL (11), then its 16 bits (VARIANT_TRUE is all ones).
-  Data(0) = 11
-  If Value Then Data(1) = 65535
-  If (VarFormat(VarPtr(Data(0)), VarPtr(Units(0)), 1, 1, 0, Result) <> 0) Then Result = 0
-  If (Result <> 0) Then
-    'A BSTR: its length in bytes is the Long before its characters.
-    Call PlatformCopy(VarPtr(Count), (Result - 4), 4)
-    Count = (Count \ 2)
-    If (Count > 0) Then
-      PlatformTruthWord = String$(Count, 0)
-      If (Len(PlatformTruthWord) = Count) Then Call PlatformCopy(StrPtr(PlatformTruthWord), Result, (Count * 2))
-    End If
-    SysFreeString Result
-    If (Len(PlatformTruthWord) <> Count) Then Err.Raise 7
-  End If
-  If (Len(PlatformTruthWord) = 0) Then PlatformTruthWord = Fallback
-  If (Len(PlatformTruthWord) = 0) Then Err.Raise 7
 End Function
 
 'Returns a text setting of the user's locale (Kind: a LOCALE_ value), or "" when Windows has none. Without

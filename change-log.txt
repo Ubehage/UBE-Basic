@@ -1,5 +1,13 @@
 UBE: list of changes, newest first.
 
+- **0.0.292** (2026-12-21): Format's Yes/No, True/False and On/Off words are English on Windows too, as on Linux
+  (owner, 2026-12-21: English on both systems; "let english be the default language in the compiler"):
+  `Format(True, "Yes/No")` is "Yes" whatever the PC's language (0.0.291 gave "Ja" on a Danish PC, as VB6 does).
+  Numbers, dates, currency and the names of months and days still follow the regional settings. The words are in
+  one place, Formatting; Platform no longer gives them on either system (Windows asked OLE Automation's VarFormat).
+  Measured with VB6 on a Danish PC: nothing else UBE writes or reads changes (CStr, Str, & and Print # of a Boolean
+  write True and False in VB6 too; CBool and stores read no localized word in VB6 either). New case
+  format-truth-words-english; the Windows outputs of format-named, format-dates and decimal-format updated.
 - **0.0.291** (2026-12-21): Linux: every case has a Linux form, and four things that did not work on Linux work now.
   - A Long128 in a Declare on Linux goes as the System V psABI passes __int128 (as GCC does; Mint's clang 18 does not):
     ByVal in two registers, or whole on the stack when fewer than two are left, and then a later whole number still

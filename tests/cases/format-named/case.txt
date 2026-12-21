@@ -1,11 +1,12 @@
 # Format's named number formats (T19.11 part 6), VB6 measured 2026-12-13 on this Danish PC (the output is VB6's;
 # its lines follow the PC's regional settings): General Number, Currency (the PC's currency: "1.234,57 kr."),
-# Fixed, Standard, Percent, Scientific, Yes/No, True/False, On/Off (the PC's language: Ja/Nej, Sand/Falsk,
-# Til/Fra), in any case but only exactly (" Fixed" is a date format); halves away from zero on the decimal form
-# (2.675 is 2,68); a negative that rounds to zero loses its sign; Currency, Date, text and Empty/Null values.
+# Fixed, Standard, Percent, Scientific, Yes/No, True/False, On/Off (English on every system, 0.0.292; owner,
+# 2026-12-21: English on both systems; VB6 gives the PC's words: Ja/Nej, Sand/Falsk, Til/Fra), in any case but
+# only exactly (" Fixed" is a date format); halves away from zero on the decimal form (2.675 is 2,68); a negative
+# that rounds to zero loses its sign; Currency, Date, text and Empty/Null values.
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-# Linux: glibc's Danish currency order ("kr. 1.234,57") and English Yes/No, True/False and On/Off words (LANGUAGE.md "Linux").
+# Linux: glibc's Danish currency order ("kr. 1.234,57") (LANGUAGE.md "Linux").
 linux-program-output = output-linux.txt

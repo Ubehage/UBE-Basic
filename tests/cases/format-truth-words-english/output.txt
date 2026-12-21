@@ -1,0 +1,29 @@
+Format(True, Yes/No) [Yes] 0
+Format(False, Yes/No) [No] 0
+Format(True, True/False) [True] 0
+Format(False, True/False) [False] 0
+Format(True, On/Off) [On] 0
+Format(False, On/Off) [Off] 0
+Format$(5, yes/no) [Yes] 0
+Format$(0, ON/OFF) [Off] 0
+Format(True) [True] 0
+Format(False, empty) [False] 0
+CStr(True) [True] 0
+Str(False) [False] 0
+x & True [xTrue] 0
+S = Variant True [True] 0
+CStr(Variant True) [True] 0
+Variant True & empty [True] 0
+Print # True; False [TrueFalse] 0
+CBool(Ja) [False] 13
+CBool(Sand) [False] 13
+CBool(Falsk) [True] 13
+CBool(Yes) [False] 13
+CBool(On) [False] 13
+CBool(Til) [False] 13
+CBool(True) [True] 0
+B = String Sand [False] 13
+B = Variant Sand [False] 13
+Variant True = Sand [no match] 0
+Variant True = True [match] 0
+Val(Sand) [0] 0

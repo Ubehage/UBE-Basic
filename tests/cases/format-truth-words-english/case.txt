@@ -1,0 +1,10 @@
+# The words of Format's named formats Yes/No, True/False and On/Off are English on every system, whatever the
+# PC's language (0.0.292; owner, 2026-12-21: English on both systems; "let english be the default language in the
+# compiler"); 0.0.291 gave the PC's words on Windows (Ja/Nej, Sand/Falsk, Til/Fra on a Danish PC), as VB6 does.
+# The rest is measured with VB6 on this Danish PC (2026-12-21) and is the same in VB6:
+# CStr, Str, & and Print # of a Boolean write True and False, and CBool and stores read no word but True and False
+# (Ja, Sand, Yes, On: error 13). One known difference: a Variant True compared with a String is compared with
+# "True" (VB6 uses the PC's word: "Sand" matches, "True" does not; case select-text-expression-type).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

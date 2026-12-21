@@ -58,12 +58,6 @@ Private PerThread LongDatePattern As String
 Private PerThread LongTimePattern As String
 Private PerThread MorningMark As String
 Private PerThread EveningMark As String
-Private PerThread YesWord As String
-Private PerThread NoWord As String
-Private PerThread TrueWord As String
-Private PerThread FalseWord As String
-Private PerThread OnWord As String
-Private PerThread OffWord As String
 
 'The last format FormatStyled was given and what it is (FormatChoice), so a format used again is not read again.
 Private PerThread ChosenStyle As String
@@ -197,12 +191,6 @@ Private Sub FormatLoad()
   If (Len(LongTimePattern) = 0) Then LongTimePattern = "HH:mm:ss"
   MorningMark = PlatformRegionalText(16)
   EveningMark = PlatformRegionalText(17)
-  YesWord = PlatformRegionalText(18)
-  NoWord = PlatformRegionalText(19)
-  TrueWord = PlatformRegionalText(20)
-  FalseWord = PlatformRegionalText(21)
-  OnWord = PlatformRegionalText(22)
-  OffWord = PlatformRegionalText(23)
   NulText = ChrW$(0)
   FormatLoadGroups
   Loaded = True
@@ -344,12 +332,15 @@ Private Function FormatStyled(Value As Variant, Style As String, ByVal FirstDayO
       FormatStyled = FormatNumberValue(Value, "0.00%", Fault)
     Case 6   'Scientific
       FormatStyled = FormatNumberValue(Value, "0.00E+00", Fault)
+    'The words of Yes/No, True/False and On/Off are English on every system, whatever the PC's language (owner,
+    '2026-12-21: English on both systems; "let english be the default language in the compiler"). VB6 writes the
+    'PC's words ("Ja", "Sand", "Til" on a Danish PC).
     Case 7   'Yes/No
-      FormatStyled = FormatTruth(Value, YesWord, NoWord, Fault)
+      FormatStyled = FormatTruth(Value, "Yes", "No", Fault)
     Case 8   'True/False
-      FormatStyled = FormatTruth(Value, TrueWord, FalseWord, Fault)
+      FormatStyled = FormatTruth(Value, "True", "False", Fault)
     Case 9   'On/Off
-      FormatStyled = FormatTruth(Value, OnWord, OffWord, Fault)
+      FormatStyled = FormatTruth(Value, "On", "Off", Fault)
     Case 10   'General Date
       FormatStyled = FormatDateValue(Value, "c", FirstDayOfWeek, FirstWeekOfYear, Fault)
     Case 11   'Long Date
@@ -1591,7 +1582,8 @@ Failed:
 End Function
 
 'Returns a value by "Yes/No", "True/False" or "On/Off": the first word for a number that is not zero, the second
-'for zero (the PC's language, as VB6: "Ja" and "Nej" on a Danish PC). Text that is no number is returned as it
+'for zero (the words its callers pass: English on every system, owner 2026-12-21, where VB6 uses the PC's
+'language). Text that is no number is returned as it
 'is; Empty and Null give "".
 Private Function FormatTruth(Value As Variant, ByVal Yes As String, ByVal No As String, ByRef Fault As Long) As String
   Dim Digits As String

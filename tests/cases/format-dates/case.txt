@@ -2,10 +2,11 @@
 # and day names and the date patterns are the PC's): the named ones (General/Long/Medium/Short Date, Long/Medium/
 # Short Time), c d dd ddd dddd ddddd dddddd w ww m mm mmm mmmm q y yy yyyy h hh n nn s ss ttttt and longer runs,
 # m as the minute after h, AM/PM A/P AMPM (12 hours), / and :, literals, sections, numbers and text as dates,
-# out of range (error 6), time rounded to the second, Dates with number and text formats.
+# out of range (error 6), time rounded to the second, Dates with number and text formats. Yes/No in English on
+# every system (0.0.292; owner, 2026-12-21: English on both systems; VB6 gives "Ja", "Nej").
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt
-# Linux: glibc's Danish day abbreviations ("man"), no long date (the short date), English Yes/No, True/False and On/Off words (LANGUAGE.md "Linux").
+# Linux: glibc's Danish day abbreviations ("man"), no long date (the short date) (LANGUAGE.md "Linux").
 linux-program-output = output-linux.txt

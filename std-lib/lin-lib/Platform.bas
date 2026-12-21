@@ -1287,8 +1287,8 @@ End Function
 'separators, 7 its grouping, 8 its count of decimals, 9 and 10 the order of a positive and a negative amount
 '(Windows' ICURRENCY 0 to 3 and INEGCURR 0 to 15), 11 the date separator, 12 the time separator, 13 the short date,
 '14 the long date and 15 the long time (Windows' patterns: d M y H h m s t and 'text'), 16 and 17 the morning and
-'evening designators (AM, PM), and 18 to 23 the words of Format's "Yes/No", "True/False" and "On/Off": English on
-'Linux (owner, 2026-12-21: English on both systems). From glibc's locale (nl_langinfo_l); the C locale's when the
+'evening designators (AM, PM). The words of Format's "Yes/No", "True/False" and "On/Off" are no setting: they are
+'English on every system (Formatting). From glibc's locale (nl_langinfo_l); the C locale's when the
 'user's cannot be made. Linux has no long date: 14 is "" (Format uses the short date then). "" also when a setting
 'is not given. Without memory: error 7.
 Public Function PlatformRegionalText(ByVal Which As Long) As String
@@ -1329,18 +1329,6 @@ Public Function PlatformRegionalText(ByVal Which As Long) As String
       PlatformRegionalText = PlatformLocaleText(ITEM_AM_STR)
     Case 17
       PlatformRegionalText = PlatformLocaleText(ITEM_PM_STR)
-    Case 18
-      PlatformRegionalText = "Yes"
-    Case 19
-      PlatformRegionalText = "No"
-    Case 20
-      PlatformRegionalText = "True"
-    Case 21
-      PlatformRegionalText = "False"
-    Case 22
-      PlatformRegionalText = "On"
-    Case 23
-      PlatformRegionalText = "Off"
   End Select
   Exit Function
 Failed:
