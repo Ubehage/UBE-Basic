@@ -1,5 +1,18 @@
 UBE: list of changes, newest first.
 
+- **0.0.294** (2026-12-21): the compiler comes in two forms on Windows, `ube.com` and `ube.exe`, from the same source.
+  - `ube.com` (bootstrap/UBE64.ube, Console=Yes) is the console compiler, as `ube.exe` was until now. Typing `ube` in
+    cmd or PowerShell runs it, because Windows tries .com before .exe.
+  - `ube.exe` (the new bootstrap/UBE64NoConsole.ube: the same modules with Console=No) opens no window at all, whether
+    it is started from cmd, a script or a program such as a future IDE. It writes its messages to the
+    standard handles it is given (pipes, a file) and nothing without them, and gives the same exit codes as
+    `ube.com`. Typed in cmd or PowerShell without capturing its output, it is not waited for and its messages
+    are lost: use `ube.com` there. Git Bash runs `ube.exe` for `ube` (it adds only .exe).
+  - tests/self-build.ps1 builds both forms three times each; it checks that each form's stages are the same program,
+    that the two differ only in the subsystem field (console 3, windows 2), and that both give the same messages and
+    exit codes through pipes. tests/run-tests.ps1 and tests/cross-linux.ps1 keep the given compiler's name for their
+    copy. builds/ holds `ube.com`, `ube.exe` and `ube-linux`.
+
 - **0.0.293** (2026-12-21): Linux: the console looked at on Mint's rendered screen, two faults found there fixed, and
   the never-crash test in run-tests.sh.
   - Ctrl+C (or Ctrl+Z) while ReadKey or InKey had the terminal giving keys at once ended (or stopped) the program

@@ -1,6 +1,6 @@
 # Runs UBE's test cases and reports every failure, the total and how long the compiler took.
 #
-# Usage: powershell -NoProfile -File tests/run-tests.ps1 -Compiler <path to ube.exe> [-Cases <folder>] [-Only <name, may use * and ?>]
+# Usage: powershell -NoProfile -File tests/run-tests.ps1 -Compiler <path to ube.com> [-Cases <folder>] [-Only <name, may use * and ?>]
 #        [-NeverCrashSeed <n>] [-Jobs <n>]
 # After the cases, the never-crash test feeds the compiler damaged input made from a fixed seed (default 1;
 # -1 skips it, and -Only skips it too). It counts as one more case.
@@ -455,7 +455,8 @@ function Get-Value($Case, [string]$Key, [string]$Default) {
 function New-CompilerCopy([string]$Folder, [string]$Kind, [string]$Place, [string]$CaseFolder) {
     $bin = Join-Path $Folder 'bin'
     New-Item -ItemType Directory $bin -Force | Out-Null
-    $copy = Join-Path $bin 'ube.exe'
+    # Named as the given compiler (ube.com or ube.exe), so a copy of ube.com is ube.com.
+    $copy = Join-Path $bin ('ube' + [IO.Path]::GetExtension($Compiler))
     Copy-Item -LiteralPath $Compiler -Destination $copy
     if ($Kind -ne 'none') {
         if ($Kind -eq 'repository') { $from = $RepositoryLibrary } else { $from = Join-Path $CaseFolder $Kind }

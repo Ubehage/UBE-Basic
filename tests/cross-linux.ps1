@@ -3,7 +3,7 @@
 # what the case expects. A step before the Linux test scripts (WORKPLAN T36 part 3), which run the compiler
 # itself on Linux.
 #
-# Usage: powershell -NoProfile -File tests/cross-linux.ps1 -Compiler <path to ube.exe> -Vm <VM name> -User <account>
+# Usage: powershell -NoProfile -File tests/cross-linux.ps1 -Compiler <path to ube.com> -Vm <VM name> -User <account>
 #        -Password <password> [-Only <name, may use * and ?>] [-Jobs <n>] [-Work <folder>] [-Locale <name>]
 # The programs run with LANG and LC_ALL set to -Locale (default da_DK.UTF-8; when the VM lacks it, it is made in
 # the run's folder with localedef and LOCPATH, no install needed),
@@ -92,9 +92,10 @@ $Bundle = Join-Path $Work 'bundle'
 New-Item -ItemType Directory (Join-Path $Work 'ube') | Out-Null
 New-Item -ItemType Directory (Join-Path $Work 'log') | Out-Null
 New-Item -ItemType Directory $Bundle | Out-Null
-Copy-Item -LiteralPath $Compiler -Destination (Join-Path $Work 'ube\ube.exe')
+# Named as the given compiler (ube.com or ube.exe).
+$UbeCopy = Join-Path $Work ('ube\ube' + [IO.Path]::GetExtension($Compiler))
+Copy-Item -LiteralPath $Compiler -Destination $UbeCopy
 Copy-Item -LiteralPath (Join-Path $Root 'std-lib') -Destination (Join-Path $Work 'std-lib') -Recurse
-$UbeCopy = Join-Path $Work 'ube\ube.exe'
 
 # The cases to run.
 $selected = New-Object System.Collections.ArrayList
