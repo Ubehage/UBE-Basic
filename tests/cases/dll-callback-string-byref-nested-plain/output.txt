@@ -1,0 +1,4 @@
+G [abc] seen [abc]
+G [inabc] seen [abc]
+T [xx] U [yy]
+rounds wrong 0 27

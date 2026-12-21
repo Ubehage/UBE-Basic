@@ -7,7 +7,8 @@
 # -j: how many cases run at once (default: the processors). -l: the locale the made programs run with (LANG and
 # LC_ALL; default da_DK.UTF-8, as the expected outputs were made with Danish regional settings; a locale the system
 # lacks is made in the work folder with localedef, no install needed). -t: a case's
-# own time-limit is multiplied by this (default 1), for a machine slower than the owner's PC (a VM).
+# own time-limit is multiplied by this (default 1), for a machine slower than the owner's PC (a VM). The cases with a
+# time-limit of their own (speed tests) run one at a time after the others, as in run-tests.ps1.
 # A case's own library (library = <folder>) made for Windows alone (a win-lib and no lin-lib) gets the
 # repository's lin-lib; one that tests the platform part has a lin-lib of its own.
 #
@@ -332,7 +333,14 @@ started=$(date +%s)
     if [ -n "$only" ]; then case "$name" in $only) ;; *) continue ;; esac; fi
     echo "$name"
   done ) > "$work/list"
-xargs -a "$work/list" -P "$jobs" -I{} bash -c 'run_case "$1"' _ {}
+# The speed tests (cases with a time-limit of their own) run alone after the others, as in run-tests.ps1, so the
+# others do not slow them.
+: > "$work/list-timed"; : > "$work/list-rest"
+while IFS= read -r name; do
+  if grep -qE '^[[:space:]]*(linux-)?time-limit[[:space:]]*=' "$cases/$name/case.txt"; then echo "$name" >> "$work/list-timed"; else echo "$name" >> "$work/list-rest"; fi
+done < "$work/list"
+xargs -a "$work/list-rest" -P "$jobs" -I{} bash -c 'run_case "$1"' _ {}
+xargs -a "$work/list-timed" -P 1 -I{} bash -c 'run_case "$1"' _ {}
 total=$(wc -l < "$work/list")
 passed=$(cat "$work/results"/* 2>/dev/null | grep -c '^PASS')
 linux=$(cat "$work/results"/* 2>/dev/null | grep -c '^LINUX')

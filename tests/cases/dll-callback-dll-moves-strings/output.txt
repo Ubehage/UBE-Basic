@@ -1,0 +1,7 @@
+1 h1hhh g1ggg
+2 dll g1ggg
+3 q1qqq r1rrr
+4 b1bbb c1ccc d1ddd e1eee a1aaa 
+5 e1eee d1ddd c1ccc b1bbb a1aaa 
+rounds wrong 0
+shared False 27 [bbbbb]

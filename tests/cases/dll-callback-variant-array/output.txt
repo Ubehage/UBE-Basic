@@ -1,0 +1,12 @@
+1: gg 10 gg
+2: gg new
+3: gg 10 1 gg
+4: gg 10 gg
+5: gg new
+6: gg 10 new
+7: 42 10 7 others hit 0
+8: ended in the callback 0, after 1
+9: Xgg
+10: Xgg
+rounds wrong 0
+shared False 27 [bbbbb]

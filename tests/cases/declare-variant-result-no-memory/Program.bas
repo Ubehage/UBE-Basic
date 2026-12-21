@@ -2,10 +2,11 @@ Attribute VB_Name = "Program"
 'A Declare's Variant result holding a large OLE BSTR, with too little memory to take its text (0.0.277): the
 'statement fails with error 7 and its target keeps its value, and the BSTR is freed once. VariantCopy copies the
 'program's BSTR, so a try needs the BSTR twice and the text once. Exit 7: every try ended well.
+'The text goes by StrPtr: as a ByVal String the DLL would get a copy of the call's own (twice its size; 0.0.288).
 Option Explicit
 
 Private Declare Function VariantCopyV Lib "oleaut32" Alias "VariantCopy" (ByVal Source As LongPtr) As Variant
-Private Declare Function SysAllocStringLen Lib "oleaut32" (ByVal Text As String, ByVal Count As Long) As LongPtr
+Private Declare Function SysAllocStringLen Lib "oleaut32" (ByVal Text As LongPtr, ByVal Count As Long) As LongPtr
 Private Declare Sub SysFreeString Lib "oleaut32" (ByVal Text As LongPtr)
 
 'Makes Times copies of a VARIANT holding a BSTR of Count characters; returns how many ended well: with error 7 and
@@ -18,7 +19,7 @@ Function Tries(ByVal Count As Long, ByVal Times As Long, ByVal MayFit As Boolean
 
   S = String$(Count, "x")
   B(0) = 8
-  B(1) = SysAllocStringLen(S, Count)
+  B(1) = SysAllocStringLen(StrPtr(S), Count)
   S = ""
   If (B(1) = 0) Then Exit Function
   For I = 1 To Times

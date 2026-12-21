@@ -1,0 +1,7 @@
+# An element of an array of a million Strings (and of a million records with a String) given ByRef to a DLL costs
+# what a lone String does: the DLL gets that one element (the owner's decision, 2026-12-20). 40 calls must take
+# under 0.2 s; an earlier 0.0.288 copied the elements from the given one to the array's end for each call (3 s).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,9 @@
+# While a DLL call holds a record or an array ByRef, the DLL (its callback standing in, writing into what the DLL got)
+# points one of their Strings at text of its own and the callback then assigns 500 characters to it (0.0.288): the
+# String gets a copy of the DLL's text (what the DLL changed goes into the place), the program's String and the
+# callback's are freed, the DLL's text is not (0.0.287 crashed, 0xC0000374). 100000 rounds in 32 MB, each String$
+# checked: a lost String fills the memory and a round then counts as wrong. Exit 1 when every round was right.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

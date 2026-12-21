@@ -1,0 +1,7 @@
+# A callback assigns to a String the running DLL call holds ByRef, then calls a DLL that holds nothing and calls
+# back (0.0.288): the inner callback sees the assigned String, nothing is freed twice (before the fix: 0xC0000374).
+# Once, with the inner callback assigning too, and in 2000 rounds. CallWindowProcW; Linux: bsearch.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

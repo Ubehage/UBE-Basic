@@ -1,0 +1,8 @@
+# Two threads at once give the same String array, and the same record with a String array, to DLL calls that call
+# back on their own thread while each call copies the arrays' Strings; each callback assigns its thread's own String,
+# 400000 rounds each: every result right, and afterwards both arrays are unlocked again (ReDim and Erase work): the
+# lock counts are atomic (0.0.288; 0.0.287 crashed). CreateThread and CallWindowProcW; Linux: pthread_create and bsearch.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,6 @@
+Swap, local array: fast
+Swap, module's array: fast
+Swap, array parameter: fast
+DLL, local array: fast
+DLL, module's array: fast
+DLL, module's array against variables: fast

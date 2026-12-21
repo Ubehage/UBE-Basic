@@ -1,0 +1,10 @@
+# A Variant holding an array or an object, given ByRef to a DLL that keeps an address into it while a callback
+# changes the Variant (0.0.288; review rev288e fault 1). The array is locked for the call (V = 5 and ReDim V in the
+# callback give error 10), a String or Variant array is given as a stage with copies of the texts, an object gets a
+# reference for the call. 0.0.287 and the reviewed 0.0.288 let the DLL read freed text (hh), let the callback
+# replace the array, and ended the object inside the call. 300 rounds, then the heap.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.UBE

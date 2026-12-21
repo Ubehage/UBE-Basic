@@ -1,0 +1,10 @@
+record [recr0]
+record with array [boxb0] [listl0]
+array [elema0]
+array of records [pairp0]
+byref [byrefbyrefa2] [byrefr5]
+record copied [copyp2]
+with [withp0]
+erase [] [after]
+dll first [dll] [dll]
+rounds wrong 0 27

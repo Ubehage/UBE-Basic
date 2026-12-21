@@ -12,9 +12,9 @@ Private Declare Function Bytes Lib "msvcrt" Alias "strlen" (ByVal Text As String
 Private G As String
 Private Nested As Long
 
-'Called back by CallWindowProcW while it holds G ByRef: G holds the call's own empty text then. It calls another
-'DLL with "" (which gets an empty text of its own, written past its end), then assigns to G, which frees the empty text G held:
-'one of length 0, which is never given back to the system.
+'Called back by CallWindowProcW while it holds G ByRef: the DLL has the call's own empty text then (in its stage since
+'0.0.288; G keeps ""). It calls another DLL with "" (which gets an empty text of its own, written past its end), then
+'assigns to G.
 Function Proc(ByVal Window As LongPtr, ByVal Message As Long, ByVal WParam As LongPtr, ByVal LParam As LongPtr) As LongPtr
   'memset gives back the address it was given: an empty text of the call's own, never the shared one.
   If (Fill("", 120, 6) = StrPtr("")) Then Nested = (Nested + 1)

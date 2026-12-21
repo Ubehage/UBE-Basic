@@ -1,0 +1,5 @@
+Type=Exe
+Module=Module1; Module1.bas
+Class=Kid; Kid.cls
+Startup="Sub Main"
+Console=Yes

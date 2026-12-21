@@ -1,5 +1,52 @@
 UBE: list of changes, newest first.
 
+- **0.0.288** (2026-12-21): callbacks may change what a running DLL call holds; DLLs get copies, as in VB6.
+  - A callback that assigns to a String, a record or an array that the DLL call it runs in holds ByRef keeps its
+    assignment: `G = "abc"` in the callback leaves G "abc" after the call. 0.0.287 freed the String twice or lost it
+    (a crash or a leak), also for records and arrays, nested calls on the same place and callbacks on other threads.
+  - A DLL never gets a text of the program's own: a ByRef String, a String variable, element or member given ByVal
+    (also ByVal for As Any), and the Strings in records, in arrays of Strings, records or Variants, in a Variant in
+    a record, in a `V As Variant` and in an array of Strings or Variants a Variant holds reach the DLL as copies of
+    the call's own, as VB6 passes copies. A DLL that calls back and then reads or edits its text never touches
+    freed text, and never writes into another String. Other values for a ByVal String (`(S)`, an object's
+    field) go as a copy made for the call.
+  - An array a Variant holds stays locked through the call (`V = 5` or `ReDim V` in a callback is error 10), and an
+    object it holds gets a reference for the call, so a callback cannot free what the DLL still reads.
+  - After the call whatever the DLL changed (a String it pointed elsewhere or changed in place, a number in a
+    record, a Variant, an array it replaced) goes into the variable, and everything else keeps what the program
+    left there. A String the DLL filled in place keeps its address (`StrPtr`), as a buffer an API fills. When the
+    DLL and a callback both change the same place, the DLL's value wins. A DLL that moves Strings between its
+    slots (swaps, sorts) gives each the right text, all of it, a 0 inside too; 0.0.287 could read a text it had just
+    freed, and cut a text at its first 0. When a text cannot be copied for lack of memory, that place keeps its
+    value, every other slot is still merged, and the call fails with error 7.
+  - An element given ByRef (`D(I)`) gives the DLL that one element, as VB6 does, and the array stays locked
+    through the call; the cost does not grow with the array. A DLL given a whole array and one of its elements in
+    the same call (`F D, D(1)`) that empties or replaces the array is refused: error 10, the array keeps its block with
+    the element merged, and the DLL's own array is given back.
+  - `""` in an array's element or a record's member reaches the DLL as an empty text of the call's own.
+  - A record copied over a record whose array a DLL call holds gives the record the copy without an error, as in
+    VB6, and the held array is given back after the call (it crashed). ReDim or Erase of the array of records that
+    holds an array given to a DLL or procedure (`P(1).Items`) is error 10 while the call runs; it freed the array.
+  - Arrays' lock counts are changed atomically, so the same array may be given to DLL calls on several threads at
+    once. A lock is only taken when code that runs during the call could change the array, and an array of the
+    procedure's own is locked without the atomic: a procedure of the program's given two elements (`Swap A(I),
+    A(J)`) costs 2.0 to 2.4 ns a call (0.0.287: 2.5 to 2.9 for a local array, 6.9 to 7.3 for a module's, 2.5 to 2.7
+    for a parameter), a DLL given two elements of numbers in a program without AddressOf 4.0 to 4.2 ns (0.0.287: 4.2 to
+    4.5 for a local array, 6.8 to 8.4 for a module's), and String elements of a module's array given to a DLL in such a
+    program take no lock either (four 24.5 ns a call, four String variables 21).
+  - The Class_Initialize of an As New element of a dynamic array that fails no longer leaves the array locked (every
+    later ReDim of it failed; also in 0.0.287).
+  - Calls without Strings, Variants or arrays of them, callbacks and String stores cost what they did. The others
+    copy their texts twice and compare them after the call: a 3-character String 12.5 ns a call against 5.5, 2000
+    characters 195 ns against 6, and the call needs twice the text in memory (a ByVal String of 12 MB 24 MB more;
+    without it the call is not made: error 7). A call that gives a String is 314 bytes of code (0.0.287: 242 for a
+    ByRef String, 183 for a ByVal one). Locks are atomic now, so a whole array given to a DLL costs 13 ns against 5,
+    and in a program with AddressOf two elements of a module's array given to a DLL 18.3 to 18.8 ns against 6.8 to 8.4.
+  - Tests: byref-element-speed and dll-string-element-no-lock-speed run on Linux too, and tell a lock apart by a
+    ratio (elements against variables) that holds on a slower machine; the out-of-memory cases of
+    this version are sized for Linux's limit on address space, where memory glibc keeps after a free counts too.
+    tests/run-tests.sh runs the speed tests alone after the others, as run-tests.ps1 does.
+
 - **0.0.287** (2026-12-20): "" and vbNullString differ, as in VB6.
   - A String never set, `vbNullString` and copies of them stay the null String (`StrPtr` 0). `""` and every empty
     String an operation makes (`&`, `Left$`, `Mid$`, `Trim$`, `UCase$`, `String$`, `Space$`, `CStr`, `Replace`,

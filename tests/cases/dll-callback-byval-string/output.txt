@@ -1,0 +1,9 @@
+read: gg [abc]
+write: Wg [Wggggggggggggggggggg] H [hhhhhhhhhhhhhhhhhhhh]
+As Any: gg [abc]
+in place: Xg [Xgg] same String: True
+element: Xe [] [Xee] []
+member: Xr [Xrr]
+in parentheses (a copy): Xp [ppp]
+empty: 0 True []
+filled: [hello...] 8 same String: True

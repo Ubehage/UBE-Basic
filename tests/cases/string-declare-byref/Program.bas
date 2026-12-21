@@ -17,7 +17,7 @@ Sub Main()
   Console.Show
   S = "abc"
   ReadPtr P, S, 8
-  Console.WriteLine "same " & (P = StrPtr(S)) & " " & S
+  Console.WriteLine "copy " & (P <> StrPtr(S)) & " " & S
   T = "other"
   Q = StrPtr(T)
   PutPtr S, Q, 8

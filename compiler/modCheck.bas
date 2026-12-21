@@ -971,23 +971,33 @@ Private Function CheckDeclareVariants(Unit As SourceUnit, ByVal Procedure As Lon
 End Function
 
 'Checks that UBE's library has StringTakeUnits when a parameter of a Declare (Parameter: its Dim, or the one an
-'As Any argument gets) is a ByRef String or a record with Strings: the text the DLL points one at is copied with
+'As Any argument gets) is a ByRef String, a Variant or a record with Strings: the text the DLL points one at is copied with
 'it after the call (modEmit: EmitCall). Token is where a message goes. Returns False after recording an error.
 Private Function CheckStringTaking(Unit As SourceUnit, ByVal Parameter As Long, ByVal Token As Long) As Boolean
   CheckStringTaking = True
   If (Unit.Nodes(Parameter).Flags = TYPE_STRING) Then
     If (Unit.Nodes(Parameter).Link <> PARAMETER_BYREF) Then Exit Function
   ElseIf (Unit.Nodes(Parameter).Flags = TYPE_RECORD) Then
-    'A Variant (ByRef As Any, since 0.0.260) goes as its bytes; nothing is taken.
-    If IsVariantRecord(Unit, Unit.Nodes(Parameter).Record) Then Exit Function
-    If Not RecordHasStrings(Unit, Unit.Nodes(Parameter).Record) Then Exit Function
+    'A Variant's String is taken back with it too (0.0.288).
+    If Not IsVariantRecord(Unit, Unit.Nodes(Parameter).Record) Then
+      If Not RecordHasStrings(Unit, Unit.Nodes(Parameter).Record) Then Exit Function
+    End If
   Else
     Exit Function
   End If
-  If (FindLibraryProcedure(Unit, "strings", "stringtakeunits") <> 0) Then Exit Function
+  If HasStringTaking(Unit) Then Exit Function
   SetErrorAt Unit, Token, "A ByRef String or a record with Strings in a Declare needs StringTakeUnits in the module Strings of UBE's library " & _
     "(std-lib\Strings.bas), and the library has none or an older one. Use the library that comes with this version of UBE."
   CheckStringTaking = False
+End Function
+
+'Tells whether UBE's library has the StringTakeUnits of this version (0.0.288: a Function that returns the new String).
+Private Function HasStringTaking(Unit As SourceUnit) As Boolean
+  Dim Found As Long
+
+  Found = FindLibraryProcedure(Unit, "strings", "stringtakeunits")
+  If (Found = 0) Then Exit Function
+  HasStringTaking = (Unit.Nodes(Found).Kind = NODE_FUNCTION)
 End Function
 
 'Reads and checks the statements of a library procedure (Node, in Unit) that waited until the program needs
@@ -8896,7 +8906,7 @@ Private Function CheckDeclareArgument(Unit As SourceUnit, ByVal Argument As Long
       If RecordHasObjects(Unit, Record) Then
         SetErrorAt Unit, Start, "This record holds objects of the program's classes; a DLL (Declare) cannot take or give them."
         Exit Function
-      ElseIf (RecordHasStrings(Unit, Record) And (FindLibraryProcedure(Unit, "strings", "stringtakeunits") = 0)) Then
+      ElseIf (RecordHasStrings(Unit, Record) And (Not HasStringTaking(Unit))) Then
         'Its Strings go as the addresses of their UTF-16 text, taken back after the call (CheckStringTaking).
         SetErrorAt Unit, Start, "A ByRef String or a record with Strings in a Declare needs StringTakeUnits in the module Strings of UBE's library " & _
           "(std-lib\Strings.bas), and the library has none or an older one. Use the library that comes with this version of UBE."
@@ -9027,7 +9037,10 @@ Private Function CheckByReference(Unit As SourceUnit, ByVal Argument As Long, By
     CheckByReference = CheckRecordArgument(Unit, Argument, Procedure)
     Exit Function
   End If
-  If (Unit.Nodes(Parameter).Link <> PARAMETER_BYREF) Then Exit Function
+  If (Unit.Nodes(Parameter).Link <> PARAMETER_BYREF) Then
+    CheckByReference = MarkDeclareStringPlace(Unit, Argument, Procedure)
+    Exit Function
+  End If
   If IsElement(Unit, Top) Then
     'An array's element, or a member of one.
     Start = FirstToken(Unit, Top)
@@ -9079,6 +9092,52 @@ Private Function CheckByReference(Unit As SourceUnit, ByVal Argument As Long, By
   'goes to a ByRef of a class itself, its object checked at the call (EmitArgument; VB6, measured 2026-12-12).
   If (Unit.Nodes(Parameter).Flags = TYPE_OBJECT) Then
     If ((Unit.Nodes(Parameter).Record = 0) And (Unit.Nodes(Variable).Record <> 0)) Then Exit Function
+  End If
+  Unit.Nodes(Argument).Flags = ARGUMENT_BY_REFERENCE
+End Function
+
+'Marks an argument for a ByVal String of a DLL's procedure (Declare; also one written ByVal for As Any) that is a
+'String variable, an element or a member, not in parentheses, ARGUMENT_BY_REFERENCE (0.0.288): the DLL gets a copy of
+'the call's own, and what it writes into the copy goes into the String after the call, as VB6 copies a ByVal String
+'for a DLL and back (modEmit: IsDeclareStringByPlace, EmitCall). Anything else goes as a copy made for the call, as
+'before. Returns False after recording an error (the library has no StringTakeUnits of this version).
+Private Function MarkDeclareStringPlace(Unit As SourceUnit, ByVal Argument As Long, ByVal Procedure As Long) As Boolean
+  Dim Parameter As Long
+  Dim Top As Long
+  Dim Variable As Long
+
+  MarkDeclareStringPlace = True
+  Parameter = Unit.Nodes(Argument).Link
+  If (Unit.Nodes(Parameter).Flags <> TYPE_STRING) Then Exit Function
+  If (Unit.Nodes(Parameter).Bounds <> 0) Then Exit Function
+  If Not IsDeclareProcedure(Unit, Unit.Nodes(Parameter).Parent) Then Exit Function
+  Top = Unit.Nodes(Argument).FirstChild
+  If (FirstToken(Unit, Top) <> Unit.Nodes(Argument).Token) Then Exit Function
+  If IsElement(Unit, Top) Then
+    If (Unit.Nodes(Top).Kind = NODE_INDEX) Then
+      If (ArrayCallValue(Unit, Unit.Nodes(Top).Extra) <> 0) Then Exit Function
+      Variable = ArrayOf(Unit, Top)
+    Else
+      If (Unit.Nodes(Top).Holder <> 0) Then Exit Function
+      If IsClassMember(Unit, Unit.Nodes(Top).Member) Then Exit Function
+      Variable = Unit.Nodes(Top).Member
+    End If
+  Else
+    If (Unit.Nodes(Top).Kind <> NODE_NAME) Then Exit Function
+    Variable = Unit.Nodes(Top).Link
+    If (Variable = 0) Then Exit Function
+    If (Unit.Nodes(Variable).Kind <> NODE_DIM) Then Exit Function
+    If IsClassMember(Unit, Unit.Nodes(Top).Member) Then Exit Function
+    If (Unit.Nodes(Top).Member <> 0) Then Variable = Unit.Nodes(Top).Member
+  End If
+  If (Variable = 0) Then Exit Function
+  If (Unit.Nodes(Variable).Flags <> TYPE_STRING) Then Exit Function
+  If Not IsSameStorage(Unit.Nodes(Variable).Flags, Unit.Nodes(Parameter).Flags) Then Exit Function
+  If Not HasStringTaking(Unit) Then
+    SetErrorAt Unit, Unit.Nodes(Argument).Token, "A String given to a Declare needs StringTakeUnits in the module Strings of UBE's library " & _
+      "(std-lib\Strings.bas), and the library has none or an older one. Use the library that comes with this version of UBE."
+    MarkDeclareStringPlace = False
+    Exit Function
   End If
   Unit.Nodes(Argument).Flags = ARGUMENT_BY_REFERENCE
 End Function

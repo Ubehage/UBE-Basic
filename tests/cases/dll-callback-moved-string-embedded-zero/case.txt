@@ -1,0 +1,7 @@
+# A DLL moves Strings holding a character 0 between its slots: a swap, one text given to two slots, a String array
+# rotated. Each place gets the whole text with its length, not the text up to the 0 (0.0.288, review rev288e fault 3;
+# 0.0.287 and the reviewed 0.0.288 cut each text at its first 0). 200 rounds, then the heap.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas

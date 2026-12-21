@@ -1,0 +1,7 @@
+# The Class_Initialize of an As New element of a dynamic array fails while the array is locked for it: error 5, and
+# the array is unlocked again, so a ReDim after it works (0.0.288; 0.0.287 and the reviewed 0.0.288 left it locked:
+# every later ReDim failed). 1000 rounds, then the heap.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

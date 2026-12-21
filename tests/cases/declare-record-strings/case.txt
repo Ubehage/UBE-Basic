@@ -1,7 +1,8 @@
 # A record with Strings in a Declare (0.0.263; the owner's choice, 2026-12-18; refused until 0.0.262): its
-# Strings (members, fixed arrays of them, those of records in it) go as the addresses of their UTF-16 text; VB6
-# passes ANSI copies (measured 2026-12-18). A String the DLL points at new text gets a copy of it, its old one
-# freed, as VB6 takes it back (from ANSI); 0 makes it "". An element, a Function's record, a record As Any
+# Strings (members, fixed arrays of them, those of records in it) go as the addresses of UTF-16 text: since 0.0.288
+# copies for the call, as VB6 passes ANSI copies (measured 2026-12-18); a DLL that copies one record into another
+# shows the texts it got. A String the DLL points at new text gets a copy of it, its old one freed, as VB6
+# takes it back (from ANSI); 0 makes it "". An element, a Function's record, a record As Any
 # (CopyMemory of one record into another: each keeps a String of its own).
 compiler-exit = 0
 program-exit = 0

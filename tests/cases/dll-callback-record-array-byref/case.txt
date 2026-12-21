@@ -1,0 +1,11 @@
+# A callback assigns to Strings in a record or an array that the running DLL call holds ByRef (0.0.288): each
+# keeps what the callback assigned, nothing is freed twice or leaked (0.0.287 freed the old String a second time
+# and broke the heap, 0xC0000374). A record with a String, one with a String and a dynamic String array, a dynamic
+# String array, an array of records; through a ByRef parameter, a record copied into an element, With, Erase of a
+# record's fixed String array, a String the DLL pointed at text of its own before the callback assigns it (the
+# DLL's text is taken after the call, the callback's String freed, the DLL's text not); once and in 2000 rounds. Leaks: the -no-leak cases beside it.
+# CallWindowProcW; Linux: bsearch.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

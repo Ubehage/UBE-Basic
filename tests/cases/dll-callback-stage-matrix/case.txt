@@ -1,0 +1,11 @@
+# Every kind of place a DLL can be given ByRef (a String variable, a record's String, a fixed and a dynamic array's
+# element, a record array's String, a whole record, dynamic array, record array, record with a dynamic array, a
+# Variant, a record with a Variant, and one String given twice) with every act of the DLL and of callbacks on it
+# (none, assign, the DLL points it at its own text, both in either order, an in-place edit), before or after a deeper
+# call, an error raised at the end, and "", vbNullString or text at the start: all of depth 1 and 2, 30000 random
+# chains of depth 3. Where the DLL changed a place its value wins, elsewhere the callback's assignment stays (0.0.288).
+# The last line checks that the shared empty text was never written.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

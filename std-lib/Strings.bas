@@ -69,9 +69,8 @@ Private Function StringCopy(ByVal Text As LongPtr) As LongPtr
 End Function
 
 'Gives back the memory of a String made by StringCopy or StringMake (0, the null String, and any text of length 0
-'are nothing to free: no String of length 0 is on the heap, the shared empty text stands for them all, and a
-'ByRef String given to a DLL holds an empty text of the call's own on the stack meanwhile, which a callback may
-'free; T45 item 8): one below STEP_LIMIT characters is kept for StringBlock.
+'are nothing to free: no String of length 0 is on the heap, the shared empty text stands for them all; T45
+'item 8): one below STEP_LIMIT characters is kept for StringBlock.
 Private Sub StringFree(ByVal Text As LongPtr)
   Dim Length As LongLong
   Dim Count As Long
@@ -190,26 +189,27 @@ Private Function StringFromUnits(ByVal Address As LongPtr) As LongPtr
   If Failed Then Err.Raise 7
 End Function
 
-'After a call of a DLL with a ByRef String (Place: the address of the String variable; Old: the String it held
-'before the call): when the DLL pointed the variable somewhere new, the variable gets a copy of the UTF-16 text
-'there, up to its first 0 (0 gives ""), and its old String is freed; the DLL's memory stays the DLL's (the
-'owner's choice, 2026-12-18; VB6 passes an ANSI copy). Text the DLL changed in place needs nothing. Without
-'memory: error 7, and the variable keeps its old String.
-Private Sub StringTakeUnits(ByVal Place As LongPtr, ByVal Old As LongPtr)
-  Dim Address As LongPtr
+'After a call of a DLL that got a String (0.0.288; modEmit @ube.merge.text, for a ByRef String, a ByVal String
+'variable, element or member, and the Strings in records and arrays): returns a new String for the place the DLL's
+'change goes into. Length < 0: the DLL pointed its slot at other text (Address; 0 for none): a copy of the UTF-16 text
+'there, up to its first 0 (0 gives the null String). Length >= 0: the DLL changed the characters of the call's copy in
+'place (Address, Length characters): a copy of them all (as VB6 copies a ByRef String back). @ube.merge.text puts it
+'in the place; the String the place held waits until every argument is merged. Without memory: error 7 (the place
+'keeps its String).
+Private Function StringTakeUnits(ByVal Address As LongPtr, ByVal Length As LongLong) As LongPtr
   Dim Text As LongPtr
   Dim Failed As Boolean
 
-  Address = PeekLongLong(Place)
-  If (Address = Old) Then Exit Sub
-  Text = StringUnitsCopy(Address, Failed)
-  If Failed Then
-    PokeLongLong Place, Old
-    Err.Raise 7
+  If (Length < 0) Then
+    StringTakeUnits = StringUnitsCopy(Address, Failed)
+    If Failed Then Err.Raise 7
+    Exit Function
   End If
-  PokeLongLong Place, Text
-  StringFree Old
-End Sub
+  Text = StringMake(Length)
+  If (Text = 0) Then Err.Raise 7
+  Call PlatformCopy(Text, Address, (Length * 2))
+  StringTakeUnits = Text
+End Function
 
 'Does the work of StringFromUnits: returns a new String with the UTF-16 text at Address up to its first 0 (0 gives
 '0, the null String; a 0 first the empty text). Without memory: 0, with Failed set.

@@ -1,0 +1,13 @@
+1:0 B none F 9[fffff] P 9[ppppp] O 9[iiiii]
+2:0 B 9[bbbbb] F none P 9[ppppp] O 9[iiiii]
+3:0 B 9[bbbbb] F none P 9[ppppp] O 9[iiiii]
+4:10 B 9[bbbbb] F 9[fffff] P 9[ppppp] O 9[iiiii]
+5:10 B 9[bbbbb] F 9[fffff] P 9[ppppp] O 9[iiiii]
+6:10 B 9[bbbbb] F 9[fffff] P 9[ppppp] O 9[iiiii]
+7:0 B 9[bbbbb] F 9[fffff] P none O 9[iiiii]
+8:0 B 9[bbbbb] F 9[fffff] P 9[ppppp] O none
+9:0 B 9[bbbbb] F 9[fffff] P 9[ppppp] O none
+10:0 B none F 9[fffff] P 9[ppppp] O 9[iiiii]
+11:10 B 9[bbbbb] F 9[fffff] P 9[ppppp] O 9[iiiii]
+12:10 B 9[bbbbb] F 9[fffff] P 9[ppppp] O 9[iiiii]
+end

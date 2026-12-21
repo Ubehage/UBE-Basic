@@ -1,0 +1,5 @@
+Type=Exe
+Module=Module1; ModuleLinux.bas
+Class=Class1; Class1.cls
+Startup="Sub Main"
+Console=Yes

@@ -1,0 +1,8 @@
+# While a DLL call holds a record whose String array is staged, the callback copies another record over it: no
+# error, the record gets the copy (VB6), and the array the call held is given back after it: 200000 rounds with
+# 200-element arrays in 48 MB (exit 1 when all ran; 0.0.288: a guard for
+# the call's own copies and the blocks it gives back, which 0.0.287 passed too).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 48
