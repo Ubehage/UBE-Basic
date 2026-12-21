@@ -1,6 +1,7 @@
 # The ANSI color sequence the library writes to a terminal (StreamColorSequence) is made in an array of codes
 # since 0.0.225, so it cannot fail for want of memory; it gives the same sequence as the Strings before, for 676
-# color pairs (the terminal's own, QBasic's 16, RGB values). Only the sequence is checked here: what a terminal
+# color pairs (the terminal's own, QBasic's 16, RGB values); since 0.0.293 a -1 color is left out when the other
+# color is known (only both -1 give 39;49). Only the sequence is checked here: what a terminal
 # shows of it is checked on the screen in a VM.
 compiler-exit = 0
 program-exit = 0

@@ -1,0 +1,4 @@
+Type=Exe
+Console=Yes
+Module=Program; ProgramLinux.bas
+Startup="Sub Main"

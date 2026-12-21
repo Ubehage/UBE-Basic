@@ -1,0 +1,14 @@
+# Ctrl+C while ReadKey waits (0.0.293, found on Mint's screen): on Linux ReadKey sets the terminal to give keys at once
+# without echo, and holds the terminal's signals meanwhile, so the terminal gets its settings back before Ctrl+C acts:
+# a program ended there leaves a working terminal behind, and its own SIGINT handler (ProgramLinux.bas) sees the
+# terminal as it was before ReadKey (0.0.292: it ran inside ReadKey's read, with keys at once). On Windows ReadKey
+# leaves the console's mode alone, so Program.bas only reads a key there.
+compiler-exit = 0
+program-exit = 3
+program-console = yes
+program-input = input.txt
+program-output = expected.txt
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+linux-program-input = input-linux.txt
+linux-program-output = output-linux.txt

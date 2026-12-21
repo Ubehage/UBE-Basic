@@ -40,6 +40,9 @@ Private Declare Function LibcWaitPid Lib "libc.so.6" Alias "waitpid" (ByVal Proc
 Private Declare Function LibcDlSym Lib "libc.so.6" Alias "dlsym" (ByVal Library As LongPtr, ByVal Name As LongPtr) As LongPtr
 Private Declare Sub LibcExit Lib "libc.so.6" Alias "exit" (ByVal Code As Long)
 Private Declare Function LibcMemMove Lib "libc.so.6" Alias "memmove" (ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr) As LongPtr
+Private Declare Function LibcGetCwd Lib "libc.so.6" Alias "getcwd" (ByVal Buffer As LongPtr, ByVal Size As LongPtr) As LongPtr
+'The folders bash and dash search for a program when PATH is not set (seen on Linux Mint 22.2, 2026-12-21).
+Private Const SHELL_PATH As String = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
 'The library's project file (the list of its portable modules), from a folder the compiler looks in.
 Private Const LIBRARY_PROJECT As String = "std-lib/UBECore.vbp"
@@ -781,7 +784,7 @@ Public Function HostLlvmFolder() As String
   If Not CText("PATH", CName) Then Exit Function
   Place = LibcGetEnv(VarPtr(CName(0)))
   If (Place = 0) Then
-    Folders = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
+    Folders = SHELL_PATH
   Else
     Folders = TextOfC(Place)
   End If
@@ -798,6 +801,36 @@ Public Function HostLlvmFolder() As String
     End If
     Start = (Ends + 1)
   Loop
+End Function
+
+'Says where HostLlvmFolder looks, for the message when LLVM is not there (0.0.293; it showed ("") for an empty or
+'missing PATH): the folders PATH names, the current folder for a PATH that is set but empty, or the folders a shell
+'searches when PATH is not set.
+Public Function HostLlvmSearched() As String
+  Dim CName() As Byte
+  Dim Place As LongPtr
+  Dim Folders As String
+  Dim Buffer() As Byte
+  Dim Here As String
+
+  If Not CText("PATH", CName) Then Exit Function
+  Place = LibcGetEnv(VarPtr(CName(0)))
+  If (Place = 0) Then
+    HostLlvmSearched = "the folders a shell searches when PATH is not set (""" & SHELL_PATH & """)"
+    Exit Function
+  End If
+  Folders = TextOfC(Place)
+  If (Len(Folders) > 0) Then
+    HostLlvmSearched = "any folder PATH names (""" & Folders & """)"
+    Exit Function
+  End If
+  ReDim Buffer(0 To 4095) As Byte
+  If (LibcGetCwd(VarPtr(Buffer(0)), 4096) <> 0) Then Here = TextOfC(VarPtr(Buffer(0)))
+  If (Len(Here) > 0) Then
+    HostLlvmSearched = "the current folder (""" & Here & """), the one folder an empty PATH names"
+  Else
+    HostLlvmSearched = "the current folder, the one folder an empty PATH names"
+  End If
 End Function
 
 'Tells whether a path is a file the compiler has the right to run (access X_OK), as a shell needs to run it.

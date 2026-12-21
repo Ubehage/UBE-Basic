@@ -3,12 +3,15 @@
 # for a compiler built for Linux (bootstrap/UBELinux.ube). It reads the same case.txt keys (run-tests.ps1's
 # head says what each means).
 #
-# Usage: tests/run-tests.sh -c <path to ube> [-o <name, may use * and ?>] [-j <jobs>] [-l <locale>] [-t <factor>]
+# Usage: tests/run-tests.sh -c <path to ube> [-o <name, may use * and ?>] [-j <jobs>] [-l <locale>] [-t <factor>] [-s <seed>]
 # -j: how many cases run at once (default: the processors). -l: the locale the made programs run with (LANG and
 # LC_ALL; default da_DK.UTF-8, as the expected outputs were made with Danish regional settings; a locale the system
 # lacks is made in the work folder with localedef, no install needed). -t: a case's
 # own time-limit is multiplied by this (default 1), for a machine slower than the owner's PC (a VM). The cases with a
-# time-limit of their own (speed tests) run one at a time after the others, as in run-tests.ps1.
+# time-limit of their own (speed tests) run one at a time after the others, as in run-tests.ps1. -s: the never-crash
+# test's seed (default 1, as run-tests.ps1's -NeverCrashSeed; below 0 leaves it out, and so does -o): after the other
+# cases it gives the compiler the same damaged inputs as run-tests.ps1 with that seed, -j at once, and counts as one
+# more case (make_damaged_inputs, crash_input).
 # A case's own library (library = <folder>) made for Windows alone (a win-lib and no lin-lib) gets the
 # repository's lin-lib; one that tests the platform part has a lin-lib of its own.
 #
@@ -25,13 +28,14 @@
 # that report success and make nothing (the Linux compiler finds LLVM through PATH); Linux's own kinds, for
 # linux-llvm: not-runnable puts a folder whose clang and ld.lld may not be run before the PATH, empty-path gives an
 # empty PATH and runs the compiler in a folder that holds stand-ins (a shell then searches the current folder only),
-# unset-path gives it no PATH at all.
+# unset-path gives it no PATH at all; empty-path-none an empty PATH in a folder without LLVM; unset-path-none no PATH, the
+# folders a shell then searches hidden by empty ones (a mount namespace of its own, unshare -r -m: no root needed).
 # program-console runs the program on a terminal of its own (a pseudo-terminal made by util-linux's script, which the
 # system must have, else the case is left out): its program-input is typed when the program waits for it, and its
 # output is what the terminal got, colour sequences included (program-console-colors needs nothing more); the cases
 # give Linux's form in linux-program-input and linux-program-output. linux-program-console-typed = <file> runs it once
 # more with the same input typed one part at a time, each after the program waits for it (run_on_terminal), and
-# compares that terminal's stream with the file. The never-crash test is not here yet.
+# compares that terminal's stream with the file.
 # Exit code: 0 when no case failed.
 set -u
 compiler=''
@@ -39,16 +43,21 @@ only=''
 jobs=$(nproc)
 locale_name='da_DK.UTF-8'
 factor=1
-while getopts 'c:o:j:l:t:' option; do
+seed=1
+while getopts 'c:o:j:l:t:s:' option; do
   case "$option" in
+    s) seed="$OPTARG" ;;
     t) factor="$OPTARG" ;;
     c) compiler="$OPTARG" ;;
     o) only="$OPTARG" ;;
     j) jobs="$OPTARG" ;;
     l) locale_name="$OPTARG" ;;
-    *) echo "usage: $0 -c <ube> [-o <pattern>] [-j <jobs>] [-l <locale>]" >&2; exit 2 ;;
+    *) echo "usage: $0 -c <ube> [-o <pattern>] [-j <jobs>] [-l <locale>] [-t <factor>] [-s <seed>]" >&2; exit 2 ;;
   esac
 done
+if ! [[ "$seed" =~ ^-?[0-9]{1,10}$ ]] || [ "$seed" -lt -2147483648 ] || [ "$seed" -gt 2147483647 ]; then
+  echo "the seed must be a whole number of 32 bits (as run-tests.ps1's [int]): -s $seed" >&2; exit 2
+fi
 if [ -z "$compiler" ] || [ ! -f "$compiler" ]; then echo "no compiler: give -c <path to ube>" >&2; exit 2; fi
 here="$(cd "$(dirname "$0")" && pwd)"
 root="$(dirname "$here")"
@@ -73,15 +82,19 @@ if [ -n "$(LC_ALL="$locale_name" locale 2>&1 >/dev/null)" ]; then
   export LOCPATH="$work/locale"
 fi
 
-# Runs a program on a terminal of its own (program-console): the command line $1, its input $2 typed into the
-# terminal, the terminal's stream into $3; writes the program's exit code to $4. With $5 = typed the input is typed
+# Runs a program on a terminal of its own (program-console): the command line $1 (the program $6 and its arguments),
+# its input $2 typed into the terminal, the terminal's stream into $3; writes the program's exit code to $4 and how
+# long it ran (ms) to $4.ms. With $5 = typed the input is typed
 # one part at a time (a part ends after an Enter, CR, or a Ctrl+D), each once the program has read the parts before
-# it and waits for more (asleep in the terminal's read again, its count of reads grown), as a user types after each
-# prompt; a part left when the program ends is not typed. Otherwise all of it is typed once the program first waits,
+# it and waits for more (asleep in the terminal's read again, or in poll for 100 ms, its count of reads grown), as a
+# user types after each prompt; a part left when the program ends is not typed. Otherwise all of it is typed once the program first waits,
 # so what it reads later was typed ahead. Each wait ends after 5 s, or when script has ended (its program ended). The
 # input reaches script through a fifo that stays open until script ends, so script never sees its input end early.
+# The program is found among script's processes by the file it runs (/proc/<pid>/exe; since 0.0.293, before by its
+# command line, which missed on '' or a regex character). A part typed without seeing the program wait (it was not
+# found, or did not wait within 5 s) is written to $4.fallback, and the case fails with it.
 run_on_terminal() {
-  local command_line="$1" input="$2" out="$3" exit_file="$4" typed="$5" parts=() part
+  local command_line="$1" input="$2" out="$3" exit_file="$4" typed="$5" program="$6" parts=() part
   if [ "$typed" = typed ]; then
     rm -f "$out".part.*
     perl -e 'local $/; open my $f, "<:raw", $ARGV[0] or exit 1; my $t = <$f>; my $n = 0;
@@ -92,30 +105,61 @@ run_on_terminal() {
     parts=("$input")
   fi
   [ "$input" = /dev/null ] && parts=()
-  local fifo="$out.fifo" script_pid feed waited pid='' reads=-1 now
-  rm -f "$fifo"; mkfifo "$fifo"
+  program="$(readlink -f -- "$program")"
+  local fifo="$out.fifo" script_pid feed waited pid='' reads=-1 now started number=0 polls wchan
+  rm -f "$fifo" "$exit_file.fallback"; mkfifo "$fifo"
+  started=$(date +%s%N)
   timeout -s KILL 10 script -q -e -E always -c "$command_line" /dev/null < "$fifo" > "$out" 2>/dev/null &
   script_pid=$!
   exec {feed}> "$fifo"
   for part in "${parts[@]+"${parts[@]}"}"; do
-    waited=0
+    waited=0; polls=0; number=$((number + 1))
     while [ "$waited" -lt 100 ] && kill -0 "$script_pid" 2>/dev/null; do
-      [ -z "$pid" ] && pid="$(pgrep -f -x -- "$command_line" | head -n 1)"
+      [ -z "$pid" ] && pid="$(find_program "$script_pid" "$program")"
       if [ -n "$pid" ]; then
         now="$(sed -n 's/^syscr: //p' "/proc/$pid/io" 2>/dev/null)"
-        if [ -n "$now" ] && [ "$now" -gt "$reads" ] && grep -qE 'wait_woken|n_tty_read' "/proc/$pid/wchan" 2>/dev/null; then break; fi
+        wchan="$(cat "/proc/$pid/wchan" 2>/dev/null)"
+        if [ -n "$now" ] && [ "$now" -gt "$reads" ]; then
+          case "$wchan" in
+            *wait_woken*|*n_tty_read*) break ;;
+            # Asleep in poll (ReadKey and InKey wait so since 0.0.293, for a key or a terminal signal): waiting for a
+            # key once seen there three times in a row (100 ms), longer than the 50 ms ReadKey waits for the rest of
+            # an escape sequence.
+            *poll*) polls=$((polls + 1)); [ "$polls" -ge 3 ] && break ;;
+            *) polls=0 ;;
+          esac
+        fi
       fi
       sleep 0.05; waited=$((waited + 1))
     done
     kill -0 "$script_pid" 2>/dev/null || break
+    if [ -z "$pid" ]; then
+      echo "part $number of the input typed after 5 s: the program was not found among script's processes" >> "$exit_file.fallback"
+    elif [ "$waited" -ge 100 ]; then
+      echo "part $number of the input typed after 5 s: the program did not wait for it" >> "$exit_file.fallback"
+    fi
     [ -n "$pid" ] && reads="$(sed -n 's/^syscr: //p' "/proc/$pid/io" 2>/dev/null)"
     [ -z "$reads" ] && reads=-1
     ( cat "$part" >&"$feed" ) 2>/dev/null
   done
   wait "$script_pid"
   echo "$?" > "$exit_file"
+  echo $(( ($(date +%s%N) - started) / 1000000 )) > "$exit_file.ms"
   exec {feed}>&-
   rm -f "$fifo"
+}
+
+# Prints the process id of the process below $1 (its children, theirs, ... four levels) that runs the file $2.
+find_program() {
+  local level parents="$1" children p
+  for level in 1 2 3 4; do
+    children=''
+    for p in $parents; do children="$children $(pgrep -P "$p" | tr '\n' ' ')"; done
+    for p in $children; do
+      if [ "$(readlink "/proc/$p/exe" 2>/dev/null)" = "$2" ]; then echo "$p"; return; fi
+    done
+    parents="$children"
+  done
 }
 
 run_case() {
@@ -280,6 +324,12 @@ run_case() {
       tool_path=""; tool_folder="$dir/llvm-here"; mkdir -p "$tool_folder"
       for tool in clang ld.lld; do printf '#!/bin/sh\nexit 0\n' > "$tool_folder/$tool"; chmod +x "$tool_folder/$tool"; done ;;
     unset-path) path_kind=unset ;;
+    empty-path-none) tool_path=""; tool_folder="$dir/no-llvm-here"; mkdir -p "$tool_folder" ;;
+    unset-path-none)
+      # No PATH, and the folders a shell searches without one hidden (an empty folder mounted over each, in a mount
+      # namespace of the compiler's own: unshare -r -m, no root needed), so no LLVM is found there.
+      path_kind=unset-none; mkdir -p "$UBE_TESTS_WORK/empty-folder"
+      command -v unshare > /dev/null || reasons+=('unset-path-none needs util-linux'"'"'s unshare') ;;
     *) reasons+=("case.txt: unknown llvm '$(get llvm system)'") ;;
   esac
 
@@ -287,9 +337,14 @@ run_case() {
   started=$(date +%s%N)
   local path_setting='PATH="$tool_path"'
   [ "$path_kind" = unset ] && path_setting='-u PATH'
+  local hide=''
+  if [ "$path_kind" = unset-none ]; then
+    hide='unshare -r -m bash -c '"'"'for f in /usr/local/sbin /usr/local/bin /usr/sbin /usr/bin /sbin /bin; do if [ -d "$f" ] && [ ! -L "$f" ]; then mount --bind "$0" "$f" || exit 99; fi; done; unset PATH; exec "$@"'"'"' "$UBE_TESTS_WORK/empty-folder"'
+    path_setting='-u PATH'
+  fi
   (
     [ -n "$tool_folder" ] && cd "$tool_folder"
-    eval "timeout -s KILL $((limit / 1000 + 1)) env $path_setting \"\$ube\" $arguments"
+    eval "timeout -s KILL $((limit / 1000 + 1)) env $path_setting $hide \"\$ube\" $arguments"
   ) > "$stdout_file" 2> "$stderr_file" < /dev/null
   code=$?
   [ -n "$unreadable" ] && chmod u+r "$unreadable"
@@ -348,10 +403,10 @@ run_case() {
           # the terminal's CR LF, its colour sequences and the echo of what was typed.
           local command_line="$output" argument
           for argument in "$@"; do command_line="$command_line $(printf '%q' "$argument")"; done
-          run_on_terminal "$command_line" "$input" "$out" "$dir/ube-program-exit" ahead
+          run_on_terminal "$command_line" "$input" "$out" "$dir/ube-program-exit" ahead "$output"
           # program-console-typed: once more, each part typed after the program waits for it (run_on_terminal).
           if [ -n "${cfg[program-console-typed]+x}" ]; then
-            run_on_terminal "$command_line" "$input" "$dir/ube-program-typed-out" "$dir/ube-program-typed-exit" typed
+            run_on_terminal "$command_line" "$input" "$dir/ube-program-typed-out" "$dir/ube-program-typed-exit" typed "$output"
           fi
         elif [ -n "${cfg[program-memory-limit]+x}" ]; then
           # Address space, not committed memory as on Windows: the limit plus 16 MB for the program's code, libc and
@@ -380,7 +435,18 @@ run_case() {
       t1=$(date +%s%N)
       program_code="$(cat "$dir/ube-program-exit")"
       local want_exit=$(( ${cfg[program-exit]} & 255 ))
-      if [ $(( (t1 - t0) / 1000000 )) -ge 9900 ]; then
+      # Each run on its own (a program-console case runs twice with program-console-typed): one stopped after 10 s.
+      local run_ms=$(( (t1 - t0) / 1000000 )) typed_ms=0
+      if [ "$(get program-console no)" = yes ]; then
+        run_ms="$(cat "$dir/ube-program-exit.ms" 2>/dev/null || echo 0)"
+        [ -f "$dir/ube-program-typed-exit.ms" ] && typed_ms="$(cat "$dir/ube-program-typed-exit.ms")"
+        [ -f "$dir/ube-program-exit.fallback" ] && reasons+=("typed ahead: $(tr "\n" " " < "$dir/ube-program-exit.fallback")")
+        [ -f "$dir/ube-program-typed-exit.fallback" ] && reasons+=("typed after each prompt: $(tr "\n" " " < "$dir/ube-program-typed-exit.fallback")")
+      fi
+      if [ "$typed_ms" -ge 9900 ]; then
+        reasons+=('typed after each prompt, the made program was stopped after 10 s')
+      fi
+      if [ "$run_ms" -ge 9900 ]; then
         reasons+=('the made program was stopped after 10 s')
       elif [ "$program_code" -ne "${cfg[program-exit]}" ]; then
         if [ "$program_code" -eq "$want_exit" ]; then notes+=(exit); else reasons+=("the made program's exit code is $program_code, expected ${cfg[program-exit]}"); fi
@@ -441,7 +507,166 @@ run_case() {
   fi
   rm -rf "$dir"
 }
-export -f run_case run_on_terminal
+# The never-crash test, as run-tests.ps1's: the same damaged inputs from the same seed (make_damaged_inputs is a copy of
+# its New-DamagedInputs and of .NET's System.Random; change both together), each given to the compiler, which must
+# never crash or hang. Writes input number i into $3/i/ (one Program.bas, or a project's files) and a line
+# "<i> TAB <name> TAB <its source, below that folder>" into $3/list. $1: the cases folder, $2: the seed.
+make_damaged_inputs() {
+  perl - "$1" "$2" "$3" <<'PERL'
+use strict;
+use warnings;
+use File::Find;
+use File::Path qw(make_path);
+my ($cases, $seed, $out) = @ARGV;
+$cases =~ s{/+$}{};
+# .NET Framework's System.Random (the subtractive generator of Numerical Recipes), as PowerShell 5.1 has it.
+my $MBIG = 2147483647;
+my @state = (0) x 56;
+my ($inext, $inextp) = (0, 21);
+sub int32 { my $v = $_[0] % 4294967296; return ($v >= 2147483648) ? ($v - 4294967296) : $v; }
+{
+  my $mj = int32(161803398 - (($seed == -2147483648) ? $MBIG : abs($seed)));
+  my $mk = 1;
+  $state[55] = $mj;
+  for my $i (1 .. 54) {
+    my $ii = (21 * $i) % 55;
+    $state[$ii] = $mk;
+    $mk = int32($mj - $mk);
+    $mk += $MBIG if ($mk < 0);
+    $mj = $state[$ii];
+  }
+  for my $k (1 .. 4) {
+    for my $i (1 .. 55) {
+      $state[$i] = int32($state[$i] - $state[1 + (($i + 30) % 55)]);
+      $state[$i] += $MBIG if ($state[$i] < 0);
+    }
+  }
+}
+sub sample {
+  $inext = 1 if (++$inext >= 56);
+  $inextp = 1 if (++$inextp >= 56);
+  my $r = int32($state[$inext] - $state[$inextp]);
+  $r-- if ($r == $MBIG);
+  $r += $MBIG if ($r < 0);
+  $state[$inext] = $r;
+  return $r;
+}
+my $step = 1.0 / $MBIG;
+# Random.Next(min, max): (int)(Sample() * range) + min, Sample() being InternalSample() * (1.0 / MBIG).
+sub below { my ($min, $max) = @_; return int((sample() * $step) * ($max - $min)) + $min; }
+# Three bytes changed at random places. PowerShell works out the right side of $a[$i] = $v first: the value, then
+# the place.
+sub changed { my @b = unpack('C*', $_[0]); for (1 .. 3) { my $v = below(0, 256); $b[below(0, scalar @b)] = $v; } return pack('C*', @b); }
+sub slurp { open(my $f, '<:raw', $_[0]) or die "cannot read $_[0]: $!\n"; local $/; my $t = <$f>; close $f; return defined($t) ? $t : ''; }
+make_path($out);
+open(my $list, '>:raw', "$out/list") or die "cannot write $out/list: $!\n";
+my $index = 0;
+sub add {
+  my ($name, $files, $source) = @_;
+  my $dir = "$out/$index";
+  for my $relative (keys %$files) {
+    my $path = "$dir/$relative";
+    (my $parent = $path) =~ s{/[^/]*$}{};
+    make_path($parent);
+    open(my $f, '>:raw', $path) or die "cannot write $path: $!\n";
+    print $f $files->{$relative};
+    close $f;
+  }
+  print $list "$index\t$name\t$source\n";
+  $index++;
+}
+for my $i (1 .. 40) {
+  my $length = below(1, 3000);
+  add("random-bytes-$i", { 'Program.bas' => pack('C*', map { sample() % 256 } 1 .. $length) }, 'Program.bas');
+}
+# The cases' files in ordinal order of their paths below the cases folder, written with /.
+my @all;
+find({ no_chdir => 1, wanted => sub { push @all, substr($File::Find::name, length($cases) + 1) if (-f $File::Find::name); } }, $cases);
+@all = sort @all;
+for my $relative (grep { /\.bas$/i } @all) {
+  my $original = slurp("$cases/$relative");
+  next if (length($original) < 2);
+  my ($folder) = ($relative =~ m{([^/]+)/[^/]+$});
+  for (1 .. 2) {
+    my $cut = below(1, length($original));
+    add("cut-$folder-$cut", { 'Program.bas' => substr($original, 0, $cut) }, 'Program.bas');
+  }
+  add("changed-$folder", { 'Program.bas' => changed($original) }, 'Program.bas');
+}
+# Projects: every file of the case comes along; once the project file and once a module is damaged.
+for my $project (grep { /\.ube$/i } @all) {
+  my ($case, $name) = ($project =~ m{^([^/]+)/(.+)$});
+  my %files;
+  for my $relative (grep { index($_, "$case/") == 0 } @all) {
+    my $inside = substr($relative, length($case) + 1);
+    $files{$inside} = slurp("$cases/$relative") if (lc($inside) ne 'case.txt');
+  }
+  my @modules = sort grep { /\.bas$/i } keys %files;
+  for my $target ($name, @modules ? $modules[0] : ()) {
+    my $original = $files{$target};
+    next if (length($original) < 2);
+    my $cut = below(1, length($original));
+    my $damaged = changed($original);
+    (my $file = $target) =~ s{^.*/}{};
+    for my $variant (["cut-$cut", substr($original, 0, $cut)], ['changed', $damaged]) {
+      my %copy = %files;
+      $copy{$target} = $variant->[1];
+      add("project-$case-$variant->[0]-$file", \%copy, $name);
+    }
+  }
+}
+my $main = "Function Main() As Long\r\n  Main = %s\r\nEnd Function\r\n";
+add('signs-100000', { 'Program.bas' => sprintf($main, ('- ' x 100000) . '1') }, 'Program.bas');
+add('digits-100000', { 'Program.bas' => sprintf($main, '7' x 100000) }, 'Program.bas');
+add('line-of-2MB', { 'Program.bas' => 'x' x 2097152 }, 'Program.bas');
+add('line-ends-1000000', { 'Program.bas' => "\r\n" x 1000000 }, 'Program.bas');
+add('sub-main-100000', { 'Program.bas' => "Sub Main()\r\n" x 100000 }, 'Program.bas');
+add('assignments-10000', { 'Program.bas' => "Function Main() As Long\r\n" . ("  Main = 1\r\n" x 10000) . "End Function\r\n" }, 'Program.bas');
+add('string-of-1MB', { 'Program.bas' => 'Attribute VB_Name = "' . ('s' x 1048576) . '"' }, 'Program.bas');
+close $list;
+PERL
+}
+
+# Gives one damaged input (a line of the list) to the compiler: it must end within 20 s with exit code 0, 1 or 2,
+# write nothing to standard output, say why when it refuses (a message on standard error), and make the program when
+# it reports success. A crash ends it by a signal: exit code 128 + the signal. A failing input is kept, its folder in
+# ${TMPDIR:-/tmp}/ube-never-crash-failures/<name> (run-tests.ps1 keeps the source alone, <name>.bas, in its temp).
+crash_input() {
+  local index name source
+  IFS=$'\t' read -r index name source <<< "$1"
+  local dir="$UBE_TESTS_WORK/never-crash/$index" result="$UBE_TESTS_WORK/never-crash-results/$index"
+  local started finished ms code problem='' keep="${TMPDIR:-/tmp}/ube-never-crash-failures"
+  started=$(date +%s%N)
+  timeout -s KILL 20 "$UBE_TESTS_CRASH_COMPILER" "$dir/$source" "$dir/program" > "$dir.out" 2> "$dir.err" < /dev/null
+  code=$?
+  finished=$(date +%s%N)
+  ms=$(( (finished - started) / 1000000 ))
+  if [ "$ms" -ge 20000 ]; then
+    problem='stopped after 20000 ms'
+  elif [ "$code" -gt 2 ]; then
+    problem="exit code $code"
+    [ "$code" -gt 128 ] && problem="$problem (signal $((code - 128)), SIG$(kill -l $((code - 128)) 2>/dev/null))"
+    problem="$problem: $(head -c 300 "$dir.err" | tr '\n' ' ')"
+  elif [ -s "$dir.out" ]; then
+    problem='wrote to standard output'
+  elif [ "$code" -ne 0 ] && [ ! -s "$dir.err" ]; then
+    problem="exit code $code without a message"
+  elif [ "$code" -eq 0 ] && [ ! -f "$dir/program" ]; then
+    problem='reported success but made no program'
+  fi
+  if [ -n "$problem" ]; then
+    mkdir -p "$keep"
+    rm -rf "${keep:?}/${name:?}"
+    rm -f "$dir/program"
+    cp -r "$dir" "$keep/$name"
+    echo "FAIL never-crash $name (seed $UBE_TESTS_SEED): $problem. Input kept in $keep/$name" > "$result"
+  else
+    echo OK > "$result"
+  fi
+  rm -rf "${dir:?}" "$dir.out" "$dir.err"
+}
+
+export -f run_case run_on_terminal find_program crash_input
 
 mkdir -p "$work/run" "$work/results"
 started=$(date +%s)
@@ -458,14 +683,43 @@ while IFS= read -r name; do
   if grep -qE '^[[:space:]]*(linux-)?time-limit[[:space:]]*=' "$cases/$name/case.txt"; then echo "$name" >> "$work/list-timed"; else echo "$name" >> "$work/list-rest"; fi
 done < "$work/list"
 xargs -a "$work/list-rest" -P "$jobs" -I{} bash -c 'run_case "$1"' _ {}
+# The never-crash test after the cases and before the speed tests (with -o, or a seed below 0, it is left out, as in
+# run-tests.ps1). It counts as one more case.
+crash_line=''
+crash_failed=0
+if [ -z "$only" ] && [ "$seed" -ge 0 ]; then
+  crash_started=$(date +%s)
+  mkdir -p "$work/never-crash-results"
+  if ! make_damaged_inputs "$cases" "$seed" "$work/never-crash"; then
+    crash_line="FAIL never-crash (seed $seed): the damaged inputs could not be made"
+    crash_failed=1
+  else
+    export UBE_TESTS_SEED="$seed" UBE_TESTS_CRASH_COMPILER="$work/shared/ube/ube"
+    xargs -a "$work/never-crash/list" -d '\n' -P "$jobs" -I{} bash -c 'crash_input "$1"' _ {}
+    crash_count=$(wc -l < "$work/never-crash/list")
+    crash_results=$(cat "$work/never-crash-results"/* 2>/dev/null | wc -l)
+    crash_failures=$(cat "$work/never-crash-results"/* 2>/dev/null | grep -c '^FAIL')
+    cat "$work/never-crash-results"/* 2>/dev/null | grep '^FAIL' | sort
+    # An input without a result: the script stopped in it.
+    crash_failures=$(( crash_failures + crash_count - crash_results ))
+    [ "$crash_results" -lt "$crash_count" ] && echo "FAIL never-crash: $(( crash_count - crash_results )) inputs have no result (the script stopped in them)"
+    crash_line="Never-crash test (seed $seed): $(( crash_count - crash_failures )) of $crash_count damaged inputs handled, $(( $(date +%s) - crash_started )) s."
+    [ "$crash_failures" -gt 0 ] && crash_failed=1
+  fi
+fi
 xargs -a "$work/list-timed" -P 1 -I{} bash -c 'run_case "$1"' _ {}
 total=$(wc -l < "$work/list")
 passed=$(cat "$work/results"/* 2>/dev/null | grep -c '^PASS')
 linux=$(cat "$work/results"/* 2>/dev/null | grep -c '^LINUX')
 skipped=$(cat "$work/results"/* 2>/dev/null | grep -c '^SKIP')
 failed=$(( total - passed - linux - skipped ))
+if [ -n "$crash_line" ]; then
+  total=$(( total + 1 ))
+  if [ "$crash_failed" -eq 0 ]; then passed=$(( passed + 1 )); else failed=$(( failed + 1 )); fi
+fi
 cat "$work/results"/* 2>/dev/null | grep '^FAIL' | sort
 for name in $(cat "$work/list"); do [ -f "$work/results/$name" ] || echo "FAIL $name: no result (the script stopped in it)"; done
+[ -n "$crash_line" ] && echo "$crash_line"
 echo "$passed of $total cases passed; $linux differ only as Linux does; $skipped left out on Linux; $failed failed. $(( $(date +%s) - started )) s."
 echo "Results: $work/results"
 [ "$failed" -eq 0 ]

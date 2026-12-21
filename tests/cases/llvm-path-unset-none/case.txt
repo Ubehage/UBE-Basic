@@ -1,0 +1,9 @@
+# No PATH at all, and no LLVM in the folders a shell searches then (run-tests.sh hides them): the message names those
+# folders (0.0.293; until then it said "any folder PATH names ("")"). On Windows the compiler finds LLVM in its own
+# place, not through PATH: the case makes its program there.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-llvm = unset-path-none
+linux-compiler-exit = 2
+linux-message = LLVM was not found in the folders a shell searches when PATH is not set ("/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"). UBE needs LLVM (clang and ld.lld) to make programs.

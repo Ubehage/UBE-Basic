@@ -1,5 +1,30 @@
 UBE: list of changes, newest first.
 
+- **0.0.293** (2026-12-21): Linux: the console looked at on Mint's rendered screen, two faults found there fixed, and
+  the never-crash test in run-tests.sh.
+  - Ctrl+C (or Ctrl+Z) while ReadKey or InKey had the terminal giving keys at once ended (or stopped) the program
+    with the terminal left without echo and line editing: a parent that does not repair it (a script that goes on,
+    `bash -c`) kept it so, and after Ctrl+Z and fg ReadKey waited for Enter and showed what was typed. ReadKey and
+    InKey now hold the terminal's signals (SIGHUP, SIGINT, SIGQUIT, SIGTERM, SIGTSTP) meanwhile and wait in poll for
+    a key or a signal (signalfd); the terminal gets its settings back before the signal acts, so Ctrl+C still ends
+    the program as on Windows, and after fg ReadKey sets the terminal again. New case console-key-signal-terminal.
+  - A color left out of Color or ColorRGB that the program has not set yet is left out of the terminal's sequence,
+    so the terminal keeps what it shows, as Windows' console does (it was 39 or 49, the terminal's own: `Color 10`
+    after another program had left a blue background gave the default background). Linux outputs of
+    console-color-one-sided and console-colorrgb-console updated, and console-color-sequence's reference with it.
+  - The message when LLVM is not found names what was searched: the folders PATH names, the current folder for an
+    empty PATH, or the folders a shell searches when PATH is not set (it showed `("")` for both). New cases
+    llvm-path-empty-none and llvm-path-unset-none (run-tests.sh: linux-llvm = empty-path-none, unset-path-none,
+    the latter hiding the default folders in a mount namespace of its own).
+  - tests/run-tests.sh runs the never-crash test after the cases (`-s <seed>`, default 1; below 0 or `-o` leaves it
+    out) with the same damaged inputs as run-tests.ps1: a perl copy of .NET's System.Random and of its
+    New-DamagedInputs (every input of seeds 1 and 987654321 the same, byte for byte). run-tests.ps1 orders the
+    cases' files ordinally by their path with / (it used the PC's language order: Danish puts "aa" after "z"), so
+    both systems order them alike; its seed-1 inputs differ from 0.0.292's for that reason.
+  - run-tests.sh: the made program's 10-second stop is checked for each run of a program-console case on its own; the
+    program on the terminal is found by the file it runs, not by its command line (which missed on '' or regex
+    characters), and a part typed without seeing the program wait fails the case with the reason; a program waiting
+    in poll counts as waiting once seen there for 100 ms.
 - **0.0.292** (2026-12-21): Format's Yes/No, True/False and On/Off words are English on Windows too, as on Linux
   (owner, 2026-12-21: English on both systems; "let english be the default language in the compiler"):
   `Format(True, "Yes/No")` is "Yes" whatever the PC's language (0.0.291 gave "Ja" on a Danish PC, as VB6 does).

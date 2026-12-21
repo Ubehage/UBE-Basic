@@ -77,7 +77,7 @@ Public Function MakeProgram(ByVal Target As Long, IRParts() As String, ByVal Out
   ToolFolder = HostLlvmFolder()
   If (Len(ToolFolder) = 0) Then
     'Only the Linux host gives no folder: none in PATH holds LLVM's tools.
-    Problem = "LLVM was not found in any folder PATH names (""" & HostEnvironment("PATH") & """). UBE needs LLVM (clang and ld.lld) to make programs."
+    Problem = "LLVM was not found in " & HostLlvmSearched() & ". UBE needs LLVM (clang and ld.lld) to make programs."
     MakeProgram = EXIT_CANNOT_RUN
     Exit Function
   End If

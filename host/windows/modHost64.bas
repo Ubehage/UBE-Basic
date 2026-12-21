@@ -650,6 +650,11 @@ Public Function HostLlvmFolder() As String
   HostLlvmFolder = Base & "\LLVM\bin\"
 End Function
 
+'Says where HostLlvmFolder looks, for the message when LLVM is not there: the one folder it gives.
+Public Function HostLlvmSearched() As String
+  HostLlvmSearched = """" & HostLlvmFolder() & """"
+End Function
+
 'Returns the path of one of LLVM's tools (its name, such as clang) in a folder: on Windows it ends in .exe.
 Public Function HostToolPath(ByVal Folder As String, ByVal Tool As String) As String
   HostToolPath = Folder & Tool & ".exe"

@@ -725,8 +725,20 @@ function Invoke-Case([string]$Folder) {
     return @{ Reasons = $reasons; Ms = $run.Ms }
 }
 
+# Returns paths in ordinal order of the text they have with / for \ (not the PC's language: Danish puts "aa" after
+# "z", and its order passes over "-"), so run-tests.sh orders the same files the same on Linux (0.0.293).
+function Get-OrdinalOrder([string[]]$Paths) {
+    if ($Paths.Count -eq 0) { return @() }
+    $keys = [string[]]@($Paths | ForEach-Object { $_.Replace('\', '/') })
+    $items = [string[]]@($Paths)
+    [Array]::Sort($keys, $items, [StringComparer]::Ordinal)
+    return $items
+}
+
 # Makes the damaged inputs for the never-crash test from a fixed seed, so a failure can be repeated: random
 # bytes, every case's source cut off and changed at random places, very long lines and deep nesting.
+# run-tests.sh makes the same inputs from the same seed (its perl copy of System.Random and of this function):
+# change both together.
 function New-DamagedInputs([int]$Seed) {
     $random = New-Object System.Random($Seed)
     $inputs = New-Object System.Collections.ArrayList
@@ -736,7 +748,8 @@ function New-DamagedInputs([int]$Seed) {
         $random.NextBytes($bytes)
         [void]$inputs.Add(@{ Name = "random-bytes-$i"; Bytes = $bytes })
     }
-    $sources = @(Get-ChildItem -LiteralPath $Cases -Recurse -File -Filter '*.bas' | Sort-Object FullName)
+    $casesRoot = (Resolve-Path -LiteralPath $Cases).Path.TrimEnd('\')
+    $sources = @(Get-OrdinalOrder @(Get-ChildItem -LiteralPath $Cases -Recurse -File -Filter '*.bas' | ForEach-Object { $_.FullName.Substring($casesRoot.Length + 1) }) | ForEach-Object { Get-Item -LiteralPath (Join-Path $casesRoot $_) })
     foreach ($file in $sources) {
         $original = [IO.File]::ReadAllBytes($file.FullName)
         if ($original.Length -lt 2) { continue }
@@ -749,7 +762,8 @@ function New-DamagedInputs([int]$Seed) {
         [void]$inputs.Add(@{ Name = "changed-$($file.Directory.Name)"; Bytes = $changed })
     }
     # Projects: every file of the case comes along; once the project file and once a module is damaged.
-    foreach ($project in @(Get-ChildItem -LiteralPath $Cases -Recurse -File -Filter '*.ube' | Sort-Object FullName)) {
+    $projects = @(Get-OrdinalOrder @(Get-ChildItem -LiteralPath $Cases -Recurse -File -Filter '*.ube' | ForEach-Object { $_.FullName.Substring($casesRoot.Length + 1) }) | ForEach-Object { Get-Item -LiteralPath (Join-Path $casesRoot $_) })
+    foreach ($project in $projects) {
         # The case's folder: the project file may be in a folder of the case.
         $caseName = $project.FullName.Substring((Resolve-Path -LiteralPath $Cases).Path.TrimEnd('\').Length + 1).Split('\')[0]
         $folder = Join-Path (Resolve-Path -LiteralPath $Cases).Path $caseName
@@ -758,7 +772,7 @@ function New-DamagedInputs([int]$Seed) {
             $relative = $file.FullName.Substring($folder.Length + 1)
             if ($relative -ne 'case.txt') { $files[$relative] = [IO.File]::ReadAllBytes($file.FullName) }
         }
-        $modules = @($files.Keys | Where-Object { $_ -match '\.bas$' } | Sort-Object)
+        $modules = @(Get-OrdinalOrder @($files.Keys | Where-Object { $_ -match '\.bas$' }))
         $projectName = $project.FullName.Substring($folder.Length + 1)
         foreach ($target in @($projectName) + @($modules | Select-Object -First 1)) {
             if (-not $target) { continue }

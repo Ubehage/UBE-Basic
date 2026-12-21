@@ -3,10 +3,19 @@ Option Explicit
 'The library's ANSI color sequence (ConsoleStream's StreamColorSequence, which Platform writes to a terminal) is
 'made in an array of codes since 0.0.225, so it cannot fail for want of memory. It must give the same sequence as
 'the Strings it was made of before: each color pair of -1 (the terminal's own), QBasic's 0 to 15 and RGB values.
+'Since 0.0.293 a -1 color is left out when the other color is known, so a program that sets only one color keeps
+'the other one the terminal has; only when both are -1 does the sequence say "the terminal's own" (39;49).
 
-'Returns the sequence as it was made before 0.0.225: one part for each color.
+'Returns the sequence as it was made before 0.0.225 (one part for each color), with a -1 color left out when the
+'other is known (0.0.293).
 Private Function Expected(ByVal Fore As Long, ByVal Back As Long) As String
-  Expected = ChrW$(27) & "[" & Part(Fore, 30, 90, 38) & ";" & Part(Back, 40, 100, 48) & "m"
+  If ((Fore >= 0) And (Back < 0)) Then
+    Expected = ChrW$(27) & "[" & Part(Fore, 30, 90, 38) & "m"
+  ElseIf ((Fore < 0) And (Back >= 0)) Then
+    Expected = ChrW$(27) & "[" & Part(Back, 40, 100, 48) & "m"
+  Else
+    Expected = ChrW$(27) & "[" & Part(Fore, 30, 90, 38) & ";" & Part(Back, 40, 100, 48) & "m"
+  End If
 End Function
 
 'Returns the part of a sequence for one color, as before 0.0.225.

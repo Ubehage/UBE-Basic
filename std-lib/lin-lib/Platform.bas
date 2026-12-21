@@ -19,6 +19,8 @@ Private Declare Function LibcPoll Lib "libc.so.6" Alias "poll" (ByVal Watched As
 Private Declare Function LibcTcGetAttr Lib "libc.so.6" Alias "tcgetattr" (ByVal Fd As Long, ByVal Settings As LongPtr) As Long
 Private Declare Function LibcTcSetAttr Lib "libc.so.6" Alias "tcsetattr" (ByVal Fd As Long, ByVal Action As Long, ByVal Settings As LongPtr) As Long
 Private Declare Function LibcSignal Lib "libc.so.6" Alias "signal" (ByVal Number As Long, ByVal Handler As LongPtr) As LongPtr
+Private Declare Function LibcSigMask Lib "libc.so.6" Alias "pthread_sigmask" (ByVal How As Long, ByVal NewMask As LongPtr, ByVal OldMask As LongPtr) As Long
+Private Declare Function LibcSignalFd Lib "libc.so.6" Alias "signalfd" (ByVal Fd As Long, ByVal Mask As LongPtr, ByVal Flags As Long) As Long
 'open is variadic in C (int open(const char *, int, ...)): the mode is read only with O_CREAT. It is always
 'called here with exactly its three arguments, which the x86-64 calling convention passes as for a fixed one.
 Private Declare Function LibcOpen Lib "libc.so.6" Alias "open" (ByVal Path As LongPtr, ByVal Flags As Long, ByVal Mode As Long) As Long
@@ -101,6 +103,21 @@ Private KeyLow As Long
 'them while it reads a key.
 Private TermSaved(0 To 63) As Byte
 Private TermRaw(0 To 63) As Byte
+
+'The signals that end or stop a program from its terminal (SIGHUP 1, SIGINT 2, SIGQUIT 3, SIGTERM 15, SIGTSTP 20), as
+'the first 64 bits of a sigset_t (bit n - 1 for signal n). While the terminal is set to give keys at once they are
+'held (blocked), so the terminal gets its settings back before one ends or stops the program (0.0.293: Ctrl+C in
+'ReadKey left the terminal without echo and line editing for a parent that did not repair it).
+Private Const TERMINAL_SIGNALS As Long = &H84007
+'signalfd's flags: SFD_NONBLOCK (&H800) and SFD_CLOEXEC (&H80000).
+Private Const SIGNAL_FD_FLAGS As Long = &H80800
+'sigset_t (128 bytes): the signals held, and the mask the thread had before (put back when they are let go).
+Private SignalsHeld(0 To 15) As LongLong
+Private SignalsBefore(0 To 15) As LongLong
+'True while the signals are held; the signalfd that tells that one came (SignalFdMade once it is made).
+Private SignalsAreHeld As Boolean
+Private SignalFd As Long
+Private SignalFdMade As Boolean
 
 'What standard output and input are (0 not looked at yet, 1 a terminal, 2 a pipe, a file or nothing).
 Private OutputKind As Long
@@ -377,14 +394,86 @@ Private Function PlatformRawTerminal() As Boolean
   TermRaw(17 + 5) = 0
   TermRaw(17 + 6) = 1
   'TCSANOW (0): at once, keeping what was typed already.
-  If (LibcTcSetAttr(0, 0, VarPtr(TermRaw(0))) <> 0) Then Exit Function
+  PlatformHoldSignals
+  If (LibcTcSetAttr(0, 0, VarPtr(TermRaw(0))) <> 0) Then
+    PlatformReleaseSignals
+    Exit Function
+  End If
   PlatformRawTerminal = True
 End Function
 
-'Gives the terminal back the settings PlatformRawTerminal kept.
+'Gives the terminal back the settings PlatformRawTerminal kept, then lets the held signals go: one that came while
+'they were held acts now (it may end or stop the program), with the terminal as it was.
 Private Sub PlatformRestoreTerminal()
   Call LibcTcSetAttr(0, 0, VarPtr(TermSaved(0)))
+  PlatformReleaseSignals
 End Sub
+
+'Holds the terminal signals (pthread_sigmask SIG_BLOCK, 0), keeping the thread's mask, and makes or updates the
+'signalfd that tells when one came. A signal the program held already itself is not watched, so it stays the
+'program's. When the signalfd cannot be made the signals are not held (the terminal keeps its settings then, as
+'before 0.0.293, should one end the program).
+Private Sub PlatformHoldSignals()
+  Dim Watched(0 To 15) As LongLong
+
+  SignalsHeld(0) = TERMINAL_SIGNALS
+  If (LibcSigMask(0, VarPtr(SignalsHeld(0)), VarPtr(SignalsBefore(0))) <> 0) Then Exit Sub
+  SignalsAreHeld = True
+  Watched(0) = (SignalsHeld(0) And (Not SignalsBefore(0)))
+  If SignalFdMade Then
+    If (LibcSignalFd(SignalFd, VarPtr(Watched(0)), SIGNAL_FD_FLAGS) >= 0) Then Exit Sub
+  Else
+    SignalFd = LibcSignalFd(-1, VarPtr(Watched(0)), SIGNAL_FD_FLAGS)
+    If (SignalFd >= 0) Then
+      SignalFdMade = True
+      Exit Sub
+    End If
+  End If
+  PlatformReleaseSignals
+End Sub
+
+'Puts back the mask the thread had before PlatformHoldSignals (SIG_SETMASK, 2): a signal that came meanwhile acts now.
+Private Sub PlatformReleaseSignals()
+  If Not SignalsAreHeld Then Exit Sub
+  SignalsAreHeld = False
+  Call LibcSigMask(2, VarPtr(SignalsBefore(0)), 0)
+End Sub
+
+'A terminal signal came while the terminal gives keys at once: gives the terminal its settings back and lets the
+'signal act (it may end or stop the program), then, when the program goes on (the signal was ignored, handled, or
+'the program was stopped and continued), sets the terminal again from the settings it has now. False when the
+'terminal cannot be set again.
+Private Function PlatformSignalCame() As Boolean
+  PlatformRestoreTerminal
+  PlatformSignalCame = PlatformRawTerminal()
+End Function
+
+'Waits at most Timeout milliseconds (-1: as long as it takes) for standard input to have something to read, or for
+'a held terminal signal (poll on two struct pollfd: fd 0 and the signalfd, events POLLIN (1)). Returns 1 when input
+'is ready, 0 when none came in time, 2 when a signal came, -1 when poll failed.
+Private Function PlatformPollKeys(ByVal Timeout As Long) As Long
+  Dim Watched(0 To 3) As Long
+  Dim Result As Long
+
+  Do
+    Watched(0) = 0
+    Watched(1) = 1
+    Watched(2) = SignalFd
+    Watched(3) = 1
+    Result = LibcPoll(VarPtr(Watched(0)), 2, Timeout)
+    If (Result >= 0) Then Exit Do
+    If (PlatformErrno() <> ERRNO_EINTR) Then
+      PlatformPollKeys = -1
+      Exit Function
+    End If
+  Loop
+  If (Result = 0) Then Exit Function
+  If ((Watched(3) And &HFFFF0000) <> 0) Then
+    PlatformPollKeys = 2
+  Else
+    PlatformPollKeys = 1
+  End If
+End Function
 
 'Returns the key that starts with the byte First (PlatformReadKey), reading the bytes that belong to it; 0 for a
 'sequence that is passed over.
@@ -545,6 +634,7 @@ End Function
 'the input or when it cannot be read. Right after a byte is returned, InStart - 1 gives it back.
 Private Function PlatformKeyByte(ByVal Timeout As Long) As Long
   Dim Got As LongPtr
+  Dim Ready As Long
 
   If (InEnd > InStart) Then
     PlatformKeyByte = InBuffer(InStart)
@@ -553,7 +643,21 @@ Private Function PlatformKeyByte(ByVal Timeout As Long) As Long
   End If
   InStart = 0
   InEnd = 0
-  If (Timeout >= 0) Then
+  If SignalsAreHeld Then
+    'The terminal gives keys at once and its signals are held: wait for a key or a signal.
+    Do
+      Ready = PlatformPollKeys(Timeout)
+      If (Ready <> 2) Then Exit Do
+      If Not PlatformSignalCame() Then
+        PlatformKeyByte = -2
+        Exit Function
+      End If
+    Loop
+    If (Ready = 0) Then
+      PlatformKeyByte = -1
+      Exit Function
+    End If
+  ElseIf (Timeout >= 0) Then
     If (PlatformPoll(Timeout) <= 0) Then
       PlatformKeyByte = -1
       Exit Function

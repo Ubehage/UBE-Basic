@@ -11,5 +11,6 @@ program-output = expected.txt
 # A console program (Console=Yes): it runs in a console of its own, with no window.
 source = Program.UBE
 # Linux: ProgramLinux.UBE (no console mode to check there); the nearest of the 16 without COLORTERM, the RGB values with COLORTERM=truecolor.
+# A colour the program has not set yet is left out of the sequence (0.0.293; it was 49, the terminal's own).
 linux-source = ProgramLinux.UBE
 linux-program-output = output-linux.txt

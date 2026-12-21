@@ -563,19 +563,33 @@ Private Function ColorDistance(ByVal First As Long, ByVal Other As Long) As Long
 End Function
 
 'Writes ANSI's SGR sequence (Esc [ ... m) that sets the colors Fore and Back as StreamColor keeps them into Units
-'(from Units(0); it needs at most 40) and returns how many units it has: -1 the terminal's own (39, 49), QBasic's 0
-'to 15 (30 to 37 or 90 to 97, 40 to 47 or 100 to 107: ANSI's colors are 1 red, 2 green, 4 blue, QBasic's 1 blue,
-'2 green, 4 red), COLOR_RGB plus an RGB value (38;2;r;g;b, 48;2;r;g;b). Makes no String, so it cannot fail.
+'(from Units(0); it needs at most 40) and returns how many units it has: QBasic's 0 to 15 (30 to 37 or 90 to 97, 40
+'to 47 or 100 to 107: ANSI's colors are 1 red, 2 green, 4 blue, QBasic's 1 blue, 2 green, 4 red), COLOR_RGB plus an
+'RGB value (38;2;r;g;b, 48;2;r;g;b). -1, a color the program has not set on a terminal that does not say which it
+'shows, is left out of the sequence, so the terminal keeps what it shows, as Windows' console keeps its colors
+'(0.0.293; it was 39 or 49, the terminal's own, which dropped a background another program had left). Both -1
+'(StreamColor never gives that) is the terminal's own (39;49). Makes no String, so it cannot fail.
 Public Function StreamColorSequence(ByVal Fore As Long, ByVal Back As Long, Units() As Integer) As Long
   Dim Count As Long
 
   Units(0) = 27
   Units(1) = 91
   Count = 2
-  SequencePart Fore, 30, 90, 38, Units, Count
-  Units(Count) = 59
-  Count = (Count + 1)
-  SequencePart Back, 40, 100, 48, Units, Count
+  If ((Fore < 0) And (Back < 0)) Then
+    SequencePart Fore, 30, 90, 38, Units, Count
+    Units(Count) = 59
+    Count = (Count + 1)
+    SequencePart Back, 40, 100, 48, Units, Count
+  Else
+    If (Fore >= 0) Then SequencePart Fore, 30, 90, 38, Units, Count
+    If (Back >= 0) Then
+      If (Fore >= 0) Then
+        Units(Count) = 59
+        Count = (Count + 1)
+      End If
+      SequencePart Back, 40, 100, 48, Units, Count
+    End If
+  End If
   Units(Count) = 109
   StreamColorSequence = (Count + 1)
 End Function

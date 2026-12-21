@@ -1,0 +1,10 @@
+# A PATH that is set but empty, and no LLVM in the current folder: the message names the current folder, the one
+# folder such a PATH names (0.0.293; until then it said "any folder PATH names ("")"). On Windows the compiler finds
+# LLVM in its own place, not through PATH: the case makes its program there.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-llvm = empty-path-none
+linux-compiler-exit = 2
+linux-message = LLVM was not found in the current folder ("
+linux-message = /no-llvm-here"), the one folder an empty PATH names. UBE needs LLVM (clang and ld.lld) to make programs.
