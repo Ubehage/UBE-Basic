@@ -1,0 +1,19 @@
+F: True False 1
+F(1): False False 2
+F(Null): True False 1
+G: True False 1
+G(): True False 1
+H: True False 1
+H(V:=2): False False 2
+E: True False 0 True 0
+E(, 3): True False 0 False 2
+T: 0 [] True False 0 0 00:00:00
+Mod2.Both: True 1 True 0
+Both(, 5): True 1 False 2
+Mod2.Typed: 0 []
+C.Both: True 1 True 0
+C.Both(4): False 2 True 0
+O.Both: True 1 True 0
+O.Both(7): False 2 True 0
+Run: True 1
+Run: False 8

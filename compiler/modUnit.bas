@@ -376,6 +376,9 @@ Public Const VARIANT_VARIANT As Long = 12  'only as an array's elements (VARIANT
 Public Const VARIANT_BYTE As Long = 17
 Public Const VARIANT_LONGLONG As Long = 20
 Public Const VARIANT_LONG128 As Long = 128  'a Long128 (UBE's own): its low 64 bits in Number, its high 64 bits where Text is
+Public Const DEFAULT_EMPTY As Long = -1   'Length of an Optional Variant's default written as Empty alone, and DEFAULT_NULL
+Public Const DEFAULT_NULL As Long = -2    'as Null alone (not VARIANT_EMPTY, 0, which marks nothing, nor VARIANT_NULL, 1, a
+                                           'String constant's mark of the null String; modCheck: CheckOptional)
 Public Const VARIANT_ARRAY As Long = 8192  'plus its elements' VarType: an array of its own (Number: the address of its
                                            'block, as a dynamic array's, or 0 for none; Text 0), copied with the Variant
 Public Const VARIANT_BYREF As Long = 16384 'added to an array's VarType: the array of a variable passed itself to a ByRef Variant
@@ -521,7 +524,10 @@ Public Type NodeInfo
                        'an array's Dim: its bytes, once its bounds are worked out (0 before)
   Length As Long       'an assignment marked CONVERT_TO_VARIANT: the VarType its value gets (a NODE_TYPE's Len
                        'is its Size since 0.0.283); a String NODE_CONST: 1 when it is the null String
-                       '(vbNullString, or a constant made from it alone)
+                       '(vbNullString, or a constant made from it alone); an Optional Variant's default without a
+                       'value written: VARIANT_ERROR, so a left-out argument is "missing" (modCheck: CheckOptional),
+                       'written as Null alone: DEFAULT_NULL, as Empty alone: DEFAULT_EMPTY; kept in the default's
+                       'copies in other modules too
   Bounds As Long       'an array's Dim: its first NODE_BOUND (0 for a variable that is no array, DYNAMIC_BOUNDS for
                        'a dynamic one); a NODE_REDIM's new bounds; an element of the array an object's Variant field
                        'holds (X.V(1), Make().V(1): a NODE_VARIANT_OPERATION whose Holder is X's Dim or the node that gives the

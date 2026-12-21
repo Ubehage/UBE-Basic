@@ -1,5 +1,49 @@
 UBE: list of changes, newest first.
 
+- **0.0.289** (2026-12-21): Optional defaults: across modules, Long128, Null and Empty; Optional before a property's value.
+  - `Public Sub OptA(Optional V As Variant = "a")` in one module, called as `OptA` from another module or a class's
+    method called from outside the class, gives V its default as in VB6 (VarType 8, "a"); 0.0.288 gave it VarType 10
+    (Error) holding the default's bits, and a Double, Single or Date default stopped the compile with an
+    internal error. Without a default it is still missing (IsMissing True). Typed Optional parameters other than
+    Long128 were right already.
+  - A Long128 default keeps all its bits, typed or Variant, in any module: `Optional V As Long128 = K` with K
+    123456789012345678901234567 gave -1055827308501316729 (its low 64 bits) when left out, also in its own module.
+  - `Optional V As Variant = Null` (and `Optional V = Null`) gives V Null, `= Empty` Empty, as in VB6 (IsMissing
+    False); a typed parameter's `= Empty` is 0, "" or False, its `= Null` is refused with VB6's reason. They were
+    refused ("Null" is not declared; Empty is a Function). Left out in a late-bound call, `= Empty` gives Empty too,
+    where VB6 gives "missing" (VarType 10): agent's decision, so that the same procedure gets the default the
+    programmer wrote however it is called (VB6 takes late calls' defaults from the COM type library).
+  - Empty alone is the value of a typed constant, an Enum's member or an array's bound, as in VB6: `Const L As Long =
+    Empty` is 0, `As String` "", `As Boolean` False, `Enum` member `B = Empty` 0 (the next 1), `Dim A(Empty To 2)`
+    from 0; they were refused (Empty is a Function). Null there is refused with VB6's reason (Invalid use of Null).
+    `Const C = Null` or `= Empty` without a type (a Variant constant) and Null or Empty inside an expression get
+    messages that say what is refused or not built yet.
+  - Property Let and Set take Optional parameters before the value, as in VB6: `Property Let P(Optional I As Long =
+    1, ByVal NewV As Long)` takes `P = 5`, `P(2) = 5`, `P(, 3) = 5`, `P(I:=2) = 5` bound early through a
+    plain name or one object (`P(...)`, `C.W(...)`, `Mod2.MP(...)`); late bound `O.W = 5` and `O.W(2) = 5` (the
+    others are not supported late yet). The Get may be Optional where the Let is not, or have other defaults. They
+    were refused ("must be Optional too"). Named arguments in such an early-bound store through a property
+    (`P(I:=2) = 5`) work now; they were refused. A name given twice, after the same argument in order or one that is no
+    parameter is reported as in other calls (it counted the arguments). A store with arguments through an array's
+    element, a call or an object in the middle of the names (`A(1).W(J:="x") = 2`, `H.K.W(2) = 5`, `O.K.W(2) = 5`,
+    `V(0).W(2) = 5`) now says it is not built yet in these forms; it gave untrue reasons (only Subs take named
+    arguments, no Property Let, W is a Function, no Variant field). Other forms (`R(1).K.P2(2) = 3`,
+    `Program.A(1).W("x") = 1`, `S.K.P2(2) = 3`, `MakeH.W("a") = 1`) still give untrue reasons, and an unknown name in
+    the middle of such a store (`H.Nope.W("x") = 5`) is skipped without a word (a fault older than this version):
+    stores through a path are rebuilt in 0.0.290.
+  - `StrPtr` of a Variant outside a call's argument names it ("this is a Variant"; it left the type out); of a
+    record it says, as in a call's argument, that a record has no text.
+  - Tests: optional-variant-default-modules and optional-variant-default-class, optional-null-empty-default and
+    property-optional-before-value (VB6's output, measured), optional-long128-default, and the messages
+    strptr-variant-message, strptr-record-message, strptr-record-argument-message, optional-null-typed-message,
+    optional-null-expression-message, optional-empty-expression-message, const-null-message, const-empty-message,
+    property-let-optional-value-message, property-let-required-middle-message, property-optional-too-few-message;
+    after the review const-typed-empty (VB6's output, measured), and the messages const-typed-null-message,
+    const-string-null-message, enum-null-message, bound-empty-expression-message, property-store-named-twice-message,
+    property-store-named-after-position-message, property-store-named-unknown-message,
+    property-store-element-named-message, property-store-chain-arguments-message, property-store-late-path-message,
+    property-store-late-element-message.
+
 - **0.0.288** (2026-12-21): callbacks may change what a running DLL call holds; DLLs get copies, as in VB6.
   - A callback that assigns to a String, a record or an array that the DLL call it runs in holds ByRef keeps its
     assignment: `G = "abc"` in the callback leaves G "abc" after the call. 0.0.287 freed the String twice or lost it

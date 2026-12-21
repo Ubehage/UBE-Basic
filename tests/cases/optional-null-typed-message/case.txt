@@ -1,0 +1,5 @@
+# Null as the default of a typed Optional parameter is refused (VB6: Invalid use of Null, measured 2026-12-21);
+# only a Variant takes it.
+compiler-exit = 1
+message = {source}(1,33): error:
+message = Null can only be the default of an Optional Variant; V is no Variant (VB6: Invalid use of Null).

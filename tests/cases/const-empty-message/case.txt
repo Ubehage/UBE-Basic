@@ -1,0 +1,5 @@
+# A constant of Empty is a constant of type Variant (VB6 takes it, measured 2026-12-21), which is not built yet;
+# 0.0.288 said Empty is a Function.
+compiler-exit = 1
+message = {source}(1,11): error:
+message = A constant of Empty (Const C = Empty) is a constant of type Variant, which UBE has not built yet

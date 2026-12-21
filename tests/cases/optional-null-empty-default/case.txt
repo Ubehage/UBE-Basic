@@ -1,0 +1,9 @@
+# Optional parameters whose default is the word Null or Empty alone: a Variant's is Null or Empty and not missing, a
+# typed one's Empty is 0, "" (the empty text, not the null String), False, 0 or the Date 0; in the procedure's own
+# module, from another module and through a class, early and late. output.txt is VB6's (measured 2026-12-21) but
+# for two lines: VB6 gives a late call (O.Both) a left-out Empty default as missing (VarType 10), as its type library
+# cannot hold a default of Empty; UBE gives it Empty there too, as an early call does (agent's decision, for review).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,5 @@
+Type=Exe
+Module=Program; Program.bas
+Module=Shared; Shared.bas
+Class=Class1; Class1.cls
+Startup="Sub Main"

@@ -1,0 +1,4 @@
+# A store through a property must give the arguments before the value that are not Optional.
+compiler-exit = 1
+message = {source}(6,3): error:
+message = P is a property with 2 arguments before the value (P(...) = <value>); 0 are given here.

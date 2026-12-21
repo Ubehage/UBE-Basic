@@ -1,0 +1,5 @@
+# StrPtr of a Variant variable outside a call's argument is refused; the message names the Variant (0.0.288 left
+# its type out: "this is a , whose").
+compiler-exit = 1
+message = {source}(4,14): error:
+message = StrPtr needs a String variable: this is a Variant, whose characters would be a new String

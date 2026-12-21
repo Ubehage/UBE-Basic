@@ -953,7 +953,9 @@ End Function
 'always is, and gets the caller's array (Bounds = DYNAMIC_BOUNDS). Each becomes a Dim of the procedure marked
 'as a parameter; the procedure's Flags counts them. An Optional one gets its default as a NODE_CONST of its
 'own (its Member; see there), its value's expression after it; every parameter after it must be Optional
-'too (VB6). ParamArray <name>() [As Variant] is the last parameter, never with Optional ones, ByVal or ByRef
+'too (VB6), but for the last of a Property Let or Set, the value it is given (VB6, measured 2026-12-21:
+'Property Let P(Optional I As Long = 1, ByVal NewV As Long)). ParamArray <name>() [As Variant] is the last
+'parameter, never with Optional ones, ByVal or ByRef
 '(VB6, measured 2026-12-12); its Dim gets Length = PASSED_AS_ARGUMENTS (the checks see that it is a Variant).
 'The cursor is on the first parameter and ends on the ).
 Private Function ParseParameters(Unit As SourceUnit, ByVal Procedure As Long) As Boolean
@@ -964,8 +966,14 @@ Private Function ParseParameters(Unit As SourceUnit, ByVal Procedure As Long) As
   Dim SeenOptional As Boolean
   Dim IsArguments As Boolean
   Dim DefaultValue As Long
+  Dim ValueAfterOptional As Long
 
   Do
+    If (ValueAfterOptional <> 0) Then
+      'A parameter after the one taken as a property's value: that one was no value, so it needed Optional.
+      ReportNotOptional Unit, ValueAfterOptional
+      Exit Function
+    End If
     IsOptional = False
     If TokenIs(Unit, Unit.Cursor, "optional") Then
       IsOptional = True
@@ -990,9 +998,12 @@ Private Function ParseParameters(Unit As SourceUnit, ByVal Procedure As Long) As
       Exit Function
     End If
     If (SeenOptional And Not IsOptional) Then
-      SetErrorAt Unit, Token, "This parameter comes after an Optional one; every parameter after an Optional one must be Optional too " & _
-        "(VB6: Expected: Optional)."
-      Exit Function
+      If (Unit.Nodes(Procedure).Accessor <> PROPERTY_LET) And (Unit.Nodes(Procedure).Accessor <> PROPERTY_SET) Then
+        ReportNotOptional Unit, Token
+        Exit Function
+      End If
+      'A Property Let's or Set's value, when it is the last.
+      ValueAfterOptional = Token
     End If
     Passing = PARAMETER_BYREF
     If TokenIs(Unit, Token, "byval") Then
@@ -1076,6 +1087,13 @@ Private Function ParseParameters(Unit As SourceUnit, ByVal Procedure As Long) As
   Loop
   ParseParameters = True
 End Function
+
+'Records that a parameter (Token: its first token) that is not Optional comes after an Optional one (VB6: Expected:
+'Optional).
+Private Sub ReportNotOptional(Unit As SourceUnit, ByVal Token As Long)
+  SetErrorAt Unit, Token, "This parameter comes after an Optional one; every parameter after an Optional one must be Optional too " & _
+    "(VB6: Expected: Optional). Only the last parameter of a Property Let or Set, its value, is not."
+End Sub
 
 'Records that ByVal or ByRef (Token) is written with ParamArray, which is always ByRef (VB6: Expected: identifier).
 Private Sub ReportParamArrayPassing(Unit As SourceUnit, ByVal Token As Long)

@@ -1,0 +1,9 @@
+# Optional Variant parameters of another module's procedures get their defaults when left out (String, numbers,
+# Date, Boolean, Currency, a constant of that module, vbNullString; none: missing), from a Sub and a Function,
+# with the module's name in front or not, between commas, by name, ByVal; passed on; typed Optional ones for
+# comparison. UBE 0.0.288 stopped at a clang internal error (its Double, Single and Date defaults); without those
+# it gave them VarType 10 (Error). output.txt is VB6's (measured 2026-12-21).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

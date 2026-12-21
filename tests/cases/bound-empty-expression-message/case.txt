@@ -1,0 +1,5 @@
+# Empty in an expression in an array's bound is not built yet (Empty alone is: const-typed-empty); the advice fits a
+# bound (0). 0.0.289 before its review advised 0 or "".
+compiler-exit = 1
+message = {source}(2,14): error:
+message = Empty in an expression in an array's bound is not built yet (Empty alone is); write 0 instead.

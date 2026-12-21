@@ -1,0 +1,5 @@
+# A String constant of Null is refused with VB6's reason (measured 2026-12-21: Invalid use of Null); 0.0.289 before its
+# review said "a constant of type Variant, which UBE has not built yet".
+compiler-exit = 1
+message = {source}(1,21): error:
+message = S is a constant of type String, which cannot hold Null; only a Variant can (VB6: Invalid use of Null).

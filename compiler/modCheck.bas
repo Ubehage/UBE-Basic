@@ -152,9 +152,11 @@ Public Function CheckDeclarations(Unit As SourceUnit) As Boolean
 End Function
 
 'Checks a Property Let or Set (Procedure; Procedures: the unit's procedures by ProcedureKey): its last
-'parameter takes the value (for a Set an object or a Variant), and with a Property Get of the name it goes
-'together, as VB6 wants: the Get has the other parameters, of the same types, and gives the value's type. A
-'Sub or Function of the name is refused (VB6: Ambiguous name detected). Returns False after recording an error.
+'parameter takes the value (for a Set an object or a Variant) and is not Optional, the others may be (VB6,
+'measured 2026-12-21), and with a Property Get of the name it goes together, as VB6 wants: the Get has the
+'other parameters, of the same types (Optional or not, with the same default or another: VB6 too), and gives
+'the value's type. A Sub or Function of the name is refused (VB6: Ambiguous name detected). Returns False after
+'recording an error.
 Private Function CheckPropertyStoreSignature(Unit As SourceUnit, Procedures As NameTable, ByVal Procedure As Long) As Boolean
   Const INCONSISTENT As String = " (VB6: Definitions of property procedures for the same property are inconsistent, or property procedure has " & _
     "an optional parameter, a ParamArray, or an invalid Set final parameter)."
@@ -168,8 +170,8 @@ Private Function CheckPropertyStoreSignature(Unit As SourceUnit, Procedures As N
   Node = Unit.Nodes(Procedure).FirstChild
   Do While (Node <> 0)
     If IsParameter(Unit, Node) Then
-      If IsParamArray(Unit, Node) Or (Unit.Nodes(Node).Member <> 0) Then
-        SetErrorAt Unit, Unit.Nodes(Node).Token, "A " & ProcedureKind(Unit, Procedure) & " takes no Optional parameter or ParamArray" & INCONSISTENT
+      If IsParamArray(Unit, Node) Then
+        SetErrorAt Unit, Unit.Nodes(Node).Token, "A " & ProcedureKind(Unit, Procedure) & " takes no ParamArray" & INCONSISTENT
         Exit Function
       End If
       Value = Node
@@ -179,6 +181,11 @@ Private Function CheckPropertyStoreSignature(Unit As SourceUnit, Procedures As N
   If (Value = 0) Then
     SetErrorAt Unit, Unit.Nodes(Procedure).Extra, "The " & ProcedureKind(Unit, Procedure) & " " & Name & " needs a parameter for the value it is given; " & _
       "it is the last one" & INCONSISTENT
+    Exit Function
+  End If
+  If (Unit.Nodes(Value).Member <> 0) Then
+    SetErrorAt Unit, Unit.Nodes(Value).Token, TokenText(Unit, Unit.Nodes(Value).Token) & " takes the value the " & ProcedureKind(Unit, Procedure) & " " & Name & _
+      " is given, which is never left out, so it cannot be Optional; the parameters before it can (VB6: Argument not optional)."
     Exit Function
   End If
   If (Unit.Nodes(Procedure).Accessor = PROPERTY_SET) Then
@@ -3367,21 +3374,31 @@ End Function
 
 'Checks an Optional parameter (Parameter, its type resolved): a record cannot be Optional (VB6). Its default
 '(a NODE_CONST, its Member) gets the parameter's type; one without a value written is 0, "" or False now,
-'one with a value gets it with the module's constants (EvaluateDefaults). Returns False after recording an
-'error.
+'one with a value gets it with the module's constants (EvaluateDefaults). The words Null and Empty written alone
+'are no constants: a Variant's default is then Null or Empty, a typed one's Empty is 0, "" or False and its Null
+'is refused (VB6, measured 2026-12-21). Returns False after recording an error.
 Private Function CheckOptional(Unit As SourceUnit, ByVal Parameter As Long) As Boolean
   Dim DefaultValue As Long
+  Dim Word As Long
   Dim Overflow As Boolean
 
+  DefaultValue = Unit.Nodes(Parameter).Member
+  Word = DefaultWord(Unit, DefaultValue)
   If (Unit.Nodes(Parameter).Flags = TYPE_RECORD) Then
     If IsVariantRecord(Unit, Unit.Nodes(Parameter).Record) Then
       'A Variant: its default has the type of its value, as a constant without a type; without one written, a
       'left-out argument is "missing" (VB6: a Variant of VarType 10, vbError, holding 448; IsMissing): 448 as
-      'a Long here, made that Variant by FillDefault.
-      DefaultValue = Unit.Nodes(Parameter).Member
+      'a Long here, marked VARIANT_ERROR in its Length, made that Variant by FillDefault. Null or Empty: 0 here,
+      'marked DEFAULT_NULL or DEFAULT_EMPTY (VB6: IsNull or IsEmpty True, IsMissing False). The mark goes with the
+      'default to its copies in the other modules (CopyDeclaration, EvaluateDefaults), which have no expression.
       If (Unit.Nodes(DefaultValue).Extra = 0) Then
         Unit.Nodes(DefaultValue).Flags = TYPE_LONG
         Unit.Nodes(DefaultValue).Value = WholeFromDecimal("448", Overflow)
+        Unit.Nodes(DefaultValue).Length = VARIANT_ERROR
+      ElseIf (Word <> 0) Then
+        Unit.Nodes(DefaultValue).Flags = TYPE_LONG
+        Unit.Nodes(DefaultValue).Value = WholeZero()
+        Unit.Nodes(DefaultValue).Length = Word
       Else
         Unit.Nodes(DefaultValue).Flags = TYPE_NONE
       End If
@@ -3391,9 +3408,14 @@ Private Function CheckOptional(Unit As SourceUnit, ByVal Parameter As Long) As B
     SetErrorAt Unit, Unit.Nodes(Parameter).Extra, "A record parameter cannot be Optional (VB6: Invalid optional parameter type)."
     Exit Function
   End If
-  DefaultValue = Unit.Nodes(Parameter).Member
+  If (Word = DEFAULT_NULL) Then
+    SetErrorAt Unit, Unit.Nodes(Unit.Nodes(DefaultValue).Extra).Token, "Null can only be the default of an Optional Variant; " & _
+      TokenText(Unit, Unit.Nodes(Parameter).Token) & " is no Variant (VB6: Invalid use of Null)."
+    Exit Function
+  End If
   Unit.Nodes(DefaultValue).Flags = Unit.Nodes(Parameter).Flags
-  If (Unit.Nodes(DefaultValue).Extra = 0) Then
+  If ((Unit.Nodes(DefaultValue).Extra = 0) Or (Word = DEFAULT_EMPTY)) Then
+    'None written, or Empty (VB6: read as the type reads an empty Variant, 0, "" or False).
     If (Unit.Nodes(Parameter).Flags = TYPE_STRING) Then
       'The empty String: "$" and no characters (StringTokenValue).
       Unit.Nodes(DefaultValue).Value = "$"
@@ -3405,6 +3427,22 @@ Private Function CheckOptional(Unit As SourceUnit, ByVal Parameter As Long) As B
     End If
   End If
   CheckOptional = True
+End Function
+
+'Returns what the default of an Optional parameter (DefaultValue: its NODE_CONST) is written as: DEFAULT_NULL for
+'the word Null alone, DEFAULT_EMPTY for Empty alone (words no program can declare: IsReservedWord), else 0.
+Private Function DefaultWord(Unit As SourceUnit, ByVal DefaultValue As Long) As Long
+  Dim Top As Long
+
+  Top = Unit.Nodes(DefaultValue).Extra
+  If (Top = 0) Then Exit Function
+  If (Unit.Nodes(Top).Kind <> NODE_NAME) Then Exit Function
+  If (Unit.Nodes(Top).Qualifier <> 0) Then Exit Function
+  If TokenIs(Unit, Unit.Nodes(Top).Token, "null") Then
+    DefaultWord = DEFAULT_NULL
+  ElseIf TokenIs(Unit, Unit.Nodes(Top).Token, "empty") Then
+    DefaultWord = DEFAULT_EMPTY
+  End If
 End Function
 
 'Sets a Dim's or constant's Flags to the type that TypeToken names. Returns False after recording an error.
@@ -4787,6 +4825,7 @@ Private Function CheckSet(Unit As SourceUnit, Scope As NameScope, ByVal Statemen
   Dim Handled As Boolean
   Dim Ok As Boolean
 
+  If Not CheckPathStore(Unit, Scope, Statement, PROPERTY_SET) Then Exit Function
   If Not LowerChain(Unit, Scope, Statement) Then Exit Function
   If Not CheckPropertyStore(Unit, Scope, Statement, PROPERTY_SET, Handled) Then Exit Function
   If Handled Then
@@ -6022,6 +6061,7 @@ Private Function CheckAssignment(Unit As SourceUnit, Scope As NameScope, ByVal S
   Dim Ok As Boolean
   Dim Handled As Boolean
 
+  If Not CheckPathStore(Unit, Scope, Statement, PROPERTY_LET) Then Exit Function
   If Not LowerChain(Unit, Scope, Statement) Then Exit Function
   If Not CheckPropertyStore(Unit, Scope, Statement, PROPERTY_LET, Handled) Then Exit Function
   If Handled Then
@@ -7077,6 +7117,77 @@ Private Function CheckPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVa
   CheckPropertyStore = True
 End Function
 
+'Checks, before a store's names are made into steps (LowerChain), that its target (Statement: an assignment or a
+'Set; Accessor: PROPERTY_LET or PROPERTY_SET) is no property with arguments reached through more than one dot or an
+'array's element (IsPathPropertyStore), which is not built yet. Returns False after recording an error.
+Private Function CheckPathStore(Unit As SourceUnit, Scope As NameScope, ByVal Statement As Long, ByVal Accessor As Long) As Boolean
+  Dim Target As Long
+
+  Target = Unit.Nodes(Statement).Index
+  If (Target <> 0) Then
+    If (Unit.Nodes(Target).Kind = NODE_CALL) Then
+      If IsPathPropertyStore(Unit, Scope, Target, Accessor) Then Exit Function
+      If HasError(Unit) Then Exit Function
+    End If
+  End If
+  CheckPathStore = True
+End Function
+
+'Tells whether a store's target (Target: a NODE_CALL, a name with arguments) is a member of an object reached
+'through an array's element or a call (Extra: its NODE_MEMBER; A(1).W(2) = 5, A(1).K.W(2) = 5, Make().W(2) = 5) or
+'through an object in the middle of more than one dot (X.K.W(2) = 5, Module1.O.K.W(2) = 5), and records that such a
+'store is not built yet: a property of the class the names give, or any member when the object is reached late
+'(As Object, a Variant). Returns False for any other target (an element of the array a Variant field holds, an
+'array in a record, X.W(2) = 5 and R.V.W(2) = 5, which work), which the store's own checks take.
+Private Function IsPathPropertyStore(Unit As SourceUnit, Scope As NameScope, ByVal Target As Long, ByVal Accessor As Long) As Boolean
+  Dim ClassNode As Long
+  Dim Owner As Long
+  Dim Part As Long
+  Dim Token As Long
+  Dim Qualifier As Long
+  Dim BaseEnd As Long
+  Dim BaseKind As Long
+  Dim Name As String
+
+  Token = Unit.Nodes(Target).Token
+  Owner = Unit.Nodes(Target).Extra
+  Qualifier = Unit.Nodes(Target).Qualifier
+  If (Owner <> 0) Then
+    If (Unit.Nodes(Owner).Kind <> NODE_MEMBER) Then Exit Function
+    ClassNode = StaticObjectClass(Unit, Scope, Unit.Nodes(Owner).FirstChild)
+    For Part = Unit.Nodes(Owner).Token To Unit.Nodes(Owner).Extra Step 2
+      If ((Part = Token) Or (ClassNode = 0)) Then Exit For
+      If IsLateGroup(Unit, ClassNode) Then Exit For
+      ClassNode = MemberClass(Unit, FindClassMember(Unit, ClassNode, Part))
+    Next Part
+  ElseIf (Qualifier <> 0) Then
+    If SymbolIs(Unit, Qualifier, ".") Then Exit Function
+    ClassNode = FindChainBase(Unit, Scope, Qualifier, Token, BaseEnd, BaseKind)
+    If HasError(Unit) Then Exit Function
+    'The object right before the name (X.W, R.V.W, Module1.O.W) is the store's own (FindPropertyStore, FindLatePathStore).
+    If ((BaseEnd = 0) Or (BaseEnd >= (Token - 2))) Then Exit Function
+    For Part = (BaseEnd + 2) To (Token - 2) Step 2
+      If (ClassNode = 0) Then Exit For
+      If IsLateGroup(Unit, ClassNode) Then Exit For
+      ClassNode = MemberClass(Unit, FindClassMember(Unit, ClassNode, Part))
+    Next Part
+  End If
+  If HasError(Unit) Then Exit Function
+  If (ClassNode = 0) Then Exit Function
+  Name = TokenText(Unit, Token)
+  If IsLateGroup(Unit, ClassNode) Then
+    SetErrorAt Unit, Token, "A store with arguments into " & Name & ", a member of an object reached late (As Object or in a Variant) through an " & _
+      "array's element, a call or more than one dot (V(0)." & Name & "(...) = <value>), is not built yet. Store through a variable that holds " & _
+      "the object (Set O = V(0), then O." & Name & "(...) = <value>)."
+  Else
+    If (FindClassAccessor(Unit, ClassNode, Token, Accessor) = 0) Then Exit Function
+    SetErrorAt Unit, Token, Name & " is a property of the object; a store into a property with arguments through an array's element, a call or " & _
+      "more than one dot (A(1)." & Name & "(...) = <value>) is not built yet. Store through a variable that holds the object (Set O = A(1), " & _
+      "then O." & Name & "(...) = <value>)."
+  End If
+  IsPathPropertyStore = True
+End Function
+
 'Finds the Let or Set (Accessor: PROPERTY_LET or PROPERTY_SET) of the property a store names (Token, after
 'Qualifier if not 0): of the class of the object variable Qualifier (Holder = its Dim), of Me, of a module by
 'name, or without a qualifier one the procedure can see, unless a variable of that name hides it (in the
@@ -7150,22 +7261,66 @@ Private Function FindLatePathStore(Unit As SourceUnit, Scope As NameScope, ByVal
 End Function
 
 'Checks that a store through a property (CallNode: its call, the value the last argument) gives its Let or Set
-'(Procedure) as many arguments as it has parameters before the value. Returns False after recording an error.
+'(Procedure) as many arguments as it has parameters before the value. Optional ones left out at the end, before
+'the value, get an argument left out (no child, as between commas) in front of the value, which the call's checks
+'give the default (FillDefault; VB6, measured 2026-12-21: P = 5 for Property Let P(Optional I As Long = 1, ByVal
+'NewV As Long) is P(1) = 5). With named arguments (P(J:=3) = 5; VB6 too) the value is linked to its parameter
+'here, and the call's checks link the others by name and give the rest their defaults (ArrangeNamedArguments).
+'Returns False after recording an error.
 Private Function CheckPropertyArguments(Unit As SourceUnit, ByVal CallNode As Long, ByVal Procedure As Long, ByVal Token As Long) As Boolean
   Dim Node As Long
   Dim Given As Long
   Dim Wanted As Long
+  Dim Named As Boolean
+  Dim Before As Long
+  Dim Position As Long
+  Dim Argument As Long
+  Dim Value As Long
 
   Node = Unit.Nodes(CallNode).FirstChild
   Do While (Node <> 0)
     Given = (Given + 1)
+    If (Unit.Nodes(Node).Qualifier <> 0) Then Named = True
+    If (Unit.Nodes(Node).NextSibling <> 0) Then Before = Node
     Node = Unit.Nodes(Node).NextSibling
   Loop
   Node = Unit.Nodes(Procedure).FirstChild
   Do While (Node <> 0)
-    If IsParameter(Unit, Node) Then Wanted = (Wanted + 1)
+    If IsParameter(Unit, Node) Then
+      Wanted = (Wanted + 1)
+      'A parameter before the value that no argument is given for (Given counts the value too).
+      If (Wanted >= Given) And (Unit.Nodes(Node).Member <> 0) Then Position = (Position + 1)
+      Value = Node
+    End If
     Node = Unit.Nodes(Node).NextSibling
   Loop
+  If Named Then
+    'The value, the last argument, goes to the last parameter; the others are linked by name or in order, and
+    'a name given twice, one that is no parameter or too many arguments are reported there, as in other calls.
+    If (Before = 0) Then
+      Unit.Nodes(Unit.Nodes(CallNode).FirstChild).Link = Value
+    Else
+      Unit.Nodes(Unit.Nodes(Before).NextSibling).Link = Value
+    End If
+    CheckPropertyArguments = True
+    Exit Function
+  End If
+  If ((Given < Wanted) And Not Named And (Position = (Wanted - Given))) Then
+    'Every parameter left out before the value is Optional: an argument left out for each.
+    For Position = 1 To (Wanted - Given)
+      Argument = AddNode(Unit, NODE_ARGUMENT, Token, 0)
+      Unit.Nodes(Argument).Parent = CallNode
+      If (Before = 0) Then
+        Unit.Nodes(Argument).NextSibling = Unit.Nodes(CallNode).FirstChild
+        Unit.Nodes(CallNode).FirstChild = Argument
+      Else
+        Unit.Nodes(Argument).NextSibling = Unit.Nodes(Before).NextSibling
+        Unit.Nodes(Before).NextSibling = Argument
+      End If
+      Before = Argument
+    Next Position
+    Given = Wanted
+  End If
   If (Given <> Wanted) Then
     If (Wanted = 1) Then
       SetErrorAt Unit, Token, TokenText(Unit, Token) & " is a property without arguments; it is given a value as " & TokenText(Unit, Token) & " = <value>."
@@ -8256,11 +8411,17 @@ Private Function FillDefault(Unit As SourceUnit, ByVal Argument As Long, ByVal P
   Unit.Nodes(Name).Link = Unit.Nodes(Parameter).Member
   If (Unit.Nodes(Parameter).Flags = TYPE_RECORD) Then
     'An Optional Variant (CheckOptional): its default stored into a Variant of the call's own, of the type of
-    'the default's value, or "missing" (VarType 10 holding 448) when none was written.
+    'the default's value, or "missing" (VarType 10 holding 448) when none was written (its Length is VARIANT_ERROR
+    'then, in the procedure's own module and in the copies other modules call: CheckOptional), Null or Empty for
+    'those words (DEFAULT_NULL, DEFAULT_EMPTY).
     TypeCode = Unit.Nodes(Unit.Nodes(Parameter).Member).Flags
     Unit.Nodes(Argument).Size = CONVERT_TO_VARIANT
-    If (Unit.Nodes(Unit.Nodes(Parameter).Member).Extra = 0) Then
+    If (Unit.Nodes(Unit.Nodes(Parameter).Member).Length = VARIANT_ERROR) Then
       Unit.Nodes(Argument).Length = VARIANT_ERROR
+    ElseIf (Unit.Nodes(Unit.Nodes(Parameter).Member).Length = DEFAULT_NULL) Then
+      Unit.Nodes(Argument).Length = VARIANT_NULL
+    ElseIf (Unit.Nodes(Unit.Nodes(Parameter).Member).Length = DEFAULT_EMPTY) Then
+      Unit.Nodes(Argument).Length = VARIANT_EMPTY
     ElseIf (TypeCode = TYPE_STRING) Then
       Unit.Nodes(Argument).Length = VARIANT_STRING
     ElseIf (TypeCode = TYPE_SINGLE) Then
@@ -8278,8 +8439,8 @@ Private Function FillDefault(Unit As SourceUnit, ByVal Argument As Long, ByVal P
     TypeCode = Unit.Nodes(Parameter).Flags
   End If
   'Its value has the parameter's type: a Single's or Double's is already one (its bits, FloatBits), a Currency's
-  'is in 1/10000ths.
-  If (IsFloatType(TypeCode) Or (TypeCode = TYPE_CURRENCY)) Then Unit.Nodes(Name).Numeric = TypeCode
+  'is in 1/10000ths, a Long128's is worked out in 128 bits (without it, in 64: the upper bits were lost).
+  If (IsFloatType(TypeCode) Or (TypeCode = TYPE_CURRENCY) Or (TypeCode = TYPE_LONG128)) Then Unit.Nodes(Name).Numeric = TypeCode
   If ((Unit.Nodes(Parameter).Flags <> TYPE_RECORD) Or (TypeCode <> TYPE_STRING)) Then SetStoreWanted Unit, Name, TypeCode, VALUE_NUMBER
   Unit.Nodes(Argument).FirstChild = Name
   Unit.Nodes(Argument).LastChild = Name
@@ -11209,8 +11370,15 @@ Private Sub ReportNoAddress(Unit As SourceUnit, ByVal Kind As Long, ByVal Argume
   If (AddressKind(Unit, Argument) = ADDRESS_CONSTANT) Then
     What = TokenText(Unit, Unit.Nodes(Top).Token) & " is a constant, which has no address of its own"
   ElseIf ((Kind = NODE_STRPTR) And (AddressKind(Unit, Argument) = ADDRESS_VARIABLE)) Then
-    Title = TypeTitle(ReferenceType(Unit, Top), True)
-    If (Len(Title) = 0) Then Title = "a record"
+    If (ReferenceType(Unit, Top) <> TYPE_RECORD) Then
+      Title = TypeTitle(ReferenceType(Unit, Top), True)
+    ElseIf IsVariantRecord(Unit, ReferenceRecord(Unit, Top)) Then
+      Title = "a Variant"
+    Else
+      'A record has no text at all, wherever it stands (the same message as in a call's argument: CheckTemporaryAddress).
+      SetErrorAt Unit, Unit.Nodes(Argument).Token, Name & " needs a String: this is a record, which has no text."
+      Exit Sub
+    End If
     What = "this is " & Title & ", whose characters would be a new String"
   ElseIf (Kind = NODE_STRPTR) Then
     What = "a value (a String in quotes, an expression, a Function's result, a name in parentheses) has no characters of its own that stay"
@@ -13286,23 +13454,35 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
         Numeric = NUMERIC_SMALL
         Types(Node) = TYPE_BOOLEAN
       Case NODE_NAME
-        Found = FindConstant(Unit, Scope, Constant, Node)
-        If (Found = 0) Then Exit Function
-        If (Len(Unit.Nodes(Found).Value) = 0) Then
-          'A constant whose value is not known yet (it waits for another module's): try again once it is.
-          Unit.Nodes(Constant).Origin = Found
-          EvaluateConstant = True
-          Exit Function
+        If IsTypedEmpty(Unit, Constant, Node) Then
+          'Empty alone as a typed constant's, an Enum member's or a bound's value: that type's empty value, 0, "" or
+          'False (VB6, measured 2026-12-21: Const L As Long = Empty is 0, As String "", As Boolean False; Enum B =
+          'Empty is 0, the next member 1; Dim A(Empty To 2) has LBound 0).
+          If (Unit.Nodes(Constant).Flags = TYPE_STRING) Then
+            Values(Node) = "$"
+            Kinds(Node) = VALUE_STRING
+          Else
+            Values(Node) = WholeZero()
+          End If
+        Else
+          Found = FindConstant(Unit, Scope, Constant, Node)
+          If (Found = 0) Then Exit Function
+          If (Len(Unit.Nodes(Found).Value) = 0) Then
+            'A constant whose value is not known yet (it waits for another module's): try again once it is.
+            Unit.Nodes(Constant).Origin = Found
+            EvaluateConstant = True
+            Exit Function
+          End If
+          Unit.Nodes(Node).Link = Found
+          Values(Node) = Unit.Nodes(Found).Value
+          If (Unit.Nodes(Found).Flags = TYPE_STRING) Then
+            Kinds(Node) = VALUE_STRING
+          ElseIf (Unit.Nodes(Found).Flags = TYPE_BOOLEAN) Then
+            Kinds(Node) = VALUE_BOOLEAN
+          End If
+          Numeric = NumericOfType(Unit.Nodes(Found).Flags)
+          Types(Node) = WholeTypeOf(Unit.Nodes(Found).Flags)
         End If
-        Unit.Nodes(Node).Link = Found
-        Values(Node) = Unit.Nodes(Found).Value
-        If (Unit.Nodes(Found).Flags = TYPE_STRING) Then
-          Kinds(Node) = VALUE_STRING
-        ElseIf (Unit.Nodes(Found).Flags = TYPE_BOOLEAN) Then
-          Kinds(Node) = VALUE_BOOLEAN
-        End If
-        Numeric = NumericOfType(Unit.Nodes(Found).Flags)
-        Types(Node) = WholeTypeOf(Unit.Nodes(Found).Flags)
       Case NODE_STRING
         Values(Node) = StringTokenValue(Unit, Unit.Nodes(Node).Token)
         Kinds(Node) = VALUE_STRING
@@ -14617,6 +14797,11 @@ Private Function FindConstant(Unit As SourceUnit, Scope As NameScope, ByVal Cons
       Exit Function
     End If
   Else
+    If (TokenIs(Unit, Token, "null") Or TokenIs(Unit, Token, "empty")) Then
+      'Words no program can declare (IsReservedWord); the library's Empty is a Function.
+      ReportWordInConstant Unit, Constant, Node
+      Exit Function
+    End If
     Found = FindVariable(Unit, Scope, Token)
     If (Found = 0) Then
       If HasError(Unit) Then Exit Function
@@ -14655,6 +14840,79 @@ Private Function HomeOf(Unit As SourceUnit, ByVal Constant As Long) As Long
     If (Unit.Nodes(HomeOf).Kind = NODE_TYPE) Then HomeOf = Unit.Nodes(HomeOf).Parent
   Else
     HomeOf = Unit.Nodes(Constant).Parent
+  End If
+End Function
+
+'Records that the word Null or Empty (Node) stands in a value worked out at compile time (Constant: its constant,
+'default or bound). An Optional Variant's default of the word alone is Null or Empty (CheckOptional), and so is a
+'typed one's Empty, and Empty alone is the value of a typed constant, an Enum's member or a bound (IsTypedEmpty).
+'VB6 takes them in a constant without a type too (measured 2026-12-21: Const C = Null, Optional V = Null + 1),
+'which makes the constant a Variant: not built yet. Null alone as a typed constant's or an Enum member's value VB6
+'refuses (measured 2026-12-21: Invalid use of Null), and so does UBE. Null in an expression stays refused (owner,
+'2026-12-19).
+Private Sub ReportWordInConstant(Unit As SourceUnit, ByVal Constant As Long, ByVal Node As Long)
+  Dim Word As String
+  Dim Alone As Boolean
+
+  Word = TokenText(Unit, Unit.Nodes(Node).Token)
+  If (Unit.Nodes(Constant).Kind = NODE_CONST) Then Alone = (Not IsDefaultValue(Unit, Constant) And (Unit.Nodes(Constant).Extra = Node))
+  If (Alone And (Unit.Nodes(Constant).Record <> 0)) Then
+    'Empty alone is 0 there (IsTypedEmpty): this is Null.
+    SetErrorAt Unit, Unit.Nodes(Node).Token, "An Enum's member is a Long, which cannot hold Null; only a Variant can (VB6: Invalid use of Null)."
+  ElseIf (Alone And (Unit.Nodes(Constant).Flags <> TYPE_NONE)) Then
+    SetErrorAt Unit, Unit.Nodes(Node).Token, TokenText(Unit, Unit.Nodes(Constant).Token) & " is a constant of type " & TypeTitle(Unit.Nodes(Constant).Flags, False) & _
+      ", which cannot hold Null; only a Variant can (VB6: Invalid use of Null)."
+  ElseIf Alone Then
+    SetErrorAt Unit, Unit.Nodes(Node).Token, "A constant of " & Word & " (Const C = " & Word & ") is a constant of type Variant, which UBE has not " & _
+      "built yet; write " & Word & " itself where it is used, or give the constant a type (Const C As Long = Empty is 0)."
+  ElseIf TokenIs(Unit, Unit.Nodes(Node).Token, "null") Then
+    SetErrorAt Unit, Unit.Nodes(Node).Token, "Null can only be stored into a Variant, passed for a Variant parameter or be an Optional Variant's " & _
+      "default alone (= Null); written anywhere else it is refused (where VB6 needs a value of another type, it fails there with Invalid use " & _
+      "of Null, error 94)."
+  Else
+    SetErrorAt Unit, Unit.Nodes(Node).Token, "Empty in an expression in " & ValueOwner(Unit, Constant, False) & " is not built yet (Empty alone is); write " & _
+      EmptyAdvice(Unit, Constant) & " instead."
+  End If
+End Sub
+
+'Tells whether Node, a name in the value of Constant, is the word Empty alone as the value of a constant with a
+'type (Const L As Long = Empty), an Enum's member or an array's bound: that type's empty value (EvaluateConstant).
+'Not a constant without a type (a Variant then: ReportWordInConstant) nor a default (CheckOptional).
+Private Function IsTypedEmpty(Unit As SourceUnit, ByVal Constant As Long, ByVal Node As Long) As Boolean
+  If (Unit.Nodes(Constant).Extra <> Node) Then Exit Function
+  If (Unit.Nodes(Node).Qualifier <> 0) Then Exit Function
+  If Not TokenIs(Unit, Unit.Nodes(Node).Token, "empty") Then Exit Function
+  If (Unit.Nodes(Constant).Kind = NODE_BOUND) Then
+    IsTypedEmpty = True
+  ElseIf (Unit.Nodes(Constant).Kind = NODE_CONST) Then
+    If IsDefaultValue(Unit, Constant) Then Exit Function
+    IsTypedEmpty = ((Unit.Nodes(Constant).Record <> 0) Or (Unit.Nodes(Constant).Flags <> TYPE_NONE))
+  End If
+End Function
+
+'Returns what a program writes for Empty in the value of Constant (a bound, an Enum's member, a constant or a
+'default, by its type), for messages: 0, "" or False.
+Private Function EmptyAdvice(Unit As SourceUnit, ByVal Constant As Long) As String
+  Dim TypeCode As Long
+
+  If (Unit.Nodes(Constant).Kind = NODE_BOUND) Then
+    EmptyAdvice = "0"
+    Exit Function
+  End If
+  If (Unit.Nodes(Constant).Record <> 0) Then
+    EmptyAdvice = "0"
+    Exit Function
+  End If
+  TypeCode = Unit.Nodes(Constant).Flags
+  If IsDefaultValue(Unit, Constant) Then TypeCode = Unit.Nodes(Unit.Nodes(Constant).Parent).Flags
+  If (TypeCode = TYPE_STRING) Then
+    EmptyAdvice = """"""
+  ElseIf (TypeCode = TYPE_BOOLEAN) Then
+    EmptyAdvice = "False"
+  ElseIf ((TypeCode = TYPE_NONE) Or (TypeCode = TYPE_RECORD)) Then
+    EmptyAdvice = "0, or """" where text is joined"
+  Else
+    EmptyAdvice = "0"
   End If
 End Function
 

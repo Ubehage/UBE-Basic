@@ -1,0 +1,8 @@
+# Property Let and Set with Optional parameters before the value (left out at the end, between commas, by name;
+# a Get Optional where its Let is not and the other way round, with other defaults), in a module and a class,
+# early and late, and a named argument before a value that is not Optional (Req(I:=2) = 5). UBE 0.0.288 refused
+# them ("must be Optional too"; the named one: "NewV of Req is not Optional"). output.txt is VB6's (measured 2026-12-21).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,7 @@
+Private M As Long
+Property Let P(Optional I As Long = 1, ByVal NewV As Long)
+  M = NewV
+End Property
+Sub Main()
+  P(1, I:=2) = 3
+End Sub
