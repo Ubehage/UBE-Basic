@@ -1,0 +1,15 @@
+# Constants that need more memory than any machine has (1.1 TB), with no memory limit set by anyone on Linux: the
+# compiler must say that it ran out of memory at a constant, not be ended by the system's OOM killer with no word, as
+# 0.0.296 was (Linux overcommits: its allocations kept succeeding until the memory was gone). Since 0.0.297 the Linux
+# compiler bounds its own memory to what the machine has free in memory and swap (RLIMIT_DATA at each compile's start;
+# LANGUAGE.md "Linux").
+# Which constant runs out depends on the machine, so the message leaves its name out. Windows' commit limit already
+# makes the allocation fail; there the compiler gets 1 GB, so the test does not page the PC's memory out. A
+# time-limit of its own, so it runs alone after the others: on Linux it takes all the free memory and swap (21 s on
+# Mint, 5.9 GB with 2 GB of swap).
+compiler-memory-limit = 1024
+linux-compiler-memory-limit = none
+compiler-exit = 1
+message = {source}(
+message = : error: There is not memory enough to work out the value of
+time-limit = 60000

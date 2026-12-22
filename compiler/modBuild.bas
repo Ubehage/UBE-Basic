@@ -123,7 +123,7 @@ Public Function WriteBuildFile(ByVal TempFolder As String, ByVal FileName As Str
       'A run-time error, minus its number (without memory: 7, or 14 in VB6): the IR's pieces or a long String constant
       'did not fit in memory (T45 item 9), or a fault in UBE.
       If ((ErrorCode = -7) Or (ErrorCode = -14)) Then
-        Problem = "There is not memory enough to write " & Title & " into the program: the compiler ran out of memory."
+        Problem = CaughtErrorText(-ErrorCode, "", "write " & Title & " into the program")
         WriteBuildFile = EXIT_CANNOT_RUN
       Else
         Problem = "run-time error " & CStr(-ErrorCode) & " while writing " & Title & " into " & FileName & "."
@@ -197,7 +197,7 @@ Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal 
   ErrorCode = HostRunProgram(ToolPath, Arguments, WorkFolder, ExitCode, Output)
   If ((ErrorCode = -7) Or (ErrorCode = -14)) Then
     'A run-time error in the host (the Linux host gives minus its number): no memory to start the tool or read its output.
-    Problem = "There is not memory enough to run """ & ToolPath & """: the compiler ran out of memory."
+    Problem = CaughtErrorText(-ErrorCode, "", "run """ & ToolPath & """")
     RunTool = EXIT_CANNOT_RUN
   ElseIf (ErrorCode < 0) Then
     Problem = "run-time error " & CStr(-ErrorCode) & " while running """ & ToolPath & """."

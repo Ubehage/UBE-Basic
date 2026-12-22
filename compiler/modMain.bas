@@ -3,7 +3,7 @@ Attribute VB_Name = "modMain"
 'Portable: everything that talks to the operating system is in modHost.
 Option Explicit
 
-Public Const UBE_VERSION As String = "0.0.296"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
+Public Const UBE_VERSION As String = "0.0.297"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
 
 'Exit codes of ube.exe.
 Public Const EXIT_COMPILED As Long = 0         'the program was made
@@ -23,6 +23,8 @@ Sub Main()
   LoadUnicodeTables
   ArgumentCount = HostGetArguments(Arguments)
   ExitCode = Compile(Arguments, ArgumentCount)
+  'On Linux a compile that ran out of memory is started once more when more memory has become free since (0.0.297).
+  HostRetryCompile ExitCode
   HostExit ExitCode
   Exit Sub
 

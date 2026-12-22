@@ -123,8 +123,11 @@ ube bootstrap\UBELinux.ube ube -target linux
 Copy that `ube` and the repository to Linux, with `std-lib` beside it or one folder up. It needs LLVM's `clang`
 and `ld.lld` in a folder PATH names (on Debian, Ubuntu or Mint: `sudo apt install clang lld` puts them in
 `/usr/bin`). It and the programs it makes need glibc 2.34 or later (Debian 12, Ubuntu 22.04, RHEL 9, Mint 21 and
-newer): they call `dlopen`, `dlsym` and the thread functions in `libc.so.6`, where glibc has them since 2.34. There it builds itself
-the same way and makes Linux programs:
+newer): they call `dlopen`, `dlsym` and the thread functions in `libc.so.6`, where glibc has them since 2.34. On Linux
+the compiler keeps its memory within what the machine has free in memory and swap, so a program that needs more gets
+a message instead of the system ending the compiler; LLVM's tools run without that bound. That bound does not hold in a
+container with a memory limit of its own (the free memory it reads is the host's), nor under the kernel option
+ignore_rlimit_data (which makes it a warning). There it builds itself the same way and makes Linux programs:
 
 ```
 ./ube bootstrap/UBELinux.ube ube2

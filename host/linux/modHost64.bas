@@ -42,6 +42,11 @@ Private Declare Function LibcDlSym Lib "libc.so.6" Alias "dlsym" (ByVal Library 
 Private Declare Sub LibcExit Lib "libc.so.6" Alias "exit" (ByVal Code As Long)
 Private Declare Function LibcMemMove Lib "libc.so.6" Alias "memmove" (ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr) As LongPtr
 Private Declare Function LibcGetCwd Lib "libc.so.6" Alias "getcwd" (ByVal Buffer As LongPtr, ByVal Size As LongPtr) As LongPtr
+Private Declare Function LibcGetRLimit Lib "libc.so.6" Alias "getrlimit" (ByVal Resource As Long, ByVal Limits As LongPtr) As Long
+Private Declare Function LibcSetRLimit Lib "libc.so.6" Alias "setrlimit" (ByVal Resource As Long, ByVal Limits As LongPtr) As Long
+Private Declare Function LibcSetEnv Lib "libc.so.6" Alias "setenv" (ByVal Name As LongPtr, ByVal Value As LongPtr, ByVal Overwrite As Long) As Long
+Private Declare Function LibcUnsetEnv Lib "libc.so.6" Alias "unsetenv" (ByVal Name As LongPtr) As Long
+Private Declare Function LibcExecV Lib "libc.so.6" Alias "execv" (ByVal Path As LongPtr, ByVal Arguments As LongPtr) As Long
 'The folders bash and dash search for a program when PATH is not set (seen on Linux Mint 22.2, 2026-12-21).
 Private Const SHELL_PATH As String = "/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 
@@ -80,6 +85,43 @@ Private Const ERRNO_ENOMEM As Long = 12
 Private Const ERRNO_EAGAIN As Long = 11
 
 Private Const READ_CHUNK As Long = 65536
+
+'RLIMIT_DATA (getrlimit, setrlimit: a struct of two 64-bit numbers, the soft limit and the hard limit): the most
+'private, writable memory a process may have (malloc's blocks, its heap, anonymous mappings), counted when it is taken,
+'not when it is first used. Its stack, address space reserved without access and files mapped to be read are not
+'counted, unlike RLIMIT_AS (ulimit -v), which the compiler leaves alone. RLIM_INFINITY (-1): no limit.
+Private Const RLIMIT_DATA As Long = 2
+'RLIMIT_AS (ulimit -v): all the address space a process may have. Only read (HostRetryCompile).
+Private Const RLIMIT_AS As Long = 9
+Private Const LIMIT_NONE As LongLong = -1
+'The part of the machine's memory (MemTotal) BoundMemory leaves to the system and the other programs: 1/RESERVE_PART.
+Private Const RESERVE_PART As Long = 32
+'The environment variable that marks the compiler started once more by HostRetryCompile, so it is started again only once.
+Private Const RETRY_MARK As String = "UBE_MEMORY_RETRY"
+'One compile per process, and the LLVM tools are started one after another (0.0.297). The data limit is the whole
+'process's, and the variables below are the module's, not a thread's: if two threads started tools, one thread's bound
+'(BoundMemory) could fall between another's RestoreMemoryLimit and its posix_spawn, and that tool would run under the
+'bound. A compiler that runs compiles or tools on several threads must hold one lock around RestoreMemoryLimit, the
+'spawn and BoundMemory (HostRunProgram), and keep BoundFree, BoundHeld and OutOfMemoryNoted per compile.
+'The data limit the compiler was started with (the user's: its soft and hard limit), read once by BoundMemory. The
+'compiler's own bound never goes above it, and the LLVM tools are started with it (HostRunProgram).
+Private UserLimitRead As Boolean
+Private UserDataLimit As LongLong
+Private UserDataHardLimit As LongLong
+'The bound in force (bytes, set when BoundSet) and, from when it was taken, the memory the machine had free (kilobytes:
+'MemAvailable and SwapFree) and the compiler's own memory (kilobytes in memory or swap: RssAnon and VmSwap), for
+'HostRetryCompile.
+Private BoundSet As Boolean
+Private BoundBytes As LongLong
+Private BoundFree As LongLong
+Private BoundHeld As LongLong
+'This process is the compiler started once more (RETRY_MARK), read once by HostNewCompile.
+Private RetryMarkRead As Boolean
+Private IsRetry As Boolean
+'The compile ran out of memory (HostNoteOutOfMemory): the messages are kept in HeldErrors until HostRetryCompile has
+'decided whether the compile is started once more.
+Private OutOfMemoryNoted As Boolean
+Private HeldErrors As String
 'struct dirent (readdir, x86-64): d_type at 18 (4 a folder), d_name from 19.
 Private Const DIRENT_TYPE As Long = 18
 Private Const DIRENT_NAME As Long = 19
@@ -120,9 +162,30 @@ Public Sub HostWriteOutput(ByVal Text As String)
   WriteLine 1, Text
 End Sub
 
-'Writes one line to standard error, where all messages go.
+'Writes one line to standard error, where all messages go. After the compile ran out of memory (HostNoteOutOfMemory)
+'the line is kept until HostRetryCompile or HostExit writes it, or drops it when the compile is started once more.
 Public Sub HostWriteError(ByVal Text As String)
+  If OutOfMemoryNoted Then
+    On Error GoTo NoRoom
+    HeldErrors = (HeldErrors & Text & vbLf)
+    Exit Sub
+  End If
   WriteLine 2, Text
+  Exit Sub
+
+NoRoom:
+  'No memory to keep the line (error 7): what is kept and the line are written now.
+  Resume WriteNow
+WriteNow:
+  WriteHeldErrors
+  WriteLine 2, Text
+End Sub
+
+'Writes the lines HostWriteError kept, and keeps no more.
+Private Sub WriteHeldErrors()
+  OutOfMemoryNoted = False
+  If (Len(HeldErrors) > 0) Then WriteLine 2, Left$(HeldErrors, (Len(HeldErrors) - 1))
+  HeldErrors = ""
 End Sub
 
 'Writes text and a line end (LF) as UTF-8 to a descriptor; what it does not take is dropped.
@@ -258,10 +321,241 @@ Public Function HostFileErrorText(ByVal ErrorCode As Long) As String
   HostFileErrorText = HostErrorText(ErrorCode)
 End Function
 
-'Starts a compile's waits for files other programs hold afresh, as the Windows host does: the Linux host never waits
-'for such a file, so it keeps nothing.
+'Starts a compile. The Windows host starts its waits for files other programs hold afresh here; the Linux host never
+'waits for such a file, so it keeps nothing for that. It notes whether it is the compiler started once more after it
+'ran out of memory (RETRY_MARK, HostRetryCompile; the mark is taken out of the environment, so the LLVM tools do not
+'get it), and bounds the compiler's memory to what the machine has free (BoundMemory).
 Public Sub HostNewCompile()
+  Dim CName() As Byte
+
+  If Not RetryMarkRead Then
+    RetryMarkRead = True
+    If CText(RETRY_MARK, CName) Then
+      If (LibcGetEnv(VarPtr(CName(0))) <> 0) Then
+        IsRetry = True
+        Call LibcUnsetEnv(VarPtr(CName(0)))
+      End If
+    End If
+  End If
+  BoundMemory
 End Sub
+
+'Bounds the compiler's memory to what the machine has free now (0.0.297), so that a program that needs more memory than
+'the machine has gets the compiler's message ("There is not memory enough ...") instead of the kernel's OOM killer:
+'Linux overcommits, so without a bound every allocation succeeds until its pages are used, and then the kernel ends the
+'largest process with no word (measured on Mint, 5.9 GB and 2 GB of swap: 76 s, the last 55 of them with the machine
+'standing still). The bound is the soft RLIMIT_DATA: the data the compiler has now (VmData) and the room MemoryRoom
+'gives: the memory the machine has free, in memory and in swap (MemAvailable and SwapFree), less a reserve for the
+'system and the other programs. Swap counts as Windows counts its page file in its commit limit: a compile that can
+'finish by swapping finishes; one that needs more gets the message once the swap is used too. The bound is never above
+'the limit the compiler was started with (the user's ulimit -d), whose hard limit it keeps. Taken at each compile's
+'start and again after each LLVM tool is started (HostRunProgram). When anything fails, no bound is taken and the
+'compile goes on without it (the bound only helps, the compile does not depend on it): at a compile's start the limit
+'stays the one the compiler was started with; after a tool was started, RestoreMemoryLimit has already given that limit
+'back, so the compile then has no bound at all, and BoundSet is False (RestoreMemoryLimit cleared it), so a compile
+'that then runs out of memory is not started once more (HostRetryCompile): it did not run into a bound of its own.
+Private Sub BoundMemory()
+  Dim Limits(0 To 1) As LongLong
+  Dim Available As LongLong
+  Dim SwapFree As LongLong
+  Dim Total As LongLong
+  Dim Data As LongLong
+  Dim Held As LongLong
+  Dim Bound As LongLong
+
+  On Error GoTo Failed
+  If Not UserLimitRead Then
+    If (LibcGetRLimit(RLIMIT_DATA, VarPtr(Limits(0))) <> 0) Then Exit Sub
+    UserDataLimit = Limits(0)
+    UserDataHardLimit = Limits(1)
+    UserLimitRead = True
+  End If
+  If Not ReadMemory(Available, SwapFree, Total, Data, Held) Then Exit Sub
+  Bound = ((Data + MemoryRoom((Available + SwapFree), Total)) * 1024)
+  If ((UserDataLimit <> LIMIT_NONE) And (UserDataLimit < Bound)) Then Bound = UserDataLimit
+  Limits(0) = Bound
+  Limits(1) = UserDataHardLimit
+  If (LibcSetRLimit(RLIMIT_DATA, VarPtr(Limits(0))) <> 0) Then Exit Sub
+  BoundBytes = Bound
+  BoundFree = (Available + SwapFree)
+  BoundHeld = Held
+  BoundSet = True
+  Exit Sub
+
+Failed:
+  'No memory to read the files (error 7), or a number too large for its type (error 6, in a damaged /proc): the limit
+  'stays as it was.
+End Sub
+
+'Returns the memory (kilobytes) a compile may take beyond what it has, from the memory the machine has free in memory
+'and swap (Free) and all its memory (Total): Free less 1/RESERVE_PART of Total, left for the system and the other
+'programs, but never less than half of Free. So whenever Free is less than twice the reserve, the room is half of Free,
+'and a machine that has less than the reserve free still compiles what fits in half of it ("hello" takes about 27 MB).
+Private Function MemoryRoom(ByVal Free As LongLong, ByVal Total As LongLong) As LongLong
+  Dim Room As LongLong
+
+  Room = (Free - (Total \ RESERVE_PART))
+  If (Room < (Free \ 2)) Then Room = (Free \ 2)
+  If (Room < 0) Then Room = 0
+  MemoryRoom = Room
+End Function
+
+'Reads the machine's memory from /proc/meminfo (Available: MemAvailable, SwapFree, Total: MemTotal) and the
+'compiler's own from /proc/self/status (Data: VmData; Held: RssAnon and VmSwap, its memory in use, in memory or
+'swapped out), all in kilobytes. Returns False when a file or a line is missing (a machine without swap has SwapFree 0).
+'Without memory it raises the error to the caller's handler.
+Private Function ReadMemory(ByRef Available As LongLong, ByRef SwapFree As LongLong, ByRef Total As LongLong, ByRef Data As LongLong, ByRef Held As LongLong) As Boolean
+  Dim Bytes() As Byte
+  Dim Count As Long
+  Dim Text As String
+  Dim Resident As LongLong
+  Dim Swapped As LongLong
+
+  If (HostReadFile("/proc/meminfo", Bytes, Count) <> 0) Then Exit Function
+  Text = TextOfUtf8(Bytes, 0, Count)
+  Available = ProcKilobytes(Text, "MemAvailable:")
+  SwapFree = ProcKilobytes(Text, "SwapFree:")
+  Total = ProcKilobytes(Text, "MemTotal:")
+  If (HostReadFile("/proc/self/status", Bytes, Count) <> 0) Then Exit Function
+  Text = TextOfUtf8(Bytes, 0, Count)
+  Data = ProcKilobytes(Text, "VmData:")
+  Resident = ProcKilobytes(Text, "RssAnon:")
+  Swapped = ProcKilobytes(Text, "VmSwap:")
+  If ((Available < 0) Or (SwapFree < 0) Or (Total < 0) Or (Data < 0) Or (Resident < 0) Or (Swapped < 0)) Then Exit Function
+  Held = (Resident + Swapped)
+  ReadMemory = True
+End Function
+
+'Notes that the compile ran out of memory (CaughtErrorText, for every "There is not memory enough ...: the compiler
+'ran out of memory."), so that its messages are kept until HostRetryCompile has decided. In the compiler started once
+'more it notes nothing: it is not started again.
+Public Sub HostNoteOutOfMemory()
+  If Not IsRetry Then OutOfMemoryNoted = True
+End Sub
+
+'Called with the compile's exit code before the compiler ends (Sub Main). When the compile ran out of memory under the
+'bound (HostNoteOutOfMemory) and the machine has more memory free now than when the bound was taken, the compiler is
+'started once more, in this process (execv of /proc/self/exe with the same arguments and RETRY_MARK), and takes a bound
+'from what is free then: this covers a compile that started while memory was briefly tight. "More" is more than the
+'reserve (1/RESERVE_PART of the machine's memory), so that what comes and goes as other programs run starts no second
+'compile, which would take as long as the first. The free memory now counts the compiler's own memory in use too, which
+'a fresh start gives back. No second start when a limit the user set (ulimit -d, ulimit -v) may be what was reached:
+'more free memory does not change it. Otherwise, and when the start fails, the kept messages are written.
+Public Sub HostRetryCompile(ByVal ExitCode As Long)
+  If (OutOfMemoryNoted And (ExitCode <> 0)) Then
+    If MoreMemoryFree() Then StartAgain
+  End If
+  WriteHeldErrors
+End Sub
+
+'Tells whether the memory free now would give a fresh compile a bound larger than the one in force by more than the
+'reserve, and no limit the user set stands in the way (HostRetryCompile).
+Private Function MoreMemoryFree() As Boolean
+  Dim Limits(0 To 1) As LongLong
+  Dim Available As LongLong
+  Dim SwapFree As LongLong
+  Dim Total As LongLong
+  Dim Data As LongLong
+  Dim Held As LongLong
+  Dim Room As LongLong
+
+  On Error GoTo Failed
+  If Not BoundSet Then Exit Function
+  If ((UserDataLimit <> LIMIT_NONE) And (UserDataLimit <= BoundBytes)) Then Exit Function
+  If (LibcGetRLimit(RLIMIT_AS, VarPtr(Limits(0))) <> 0) Then Exit Function
+  If (Limits(0) <> LIMIT_NONE) Then Exit Function
+  If Not ReadMemory(Available, SwapFree, Total, Data, Held) Then Exit Function
+  Room = MemoryRoom(((Available + SwapFree) + (Held - BoundHeld)), Total)
+  MoreMemoryFree = (Room > (MemoryRoom(BoundFree, Total) + (Total \ RESERVE_PART)))
+  Exit Function
+
+Failed:
+  'No memory to read the files (error 7), or a number too large for its type (error 6): no second start.
+  MoreMemoryFree = False
+End Function
+
+'Starts the compiler once more in this process (HostRetryCompile): the same program (/proc/self/exe) with the same
+'arguments (/proc/self/cmdline), RETRY_MARK in its environment, and the data limit the compiler was started with
+'(execv keeps the limits). Returns only when it could not: the mark is taken out again, the bound taken again.
+Private Sub StartAgain()
+  Dim Bytes() As Byte
+  Dim Count As Long
+  Dim Index As Long
+  Dim Found As Long
+  Dim Places() As LongPtr
+  Dim CPath() As Byte
+  Dim CName() As Byte
+  Dim CValue() As Byte
+
+  On Error GoTo Failed
+  If (HostReadFile("/proc/self/cmdline", Bytes, Count) <> 0) Then Exit Sub
+  If (Count = 0) Then Exit Sub
+  If (Bytes(Count - 1) <> 0) Then Exit Sub
+  For Index = 0 To (Count - 1)
+    If (Bytes(Index) = 0) Then Found = (Found + 1)
+  Next Index
+  'argv: the place of each argument in Bytes, then a null.
+  ReDim Places(0 To Found) As LongPtr
+  Places(0) = VarPtr(Bytes(0))
+  Found = 1
+  For Index = 0 To (Count - 2)
+    If (Bytes(Index) = 0) Then
+      Places(Found) = VarPtr(Bytes(Index + 1))
+      Found = (Found + 1)
+    End If
+  Next Index
+  If Not CText("/proc/self/exe", CPath) Then Exit Sub
+  If Not CText(RETRY_MARK, CName) Then Exit Sub
+  If Not CText("1", CValue) Then Exit Sub
+  If (LibcSetEnv(VarPtr(CName(0)), VarPtr(CValue(0)), 1) <> 0) Then Exit Sub
+  RestoreMemoryLimit
+  Call LibcExecV(VarPtr(CPath(0)), VarPtr(Places(0)))
+  Call LibcUnsetEnv(VarPtr(CName(0)))
+  BoundMemory
+  Exit Sub
+
+Failed:
+  'No memory for the arguments (error 7): the compiler is not started again.
+End Sub
+
+'Gives the process the data limit back that the compiler was started with, just before an LLVM tool is started
+'(HostRunProgram): a started program takes its limits from the compiler, and the bound is for the compiler alone (the
+'memory the machine had free when it was taken, with the compiler's own data in it), so the tools run as they would
+'without it. Once the limit is given back no bound is in force, so BoundSet is cleared until BoundMemory takes one again.
+Private Sub RestoreMemoryLimit()
+  Dim Limits(0 To 1) As LongLong
+
+  If Not UserLimitRead Then Exit Sub
+  Limits(0) = UserDataLimit
+  Limits(1) = UserDataHardLimit
+  If (LibcSetRLimit(RLIMIT_DATA, VarPtr(Limits(0))) = 0) Then BoundSet = False
+End Sub
+
+'Returns the number after Name on its line of a /proc file's Text ("MemAvailable:     5439872 kB"): the kilobytes, or
+'-1 when the line or its number is missing.
+Private Function ProcKilobytes(ByVal Text As String, ByVal Name As String) As LongLong
+  Dim Place As Long
+  Dim Digit As Long
+  Dim Value As LongLong
+  Dim Found As Boolean
+
+  ProcKilobytes = -1
+  Place = InStr(vbLf & Text, vbLf & Name)
+  If (Place = 0) Then Exit Function
+  Place = (Place + Len(Name))
+  Do While (Mid$(Text, Place, 1) = " ") Or (Mid$(Text, Place, 1) = vbTab)
+    Place = (Place + 1)
+  Loop
+  Do While (Place <= Len(Text))
+    Digit = (AscW(Mid$(Text, Place, 1)) - 48)
+    If ((Digit < 0) Or (Digit > 9)) Then Exit Do
+    If (Value > 900719925474099) Then Exit Function
+    Value = ((Value * 10) + Digit)
+    Found = True
+    Place = (Place + 1)
+  Loop
+  If Found Then ProcKilobytes = Value
+End Function
 
 'Reads a whole file into Bytes (from 0) and sets Count. Returns 0 or errno. A file of the /proc kind, whose size
 'reads as 0, is read until its end.
@@ -783,7 +1077,14 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
     HostRunProgram = ErrorCode
     Exit Function
   End If
+  'The program gets the data limit the compiler was started with, not the compiler's bound (BoundMemory): posix_spawn
+  'returns once the program runs on its own (the child of clone with CLONE_VFORK has called execve), with the limits
+  'it took when it was made, so the bound is taken again at once. This assumes one thread: the compiler starts its
+  'tools one after another, one compile per process (see UserLimitRead); a threaded compiler must hold one lock around
+  'these three.
+  RestoreMemoryLimit
   ErrorCode = LibcSpawn(VarPtr(Process), VarPtr(Texts(0)), VarPtr(Actions(0)), 0, VarPtr(Places(0)), Environment)
+  BoundMemory
   Call LibcActionsDestroy(VarPtr(Actions(0)))
   ActionsMade = False
   Call LibcClose(Ends(1))
@@ -1061,8 +1362,9 @@ Public Function HostRunsInIDE() As Boolean
   HostRunsInIDE = False
 End Function
 
-'Ends the process with an exit code (Linux keeps its low 8 bits).
+'Ends the process with an exit code (Linux keeps its low 8 bits), after writing the messages HostWriteError kept.
 Public Sub HostExit(ByVal ExitCode As Long)
+  WriteHeldErrors
   LibcExit ExitCode
 End Sub
 

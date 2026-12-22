@@ -807,6 +807,15 @@ function Get-OrdinalOrder([string[]]$Paths) {
     return $items
 }
 
+# Returns the compiler-memory-limit (MB) of the case CaseName in the folder CasesRoot, 0 when it has none. A damaged
+# copy of the case gets it in the never-crash test, so a copy that still needs much memory (constants that double)
+# does not depend on the PC's memory (0.0.297). run-tests.sh's make_damaged_inputs reads the same key.
+function Get-CaseMemoryLimit([string]$CasesRoot, [string]$CaseName) {
+    $path = Join-Path (Join-Path $CasesRoot $CaseName) 'case.txt'
+    if (-not (Test-Path -LiteralPath $path -PathType Leaf)) { return 0 }
+    return [long](Get-Value (Read-Case $path) 'compiler-memory-limit' '0')
+}
+
 # Makes the damaged inputs for the never-crash test from a fixed seed, so a failure can be repeated: random
 # bytes, every case's source cut off and changed at random places, very long lines and deep nesting.
 # run-tests.sh makes the same inputs from the same seed (its perl copy of System.Random and of this function):
@@ -825,13 +834,14 @@ function New-DamagedInputs([int]$Seed) {
     foreach ($file in $sources) {
         $original = [IO.File]::ReadAllBytes($file.FullName)
         if ($original.Length -lt 2) { continue }
+        $memoryLimit = Get-CaseMemoryLimit $casesRoot $file.FullName.Substring($casesRoot.Length + 1).Split('\')[0]
         for ($j = 1; $j -le 2; $j++) {
             $cut = $random.Next(1, $original.Length)
-            [void]$inputs.Add(@{ Name = "cut-$($file.Directory.Name)-$cut"; Bytes = $original[0..($cut - 1)] })
+            [void]$inputs.Add(@{ Name = "cut-$($file.Directory.Name)-$cut"; Bytes = $original[0..($cut - 1)]; MemoryLimit = $memoryLimit })
         }
         $changed = [byte[]]$original.Clone()
         for ($k = 0; $k -lt 3; $k++) { $changed[$random.Next(0, $changed.Length)] = [byte]$random.Next(0, 256) }
-        [void]$inputs.Add(@{ Name = "changed-$($file.Directory.Name)"; Bytes = $changed })
+        [void]$inputs.Add(@{ Name = "changed-$($file.Directory.Name)"; Bytes = $changed; MemoryLimit = $memoryLimit })
     }
     # Projects: every file of the case comes along; once the project file and once a module is damaged.
     $projects = @(Get-OrdinalOrder @(Get-ChildItem -LiteralPath $Cases -Recurse -File -Filter '*.ube' | ForEach-Object { $_.FullName.Substring($casesRoot.Length + 1) }) | ForEach-Object { Get-Item -LiteralPath (Join-Path $casesRoot $_) })
@@ -846,6 +856,7 @@ function New-DamagedInputs([int]$Seed) {
         }
         $modules = @(Get-OrdinalOrder @($files.Keys | Where-Object { $_ -match '\.bas$' }))
         $projectName = $project.FullName.Substring($folder.Length + 1)
+        $memoryLimit = Get-CaseMemoryLimit $casesRoot $caseName
         foreach ($target in @($projectName) + @($modules | Select-Object -First 1)) {
             if (-not $target) { continue }
             $original = $files[$target]
@@ -857,7 +868,7 @@ function New-DamagedInputs([int]$Seed) {
                 $copy = @{}
                 foreach ($key in $files.Keys) { $copy[$key] = $files[$key] }
                 $copy[$target] = [byte[]]$variant.Bytes
-                [void]$inputs.Add(@{ Name = "project-$caseName-$($variant.Kind)-$([IO.Path]::GetFileName($target))"; Files = $copy; Source = $projectName })
+                [void]$inputs.Add(@{ Name = "project-$caseName-$($variant.Kind)-$([IO.Path]::GetFileName($target))"; Files = $copy; Source = $projectName; MemoryLimit = $memoryLimit })
             }
         }
     }
@@ -903,7 +914,16 @@ function Invoke-NeverCrash([int]$Seed) {
             $source = Join-Path $dir 'Program.bas'
             [IO.File]::WriteAllBytes($source, [byte[]]$item.Bytes)
         }
-        $run = Invoke-Hidden $SharedCompiler ('"' + $source + '" "' + $output + '"') 20000
+        if ($item.MemoryLimit -gt 0) {
+            # A damaged copy of a case with a compiler-memory-limit: in a job that lets it commit that much (as the case).
+            $outFile = Join-Path $dir 'ube-compiler-out.txt'
+            $errFile = Join-Path $dir 'ube-compiler-err.txt'
+            $code = [UbeTests.Limited]::RunCaptured($SharedCompiler, ('"' + $source + '" "' + $output + '"'), ([long]$item.MemoryLimit * 1MB), 0, 20000, $outFile, $errFile)
+            $run = @{ Exit = $code; Out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile)); Err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)); Stopped = ($null -eq $code) }
+            Remove-Item -LiteralPath $outFile, $errFile -Force -ErrorAction SilentlyContinue
+        } else {
+            $run = Invoke-Hidden $SharedCompiler ('"' + $source + '" "' + $output + '"') 20000
+        }
         $problem = ''
         if ($run.Stopped) { $problem = 'stopped after 20000 ms' }
         elseif ($run.Exit -lt 0 -or $run.Exit -gt 2) { $problem = "exit code $($run.Exit): $($run.Err.Trim())" }

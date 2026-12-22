@@ -334,6 +334,17 @@ Public Sub HostNewCompile()
   FileHolderProcess = 0
 End Sub
 
+'Notes that the compile ran out of memory (CaughtErrorText). The Linux host keeps the messages then, to start the
+'compile once more when more memory has become free (HostRetryCompile); Windows needs nothing: its commit limit already
+'counts all the memory and the page file, and the compiler sets no bound of its own to raise.
+Public Sub HostNoteOutOfMemory()
+End Sub
+
+'Called with the compile's exit code before the compiler ends (Sub Main). The Linux host may start a compile that ran
+'out of memory once more there (its HostRetryCompile); the Windows host has no bound of its own, so it does nothing.
+Public Sub HostRetryCompile(ByVal ExitCode As Long)
+End Sub
+
 'Looks for a running program whose image is the file Path (the output program, still running from the last compile:
 'Windows refuses to write it, error 32). The file's identity decides (its volume and file index): first among the
 'processes whose program file has the name Path ends in (CreateToolhelp32Snapshot), then among all the others, so a

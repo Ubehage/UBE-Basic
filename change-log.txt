@@ -1,5 +1,37 @@
 UBE: list of changes, newest first.
 
+- **0.0.297** (2026-12-22): on Linux, a program that needs more memory than the machine has gets the compiler's message.
+  - Linux lets a process take more memory than the machine has (overcommit) and ends the largest one when the pages
+    are used. A program whose constants needed more than the machine had made the Linux compiler grow until the kernel
+    killed it, with no message (0.0.296 on Mint, 5.9 GB and 2 GB of swap: 76 s, the machine standing still for the last
+    55; Windows' commit limit already made the allocation fail and gave the message). The Linux compiler now bounds its
+    own memory at the start of each compile to what the machine has free in memory and swap (RLIMIT_DATA: its data now,
+    and MemAvailable and SwapFree less a reserve of 1/32 of the memory, but at least half of what is free), never above
+    a limit the user set (`ulimit -d`; `ulimit -v` is left as it is). Swap counts as Windows counts its page file: a
+    compile that can finish by swapping finishes, as it did with 0.0.296. The same program now gives "There is not
+    memory enough to work out the value of K24: the compiler ran out of memory." in 21 s, once the swap is used too.
+    Without swap the compiler gets the message when the free memory is used.
+  - Before it gives that message, the Linux compiler reads the free memory again: when more has become free since its
+    bound was taken (more than the reserve), it starts the compile once more with a bound taken then, so a compile
+    that started while memory was briefly tight finishes. Only once, and not when a limit the user set may be what was
+    reached.
+  - LLVM's tools run with the limits the compiler was started with, not its bound: the compiler gives them back just
+    before it starts one and takes its bound again just after.
+  - Two such compiles at once can still use up the memory together, since each takes its bound at its start: one got
+    the message, the kernel ended the other (measured). In a container with a memory limit of its own the bound is
+    taken from the host machine's memory, and a kernel started with ignore_rlimit_data only warns (LANGUAGE.md).
+  - Programs UBE makes for Linux are not changed in this version; they still are ended by the system when they take
+    more memory than the machine has. The lead's decision: they get error 7 through a check in UBE's own allocators in
+    the next version, not through the compiler's bound, which would refuse a read-write mapping that reserves nothing
+    (through a `Declare`) and would be taken by every program they start.
+  - Tests: the case string-const-out-of-memory-no-limit (constants that need 1.1 TB, with no limit on Linux;
+    `linux-compiler-memory-limit = none` in run-tests.sh; 1 GB on Windows, so the PC does not page), and
+    tests/memory-swap.sh for Linux, whose sizes come from the machine's free memory (a compile that needs the swap,
+    one that is tried once more after memory was given back, one that is not; a part the machine cannot run is left out
+    with its reason), which run-tests.sh runs last, alone, as one more case. The never-crash test gives a damaged
+    copy of a case that case's compiler-memory-limit, in run-tests.ps1 and run-tests.sh alike, so it does not depend on
+    the machine's memory.
+
 - **0.0.296** (2026-12-22): how to compare in `StrComp`, `InStr`, `InStrRev`, `Replace` and `Split`, and text comparison.
   - The compare argument (`StrComp`'s third, `InStr`'s fourth, `InStrRev`'s fourth, `Replace`'s sixth, `Split`'s
     fourth) takes any expression, as VB6 reads it: a variable, text, a Variant, `Compare:=`; a fraction rounds half to

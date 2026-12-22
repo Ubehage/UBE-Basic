@@ -11,14 +11,17 @@
 # time-limit of their own (speed tests) run one at a time after the others, as in run-tests.ps1. -s: the never-crash
 # test's seed (default 1, as run-tests.ps1's -NeverCrashSeed; below 0 leaves it out, and so does -o): after the other
 # cases it gives the compiler the same damaged inputs as run-tests.ps1 with that seed, -j at once, and counts as one
-# more case (make_damaged_inputs, crash_input).
+# more case (make_damaged_inputs, crash_input). Last, after the speed tests and alone, tests/memory-swap.sh tests the
+# compiler's memory bound with sizes taken from the machine's free memory and swap, and counts as one more case: passed,
+# left out when the machine cannot run a part of it (its reasons are printed), or failed (-o leaves it out too).
 # A case's own library (library = <folder>) made for Windows alone (a win-lib and no lin-lib) gets the
 # repository's lin-lib; one that tests the platform part has a lin-lib of its own.
 #
 # Linux's differences (LANGUAGE.md "Linux") are counted apart from failures: an exit code is 8 bits there, and a
 # line ends in LF, so an output or file that differs from the expected only in CR LF counts as such. A case can
 # say what Linux gives where it differs otherwise: linux-<key> takes the place of <key> (linux-source,
-# linux-program-exit, linux-program-output, linux-program-memory-limit, ...; linux-message of all messages, "linux-message = none" for none), or
+# linux-program-exit, linux-program-output, linux-program-memory-limit, ...; linux-message of all messages, "linux-message = none" for none;
+# "linux-compiler-memory-limit = none" for no limit on Linux, where the system's own memory is what the case tests), or
 # "linux = skip <reason>" leaves it out on Linux. run-tests.ps1 does not read these keys.
 # Linux's forms of the Windows-only keys: program-subsystem is not checked (a Linux program has no subsystem;
 # Option Console and Console=Yes do nothing there); program-imports needs linux-program-imports, the made program's
@@ -210,6 +213,8 @@ run_case() {
       linux-*) cfg[${key#linux-}]="${cfg[$key]}" ;;
     esac
   done
+  # "linux-compiler-memory-limit = none": no limit on Linux, where the case has one for Windows.
+  if [ "${cfg[compiler-memory-limit]:-}" = none ]; then unset 'cfg[compiler-memory-limit]'; fi
   if [ "${cfg[linux-message]+x}" = x ]; then messages=("${linux_messages[@]}"); fi
   if [ "${#messages[@]}" -eq 1 ] && [ "${messages[0]}" = none ] && [ "${cfg[linux-message]+x}" = x ]; then messages=(); fi
   # The cases' paths are written as on Windows: \ is / here.
@@ -543,7 +548,9 @@ run_case() {
 # The never-crash test, as run-tests.ps1's: the same damaged inputs from the same seed (make_damaged_inputs is a copy of
 # its New-DamagedInputs and of .NET's System.Random; change both together), each given to the compiler, which must
 # never crash or hang. Writes input number i into $3/i/ (one Program.bas, or a project's files) and a line
-# "<i> TAB <name> TAB <its source, below that folder>" into $3/list. $1: the cases folder, $2: the seed.
+# "<i> TAB <name> TAB <its source, below that folder> TAB <memory limit>" into $3/list. $1: the cases folder, $2: the
+# seed. The memory limit is the compiler-memory-limit (MB) of the case a damaged copy was made from, empty for none
+# (0.0.297; run-tests.ps1's Get-CaseMemoryLimit): crash_input gives the compiler that limit, as run_case does.
 make_damaged_inputs() {
   perl - "$1" "$2" "$3" <<'PERL'
 use strict;
@@ -591,11 +598,25 @@ sub below { my ($min, $max) = @_; return int((sample() * $step) * ($max - $min))
 # the place.
 sub changed { my @b = unpack('C*', $_[0]); for (1 .. 3) { my $v = below(0, 256); $b[below(0, scalar @b)] = $v; } return pack('C*', @b); }
 sub slurp { open(my $f, '<:raw', $_[0]) or die "cannot read $_[0]: $!\n"; local $/; my $t = <$f>; close $f; return defined($t) ? $t : ''; }
+# The compiler-memory-limit of a case, as run-tests.ps1's Read-Case reads it (the key in any case, the last line that
+# gives it), '' for none.
+sub memory_limit {
+  my $path = "$cases/$_[0]/case.txt";
+  return '' unless (-f $path);
+  my $limit = '';
+  for my $line (split(/\r?\n/, slurp($path))) {
+    $line =~ s/^\s+|\s+$//g;
+    next if ($line eq '' || substr($line, 0, 1) eq '#');
+    $limit = $1 if ($line =~ /^compiler-memory-limit\s*=\s*(\d+)$/i);
+  }
+  return $limit;
+}
 make_path($out);
 open(my $list, '>:raw', "$out/list") or die "cannot write $out/list: $!\n";
 my $index = 0;
 sub add {
-  my ($name, $files, $source) = @_;
+  my ($name, $files, $source, $limit) = @_;
+  $limit = '' unless (defined $limit);
   my $dir = "$out/$index";
   for my $relative (keys %$files) {
     my $path = "$dir/$relative";
@@ -605,7 +626,7 @@ sub add {
     print $f $files->{$relative};
     close $f;
   }
-  print $list "$index\t$name\t$source\n";
+  print $list "$index\t$name\t$source\t$limit\n";
   $index++;
 }
 for my $i (1 .. 40) {
@@ -620,11 +641,13 @@ for my $relative (grep { /\.bas$/i } @all) {
   my $original = slurp("$cases/$relative");
   next if (length($original) < 2);
   my ($folder) = ($relative =~ m{([^/]+)/[^/]+$});
+  my ($case) = ($relative =~ m{^([^/]+)/});
+  my $limit = memory_limit($case);
   for (1 .. 2) {
     my $cut = below(1, length($original));
-    add("cut-$folder-$cut", { 'Program.bas' => substr($original, 0, $cut) }, 'Program.bas');
+    add("cut-$folder-$cut", { 'Program.bas' => substr($original, 0, $cut) }, 'Program.bas', $limit);
   }
-  add("changed-$folder", { 'Program.bas' => changed($original) }, 'Program.bas');
+  add("changed-$folder", { 'Program.bas' => changed($original) }, 'Program.bas', $limit);
 }
 # Projects: every file of the case comes along; once the project file and once a module is damaged.
 for my $project (grep { /\.ube$/i } @all) {
@@ -644,7 +667,7 @@ for my $project (grep { /\.ube$/i } @all) {
     for my $variant (["cut-$cut", substr($original, 0, $cut)], ['changed', $damaged]) {
       my %copy = %files;
       $copy{$target} = $variant->[1];
-      add("project-$case-$variant->[0]-$file", \%copy, $name);
+      add("project-$case-$variant->[0]-$file", \%copy, $name, memory_limit($case));
     }
   }
 }
@@ -663,14 +686,20 @@ PERL
 # Gives one damaged input (a line of the list) to the compiler: it must end within 20 s with exit code 0, 1 or 2,
 # write nothing to standard output, say why when it refuses (a message on standard error), and make the program when
 # it reports success. A crash ends it by a signal: exit code 128 + the signal. A failing input is kept, its folder in
-# ${TMPDIR:-/tmp}/ube-never-crash-failures/<name> (run-tests.ps1 keeps the source alone, <name>.bas, in its temp).
+# ${TMPDIR:-/tmp}/ube-never-crash-failures/<name> (run-tests.ps1 keeps the source alone, <name>.bas, in its temp). A
+# damaged copy of a case with a compiler-memory-limit gets that limit (ulimit -v, 16 MB more, as run_case sets it), the
+# same as in run-tests.ps1: its linux-compiler-memory-limit is not read, so a copy of string-const-out-of-memory-no-limit
+# gets its 1024 MB on Linux too, where the case itself runs without a limit.
 crash_input() {
-  local index name source
-  IFS=$'\t' read -r index name source <<< "$1"
+  local index name source limit
+  IFS=$'\t' read -r index name source limit <<< "$1"
   local dir="$UBE_TESTS_WORK/never-crash/$index" result="$UBE_TESTS_WORK/never-crash-results/$index"
   local started finished ms code problem='' keep="${TMPDIR:-/tmp}/ube-never-crash-failures"
   started=$(date +%s%N)
-  timeout -s KILL 20 "$UBE_TESTS_CRASH_COMPILER" "$dir/$source" "$dir/program" > "$dir.out" 2> "$dir.err" < /dev/null
+  (
+    if [ -n "$limit" ]; then ulimit -v $(( (limit + 16) * 1024 )) || exit 125; fi
+    exec timeout -s KILL 20 "$UBE_TESTS_CRASH_COMPILER" "$dir/$source" "$dir/program"
+  ) > "$dir.out" 2> "$dir.err" < /dev/null
   code=$?
   finished=$(date +%s%N)
   ms=$(( (finished - started) / 1000000 ))
@@ -741,6 +770,17 @@ if [ -z "$only" ] && [ "$seed" -ge 0 ]; then
   fi
 fi
 xargs -a "$work/list-timed" -P 1 -I{} bash -c 'run_case "$1"' _ {}
+# tests/memory-swap.sh after the speed tests and alone, since it fills the machine's memory and swap (with -o it is
+# left out, as the never-crash test). It counts as one more case: passed, left out (the machine cannot run a part of it;
+# its reasons are said) or failed.
+swap_line=''
+swap_code=''
+if [ -z "$only" ]; then
+  swap_started=$(date +%s)
+  bash "$here/memory-swap.sh" "$work/shared/ube/ube" > "$work/memory-swap.txt" 2>&1
+  swap_code=$?
+  swap_line="Memory test (tests/memory-swap.sh): $(tail -1 "$work/memory-swap.txt"), $(( $(date +%s) - swap_started )) s."
+fi
 total=$(wc -l < "$work/list")
 passed=$(cat "$work/results"/* 2>/dev/null | grep -c '^PASS')
 linux=$(cat "$work/results"/* 2>/dev/null | grep -c '^LINUX')
@@ -750,9 +790,26 @@ if [ -n "$crash_line" ]; then
   total=$(( total + 1 ))
   if [ "$crash_failed" -eq 0 ]; then passed=$(( passed + 1 )); else failed=$(( failed + 1 )); fi
 fi
+if [ -n "$swap_line" ]; then
+  total=$(( total + 1 ))
+  case "$swap_code" in
+    0) passed=$(( passed + 1 )) ;;
+    2) skipped=$(( skipped + 1 )) ;;
+    *) failed=$(( failed + 1 )) ;;
+  esac
+fi
 cat "$work/results"/* 2>/dev/null | grep '^FAIL' | sort
 for name in $(cat "$work/list"); do [ -f "$work/results/$name" ] || echo "FAIL $name: no result (the script stopped in it)"; done
 [ -n "$crash_line" ] && echo "$crash_line"
+if [ -n "$swap_line" ]; then
+  case "$swap_code" in
+    0) ;;
+    2) echo "SKIP memory-swap: a part this machine cannot run was left out" ;;
+    *) echo "FAIL memory-swap: exit code $swap_code" ;;
+  esac
+  sed 's/^/  /' "$work/memory-swap.txt"
+  echo "$swap_line"
+fi
 echo "$passed of $total cases passed; $linux differ only as Linux does; $skipped left out on Linux; $failed failed. $(( $(date +%s) - started )) s."
 echo "Results: $work/results"
 [ "$failed" -eq 0 ]
