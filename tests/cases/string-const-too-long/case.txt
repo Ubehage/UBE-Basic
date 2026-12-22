@@ -1,4 +1,0 @@
-# A String constant cannot grow past 1048576 characters: a message, not a compiler that runs out of memory.
-compiler-exit = 1
-message = {source}(16,7): error:
-message = 1048576

@@ -27,6 +27,7 @@ Public Function DateLiteralValue(ByVal Text As String, ByRef Bits As String) As 
   Dim Days As Long
   Dim HourValue As Long
   Dim Rest As String
+  Dim Last As Long
   Dim HasDate As Boolean
 
   DateLiteralValue = "A date is written as #12/31/2026#, #12/31/2026 2:30:05 PM#, #2:30:05 PM#, #2026-12-31 14:30:05# or #14:30#; this is " & _
@@ -102,10 +103,14 @@ Public Function DateLiteralValue(ByVal Text As String, ByRef Bits As String) As 
       If ((Len(SecondText) = 0) Or (Len(SecondText) > 2)) Then Exit Function
     End If
     SkipSpaces Inner, Position
-    Rest = FoldName(Mid$(Inner, Position))
-    Do While (Right$(Rest, 1) = " ")
-      Rest = Left$(Rest, (Len(Rest) - 1))
+    'What follows, without the spaces at its end: found first and taken off at once (until 0.0.295 one at a time, a copy
+    'of the rest for each, T45 item 9).
+    Last = Len(Inner)
+    Do While (Last >= Position)
+      If (Mid$(Inner, Last, 1) <> " ") Then Exit Do
+      Last = (Last - 1)
     Loop
+    Rest = FoldName(Mid$(Inner, Position, ((Last - Position) + 1)))
     HourValue = DigitsValue(HourText)
     If (Len(Rest) = 0) Then
       If (HourValue > 23) Then HourValue = -1
@@ -164,9 +169,14 @@ Public Function DateTextBits(ByVal Text As String, ByRef Bits As String) As Bool
   Dim Seconds As Long
   Dim HasTime As Boolean
 
-  Do While (Right$(Text, 1) = " ")
-    Text = Left$(Text, (Len(Text) - 1))
+  'The spaces at its end, found first and taken off at once (until 0.0.295 one at a time, a copy of the rest for each:
+  'millions of spaces took minutes, T45 item 9).
+  Position = Len(Text)
+  Do While (Position > 0)
+    If (Mid$(Text, Position, 1) <> " ") Then Exit Do
+    Position = (Position - 1)
   Loop
+  If (Position < Len(Text)) Then Text = Left$(Text, Position)
   Position = 1
   SkipSpaces Text, Position
   Digits = ReadDigits(Text, Position)

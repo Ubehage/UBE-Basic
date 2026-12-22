@@ -1,5 +1,56 @@
 UBE: list of changes, newest first.
 
+- **0.0.295** (2026-12-21): a String constant has no fixed limit (T45 item 9).
+  - The fixed limit of 1048576 characters is gone (an agent's decision, removed by the rule audit). Constants made of
+    constants (`Const K2 = K1 & K1`) may grow as far as the compiler's memory lets them. While a constant is worked
+    out, the compiler needs about three times its size (2 bytes a character: 85983232 characters made by doubling took
+    about 520 MB; 0.0.295's first version needed about 850 MB), and each module that uses a Public constant, or calls a
+    procedure whose Optional default it is, holds a copy of it. When the memory runs out, the message is at the
+    constant ("There is not memory enough to work out the value of K24: the compiler ran out of memory"), not a crash;
+    the same while a constant is given to another module, read as a number or written into the program. VB6
+    (measured) cuts a constant's length to its low 16 bits without a word (65536 characters become ""); UBE keeps the
+    whole value.
+  - Two limits are left. A constant of more than 2147483642 characters is refused, not built yet: the compiler counts
+    the characters in a Long, and LLVM 18 takes no constant of 4 GB. A Windows program's strings must stay below 2 GB
+    or the program is refused, as Windows starts no program of 2 GB or more (measured: Windows 11 did not start one
+    of 1996910592 bytes, so one a little below 2 GB may still fail to start). On Linux a long String constant is
+    "large" data (LLVM's code_model "large"), so a program can hold more than 2 GB of them: 4 GB worked on Mint. The
+    shorter ones (below 32768 characters) are small data until they reach 1 GB in all; every String after that is large
+    data too, so no number of short constants can push the program's small data past the 2 GB that 32-bit addresses
+    reach (it would have failed in LLVM's linker, not with a message of UBE).
+  - A message about writing a String constant into the program (out of memory, or the Windows limit) for a Public
+    constant or an Optional default of another module is at the constant in its own module; until now it named the
+    module that uses it, with the constant's line and column. When several strings fail (past the Windows limit
+    every later one does), the message is the first one's, at the string that passed the limit; until now it was the
+    last one's, often a short string of a later module. The same for a fault in a library procedure after it.
+  - The compiler's `-string-constant-limit <characters>` and `-windows-strings-limit <bytes>` lower those two limits,
+    for the tests: the real ones need 4 GB and 2 GB of the compiler's memory, more than the 32-bit seed can have. A
+    refusal under a lowered limit names the option, not the real limit's reason.
+  - Reading a constant's text as a number, a date or a Boolean, a date written between # signs and a line number
+    label no longer take a copy of the rest of the text for each space or zero they skip: 4194304 spaces after the
+    sign of a number, after a date or before a date's closing #, or 4194304 zeros in front of a line number, would
+    have taken about half an hour (6 s at 262144 spaces, growing with the square); now 2 to 4 s with the VB6 seed.
+  - In the self-built compiler an error goes up one level only. The routines that join, copy, read and write String
+    constants now catch every run-time error themselves: no memory gives the message above, any other "Internal error
+    N in UBE while trying to ...". Until now some were lost (shown by one-off sabotage): the compiler hung, made a
+    program without the default's value, or gave LLVM broken IR; and running out of memory while the IR's file was
+    written said "A temporary file ... cannot be written".
+  - A String's characters are written into the IR as LLVM's c"..." bytes (until now one "i16 <code>" per character),
+    in pieces of 262144 characters; a longer constant is written straight into the IR's file, a few pieces at a
+    time, after the rest. A constant goes into the program only where the program uses it: one that only makes
+    others adds nothing. On Windows the IR's file is written piece by piece too (as on Linux), not as one block of
+    bytes.
+  - tests/run-tests.ps1 and run-tests.sh: `compiler-memory-limit = <MB>` runs the compiler with that much memory at
+    most (a job on Windows, ulimit -v on Linux). New cases string-const-4mb, string-const-64mb (every use of a String
+    constant at 4 MB and 64 MB, compared with the same text made when the program runs), string-const-out-of-memory,
+    string-const-copy-out-of-memory, string-const-default-out-of-memory, string-const-operand-out-of-memory,
+    string-const-write-out-of-memory, string-const-windows-limit, string-const-windows-limit-first, string-const-limit,
+    string-const-limit-fits, string-const-limit-one-over,
+    string-const-number-spaces, string-const-date-spaces, date-literal-spaces, label-number-zeros,
+    args-string-constant-limit-wrong and args-windows-strings-limit-missing; string-const-longest and
+    string-const-too-long (the old limit) removed. run-tests.sh fails a case whose memory limit cannot be set (ulimit
+    -v), instead of running it without one.
+
 - **0.0.294** (2026-12-21): the compiler comes in two forms on Windows, `ube.com` and `ube.exe`, from the same source.
   - `ube.com` (bootstrap/UBE64.ube, Console=Yes) is the console compiler, as `ube.exe` was until now. Typing `ube` in
     cmd or PowerShell runs it, because Windows tries .com before .exe.

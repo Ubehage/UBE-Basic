@@ -1334,6 +1334,18 @@ Public Function HasError(Unit As SourceUnit) As Boolean
   HasError = (Len(Unit.ErrorText) > 0)
 End Function
 
+'Returns the message for a run-time error that a handler of the compiler caught (Number and Description: Err's) while
+'it tried to do What ("work out the value of K"): without memory (VB6's run time: error 7, or 14 for a String; UBE's
+'library: 7) that the compiler ran out of memory, else a fault in UBE. The handler records it (SetErrorAt), so it
+'reaches the report whatever the compiler: in the self-built one an error goes up one level only (0.0.295).
+Public Function CaughtErrorText(ByVal Number As Long, ByVal Description As String, ByVal What As String) As String
+  If ((Number = 7) Or (Number = 14)) Then
+    CaughtErrorText = "There is not memory enough to " & What & ": the compiler ran out of memory."
+  Else
+    CaughtErrorText = "Internal error " & CStr(Number) & " in UBE while trying to " & What & ": " & Description
+  End If
+End Function
+
 'Returns the unit's error as a message: "<file>(<line>,<column>): error: <text>".
 Public Function ErrorMessage(Unit As SourceUnit) As String
   If (Unit.ErrorLine > 0) Then

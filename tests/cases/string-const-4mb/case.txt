@@ -1,0 +1,10 @@
+# String constants of 4 MB (4194304 characters and more) everywhere a String constant is used (T45 item 9, 0.0.295):
+# until 0.0.294 the compiler refused any past 1048576 characters. VB6 (measured 2026-12-21) cuts a constant's
+# length to its low 16 bits without a word (65536 characters become "", 102400 become 36864), so it has no answer here:
+# every value is compared with the same text made when the program runs.
+# Linux: memcmp of libc instead of ntdll's.
+compiler-exit = 0
+no-message = yes
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas

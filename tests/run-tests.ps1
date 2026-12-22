@@ -50,6 +50,8 @@
 #                    that shows the console would open a console window.
 #   temp-leftovers = yes   work folders that stopped compilers left in the system's temporary folder are planted
 #                    first: the compiler must remove the one of an ended process and keep the others
+#   compiler-memory-limit = <MB>  the compiler runs in a job that lets it commit at most this much memory (with
+#                    what it starts), so its running out of memory can be tested without touching the PC's own
 #   time-limit     = <milliseconds the compiler may take>                              (default: 20000)
 #   library        = repository | none | <folder in the case folder>                  (default: repository)
 #                    the library the compiler finds: the repository's std-lib folder, none at all, or the
@@ -148,7 +150,8 @@ $Work = Join-Path ([IO.Path]::GetTempPath()) ('ube-tests-' + $PID + '-' + [guid]
 Add-Type -Namespace UbeTests -Name ErrorMode -MemberDefinition '[DllImport("kernel32.dll")] public static extern uint SetErrorMode(uint mode);'
 [void][UbeTests.ErrorMode]::SetErrorMode(3)
 
-# Runs a program hidden in a job of its own that limits the memory it may commit (program-memory-limit). It
+# Runs a program hidden in a job of its own that limits the memory it may commit (program-memory-limit; RunCaptured:
+# the compiler, compiler-memory-limit, with its arguments and its messages in files). It
 # starts suspended, so the limit holds from its first instruction. Its standard input is the file inputPath (a
 # case's program-input), else it has none; its output goes nowhere. Returns its exit code, or $null when it was
 # stopped after the time limit.
@@ -184,9 +187,23 @@ namespace UbeTests {
     public static int? Run(string path, long limitBytes, int ms, string inputPath) {
       System.IO.FileStream input = null;
       if (!string.IsNullOrEmpty(inputPath)) input = System.IO.File.OpenRead(inputPath);  // PowerShell passes $null as ""
-      try { return RunWith(path, limitBytes, ms, input); } finally { if (input != null) input.Dispose(); }
+      try { return RunWith(path, "", limitBytes, ms, input, null, null); } finally { if (input != null) input.Dispose(); }
     }
-    static int? RunWith(string path, long limitBytes, int ms, System.IO.FileStream input) {
+    // The compiler with compiler-memory-limit: its arguments after its quoted path, no standard input, its standard
+    // output and error written to the files outPath and errPath.
+    public static int? RunCaptured(string path, string arguments, long limitBytes, int ms, string outPath, string errPath) {
+      using (System.IO.FileStream output = System.IO.File.Create(outPath))
+      using (System.IO.FileStream error = System.IO.File.Create(errPath)) {
+        return RunWith(path, arguments, limitBytes, ms, null, output, error);
+      }
+    }
+    static IntPtr Inherited(System.IO.FileStream stream) {
+      if (stream == null) return IntPtr.Zero;
+      IntPtr handle = stream.SafeFileHandle.DangerousGetHandle();
+      SetHandleInformation(handle, 1, 1);  // HANDLE_FLAG_INHERIT
+      return handle;
+    }
+    static int? RunWith(string path, string arguments, long limitBytes, int ms, System.IO.FileStream input, System.IO.FileStream output, System.IO.FileStream error) {
       IntPtr job = CreateJobObjectW(IntPtr.Zero, null);
       if (job == IntPtr.Zero) throw new Exception("CreateJobObject failed: " + Marshal.GetLastWin32Error());
       try {
@@ -196,16 +213,19 @@ namespace UbeTests {
         if (!SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(limits))) throw new Exception("SetInformationJobObject failed: " + Marshal.GetLastWin32Error());
         StartupInfo startup = new StartupInfo();
         startup.cb = Marshal.SizeOf(startup);
-        if (input != null) {
-          // The file's handle, inheritable (HANDLE_FLAG_INHERIT), as standard input (STARTF_USESTDHANDLES).
-          IntPtr handle = input.SafeFileHandle.DangerousGetHandle();
-          SetHandleInformation(handle, 1, 1);
+        bool handles = (input != null || output != null || error != null);
+        if (handles) {
+          // The files' handles, inheritable, as standard input, output and error (STARTF_USESTDHANDLES).
           startup.flags = 0x100;
-          startup.input = handle;
+          startup.input = Inherited(input);
+          startup.output = Inherited(output);
+          startup.error = Inherited(error);
         }
         ProcessInfo info;
+        string commandLine = "\"" + path + "\"";
+        if (!string.IsNullOrEmpty(arguments)) commandLine += " " + arguments;
         // CREATE_SUSPENDED | CREATE_NO_WINDOW
-        if (!CreateProcessW(path, "\"" + path + "\"", IntPtr.Zero, IntPtr.Zero, input != null, 0x4 | 0x08000000, IntPtr.Zero, System.IO.Path.GetDirectoryName(path), ref startup, out info)) throw new Exception("CreateProcess failed: " + Marshal.GetLastWin32Error());
+        if (!CreateProcessW(path, commandLine, IntPtr.Zero, IntPtr.Zero, handles, 0x4 | 0x08000000, IntPtr.Zero, System.IO.Path.GetDirectoryName(path), ref startup, out info)) throw new Exception("CreateProcess failed: " + Marshal.GetLastWin32Error());
         try {
           if (!AssignProcessToJobObject(job, info.process)) { TerminateProcess(info.process, 1); throw new Exception("AssignProcessToJobObject failed: " + Marshal.GetLastWin32Error()); }
           ResumeThread(info.thread);
@@ -616,7 +636,16 @@ function Invoke-Case([string]$Folder) {
     if ($lockedLibrary) { $lock = [IO.File]::Open($lockedLibrary, 'Open', 'ReadWrite', 'None') }
     try {
         if ($null -ne $keptW6432) { $env:ProgramW6432 = $standIns }
-        $run = Invoke-Hidden $compilerCopy $arguments $limit
+        if ($case.ContainsKey('compiler-memory-limit')) {
+            # In a job that lets it commit at most that much memory (UbeTests.Limited), its messages in files.
+            $outFile = Join-Path $dir 'ube-compiler-out.txt'
+            $errFile = Join-Path $dir 'ube-compiler-err.txt'
+            $watch = [Diagnostics.Stopwatch]::StartNew()
+            $code = [UbeTests.Limited]::RunCaptured($compilerCopy, $arguments, [long]$case['compiler-memory-limit'] * 1MB, $limit, $outFile, $errFile)
+            $run = @{ Exit = $code; Out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile)); Err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)); Ms = $watch.ElapsedMilliseconds; Stopped = ($null -eq $code) }
+        } else {
+            $run = Invoke-Hidden $compilerCopy $arguments $limit
+        }
     } finally {
         if ($lock) { $lock.Close() }
         if ($null -ne $keptW6432) { $env:ProgramW6432 = $keptW6432 }

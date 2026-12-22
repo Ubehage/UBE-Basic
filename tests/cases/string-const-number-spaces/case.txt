@@ -1,0 +1,8 @@
+# A String constant read as a number with 4194304 spaces after its sign (after the review of 0.0.295, T45 item 9):
+# until then each space was taken off with a copy of the rest of the text, so the compile took about 6 s at 262144
+# spaces and would take about half an hour here (0.0.295 before the fix: stopped after the time limit). -1 + 4 = 3; a
+# Boolean of "-0" is False. A time-limit of its own: 0.0.295 took about 2 s with the seed.
+compiler-exit = 0
+no-message = yes
+program-exit = 3
+time-limit = 10000

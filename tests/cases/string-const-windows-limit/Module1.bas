@@ -1,0 +1,21 @@
+' P (819200 characters) is used in Module2 and Module3: each has a copy, and each copy is data of the program.
+Option Explicit
+Private Const K0 = "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
+Private Const K1 = K0 & K0
+Private Const K2 = K1 & K1
+Private Const K3 = K2 & K2
+Private Const K4 = K3 & K3
+Private Const K5 = K4 & K4
+Private Const K6 = K5 & K5
+Private Const K7 = K6 & K6
+Private Const K8 = K7 & K7
+Private Const K9 = K8 & K8
+Private Const K10 = K9 & K9
+Private Const K11 = K10 & K10
+Private Const K12 = K11 & K11
+Private Const K13 = K12 & K12
+Public Const P = K13
+
+Function Main() As Long
+  Main = (Use2() + Use3())
+End Function

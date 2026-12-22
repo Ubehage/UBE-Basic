@@ -1,0 +1,8 @@
+# A String constant of more characters than UBE can make yet is refused at the constant, before it is made (T45 item
+# 9, 0.0.295): that limit is 2147483642 characters, which only operands of 4 GB in all reach (more than the 32-bit
+# seed can have), so the test lowers it with the compiler's -string-constant-limit (after the review of 0.0.295). K4
+# would have 1600 characters (string-const-limit-fits shows that exactly 1000 are allowed). Under a lowered limit the
+# message names the option, not the real limit's reason (third review of 0.0.295).
+arguments = {source} {output} -string-constant-limit 1000
+compiler-exit = 1
+message = {source}(9,7): error: The value of K4 would have 1600 characters: more than the 1000 characters -string-constant-limit allows.

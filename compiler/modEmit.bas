@@ -320,6 +320,15 @@ End Type
 'The unit where reading or checking a library procedure's statements (ReadLibraryProcedure) recorded an error,
 'else 0: EmitProgram then stops, and the caller reports it (EmitFailedUnit).
 Private FailedUnit As Long
+'An error WriteStringData noted for the copy of a String constant or Optional default of another module (CopyDeclarations):
+'the module the constant is declared in (0: none noted), its node there, the copy's module and token, and the message.
+'PlaceStringFault records it at the constant's own place, as CopyFault and DefaultsFault do (the copy's token has the
+'original's line and column, so a message in the using module named the wrong file).
+Private StringFaultUnit As Long
+Private StringFaultCopyUnit As Long
+Private StringFaultNode As Long
+Private StringFaultToken As Long
+Private StringFaultText As String
 'The calls @ube.program.end makes after it ends the objects (EmitProgramEnd): the library's FilesEnd when the
 'program opens files (EmitFilesEnd), else nothing.
 Private ProgramEndCalls As String
@@ -341,6 +350,44 @@ Private ThreadLastCalls As String
 Private AsmVolatile As String
 'The system the program is for (TARGET_*, modBuild): how a Declare's ParamArray reaches the DLL (EmitDeclareParamArray).
 Private EmitTarget As Long
+'The IR of the strings in quotes and the String constants (AddStringData): pieces never joined, each of at most
+'STRING_PIECE characters, so a String constant has no fixed limit (T45 item 9, 0.0.295); they become parts of the
+'program's IR after the others (TakeStringData). StringDataCount pieces are in use. StringDataBytes: the bytes of all of
+'them in the program (a Double: they may pass a Long), for Windows' limit (AddStringData).
+Private StringData() As String
+Private StringDataCount As Long
+Private StringDataBytes As Double
+'Windows starts no program of 2 GB or more (Microsoft's linker refuses one: LNK1248, image size above 80000000 hex;
+'Windows 11 refused to start one of 1996910592 bytes, error 193, and started one of 1995350016, measured 2026-12-21).
+Private Const WINDOWS_PROGRAM_LIMIT As Double = 2147483648#
+'A lower limit than WINDOWS_PROGRAM_LIMIT, set by the compiler's -windows-strings-limit (SetWindowsStringsLimit; 0: none):
+'how the tests reach the refusal without 2 GB of memory, which the 32-bit seed cannot have.
+Private WindowsStringsLimit As Double
+'A String constant of at least this many characters is "large" data on Linux (code_model "large": its address is a whole
+'64-bit number), so that data past 2 GB in all can be reached (as LLVM's medium code model does from 64 KB on; without
+'it lld refused a 2.4 GB constant: relocation R_X86_64_PC32 out of range, measured 2026-12-21).
+Private Const LARGE_STRING As Long = 32768
+'The shorter ones are small data, reached from the code with 32 bits: all of them and the code must lie within 2 GB.
+'Once they would pass LINUX_SMALL_STRINGS bytes in all (SmallStringBytes), every String after is large data too
+'(SmallStringsFull), so no number of short Strings can pass that limit (T45 item 9, after the review of 0.0.295).
+Private Const LINUX_SMALL_STRINGS As Double = 1073741824#
+Private SmallStringBytes As Double
+Private SmallStringsFull As Boolean
+'The String constants of more than one piece (AddStringData): their IR names, what messages call them, their values
+'("$" and the characters; a constant's moved in from its unit and node by TakeStringData), written after the rest of
+'the IR (WriteStreamedStrings), STREAM_PIECES pieces at a time. StreamCount are in use.
+Private StreamNames() As String
+Private StreamTitles() As String
+Private StreamTexts() As String
+Private StreamUnits() As Long
+Private StreamNodes() As Long
+Private StreamCount As Long
+Private Const STREAM_PIECES As Long = 8
+'How each byte of a String's UTF-16 characters is written in LLVM's c"..." (ByteTexts): itself when it is printable
+'ASCII other than " and \, else \ and two hex digits; UnitTexts: a character whose second byte is 0, both bytes.
+Private ByteTexts() As String
+Private UnitTexts() As String
+Private Const STRING_PIECE As Long = 262144   'the most characters of a String constant in one piece of the IR
 
 'Returns the LLVM IR of the program's modules and the library's (Units(1 To Count); the library's from
 'FirstLibrary): each module's variables, strings and procedures. Every procedure of the program's modules is
@@ -365,6 +412,8 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   Dim Late As Boolean
 
   FailedUnit = 0
+  StringFaultUnit = 0
+  StringFaultCopyUnit = 0
   ProgramEndCalls = ""
   CallbackNames = " "
   ThreadEndStarted = False
@@ -374,6 +423,7 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   ThreadHookCalls = ""
   ThreadLastCalls = ""
   EmitTarget = ProgramTarget
+  StartStringData
   AsmVolatile = "~{rax},~{rcx},~{rdx},~{r8},~{r9},~{r10},~{r11},~{xmm0},~{xmm1},~{xmm2},~{xmm3},~{xmm4},~{xmm5},"
   If (ProgramTarget = TARGET_LINUX) Then
     AsmVolatile = AsmVolatile & "~{rsi},~{rdi},~{xmm6},~{xmm7},~{xmm8},~{xmm9},~{xmm10},~{xmm11},~{xmm12},~{xmm13},~{xmm14},~{xmm15},"
@@ -388,9 +438,11 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   For Index = 1 To Count
     States(Index).LateBinding = Late
     StartModule Units(Index), States(Index)
+    If (FailedUnit <> 0) Then Exit Function
   Next Index
   For Index = 1 To (FirstLibrary - 1)
     EmitAllProcedures Units(Index), States(Index)
+    If (FailedUnit <> 0) Then Exit Function
   Next Index
   If WholeLibrary Then
     For Index = FirstLibrary To Count
@@ -785,19 +837,20 @@ End Sub
 'Reads and checks the statements of a library procedure (Node) that waited until the program needs it (modCheck:
 'CheckLibraryBody), now that the IR calls it, and writes what StartModule writes for a module's procedures:
 'its Static variables and its strings in quotes. The unit gets new nodes, so the State's lists grow with it.
-'Returns False after noting the unit in FailedUnit (its error is recorded there).
+'Returns False after noting the unit in FailedUnit (its error is recorded there), unless an earlier fault is noted already:
+'the first fault is the one reported.
 Private Function ReadLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal Node As Long) As Boolean
   Dim Statement As Long
 
   If Not CheckLibraryBody(Unit, Node) Then
-    FailedUnit = Unit.Index
+    If (FailedUnit = 0) Then FailedUnit = Unit.Index
     Exit Function
   End If
   If (HasLateCalls(Unit) And Not State.LateBinding) Then
     'Late binding decides what every class writes before any procedure is (EmitProgram); the library's
     'modules do not call members late.
     SetErrorAt Unit, Unit.Nodes(Node).Extra, "Internal error in UBE: " & TokenText(Unit, Unit.Nodes(Node).Extra) & " of the library calls a member late, which a library module cannot do."
-    FailedUnit = Unit.Index
+    If (FailedUnit = 0) Then FailedUnit = Unit.Index
     Exit Function
   End If
   If (UBound(State.Emitted) < Unit.NodeCount) Then
@@ -861,20 +914,12 @@ Private Sub EmitLastingVariable(Unit As SourceUnit, State As EmitState, ByVal No
   End If
 End Sub
 
-'Writes the module's strings in quotes, each as a constant laid out like a String's memory (std-lib\Strings.bas):
-'the number of its UTF-16 characters (i64), then the characters and a 0. A String's value is the address of
-'the characters (@m<unit>.s<node>, 8 bytes in); the empty string has none (0). Each node is looked at once:
+'Gets the module ready for its strings in quotes and String constants (StringsDone; WriteStringData writes each when
+'the IR first uses it), and writes the texts & gives a Boolean when the module joins one. Each node is looked at once:
 'those the unit got since the last time (the statements of a library procedure read when needed) are next.
 Private Sub EmitStringConstants(Unit As SourceUnit, State As EmitState)
   Dim Node As Long
-  Dim Units() As Long
-  Dim Count As Long
-  Dim Index As Long
-  Dim Parts() As String
   Dim HasConcat As Boolean
-
-  Dim Constant As Long
-  Dim Value As String
 
   If (State.StringsUpTo = 0) Then
     ReDim State.StringsDone(0 To Unit.NodeCount) As Boolean
@@ -884,36 +929,6 @@ Private Sub EmitStringConstants(Unit As SourceUnit, State As EmitState)
   For Node = (State.StringsUpTo + 1) To Unit.NodeCount
     If (Unit.Nodes(Node).Kind = NODE_CONCAT) Then HasConcat = True
     If ((Unit.Nodes(Node).Kind = NODE_ASSIGNMENT) Or (Unit.Nodes(Node).Kind = NODE_ARGUMENT)) And (Unit.Nodes(Node).Size = CONVERT_BOOLEAN_TO_STRING) Then HasConcat = True
-    Count = 0
-    If (Unit.Nodes(Node).Kind = NODE_STRING) Then
-      Count = StringUnits(Unit, Unit.Nodes(Node).Token, Units)
-      Constant = Node
-    ElseIf (Unit.Nodes(Node).Kind = NODE_NAME) Then
-      'A String constant used here: its characters (after the "$" of its value), once for the constant.
-      Constant = Unit.Nodes(Node).Link
-      If (Constant <> 0) Then
-        If (Unit.Nodes(Constant).Kind = NODE_CONST) And (Unit.Nodes(Constant).Flags = TYPE_STRING) And (Not State.StringsDone(Constant)) Then
-          State.StringsDone(Constant) = True
-          Value = Unit.Nodes(Constant).Value
-          Count = (Len(Value) - 1)
-          If (Count > 0) Then
-            ReDim Units(0 To (Count - 1)) As Long
-            For Index = 0 To (Count - 1)
-              Units(Index) = (AscW(Mid$(Value, (Index + 2), 1)) And &HFFFF&)
-            Next Index
-          End If
-        End If
-      End If
-    End If
-    If (Count > 0) Then
-      ReDim Parts(0 To Count) As String
-      For Index = 0 To (Count - 1)
-        Parts(Index) = "i16 " & CStr(Units(Index))
-      Next Index
-      Parts(Count) = "i16 0"
-      AddLine State, StringConstantName(Unit, Constant) & " = private unnamed_addr constant <{ i64, [" & CStr(Count + 1) & " x i16] }> <{ i64 " & _
-        CStr(Count) & ", [" & CStr(Count + 1) & " x i16] [" & Join(Parts, ", ") & "] }>, align 8"
-    End If
   Next Node
   State.StringsUpTo = Unit.NodeCount
   If (HasConcat And Not State.BooleanTexts) Then
@@ -923,6 +938,125 @@ Private Sub EmitStringConstants(Unit As SourceUnit, State As EmitState)
     AddLine State, BooleanStringName(Unit, False) & " = private unnamed_addr constant <{ i64, [6 x i16] }> <{ i64 5, [6 x i16] [i16 70, i16 97, i16 108, i16 115, i16 101, i16 0] }>, align 8"
   End If
 End Sub
+
+'Writes the memory of a string in quotes or a String constant (Constant: its NODE_STRING or NODE_CONST) the first time
+'the IR uses it, as a constant laid out like a String's memory (std-lib\Strings.bas): the number of its UTF-16
+'characters (i64), then the characters and a 0 (AddStringData). A String's value is the address of the characters
+'(@m<unit>.s<node>, 8 bytes in). Written when used, not for every one the module has (until 0.0.295), so a constant that
+'only makes others (K2 = K1 & K1) adds nothing to the program (T45 item 9). Without memory for it, on any other run-time
+'error, and when a Windows program would pass its limit (AddStringData), records the error and sets FailedUnit
+'(EmitExpressionPart, which calls it, has no handler: an error goes up one level only in the self-built compiler).
+Private Sub WriteStringData(Unit As SourceUnit, State As EmitState, ByVal Constant As Long)
+  Dim Units() As Long
+  Dim Count As Long
+  Dim Index As Long
+  Dim Text As String
+  Dim Title As String
+  Dim Fault As Long
+  Dim Description As String
+
+  On Error GoTo Failed
+  'After the first fault nothing more is written: the program is not made, and its message stays the first one's.
+  If (FailedUnit <> 0) Then Exit Sub
+  Title = "a string of the program"
+  If (Constant > UBound(State.StringsDone)) Then ReDim Preserve State.StringsDone(0 To Unit.NodeCount) As Boolean
+  If State.StringsDone(Constant) Then Exit Sub
+  State.StringsDone(Constant) = True
+  'What a message calls it.
+  If (Unit.Nodes(Constant).Kind = NODE_STRING) Then
+    Title = "the string in quotes in line " & CStr(Unit.Tokens(Unit.Nodes(Constant).Token).Line)
+  ElseIf (Unit.Nodes(Unit.Nodes(Constant).Parent).Kind = NODE_DIM) Then
+    Title = "the default of " & TokenText(Unit, Unit.Nodes(Constant).Token)
+  Else
+    Title = TokenText(Unit, Unit.Nodes(Constant).Token)
+  End If
+  If (Unit.Nodes(Constant).Kind = NODE_STRING) Then
+    'A string in quotes: "$" and its characters, as a constant's value is.
+    Count = StringUnits(Unit, Unit.Nodes(Constant).Token, Units)
+    Text = String$((Count + 1), 0)
+    Mid$(Text, 1, 1) = "$"
+    For Index = 0 To (Count - 1)
+      Mid$(Text, (Index + 2), 1) = ChrW$(Units(Index))
+    Next Index
+    Fault = AddStringData(StringConstantName(Unit, Constant), Title, Text, 0, 0, Description)
+  Else
+    Count = (Len(Unit.Nodes(Constant).Value) - 1)
+    Fault = AddStringData(StringConstantName(Unit, Constant), Title, Unit.Nodes(Constant).Value, Unit.Index, Constant, Description)
+  End If
+  If (Fault = 0) Then Exit Sub
+  If (Fault = -1) Then
+    NoteStringFault Unit, Constant, "A Windows program cannot be 2 GB or more, and " & Title & " (" & CStr(Count) & _
+      " characters, 2 bytes each) would make this one that large: Windows does not start such a program (a Linux program can hold it)."
+  Else
+    NoteStringFault Unit, Constant, CaughtErrorText(Fault, Description, "write " & Title & " (" & CStr(Count) & " characters) into the program")
+  End If
+  Exit Sub
+
+Failed:
+  NoteStringFault Unit, Constant, CaughtErrorText(Err.Number, Err.Description, "write " & Title & " (" & CStr(Count) & " characters) into the program")
+End Sub
+
+'Notes the error Text of WriteStringData at Constant and sets FailedUnit (Unit). For a copy of a String constant or of
+'an Optional default of another module (under its NODE_FOREIGN or NODE_CLASS: CopyDeclarations) it is kept for
+'PlaceStringFault, which records it at the original in that module (the copy's token has the original's line and
+'column); else it is recorded here. Only the first fault counts: once FailedUnit is set, a later one is not noted (it
+'would replace the message of the string that really failed). Has no handler: SetErrorAt and the walk up the tree
+'raise none.
+Private Sub NoteStringFault(Unit As SourceUnit, ByVal Constant As Long, ByVal Text As String)
+  Dim Node As Long
+  Dim Steps As Long
+
+  If (FailedUnit <> 0) Then Exit Sub
+  FailedUnit = Unit.Index
+  If (Unit.Nodes(Constant).Kind = NODE_CONST) Then
+    'Up to the group under the module's root: a copy's group names the module of the original (Flags).
+    Node = Unit.Nodes(Constant).Parent
+    Do While ((Node > 0) And (Node <= Unit.NodeCount) And (Steps < 8))
+      If (Unit.Nodes(Node).Parent = Unit.Root) Then
+        If ((Unit.Nodes(Node).Kind = NODE_FOREIGN) Or (Unit.Nodes(Node).Kind = NODE_CLASS)) Then
+          If ((Unit.Nodes(Node).Flags > 0) And (Unit.Nodes(Constant).Origin > 0)) Then
+            StringFaultUnit = Unit.Nodes(Node).Flags
+            StringFaultCopyUnit = Unit.Index
+            StringFaultNode = Unit.Nodes(Constant).Origin
+            StringFaultToken = Unit.Nodes(Constant).Token
+            StringFaultText = Text
+            Exit Sub
+          End If
+        End If
+        Exit Do
+      End If
+      Node = Unit.Nodes(Node).Parent
+      Steps = (Steps + 1)
+    Loop
+  End If
+  SetErrorAt Unit, Unit.Nodes(Constant).Token, Text
+End Sub
+
+'Records the error NoteStringFault kept for a copy (StringFaultUnit) at the String constant or Optional default in its
+'own module, and returns that module; Failed (EmitFailedUnit) when none was kept, its error recorded already. Should the
+'original not be found, the error goes to the copy in its own module (StringFaultCopyUnit), which is Failed (only the
+'first fault is noted). modCompiler calls it before it reports the error.
+Public Function PlaceStringFault(Units() As SourceUnit, ByVal Count As Long, ByVal Failed As Long) As Long
+  Dim Place As Long
+
+  PlaceStringFault = Failed
+  If (StringFaultUnit = 0) Then Exit Function
+  Place = StringFaultUnit
+  StringFaultUnit = 0
+  If ((Place >= 1) And (Place <= Count)) Then
+    If ((StringFaultNode >= 1) And (StringFaultNode <= Units(Place).NodeCount)) Then
+      SetErrorAt Units(Place), Units(Place).Nodes(StringFaultNode).Token, StringFaultText
+      StringFaultText = ""
+      PlaceStringFault = Place
+      Exit Function
+    End If
+  End If
+  Place = Failed
+  If ((StringFaultCopyUnit >= 1) And (StringFaultCopyUnit <= Count)) Then Place = StringFaultCopyUnit
+  SetErrorAt Units(Place), StringFaultToken, StringFaultText
+  StringFaultText = ""
+  PlaceStringFault = Place
+End Function
 
 'Returns the value to give a DLL for a String's address (Value, an i64): the shared empty text becomes an empty
 'text of the call's own (a zeroed 16-byte place of the procedure: its length 0, then a 0), so what a DLL writes into
@@ -991,6 +1125,286 @@ End Function
 'Returns the IR name of the constant of a string in quotes (EmitStringConstants).
 Private Function StringConstantName(Unit As SourceUnit, ByVal Node As Long) As String
   StringConstantName = "@m" & CStr(Unit.Index) & ".s" & CStr(Node)
+End Function
+
+'Sets a lower limit than 2 GB for a Windows program's strings (WindowsStringsLimit): the compiler's -windows-strings-limit,
+'for the tests. 0 or more than WINDOWS_PROGRAM_LIMIT: that limit.
+Public Sub SetWindowsStringsLimit(ByVal Bytes As Double)
+  WindowsStringsLimit = Bytes
+End Sub
+
+'Starts the program's String data (StringData, the Stream lists) empty, and the texts of its bytes (ByteTexts,
+'UnitTexts).
+Private Sub StartStringData()
+  Dim Code As Long
+
+  ReDim StringData(0 To 63) As String
+  StringDataCount = 0
+  StringDataBytes = 0
+  SmallStringBytes = 0
+  SmallStringsFull = False
+  ClearStreamedStrings
+  ReDim ByteTexts(0 To 255) As String
+  ReDim UnitTexts(0 To 255) As String
+  For Code = 0 To 255
+    If ((Code >= 32) And (Code <= 126) And (Code <> 34) And (Code <> 92)) Then
+      ByteTexts(Code) = ChrW$(Code)
+    Else
+      ByteTexts(Code) = "\" & Right$("0" & Hex$(Code), 2)
+    End If
+    UnitTexts(Code) = ByteTexts(Code) & "\00"
+  Next Code
+End Sub
+
+'Empties the Stream lists (StartStringData; WriteStreamedStrings when it is done), so nothing of one program is left
+'for the next.
+Public Sub ClearStreamedStrings()
+  ReDim StreamNames(0 To 7) As String
+  ReDim StreamTitles(0 To 7) As String
+  ReDim StreamTexts(0 To 7) As String
+  ReDim StreamUnits(0 To 7) As Long
+  ReDim StreamNodes(0 To 7) As Long
+  StreamCount = 0
+End Sub
+
+'Adds the constant Name of a String's memory for the characters of Text from its second on (Text: "$" and the
+'characters, as a constant's value is): its number of characters (i64), then the characters' UTF-16 bytes and a 0, as
+'LLVM's c"..." arrays of at most STRING_PIECE characters each (a packed record, so they lie one after the other;
+'StringDataText). One of a single piece is a part of StringData; a longer one is written straight into the IR's file,
+'a few pieces at a time, after the rest (WriteStreamedStrings), so its text is never whole in memory twice (T45 item 9,
+'0.0.295; until then one line of "i16 <code>" per character). For a constant (UnitIndex and Node; 0 for a string in
+'quotes) its value is moved there from its node once the IR is done (TakeStringData), else Text is kept. Returns 0;
+'-1 when the program is for Windows and its strings would make it 2 GB or more (WINDOWS_PROGRAM_LIMIT: certain never
+'to start, so refused; or WindowsStringsLimit); or the number of a run-time error (without memory: 7 or 14), with its
+'Description. On Linux it counts the short ones' bytes (SmallStringBytes).
+Private Function AddStringData(ByVal Name As String, ByVal Title As String, Text As String, ByVal UnitIndex As Long, ByVal Node As Long, _
+  ByRef Description As String) As Long
+  Dim Piece As String
+  Dim Last As Boolean
+  Dim Fault As Long
+  Dim Bytes As Double
+  Dim Limit As Double
+
+  On Error GoTo Failed
+  'Its bytes: the length (8), 2 a character and the 0 after them.
+  Bytes = ((2# * CDbl(Len(Text) - 1)) + 10#)
+  StringDataBytes = (StringDataBytes + Bytes)
+  Limit = WINDOWS_PROGRAM_LIMIT
+  If ((WindowsStringsLimit > 0) And (WindowsStringsLimit < Limit)) Then Limit = WindowsStringsLimit
+  If ((EmitTarget = TARGET_WINDOWS) And (StringDataBytes >= Limit)) Then
+    AddStringData = -1
+    Exit Function
+  End If
+  If ((EmitTarget = TARGET_LINUX) And ((Len(Text) - 1) < LARGE_STRING) And Not SmallStringsFull) Then
+    'Small data while the short ones stay below LINUX_SMALL_STRINGS in all; from then on large (StringDataText).
+    If ((SmallStringBytes + Bytes) > LINUX_SMALL_STRINGS) Then SmallStringsFull = True Else SmallStringBytes = (SmallStringBytes + Bytes)
+  End If
+  If ((Len(Text) - 1) < STRING_PIECE) Then
+    'One piece: the opening, the piece and the end in one part.
+    Piece = StringDataText(Name, Text, 0, Last, Fault, Description)
+    If (Fault = 0) Then Piece = Piece & StringDataText(Name, Text, 1, Last, Fault, Description)
+    If (Fault <> 0) Then
+      AddStringData = Fault
+      Exit Function
+    End If
+    If (StringDataCount > UBound(StringData)) Then ReDim Preserve StringData(0 To (StringDataCount * 2&)) As String
+    StringData(StringDataCount) = Piece
+    StringDataCount = (StringDataCount + 1)
+  Else
+    If (StreamCount > UBound(StreamNames)) Then
+      ReDim Preserve StreamNames(0 To (StreamCount * 2&)) As String
+      ReDim Preserve StreamTitles(0 To (StreamCount * 2&)) As String
+      ReDim Preserve StreamTexts(0 To (StreamCount * 2&)) As String
+      ReDim Preserve StreamUnits(0 To (StreamCount * 2&)) As Long
+      ReDim Preserve StreamNodes(0 To (StreamCount * 2&)) As Long
+    End If
+    StreamNames(StreamCount) = Name
+    StreamTitles(StreamCount) = Title
+    StreamUnits(StreamCount) = UnitIndex
+    StreamNodes(StreamCount) = Node
+    If (UnitIndex = 0) Then StreamTexts(StreamCount) = Text
+    StreamCount = (StreamCount + 1)
+  End If
+  Exit Function
+
+Failed:
+  'Without memory (VB6's run time: error 7, or 14 for a String; UBE's library: 7), or any other run-time error: its
+  'number, which WriteStringData reports.
+  AddStringData = Err.Number
+  Description = Err.Description
+End Function
+
+'Returns a part of the IR of the String constant Name whose value is Text (AddStringData): Piece 0 its opening (the
+'name, the type with one array per piece, and the number of characters), Piece 1 on the pieces of its characters, the
+'last with the 0 after them and the end (Last is True then); on Linux a long one is large data (LARGE_STRING), and every
+'one once the short ones would pass LINUX_SMALL_STRINGS (SmallStringsFull). On a
+'run-time error (without memory: 7 or 14) "", with its number in Fault (else 0) and its Description: the callers have
+'their own messages for it (an error goes up one level only in the self-built compiler).
+Private Function StringDataText(ByVal Name As String, Text As String, ByVal Piece As Long, ByRef Last As Boolean, ByRef Fault As Long, _
+  ByRef Description As String) As String
+  Dim Count As Long
+  Dim Pieces As Long
+  Dim Index As Long
+  Dim First As Long
+  Dim Length As Long
+  Dim Size As Long
+  Dim Bytes() As Byte
+  Dim Part As String
+  Dim Head As String
+  Dim Position As Long
+
+  On Error GoTo Failed
+  Fault = 0
+  Count = (Len(Text) - 1)
+  'The characters and the 0 after them, in pieces: (Count + 1) / STRING_PIECE rounded up, written so that it cannot
+  'pass a Long (Count is at most 2147483642: modCheck, MAX_CONSTANT_CHARACTERS).
+  Pieces = ((Count \ STRING_PIECE) + 1)
+  Last = (Piece = Pieces)
+  If (Piece = 0) Then
+    Part = "<{ i64"
+    For Index = 1 To Pieces
+      Length = STRING_PIECE
+      If (Index = Pieces) Then Length = ((Count - ((Pieces - 1) * STRING_PIECE)) + 1)
+      Part = Part & ", [" & CStr(Length * 2) & " x i8]"
+    Next Index
+    StringDataText = vbLf & Name & " = private unnamed_addr constant " & Part & " }> <{ i64 " & CStr(Count)
+    Exit Function
+  End If
+  First = (((Piece - 1) * STRING_PIECE) + 1)
+  Length = STRING_PIECE
+  Size = (Length * 2)
+  If Last Then
+    'The last piece: its characters and the 0.
+    Length = ((Count - First) + 1)
+    Size = ((Length + 1) * 2)
+  End If
+  'Its bytes, each as ByteTexts writes it: 3 characters at most.
+  Head = ", [" & CStr(Size) & " x i8] c"""
+  Part = String$((Len(Head) + (Size * 3) + 48), 0)
+  Mid$(Part, 1) = Head
+  Position = (Len(Head) + 1)
+  If (Length > 0) Then
+    Bytes = Mid$(Text, (First + 1), Length)
+    For Index = 0 To ((Length * 2) - 1) Step 2
+      If (Bytes(Index + 1) = 0) Then
+        Mid$(Part, Position) = UnitTexts(Bytes(Index))
+        Position = (Position + Len(UnitTexts(Bytes(Index))))
+      Else
+        Mid$(Part, Position) = ByteTexts(Bytes(Index))
+        Position = (Position + Len(ByteTexts(Bytes(Index))))
+        Mid$(Part, Position) = ByteTexts(Bytes(Index + 1))
+        Position = (Position + Len(ByteTexts(Bytes(Index + 1))))
+      End If
+    Next Index
+  End If
+  If Last Then
+    Head = "\00\00"" }>, align 8"
+    If ((EmitTarget = TARGET_LINUX) And ((Count >= LARGE_STRING) Or SmallStringsFull)) Then Head = Head & ", code_model ""large"""
+    Mid$(Part, Position) = Head
+    Position = (Position + Len(Head))
+  Else
+    Mid$(Part, Position) = """"
+    Position = (Position + 1)
+  End If
+  StringDataText = Left$(Part, (Position - 1))
+  If Last Then StringDataText = StringDataText & vbLf
+  Exit Function
+
+Failed:
+  Fault = Err.Number
+  Description = Err.Description
+  StringDataText = ""
+  Last = False
+End Function
+
+'Moves the program's String data (AddStringData) to the end of Parts, the parts of its IR, piece by piece, so the
+'data is never twice in memory, and the values of the long constants (Units: the program's and the library's) from
+'their nodes into the Stream list, which WriteStreamedStrings writes (modCompiler, after EmitProgram; the IR no longer
+'needs them). Returns 0, or after a run-time error (without memory: 7 or 14) EXIT_CANNOT_RUN, or EXIT_INTERNAL_ERROR
+'for any other, with the message in Problem.
+Public Function TakeStringData(Parts() As String, Units() As SourceUnit, ByRef Problem As String) As Long
+  Dim Last As Long
+  Dim Index As Long
+  Dim Title As String
+
+  On Error GoTo Failed
+  Title = "the program's strings"
+  For Index = 0 To (StreamCount - 1)
+    If (StreamUnits(Index) <> 0) Then
+      Title = StreamTitles(Index)
+      Title = Title & " (" & CStr(Len(Units(StreamUnits(Index)).Nodes(StreamNodes(Index)).Value) - 1) & " characters)"
+      StreamTexts(Index) = Units(StreamUnits(Index)).Nodes(StreamNodes(Index)).Value
+      Units(StreamUnits(Index)).Nodes(StreamNodes(Index)).Value = ""
+      StreamUnits(Index) = 0
+    End If
+  Next Index
+  Title = "the program's strings"
+  If (StringDataCount > 0) Then
+    Last = UBound(Parts)
+    ReDim Preserve Parts(LBound(Parts) To (Last + StringDataCount)) As String
+    For Index = 0 To (StringDataCount - 1)
+      Parts(Last + 1 + Index) = StringData(Index)
+      StringData(Index) = ""
+    Next Index
+    StringDataCount = 0
+  End If
+  Exit Function
+
+Failed:
+  Problem = CaughtErrorText(Err.Number, Err.Description, "write " & Title & " into the program")
+  If ((Err.Number = 7) Or (Err.Number = 14)) Then TakeStringData = EXIT_CANNOT_RUN Else TakeStringData = EXIT_INTERNAL_ERROR
+End Function
+
+'Writes the long String constants (AddStringData) after the rest of the program's IR in the file Path (HostWriteTextParts
+'wrote it), a few pieces at a time, then empties the Stream lists (ClearStreamedStrings). Returns 0, the system's error
+'code, or minus the number of a run-time error (without memory: -7 or -14; also from HostAppendTextParts), with Title:
+'what the message names then (WriteBuildFile).
+Public Function WriteStreamedStrings(ByVal Path As String, ByRef Title As String) As Long
+  Dim Parts() As String
+  Dim Index As Long
+  Dim Piece As Long
+  Dim Count As Long
+  Dim Last As Boolean
+  Dim Fault As Long
+  Dim Description As String
+
+  On Error GoTo Failed
+  ReDim Parts(0 To (STREAM_PIECES - 1)) As String
+  For Index = 0 To (StreamCount - 1)
+    Title = StreamTitles(Index)
+    Title = Title & " (" & CStr(Len(StreamTexts(Index)) - 1) & " characters)"
+    Piece = 0
+    Do
+      Count = 0
+      Do While ((Count < STREAM_PIECES) And Not Last)
+        Parts(Count) = StringDataText(StreamNames(Index), StreamTexts(Index), Piece, Last, Fault, Description)
+        If (Fault <> 0) Then
+          WriteStreamedStrings = -Fault
+          ClearStreamedStrings
+          Exit Function
+        End If
+        Count = (Count + 1)
+        Piece = (Piece + 1)
+      Loop
+      Do While (Count < STREAM_PIECES)
+        Parts(Count) = ""
+        Count = (Count + 1)
+      Loop
+      WriteStreamedStrings = HostAppendTextParts(Path, Parts)
+      If (WriteStreamedStrings <> 0) Then
+        ClearStreamedStrings
+        Exit Function
+      End If
+    Loop Until Last
+    Last = False
+    StreamTexts(Index) = ""
+  Next Index
+  ClearStreamedStrings
+  Exit Function
+
+Failed:
+  WriteStreamedStrings = -Err.Number
+  ClearStreamedStrings
 End Function
 
 'Sets the program's name, which Err.Source gives for an error whose source the program did not give (owner,
@@ -12222,7 +12636,8 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
             'A constant "": the empty text.
             State.Values(Node) = EmitEmptyText(State)
           Else
-            'The address of its characters in its constant (EmitStringConstants).
+            'The address of its characters in its constant (WriteStringData).
+            WriteStringData Unit, State, Unit.Nodes(Node).Link
             Operation = NewTemp(State)
             AddLine State, "  " & Operation & ".p = getelementptr i8, ptr " & StringConstantName(Unit, Unit.Nodes(Node).Link) & ", i64 8"
             AddLine State, "  " & Operation & " = ptrtoint ptr " & Operation & ".p to i64"
@@ -12386,8 +12801,9 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
       Case NODE_BOOLEAN
         State.Values(Node) = CStr(Unit.Nodes(Node).Flags)
       Case NODE_STRING
-        'The address of its characters in its constant (EmitStringConstants); "" is the empty text (EmitEmptyText).
+        'The address of its characters in its constant (WriteStringData); "" is the empty text (EmitEmptyText).
         If (Unit.Tokens(Unit.Nodes(Node).Token).Length > 2) Then
+          WriteStringData Unit, State, Node
           Operation = NewTemp(State)
           AddLine State, "  " & Operation & ".p = getelementptr i8, ptr " & StringConstantName(Unit, Node) & ", i64 8"
           AddLine State, "  " & Operation & " = ptrtoint ptr " & Operation & ".p to i64"

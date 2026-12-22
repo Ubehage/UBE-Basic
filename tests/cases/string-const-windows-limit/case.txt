@@ -1,0 +1,12 @@
+# A Windows program whose strings would make it 2 GB or more is refused (0.0.295): Windows starts no such program. The
+# limit is lowered to 2000000 bytes for the test (-windows-strings-limit, after the review of 0.0.295; the real one
+# needs more than 2 GB of compiler memory, which the 32-bit seed cannot have): P's copy in Module2 or Module3 (1638410
+# bytes each) passes it. The message is at P in Module1, where it is declared (until the review it named the module
+# of the copy with P's line and column). On Linux the limit does not apply: the program is made, 1 + 2.
+source = Program.UBE
+arguments = {source} {output} -windows-strings-limit 2000000
+compiler-exit = 1
+message = Module1.bas(17,14): error: A Windows program cannot be 2 GB or more, and P (819200 characters, 2 bytes each) would make this one that large
+linux-compiler-exit = 0
+linux-message = none
+linux-program-exit = 3

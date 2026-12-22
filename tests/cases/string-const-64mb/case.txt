@@ -1,0 +1,12 @@
+# A String constant of 64 MB (67108864 characters, made by doubling) given to a String, a Variant, a join, a Declare and
+# an Optional default, each compared with the same text made when the program runs (T45 item 9, 0.0.295): until
+# 0.0.294 the compiler refused any past 1048576 characters. A time-limit of its own, so it runs alone after the others
+# (its compile takes much memory): 0.0.295 took 11.5 s with the seed and 8.0 s self-built, about 800 MB of memory;
+# the made program is 128 MB.
+# Linux: memcmp of libc instead of ntdll's.
+compiler-exit = 0
+no-message = yes
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+time-limit = 60000

@@ -74,7 +74,10 @@ Its `Module=<name>; <file>` lines name the modules. Add `-target linux` to make 
 
 Every program is compiled together with UBE's standard library, the `std-lib` folder, and only what the
 program uses ends up in it. `-whole-library` puts all of the library in, every procedure read and checked:
-the tests use it to find a fault in a part no program calls yet. UBE looks for `std-lib` in its own folder
+the tests use it to find a fault in a part no program calls yet. `-string-constant-limit <characters>` and
+`-windows-strings-limit <bytes>` are for the tests too: they lower the most characters a String constant may have
+(2147483642) and the most bytes of strings a Windows program may have (2 GB), so those refusals can be tested with
+little memory. UBE looks for `std-lib` in its own folder
 and one folder up. To use UBE somewhere else, copy `std-lib` next to it.
 
 **Two forms on Windows.** UBE comes as `ube.com` and `ube.exe`, the same compiler from the same source.

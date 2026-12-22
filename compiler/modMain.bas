@@ -3,7 +3,7 @@ Attribute VB_Name = "modMain"
 'Portable: everything that talks to the operating system is in modHost.
 Option Explicit
 
-Public Const UBE_VERSION As String = "0.0.294"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
+Public Const UBE_VERSION As String = "0.0.295"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
 
 'Exit codes of ube.exe.
 Public Const EXIT_COMPILED As Long = 0         'the program was made
@@ -40,7 +40,8 @@ End Sub
 'arguments: the source and the program, after them in any order -target and the system the program is for
 '(windows or linux; the compiler's own system when it is left out) and -whole-library (every procedure of the
 'library is read, checked and written into the program, not only those it calls: how the tests find a fault in
-'one no program calls yet, 0.0.276).
+'one no program calls yet, 0.0.276); for the tests too, -string-constant-limit <characters> and -windows-strings-limit
+'<bytes> lower those two limits (modCheck, modEmit), so their refusals are reached with little memory (0.0.295).
 Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As Long
   Dim SourcePath As String
   Dim OutputPath As String
@@ -49,6 +50,8 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
   Dim WholeLibrary As Boolean
   Dim Index As Long
   Dim Wrong As Boolean
+  Dim Largest As Double
+  Dim Value As Double
 
   Target = TargetOfName(HostDefaultTarget())
   Index = 2
@@ -69,6 +72,22 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
     ElseIf (Arguments(Index) = "-whole-library") Then
       WholeLibrary = True
       Index = (Index + 1)
+    ElseIf ((Arguments(Index) = "-string-constant-limit") Or (Arguments(Index) = "-windows-strings-limit")) Then
+      'For the tests: a lower limit, so its refusal is reached without the memory the real one takes (0.0.295).
+      If (Arguments(Index) = "-string-constant-limit") Then Largest = 2147483642# Else Largest = 2147483648#
+      Value = -1
+      If (Index < (ArgumentCount - 1)) Then Value = WholeArgument(Arguments(Index + 1), Largest)
+      If (Value < 0) Then
+        If (Arguments(Index) = "-string-constant-limit") Then
+          HostWriteError "Error: -string-constant-limit needs a number of characters after it, from 1 to 2147483642."
+        Else
+          HostWriteError "Error: -windows-strings-limit needs a number of bytes after it, from 1 to 2147483648."
+        End If
+        Compile = EXIT_CANNOT_RUN
+        Exit Function
+      End If
+      If (Arguments(Index) = "-string-constant-limit") Then SetStringConstantLimit CLng(Value) Else SetWindowsStringsLimit Value
+      Index = (Index + 2)
     Else
       Wrong = True
     End If
@@ -91,6 +110,21 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
   End If
 
   Compile = CompileProgram(SourcePath, OutputPath, Target, WholeLibrary)
+End Function
+
+'Returns the whole number an argument writes in decimal digits (nothing else), from 1 to Largest, or -1 when it is none.
+Private Function WholeArgument(ByVal Text As String, ByVal Largest As Double) As Double
+  Dim Index As Long
+  Dim Value As Double
+
+  WholeArgument = -1
+  If ((Len(Text) = 0) Or (Len(Text) > 12)) Then Exit Function
+  For Index = 1 To Len(Text)
+    If ((Mid$(Text, Index, 1) < "0") Or (Mid$(Text, Index, 1) > "9")) Then Exit Function
+    Value = ((Value * 10#) + CDbl(AscW(Mid$(Text, Index, 1)) - 48))
+  Next Index
+  If ((Value < 1#) Or (Value > Largest)) Then Exit Function
+  WholeArgument = Value
 End Function
 
 'Returns why the source file cannot be compiled, or "" when it can be read and is not empty.

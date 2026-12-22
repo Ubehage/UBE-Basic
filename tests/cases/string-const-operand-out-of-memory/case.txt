@@ -1,0 +1,9 @@
+# A String constant read as a number in another constant (Const N = KS * 2, T45 item 9, 0.0.295): its text is copied
+# to be read, and when the memory runs out there the message is N's (until then: "The value of N depends on itself
+# through constants of other modules" with 1 GB, a wrong message). 750 MB is between what KS needs (about 700 MB,
+# measured 2026-12-21 with the seed and the self-built compiler) and what the copy needs (about 800 MB). A time-limit
+# of its own, so it runs alone after the others (its memory).
+compiler-memory-limit = 750
+compiler-exit = 1
+message = Program.bas(26,7): error: There is not memory enough to work out the value of N: the compiler ran out of memory.
+time-limit = 60000

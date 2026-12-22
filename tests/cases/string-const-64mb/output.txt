@@ -1,0 +1,6 @@
+K20 67108864 True
+S 67108865 True
+Variant 8 67108864 True
+joined 67108865 True
+Declare 0 True
+default 67108864 True 67108864

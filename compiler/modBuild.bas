@@ -106,13 +106,29 @@ Public Function MakeProgram(ByVal Target As Long, IRParts() As String, ByVal Out
   RemoveBuildFiles TempFolder
 End Function
 
-'Writes a file a build needs into TempFolder: the program's IR (IRParts) as program.ll, else another file's
-'Text. Returns 0, or EXIT_CANNOT_RUN with the reason in Problem.
+'Writes a file a build needs into TempFolder: the program's IR (IRParts, then the long String constants: modEmit,
+'WriteStreamedStrings) as program.ll, else another file's Text. Returns 0, or EXIT_CANNOT_RUN (EXIT_INTERNAL_ERROR for a
+'fault in UBE) with the reason in Problem.
 Public Function WriteBuildFile(ByVal TempFolder As String, ByVal FileName As String, ByVal Text As String, IRParts() As String, ByRef Problem As String) As Long
   Dim ErrorCode As Long
+  Dim Title As String
 
   If (FileName = "program.ll") Then
+    Title = "the program's IR"
     ErrorCode = HostWriteTextParts(TempFolder & FileName, IRParts)
+    If (ErrorCode = 0) Then ErrorCode = WriteStreamedStrings(TempFolder & FileName, Title)
+    If (ErrorCode < 0) Then
+      'A run-time error, minus its number (without memory: 7, or 14 in VB6): the IR's pieces or a long String constant
+      'did not fit in memory (T45 item 9), or a fault in UBE.
+      If ((ErrorCode = -7) Or (ErrorCode = -14)) Then
+        Problem = "There is not memory enough to write " & Title & " into the program: the compiler ran out of memory."
+        WriteBuildFile = EXIT_CANNOT_RUN
+      Else
+        Problem = "run-time error " & CStr(-ErrorCode) & " while writing " & Title & " into " & FileName & "."
+        WriteBuildFile = EXIT_INTERNAL_ERROR
+      End If
+      Exit Function
+    End If
   Else
     ErrorCode = HostWriteTextFile(TempFolder & FileName, Text)
   End If

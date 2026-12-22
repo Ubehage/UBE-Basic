@@ -344,9 +344,18 @@ run_case() {
   fi
   (
     [ -n "$tool_folder" ] && cd "$tool_folder"
+    # compiler-memory-limit: address space, as program-memory-limit, with 16 MB more for the compiler's code and libc.
+    # A limit that cannot be set fails the case (the compiler would run without it): ube-limit-failed, read below.
+    if [ -n "${cfg[compiler-memory-limit]+x}" ]; then
+      ulimit -v $(( (${cfg[compiler-memory-limit]} + 16) * 1024 )) || { : > "$dir/ube-limit-failed"; exit 125; }
+    fi
     eval "timeout -s KILL $((limit / 1000 + 1)) env $path_setting $hide \"\$ube\" $arguments"
   ) > "$stdout_file" 2> "$stderr_file" < /dev/null
   code=$?
+  if [ -e "$dir/ube-limit-failed" ]; then
+    reasons+=("compiler-memory-limit could not be set (ulimit -v): the compiler did not run")
+    rm -f "$dir/ube-limit-failed"
+  fi
   [ -n "$unreadable" ] && chmod u+r "$unreadable"
   finished=$(date +%s%N)
   local ms=$(( (finished - started) / 1000000 ))
@@ -412,7 +421,8 @@ run_case() {
           # Address space, not committed memory as on Windows: the limit plus 16 MB for the program's code, libc and
           # the loader (a UBE program starts in about 4 MB; measured 2026-12-16).
           # Its standard input is its program-input, as in run-tests.ps1 (since 0.0.225; /dev/null without one).
-          ulimit -v $(( (${cfg[program-memory-limit]} + 16) * 1024 ))
+          # A limit that cannot be set fails the case (the program would run without it): ube-limit-failed, read below.
+          ulimit -v $(( (${cfg[program-memory-limit]} + 16) * 1024 )) || { : > "$dir/ube-limit-failed"; echo 125 > "$dir/ube-program-exit"; exit 125; }
           timeout -s KILL 10 "$output" "$@" < "$input" > /dev/null 2>&1
           echo $? > "$dir/ube-program-exit"
         elif [ "$(get program-output-closed no)" = yes ]; then
@@ -433,6 +443,10 @@ run_case() {
         fi
       )
       t1=$(date +%s%N)
+      if [ -e "$dir/ube-limit-failed" ]; then
+        reasons+=("program-memory-limit could not be set (ulimit -v): the program did not run")
+        rm -f "$dir/ube-limit-failed"
+      fi
       program_code="$(cat "$dir/ube-program-exit")"
       local want_exit=$(( ${cfg[program-exit]} & 255 ))
       # Each run on its own (a program-console case runs twice with program-console-typed): one stopped after 10 s.

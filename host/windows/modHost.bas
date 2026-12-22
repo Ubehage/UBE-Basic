@@ -112,6 +112,7 @@ Private Const STARTF_USESTDHANDLES As Long = &H100&
 Private Const CREATE_NO_WINDOW As Long = &H8000000
 Private Const INFINITE As Long = -1
 Private Const ERROR_FILE_TOO_LARGE As Long = 223
+Private Const FILE_APPEND_DATA As Long = 4
 Private Const READ_CHUNK As Long = 65536
 Private Const SYNCHRONIZE As Long = &H100000
 Private Const WAIT_OBJECT_0 As Long = 0
@@ -319,40 +320,73 @@ Public Function HostWriteTextFile(ByVal Path As String, ByVal Text As String) As
 End Function
 
 'Writes the texts in Parts, one after the other, to a file as UTF-8, replacing it, without joining them into one
-'String: a long program's IR is pieces of tens of MB, and each joined copy costs that much again of the 32-bit
-'seed's 2 GB (a program of 2000 Functions failed with "Out of string space", 2026-12-16). Each piece is converted
-'straight into its place in the bytes. Returns 0 or the system's error code.
+'String: a long program's IR is pieces of tens of MB, and a String constant's data many pieces (T45 item 9), and each
+'joined copy costs that much again (the 32-bit seed's 2 GB: a program of 2000 Functions failed with "Out of string
+'space", 2026-12-16). Each piece is converted and written in turn (since 0.0.295; until then all into one block of
+'bytes). Returns 0 or the system's error code, or minus the number of a run-time error (without memory
+'for a piece's bytes: -7, or -14 in VB6), which WriteBuildFile reports as such (0.0.295).
 Public Function HostWriteTextParts(ByVal Path As String, Parts() As String) As Long
+  HostWriteTextParts = WriteTextParts(Path, Parts, False)
+End Function
+
+'Adds the texts in Parts, one after the other, as UTF-8 to the end of a file HostWriteTextParts wrote (a String
+'constant's data in pieces, written after the rest of the IR: modEmit, WriteStreamedStrings; 0.0.295). Returns 0 or the
+'system's error code, or minus the number of a run-time error, as HostWriteTextParts.
+Public Function HostAppendTextParts(ByVal Path As String, Parts() As String) As Long
+  HostAppendTextParts = WriteTextParts(Path, Parts, True)
+End Function
+
+'Writes Parts to a file as HostWriteTextParts says, replacing it, or after its end when Append is True.
+Private Function WriteTextParts(ByVal Path As String, Parts() As String, ByVal Append As Boolean) As Long
   Dim Bytes() As Byte
-  Dim Count As Long
+  Dim Handle As Long
   Dim Index As Long
   Dim Size As Long
-  Dim Offset As Long
+  Dim Done As Long
+  Dim ErrorCode As Long
 
+  If Append Then
+    Handle = CreateFileW(StrPtr(Path), FILE_APPEND_DATA, 0&, 0&, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0&)
+  Else
+    Handle = CreateFileW(StrPtr(Path), GENERIC_WRITE, 0&, 0&, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0&)
+  End If
+  If (Handle = INVALID_HANDLE_VALUE) Then
+    WriteTextParts = Err.LastDllError
+    Exit Function
+  End If
+  On Error GoTo Failed
   For Index = LBound(Parts) To UBound(Parts)
     If (Len(Parts(Index)) > 0) Then
       Size = WideCharToMultiByte(CP_UTF8, 0&, StrPtr(Parts(Index)), Len(Parts(Index)), 0&, 0&, 0&, 0&)
       If (Size <= 0) Then
-        HostWriteTextParts = Err.LastDllError
-        Exit Function
+        ErrorCode = Err.LastDllError
+        Exit For
       End If
-      Count = (Count + Size)
+      ReDim Bytes(0 To (Size - 1)) As Byte
+      Size = WideCharToMultiByte(CP_UTF8, 0&, StrPtr(Parts(Index)), Len(Parts(Index)), VarPtr(Bytes(0)), Size, 0&, 0&)
+      If (Size <= 0) Then
+        ErrorCode = Err.LastDllError
+        Exit For
+      End If
+      If (WriteFile(Handle, VarPtr(Bytes(0)), Size, Done, 0&) = 0) Then
+        ErrorCode = Err.LastDllError
+        Exit For
+      ElseIf (Done <> Size) Then
+        ErrorCode = ERROR_FILE_TOO_LARGE
+        Exit For
+      End If
     End If
   Next Index
-  If (Count > 0) Then
-    ReDim Bytes(0 To (Count - 1)) As Byte
-    For Index = LBound(Parts) To UBound(Parts)
-      If (Len(Parts(Index)) > 0) Then
-        Size = WideCharToMultiByte(CP_UTF8, 0&, StrPtr(Parts(Index)), Len(Parts(Index)), VarPtr(Bytes(Offset)), (Count - Offset), 0&, 0&)
-        If (Size <= 0) Then
-          HostWriteTextParts = Err.LastDllError
-          Exit Function
-        End If
-        Offset = (Offset + Size)
-      End If
-    Next Index
-  End If
-  HostWriteTextParts = HostWriteFile(Path, Bytes, Offset)
+  Call CloseHandle(Handle)
+  WriteTextParts = ErrorCode
+  Exit Function
+
+Failed:
+  'A run-time error (no memory for a piece's bytes: 7, or 14 in VB6; any other is a fault in UBE): minus its number,
+  'which WriteBuildFile reports (an error goes up one level only in the self-built compiler, so it is not raised).
+  ErrorCode = Err.Number
+  Call CloseHandle(Handle)
+  WriteTextParts = -ErrorCode
 End Function
 
 'Converts bytes in the machine's code page into text.

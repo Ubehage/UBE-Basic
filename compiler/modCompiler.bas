@@ -307,8 +307,9 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
 
   'The IR: every procedure of the program, and of the library those it calls (EmitProgram), whose statements
   'are read and checked then.
-  'The IR stays in four pieces, never joined: each joined copy of a long program's IR costs as much again (the
-  '32-bit seed ran out of its 2 GB with 2000 Functions, 2026-12-16; HostWriteTextParts writes them).
+  'The IR stays in four pieces and the strings' data after them (TakeStringData), never joined: each joined copy of a
+  'long program's IR costs as much again (the 32-bit seed ran out of its 2 GB with 2000 Functions, 2026-12-16;
+  'HostWriteTextParts writes them).
   ReDim IRParts(1 To 4) As String
   'The program's name, Err.Source of its errors (owner, 2026-12-18): Name= of its project, else the name of its
   'project or source file without the extension.
@@ -320,6 +321,8 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   IRParts(2) = EmitProgram(Units, Count, (ModuleCount + 1), Target, WholeLibrary, UsesDivide, UsesMemory)
   Index = EmitFailedUnit()
   If (Index <> 0) Then
+    'An error at a copy of another module's String constant goes to the constant's own module (modEmit).
+    Index = PlaceStringFault(Units, Count, Index)
     CompileProgram = Rejected(Units(Index))
     Exit Function
   End If
@@ -330,10 +333,19 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
       Exit Function
     End If
   Next Index
+  'The strings' data after the rest, in pieces of their own (modEmit: AddStringData).
+  Result = TakeStringData(IRParts, Units, Problem)
+  If (Result <> 0) Then
+    If (Result = EXIT_INTERNAL_ERROR) Then HostWriteError Problem Else HostWriteError "Error: " & Problem
+    CompileProgram = Result
+    Exit Function
+  End If
   IRParts(1) = EmitShared(UsesDivide)
   IRParts(3) = vbLf & EmitProgramEnd() & vbLf & EmitThreadEnd() & vbLf
   IRParts(4) = StartupIR(Target, (Units(MainUnit).Nodes(MainNode).Kind = NODE_FUNCTION), UsesMemory, ContextSize)
   Result = MakeProgram(Target, IRParts, OutputPath, Project.IsConsole, Problem)
+  'Nothing of this program's long String constants is kept, also when MakeProgram stopped before writing them.
+  ClearStreamedStrings
   If (Result = EXIT_INTERNAL_ERROR) Then
     'An instruction of an Asm block that the assembler refuses: its line (modAsm, AsmErrorPlace).
     If AsmErrorPlace(Problem, Index, Token, Reason) Then

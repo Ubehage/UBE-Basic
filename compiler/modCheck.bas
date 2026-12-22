@@ -4,7 +4,13 @@ Attribute VB_Name = "modCheck"
 Option Explicit
 
 Private Const MAX_RECORD_SIZE As Long = 2147483632  'the most bytes a record may have: 2 GB less 16 (VB6: 64K)
-Private Const MAX_CONSTANT_STRING As Long = 1048576   'the most characters a String constant may have
+'The most characters a String constant can have yet (JoinConstantText; not built yet, T45 item 9): the compiler counts
+'them in a Long, and LLVM 18 (Linux Mint's) takes no constant of 4 GB (8 bytes of length, 2 a character and 2 more):
+'2147483642 compiled, 2147483643 did not (measured 2026-12-21; LLVM 23 took both).
+Private Const MAX_CONSTANT_CHARACTERS As Long = 2147483642
+'A lower limit than MAX_CONSTANT_CHARACTERS, set by the compiler's -string-constant-limit (SetStringConstantLimit; 0:
+'none): how the tests reach the refusal without the 4 GB its operands take, which the 32-bit seed cannot have.
+Private StringConstantLimit As Long
 Private Const ADDRESS_VARIABLE As Long = 1          'AddressKind: a variable, an element or a member of one
 Private Const ADDRESS_CONSTANT As Long = 2          'AddressKind: a constant
 Private Const HELD_BY_CLASS As Long = 1             'PathObjectKind: the object is declared As <class> (Me too)
@@ -590,12 +596,14 @@ End Function
 
 'Copies the values of the constants of the module Source, once worked out, to their copies in Target
 '(CopyDeclarations), the bounds of its arrays and the layout of its Types (CopyTypes). Returns how many it
-'copied.
+'copied. Without memory for a copy (a String constant has no fixed limit, T45 item 9), or on any other run-time error,
+'records the error (CopyFault): EvaluateAllConstants finds it in Source or Target.
 Private Function CopyConstantValues(Target As SourceUnit, Source As SourceUnit) As Long
   Dim Group As Long
   Dim Copy As Long
   Dim Bound As Long
 
+  On Error GoTo Failed
   Group = FirstAddedNode(Target)
   Do While (Group <> 0)
     If (Target.Nodes(Group).Kind = NODE_FOREIGN) Then
@@ -635,7 +643,40 @@ Private Function CopyConstantValues(Target As SourceUnit, Source As SourceUnit) 
     End If
     Group = Target.Nodes(Group).NextSibling
   Loop
+  Exit Function
+
+Failed:
+  CopyFault Target, Source, Copy, Err.Number, Err.Description
 End Function
+
+'Records the run-time error (Number, Description) that stopped CopyConstantValues while it gave Copy (a node of Target:
+'a constant, an array or a Type; 0 before the first) its value from Source: at the constant, array or Type in Source,
+'or, before the first, in Target without a place.
+Private Sub CopyFault(Target As SourceUnit, Source As SourceUnit, ByVal Copy As Long, ByVal Number As Long, ByVal Description As String)
+  Dim Origin As Long
+  Dim Token As Long
+  Dim What As String
+
+  If (Copy = 0) Then
+    SetError Target, CaughtErrorText(Number, Description, "give the constants of module " & Source.ModuleName & " to module " & Target.ModuleName), 0, 0
+    Exit Sub
+  End If
+  Origin = Target.Nodes(Copy).Origin
+  Select Case Target.Nodes(Copy).Kind
+    Case NODE_CONST
+      Token = Source.Nodes(Origin).Token
+      What = "the value of " & TokenText(Source, Token)
+      If (Source.Nodes(Origin).Flags = TYPE_STRING) Then What = What & " (" & CStr(Len(Source.Nodes(Origin).Value) - 1) & " characters)"
+    Case NODE_DIM
+      Token = Source.Nodes(Origin).Token
+      What = "the bounds of the array " & TokenText(Source, Token)
+    Case Else
+      'A Type: its name is its Extra.
+      Token = Source.Nodes(Origin).Extra
+      What = "the layout of the Type " & TokenText(Source, Token)
+  End Select
+  SetErrorAt Source, Token, CaughtErrorText(Number, Description, "give " & What & " to module " & Target.ModuleName)
+End Sub
 
 'Copies the layout of a Type of Source, worked out (LayoutType), to its copy in Target (CopyTypes): its size
 'and alignment, and each member's offset, with an array's size and bounds.
@@ -1062,6 +1103,15 @@ Public Function EvaluateAllConstants(Units() As SourceUnit, ByVal Count As Long)
     For Index = 1 To Count
       For Other = 1 To Count
         If (Other <> Index) Then Copied = (Copied + CopyConstantValues(Units(Index), Units(Other)))
+        'A copy that failed (CopyFault): its error is at the constant in Other, or in Index.
+        If HasError(Units(Other)) Then
+          EvaluateAllConstants = Other
+          Exit Function
+        End If
+        If HasError(Units(Index)) Then
+          EvaluateAllConstants = Index
+          Exit Function
+        End If
       Next Other
     Next Index
     If (Waiting = 0) Then Exit Function
@@ -1080,7 +1130,9 @@ End Function
 'Works out the defaults of the Optional parameters of all units (Units(1 To Count)), after
 'EvaluateAllConstants: each is a constant of its procedure's module, so it may use that module's constants,
 'Private ones too, and the ones it sees of other modules, all known by now. Then each default goes to its
-'copies in the other units (CopyDeclaration). Returns 0, or the unit where an error was recorded.
+'copies in the other units (CopyDeclaration). Returns 0, or the unit where an error was recorded. Without memory (a
+'String constant has no fixed limit, T45 item 9), or on any other run-time error, records the error: at the default
+'being copied (in its own module), else at the default being worked out, else in the unit without a place.
 Public Function EvaluateDefaults(Units() As SourceUnit, ByVal Count As Long) As Long
   Dim Scope As NameScope
   Dim Index As Long
@@ -1090,7 +1142,9 @@ Public Function EvaluateDefaults(Units() As SourceUnit, ByVal Count As Long) As 
   Dim DefaultValue As Long
   Dim Source As Long
   Dim Evaluated As Boolean
+  Dim Copying As Boolean
 
+  On Error GoTo Failed
   For Index = 1 To Count
     'The unit's scope from EvaluateAllConstants (Scopes), else one of its own.
     If (Index > ScopesCount) Then BuildScope Units(Index), Scope
@@ -1126,6 +1180,8 @@ Public Function EvaluateDefaults(Units() As SourceUnit, ByVal Count As Long) As 
     Loop
   Next Index
   'The copies: under each NODE_FOREIGN (and NODE_CLASS), the procedures of the unit numbered by its Flags.
+  DefaultValue = 0
+  Copying = True
   For Index = 1 To Count
     Group = FirstAddedNode(Units(Index))
     Do While (Group <> 0)
@@ -1151,6 +1207,35 @@ Public Function EvaluateDefaults(Units() As SourceUnit, ByVal Count As Long) As 
       Group = Units(Index).Nodes(Group).NextSibling
     Loop
   Next Index
+  Exit Function
+
+Failed:
+  EvaluateDefaults = DefaultsFault(Units, Count, Index, Source, DefaultValue, Copying, Err.Number, Err.Description)
+End Function
+
+'Records the run-time error (Number, Description) that stopped EvaluateDefaults and returns the unit it is in. Copying:
+'it was giving the defaults to their copies, DefaultValue (0: none yet) a copy in Units(Index) of a default of
+'Units(Source); else it was working out DefaultValue (0: none yet) of Units(Index).
+Private Function DefaultsFault(Units() As SourceUnit, ByVal Count As Long, ByVal Index As Long, ByVal Source As Long, ByVal DefaultValue As Long, _
+  ByVal Copying As Boolean, ByVal Number As Long, ByVal Description As String) As Long
+  Dim Node As Long
+  Dim What As String
+
+  If ((Index < 1) Or (Index > Count)) Then Index = 1
+  If (DefaultValue = 0) Then
+    SetError Units(Index), CaughtErrorText(Number, Description, "work out the defaults of the Optional parameters"), 0, 0
+    DefaultsFault = Index
+  ElseIf Copying Then
+    Node = Units(Index).Nodes(DefaultValue).Origin
+    What = "give the default of " & TokenText(Units(Source), Units(Source).Nodes(Node).Token)
+    If (Units(Source).Nodes(Node).Flags = TYPE_STRING) Then What = What & " (" & CStr(Len(Units(Source).Nodes(Node).Value) - 1) & " characters)"
+    SetErrorAt Units(Source), Units(Source).Nodes(Node).Token, CaughtErrorText(Number, Description, What & " to module " & Units(Index).ModuleName)
+    DefaultsFault = Source
+  Else
+    SetErrorAt Units(Index), Units(Index).Nodes(DefaultValue).Token, CaughtErrorText(Number, Description, "work out the default of " & _
+      TokenText(Units(Index), Units(Index).Nodes(DefaultValue).Token))
+    DefaultsFault = Index
+  End If
 End Function
 
 'Works out the values of a unit's module constants as far as it can, in the order of the source. A constant
@@ -7061,13 +7146,17 @@ End Function
 'without leading zeros.
 Private Function LabelKey(Unit As SourceUnit, ByVal Token As Long) As String
   Dim Text As String
+  Dim First As Long
 
   If (Unit.Tokens(Token).Kind = TOKEN_NUMBER) Then
     Text = TokenText(Unit, Token)
-    Do While ((Len(Text) > 1) And (Left$(Text, 1) = "0"))
-      Text = Mid$(Text, 2)
+    'The leading zeros, found first and taken off at once (until 0.0.295 one at a time, a copy of the rest for each).
+    First = 1
+    Do While (First < Len(Text))
+      If (Mid$(Text, First, 1) <> "0") Then Exit Do
+      First = (First + 1)
     Loop
-    LabelKey = "#" & Text
+    LabelKey = "#" & Mid$(Text, First)
   Else
     LabelKey = TokenFolded(Unit, Token)
   End If
@@ -14047,7 +14136,9 @@ End Function
 'with a type character that type (5& a Long), a typed constant its type, Booleans joined by Not, And and the like
 'a Boolean, a whole number the largest type of its operands; one that does not fit it, the next larger that holds
 'it (VB6 refuses it: Overflow). When one of those has no value yet, the constant is left without one
-'(EvaluateConstants tries again). Returns False after recording an error.
+'(EvaluateConstants tries again). A String constant can be as long as the memory allows (T45 item 9, 0.0.295; until
+'then at most 1048576 characters): when the compiler runs out of memory working it out, that is the constant's error
+'(its handler below). Returns False after recording an error.
 Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal Constant As Long) As Boolean
   Dim Values() As String
   Dim Kinds() As Long
@@ -14074,6 +14165,7 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
   Dim Numeric As Long
   Dim Code As Long
   Dim Text As String
+  Dim Body As String
 
   If (Unit.Nodes(Constant).Kind = NODE_CONST) Then
     If ((Unit.Nodes(Constant).Record <> 0) And (Unit.Nodes(Constant).Extra = 0)) Then
@@ -14108,17 +14200,21 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
     LeftType = 0
     RightType = 0
     If (Unit.Nodes(Node).FirstChild <> 0) Then
-      LeftValue = Values(Unit.Nodes(Node).FirstChild)
+      If Not CopyConstantText(Unit, Constant, Values(Unit.Nodes(Node).FirstChild), LeftValue) Then Exit Function
       LeftKind = Kinds(Unit.Nodes(Node).FirstChild)
       LeftNumeric = Numerics(Unit.Nodes(Node).FirstChild)
       LeftType = Types(Unit.Nodes(Node).FirstChild)
     End If
     If (Unit.Nodes(Node).LastChild <> 0) Then
-      RightValue = Values(Unit.Nodes(Node).LastChild)
+      If Not CopyConstantText(Unit, Constant, Values(Unit.Nodes(Node).LastChild), RightValue) Then Exit Function
       RightKind = Kinds(Unit.Nodes(Node).LastChild)
       RightNumeric = Numerics(Unit.Nodes(Node).LastChild)
       RightType = Types(Unit.Nodes(Node).LastChild)
     End If
+    'A value is read only here, by its operator: the operands' own copies are given up, so a long String is held once
+    'less while the constant is worked out (T45 item 9, 0.0.295).
+    If (Unit.Nodes(Node).FirstChild <> 0) Then Values(Unit.Nodes(Node).FirstChild) = ""
+    If (Unit.Nodes(Node).LastChild <> 0) Then Values(Unit.Nodes(Node).LastChild) = ""
     Kinds(Node) = VALUE_NUMBER
     'A String in an operator is read as a number, as a program reads it when it runs (ConstantTextOperand).
     If Not ConstantTextOperand(Unit, Constant, Node, True, LeftValue, LeftKind, LeftNumeric, LeftType, RightKind, RightNumeric) Then Exit Function
@@ -14267,7 +14363,7 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
             Exit Function
           End If
           Unit.Nodes(Node).Link = Found
-          Values(Node) = Unit.Nodes(Found).Value
+          If Not CopyConstantText(Unit, Constant, Unit.Nodes(Found).Value, Values(Node)) Then Exit Function
           If (Unit.Nodes(Found).Flags = TYPE_STRING) Then
             Kinds(Node) = VALUE_STRING
           ElseIf (Unit.Nodes(Found).Flags = TYPE_BOOLEAN) Then
@@ -14279,11 +14375,12 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
       Case NODE_STRING
         Values(Node) = StringTokenValue(Unit, Unit.Nodes(Node).Token)
         Kinds(Node) = VALUE_STRING
-        If Not IsConstantLengthFine(Unit, Constant, Values(Node)) Then Exit Function
       Case NODE_CONCAT
         If (LeftKind = VALUE_NUMBER) Then Wrong = Unit.Nodes(Node).FirstChild Else Wrong = Unit.Nodes(Node).LastChild
         If ((LeftKind = VALUE_NUMBER) Or (RightKind = VALUE_NUMBER)) Then
-          If Not WholeIsBetween(Values(Wrong), TypeSmallest(TYPE_LONGLONG), TypeLargest(TYPE_LONGLONG)) Then
+          'The number's value (Wrong's, given up above).
+          If (LeftKind = VALUE_NUMBER) Then Text = LeftValue Else Text = RightValue
+          If Not WholeIsBetween(Text, TypeSmallest(TYPE_LONGLONG), TypeLargest(TYPE_LONGLONG)) Then
             SetErrorAt Unit, ExpressionStart(Unit, Wrong), "A number joined with & must fit a LongLong (a program gives error 6, Overflow)."
             Exit Function
           End If
@@ -14295,18 +14392,19 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
             End If
           End If
         End If
-        Values(Node) = ConstantPiece(LeftValue, LeftKind) & Mid$(ConstantPiece(RightValue, RightKind), 2)
+        If (LeftKind <> VALUE_STRING) Then LeftValue = ConstantPiece(LeftValue, LeftKind)
+        If (RightKind <> VALUE_STRING) Then RightValue = ConstantPiece(RightValue, RightKind)
+        If Not JoinConstantText(Unit, Constant, LeftValue, RightValue, Values(Node)) Then Exit Function
         Kinds(Node) = VALUE_STRING
-        If Not IsConstantLengthFine(Unit, Constant, Values(Node)) Then Exit Function
       Case NODE_ARGUMENT
         'An argument of a call: its value, which the call takes (ConstantCall checks how it is written).
-        Values(Node) = LeftValue
+        If Not CopyConstantText(Unit, Constant, LeftValue, Values(Node)) Then Exit Function
         Kinds(Node) = LeftKind
         Numeric = LeftNumeric
         Types(Node) = LeftType
       Case NODE_CALL
         If Not ConstantCall(Unit, Scope, Constant, Node, LeftValue, LeftKind, LeftNumeric, LeftType) Then Exit Function
-        Values(Node) = LeftValue
+        If Not CopyConstantText(Unit, Constant, LeftValue, Values(Node)) Then Exit Function
         Kinds(Node) = LeftKind
         Numeric = LeftNumeric
         Types(Node) = LeftType
@@ -14335,9 +14433,8 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
       Case NODE_ADD
         If (LeftKind = VALUE_STRING) Then
           'Two Strings (one alone was refused above): + joins them, as &.
-          Values(Node) = LeftValue & Mid$(RightValue, 2)
+          If Not JoinConstantText(Unit, Constant, LeftValue, RightValue, Values(Node)) Then Exit Function
           Kinds(Node) = VALUE_STRING
-          If Not IsConstantLengthFine(Unit, Constant, Values(Node)) Then Exit Function
         ElseIf IsFloatType(Numeric) Then
           If Not ConstantFloatStep(Unit, Constant, Node, "+", LeftValue, RightValue, Numeric, Values(Node)) Then Exit Function
         ElseIf (Numeric = TYPE_CURRENCY) Then
@@ -14441,6 +14538,8 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
       Exit Function
     End If
   Next Node
+  LeftValue = ""
+  RightValue = ""
   TypeCode = Unit.Nodes(Constant).Flags
   If (Kinds(Top) = VALUE_STRING) Then
     If (Unit.Nodes(Constant).Kind = NODE_BOUND) Then
@@ -14459,9 +14558,10 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
     If (TypeCode = TYPE_DATE) Then
       'Read as a program reads a String into a Date (0.0.236; UBE's CDate, ISO; VB6 the same by the PC's regional
       'settings, measured 2026-12-17: Const D As Date = "2000-01-02", "x" and "2000-02-30" Type mismatch).
-      If Not DateTextBits(Mid$(Values(Top), 2), Text) Then
+      If Not ConstantTextAfterMark(Unit, Constant, Values(Top), Body) Then Exit Function
+      If Not DateTextBits(Body, Text) Then
         SetErrorAt Unit, ExpressionStart(Unit, Top), "The value of " & ConstantTitle(Unit, Constant) & ", the text """ & _
-          Shortened(Mid$(Values(Top), 2)) & """, is no date: a date is read as ISO (""2026-12-11"", maybe with a time " & _
+          Shortened(Body) & """, is no date: a date is read as ISO (""2026-12-11"", maybe with a time " & _
           """14:30:05""), or a time alone (VB6: Type mismatch)."
         Exit Function
       End If
@@ -14470,8 +14570,9 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
       EvaluateConstant = True
       Exit Function
     ElseIf ((TypeCode = TYPE_NONE) Or (TypeCode = TYPE_STRING)) Then
+      If Not CopyConstantText(Unit, Constant, Values(Top), Unit.Nodes(Constant).Value) Then Exit Function
+      Values(Top) = ""
       Unit.Nodes(Constant).Flags = TYPE_STRING
-      Unit.Nodes(Constant).Value = Values(Top)
       'A constant made from vbNullString alone, or from another such constant, is the null String too (VB6,
       'measured 2026-12-20: Const K = vbNullString and Const K As String = vbNullString give StrPtr(K) 0, Const K =
       'vbNullString & "" the empty text; T45 item 8, 0.0.287).
@@ -14483,7 +14584,8 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
       Exit Function
     End If
     'Text for a number or a Boolean: read as a program reads it, then made the constant's type below.
-    If Not ConstantFromText(Unit, Constant, Top, Mid$(Values(Top), 2), TypeCode, Values(Top), Numerics(Top), Kinds(Top)) Then Exit Function
+    If Not ConstantTextAfterMark(Unit, Constant, Values(Top), Body) Then Exit Function
+    If Not ConstantFromText(Unit, Constant, Top, Body, TypeCode, Values(Top), Numerics(Top), Kinds(Top)) Then Exit Function
   ElseIf (TypeCode = TYPE_STRING) Then
     'A number, Boolean or Date for a String constant: its text as CStr writes it in a program (0.0.235, a Date
     '0.0.236; VB6 does the same by the PC's regional settings, measured 2026-12-17: Const S As String = 1 / 3,
@@ -14577,6 +14679,50 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
   EvaluateConstant = True
 End Function
 
+'Copies a value of a constant's expression (Source, "$" and its characters for a String) into Target for
+'EvaluateConstant, which has no handler of its own (one there made its code 2.5 times as large, 0.0.295). Without memory
+'for it (a String constant has no fixed limit, T45 item 9), or on any other run-time error, records the constant's
+'error. Returns False then.
+Private Function CopyConstantText(Unit As SourceUnit, ByVal Constant As Long, Source As String, Target As String) As Boolean
+  On Error GoTo Failed
+  Target = Source
+  CopyConstantText = True
+  Exit Function
+
+Failed:
+  SetErrorAt Unit, Unit.Nodes(Constant).Token, CaughtErrorText(Err.Number, Err.Description, "work out the value of " & ConstantTitle(Unit, Constant))
+End Function
+
+'Gives Text the characters of a String value of a constant's expression (Value: "$" and its characters), to be read as
+'a number or a date. Without memory for them, or on any other run-time error, records the constant's error (as
+'CopyConstantText). Returns False then.
+Private Function ConstantTextAfterMark(Unit As SourceUnit, ByVal Constant As Long, Value As String, Text As String) As Boolean
+  On Error GoTo Failed
+  Text = Mid$(Value, 2)
+  ConstantTextAfterMark = True
+  Exit Function
+
+Failed:
+  SetErrorAt Unit, Unit.Nodes(Constant).Token, CaughtErrorText(Err.Number, Err.Description, "work out the value of " & ConstantTitle(Unit, Constant))
+End Function
+
+'Gives Body the text of a constant's expression that is read as a number (Text) without the spaces and tabs around it
+'(FindBlanksAround). Without memory for it, or on any other run-time error, records the constant's error (as
+'CopyConstantText). Returns False then.
+Private Function ConstantTextBody(Unit As SourceUnit, ByVal Constant As Long, Text As String, Body As String) As Boolean
+  Dim First As Long
+  Dim Last As Long
+
+  On Error GoTo Failed
+  FindBlanksAround Text, First, Last
+  Body = Mid$(Text, First, ((Last - First) + 1))
+  ConstantTextBody = True
+  Exit Function
+
+Failed:
+  SetErrorAt Unit, Unit.Nodes(Constant).Token, CaughtErrorText(Err.Number, Err.Description, "work out the value of " & ConstantTitle(Unit, Constant))
+End Function
+
 'Reads a String operand of an operator in a constant's expression (Node: the operator; IsLeft: its first operand, else
 'its second; Value, Kind, Numeric and TypeCode: the operand's, as EvaluateConstant has them; OtherKind and
 'OtherNumeric: the other operand's) as a number, as a program reads it when it runs (ReadTextOperands): a Double, a
@@ -14610,8 +14756,9 @@ Private Function ConstantTextOperand(Unit As SourceUnit, ByVal Constant As Long,
     If (OtherNumeric = TYPE_CURRENCY) Then ReadType = TYPE_CURRENCY
   End If
   If ((Unit.Nodes(Node).Kind = NODE_COMPARE) And (OtherKind = VALUE_BOOLEAN)) Then ReadType = TYPE_BOOLEAN
-  Text = Mid$(Value, 2)
   ConstantTextOperand = False
+  If Not ConstantTextAfterMark(Unit, Constant, Value, Text) Then Exit Function
+  Value = ""
   If (ReadType = TYPE_DATE) Then
     If DateTextBits(Text, Bits) Then
       Value = Bits
@@ -14733,7 +14880,8 @@ Private Function ConstantCall(Unit As SourceUnit, Scope As NameScope, ByVal Cons
   Zero = FloatFromDecimal("0", False)
   If ((Kind = VALUE_STRING) And (Name <> "cstr") And (Name <> "cvar")) Then
     'Text: read as a program reads it into the type the function takes (Abs, Fix, Int and Sgn a Double).
-    Text = Mid$(Value, 2)
+    If Not ConstantTextAfterMark(Unit, Constant, Value, Text) Then Exit Function
+    Value = ""
     If (Name = "cdate") Then
       If Not DateTextBits(Text, Value) Then
         SetErrorAt Unit, ExpressionStart(Unit, Written), "The text """ & Shortened(Text) & """ in " & ValueOwner(Unit, Constant, False) & _
@@ -14875,9 +15023,6 @@ Private Function ConstantCall(Unit As SourceUnit, Scope As NameScope, ByVal Cons
       Kind = VALUE_NUMBER
       If (TypeCode = TYPE_BOOLEAN) Then TypeCode = TYPE_INTEGER
   End Select
-  If (Kind = VALUE_STRING) Then
-    If Not IsConstantLengthFine(Unit, Constant, Value) Then Exit Function
-  End If
   ConstantCall = True
 End Function
 
@@ -14936,7 +15081,7 @@ End Function
 'or False. Sets Value, Numeric and Kind as a number of the expression has them: a whole number (Numeric 0), a
 'Single's or Double's bits, a Currency's 1/10000ths; Kind VALUE_BOOLEAN for True and False. Returns False after
 'recording an error (VB6: Type mismatch, Overflow).
-Private Function ConstantFromText(Unit As SourceUnit, ByVal Constant As Long, ByVal Top As Long, ByVal Text As String, ByVal TypeCode As Long, ByRef Value As String, ByRef Numeric As Long, ByRef Kind As Long) As Boolean
+Private Function ConstantFromText(Unit As SourceUnit, ByVal Constant As Long, ByVal Top As Long, Text As String, ByVal TypeCode As Long, ByRef Value As String, ByRef Numeric As Long, ByRef Kind As Long) As Boolean
   Dim Body As String
   Dim Negative As Boolean
   Dim Raw As String
@@ -14946,16 +15091,11 @@ Private Function ConstantFromText(Unit As SourceUnit, ByVal Constant As Long, By
   Dim Fault As Long
 
   Shown = "The value of " & ConstantTitle(Unit, Constant) & ", the text """ & Shortened(Text) & ""","
-  Body = Text
-  Do While ((Left$(Body, 1) = " ") Or (Left$(Body, 1) = ChrW$(9)))
-    Body = Mid$(Body, 2)
-  Loop
-  Do While ((Right$(Body, 1) = " ") Or (Right$(Body, 1) = ChrW$(9)))
-    Body = Left$(Body, (Len(Body) - 1))
-  Loop
+  'The text without the spaces and tabs around it (a long one is a String constant's: guarded, T45 item 9).
+  If Not ConstantTextBody(Unit, Constant, Text, Body) Then Exit Function
   Kind = VALUE_NUMBER
   Numeric = 0
-  If (TypeCode = TYPE_BOOLEAN) Then
+  If ((TypeCode = TYPE_BOOLEAN) And ((Len(Body) = 4) Or (Len(Body) = 5))) Then
     If ((LCase$(Body) = "true") Or (LCase$(Body) = "false")) Then
       Value = WholeFromBoolean(LCase$(Body) = "true")
       Kind = VALUE_BOOLEAN
@@ -15037,36 +15177,53 @@ End Function
 
 'Tells whether a constant's text (Text, spaces or tabs around allowed) reads as a number (NumberTextBody), for the
 'message when a text read as a date in a constant's expression is neither (ConstantTextOperand).
-Private Function IsNumberTextBody(ByVal Text As String) As Boolean
+Private Function IsNumberTextBody(Text As String) As Boolean
   Dim Negative As Boolean
+  Dim Body As String
 
-  Do While ((Left$(Text, 1) = " ") Or (Left$(Text, 1) = ChrW$(9)))
-    Text = Mid$(Text, 2)
-  Loop
-  Do While ((Right$(Text, 1) = " ") Or (Right$(Text, 1) = ChrW$(9)))
-    Text = Left$(Text, (Len(Text) - 1))
-  Loop
-  IsNumberTextBody = NumberTextBody(Text, Negative)
+  Body = TextWithoutBlanks(Text)
+  IsNumberTextBody = NumberTextBody(Body, Negative)
 End Function
+
+'Returns Text without the spaces and tabs around it (FindBlanksAround).
+Private Function TextWithoutBlanks(Text As String) As String
+  Dim First As Long
+  Dim Last As Long
+
+  FindBlanksAround Text, First, Last
+  TextWithoutBlanks = Mid$(Text, First, ((Last - First) + 1))
+End Function
+
+'Finds the characters of Text without the spaces and tabs around it: First to Last (Last is First - 1 when there are
+'none). They are found first, so the text is copied once (until 0.0.295 once for each space: a constant of many spaces
+'read as a number took very long, T45 item 9).
+Private Sub FindBlanksAround(Text As String, ByRef First As Long, ByRef Last As Long)
+  First = 1
+  Last = Len(Text)
+  Do While (First <= Last)
+    If ((Mid$(Text, First, 1) <> " ") And (Mid$(Text, First, 1) <> ChrW$(9))) Then Exit Do
+    First = (First + 1)
+  Loop
+  Do While (Last >= First)
+    If ((Mid$(Text, Last, 1) <> " ") And (Mid$(Text, Last, 1) <> ChrW$(9))) Then Exit Do
+    Last = (Last - 1)
+  Loop
+End Sub
 
 'Tells whether a constant's text that reads as a number (IsNumberTextBody) is too large to read: beyond a Double, or
 '&H or &O digits beyond 64 bits (ConstantFromText refuses it as an Overflow).
-Private Function IsTextBeyondNumber(ByVal Text As String) As Boolean
+Private Function IsTextBeyondNumber(Text As String) As Boolean
   Dim Negative As Boolean
   Dim Bits As String
   Dim Value As String
+  Dim Body As String
 
-  Do While ((Left$(Text, 1) = " ") Or (Left$(Text, 1) = ChrW$(9)))
-    Text = Mid$(Text, 2)
-  Loop
-  Do While ((Right$(Text, 1) = " ") Or (Right$(Text, 1) = ChrW$(9)))
-    Text = Left$(Text, (Len(Text) - 1))
-  Loop
-  If Not NumberTextBody(Text, Negative) Then Exit Function
-  If (Left$(Text, 1) = "&") Then
-    IsTextBeyondNumber = (BasedTextWhole(Text, Negative, Value) <> 0)
+  Body = TextWithoutBlanks(Text)
+  If Not NumberTextBody(Body, Negative) Then Exit Function
+  If (Left$(Body, 1) = "&") Then
+    IsTextBeyondNumber = (BasedTextWhole(Body, Negative, Value) <> 0)
   Else
-    IsTextBeyondNumber = (Len(FloatBits(Text, Bits)) > 0)
+    IsTextBeyondNumber = (Len(FloatBits(Body, Bits)) > 0)
   End If
 End Function
 
@@ -15082,10 +15239,15 @@ Private Function NumberTextBody(ByRef Body As String, ByRef Negative As Boolean)
 
   If ((Left$(Body, 1) = "+") Or (Left$(Body, 1) = "-")) Then
     Negative = (Left$(Body, 1) = "-")
-    Body = Mid$(Body, 2)
-    Do While ((Left$(Body, 1) = " ") Or (Left$(Body, 1) = ChrW$(9)))
-      Body = Mid$(Body, 2)
+    'The sign and the spaces or tabs after it, found first and taken off at once (until 0.0.295 one at a time, a copy of
+    'the rest for each: millions of spaces took minutes, T45 item 9).
+    Position = 2
+    Do While (Position <= Len(Body))
+      Char = Mid$(Body, Position, 1)
+      If ((Char <> " ") And (Char <> ChrW$(9))) Then Exit Do
+      Position = (Position + 1)
     Loop
+    Body = Mid$(Body, Position)
   End If
   If (Len(Body) = 0) Then Exit Function
   If (Left$(Body, 1) = "&") Then
@@ -15473,7 +15635,7 @@ End Function
 
 'Returns the order of two String values of constants (-1, 0 or 1), by UTF-16 character, as a program
 'compares them (binary).
-Private Function StringOrder(ByVal First As String, ByVal Other As String) As Long
+Private Function StringOrder(First As String, Other As String) As Long
   If (First = Other) Then
     StringOrder = 0
   ElseIf (First < Other) Then
@@ -15483,16 +15645,48 @@ Private Function StringOrder(ByVal First As String, ByVal Other As String) As Lo
   End If
 End Function
 
-'Checks that a String value of a constant's expression has at most MAX_CONSTANT_STRING characters, so that
-'constants made of constants (K2 = K1 & K1) cannot grow until the compiler runs out of memory. Returns False
-'after recording an error.
-Private Function IsConstantLengthFine(Unit As SourceUnit, ByVal Constant As Long, ByVal Value As String) As Boolean
-  If ((Len(Value) - 1) > MAX_CONSTANT_STRING) Then
-    SetErrorAt Unit, Unit.Nodes(Constant).Token, "The value of " & ConstantTitle(Unit, Constant) & " is too long: a String constant has at most " & _
-      CStr(MAX_CONSTANT_STRING) & " characters."
+'Sets a lower limit than MAX_CONSTANT_CHARACTERS for a String constant made by joining (StringConstantLimit): the
+'compiler's -string-constant-limit, for the tests. 0: that limit.
+Public Sub SetStringConstantLimit(ByVal Characters As Long)
+  StringConstantLimit = Characters
+End Sub
+
+'Joins two String values of a constant's expression (Front & Back, each "$" and its characters) into Joined,
+'with no copies on the way (T45 item 9, 0.0.295: a String constant has no fixed limit). A result of more than
+'MAX_CONSTANT_CHARACTERS is refused as not built yet. Without memory for it, or on any other run-time error, records the
+'constant's error (EvaluateConstant has no handler: CopyConstantText). Returns False after recording an error.
+Private Function JoinConstantText(Unit As SourceUnit, ByVal Constant As Long, Front As String, Back As String, Joined As String) As Boolean
+  Dim Overflow As Boolean
+  Dim Limit As Long
+
+  On Error GoTo Failed
+  Limit = MAX_CONSTANT_CHARACTERS
+  If ((StringConstantLimit > 0) And (StringConstantLimit < Limit)) Then Limit = StringConstantLimit
+  'Checked before anything is made; Back alone may pass a lower limit (a long string in quotes).
+  If (((Len(Back) - 1) > Limit) Or ((Len(Front) - 1) > (Limit - (Len(Back) - 1)))) Then
+    'The count as a whole number of modWhole: it may pass a Long.
+    If (Limit < MAX_CONSTANT_CHARACTERS) Then
+      SetErrorAt Unit, Unit.Nodes(Constant).Token, "The value of " & ConstantTitle(Unit, Constant) & " would have " & _
+        WholeToDecimal(WholeAdd(WholeFromDecimal(CStr(Len(Front) - 1), Overflow), WholeFromDecimal(CStr(Len(Back) - 1), Overflow), Overflow)) & _
+        " characters: more than the " & CStr(Limit) & " characters -string-constant-limit allows."
+    Else
+      SetErrorAt Unit, Unit.Nodes(Constant).Token, "The value of " & ConstantTitle(Unit, Constant) & " would have " & _
+        WholeToDecimal(WholeAdd(WholeFromDecimal(CStr(Len(Front) - 1), Overflow), WholeFromDecimal(CStr(Len(Back) - 1), Overflow), Overflow)) & _
+        " characters: UBE cannot make a String constant of more than " & CStr(Limit) & " characters yet (not built yet: the " & _
+        "compiler counts them in a Long, and LLVM 18 takes no constant of 4 GB)."
+    End If
     Exit Function
   End If
-  IsConstantLengthFine = True
+  'Back's characters after Front's, then Front over the "$" of Back.
+  Joined = String$(((Len(Front) - 1) + Len(Back)), 0)
+  Mid$(Joined, Len(Front)) = Back
+  Mid$(Joined, 1) = Front
+  JoinConstantText = True
+  Exit Function
+
+Failed:
+  SetErrorAt Unit, Unit.Nodes(Constant).Token, CaughtErrorText(Err.Number, Err.Description, "work out the value of " & ConstantTitle(Unit, Constant) & _
+    " (" & CStr((Len(Front) - 1) + (Len(Back) - 1)) & " characters)")
 End Function
 
 'Works out the bounds of an array (the NODE_BOUNDs of its Dim) as far as it can: a lower bound left out is 0
@@ -15929,7 +16123,7 @@ Private Function DigitsFit(ByVal Digits As String, ByVal Negated As Boolean, ByV
 End Function
 
 'Returns text cut to 30 characters with ... after it, for long numbers in messages.
-Private Function Shortened(ByVal Text As String) As String
+Private Function Shortened(Text As String) As String
   If (Len(Text) > 30) Then
     Shortened = Left$(Text, 30) & "..."
   Else

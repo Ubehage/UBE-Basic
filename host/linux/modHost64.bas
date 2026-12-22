@@ -51,6 +51,7 @@ Private Const LIBRARY_PROJECT As String = "std-lib/UBECore.vbp"
 Private Const OPEN_READ As Long = 0
 Private Const OPEN_WRITE As Long = 1
 Private Const OPEN_CREATE As Long = &H40&
+Private Const OPEN_APPEND As Long = &H400&
 Private Const OPEN_TRUNCATE As Long = &H200&
 Private Const OPEN_DIRECTORY As Long = &H10000
 Private Const OPEN_NO_INHERIT As Long = &H80000
@@ -302,24 +303,42 @@ Public Function HostWriteTextFile(ByVal Path As String, ByVal Text As String) As
 End Function
 
 'Writes the texts in Parts, one after the other, to a file as UTF-8, replacing it, without joining them into one
-'String (a long program's IR is pieces of tens of MB): each is converted and written in turn. Returns 0 or errno.
+'String (a long program's IR is pieces of tens of MB): each is converted and written in turn.
+'Returns 0 or errno, or minus the number of a run-time error (without memory for a piece's bytes: -7), which
+'WriteBuildFile reports as such (0.0.295).
 Public Function HostWriteTextParts(ByVal Path As String, Parts() As String) As Long
+  HostWriteTextParts = WriteTextParts(Path, Parts, False)
+End Function
+
+'Adds the texts in Parts, one after the other, as UTF-8 to the end of a file HostWriteTextParts wrote (a String
+'constant's data in pieces, written after the rest of the IR: modEmit, WriteStreamedStrings; 0.0.295). Returns 0 or errno,
+'or minus the number of a run-time error, as HostWriteTextParts.
+Public Function HostAppendTextParts(ByVal Path As String, Parts() As String) As Long
+  HostAppendTextParts = WriteTextParts(Path, Parts, True)
+End Function
+
+'Writes Parts to a file as HostWriteTextParts says, replacing it, or after its end when Append is True.
+Private Function WriteTextParts(ByVal Path As String, Parts() As String, ByVal Append As Boolean) As Long
   Dim CPath() As Byte
   Dim Bytes() As Byte
   Dim Count As Long
   Dim Index As Long
   Dim Fd As Long
   Dim ErrorCode As Long
+  Dim Flags As Long
 
+  Flags = (OPEN_WRITE Or OPEN_NO_INHERIT)
+  If Append Then Flags = (Flags Or OPEN_APPEND) Else Flags = (Flags Or OPEN_CREATE Or OPEN_TRUNCATE)
   If Not CText(Path, CPath) Then
-    HostWriteTextParts = ERRNO_EPERM
+    WriteTextParts = ERRNO_EPERM
     Exit Function
   End If
-  Fd = LibcOpen(VarPtr(CPath(0)), (OPEN_WRITE Or OPEN_CREATE Or OPEN_TRUNCATE Or OPEN_NO_INHERIT), FILE_MODE)
+  Fd = LibcOpen(VarPtr(CPath(0)), Flags, FILE_MODE)
   If (Fd < 0) Then
-    HostWriteTextParts = Err.LastDllError
+    WriteTextParts = Err.LastDllError
     Exit Function
   End If
+  On Error GoTo Failed
   For Index = LBound(Parts) To UBound(Parts)
     If (Len(Parts(Index)) > 0) Then
       Count = EncodeUtf8(Parts(Index), Bytes)
@@ -330,7 +349,15 @@ Public Function HostWriteTextParts(ByVal Path As String, Parts() As String) As L
   If (LibcClose(Fd) <> 0) Then
     If (ErrorCode = 0) Then ErrorCode = Err.LastDllError
   End If
-  HostWriteTextParts = ErrorCode
+  WriteTextParts = ErrorCode
+  Exit Function
+
+Failed:
+  'A run-time error (no memory for a piece's bytes: 7, or 14 in VB6; any other is a fault in UBE): minus its number,
+  'which WriteBuildFile reports (an error goes up one level only in the self-built compiler, so it is not raised).
+  ErrorCode = Err.Number
+  Call LibcClose(Fd)
+  WriteTextParts = -ErrorCode
 End Function
 
 'Converts bytes in the machine's code page into text (a source file that is not UTF-8): Windows-1252 on Linux,

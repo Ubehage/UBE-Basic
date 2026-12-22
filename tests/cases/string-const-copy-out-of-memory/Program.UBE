@@ -1,0 +1,14 @@
+Type=Exe
+Module=Module1; Module1.bas
+Module=Module2; Module2.bas
+Module=Module3; Module3.bas
+Module=Module4; Module4.bas
+Module=Module5; Module5.bas
+Module=Module6; Module6.bas
+Module=Module7; Module7.bas
+Module=Module8; Module8.bas
+Module=Module9; Module9.bas
+Module=Module10; Module10.bas
+Module=Module11; Module11.bas
+Module=Module12; Module12.bas
+Startup="Sub Main"

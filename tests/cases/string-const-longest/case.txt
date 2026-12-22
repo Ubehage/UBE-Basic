@@ -1,4 +1,0 @@
-# The longest String constant, 1048576 characters, is fine.
-compiler-exit = 0
-no-message = yes
-program-exit = 1
