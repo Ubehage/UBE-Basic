@@ -1,0 +1,15 @@
+\u00DF | ss: 0 0 0 0 0
+\u00DF | sz: -1 -1 -1 -1 -1
+Stra\u00DFe | STRASSE: 0 0 0 0 0
+\u00E6 | ae: 1 0 1 0 1
+\u00C6rlig | aerlig: 1 0 1 0 1
+\u0153 | oe: 0 0 0 0 0
+\u0152uvre | oeuvre: 0 0 0 0 0
+\u00FE | th: 0 0 0 0 1
+\uFB01 | fi: 0 0 0 0 0
+\uFB01x | FIX: 0 0 0 0 0
+\u0133 | ij: 0 0 0 0 0
+\u01C9 | lj: 0 0 0 0 0
+\u338F | kg: 0 0 0 0 0
+\u00DF\u00DF | ssss: 0 0 0 0 0
+a\u00DFb | assc: -1 -1 -1 -1 -1

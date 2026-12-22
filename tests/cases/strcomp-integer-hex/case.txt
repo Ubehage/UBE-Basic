@@ -1,0 +1,7 @@
+# StrComp gives an Integer (0.0.296: Hex$ and Oct$ of it showed 64 bits until then): Hex$, Hex and Oct$ of StrComp
+# show 16 bits, for a String, a Variant and a text comparison, and arithmetic with it is Integer arithmetic (VarType
+# 2). Expected output: VB6's (measured 2026-12-22), except Hex$ of a calculated value (-StrComp, StrComp * I), which
+# shows 64 bits in UBE as for any Integer (LANGUAGE.md, Hex$).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

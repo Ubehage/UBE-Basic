@@ -326,13 +326,16 @@ Public Function WindowsBuild(IRParts() As String, ByVal OutputPath As String, By
     "LoadLibraryW" & vbLf & "GetProcAddress" & vbLf & "GetLastError" & vbLf & "AddVectoredExceptionHandler" & vbLf & "GetProcessHeap" & vbLf & "HeapAlloc" & vbLf & "HeapFree" & vbLf & "HeapReAlloc" & vbLf & "HeapSize" & vbLf & _
     "FlsAlloc" & vbLf & "FlsGetValue" & vbLf & "FlsSetValue" & vbLf & "FlsFree" & vbLf & "GetCurrentThreadStackLimits" & vbLf & "SwitchToThread" & vbLf & "Sleep" & vbLf, IRParts, Problem)
   If (WindowsBuild <> 0) Then Exit Function
-  WindowsBuild = RunTool(ToolFolder, "llvm-dlltool", "-m i386:x86-64 -d " & QuotedPath(TempFolder & "kernel32.def") & " -l " & QuotedPath(TempFolder & "kernel32.lib"), Problem)
+  'The tools run in TempFolder and are given their files' names alone (RunTool).
+  WindowsBuild = RunTool(ToolFolder, "llvm-dlltool", "-m i386:x86-64 -d kernel32.def -l kernel32.lib", TempFolder, Problem)
   If (WindowsBuild <> 0) Then Exit Function
-  WindowsBuild = RunTool(ToolFolder, "clang", "-c -O2 --target=x86_64-pc-windows-msvc -o " & QuotedPath(TempFolder & "program.obj") & " " & QuotedPath(TempFolder & "program.ll"), Problem)
+  '-fno-crash-diagnostics: a clang that fails (out of memory) leaves no copy of the IR in the user's temporary folder
+  '(measured 2026-12-22: about 1 MB for each failure, never removed).
+  WindowsBuild = RunTool(ToolFolder, "clang", "-c -O2 -fno-crash-diagnostics --target=x86_64-pc-windows-msvc -o program.obj program.ll", TempFolder, Problem)
   If (WindowsBuild <> 0) Then Exit Function
   If IsConsole Then Subsystem = "CONSOLE" Else Subsystem = "WINDOWS"
-  WindowsBuild = RunTool(ToolFolder, "lld-link", "/NOLOGO /ENTRY:ube_start /SUBSYSTEM:" & Subsystem & " /NODEFAULTLIB /STACK:" & CStr(STACK_SIZE) & "," & CStr(STACK_COMMIT) & " /OUT:" & QuotedPath(TempFolder & "program.exe") & " " & _
-    QuotedPath(TempFolder & "program.obj") & " " & QuotedPath(TempFolder & "kernel32.lib"), Problem)
+  WindowsBuild = RunTool(ToolFolder, "lld-link", "/NOLOGO /ENTRY:ube_start /SUBSYSTEM:" & Subsystem & " /NODEFAULTLIB /STACK:" & CStr(STACK_SIZE) & "," & CStr(STACK_COMMIT) & " /OUT:program.exe program.obj kernel32.lib", _
+    TempFolder, Problem)
   If (WindowsBuild <> 0) Then Exit Function
   WindowsBuild = PlaceProgram(ToolFolder, "lld-link", TempFolder, "program.exe", OutputPath, Problem)
 End Function

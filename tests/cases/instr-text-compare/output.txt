@@ -1,0 +1,46 @@
+aBc | b: 2 2 0
+a | A: 1 1 0
+x\u00DFy | ss: 2 2 0
+Stra\u00DFe | SS: 5 5 0
+a\u00DFb\u00DFc | s: 2 2 0
+a\u00DFb\u00DFc | sb: 2 2 0
+a\u00DFb\u00DFc | bs: 3 3 0
+\u00DF\u00DF | ss: 1 1 0
+x\u00DF\u00DFy | sss: 2 2 0
+ab | a\u00DF: 0 0 0
+a\u00DF | ASSS: 0 0 0
+\u00E6bler og \u00C6BLER | \u00E6b: 1 1 1
+x\u00E6y | ae: 0 2 0
+\u0153uvre | oeu: 1 1 0
+\u00C5\u00E5\u00C5 | \u00E5: 1 1 2
+\u03A3\u03C3\u03C2 | \u03C3: 1 1 2
+\uD801\uDC00 | \uD801\uDC28: 1 1 0
+\u212A | k: 0 0 0
+\uFF21 | a: 0 0 0
+\u3042 | \u30A2: 0 0 0
+a\u0000b | ab: 0 0 0
+abc | ABCD: 0 0 0
+abc | : 1 1 1
+ | b: 0 0 0
+ | : 0 0 0
+starts a\u00DFb\u00DFc | s: 2 2 4 4 0 0 0
+starts a\u00DFb\u00DFc | ss: 2 2 4 4 0 0 0
+starts a\u00DFb\u00DFc | B: 3 3 3 0 0 0 0
+starts a\u00DFb\u00DFc | SC: 4 4 4 4 0 0 0
+edges 5 4 0 0 0 error 5
+locale 1: 0 2 0 2 0 0
+locale 406: 0 2 0 2 0 0
+locale 409: 2 2 2 2 0 2
+locale 407: 2 2 2 2 0 2
+locale 40C: 2 2 2 2 0 2
+locale C07: 2 2 2 0 2 2
+locale 405: 0 0 0 2 0 0
+locale 41F: 2 2 0 2 0 2
+locale 1007: 0 0 0 0 0 0
+locale 400: 0 0 0 0 0 0
+locale 7F: 0 0 0 0 0 0
+locale 419: 0 0 0 0 0 0
+variable 2 2
+variant 2 2 0 3
+null True True
+types 3 3 3

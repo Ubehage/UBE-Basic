@@ -1,5 +1,0 @@
-# StrComp's third argument must be vbBinaryCompare (0) written as a constant; another value is not
-# supported yet (VB6 also takes a variable, and gives error 5 for 2 or -1).
-compiler-exit = 1
-message = {source}(4,28): error:
-message = not supported yet

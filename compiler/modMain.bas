@@ -3,7 +3,7 @@ Attribute VB_Name = "modMain"
 'Portable: everything that talks to the operating system is in modHost.
 Option Explicit
 
-Public Const UBE_VERSION As String = "0.0.295"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
+Public Const UBE_VERSION As String = "0.0.296"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
 
 'Exit codes of ube.exe.
 Public Const EXIT_COMPILED As Long = 0         'the program was made
@@ -53,6 +53,8 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
   Dim Largest As Double
   Dim Value As Double
 
+  'This compile's waits for files other programs hold start afresh (the host keeps them per compile).
+  HostNewCompile
   Target = TargetOfName(HostDefaultTarget())
   Index = 2
   Do While ((Index < ArgumentCount) And Not Wrong)
@@ -166,7 +168,7 @@ Private Function CheckOutputFile(ByVal Path As String) As String
   End If
   ErrorCode = HostCheckWritable(Path)
   If (ErrorCode <> 0) Then
-    CheckOutputFile = "The output program " & Quoted(Path) & " cannot be written: " & HostErrorText(ErrorCode)
+    CheckOutputFile = "The output program " & Quoted(Path) & " cannot be written: " & HostFileErrorText(ErrorCode)
   End If
 End Function
 

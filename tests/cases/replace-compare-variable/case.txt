@@ -1,4 +1,0 @@
-# Replace's sixth argument must be vbBinaryCompare written as a constant; a variable is not supported yet. (0.0.135)
-source = Program.UBE
-compiler-exit = 1
-message = Module1.bas(7,39): error: Replace's sixth argument can only be vbBinaryCompare (0), written as a constant; anything else is not supported yet (VB6 also takes vbTextCompare).

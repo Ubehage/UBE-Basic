@@ -122,7 +122,8 @@ ube bootstrap\UBELinux.ube ube -target linux
 
 Copy that `ube` and the repository to Linux, with `std-lib` beside it or one folder up. It needs LLVM's `clang`
 and `ld.lld` in a folder PATH names (on Debian, Ubuntu or Mint: `sudo apt install clang lld` puts them in
-`/usr/bin`). There it builds itself
+`/usr/bin`). It and the programs it makes need glibc 2.34 or later (Debian 12, Ubuntu 22.04, RHEL 9, Mint 21 and
+newer): they call `dlopen`, `dlsym` and the thread functions in `libc.so.6`, where glibc has them since 2.34. There it builds itself
 the same way and makes Linux programs:
 
 ```

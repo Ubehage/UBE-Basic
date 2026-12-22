@@ -69,16 +69,25 @@ mkdir -p "$work/shared/ube"
 cp "$compiler" "$work/shared/ube/ube"
 cp -r "$root/std-lib" "$work/shared/std-lib"
 export UBE_TESTS_WORK="$work" UBE_TESTS_CASES="$cases" UBE_TESTS_ROOT="$root" UBE_TESTS_LOCALE="$locale_name" UBE_TESTS_FACTOR="$factor"
-# A locale the system does not have (locale writes a warning for it) is made in the work folder from glibc's own
-# definitions (localedef: no install, no sudo), and the programs find it there through LOCPATH.
-if [ -n "$(LC_ALL="$locale_name" locale 2>&1 >/dev/null)" ]; then
-  locale_charset="${locale_name#*.}"
-  [ "$locale_charset" = "$locale_name" ] && locale_charset='UTF-8'
+# The locales the programs need: the run's, and those of the Windows locale IDs the cases compare text by (StrComp with
+# a compare value of 3, 7, &H406, &H407, &H409, &H40F, 1033 or &H46D sorts by that ID's locale, LocaleNames.bas). When one is missing (locale
+# writes a warning for it), all of them are made in the work folder from glibc's own definitions (localedef: no
+# install, no sudo), and the programs find them there through LOCPATH, which hides the system's own.
+locales_needed="$locale_name en_US.UTF-8 de_DE.UTF-8 ca_ES.UTF-8 da_DK.UTF-8 is_IS.UTF-8 tk_TM.UTF-8"
+locale_missing=''
+for locale_one in $locales_needed; do
+  [ -n "$(LC_ALL="$locale_one" locale 2>&1 >/dev/null)" ] && locale_missing=1
+done
+if [ -n "$locale_missing" ]; then
   mkdir -p "$work/locale"
-  if ! localedef -i "${locale_name%%.*}" -f "$locale_charset" "$work/locale/$locale_name" >/dev/null 2>&1; then
-    echo "the locale $locale_name is not on this system and localedef cannot make it" >&2
-    exit 2
-  fi
+  for locale_one in $locales_needed; do
+    locale_charset="${locale_one#*.}"
+    [ "$locale_charset" = "$locale_one" ] && locale_charset='UTF-8'
+    if ! localedef -i "${locale_one%%.*}" -f "$locale_charset" "$work/locale/$locale_one" >/dev/null 2>&1; then
+      echo "the locale $locale_one is not on this system and localedef cannot make it" >&2
+      exit 2
+    fi
+  done
   export LOCPATH="$work/locale"
 fi
 
@@ -309,7 +318,7 @@ run_case() {
   [ -n "$unreadable" ] && chmod a-r "$unreadable"
   # llvm: the compiler finds LLVM through PATH; none gives it a PATH with no LLVM, no-program one with stand-ins for
   # clang and ld.lld that report success and make nothing.
-  local tool_path="$PATH" tool tool_folder="" path_kind=set
+  local tool_path="$PATH" tool tool_folder="" path_kind=set process_limit=1
   case "$(get llvm system)" in
     system) ;;
     none) tool_path="$UBE_TESTS_WORK/no-llvm"; mkdir -p "$tool_path" ;;
@@ -324,6 +333,10 @@ run_case() {
       tool_path=""; tool_folder="$dir/llvm-here"; mkdir -p "$tool_folder"
       for tool in clang ld.lld; do printf '#!/bin/sh\nexit 0\n' > "$tool_folder/$tool"; chmod +x "$tool_folder/$tool"; done ;;
     unset-path) path_kind=unset ;;
+    no-memory)
+      # Windows' stand-ins ask for more memory than the job lets them have. Here the compiler may start no process
+      # (ulimit -u 1, set in the compiler's own shell just before it starts): posix_spawn fails with EAGAIN.
+      path_kind=no-process ;;
     empty-path-none) tool_path=""; tool_folder="$dir/no-llvm-here"; mkdir -p "$tool_folder" ;;
     unset-path-none)
       # No PATH, and the folders a shell searches without one hidden (an empty folder mounted over each, in a mount
@@ -332,6 +345,11 @@ run_case() {
       command -v unshare > /dev/null || reasons+=('unset-path-none needs util-linux'"'"'s unshare') ;;
     *) reasons+=("case.txt: unknown llvm '$(get llvm system)'") ;;
   esac
+  # compiler-process-limit: the user's processes (ulimit -u), set as for no-memory in the compiler's own shell just before
+  # it starts; the user has more than one already, so 1 lets the compiler start none (posix_spawn: EAGAIN).
+  if [ -n "${cfg[compiler-process-limit]+x}" ]; then
+    path_kind=no-process; process_limit="${cfg[compiler-process-limit]}"
+  fi
 
   local started finished stdout_file="$dir/ube-compiler-out" stderr_file="$dir/ube-compiler-err" code
   started=$(date +%s%N)
@@ -342,6 +360,7 @@ run_case() {
     hide='unshare -r -m bash -c '"'"'for f in /usr/local/sbin /usr/local/bin /usr/sbin /usr/bin /sbin /bin; do if [ -d "$f" ] && [ ! -L "$f" ]; then mount --bind "$0" "$f" || exit 99; fi; done; unset PATH; exec "$@"'"'"' "$UBE_TESTS_WORK/empty-folder"'
     path_setting='-u PATH'
   fi
+  [ "$path_kind" = no-process ] && hide='bash -c '"'"'ulimit -u '"$process_limit"' || exit 99; exec "$@"'"'"' ulimit-u'
   (
     [ -n "$tool_folder" ] && cd "$tool_folder"
     # compiler-memory-limit: address space, as program-memory-limit, with 16 MB more for the compiler's code and libc.

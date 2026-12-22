@@ -96,6 +96,13 @@ Private Declare Function OpenProcess Lib "kernel32" (ByVal dwDesiredAccess As Lo
 Private Declare Function FindFirstFileW Lib "kernel32" (ByVal lpFileName As LongPtr, ByVal lpFindFileData As LongPtr) As LongPtr
 Private Declare Function FindNextFileW Lib "kernel32" (ByVal hFindFile As LongPtr, ByVal lpFindFileData As LongPtr) As Long
 Private Declare Function FindClose Lib "kernel32" (ByVal hFindFile As LongPtr) As Long
+Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
+Private Declare Function RtlGetLastNtStatus Lib "ntdll" () As Long
+Private Declare Function CreateToolhelp32Snapshot Lib "kernel32" (ByVal dwFlags As Long, ByVal th32ProcessID As Long) As LongPtr
+Private Declare Function Process32FirstW Lib "kernel32" (ByVal hSnapshot As LongPtr, ByVal lppe As LongPtr) As Long
+Private Declare Function Process32NextW Lib "kernel32" (ByVal hSnapshot As LongPtr, ByVal lppe As LongPtr) As Long
+Private Declare Function QueryFullProcessImageNameW Lib "kernel32" (ByVal hProcess As LongPtr, ByVal dwFlags As Long, ByVal lpExeName As LongPtr, ByRef lpdwSize As Long) As Long
+Private Declare Function GetFileInformationByHandle Lib "kernel32" (ByVal hFile As LongPtr, ByVal lpFileInformation As LongPtr) As Long
 
 'The library's project file (the list of its portable modules), from a folder the compiler looks in.
 Private Const LIBRARY_PROJECT As String = "std-lib\UBECore.vbp"
@@ -120,6 +127,50 @@ Private Const ERROR_INVALID_PARAMETER As Long = 87
 'WIN32_FIND_DATAW: its size, and where the file's name starts in it (the attributes are at 0).
 Private Const FIND_DATA_BYTES As Long = 592
 Private Const FIND_NAME_OFFSET As Long = 44
+'Another program holds the file for a moment: a scanner, an indexer or Git Bash's ls -l opens a new file briefly
+'(0.0.296: the IR file's reopen failed while ls -l looked at it).
+Private Const ERROR_SHARING_VIOLATION As Long = 32
+Private Const ERROR_LOCK_VIOLATION As Long = 33
+Private Const ERROR_ACCESS_DENIED As Long = 5
+'The access to delete a file (CreateFileW), which a move onto it needs.
+Private Const DELETE_ACCESS As Long = &H10000
+'How long the compiler waits in all, over the whole compile, for files other programs hold, and the longest pause
+'between two tries (the first is 10 ms, each next one a quarter longer). Agent's decision, 2026-12-22: a scanner may
+'hold a large new file for seconds; until then the tries stopped after half a second. One budget for the compile, so a
+'file held for good costs 30 s once, not again in the clean-up after it (0.0.296's third fix round: 60.6 s).
+Private Const BUSY_LIMIT_MS As Long = 30000
+Private Const BUSY_PAUSE_MAX_MS As Long = 250
+'Windows' status for a file whose delete waits until another program closes it: on a file system without POSIX deletes
+'(FAT, older Windows), DeleteFileW only marks a file another program holds with FILE_SHARE_DELETE, and opening, moving
+'or replacing its name fails with error 5 (ERROR_ACCESS_DENIED) until then.
+Private Const STATUS_DELETE_PENDING As Long = &HC0000056
+'The error code an open or move gives back when it stopped waiting for such a file (Windows' own text: "The file cannot
+'be opened because it is in the process of being deleted").
+Private Const ERROR_DELETE_PENDING As Long = 303
+
+'How long the start-up check of the output program (HostCheckWritable) waits for another program that holds it: a
+'scanner looks at a file for a moment, but a program that is still running holds it until it ends, and the
+'edit-compile-run loop must not wait 30 s for that (lead's decision, fourth fix round of 0.0.296).
+Private Const CHECK_LIMIT_MS As Long = 2000
+'CreateToolhelp32Snapshot's processes; PROCESSENTRY32W as laid out on 64-bit Windows (its size, the process ID at 8,
+'szExeFile at 44); OpenProcess's right to ask for a process's image (QueryFullProcessImageNameW).
+Private Const TH32CS_SNAPPROCESS As Long = 2
+Private Const PROCESS_ENTRY_BYTES As Long = 568
+Private Const PROCESS_ENTRY_NAME As Long = 44
+Private Const PROCESS_QUERY_LIMITED_INFORMATION As Long = &H1000&
+Private Const FILE_SHARE_ALL As Long = 7
+'BY_HANDLE_FILE_INFORMATION: 52 bytes; the volume's serial number at 28, the file's index at 44 (high) and 48 (low).
+Private Const FILE_INFO_BYTES As Long = 52
+
+'One compile's waits for files other programs hold (the compiler makes one compile per process today; a compiler that
+'later runs compiles on several threads keeps them per compile instead): the milliseconds waited in all (WaitWhileBusy;
+'at most BUSY_LIMIT_MS), which only HostNewCompile resets, at the start of each compile; and for the file whose writing,
+'moving or check failed last, how long the compiler waited for that file alone and, for the output program, the running
+'program that holds it (0: none found), which HostNewCompile resets and OpenForWriting and HostMoveFile reset for each
+'file they start on. HostFileErrorText says them.
+Private BusyWaitedMs As Long
+Private FileWaitedMs As Long
+Private FileHolderProcess As Long
 
 
 'Fills Arguments (from 0) with the command-line arguments after the program's name; returns their number.
@@ -212,16 +263,26 @@ Public Function HostCheckReadable(ByVal Path As String, ByRef FileIsEmpty As Boo
 End Function
 
 'Opens a file for writing to see that it can be written, without changing it; a file that did not exist
-'before is removed again. Returns 0 or the system's error code.
+'before is removed again. When another program holds it: a running program whose image it is (Windows lets no one
+'write a running program: error 32) fails at once, with that program noted for HostFileErrorText; any other holder (or
+'a delete of it that waits for one) is waited for at most CHECK_LIMIT_MS (a scanner; until the third fix round of 0.0.296 a program holding the old output
+'for a moment made the compile fail at once, and in that round a running program made it wait 30 s). Returns 0 or the
+'system's error code (HostFileErrorText says it).
 Public Function HostCheckWritable(ByVal Path As String) As Long
   Dim Handle As LongPtr
   Dim Existed As Boolean
+  Dim ErrorCode As Long
 
-  Handle = CreateFileW(StrPtr(Path), GENERIC_WRITE, FILE_SHARE_READ, 0, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0)
+  Handle = OpenForWriting(Path, GENERIC_WRITE, OPEN_ALWAYS, ErrorCode, 0)
+  If ((Handle = INVALID_HANDLE_VALUE) And (IsBusyError(ErrorCode) Or (ErrorCode = ERROR_DELETE_PENDING))) Then
+    If IsBusyError(ErrorCode) Then FileHolderProcess = RunningProgramOf(Path)
+    If (FileHolderProcess = 0) Then Handle = OpenForWriting(Path, GENERIC_WRITE, OPEN_ALWAYS, ErrorCode, CHECK_LIMIT_MS)
+  End If
   If (Handle = INVALID_HANDLE_VALUE) Then
-    HostCheckWritable = Err.LastDllError
+    HostCheckWritable = ErrorCode
     Exit Function
   End If
+  'Read at once: the last call OpenForWriting made was the CreateFileW that opened it.
   Existed = (Err.LastDllError = ERROR_ALREADY_EXISTS)
   Call CloseHandle(Handle)
   If (Not Existed) Then Call DeleteFileW(StrPtr(Path))
@@ -242,6 +303,128 @@ Public Function HostErrorText(ByVal ErrorCode As Long) As String
   Loop
   If (Len(Buffer) = 0) Then Buffer = "system error " & CStr(ErrorCode) & "."
   HostErrorText = Buffer
+End Function
+
+'Returns the text for the error code of the file the compiler wrote, moved or checked last (OpenForWriting,
+'HostMoveFile, HostCheckWritable): for the output program a running program holds, says that the program is still
+'running; for one another program held until the compiler stopped waiting, says so and how long the compiler waited
+'for that file (FileWaitedMs; until the fourth fix round of 0.0.296 it said the compile's wait in all), and when the
+'compile's 30 s for such waits were used up; else the system's text (HostErrorText).
+Public Function HostFileErrorText(ByVal ErrorCode As Long) As String
+  Dim Waited As String
+
+  Waited = "waited " & CStr((FileWaitedMs + 500) \ 1000) & " s"
+  If ((BusyWaitedMs >= BUSY_LIMIT_MS) And (FileWaitedMs < BUSY_LIMIT_MS)) Then Waited = Waited & ", and the compile's " & CStr(BUSY_LIMIT_MS \ 1000) & " s for files other programs hold are used up"
+  If (IsBusyError(ErrorCode) And (FileHolderProcess <> 0)) Then
+    HostFileErrorText = "the program is still running and Windows lets no one replace it (process " & CStr(FileHolderProcess) & "); close it and compile again"
+  ElseIf IsBusyError(ErrorCode) Then
+    HostFileErrorText = "it is held by another program; " & Waited & " (" & HostErrorText(ErrorCode) & ")"
+  ElseIf (ErrorCode = ERROR_DELETE_PENDING) Then
+    HostFileErrorText = "it is being deleted, and another program still holds it; " & Waited
+  Else
+    HostFileErrorText = HostErrorText(ErrorCode)
+  End If
+End Function
+
+'Starts a compile's waits for files other programs hold afresh (BusyWaitedMs and the last file's wait and holder):
+'called once at the start of each compile.
+Public Sub HostNewCompile()
+  BusyWaitedMs = 0
+  FileWaitedMs = 0
+  FileHolderProcess = 0
+End Sub
+
+'Looks for a running program whose image is the file Path (the output program, still running from the last compile:
+'Windows refuses to write it, error 32). The file's identity decides (its volume and file index): first among the
+'processes whose program file has the name Path ends in (CreateToolhelp32Snapshot), then among all the others, so a
+'path in its short form (SLEEPE~1.EXE), a hard link or any other name of the same file is found too (fifth fix round of
+'0.0.296: until then only the name was looked at, and a short path made the compile wait 2 s and blame "another
+'program"). Returns its process ID, or 0 when none is found (or Windows does not tell).
+Private Function RunningProgramOf(ByVal Path As String) As Long
+  Dim Serial As Long
+  Dim IndexHigh As Long
+  Dim IndexLow As Long
+  Dim EntrySize As Long
+  Dim BaseName As String
+  Dim Position As Long
+  Dim Snapshot As LongPtr
+  Dim Entry() As Byte
+  Dim More As Long
+  Dim ExeName As String
+  Dim Process As Long
+  Dim Pass As Long
+  Dim SameName As Boolean
+
+  If Not FileIdentity(Path, Serial, IndexHigh, IndexLow) Then Exit Function
+  For Position = Len(Path) To 1 Step -1
+    If ((Mid$(Path, Position, 1) = "\") Or (Mid$(Path, Position, 1) = "/") Or (Mid$(Path, Position, 1) = ":")) Then Exit For
+  Next Position
+  BaseName = LCase$(Mid$(Path, (Position + 1)))
+  Snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0)
+  If (Snapshot = INVALID_HANDLE_VALUE) Then Exit Function
+  ReDim Entry(0 To (PROCESS_ENTRY_BYTES - 1)) As Byte
+  'Pass 1: the processes of the same name (quick, the usual case); pass 2: every other process.
+  For Pass = 1 To 2
+    EntrySize = PROCESS_ENTRY_BYTES
+    Call CopyMemory(VarPtr(Entry(0)), VarPtr(EntrySize), 4)
+    More = Process32FirstW(Snapshot, VarPtr(Entry(0)))
+    Do While (More <> 0)
+      ExeName = String$(260, 0)
+      Call CopyMemory(StrPtr(ExeName), VarPtr(Entry(PROCESS_ENTRY_NAME)), 520)
+      If (InStr(ExeName, vbNullChar) > 0) Then ExeName = Left$(ExeName, (InStr(ExeName, vbNullChar) - 1))
+      SameName = (LCase$(ExeName) = BaseName)
+      If (SameName = (Pass = 1)) Then
+        Call CopyMemory(VarPtr(Process), VarPtr(Entry(8)), 4)
+        If ProcessImageIs(Process, Serial, IndexHigh, IndexLow) Then
+          RunningProgramOf = Process
+          Exit Do
+        End If
+      End If
+      More = Process32NextW(Snapshot, VarPtr(Entry(0)))
+    Loop
+    If (RunningProgramOf <> 0) Then Exit For
+  Next Pass
+  Call CloseHandle(Snapshot)
+End Function
+
+'Tells whether the program file of the process Process is the file of the identity Serial, IndexHigh and IndexLow
+'(QueryFullProcessImageNameW, then FileIdentity). False when Windows does not tell.
+Private Function ProcessImageIs(ByVal Process As Long, ByVal Serial As Long, ByVal IndexHigh As Long, ByVal IndexLow As Long) As Boolean
+  Dim Handle As LongPtr
+  Dim Image As String
+  Dim Size As Long
+  Dim FoundSerial As Long
+  Dim FoundHigh As Long
+  Dim FoundLow As Long
+
+  Handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, Process)
+  If (Handle = 0) Then Exit Function
+  Image = String$(PATH_BUFFER, 0)
+  Size = PATH_BUFFER
+  If (QueryFullProcessImageNameW(Handle, 0, StrPtr(Image), Size) <> 0) Then
+    If FileIdentity(Left$(Image, Size), FoundSerial, FoundHigh, FoundLow) Then
+      ProcessImageIs = ((FoundSerial = Serial) And (FoundHigh = IndexHigh) And (FoundLow = IndexLow))
+    End If
+  End If
+  Call CloseHandle(Handle)
+End Function
+
+'Reads which file Path is (its volume's serial number and its file index, high and low), opened without asking for any
+'access, so a running program or a file others hold can be read too. False when it cannot be opened.
+Private Function FileIdentity(ByVal Path As String, ByRef Serial As Long, ByRef IndexHigh As Long, ByRef IndexLow As Long) As Boolean
+  Dim Handle As LongPtr
+  Dim Info() As Byte
+
+  Handle = CreateFileW(StrPtr(Path), 0, FILE_SHARE_ALL, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0)
+  If (Handle = INVALID_HANDLE_VALUE) Then Exit Function
+  ReDim Info(0 To (FILE_INFO_BYTES - 1)) As Byte
+  If (GetFileInformationByHandle(Handle, VarPtr(Info(0))) <> 0) Then
+    Call CopyMemory(VarPtr(Serial), VarPtr(Info(28)), 4)
+    Call CopyMemory(VarPtr(IndexHigh), VarPtr(Info(44)), 4)
+    Call CopyMemory(VarPtr(IndexLow), VarPtr(Info(48)), 4)
+    FileIdentity = True
+  End If
+  Call CloseHandle(Handle)
 End Function
 
 'Reads a whole file into Bytes (from 0) and sets Count. Returns 0 or the system's error code.
@@ -287,9 +470,9 @@ Public Function HostWriteFile(ByVal Path As String, Bytes() As Byte, ByVal Count
   Dim Done As Long
   Dim ErrorCode As Long
 
-  Handle = CreateFileW(StrPtr(Path), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0)
+  Handle = OpenForWriting(Path, GENERIC_WRITE, CREATE_ALWAYS, ErrorCode, BUSY_LIMIT_MS)
   If (Handle = INVALID_HANDLE_VALUE) Then
-    HostWriteFile = Err.LastDllError
+    HostWriteFile = ErrorCode
     Exit Function
   End If
   If (Count > 0) Then
@@ -301,6 +484,29 @@ Public Function HostWriteFile(ByVal Path As String, Bytes() As Byte, ByVal Count
   End If
   Call CloseHandle(Handle)
   HostWriteFile = ErrorCode
+End Function
+
+'Adds Count bytes to the end of a file, making it when it is not there (the String constants' data, modEmit:
+'WriteStreamedStrings). Returns 0 or the system's error code.
+Public Function HostAppendFile(ByVal Path As String, Bytes() As Byte, ByVal Count As Long) As Long
+  Dim Handle As LongPtr
+  Dim Done As Long
+  Dim ErrorCode As Long
+
+  Handle = OpenForWriting(Path, FILE_APPEND_DATA, OPEN_ALWAYS, ErrorCode, BUSY_LIMIT_MS)
+  If (Handle = INVALID_HANDLE_VALUE) Then
+    HostAppendFile = ErrorCode
+    Exit Function
+  End If
+  If (Count > 0) Then
+    If (WriteFile(Handle, VarPtr(Bytes(0)), Count, Done, 0) = 0) Then
+      ErrorCode = Err.LastDllError
+    ElseIf (Done <> Count) Then
+      ErrorCode = ERROR_FILE_TOO_LARGE
+    End If
+  End If
+  Call CloseHandle(Handle)
+  HostAppendFile = ErrorCode
 End Function
 
 'Writes text to a file as UTF-8, replacing it. Returns 0 or the system's error code. Windows converts the text (a lone
@@ -346,12 +552,12 @@ Private Function WriteTextParts(ByVal Path As String, Parts() As String, ByVal A
   Dim ErrorCode As Long
 
   If Append Then
-    Handle = CreateFileW(StrPtr(Path), FILE_APPEND_DATA, 0, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0)
+    Handle = OpenForWriting(Path, FILE_APPEND_DATA, OPEN_EXISTING, ErrorCode, BUSY_LIMIT_MS)
   Else
-    Handle = CreateFileW(StrPtr(Path), GENERIC_WRITE, 0, 0, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0)
+    Handle = OpenForWriting(Path, GENERIC_WRITE, CREATE_ALWAYS, ErrorCode, BUSY_LIMIT_MS)
   End If
   If (Handle = INVALID_HANDLE_VALUE) Then
-    WriteTextParts = Err.LastDllError
+    WriteTextParts = ErrorCode
     Exit Function
   End If
   On Error GoTo Failed
@@ -389,6 +595,79 @@ Failed:
   WriteTextParts = -ErrorCode
 End Function
 
+'Opens Path to write it with Access and Disposition, letting other programs read it meanwhile (a scanner, an indexer,
+'ls -l); while another program holds it (or a delete of it waits for one), tries again for at most LimitMs while the
+'compile's 30 seconds last (WaitWhileBusy; 0: one try). Returns the handle, or INVALID_HANDLE_VALUE with the system's
+'error code in ErrorCode (ERROR_DELETE_PENDING when it stopped waiting for a delete) and its wait in FileWaitedMs.
+Private Function OpenForWriting(ByVal Path As String, ByVal Access As Long, ByVal Disposition As Long, ByRef ErrorCode As Long, ByVal LimitMs As Long) As LongPtr
+  Dim Waited As Long
+
+  FileWaitedMs = 0
+  FileHolderProcess = 0
+  Do
+    OpenForWriting = CreateFileW(StrPtr(Path), Access, FILE_SHARE_READ, 0, Disposition, FILE_ATTRIBUTE_NORMAL, 0)
+    If (OpenForWriting <> INVALID_HANDLE_VALUE) Then
+      ErrorCode = 0
+      Exit Function
+    End If
+    ErrorCode = Err.LastDllError
+    If IsDeletePending(ErrorCode) Then
+      ErrorCode = ERROR_DELETE_PENDING
+    ElseIf (Not IsBusyError(ErrorCode)) Then
+      Exit Function
+    End If
+    If (Not WaitWhileBusy(Waited, LimitMs)) Then Exit Do
+    FileWaitedMs = Waited
+  Loop
+End Function
+
+'Tells whether a system error code says that another program holds the file for the moment.
+Private Function IsBusyError(ByVal ErrorCode As Long) As Boolean
+  IsBusyError = ((ErrorCode = ERROR_SHARING_VIOLATION) Or (ErrorCode = ERROR_LOCK_VIOLATION))
+End Function
+
+'Tells whether another program holds the file Path so that it cannot be replaced: opening it to delete it (as a move
+'onto it must), sharing nothing, fails with a sharing violation while any other program has it open. Measured
+'2026-12-22 on Windows 11: MoveFileExW onto a file a reader holds gives error 5 (STATUS_ACCESS_DENIED), the same as onto
+'a read-only file, also when the reader shares read, write and delete; this open fails with error 32 for every such
+'reader (the one sharing delete too), opens a read-only file or one nobody holds, and gives error 5 for a file without
+'delete rights and a folder (sixth fix round of 0.0.296: until then it shared read and write, and a reader sharing
+'delete, as scanners and indexers do, made the compile fail at once with "Access denied").
+Private Function IsHeldByAnother(ByVal Path As String) As Boolean
+  Dim Handle As LongPtr
+
+  Handle = CreateFileW(StrPtr(Path), DELETE_ACCESS, 0, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0)
+  If (Handle = INVALID_HANDLE_VALUE) Then
+    IsHeldByAnother = IsBusyError(Err.LastDllError)
+  Else
+    Call CloseHandle(Handle)
+  End If
+End Function
+
+'Tells whether a system error code (5) says that the file's delete waits until another program closes it
+'(STATUS_DELETE_PENDING); read at once after the call that failed.
+Private Function IsDeletePending(ByVal ErrorCode As Long) As Boolean
+  If (ErrorCode = ERROR_ACCESS_DENIED) Then IsDeletePending = (RtlGetLastNtStatus() = STATUS_DELETE_PENDING)
+End Function
+
+'Waits before the next try at a file another program holds (Waited: the milliseconds waited for it so far, which it
+'adds to), 10 ms the first time, each next pause a quarter longer up to BUSY_PAUSE_MAX_MS. Returns False, without
+'waiting, once it has waited LimitMs for this file, or the compile has waited BUSY_LIMIT_MS in all (BusyWaitedMs): one
+'bounded wait for the whole compile.
+Private Function WaitWhileBusy(ByRef Waited As Long, ByVal LimitMs As Long) As Boolean
+  Dim Pause As Long
+
+  If ((BusyWaitedMs >= BUSY_LIMIT_MS) Or (Waited >= LimitMs)) Then Exit Function
+  Pause = (10 + (Waited \ 4))
+  If (Pause > BUSY_PAUSE_MAX_MS) Then Pause = BUSY_PAUSE_MAX_MS
+  If (Pause > (BUSY_LIMIT_MS - BusyWaitedMs)) Then Pause = (BUSY_LIMIT_MS - BusyWaitedMs)
+  If (Pause > (LimitMs - Waited)) Then Pause = (LimitMs - Waited)
+  Sleep Pause
+  Waited = (Waited + Pause)
+  BusyWaitedMs = (BusyWaitedMs + Pause)
+  WaitWhileBusy = True
+End Function
+
 'Converts bytes in the machine's code page into text.
 Public Function HostCodePageToText(Bytes() As Byte, ByVal Count As Long) As String
   Dim Length As Long
@@ -402,15 +681,50 @@ Public Function HostCodePageToText(Bytes() As Byte, ByVal Count As Long) As Stri
   HostCodePageToText = Left$(Text, Length)
 End Function
 
-'Deletes a file; a file that does not exist is no error.
+'Deletes a file; a file that does not exist is no error. While another program holds it, tries again while the
+'compile's 30 seconds last (WaitWhileBusy: after a compile that already waited them, it does not wait again; the next
+'compile's HostNewTempFolder removes what is left). One whose delete already waits for another program counts as deleted.
 Public Sub HostDeleteFile(ByVal Path As String)
-  Call DeleteFileW(StrPtr(Path))
+  Dim Waited As Long
+
+  Do
+    If (DeleteFileW(StrPtr(Path)) <> 0) Then Exit Sub
+    If (Not IsBusyError(Err.LastDllError)) Then Exit Sub
+    If (Not WaitWhileBusy(Waited, BUSY_LIMIT_MS)) Then Exit Do
+  Loop
 End Sub
 
 'Moves a file to Target, replacing a file there, also onto another drive (it is copied then). Returns 0 or the
-'system's error code; Target is untouched when it fails.
+'system's error code (ERROR_DELETE_PENDING when it stopped waiting for a delete; HostFileErrorText says it); Target is
+'untouched when it fails. While another program holds either file, tries again while the compile's 30 seconds last
+'(also while the delete of a file it replaces waits for one). MoveFileExW gives error 5 (access denied) when another
+'program holds the file it replaces, as for a read-only one; IsHeldByAnother tells the two apart (fifth fix round of
+'0.0.296: until then a scanner holding the old output at the move made the compile fail at once with "Access denied").
 Public Function HostMoveFile(ByVal Source As String, ByVal Target As String) As Long
-  If (MoveFileExW(StrPtr(Source), StrPtr(Target), (MOVEFILE_REPLACE_EXISTING Or MOVEFILE_COPY_ALLOWED)) = 0) Then HostMoveFile = Err.LastDllError
+  Dim Waited As Long
+  Dim ErrorCode As Long
+
+  FileWaitedMs = 0
+  FileHolderProcess = 0
+  Do
+    If (MoveFileExW(StrPtr(Source), StrPtr(Target), (MOVEFILE_REPLACE_EXISTING Or MOVEFILE_COPY_ALLOWED)) <> 0) Then
+      HostMoveFile = 0
+      Exit Function
+    End If
+    ErrorCode = Err.LastDllError
+    If IsDeletePending(ErrorCode) Then
+      ErrorCode = ERROR_DELETE_PENDING
+    ElseIf (ErrorCode = ERROR_ACCESS_DENIED) Then
+      If IsHeldByAnother(Target) Then ErrorCode = ERROR_SHARING_VIOLATION
+    End If
+    If ((ErrorCode <> ERROR_DELETE_PENDING) And (Not IsBusyError(ErrorCode))) Then
+      HostMoveFile = ErrorCode
+      Exit Function
+    End If
+    HostMoveFile = ErrorCode
+    If (Not WaitWhileBusy(Waited, BUSY_LIMIT_MS)) Then Exit Do
+    FileWaitedMs = Waited
+  Loop
 End Function
 
 'Creates a new, empty folder for temporary files and returns its path with \ at the end ("" when it fails).
@@ -561,9 +875,16 @@ Private Sub RemoveLeftFolder(ByVal Path As String)
   Call RemoveDirectoryW(StrPtr(Path))
 End Sub
 
-'Removes an empty folder.
+'Removes an empty folder. While another program holds it, tries again while the compile's 30 seconds last. A folder still holding
+'a file whose delete waits for another program (error 145) is left; the next compile's HostNewTempFolder removes it.
 Public Sub HostRemoveFolder(ByVal Path As String)
-  Call RemoveDirectoryW(StrPtr(Path))
+  Dim Waited As Long
+
+  Do
+    If (RemoveDirectoryW(StrPtr(Path)) <> 0) Then Exit Sub
+    If (Not IsBusyError(Err.LastDllError)) Then Exit Sub
+    If (Not WaitWhileBusy(Waited, BUSY_LIMIT_MS)) Then Exit Do
+  Loop
 End Sub
 
 'Returns the value of an environment variable ("" when it is not set).
@@ -577,8 +898,10 @@ Public Function HostEnvironment(ByVal Name As String) As String
 End Function
 
 'Runs a program hidden, waits for it and collects what it writes to standard output and error. Sets
-'ExitCode and Output. Returns 0, or the system's error code when the program could not be started.
-Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As String, ByRef ExitCode As Long, ByRef Output As String) As Long
+'ExitCode and Output. WorkFolder is the folder it runs in (LLVM's tools are given names of files there: a path
+'with a % in it, such as a temporary folder's, made them fail). Returns 0, or the system's error code when the program
+'could not be started.
+Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As String, ByVal WorkFolder As String, ByRef ExitCode As Long, ByRef Output As String) As Long
   Dim Security As SECURITY_ATTRIBUTES
   Dim Startup As STARTUPINFO
   Dim Process As PROCESS_INFORMATION
@@ -606,7 +929,7 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
   Startup.hStdOutput = WriteEnd
   Startup.hStdError = WriteEnd
   CommandLine = """" & ProgramPath & """ " & Arguments & vbNullChar
-  If (CreateProcessW(StrPtr(ProgramPath), StrPtr(CommandLine), 0, 0, 1, CREATE_NO_WINDOW, 0, 0, VarPtr(Startup), VarPtr(Process)) = 0) Then
+  If (CreateProcessW(StrPtr(ProgramPath), StrPtr(CommandLine), 0, 0, 1, CREATE_NO_WINDOW, 0, StrPtr(WorkFolder), VarPtr(Startup), VarPtr(Process)) = 0) Then
     ErrorCode = Err.LastDllError
     Call CloseHandle(ReadEnd)
     Call CloseHandle(WriteEnd)
@@ -630,6 +953,21 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
   Call CloseHandle(Process.hProcess)
   Output = HostCodePageToText(Bytes, Count)
   HostRunProgram = NO_ERROR
+End Function
+
+'Tells whether an error code HostRunProgram gave means that the system had no memory left to start the program
+'(ERROR_NOT_ENOUGH_MEMORY 8, ERROR_OUTOFMEMORY 14, ERROR_COMMITMENT_LIMIT 1455): RunTool then says so, with exit code 2.
+Public Function HostIsMemoryError(ByVal ErrorCode As Long) As Boolean
+  HostIsMemoryError = ((ErrorCode = 8) Or (ErrorCode = 14) Or (ErrorCode = 1455))
+End Function
+
+'Tells whether an error code HostRunProgram gave means that the system lets no more processes be started (as Linux'
+'EAGAIN): CreateProcessW's ERROR_NOT_ENOUGH_QUOTA (1816), measured 2026-12-22 on Windows 11 with the compiler in a Job
+'Object that lets it have one process (JOB_OBJECT_LIMIT_ACTIVE_PROCESS). A job's limit on memory, for each process or
+'for the whole job, gives 1455 there instead (HostIsMemoryError). Sixth fix round of 0.0.296: until then this was never
+'True on Windows, and the process limit gave "Internal error in UBE".
+Public Function HostIsProcessLimitError(ByVal ErrorCode As Long) As Boolean
+  HostIsProcessLimitError = (ErrorCode = 1816)
 End Function
 
 'Returns the path of the library's project file (std-lib\UBECore.vbp): in the compiler's own folder or one

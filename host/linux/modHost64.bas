@@ -36,6 +36,7 @@ Private Declare Function LibcActionsInit Lib "libc.so.6" Alias "posix_spawn_file
 Private Declare Function LibcActionsDestroy Lib "libc.so.6" Alias "posix_spawn_file_actions_destroy" (ByVal Actions As LongPtr) As Long
 Private Declare Function LibcActionsDup2 Lib "libc.so.6" Alias "posix_spawn_file_actions_adddup2" (ByVal Actions As LongPtr, ByVal Fd As Long, ByVal NewFd As Long) As Long
 Private Declare Function LibcActionsOpen Lib "libc.so.6" Alias "posix_spawn_file_actions_addopen" (ByVal Actions As LongPtr, ByVal Fd As Long, ByVal Path As LongPtr, ByVal Flags As Long, ByVal Mode As Long) As Long
+Private Declare Function LibcActionsChdir Lib "libc.so.6" Alias "posix_spawn_file_actions_addchdir_np" (ByVal Actions As LongPtr, ByVal Path As LongPtr) As Long
 Private Declare Function LibcWaitPid Lib "libc.so.6" Alias "waitpid" (ByVal Process As Long, ByRef Status As Long, ByVal Options As Long) As Long
 Private Declare Function LibcDlSym Lib "libc.so.6" Alias "dlsym" (ByVal Library As LongPtr, ByVal Name As LongPtr) As LongPtr
 Private Declare Sub LibcExit Lib "libc.so.6" Alias "exit" (ByVal Code As Long)
@@ -59,8 +60,9 @@ Private Const OPEN_PATH_ONLY As Long = &H200000
 Private Const FILE_MODE As Long = 438     'octal 666
 Private Const PROGRAM_MODE As Long = 511  'octal 777
 Private Const FOLDER_MODE As Long = 448   'octal 700
-'access: the right to run a file (X_OK).
+'access: the right to run a file (X_OK), to write one (W_OK).
 Private Const ACCESS_RUN As Long = 1
+Private Const ACCESS_WRITE As Long = 2
 
 'errno values.
 Private Const ERRNO_EINTR As Long = 4
@@ -68,6 +70,14 @@ Private Const ERRNO_EPERM As Long = 1
 Private Const ERRNO_EXDEV As Long = 18
 Private Const ERRNO_EISDIR As Long = 21
 Private Const ERRNO_EFBIG As Long = 27
+Private Const ERRNO_ETXTBSY As Long = 26
+Private Const ERRNO_EINVAL As Long = 22
+Private Const ERRNO_ENOSYS As Long = 38
+'Without memory (posix_spawn, fork): RunTool says so (HostIsMemoryError).
+Private Const ERRNO_ENOMEM As Long = 12
+'No more processes allowed (fork, clone: the user's RLIMIT_NPROC, the system's threads-max or pid_max, a cgroup's
+'pids.max): RunTool says so (HostIsProcessLimitError).
+Private Const ERRNO_EAGAIN As Long = 11
 
 Private Const READ_CHUNK As Long = 65536
 'struct dirent (readdir, x86-64): d_type at 18 (4 a folder), d_name from 19.
@@ -189,11 +199,17 @@ Public Function HostCheckReadable(ByVal Path As String, ByRef FileIsEmpty As Boo
 End Function
 
 'Opens a file for writing to see that it can be written, without changing it; a file that did not exist
-'before is removed again. Returns 0 or errno.
+'before is removed again. A program that is still running cannot be opened for writing (ETXTBSY), but the compiler
+'replaces the output by renaming the new program onto it (HostMoveFile), which Linux allows: then only the folder must
+'be writable (until the fourth fix round of 0.0.296, compiling again while the program ran failed with "Text file
+'busy"). Returns 0 or errno.
 Public Function HostCheckWritable(ByVal Path As String) As Long
   Dim CPath() As Byte
+  Dim CFolder() As Byte
   Dim Fd As Long
   Dim Existed As Boolean
+  Dim Position As Long
+  Dim Folder As String
 
   If Not CText(Path, CPath) Then
     HostCheckWritable = ERRNO_EPERM
@@ -203,6 +219,23 @@ Public Function HostCheckWritable(ByVal Path As String) As Long
   Fd = LibcOpen(VarPtr(CPath(0)), (OPEN_WRITE Or OPEN_CREATE Or OPEN_NO_INHERIT), FILE_MODE)
   If (Fd < 0) Then
     HostCheckWritable = Err.LastDllError
+    If (HostCheckWritable = ERRNO_ETXTBSY) Then
+      'The folder: the path up to its last /, or "." for a name alone.
+      Folder = "."
+      For Position = Len(Path) To 1 Step -1
+        If (Mid$(Path, Position, 1) = "/") Then
+          Folder = Left$(Path, Position)
+          Exit For
+        End If
+      Next Position
+      If CText(Folder, CFolder) Then
+        If (LibcAccess(VarPtr(CFolder(0)), (ACCESS_WRITE Or ACCESS_RUN)) = 0) Then
+          HostCheckWritable = 0
+        Else
+          HostCheckWritable = Err.LastDllError
+        End If
+      End If
+    End If
     Exit Function
   End If
   Call LibcClose(Fd)
@@ -217,6 +250,18 @@ Public Function HostErrorText(ByVal ErrorCode As Long) As String
   If (Len(Text) = 0) Then Text = "system error " & CStr(ErrorCode) Else Text = Text & " (" & CStr(ErrorCode) & ")"
   HostErrorText = Text & "."
 End Function
+
+'Returns the text for the error code of a file the compiler writes, moves or checks: on Linux, where another program
+'reading a file never stops the compiler from writing, moving or deleting it, the system's text (HostErrorText). The
+'Windows host also says there how long it waited for a file another program held.
+Public Function HostFileErrorText(ByVal ErrorCode As Long) As String
+  HostFileErrorText = HostErrorText(ErrorCode)
+End Function
+
+'Starts a compile's waits for files other programs hold afresh, as the Windows host does: the Linux host never waits
+'for such a file, so it keeps nothing.
+Public Sub HostNewCompile()
+End Sub
 
 'Reads a whole file into Bytes (from 0) and sets Count. Returns 0 or errno. A file of the /proc kind, whose size
 'reads as 0, is read until its end.
@@ -290,6 +335,27 @@ Private Function WriteNewFile(ByVal Path As String, Bytes() As Byte, ByVal Count
   If (Count > 0) Then WriteNewFile = WriteAll(Fd, Bytes, Count)
   If (LibcClose(Fd) <> 0) Then
     If (WriteNewFile = 0) Then WriteNewFile = Err.LastDllError
+  End If
+End Function
+
+'Adds Count bytes to the end of a file, making it when it is not there (the String constants' data, modEmit:
+'WriteStreamedStrings). Returns 0 or errno.
+Public Function HostAppendFile(ByVal Path As String, Bytes() As Byte, ByVal Count As Long) As Long
+  Dim CPath() As Byte
+  Dim Fd As Long
+
+  If Not CText(Path, CPath) Then
+    HostAppendFile = ERRNO_EPERM
+    Exit Function
+  End If
+  Fd = LibcOpen(VarPtr(CPath(0)), (OPEN_WRITE Or OPEN_CREATE Or OPEN_APPEND Or OPEN_NO_INHERIT), FILE_MODE)
+  If (Fd < 0) Then
+    HostAppendFile = Err.LastDllError
+    Exit Function
+  End If
+  If (Count > 0) Then HostAppendFile = WriteAll(Fd, Bytes, Count)
+  If (LibcClose(Fd) <> 0) Then
+    If (HostAppendFile = 0) Then HostAppendFile = Err.LastDllError
   End If
 End Function
 
@@ -425,7 +491,7 @@ End Sub
 
 'Moves a file to Target, replacing a file there, also onto another disk (it is copied then, as a program:
 'what is moved is the program LLVM made). Returns 0 or errno; Target is untouched when it fails, but for a copy
-'that fails halfway.
+'that fails: the old Target is already unlinked then, and a part of the new one may be left.
 Public Function HostMoveFile(ByVal Source As String, ByVal Target As String) As Long
   Dim CSource() As Byte
   Dim CTarget() As Byte
@@ -445,7 +511,8 @@ Public Function HostMoveFile(ByVal Source As String, ByVal Target As String) As 
   End If
   ErrorCode = HostReadFile(Source, Bytes, Count)
   If (ErrorCode = 0) Then
-    'A program that was there keeps its mode; a new one gets rwx (less the umask).
+    'The file there is unlinked first (a program still running from it keeps running from the old file), so the
+    'new file is a new file: it gets rwx less the umask, not the mode or owner the old one had.
     Call LibcUnlink(VarPtr(CTarget(0)))
     ErrorCode = WriteNewFile(Target, Bytes, Count, PROGRAM_MODE)
   End If
@@ -607,17 +674,24 @@ End Function
 
 'Runs a program, waits for it and collects what it writes to standard output and error (standard input is
 '/dev/null). Arguments is one text as on Windows' command line: split at spaces, a part in double quotes kept
-'whole. Sets ExitCode (128 + the signal for a program a signal ended) and Output. Returns 0, or errno when the
-'program could not be started.
-Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As String, ByRef ExitCode As Long, ByRef Output As String) As Long
+'whole. Sets ExitCode (128 + the signal for a program a signal ended) and Output. Returns 0, errno when the
+'program could not be started (EINVAL for a path or argument holding ChrW$(0), which Linux cannot be given), or
+'minus the number of a run-time error (without memory: -7; RunTool says it). WorkFolder is the folder it runs in:
+'LLVM's tools are given the names of their files there, as a path with a % in it (in TMPDIR) made them fail. It
+'goes there through posix_spawn_file_actions_addchdir_np (glibc 2.29 and later; UBE needs 2.34, README). A ProgramPath
+'that does not start with / is made whole first, from the compiler's own current folder.
+Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As String, ByVal WorkFolder As String, ByRef ExitCode As Long, ByRef Output As String) As Long
   Dim Parts() As String
   Dim PartCount As Long
+  Dim Argv() As String
+  Dim ArgCount As Long
   Dim Texts() As Byte
   Dim Places() As LongPtr
   Dim Offsets() As Long
   Dim Used As Long
   Dim Index As Long
   Dim Actions() As Byte
+  Dim ActionsMade As Boolean
   Dim Ends(0 To 1) As Long
   Dim Process As Long
   Dim Status As Long
@@ -627,41 +701,95 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
   Dim Done As LongPtr
   Dim CNull() As Byte
   Dim CEnviron() As Byte
+  Dim EnvironPlace As LongPtr
   Dim Environment As LongPtr
+  Dim CWork() As Byte
+  Dim Here() As Byte
 
   Output = ""
   ExitCode = -1
-  'argv: the program's path, then the parts, each as UTF-8 ending in a 0 in one block, and a null at the end.
+  Ends(0) = -1
+  Ends(1) = -1
+  On Error GoTo Failed
+  If (Left$(ProgramPath, 1) <> "/") Then
+    ReDim Here(0 To 4095) As Byte
+    If (LibcGetCwd(VarPtr(Here(0)), 4096) = 0) Then
+      HostRunProgram = Err.LastDllError
+      Exit Function
+    End If
+    ProgramPath = TextOfC(VarPtr(Here(0))) & "/" & ProgramPath
+  End If
+  If Not CText(WorkFolder, CWork) Then
+    HostRunProgram = ERRNO_EINVAL
+    Exit Function
+  End If
+  'argv: the program's path, then the parts.
   PartCount = SplitArguments(Arguments, Parts)
-  ReDim Offsets(0 To PartCount) As Long
-  ReDim Texts(0 To 0) As Byte
-  Used = AppendC(Texts, 0, ProgramPath)
-  For Index = 1 To PartCount
-    Offsets(Index) = Used
-    Used = AppendC(Texts, Used, Parts(Index - 1))
+  ReDim Argv(0 To PartCount) As String
+  Argv(0) = ProgramPath
+  ArgCount = 1
+  For Index = 0 To (PartCount - 1)
+    Argv(ArgCount + Index) = Parts(Index)
   Next Index
-  ReDim Places(0 To (PartCount + 1)) As LongPtr
-  For Index = 0 To PartCount
+  ArgCount = (ArgCount + PartCount)
+  'Each as UTF-8 ending in a 0 in one block, and a null at the end of the list of their places.
+  ReDim Offsets(0 To (ArgCount - 1)) As Long
+  ReDim Texts(0 To 0) As Byte
+  For Index = 0 To (ArgCount - 1)
+    If (InStr(Argv(Index), ChrW$(0)) > 0) Then
+      HostRunProgram = ERRNO_EINVAL
+      Exit Function
+    End If
+    Offsets(Index) = Used
+    Used = AppendC(Texts, Used, Argv(Index))
+  Next Index
+  ReDim Places(0 To ArgCount) As LongPtr
+  For Index = 0 To (ArgCount - 1)
     Places(Index) = VarPtr(Texts(Offsets(Index)))
   Next Index
-  If Not CText("/dev/null", CNull) Then Exit Function
+  If Not CText("/dev/null", CNull) Then
+    HostRunProgram = ERRNO_EINVAL
+    Exit Function
+  End If
   'The environment the compiler has (environ, found by name with dlsym: a Declare cannot name a variable).
-  If Not CText("environ", CEnviron) Then Exit Function
-  Environment = PeekLongPtr(LibcDlSym(0, VarPtr(CEnviron(0))))
+  If Not CText("environ", CEnviron) Then
+    HostRunProgram = ERRNO_EINVAL
+    Exit Function
+  End If
+  EnvironPlace = LibcDlSym(0, VarPtr(CEnviron(0)))
+  If (EnvironPlace = 0) Then
+    HostRunProgram = ERRNO_ENOSYS
+    Exit Function
+  End If
+  Environment = PeekLongPtr(EnvironPlace)
 
   If (LibcPipe2(VarPtr(Ends(0)), OPEN_NO_INHERIT) <> 0) Then
     HostRunProgram = Err.LastDllError
+    Ends(0) = -1
+    Ends(1) = -1
     Exit Function
   End If
   ReDim Actions(0 To (ACTIONS_BYTES - 1)) As Byte
   Call LibcActionsInit(VarPtr(Actions(0)))
+  ActionsMade = True
   Call LibcActionsOpen(VarPtr(Actions(0)), 0, VarPtr(CNull(0)), OPEN_READ, 0)
   Call LibcActionsDup2(VarPtr(Actions(0)), Ends(1), 1)
   Call LibcActionsDup2(VarPtr(Actions(0)), Ends(1), 2)
+  ErrorCode = LibcActionsChdir(VarPtr(Actions(0)), VarPtr(CWork(0)))
+  If (ErrorCode <> 0) Then
+    Call LibcActionsDestroy(VarPtr(Actions(0)))
+    Call LibcClose(Ends(0))
+    Call LibcClose(Ends(1))
+    HostRunProgram = ErrorCode
+    Exit Function
+  End If
   ErrorCode = LibcSpawn(VarPtr(Process), VarPtr(Texts(0)), VarPtr(Actions(0)), 0, VarPtr(Places(0)), Environment)
   Call LibcActionsDestroy(VarPtr(Actions(0)))
+  ActionsMade = False
   Call LibcClose(Ends(1))
+  Ends(1) = -1
   If (ErrorCode <> 0) Then
+    Process = 0
     Call LibcClose(Ends(0))
     HostRunProgram = ErrorCode
     Exit Function
@@ -680,11 +808,10 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
     End If
   Loop
   Call LibcClose(Ends(0))
+  Ends(0) = -1
 
-  Do
-    If (LibcWaitPid(Process, Status, 0) = Process) Then Exit Do
-    If (Err.LastDllError <> ERRNO_EINTR) Then Exit Do
-  Loop
+  WaitForProcess Process, Status
+  Process = 0
   If ((Status And &H7F&) = 0) Then
     ExitCode = ((Status \ 256) And &HFF&)
   Else
@@ -692,6 +819,42 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
   End If
   'Linux's tools write UTF-8.
   Output = TextOfUtf8(Bytes, 0, Count)
+  Exit Function
+
+Failed:
+  'A run-time error (no memory for the arguments, the output or its text: 7; any other is a fault in UBE): the pipe and
+  'the actions are given back, a started program is waited for (its output pipe closed, it ends), and minus the error's
+  'number is returned (an error goes up one level only in the self-built compiler, so it is not raised).
+  ErrorCode = Err.Number
+  If ActionsMade Then Call LibcActionsDestroy(VarPtr(Actions(0)))
+  If (Ends(1) >= 0) Then Call LibcClose(Ends(1))
+  If (Ends(0) >= 0) Then Call LibcClose(Ends(0))
+  If (Process > 0) Then WaitForProcess Process, Status
+  ExitCode = -1
+  Output = ""
+  HostRunProgram = -ErrorCode
+End Function
+
+'Waits until the program Process has ended (waitpid, tried again when a signal breaks the wait) and sets its Status.
+Private Sub WaitForProcess(ByVal Process As Long, ByRef Status As Long)
+  Do
+    If (LibcWaitPid(Process, Status, 0) = Process) Then Exit Do
+    If (Err.LastDllError <> ERRNO_EINTR) Then Exit Do
+  Loop
+End Sub
+
+'Tells whether an error code HostRunProgram gave means that the system had no memory left to start the program
+'(ENOMEM). RunTool then says so, with exit code 2, as for a tool that ran out of memory.
+Public Function HostIsMemoryError(ByVal ErrorCode As Long) As Boolean
+  HostIsMemoryError = (ErrorCode = ERRNO_ENOMEM)
+End Function
+
+'Tells whether an error code HostRunProgram gave means that the system lets no more processes be started: EAGAIN, from
+'the clone of posix_spawn (fork(2): the user's limit of processes, RLIMIT_NPROC, or the system's limit of processes or
+'threads was reached). It is no memory error (fifth fix round of 0.0.296): with memory free, ulimit -u 1 gives it.
+'RunTool then says so, with exit code 2.
+Public Function HostIsProcessLimitError(ByVal ErrorCode As Long) As Boolean
+  HostIsProcessLimitError = (ErrorCode = ERRNO_EAGAIN)
 End Function
 
 'Splits a command line's text into its parts (Parts, from 0) at spaces; a part in double quotes keeps its spaces

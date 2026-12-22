@@ -112,11 +112,13 @@ End Function
 Public Function WriteBuildFile(ByVal TempFolder As String, ByVal FileName As String, ByVal Text As String, IRParts() As String, ByRef Problem As String) As Long
   Dim ErrorCode As Long
   Dim Title As String
+  Dim FilePath As String
 
+  FilePath = TempFolder & FileName
   If (FileName = "program.ll") Then
     Title = "the program's IR"
-    ErrorCode = HostWriteTextParts(TempFolder & FileName, IRParts)
-    If (ErrorCode = 0) Then ErrorCode = WriteStreamedStrings(TempFolder & FileName, Title)
+    ErrorCode = HostWriteTextParts(FilePath, IRParts)
+    If (ErrorCode = 0) Then ErrorCode = WriteStreamedStrings(TempFolder & FileName, Title, FilePath)
     If (ErrorCode < 0) Then
       'A run-time error, minus its number (without memory: 7, or 14 in VB6): the IR's pieces or a long String constant
       'did not fit in memory (T45 item 9), or a fault in UBE.
@@ -130,10 +132,12 @@ Public Function WriteBuildFile(ByVal TempFolder As String, ByVal FileName As Str
       Exit Function
     End If
   Else
-    ErrorCode = HostWriteTextFile(TempFolder & FileName, Text)
+    ErrorCode = HostWriteTextFile(FilePath, Text)
   End If
   If (ErrorCode <> 0) Then
-    Problem = "A temporary file in """ & TempFolder & """ cannot be written: " & HostErrorText(ErrorCode)
+    'The file that failed, by its whole path (strings.bin when WriteStreamedStrings failed there), and for one another
+    'program held, how long the compile waited for it (HostFileErrorText).
+    Problem = "The temporary file """ & FilePath & """ cannot be written: " & HostFileErrorText(ErrorCode)
     WriteBuildFile = EXIT_CANNOT_RUN
   End If
 End Function
@@ -141,6 +145,7 @@ End Function
 'Removes the files any target's build may leave in TempFolder (each only when it is there), then the folder.
 Private Sub RemoveBuildFiles(ByVal TempFolder As String)
   HostDeleteFile TempFolder & "program.ll"
+  HostDeleteFile TempFolder & "strings.bin"
   HostDeleteFile TempFolder & "program.obj"
   HostDeleteFile TempFolder & "program.exe"
   HostDeleteFile TempFolder & "kernel32.def"
@@ -167,33 +172,57 @@ Public Function PlaceProgram(ByVal ToolFolder As String, ByVal Linker As String,
   End If
   ErrorCode = HostMoveFile(TempFolder & Made, OutputPath)
   If (ErrorCode <> 0) Then
-    Problem = "The output program """ & OutputPath & """ cannot be written: " & HostErrorText(ErrorCode)
+    Problem = "The output program """ & OutputPath & """ cannot be written: " & HostFileErrorText(ErrorCode)
     PlaceProgram = EXIT_CANNOT_RUN
   End If
 End Function
 
-'Runs one LLVM tool (its name without the host's ending, such as "clang") from ToolFolder. Returns 0, or
-'EXIT_INTERNAL_ERROR with what went wrong in Problem.
-Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal Arguments As String, ByRef Problem As String) As Long
+'Runs one LLVM tool (its name without the host's ending, such as "clang") from ToolFolder in the folder WorkFolder
+'(the build's temporary folder): Arguments name its files there by their names alone, as LLVM's tools make each file
+'they write under a name made from its path with every % replaced by a random digit (a temporary folder with a % in its
+'path, such as TEMP=C:\T\a%b, made every compile fail with "no such file or directory" until 0.0.296). Returns 0, or
+'EXIT_INTERNAL_ERROR with what went wrong in Problem; EXIT_CANNOT_RUN when the tool ran out of memory (LLVM's "LLVM
+'ERROR: out of memory", measured 2026-12-22 with clang 23 in a Job Object of 450 MB): the PC's memory, not a fault; the
+'same when the compiler has no memory left to start it (HostRunProgram gives minus a run-time error's number) or the
+'system has none to start it (HostIsMemoryError: CreateProcessW's 8, 14 or 1455; posix_spawn's ENOMEM), and when the
+'system lets no more processes be started (HostIsProcessLimitError: posix_spawn's EAGAIN, CreateProcessW's 1816 in a job
+'that limits its processes).
+Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal Arguments As String, ByVal WorkFolder As String, ByRef Problem As String) As Long
   Dim ErrorCode As Long
   Dim ExitCode As Long
   Dim Output As String
   Dim ToolPath As String
 
   ToolPath = HostToolPath(ToolFolder, Tool)
-  ErrorCode = HostRunProgram(ToolPath, Arguments, ExitCode, Output)
-  If (ErrorCode <> 0) Then
+  ErrorCode = HostRunProgram(ToolPath, Arguments, WorkFolder, ExitCode, Output)
+  If ((ErrorCode = -7) Or (ErrorCode = -14)) Then
+    'A run-time error in the host (the Linux host gives minus its number): no memory to start the tool or read its output.
+    Problem = "There is not memory enough to run """ & ToolPath & """: the compiler ran out of memory."
+    RunTool = EXIT_CANNOT_RUN
+  ElseIf (ErrorCode < 0) Then
+    Problem = "run-time error " & CStr(-ErrorCode) & " while running """ & ToolPath & """."
+    RunTool = EXIT_INTERNAL_ERROR
+  ElseIf HostIsMemoryError(ErrorCode) Then
+    'The system had no memory left to start the tool (fourth fix round of 0.0.296; it was an internal error).
+    Problem = "There is not memory enough to start """ & ToolPath & """: " & HostErrorText(ErrorCode)
+    RunTool = EXIT_CANNOT_RUN
+  ElseIf HostIsProcessLimitError(ErrorCode) Then
+    'The system lets no more processes be started (Linux' EAGAIN; fifth fix round of 0.0.296: it was called a memory
+    'error, although memory was free; Windows' 1816 since the sixth fix round: it was an internal error).
+    Problem = """" & ToolPath & """ could not be started: the system lets no more processes be started now (a limit on the number of processes or threads, such as the user's, was reached). Close some programs and compile again."
+    RunTool = EXIT_CANNOT_RUN
+  ElseIf (ErrorCode <> 0) Then
     Problem = """" & ToolPath & """ could not be started: " & HostErrorText(ErrorCode)
     RunTool = EXIT_INTERNAL_ERROR
   ElseIf (ExitCode <> 0) Then
-    Problem = """" & ToolPath & """ failed with exit code " & CStr(ExitCode) & ": " & Output
-    RunTool = EXIT_INTERNAL_ERROR
+    If (InStr(Output, "LLVM ERROR: out of memory") > 0) Then
+      Problem = "There is not memory enough for """ & ToolPath & """ to make the program: it ran out of memory."
+      RunTool = EXIT_CANNOT_RUN
+    Else
+      Problem = """" & ToolPath & """ failed with exit code " & CStr(ExitCode) & ": " & Output
+      RunTool = EXIT_INTERNAL_ERROR
+    End If
   End If
-End Function
-
-'Returns a path in double quotes, for a command line.
-Public Function QuotedPath(ByVal Path As String) As String
-  QuotedPath = """" & Path & """"
 End Function
 
 'Returns one line of module assembly: a label or a directive.

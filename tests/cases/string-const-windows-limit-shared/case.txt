@@ -1,0 +1,8 @@
+# One String constant used in 11 modules counts once against the Windows limit (0.0.296): P (1638410 bytes) is in the
+# program once, below the limit lowered to 2000000 bytes (-windows-strings-limit). Until 0.0.296 each module that used
+# it wrote its own copy and the copies were counted: the program was refused. 11 modules give 1 each.
+source = Program.UBE
+arguments = {source} {output} -windows-strings-limit 2000000
+compiler-exit = 0
+no-message = yes
+program-exit = 11

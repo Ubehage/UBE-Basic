@@ -1,0 +1,6 @@
+limits 3:[a][b][c,][] -1: 0:[a\u00DFb\u00DFc,sS] 1:[a][b\u00DFc,sS] 2:[a][b][c,sS] 3:[a][b][c,][]
+inside 0:[\u00DF\u00DF\u00DF] 1:[][\u00DF] 0:[x\u00DFy]
+case 2:[a][b][c] 1:[a][bxc] 1:[aXb][c] 1:[Stra][e]
+edges 0:[abc] -1: -1: 1:[][]
+locales 0:[x\u00E6y] 1:[x][y] 0:[x\u00E6y] 1:[x][y] 1:[x][y]
+variable a,c, a,c, a,c,

@@ -1,4 +1,0 @@
-# InStr with a comparison (4 arguments) is not supported yet: it takes 2 or 3.
-compiler-exit = 1
-message = {source}(2,10): error:
-message = InStr takes 2 or 3 arguments

@@ -6784,24 +6784,48 @@ Private Function IsEmptyOrNull(Unit As SourceUnit, Scope As NameScope, ByVal Nod
   IsEmptyOrNull = True
 End Function
 
-'Checks that no argument of a call that takes no Variant (CallNode: UBE's string function) is Null or Empty
-'(IsEmptyOrNullArgument). Returns False after recording an error.
-Private Function CheckNoEmptyOrNull(Unit As SourceUnit, ByVal CallNode As Long) As Boolean
+'Checks that no argument of a call that takes no Variant (CallNode: UBE's string function, Which its STRING_FUNCTION_
+'value) is Null or Empty (IsEmptyOrNullArgument), except Null for a text of InStr or StrComp: VB6 gives Null there
+'(measured 2026-12-22: InStr(1, Null, "b"), InStr("abc", Null), StrComp(Null, "b"), StrComp("a", Null, 1)), so the call
+'becomes the Variant form (HasVariantArgument, MarkVariantFunction). Null for InStr's start or the compare value of
+'either is error 94 there, and anywhere in InStrRev, Replace and Split, so it stays refused. Returns False after
+'recording an error.
+Private Function CheckNoEmptyOrNull(Unit As SourceUnit, ByVal CallNode As Long, ByVal Which As Long) As Boolean
   Dim Argument As Long
   Dim Top As Long
+  Dim Position As Long
+  Dim FirstText As Long
+  Dim LastText As Long
 
+  If (Which = STRING_FUNCTION_INSTR) Then
+    If (CountArguments(Unit, CallNode) >= 3) Then FirstText = 2 Else FirstText = 1
+    LastText = (FirstText + 1)
+  ElseIf IsStrCompFunction(Which) Then
+    FirstText = 1
+    LastText = 2
+  End If
   Argument = Unit.Nodes(CallNode).FirstChild
   Do While (Argument <> 0)
+    Position = (Position + 1)
     Top = Unit.Nodes(Argument).FirstChild
     If (Top <> 0) Then
       If ((Unit.Nodes(Top).Kind = NODE_BOOLEAN) And (Unit.Nodes(Top).Extra <> 0)) Then
-        ReportEmptyOrNull Unit, Top
-        Exit Function
+        If Not ((Unit.Nodes(Top).Extra = (VARIANT_NULL + 1)) And (Position >= FirstText) And (Position <= LastText) And (FirstText > 0)) Then
+          ReportEmptyOrNull Unit, Top
+          Exit Function
+        End If
       End If
     End If
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
   CheckNoEmptyOrNull = True
+End Function
+
+'Tells whether an expression node is Null written alone where only a Variant takes it (CheckExpression marks it).
+Private Function IsWrittenNull(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  If (Node = 0) Then Exit Function
+  If (Unit.Nodes(Node).Kind <> NODE_BOOLEAN) Then Exit Function
+  IsWrittenNull = (Unit.Nodes(Node).Extra = (VARIANT_NULL + 1))
 End Function
 
 'Tells whether a name node not found among the program's names is Empty or Null standing alone as an
@@ -6890,6 +6914,9 @@ Private Function VariantKindOf(Unit As SourceUnit, ByVal First As Long, ByVal To
       Case NODE_ADDRESS_OF
         'A LongPtr (T42; VB6's 32-bit address is a Long).
         Kind = VARIANT_LONGLONG
+      Case NODE_STRING_FUNCTION
+        'StrComp gives an Integer (VB6, measured 2026-12-22; a Long until 0.0.296).
+        If IsStrCompFunction(Unit.Nodes(Node).Extra) Then Kind = VARIANT_INTEGER
       Case NODE_ARRAY_BOUND
         'IsArray of a whole array is a Boolean.
         If (Unit.Nodes(Node).Flags = 2) Then Kind = VARIANT_BOOLEAN
@@ -8892,37 +8919,7 @@ Private Function CheckCall(Unit As SourceUnit, Scope As NameScope, ByVal CallNod
   AddDefaultArguments Unit, CallNode, Parameter
   If Not CheckAnyGiven(Unit, CallNode, Found) Then Exit Function
   If Not CheckArgumentGiven(Unit, CallNode, Found) Then Exit Function
-  If IsLibraryProcedure(Unit, Found) Then
-    If Not CheckLibraryCompare(Unit, CallNode, Found) Then Exit Function
-  End If
   CheckCall = True
-End Function
-
-'Checks the Compare argument of a call (CallNode, its arguments linked) of the library's Split (Procedure):
-'only vbBinaryCompare, as for StrComp (IsBinaryCompare). Every other procedure passes. Returns False after
-'recording an error.
-Private Function CheckLibraryCompare(Unit As SourceUnit, ByVal CallNode As Long, ByVal Procedure As Long) As Boolean
-  Dim Parameter As Long
-  Dim Argument As Long
-  Dim Position As Long
-
-  CheckLibraryCompare = True
-  If Not IsLibrarySplit(Unit, Procedure) Then Exit Function
-  'The fourth parameter is Compare.
-  Parameter = NextParameter(Unit, Unit.Nodes(Procedure).FirstChild)
-  For Position = 2 To 4
-    If (Parameter = 0) Then Exit Function
-    Parameter = NextParameter(Unit, Unit.Nodes(Parameter).NextSibling)
-  Next Position
-  If (Parameter = 0) Then Exit Function
-  Argument = Unit.Nodes(CallNode).FirstChild
-  Do While (Argument <> 0)
-    If ((Unit.Nodes(Argument).Link = Parameter) And (Unit.Nodes(Argument).FirstChild <> 0) And (Unit.Nodes(Argument).FirstChild < Argument)) Then
-      CheckLibraryCompare = IsBinaryCompare(Unit, Unit.Nodes(Argument).FirstChild, TokenText(Unit, Unit.Nodes(CallNode).Token), 4)
-      Exit Function
-    End If
-    Argument = Unit.Nodes(Argument).NextSibling
-  Loop
 End Function
 
 'Records an error when a call (CallNode, its arguments linked and the left-out ones given their defaults) of a
@@ -10662,7 +10659,7 @@ Private Function IsStringArgument(ByVal Which As Long, ByVal Position As Long) A
   ElseIf (Which = STRING_FUNCTION_REPLACE) Then
     IsStringArgument = (Position <= 3)
   ElseIf (Which = STRING_FUNCTION_INSTR_START) Then
-    IsStringArgument = (Position >= 2)
+    IsStringArgument = ((Position = 2) Or (Position = 3))
   Else
     IsStringArgument = (Position = 1)
   End If
@@ -10671,8 +10668,10 @@ End Function
 'Checks a call of one of UBE's string functions (Which: a STRING_FUNCTION_ value; its arguments' expressions
 'are checked, what they give in Kinds): it gives a value, not a statement; the number of arguments; never a record
 'or an object; a number where the function takes a String becomes its text, and text where it takes a number is
-'read as one (since 0.0.282, as VB6); the library has its routine. Makes the call a NODE_STRING_FUNCTION. Returns
-'False after recording an error.
+'read as one (since 0.0.282, as VB6); how to compare (StrComp's third argument, InStr's fourth, InStrRev's fourth,
+'Replace's sixth) is any number, Boolean or text read as a whole number, as VB6 takes it (0.0.296: a constant 0 is left
+'out, as before; any other value makes the function its _COMPARE form, which passes it to the library: CompareArgument);
+'the library has its routine. Makes the call a NODE_STRING_FUNCTION. Returns False after recording an error.
 Private Function CheckStringFunction(Unit As SourceUnit, ByVal CallNode As Long, ByVal Which As Long, Kinds() As Long) As Boolean
   Dim Token As Long
   Dim Name As String
@@ -10682,6 +10681,7 @@ Private Function CheckStringFunction(Unit As SourceUnit, ByVal CallNode As Long,
   Dim Top As Long
   Dim Place As String
   Dim IsVariantJoin As Boolean
+  Dim HasCompare As Boolean
 
   Token = Unit.Nodes(CallNode).Token
   Name = TokenText(Unit, Token)
@@ -10699,7 +10699,7 @@ Private Function CheckStringFunction(Unit As SourceUnit, ByVal CallNode As Long,
     ReportStringFunctionArguments Unit, Token, Which, Given
     Exit Function
   End If
-  If ((Which = STRING_FUNCTION_INSTR) And (Given = 3)) Then Which = STRING_FUNCTION_INSTR_START
+  If ((Which = STRING_FUNCTION_INSTR) And (Given >= 3)) Then Which = STRING_FUNCTION_INSTR_START
   If HasVariantArgument(Unit, CallNode) Then
     Select Case Which
       Case STRING_FUNCTION_MID, STRING_FUNCTION_LEFT, STRING_FUNCTION_RIGHT, STRING_FUNCTION_INSTR, STRING_FUNCTION_INSTR_START, STRING_FUNCTION_STRCOMP, _
@@ -10758,7 +10758,16 @@ Private Function CheckStringFunction(Unit As SourceUnit, ByVal CallNode As Long,
         Exit Function
       End If
       If (Position = CompareArgument(Which)) Then
-        If Not IsBinaryCompare(Unit, Top, Name, Position) Then Exit Function
+        'How to compare: a number (a Boolean, or text read as one), passed unless it is a constant 0 (IsZeroCompare).
+        If Not IsZeroCompare(Unit, Top) Then HasCompare = True
+        If (Kinds(Top) = VALUE_OBJECT) Then
+          SetErrorAt Unit, ExpressionStart(Unit, Top), Name & " needs a number" & Place & " (how to compare: vbBinaryCompare, vbTextCompare or a locale ID); " & _
+            "this is an object (VB6: Type mismatch)."
+          Exit Function
+        ElseIf (Kinds(Top) = VALUE_STRING) Then
+          'Text is read as a whole number when the program runs (VB6: "1" is vbTextCompare, "x" error 13).
+          If Not MarkTextRead(Unit, Top, TYPE_LONGLONG) Then Exit Function
+        End If
       ElseIf (Which = STRING_FUNCTION_CLNG) Then
         'A String is read as a number when the program runs; a number or a Boolean is only checked.
         If (Kinds(Top) <> VALUE_STRING) Then Which = STRING_FUNCTION_CLNG_NUMBER
@@ -10796,6 +10805,19 @@ Private Function CheckStringFunction(Unit As SourceUnit, ByVal CallNode As Long,
   If IsVariantJoin Then
     'Join of a Variant array: the library's Variants module does it (each element as its text).
     If (Which = STRING_FUNCTION_JOIN) Then Which = STRING_FUNCTION_JOIN_VARIANT Else Which = STRING_FUNCTION_JOIN_VARIANT_SPACED
+  End If
+  If HasCompare Then
+    'A compare value that is not a constant 0: the form that passes it (the library reads it when the program runs).
+    Select Case Which
+      Case STRING_FUNCTION_STRCOMP
+        Which = STRING_FUNCTION_STRCOMP_COMPARE
+      Case STRING_FUNCTION_INSTR_START
+        Which = STRING_FUNCTION_INSTR_COMPARE
+      Case STRING_FUNCTION_INSTRREV
+        Which = STRING_FUNCTION_INSTRREV_COMPARE
+      Case STRING_FUNCTION_REPLACE
+        Which = STRING_FUNCTION_REPLACE_COMPARE
+    End Select
   End If
   If (Which = STRING_FUNCTION_CLNG_NUMBER) Then
     'No routine: the emitter checks that the number fits a Long.
@@ -10854,14 +10876,14 @@ Private Function MarkArgumentToString(Unit As SourceUnit, ByVal Argument As Long
 End Function
 
 'Tells whether a call (CallNode, its arguments checked) has an argument that is a Variant whose value was
-'not read yet.
+'not read yet, or Null written alone (only InStr and StrComp keep one, CheckNoEmptyOrNull).
 Private Function HasVariantArgument(Unit As SourceUnit, ByVal CallNode As Long) As Boolean
   Dim Argument As Long
 
   Argument = Unit.Nodes(CallNode).FirstChild
   Do While (Argument <> 0)
     If (Unit.Nodes(Argument).FirstChild <> 0) Then
-      If IsUnreadVariant(Unit, Unit.Nodes(Argument).FirstChild) Then
+      If (IsUnreadVariant(Unit, Unit.Nodes(Argument).FirstChild) Or IsWrittenNull(Unit, Unit.Nodes(Argument).FirstChild)) Then
         HasVariantArgument = True
         Exit Function
       End If
@@ -10934,10 +10956,13 @@ Private Function MakeVariantFunction(Unit As SourceUnit, ByVal CallNode As Long,
       Code = 15
   End Select
   Argument = Unit.Nodes(CallNode).FirstChild
-  If (Which = STRING_FUNCTION_STRCOMP) And (Given = 3) Then
-    'Only vbBinaryCompare, as for Strings; it is not passed.
-    If Not IsBinaryCompare(Unit, Unit.Nodes(Unit.Nodes(Unit.Nodes(Argument).NextSibling).NextSibling).FirstChild, TokenText(Unit, Unit.Nodes(CallNode).Token), 3) Then Exit Function
-    Given = 2
+  If ((Which = STRING_FUNCTION_STRCOMP) And (Given = 3)) Or ((Code = 4) And (Given = 4)) Then
+    'How to compare (StrComp's third argument, InStr's fourth): a constant 0 is the binary comparison without it, so
+    'VariantFunction is told one argument less and does not read it; any other value it reads as a whole number.
+    Do While (Unit.Nodes(Argument).NextSibling <> 0)
+      Argument = Unit.Nodes(Argument).NextSibling
+    Loop
+    If IsZeroCompare(Unit, Unit.Nodes(Argument).FirstChild) Then Given = (Given - 1)
   End If
   MakeVariantFunction = MarkVariantFunction(Unit, CallNode, Procedure, Code, Given)
 End Function
@@ -11139,7 +11164,13 @@ Private Function MarkVariantFunction(Unit As SourceUnit, ByVal CallNode As Long,
 
   Argument = Unit.Nodes(CallNode).FirstChild
   Do While (Argument <> 0)
-    Unit.Nodes(Argument).Length = VariantOperandKind(Unit, Unit.Nodes(Argument).FirstChild)
+    If IsWrittenNull(Unit, Unit.Nodes(Argument).FirstChild) Then
+      'Null written alone: a Variant that holds Null (CheckExpression takes it as given to a Variant).
+      Unit.Nodes(Argument).Length = VARIANT_NULL
+      Unit.Nodes(Argument).Size = CONVERT_TO_VARIANT
+    Else
+      Unit.Nodes(Argument).Length = VariantOperandKind(Unit, Unit.Nodes(Argument).FirstChild)
+    End If
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
   Name = TokenText(Unit, Unit.Nodes(CallNode).Token)
@@ -11204,36 +11235,23 @@ Private Function CheckJoinArray(Unit As SourceUnit, ByVal Argument As Long, ByVa
   CheckJoinArray = True
 End Function
 
-'Tells whether the comparison argument of StrComp, InStrRev or Replace (Top, checked; Name: the function as
-'written; Position: which argument it is) is vbBinaryCompare: a constant 0. Otherwise records why it is not
-'supported yet: vbTextCompare (1) compares by the PC's regional settings, a variable may hold any value, and
-'VB6 gives error 5 for some others (measured 2026-12-10).
-Private Function IsBinaryCompare(Unit As SourceUnit, ByVal Top As Long, ByVal Name As String, ByVal Position As Long) As Boolean
+'Tells whether how to compare (the argument Top of StrComp, InStr, InStrRev or Replace, checked) is a constant 0,
+'vbBinaryCompare written as it is: the function then compares unit by unit, as without it, and it is not passed (a
+'binary comparison stays as fast as before, 0.0.296). Any other value is read when the program runs.
+Private Function IsZeroCompare(Unit As SourceUnit, ByVal Top As Long) As Boolean
   Dim Value As String
 
   Value = ConstantOf(Unit, Top)
-  If (Len(Value) > 0) Then
-    If WholeIsZero(Value) Then
-      IsBinaryCompare = True
-      Exit Function
-    End If
-    If (WholeToDecimal(Value) = "1") Then
-      SetErrorAt Unit, ExpressionStart(Unit, Top), Name & " with vbTextCompare (1) is not supported yet: it compares by the regional settings of the PC. " & _
-        "Use vbBinaryCompare (0), which compares the characters' codes."
-      Exit Function
-    End If
-  End If
-  SetErrorAt Unit, ExpressionStart(Unit, Top), Name & "'s " & OrdinalWord(Position) & " argument can only be vbBinaryCompare (0), written as a constant; " & _
-    "anything else is not supported yet (VB6 also takes vbTextCompare)."
+  If (Len(Value) > 0) Then IsZeroCompare = WholeIsZero(Value)
 End Function
 
-'Returns which argument of a string function (Which: a STRING_FUNCTION_ value) is its comparison, which only
-'vbBinaryCompare may be: StrComp's third, InStrRev's fourth, Replace's sixth; 0 for the others.
+'Returns which argument of a string function (Which: a STRING_FUNCTION_ value) says how to compare: StrComp's third,
+'InStr's fourth (with a start), InStrRev's fourth, Replace's sixth; 0 for the others.
 Private Function CompareArgument(ByVal Which As Long) As Long
   Select Case Which
     Case STRING_FUNCTION_STRCOMP
       CompareArgument = 3
-    Case STRING_FUNCTION_INSTRREV
+    Case STRING_FUNCTION_INSTRREV, STRING_FUNCTION_INSTR_START
       CompareArgument = 4
     Case STRING_FUNCTION_REPLACE
       CompareArgument = 6
@@ -11258,13 +11276,15 @@ Private Function OrdinalWord(ByVal Position As Long) As String
   End Select
 End Function
 
-'Tells whether a string function takes Given arguments: Mid$, StrComp and InStr 2 or 3, Left$, Right$ and
+'Tells whether a string function takes Given arguments: Mid$ and StrComp 2 or 3, InStr 2 to 4, Left$, Right$ and
 'String$ 2, AscW, ChrW$, CStr, CLng, Hex$, Oct$, UCase$, LCase$, Trim$, LTrim$, RTrim$, Space$ and StrReverse$ 1, Join 1 or 2,
 'InStrRev 2 to 4, Replace$ 3 to 6.
 Private Function IsStringFunctionCount(ByVal Which As Long, ByVal Given As Long) As Boolean
   Select Case Which
-    Case STRING_FUNCTION_MID, STRING_FUNCTION_STRCOMP, STRING_FUNCTION_INSTR
+    Case STRING_FUNCTION_MID, STRING_FUNCTION_STRCOMP
       IsStringFunctionCount = ((Given = 2) Or (Given = 3))
+    Case STRING_FUNCTION_INSTR
+      IsStringFunctionCount = ((Given >= 2) And (Given <= 4))
     Case STRING_FUNCTION_ASCW, STRING_FUNCTION_CHRW, STRING_FUNCTION_CSTR, STRING_FUNCTION_CLNG, STRING_FUNCTION_HEX, STRING_FUNCTION_UCASE, _
       STRING_FUNCTION_LCASE, STRING_FUNCTION_TRIM, STRING_FUNCTION_LTRIM, STRING_FUNCTION_RTRIM, STRING_FUNCTION_SPACE, STRING_FUNCTION_STRREVERSE, _
       STRING_FUNCTION_CHR, STRING_FUNCTION_CHRA, STRING_FUNCTION_ASCA, STRING_FUNCTION_OCT
@@ -11299,12 +11319,12 @@ Private Sub ReportStringFunctionArguments(Unit As SourceUnit, ByVal Token As Lon
     Case STRING_FUNCTION_CHRW
       Needed = " takes 1 argument: the character's code (0 to 65535), as in " & Name & "(65)"
     Case STRING_FUNCTION_STRCOMP
-      Needed = " takes 2 or 3 arguments: the two Strings, and vbBinaryCompare if wanted, as in " & Name & "(A, B)"
+      Needed = " takes 2 or 3 arguments: the two Strings, and if wanted how to compare (vbBinaryCompare, vbTextCompare or a locale ID), as in " & Name & "(A, B)"
     Case STRING_FUNCTION_CSTR
       Needed = " takes 1 argument: the whole number whose digits it gives, as in " & Name & "(N)"
     Case STRING_FUNCTION_INSTR
-      Needed = " takes 2 or 3 arguments: where to start if wanted (1 is the first character), the String to search and the String to " & _
-        "find, as in " & Name & "(S, ""x"") or " & Name & "(2, S, ""x""); a comparison is not supported yet"
+      Needed = " takes 2 to 4 arguments: where to start if wanted (1 is the first character), the String to search, the String to " & _
+        "find and, after a start, how to compare if wanted (vbBinaryCompare, vbTextCompare or a locale ID), as in " & Name & "(S, ""x"") or " & Name & "(2, S, ""x"", vbTextCompare)"
     Case STRING_FUNCTION_CLNG
       Needed = " takes 1 argument: the number or String it makes a Long, as in " & Name & "(S)"
     Case STRING_FUNCTION_HEX
@@ -11330,10 +11350,10 @@ Private Sub ReportStringFunctionArguments(Unit As SourceUnit, ByVal Token As Lon
       Needed = " takes 1 argument: the String it turns around, as in " & Name & "(S)"
     Case STRING_FUNCTION_INSTRREV
       Needed = " takes 2 to 4 arguments: the String to search, the String to find, if wanted where to search back from (1 is the first " & _
-        "character, -1 the last) and vbBinaryCompare, as in " & Name & "(S, ""x"") or " & Name & "(S, ""x"", 5)"
+        "character, -1 the last) and how to compare (vbBinaryCompare, vbTextCompare or a locale ID), as in " & Name & "(S, ""x"") or " & Name & "(S, ""x"", 5)"
     Case STRING_FUNCTION_REPLACE
       Needed = " takes 3 to 6 arguments: the String, the String to find, the String to put in its place, if wanted where to start (1 is " & _
-        "the first character), how many times (-1 is every time) and vbBinaryCompare, as in " & Name & "(S, ""a"", ""b"")"
+        "the first character), how many times (-1 is every time) and how to compare (vbBinaryCompare, vbTextCompare or a locale ID), as in " & Name & "(S, ""a"", ""b"")"
     Case Else
       Needed = " takes 2 arguments: how many characters, and the String whose first character it repeats, as in " & Name & "(3, ""a"")"
   End Select
@@ -12846,7 +12866,7 @@ Private Function CheckExpression(Unit As SourceUnit, Scope As NameScope, ByVal F
           Which = StringFunctionOf(Unit, Scope, Node)
           If (Which <> 0) Then
             If Not CheckStringLeftOut(Unit, Node, Which) Then Exit Function
-            If Not CheckNoEmptyOrNull(Unit, Node) Then Exit Function
+            If Not CheckNoEmptyOrNull(Unit, Node, Which) Then Exit Function
             If Not CheckNoObjectArgument(Unit, Node, Kinds) Then Exit Function
             If Not CheckStringFunction(Unit, Node, Which, Kinds) Then Exit Function
             If (Unit.Nodes(Node).Kind = NODE_VARIANT_OPERATION) Then
@@ -13599,6 +13619,8 @@ Private Function SetNumeric(Unit As SourceUnit, ByVal Node As Long) As Boolean
         If (Unit.Nodes(Found).Kind = NODE_ARGUMENT) Then Found = Unit.Nodes(Found).FirstChild
         If Not KeepAsText(Unit, Found) Then Exit Function
       End If
+      'StrComp gives an Integer (VB6, measured 2026-12-22).
+      If IsStrCompFunction(Unit.Nodes(Node).Extra) Then Numeric = NUMERIC_SMALL
   End Select
   Unit.Nodes(Node).Numeric = Numeric
   SetNumeric = True

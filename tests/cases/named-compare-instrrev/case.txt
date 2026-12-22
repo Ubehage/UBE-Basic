@@ -1,0 +1,6 @@
+# How to compare given by name (Compare:=) to InStrRev, Replace and Split, whose arguments VB6 lets be named
+# (measured 2026-12-13; InStr's and StrComp's not: named-builtin, named-strcomp-refused). Expected output: VB6's.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output.txt

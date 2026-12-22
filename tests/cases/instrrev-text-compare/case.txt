@@ -1,4 +1,8 @@
-# InStrRev with vbTextCompare depends on the regional settings: not supported yet. (0.0.135)
-source = Program.UBE
-compiler-exit = 1
-message = Module1.bas(6,32): error: InStrRev with vbTextCompare (1) is not supported yet: it compares by the regional settings of the PC. Use vbBinaryCompare (0), which compares the characters' codes.
+# InStrRev with a text comparison (0.0.296; refused until then): 1 by the user's regional settings, another value
+# as that locale (2 too, as VB6 takes it); case ignored, ligatures spelled out by each locale's table (&H1007 and
+# &H1407 have the whole table here, unlike InStr), every start. Expected output: VB6's (measured 2026-12-22 on the
+# owner's PC, Danish regional settings), unchanged.
+# Linux: the same output (UBE's own tables of lower case and ligatures, a Windows locale ID as Windows accepts it).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

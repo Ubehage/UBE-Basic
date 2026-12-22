@@ -1,0 +1,7 @@
+# Text comparison of characters outside the BMP in InStr, InStrRev and Replace (0.0.296): a surrogate pair is one
+# character, lowered as Windows lowers it (only Deseret), a lone surrogate stays itself, U+212A and U+0130 are not
+# lowered. Expected output: VB6's (measured 2026-12-22), unchanged.
+# Linux: the same output (UBE's own table of lower case; until then the C library's, which lowered U+212A to k).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

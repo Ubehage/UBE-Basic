@@ -39,6 +39,7 @@ Private Declare Function LibcErrnoPlace Lib "libc.so.6" Alias "__errno_location"
 Private Declare Function LibcFindName Lib "libc.so.6" Alias "dlsym" (ByVal Library As LongPtr, ByVal Name As LongPtr) As LongPtr
 Private Declare Function LibcTextLength Lib "libc.so.6" Alias "strlen" (ByVal Text As LongPtr) As LongPtr
 Private Declare Function LibcMemCompare Lib "libc.so.6" Alias "memcmp" (ByVal First As LongPtr, ByVal Second As LongPtr, ByVal Length As LongPtr) As Long
+Private Declare Function LibcCollateWide Lib "libc.so.6" Alias "wcscoll_l" (ByVal First As LongPtr, ByVal Other As LongPtr, ByVal Settings As LongPtr) As Long
 
 'errno values (PlatformErrno after a libc call) on Linux.
 Private Const ERRNO_EPERM As Long = 1
@@ -148,6 +149,34 @@ Private EnvironText As String
 'Lets one thread at a time make or read the locale, the environment and the command line above (T43,
 'LockEnter), so two threads never make them both or read one while it is made.
 Private ReadOnceLock As Long
+
+'The user's locale for comparing text (LC_CTYPE and LC_COLLATE, masks 1 and 8, from LANG, LC_ALL and LC_*), made at the
+'first use under ReadOnceLock (TextLocaleTried, set once it is made or found missing; "C.UTF-8", then "C" when the
+'user's cannot be made); TextLanguage the Windows locale ID of its language, for Strings' tables of ligatures (&H7F, the
+'invariant locale's, which has none, for a language not in them).
+Private TextLocale As LongPtr
+Private TextLanguage As Long
+Private TextLocaleTried As Boolean
+'The set of Windows' expansions (LocaleExpansionSet) of the user's locale, and whether it is Japanese, found with it
+'from its name.
+Private TextSet As Long
+Private TextJapanese As Boolean
+
+'The tables of PlatformTextWide (PlatformTextTableMake), one for each set of expansions StrComp has used, made at its
+'first use and kept (under ReadOnceLock): the set and the table's address.
+Private TextTableSets(0 To 63) As Long
+Private TextTables(0 To 63) As LongPtr
+Private TextTableCount As Long
+
+'The locales of the Windows locale IDs StrComp has used (PlatformTextSettings, under ReadOnceLock): the ID, glibc's
+'locale (0 for one not installed), its set of expansions, its table (0 until made) and whether it is Japanese. Windows
+'accepts 468 IDs (LocaleNames), so the list never fills.
+Private TextCacheIds(0 To 511) As LongLong
+Private TextCacheLocales(0 To 511) As LongPtr
+Private TextCacheSets(0 To 511) As Long
+Private TextCacheTables(0 To 511) As LongPtr
+Private TextCacheJapanese(0 To 511) As Boolean
+Private TextCacheCount As Long
 
 'Returns errno, the error of the last libc call that failed. Read here, through __errno_location: the library's
 'own Declare calls leave Err.LastDllError as the program left it (modEmit), so it never holds their error.
@@ -956,6 +985,669 @@ Public Function PlatformFromAnsi(ByVal Source As LongPtr, ByVal Bytes As Long, B
   PlatformFromAnsi = Bytes
 End Function
 
+'Text comparison: the compare argument of InStr, InStrRev, Replace, StrComp and Split when it is not 0 (0.0.296). Strings
+'makes the search functions' lower case and ligatures from VB6's own tables, the same on every system; only StrComp asks
+'the system for an order (PlatformTextCompare). A compare value above 1 is a Windows locale ID, accepted when Windows
+'accepts it (LocaleNames, generated from Windows' answers), and sorts by the glibc locale of its culture.
+
+'Returns the locale a text comparison uses for a compare value (Compare: 1, vbTextCompare, or above; Strings checks the
+'rest). 1 is the user's locale (PlatformTextReady), given as the Windows locale ID of its language plus 2^32: it is no
+'Windows locale, Strings' tables take its language's and PlatformTextCompare the locale itself. Any other value is
+'given back when Windows accepts it as a locale (LocaleLinuxName), else 0 with Fault 5 as on Windows (VB6: Invalid
+'procedure call or argument). Fault 7 without memory.
+Public Function PlatformTextLocale(ByVal Compare As LongLong, ByRef Fault As Long) As LongLong
+  On Error GoTo Failed
+  If (Compare = 1) Then
+    Fault = PlatformTextReady()
+    If (Fault = 0) Then PlatformTextLocale = (TextLanguage + 4294967296)
+    Exit Function
+  End If
+  If ((Compare > 1) And (Compare <= 2147483647)) Then
+    'An ID StrComp has used is known without looking its name up again (PlatformTextKnown).
+    If PlatformTextKnown(Compare) Then
+      PlatformTextLocale = Compare
+      Exit Function
+    End If
+    If (Len(LocaleLinuxName(CLng(Compare))) > 0) Then
+      PlatformTextLocale = Compare
+      Exit Function
+    End If
+  End If
+  Fault = 5
+  Exit Function
+Failed:
+  Fault = Err.Number
+End Function
+
+'Compares two texts (First and Other, FirstCount and OtherCount UTF-16 characters, neither 0) by a locale (Locale is
+'PlatformTextLocale's) as StrComp with a text comparison does on Windows (CompareString ignoring case, the kinds of
+'Japanese kana and the widths of characters): both made into wide characters as Windows weighs them (PlatformTextWide:
+'lower case, kana and width folded, Windows' expansions of the locale spelled out, the kana iteration marks read as
+'the character before them, the character 0 left out), then in the locale's order (wcscoll_l). When glibc calls them
+'the same, a kana iteration mark weighs more than the character it repeats, the earlier one first, as Windows weighs it
+'(measured 2026-12-22: StrComp(ChrW$(&H304B) & ChrW$(&H309D), ChrW$(&H304B) & ChrW$(&H304B), 1) is 1). -1 when First
+'comes before Other, 0 when they count as the same, 1 when it comes after. The order itself is glibc's, which differs
+'from Windows' for some texts. Fault 5 when the locale of a Windows locale ID is not installed (agent's decision,
+'2026-12-22: Linux cannot sort by a locale it does not have; PlatformTextMissing names it), 7 without memory.
+Public Function PlatformTextCompare(ByVal First As LongPtr, ByVal FirstCount As LongLong, ByVal Other As LongPtr, ByVal OtherCount As LongLong, ByVal Locale As LongLong, ByRef Fault As Long) As Long
+  Dim Settings As LongPtr
+  Dim Table As LongPtr
+  Dim FirstWide As LongPtr
+  Dim OtherWide As LongPtr
+  Dim Order As Long
+  Dim FirstMarks() As LongLong
+  Dim OtherMarks() As LongLong
+  Dim FirstMarkCount As Long
+  Dim OtherMarkCount As Long
+  Dim Index As Long
+  Dim Japanese As Boolean
+  Dim Locked As Boolean
+
+  On Error GoTo Failed
+  If (Locale >= 4294967296) Then
+    'PlatformTextLocale made the user's locale for this call (PlatformTextReady, under ReadOnceLock), and it never
+    'changes after that, so it is read without taking the lock again; its table is found under the lock.
+    Settings = TextLocale
+    LockEnter VarPtr(ReadOnceLock)
+    Locked = True
+    Table = PlatformTextTableHeld(TextSet)
+    Locked = False
+    LockLeave VarPtr(ReadOnceLock)
+    Japanese = TextJapanese
+  Else
+    Settings = PlatformTextSettings(Locale, Table, Japanese, Fault)
+    If (Fault <> 0) Then Exit Function
+  End If
+  If (Table = 0) Then
+    Fault = 7
+    Exit Function
+  End If
+  FirstWide = PlatformTextWide(First, FirstCount, Table, Japanese, FirstMarks, FirstMarkCount)
+  OtherWide = PlatformTextWide(Other, OtherCount, Table, Japanese, OtherMarks, OtherMarkCount)
+  If ((FirstWide = 0) Or (OtherWide = 0)) Then
+    Fault = 7
+  Else
+    Order = LibcCollateWide(FirstWide, OtherWide, Settings)
+    If (Order < 0) Then
+      PlatformTextCompare = -1
+    ElseIf (Order > 0) Then
+      PlatformTextCompare = 1
+    Else
+      'Equal: the iteration marks decide (their places in the wide text, an earlier one weighing more, more of them
+      'weighing more).
+      For Index = 0 To (FirstMarkCount - 1)
+        If (Index >= OtherMarkCount) Then
+          PlatformTextCompare = 1
+          Exit For
+        End If
+        If (FirstMarks(Index) < OtherMarks(Index)) Then
+          PlatformTextCompare = 1
+          Exit For
+        End If
+        If (FirstMarks(Index) > OtherMarks(Index)) Then
+          PlatformTextCompare = -1
+          Exit For
+        End If
+      Next Index
+      If ((PlatformTextCompare = 0) And (OtherMarkCount > FirstMarkCount)) Then PlatformTextCompare = -1
+    End If
+  End If
+  PlatformFree FirstWide
+  PlatformFree OtherWide
+  Exit Function
+Failed:
+  Fault = Err.Number
+  If Locked Then LockLeave VarPtr(ReadOnceLock)
+  PlatformTextCompare = 0
+  PlatformFree FirstWide
+  PlatformFree OtherWide
+End Function
+
+'Returns the description of StrComp's error 5 when PlatformTextCompare gave it for a Windows locale ID (Locale) whose
+'glibc locale is not installed: VB6's text and the locale's name, so the programmer knows what to install (the lead's
+'decision for 0.0.296, 2026-12-22: `Invalid procedure call or argument: the Linux locale "de_DE.UTF-8" is not
+'installed`); "" when that is not the reason.
+Public Function PlatformTextMissing(ByVal Locale As LongLong) As String
+  Dim Name As String
+
+  On Error GoTo Failed
+  If ((Locale < 2) Or (Locale > 2147483647)) Then Exit Function
+  Name = LocaleLinuxName(CLng(Locale))
+  If ((Len(Name) = 0) Or (Name = "*")) Then Exit Function
+  PlatformTextMissing = "Invalid procedure call or argument: the Linux locale """ & Name & """ is not installed"
+  Exit Function
+Failed:
+  PlatformTextMissing = ""
+End Function
+
+'Returns glibc's locale for a Windows locale ID (Locale, one PlatformTextLocale accepted), looked up first by the ID among
+'the ones StrComp has used (PlatformTextCacheFind, under ReadOnceLock), so that a StrComp by an ID used before costs one
+'short search (until the third fix round of 0.0.296 each call looked the ID's name up three times in LocaleLinuxName,
+'made it C text and searched the list). At an ID's first use: the user's locale for an ID that means the user's own
+'(PlatformTextReady), else the locale of its culture (LocaleLinuxName), made and kept with its set of expansions and
+'whether it is Japanese (one that is not installed is kept as missing). Sets Table, the table of the ID's set of
+'expansions (PlatformTextTableHeld; 0 without memory), and Japanese. 0 with Fault 5 when it is not installed, 7 without
+'memory (tried again at the next call).
+Private Function PlatformTextSettings(ByVal Locale As LongLong, ByRef Table As LongPtr, ByRef Japanese As Boolean, ByRef Fault As Long) As LongPtr
+  Dim Name As String
+  Dim CName() As Byte
+  Dim Made As LongPtr
+  Dim IsJapanese As Boolean
+  Dim ExpansionSet As Long
+  Dim UserLocale As LongPtr
+  Dim Locked As Boolean
+
+  On Error GoTo Failed
+  Table = 0
+  LockEnter VarPtr(ReadOnceLock)
+  Locked = True
+  If PlatformTextCacheFind(Locale, Made, Table, Japanese) Then
+    Locked = False
+    LockLeave VarPtr(ReadOnceLock)
+    If (Made = 0) Then Fault = 5
+    PlatformTextSettings = Made
+    Exit Function
+  End If
+  Locked = False
+  LockLeave VarPtr(ReadOnceLock)
+  'Its first use.
+  Name = LocaleLinuxName(CLng(Locale))
+  If (Name = "*") Then
+    'The user's locale, made under the lock by PlatformTextReady itself.
+    Fault = PlatformTextReady()
+    If (Fault <> 0) Then Exit Function
+    UserLocale = TextLocale
+    IsJapanese = TextJapanese
+    ExpansionSet = TextSet
+  ElseIf (Len(Name) = 0) Then
+    Fault = 5
+    Exit Function
+  Else
+    If Not PlatformCText(Name, CName, Fault) Then
+      If (Fault = 0) Then Fault = 5
+      Exit Function
+    End If
+    IsJapanese = (Left$(Name, 3) = "ja_")
+    ExpansionSet = LocaleExpansionSet(CLng(Locale))
+  End If
+  LockEnter VarPtr(ReadOnceLock)
+  Locked = True
+  'Another thread may have made it meanwhile; else it is made here, under the lock, so it is made once.
+  If Not PlatformTextCacheFind(Locale, Made, Table, Japanese) Then
+    If (Name = "*") Then
+      Made = UserLocale
+    Else
+      Made = LibcNewLocale(9, VarPtr(CName(0)), 0)
+      If ((Made = 0) And (PlatformErrno() = ERRNO_ENOMEM)) Then Fault = 7
+    End If
+    If ((Fault = 0) And (TextCacheCount <= UBound(TextCacheIds))) Then
+      TextCacheIds(TextCacheCount) = Locale
+      TextCacheLocales(TextCacheCount) = Made
+      TextCacheSets(TextCacheCount) = ExpansionSet
+      TextCacheJapanese(TextCacheCount) = IsJapanese
+      TextCacheTables(TextCacheCount) = 0
+      TextCacheCount = (TextCacheCount + 1)
+      Call PlatformTextCacheFind(Locale, Made, Table, Japanese)
+    End If
+  End If
+  Locked = False
+  LockLeave VarPtr(ReadOnceLock)
+  If ((Made = 0) And (Fault = 0)) Then Fault = 5
+  If (Fault <> 0) Then Made = 0
+  PlatformTextSettings = Made
+  Exit Function
+Failed:
+  Fault = Err.Number
+  If Locked Then LockLeave VarPtr(ReadOnceLock)
+  PlatformTextSettings = 0
+End Function
+
+'Looks a Windows locale ID (Locale) up among the ones StrComp has used (TextCacheIds; the caller holds ReadOnceLock).
+'True when it is there, with its locale in Made (0 for one not installed), Japanese, and in Table its table of expansions
+'(PlatformTextTableHeld, kept with it once made; 0 without memory, made again at the next call).
+Private Function PlatformTextCacheFind(ByVal Locale As LongLong, ByRef Made As LongPtr, ByRef Table As LongPtr, ByRef Japanese As Boolean) As Boolean
+  Dim Index As Long
+
+  On Error GoTo Failed
+  For Index = 0 To (TextCacheCount - 1)
+    If (TextCacheIds(Index) = Locale) Then
+      Made = TextCacheLocales(Index)
+      Japanese = TextCacheJapanese(Index)
+      If ((Made <> 0) And (TextCacheTables(Index) = 0)) Then TextCacheTables(Index) = PlatformTextTableHeld(TextCacheSets(Index))
+      Table = TextCacheTables(Index)
+      PlatformTextCacheFind = True
+      Exit Function
+    End If
+  Next Index
+  Exit Function
+Failed:
+  PlatformTextCacheFind = False
+End Function
+
+'Tells whether StrComp has used the Windows locale ID Locale before (TextCacheIds, under ReadOnceLock): then Windows
+'accepts it, and PlatformTextLocale need not look its name up.
+Private Function PlatformTextKnown(ByVal Locale As LongLong) As Boolean
+  Dim Index As Long
+  Dim Locked As Boolean
+
+  On Error GoTo Failed
+  LockEnter VarPtr(ReadOnceLock)
+  Locked = True
+  For Index = 0 To (TextCacheCount - 1)
+    If (TextCacheIds(Index) = Locale) Then
+      PlatformTextKnown = True
+      Exit For
+    End If
+  Next Index
+  Locked = False
+  LockLeave VarPtr(ReadOnceLock)
+  Exit Function
+Failed:
+  If Locked Then LockLeave VarPtr(ReadOnceLock)
+  PlatformTextKnown = False
+End Function
+
+'Returns a new block (PlatformAllocate) with the Count UTF-16 characters at Text as libc's wide characters (UTF-32) for
+'PlatformTextCompare, then a 0, each unit as its entry of Table (PlatformTextTableMake: in lower case, folded, a
+'Windows expansion spelled out; an ASCII unit is lowered here at once), a surrogate pair as its character, unchanged
+'(Windows does not lower or fold them: StrComp of U+10400 and U+10428 is -1), the character 0 left out. A kana
+'iteration mark (U+309D, U+309E, U+30FD, U+30FE) after another character is that character again, as Windows weighs it
+'(measured 2026-12-22): without its voicing mark, the voiced ones (U+309E, U+30FE) with U+3099 after it ("a" &
+'ChrW$(&H309D) is "aa"), but not after the CJK ideographs Windows weighs (U+3400 to U+4DB5, U+4E00 to U+9FCB,
+'U+F900 to U+FA2D, U+FA30 to U+FA6D, U+FA70 to U+FAD9) or a character beyond U+FFFF, where Windows weighs the mark
+'itself; in Japanese (Japanese True) it does repeat U+4E00 to U+9FCB and U+F900 to U+FA2D but 18 of them (measured
+'2026-12-22 for every unit; after U+4E00 to U+9FCB Windows repeats only the kanji of Japanese's own character set,
+'which UBE does not know, LANGUAGE.md). After a kana, the mark's place in the wide text goes into
+'Marks (MarkCount of them), for PlatformTextCompare's tie. 0 without memory for it.
+Private Function PlatformTextWide(ByVal Text As LongPtr, ByVal Count As LongLong, ByVal Table As LongPtr, ByVal Japanese As Boolean, Marks() As LongLong, ByRef MarkCount As Long) As LongPtr
+  Dim Wide As LongPtr
+  Dim Room As LongLong
+  Dim Index As LongLong
+  Dim Written As LongLong
+  Dim Code As Long
+  Dim Low As Long
+  Dim Unit As Long
+  Dim Part As Long
+  Dim Entry As LongPtr
+  Dim Previous As LongLong
+  Dim PreviousCount As Long
+  Dim PreviousKana As Boolean
+  Dim PreviousRepeats As Boolean
+  Dim Repeat As Long
+
+  On Error GoTo Failed
+  MarkCount = 0
+  'Most characters give one wide character; when one gives more and the block is full, the work starts again with room
+  'for the most any can give (an expansion of 4, or a repeated one and a mark: 5).
+  Room = ((Count * 2) + 1)
+  Do
+    Wide = PlatformAllocate(Room * 4)
+    If (Wide = 0) Then Exit Function
+    Index = 0
+    Written = 0
+    PreviousCount = 0
+    MarkCount = 0
+    Do While (Index < Count)
+      If ((Written + 5) >= Room) Then Exit Do
+      Code = (PeekInteger(Text + (Index * 2)) And &HFFFF&)
+      Index = (Index + 1)
+      If (Code < 128) Then
+        If (Code <> 0) Then
+          If ((Code >= 65) And (Code <= 90)) Then Code = (Code + 32)
+          PokeLong (Wide + (Written * 4)), Code
+          Previous = Written
+          PreviousCount = 1
+          PreviousKana = False
+          PreviousRepeats = True
+          Written = (Written + 1)
+        End If
+      ElseIf ((Code >= &HD800&) And (Code <= &HDFFF&)) Then
+        If ((Code <= &HDBFF&) And (Index < Count)) Then
+          Low = (PeekInteger(Text + (Index * 2)) And &HFFFF&)
+          If ((Low >= &HDC00&) And (Low <= &HDFFF&)) Then
+            Code = (&H10000 + ((Code - &HD800&) * 1024&) + (Low - &HDC00&))
+            Index = (Index + 1)
+          End If
+        End If
+        PokeLong (Wide + (Written * 4)), Code
+        Previous = Written
+        PreviousCount = 1
+        PreviousKana = False
+        PreviousRepeats = (Code <= &HFFFF&)
+        Written = (Written + 1)
+      ElseIf (((Code = &H309D&) Or (Code = &H309E&) Or (Code = &H30FD&) Or (Code = &H30FE&)) And (PreviousCount > 0) And PreviousRepeats) Then
+        'Without the voicing mark it ended in (so a chain of marks never grows).
+        Repeat = PreviousCount
+        If (Repeat > 1) Then
+          Unit = PeekLong(Wide + ((Previous + (Repeat - 1)) * 4))
+          If ((Unit = &H3099&) Or (Unit = &H309A&)) Then Repeat = (Repeat - 1)
+        End If
+        If PreviousKana Then
+          If (MarkCount = 0) Then
+            ReDim Marks(0 To 7) As LongLong
+          ElseIf (MarkCount > UBound(Marks)) Then
+            ReDim Preserve Marks(0 To ((MarkCount * 2) + 7)) As LongLong
+          End If
+          Marks(MarkCount) = Written
+          MarkCount = (MarkCount + 1)
+        End If
+        For Part = 0 To (Repeat - 1)
+          PokeLong (Wide + ((Written + Part) * 4)), PeekLong(Wide + ((Previous + Part) * 4))
+        Next Part
+        Previous = Written
+        Written = (Written + Repeat)
+        If ((Code = &H309E&) Or (Code = &H30FE&)) Then
+          PokeLong (Wide + (Written * 4)), &H3099&
+          Written = (Written + 1)
+        End If
+        PreviousCount = CLng(Written - Previous)
+      Else
+        'Up to four units, ending at the first 0.
+        Entry = (Table + (Code * 8))
+        Previous = Written
+        For Part = 0 To 3
+          Unit = (PeekInteger(Entry + (Part * 2)) And &HFFFF&)
+          If (Unit = 0) Then Exit For
+          PokeLong (Wide + (Written * 4)), Unit
+          Written = (Written + 1)
+        Next Part
+        PreviousCount = CLng(Written - Previous)
+        PreviousKana = PlatformIsKana(Code)
+        Select Case Code
+          Case &H3400& To &H4DB5&, &HFA30& To &HFA6D&, &HFA70& To &HFAD9&
+            PreviousRepeats = False
+          Case &HF927&, &HF930&, &HF93E&, &HF93F&, &HF94B&, &HF94D&, &HF964&, &HF96F&, &HF98B&, &HF98C&, &HF995&, &HF99B&, _
+            &HF9A1&, &HF9A5&, &HF9C8&, &HF9EF&, &HF9FA&, &HFA0D&
+            PreviousRepeats = False
+          Case &H4E00& To &H9FCB&, &HF900& To &HFA2D&
+            PreviousRepeats = Japanese
+          Case Else
+            PreviousRepeats = True
+        End Select
+      End If
+    Loop
+    If (Index >= Count) Then Exit Do
+    PlatformFree Wide
+    Wide = 0
+    Room = ((Count * 5) + 1)
+  Loop
+  PokeLong (Wide + (Written * 4)), 0
+  PlatformTextWide = Wide
+  Exit Function
+Failed:
+  PlatformFree Wide
+  PlatformTextWide = 0
+End Function
+
+'Tells whether a UTF-16 unit is a kana as Windows' kana iteration marks see it: hiragana, katakana (with the prolonged
+'sound mark and the iteration marks), the small katakana of Ainu, the voicing marks and the half-width katakana.
+Private Function PlatformIsKana(ByVal Code As Long) As Boolean
+  PlatformIsKana = (((Code >= &H3041&) And (Code <= &H30FF&)) Or ((Code >= &H31F0&) And (Code <= &H31FF&)) Or ((Code >= &HFF66&) And (Code <= &HFF9F&)))
+End Function
+
+'Returns the table of PlatformTextWide for a set of expansions (LocaleExpansionSet), made at its first use and kept
+'(TextTableSets); the caller holds ReadOnceLock. 0 without memory (tried again at the next call), and for any other
+'run-time error (so that its caller always leaves the lock).
+Private Function PlatformTextTableHeld(ByVal ExpansionSet As Long) As LongPtr
+  Dim Index As Long
+  Dim Table As LongPtr
+
+  On Error GoTo Failed
+  For Index = 0 To (TextTableCount - 1)
+    If (TextTableSets(Index) = ExpansionSet) Then
+      PlatformTextTableHeld = TextTables(Index)
+      Exit Function
+    End If
+  Next Index
+  Table = PlatformTextTableMake(ExpansionSet)
+  If ((Table <> 0) And (TextTableCount <= UBound(TextTables))) Then
+    TextTableSets(TextTableCount) = ExpansionSet
+    TextTables(TextTableCount) = Table
+    TextTableCount = (TextTableCount + 1)
+  End If
+  PlatformTextTableHeld = Table
+  Exit Function
+Failed:
+  PlatformTextTableHeld = 0
+End Function
+
+'Returns a new table (PlatformAllocate, 8 bytes for each UTF-16 unit, 512 KB) of what each unit is in a text comparison
+'by a set of Windows' expansions: up to four UTF-16 units, 0 after the last when there are fewer: the expansion's
+'letters (LocaleExpansion), else the unit in lower case as Windows makes it (Strings' StringLowerUnit) and folded
+'(LocaleFoldUnit, which can give two). The unit 0 gives none, a surrogate itself. Made once per set, so a comparison
+'looks each unit up in one step (until the review of 0.0.296 each unit went through StringLowerUnit and LocaleFoldUnit,
+'about 50 ns: StrComp of two texts of a million characters, 20 times, took 2.5 s on Linux). 0 without memory.
+Private Function PlatformTextTableMake(ByVal ExpansionSet As Long) As LongPtr
+  Dim Table As LongPtr
+  Dim Code As Long
+  Dim Place As LongPtr
+  Dim Spelled As String
+  Dim Folded As Long
+  Dim Part As Long
+  Dim Unit As Long
+
+  On Error GoTo Failed
+  Table = PlatformAllocate(65536 * 8)
+  If (Table = 0) Then Exit Function
+  For Code = 0 To 65535
+    Place = (Table + (Code * 8))
+    PokeLongLong Place, 0
+    If (Code = 0) Then
+      'none
+    ElseIf ((Code >= &HD800&) And (Code <= &HDFFF&)) Then
+      PokeInteger Place, (Code - 65536)
+    Else
+      Spelled = ""
+      If (Code >= 128) Then Spelled = LocaleExpansion(Code, ExpansionSet)
+      If (Len(Spelled) > 0) Then
+        For Part = 0 To (Len(Spelled) - 1)
+          Unit = (AscW(Mid$(Spelled, (Part + 1), 1)) And &HFFFF&)
+          If (Unit > 32767) Then Unit = (Unit - 65536)
+          PokeInteger (Place + (Part * 2)), Unit
+        Next Part
+      Else
+        Folded = LocaleFoldUnit(StringLowerUnit(Code))
+        Unit = (Folded And &HFFFF&)
+        If (Unit > 32767) Then Unit = (Unit - 65536)
+        PokeInteger Place, Unit
+        If (Folded > &HFFFF&) Then
+          Unit = (Folded \ 65536)
+          If (Unit > 32767) Then Unit = (Unit - 65536)
+          PokeInteger (Place + 2), Unit
+        End If
+      End If
+    End If
+  Next Code
+  PlatformTextTableMake = Table
+  Exit Function
+Failed:
+  PlatformFree Table
+  PlatformTextTableMake = 0
+End Function
+
+'Makes the user's locale for comparing text at the first call (TextLocale, TextLanguage, TextSet; under ReadOnceLock): when the
+'user's is not installed, "C.UTF-8" (it knows every character), then "C". Returns 0, 7 without memory for it, 5 when not
+'even "C" can be made; any other run-time error's number, after leaving the lock (a handler, so that no error can ever
+'leave the lock taken).
+Private Function PlatformTextReady() As Long
+  Dim Blank(0 To 1) As Byte
+  Dim Posix(0 To 7) As Byte
+  Dim Locked As Boolean
+
+  On Error GoTo Failed
+  LockEnter VarPtr(ReadOnceLock)
+  Locked = True
+  If Not TextLocaleTried Then
+    TextLocale = LibcNewLocale(9, VarPtr(Blank(0)), 0)
+    If (TextLocale = 0) Then
+      'Only a locale that is not there falls back: one that could not be made for lack of memory is tried again at
+      'the next call.
+      If (PlatformErrno() = ERRNO_ENOMEM) Then
+        PlatformTextReady = 7
+      Else
+        'C.UTF-8
+        Posix(0) = 67
+        Posix(1) = 46
+        Posix(2) = 85
+        Posix(3) = 84
+        Posix(4) = 70
+        Posix(5) = 45
+        Posix(6) = 56
+        TextLocale = LibcNewLocale(9, VarPtr(Posix(0)), 0)
+        If (TextLocale = 0) Then
+          If (PlatformErrno() = ERRNO_ENOMEM) Then
+            PlatformTextReady = 7
+          Else
+            Posix(1) = 0
+            TextLocale = LibcNewLocale(9, VarPtr(Posix(0)), 0)
+            If (TextLocale = 0) Then
+              If (PlatformErrno() = ERRNO_ENOMEM) Then PlatformTextReady = 7
+            End If
+          End If
+        End If
+      End If
+    End If
+    'Not even "C" (without running out of memory): no locale to read the language of (nl_langinfo_l must not get 0;
+    'until the fourth fix round of 0.0.296 it could); error 5 below, and the next call tries again.
+    If ((PlatformTextReady = 0) And (TextLocale = 0)) Then PlatformTextReady = 5
+    If (PlatformTextReady = 0) Then
+      TextLanguage = PlatformTextLanguage()
+      TextSet = PlatformTextSetOfUser()
+      TextLocaleTried = True
+    End If
+  End If
+  If ((PlatformTextReady = 0) And (TextLocale = 0)) Then PlatformTextReady = 5
+  Locked = False
+  LockLeave VarPtr(ReadOnceLock)
+  Exit Function
+Failed:
+  PlatformTextReady = Err.Number
+  If Locked Then LockLeave VarPtr(ReadOnceLock)
+End Function
+
+'Returns the set of Windows' expansions (LocaleNameExpansionSet) of TextLocale's LC_COLLATE, by its name without the
+'character set ("da_DK.UTF-8" is "da_DK", "sr_RS.UTF-8@latin" "sr_RS@latin"); 0, the default, for C and any name the
+'list does not know. Sets TextJapanese too.
+Private Function PlatformTextSetOfUser() As Long
+  Dim Address As LongPtr
+  Dim Index As Long
+  Dim Code As Long
+  Dim Name As String
+  Dim InCharset As Boolean
+
+  On Error GoTo Failed
+  Address = LibcLangInfo(&H3FFFF, TextLocale)
+  If (Address = 0) Then Exit Function
+  For Index = 0 To 63
+    Code = PeekByte(Address + Index)
+    If (Code = 0) Then Exit For
+    If (Code = 46) Then
+      InCharset = True
+    ElseIf (Code = 64) Then
+      InCharset = False
+      Name = Name & "@"
+    ElseIf Not InCharset Then
+      Name = Name & Chr$(Code)
+    End If
+  Next Index
+  PlatformTextSetOfUser = LocaleNameExpansionSet(Name)
+  TextJapanese = (Left$(Name, 3) = "ja_")
+  Exit Function
+Failed:
+  PlatformTextSetOfUser = 0
+End Function
+
+'Returns the Windows locale ID of the language of TextLocale's LC_COLLATE (its name, nl_langinfo_l of
+'_NL_LOCALE_NAME(LC_COLLATE), as "da_DK.UTF-8"), for the languages Strings' tables of ligatures know (VB6's, measured
+'2026-12-22), else &H7F (the invariant locale's: none). German of Austria, Luxembourg and Liechtenstein have their own.
+'A name of another form (a locale the user made, such as "mylanguage_x_y.UTF-8": more than three letters in a part, or
+'a second "_") is a language the tables do not know: &H7F. Never fails (it runs under ReadOnceLock; until the third fix
+'round of 0.0.296 a fifth letter overflowed the packed Long, a statement that was then skipped).
+Private Function PlatformTextLanguage() As Long
+  Dim Address As LongPtr
+  Dim Index As Long
+  Dim Code As Long
+  Dim Language As Long
+  Dim Territory As Long
+  Dim Letters As Long
+  Dim InTerritory As Boolean
+
+  On Error GoTo Failed
+  PlatformTextLanguage = &H7F&
+  Address = LibcLangInfo(&H3FFFF, TextLocale)
+  If (Address = 0) Then Exit Function
+  'The language's letters up to "_", then the territory's up to "." or "@", each packed into a number (two or three
+  'letters, the first highest; at most three, so the number stays below 2^24).
+  For Index = 0 To 15
+    Code = PeekByte(Address + Index)
+    If ((Code = 0) Or (Code = 46) Or (Code = 64)) Then Exit For
+    If (Code = 95) Then
+      If InTerritory Then Exit Function
+      InTerritory = True
+      Letters = 0
+    Else
+      Letters = (Letters + 1)
+      If (Letters > 3) Then Exit Function
+      If InTerritory Then
+        Territory = ((Territory * 256) + Code)
+      Else
+        Language = ((Language * 256) + Code)
+      End If
+    End If
+  Next Index
+  If (Index > 15) Then Exit Function
+  Select Case Language
+    Case &H6465&
+      'de
+      Select Case Territory
+        Case &H4154&
+          PlatformTextLanguage = &HC07&
+        Case &H4C55&
+          PlatformTextLanguage = &H1007&
+        Case &H4C49&
+          PlatformTextLanguage = &H1407&
+        Case Else
+          PlatformTextLanguage = &H407&
+      End Select
+    Case &H6461&
+      PlatformTextLanguage = &H406&
+    Case &H656E&
+      PlatformTextLanguage = &H409&
+    Case &H6573&
+      PlatformTextLanguage = &H40A&
+    Case &H6669&
+      PlatformTextLanguage = &H40B&
+    Case &H6672&
+      PlatformTextLanguage = &H40C&
+    Case &H6974&
+      PlatformTextLanguage = &H410&
+    Case &H6E6C&
+      PlatformTextLanguage = &H413&
+    Case &H7074&
+      PlatformTextLanguage = &H416&
+    Case &H7376&
+      PlatformTextLanguage = &H41D&
+    Case &H6373&
+      PlatformTextLanguage = &H405&
+    Case &H6875&
+      PlatformTextLanguage = &H40E&
+    Case &H706C&
+      PlatformTextLanguage = &H415&
+    Case &H736B&
+      PlatformTextLanguage = &H41B&
+    Case &H6973&
+      PlatformTextLanguage = &H40F&
+    Case &H6E62&, &H6E6F&
+      'nb, no
+      PlatformTextLanguage = &H414&
+    Case &H7472&
+      PlatformTextLanguage = &H41F&
+  End Select
+  Exit Function
+Failed:
+  PlatformTextLanguage = &H7F&
+End Function
+
 'Opens the file at Path for Files (FileOpen, open); Kind 1 reads it (it must be there), 2 makes it anew or
 'empties it for writing, 3 writes after its end (made when missing). Share (Windows' sharing and Lock) is not
 'used: Linux enforces no such locks, so they never fail (owner, 2026-12-16). Returns the file's handle (its
@@ -1734,9 +2426,12 @@ Private Function PlatformLocale() As LongPtr
   Dim Blank(0 To 1) As Byte
   Dim Posix(0 To 1) As Byte
   Dim Fault As Long
+  Dim Locked As Boolean
 
-  'Under ReadOnceLock, which is left before an error is raised.
+  'Under ReadOnceLock, which is left before an error is raised (also an unforeseen one: the handler).
+  On Error GoTo Failed
   LockEnter VarPtr(ReadOnceLock)
+  Locked = True
   If Not LocaleTried Then
     Locale = LibcNewLocale(&H16&, VarPtr(Blank(0)), 0)
     If (Locale = 0) Then
@@ -1755,8 +2450,14 @@ Private Function PlatformLocale() As LongPtr
     If (Fault = 0) Then LocaleTried = True
   End If
   PlatformLocale = Locale
+  Locked = False
   LockLeave VarPtr(ReadOnceLock)
   If (Fault <> 0) Then Err.Raise Fault
+  Exit Function
+Failed:
+  Fault = Err.Number
+  If Locked Then LockLeave VarPtr(ReadOnceLock)
+  Err.Raise Fault
 End Function
 
 'Returns a text item of the user's locale (nl_langinfo_l), or "" when there is none. Without memory: error 7.

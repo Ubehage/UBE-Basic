@@ -1,0 +1,8 @@
+# InStr with four arguments and a text comparison (0.0.296; refused until then): 1 by the user's regional
+# settings, another value as that locale; case ignored, ligatures spelled out by each locale's table, places mapped
+# back, starts inside a ligature, Variants and Null. Expected output: VB6's (measured 2026-12-22 on the owner's PC,
+# Danish regional settings), unchanged.
+# Linux: the same output (UBE's own tables of lower case and ligatures, a Windows locale ID as Windows accepts it).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -278,6 +278,11 @@ Public Const STRING_FUNCTION_CSTR_BOOLEAN As Long = 34  'CStr of a Boolean: "Tru
 Public Const STRING_FUNCTION_LAST_ERROR_TEXT As Long = 35 'LastError.Description: as Err.Description, of LastError (T39)
 Public Const STRING_FUNCTION_ERR_SOURCE As Long = 36    'Err.Source (no arguments)
 Public Const STRING_FUNCTION_ERR_HELP_FILE As Long = 37 'Err.HelpFile (no arguments)
+'The forms with a compare argument other than a constant 0 (set by the checks; 0.0.296): it is passed, a LongLong.
+Public Const STRING_FUNCTION_STRCOMP_COMPARE As Long = 38  'StrComp(A, B, Compare)
+Public Const STRING_FUNCTION_INSTR_COMPARE As Long = 39    'InStr(Start, Text, Part, Compare)
+Public Const STRING_FUNCTION_INSTRREV_COMPARE As Long = 40 'InStrRev(Text, Part, Start, Compare)
+Public Const STRING_FUNCTION_REPLACE_COMPARE As Long = 41  'Replace$(Text, Find, With, Start, Count, Compare)
 
 'Which member of Err a NODE_ERR_TEXT_SET or NODE_ERR_SET sets (its Link).
 Public Const ERR_MEMBER_NUMBER As Long = 0        'Err.Number (NODE_ERR_SET)
@@ -1206,6 +1211,14 @@ Public Function StringFunctionRoutine(ByVal Which As Long) As String
       StringFunctionRoutine = "StringChrA"
     Case STRING_FUNCTION_ASCA
       StringFunctionRoutine = "StringAscA"
+    Case STRING_FUNCTION_STRCOMP_COMPARE
+      StringFunctionRoutine = "StringTextCompare"
+    Case STRING_FUNCTION_INSTR_COMPARE
+      StringFunctionRoutine = "StringTextFind"
+    Case STRING_FUNCTION_INSTRREV_COMPARE
+      StringFunctionRoutine = "StringTextFindLast"
+    Case STRING_FUNCTION_REPLACE_COMPARE
+      StringFunctionRoutine = "StringTextReplace"
     Case Else
       StringFunctionRoutine = "StringRepeat"
   End Select
@@ -1215,9 +1228,16 @@ End Function
 'CLng.
 Public Function StringFunctionGivesNumber(ByVal Which As Long) As Boolean
   Select Case Which
-    Case STRING_FUNCTION_ASCW, STRING_FUNCTION_ASCA, STRING_FUNCTION_STRCOMP, STRING_FUNCTION_INSTR, STRING_FUNCTION_INSTR_START, STRING_FUNCTION_INSTRREV, STRING_FUNCTION_CLNG, STRING_FUNCTION_CLNG_NUMBER
+    Case STRING_FUNCTION_ASCW, STRING_FUNCTION_ASCA, STRING_FUNCTION_STRCOMP, STRING_FUNCTION_INSTR, STRING_FUNCTION_INSTR_START, STRING_FUNCTION_INSTRREV, STRING_FUNCTION_CLNG, _
+      STRING_FUNCTION_CLNG_NUMBER, STRING_FUNCTION_STRCOMP_COMPARE, STRING_FUNCTION_INSTR_COMPARE, STRING_FUNCTION_INSTRREV_COMPARE
       StringFunctionGivesNumber = True
   End Select
+End Function
+
+'Tells whether a string function (Which: a STRING_FUNCTION_ value) is StrComp, which gives an Integer (VB6, measured
+'2026-12-22: VarType(StrComp(A, B)) is 2; until 0.0.296 a Long here).
+Public Function IsStrCompFunction(ByVal Which As Long) As Boolean
+  IsStrCompFunction = ((Which = STRING_FUNCTION_STRCOMP) Or (Which = STRING_FUNCTION_STRCOMP_COMPARE))
 End Function
 
 'Tells whether a token is the given word, ignoring the case of A-Z. Word is lower case ASCII. A name in brackets is

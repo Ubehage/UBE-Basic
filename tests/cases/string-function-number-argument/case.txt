@@ -3,7 +3,7 @@
 # InStr(12345, 3) 3, UCase$(5) "5", LCase$(True) "true", Replace(12321, 2, 9) "19391", Asc(65) 54. VB6, measured
 # 2026-12-20 (scratchpad b282a). UBE's text: a point and ISO dates (Left$(1.5, 2) "1.", Left$(#1/2/2000#, 4) "2000";
 # VB6 "1," and "02-0" on a Danish PC). A failed value (1 / 0) fails the statement (error 11). Asc, AscW and
-# StrComp give a Long in UBE (LANGUAGE.md; VB6 an Integer).
+# StrComp give a Long in UBE (LANGUAGE.md; VB6 an Integer); StrComp an Integer since 0.0.296, as VB6.
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt

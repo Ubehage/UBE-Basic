@@ -1,15 +1,14 @@
-# Running out of memory while the data of a String constant is written into the program's IR (T45 item 9, 0.0.295):
-# 500 Public constants of about 204800 characters, each used, take about 400 MB to work out (Module2 has a copy of
-# each) and about 800 MB more as IR (8 bytes a character in c"..."). With 750 MB the constants are made and the IR is
-# not: the message is at the constant in Module1, where it is declared (until the review of 0.0.295 it named Module2
-# with Module1's line and column). Measured 2026-12-22: the constants fail at 350 MB (seed) and 400 MB (self-built),
-# the IR from 450 MB to 1000 MB (seed) and 1200 MB (self-built), the program is made at 1300 MB. Which constant runs
-# out depends on the compiler. On Linux the limit is address space (ulimit -v) and 16 MB more. A time-limit of its own,
+# Running out of memory while the program is made from its IR (0.0.296; T45 item 9 in 0.0.295): 500 Public constants
+# of about 204800 characters, each used, take about 400 MB to work out (Module2 has a copy of each); their characters
+# are written once into strings.bin, a few MB at a time. With 500 MB the compiler makes the IR and clang, which runs in
+# the same job, runs out of memory: the compiler says so and exits with 2 (until 0.0.296 "Internal error in UBE" and 3;
+# 0.0.295 ran out of memory itself writing about 800 MB of IR, and needed 1300 MB to make the program). Measured
+# 2026-12-22: the seed makes the IR from 430 MB, the self-built compiler from 440 MB, clang fails up to 560 MB, the
+# program is made at 600 MB. On Linux the limit is address space (ulimit -v) and 16 MB more. A time-limit of its own,
 # so it runs alone after the others (its memory).
 source = Program.UBE
-compiler-memory-limit = 750
-compiler-exit = 1
-message = Module1.bas(
-message = ,14): error: There is not memory enough to write A
-message = characters) into the program: the compiler ran out of memory.
+compiler-memory-limit = 500
+compiler-exit = 2
+message = Error: There is not memory enough for "
+message = to make the program: it ran out of memory.
 time-limit = 60000

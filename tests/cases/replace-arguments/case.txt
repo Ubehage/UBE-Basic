@@ -1,4 +1,4 @@
 # Replace$ with 2 arguments: it takes 3 to 6 (VB6: Argument not optional). (0.0.135)
 source = Program.UBE
 compiler-exit = 1
-message = Module1.bas(6,7): error: Replace$ takes 3 to 6 arguments: the String, the String to find, the String to put in its place, if wanted where to start (1 is the first character), how many times (-1 is every time) and vbBinaryCompare, as in Replace$(S, "a", "b"); 2 are given here.
+message = Module1.bas(6,7): error: Replace$ takes 3 to 6 arguments: the String, the String to find, the String to put in its place, if wanted where to start (1 is the first character), how many times (-1 is every time) and how to compare (vbBinaryCompare, vbTextCompare or a locale ID), as in Replace$(S, "a", "b"); 2 are given here.

@@ -19,6 +19,15 @@ Private Type StringBig
   Failed As Boolean
 End Type
 
+'A text form for a text comparison (StringTextMake): Units its characters (a String, StringMake); Places a block
+'(PlatformAllocate) of Count LongLongs, the form's index (0 is the first) of the first letter of each ligature spelled
+'out, in their order (0 and 0 when there is none, or when the places were not asked for).
+Private Type StringTextForm
+  Units As LongPtr
+  Places As LongPtr
+  Count As LongLong
+End Type
+
 'Blocks of short Strings given back, kept to be used again (a block from the system costs more than the work
 'of most String routines): for each length below REUSE_LENGTHS up to REUSE_DEPTH blocks, FreeBlocks(Length *
 'REUSE_DEPTH + n) for n below FreeCounts(Length). A block is never smaller than its length says (a String is
@@ -1184,8 +1193,8 @@ End Function
 
 'Returns the lower case of one UTF-16 unit (Code, 0 to 65535), or Code itself: the table VB6 uses on Windows
 '(LCase$ of every unit, measured 2026-12-12), the same on every PC whatever its language (U+0130, capital I
-'with a dot, stays).
-Private Function StringLowerUnit(ByVal Code As Long) As Long
+'with a dot, stays). Public for Platform: Linux's StrComp with a text comparison lowers by it too (0.0.296).
+Public Function StringLowerUnit(ByVal Code As Long) As Long
   StringLowerUnit = Code
   If (Code < 65&) Then Exit Function
   'Below 128 only A to Z change (the long list below is for the rest; measured: a lower-case letter ran
@@ -1597,9 +1606,10 @@ Private Function StringCompare(ByVal First As LongPtr, ByVal Other As LongPtr) A
 End Function
 
 'Returns where Part is first found in Text from character Start on (1 is the first), or 0 (VB6: InStr, a
-'binary comparison; measured 2026-12-10). A start below 1 is error 5. An empty Part is found at Start when
-'Text has characters, even past its end, and nowhere in an empty Text (VB6). VB6's error 5 from a start of
-'2147483647 on is a 32-bit limit; here such a start is past the end.
+'binary comparison; measured 2026-12-10). An empty Part is found at Start when Text has characters, even past its
+'end, and nowhere in an empty Text (VB6); both are given before Start is looked at, so InStr(0, "abc", "") is 0 and
+'InStr(0, "", "a") 0 (VB6, measured 2026-12-22; until 0.0.296 error 5). Then a start below 1 is error 5. VB6's error 5
+'from a start of 2147483647 on is a 32-bit limit; here such a start is past the end.
 Private Function StringFind(ByVal Start As LongLong, ByVal Text As LongPtr, ByVal Part As LongPtr) As LongLong
   Dim TextLength As LongLong
   Dim PartLength As LongLong
@@ -1608,7 +1618,6 @@ Private Function StringFind(ByVal Start As LongLong, ByVal Text As LongPtr, ByVa
   Dim First As Long
   Dim Found As LongLong
 
-  If (Start < 1) Then Err.Raise 5
   TextLength = StringLength(Text)
   If (TextLength = 0) Then Exit Function
   PartLength = StringLength(Part)
@@ -1616,6 +1625,7 @@ Private Function StringFind(ByVal Start As LongLong, ByVal Text As LongPtr, ByVa
     StringFind = Start
     Exit Function
   End If
+  If (Start < 1) Then Err.Raise 5
   If (PartLength > TextLength) Then Exit Function
   Last = (TextLength - PartLength)
   If ((Start - 1) > Last) Then Exit Function
@@ -1739,6 +1749,16 @@ End Function
 'one more past it the null String (VB6, measured 2026-12-20). An empty Find or a count of 0 changes nothing.
 'Without memory: error 7.
 Private Function StringReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByVal Value As LongPtr, ByVal Start As LongLong, ByVal Count As LongLong) As LongPtr
+  Dim Fault As Long
+
+  If ((Start < 1) Or (Count < -1)) Then Err.Raise 5
+  StringReplace = StringReplaceWork(Text, Find, Value, Start, Count, Fault)
+  If (Fault <> 0) Then Err.Raise Fault
+End Function
+
+'Does the work of StringReplace (Start 1 or more, Count -1 or more): the result, or 0 with Fault 7 without memory
+'(0 with Fault 0 is the null String, for a start two past the end).
+Private Function StringReplaceWork(ByVal Text As LongPtr, ByVal Find As LongPtr, ByVal Value As LongPtr, ByVal Start As LongLong, ByVal Count As LongLong, ByRef Fault As Long) As LongPtr
   Dim Total As LongLong
   Dim FindLength As LongLong
   Dim ValueLength As LongLong
@@ -1750,11 +1770,10 @@ Private Function StringReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByV
   Dim Written As LongLong
   Dim Done As LongLong
 
-  If ((Start < 1) Or (Count < -1)) Then Err.Raise 5
   Total = StringLength(Text)
   If (Start > (Total + 1)) Then Exit Function
   If (Start > Total) Then
-    StringReplace = StrPtr("")
+    StringReplaceWork = StrPtr("")
     Exit Function
   End If
   FindLength = StringLength(Find)
@@ -1770,11 +1789,14 @@ Private Function StringReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByV
   End If
   Length = (((Total - Start) + 1) + (Matches * (ValueLength - FindLength)))
   If (Length = 0) Then
-    StringReplace = StrPtr("")
+    StringReplaceWork = StrPtr("")
     Exit Function
   End If
   Result = StringMake(Length)
-  If (Result = 0) Then Err.Raise 7
+  If (Result = 0) Then
+    Fault = 7
+    Exit Function
+  End If
   'Place: the next character of Text to copy (1 is the first); Written: the characters of Result so far.
   Place = Start
   Do While (Done < Matches)
@@ -1791,7 +1813,613 @@ Private Function StringReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByV
     Done = (Done + 1)
   Loop
   If (Place <= Total) Then Call PlatformCopy((Result + (Written * 2)), (Text + ((Place - 1) * 2)), (((Total - Place) + 1) * 2))
-  StringReplace = Result
+  StringReplaceWork = Result
+End Function
+
+'Text comparison: the compare argument of InStr, InStrRev, Replace, StrComp and Split when it is not 0 (0.0.296; VB6
+'measured 2026-12-22 on a Danish PC). Its value is a locale (StringTextLocale): 1 (vbTextCompare) the user's, another
+'a Windows locale ID (InStr and StrComp give error 5 for 2, vbDatabaseCompare; a value no locale has is error 5).
+'InStr, InStrRev, Replace and Split compare the text forms of the texts, as VB6 does: each character in lower case as
+'Windows makes it (StringTextLower), then each ligature the locale's table names spelled out (StringTextTable: a sharp s,
+'U+00DF, is "ss" in Danish, German or English; U+00E6 stays itself in Danish and is "ae" in English). A form is searched unit
+'by unit, and a place found in it is mapped back to the text's own. StrComp asks the system (PlatformTextCompare).
+
+'Returns the locale of a compare value other than 0 (PlatformTextLocale), or 0 with Fault 5 for a value no locale
+'has: below 1 or above &H7FFFFFFF too (VB6 reads a Long, so 3000000000 is its error 6 there; UBE reads 64 bits, so
+'it is a value no locale has), 7 without memory.
+Private Function StringTextLocale(ByVal Compare As LongLong, ByRef Fault As Long) As LongLong
+  If ((Compare < 1) Or (Compare > 2147483647)) Then
+    Fault = 5
+    Exit Function
+  End If
+  StringTextLocale = PlatformTextLocale(Compare, Fault)
+End Function
+
+'Returns which ligatures the text form spells out for a locale (StringTextLocale's), as VB6's tables (measured
+'2026-12-22 for each locale they name): 1 U+00E6 as ae, 2 U+0153 as oe, 4 U+00FE as th, 8 U+00DF as ss, 16 U+00DF as sz; 0 for none. Wide: the
+'table of InStrRev, Replace and Split, which also knows German of Luxembourg and Liechtenstein, and takes &H400 (the
+'user's default locale) as the user's locale (InStr's has neither). Linux's PlatformTextLocale gives the user's locale as
+'its language's ID plus 2^32 (it is no Windows locale); the table is its language's. Fault 7 without memory.
+Private Function StringTextTable(ByVal Locale As LongLong, ByVal Wide As Boolean, ByRef Fault As Long) As Long
+  If (Wide And (Locale = &H400&)) Then
+    Locale = PlatformTextLocale(1, Fault)
+    If (Fault <> 0) Then Exit Function
+  End If
+  If (Locale >= 4294967296) Then Locale = (Locale - 4294967296)
+  Select Case Locale
+    Case &H407&, &H409&, &H40A&, &H40B&, &H40C&, &H410&, &H413&, &H416&, &H41D&, &H807&, &H809&, &H80A&, &H80C&, &H810&, &H813&, _
+      &H816&, &HC09&, &HC0A&, &HC0C&, &H1009&, &H100C&, &H1409&
+      StringTextTable = 15
+    Case &H1007&, &H1407&
+      If Wide Then StringTextTable = 15
+    Case &HC07&
+      StringTextTable = 23
+    Case &H405&, &H40E&, &H415&, &H41B&
+      StringTextTable = 8
+    Case &H406&, &H40F&, &H414&
+      StringTextTable = 10
+    Case &H41F&
+      StringTextTable = 11
+  End Select
+End Function
+
+'Returns the two letters a ligature (Code, in lower case) is spelled with by a table (StringTextTable's), the first
+'plus the second times 65536, or 0 when the table leaves it as it is.
+Private Function StringTextSpelled(ByVal Code As Long, ByVal Table As Long) As Long
+  Select Case Code
+    Case &HE6&
+      If ((Table And 1) <> 0) Then StringTextSpelled = (97 + (101 * 65536))
+    Case &H153&
+      If ((Table And 2) <> 0) Then StringTextSpelled = (111 + (101 * 65536))
+    Case &HFE&
+      If ((Table And 4) <> 0) Then StringTextSpelled = (116 + (104 * 65536))
+    Case &HDF&
+      If ((Table And 8) <> 0) Then
+        StringTextSpelled = (115 + (115 * 65536))
+      ElseIf ((Table And 16) <> 0) Then
+        StringTextSpelled = (115 + (122 * 65536))
+      End If
+  End Select
+End Function
+
+'Makes the text form (Form) of the Count characters at Text by a locale's table of ligatures (Table); Mapped: the
+'places of the ligatures are kept (needed to map a place back). Returns 0, or 7 without memory (nothing is kept then).
+'StringTextFree gives the form back.
+Private Function StringTextMake(Form As StringTextForm, ByVal Text As LongPtr, ByVal Count As LongLong, ByVal Table As Long, ByVal Mapped As Boolean) As Long
+  Dim Lower As LongPtr
+  Dim Units As LongPtr
+  Dim Index As LongLong
+  Dim Extra As LongLong
+  Dim Last As LongLong
+  Dim Written As LongLong
+  Dim Code As Long
+  Dim Spelled As Long
+
+  Form.Units = 0
+  Form.Places = 0
+  Form.Count = 0
+  Lower = StringMake(Count)
+  If (Lower = 0) Then
+    StringTextMake = 7
+    Exit Function
+  End If
+  If (Count = 0) Then
+    Form.Units = Lower
+    Exit Function
+  End If
+  StringTextLower Text, Count, Lower
+  'Every ligature is above U+00DE.
+  If (Table <> 0) Then
+    For Index = 0 To (Count - 1)
+      Code = StringUnitAt(Lower, Index)
+      If (Code > &HDE&) Then
+        If (StringTextSpelled(Code, Table) <> 0) Then Extra = (Extra + 1)
+      End If
+    Next Index
+  End If
+  If (Extra = 0) Then
+    Form.Units = Lower
+    Exit Function
+  End If
+  Units = StringMake(Count + Extra)
+  If ((Units <> 0) And Mapped) Then
+    Form.Places = PlatformAllocate(Extra * 8)
+    If (Form.Places = 0) Then
+      StringFree Units
+      Units = 0
+    End If
+  End If
+  If (Units = 0) Then
+    StringFree Lower
+    StringTextMake = 7
+    Exit Function
+  End If
+  'The characters between two ligatures are copied at once.
+  For Index = 0 To (Count - 1)
+    Code = StringUnitAt(Lower, Index)
+    If (Code > &HDE&) Then
+      Spelled = StringTextSpelled(Code, Table)
+      If (Spelled <> 0) Then
+        If (Index > Last) Then
+          Call PlatformCopy((Units + (Written * 2)), (Lower + (Last * 2)), ((Index - Last) * 2))
+          Written = (Written + (Index - Last))
+        End If
+        If Mapped Then
+          PokeLongLong (Form.Places + (Form.Count * 8)), Written
+          Form.Count = (Form.Count + 1)
+        End If
+        PokeInteger (Units + (Written * 2)), (Spelled And 65535)
+        PokeInteger (Units + ((Written + 1) * 2)), (Spelled \ 65536)
+        Written = (Written + 2)
+        Last = (Index + 1)
+      End If
+    End If
+  Next Index
+  If (Count > Last) Then Call PlatformCopy((Units + (Written * 2)), (Lower + (Last * 2)), ((Count - Last) * 2))
+  StringFree Lower
+  Form.Units = Units
+End Function
+
+'Writes the Count UTF-16 characters at Text in lower case at Target, as many, as Windows' text comparison makes them
+'(LCMapStringW with LCMAP_LOWERCASE, which VB6's InStr, InStrRev, Replace and Split use): each unit as LCase$ makes it
+'(StringLowerUnit; the same for every unit of the BMP and in every locale Windows has, measured 2026-12-22 for all 468),
+'a surrogate pair of Deseret's capitals (U+10400 to U+10427) as its small letter (+40, the only pairs Windows lowers),
+'any other pair and a lone surrogate as they are. The same on every system (until the review of 0.0.296 Windows asked
+'LCMapStringW and Linux towlower_l, which lowered U+212A and U+0130 where Windows does not). It cannot fail.
+Private Sub StringTextLower(ByVal Text As LongPtr, ByVal Count As LongLong, ByVal Target As LongPtr)
+  Dim Index As LongLong
+  Dim Code As Long
+  Dim Low As Long
+
+  Do While (Index < Count)
+    Code = StringUnitAt(Text, Index)
+    If (Code < 128) Then
+      If ((Code >= 65) And (Code <= 90)) Then Code = (Code + 32)
+    ElseIf (Code = &HD801&) Then
+      If ((Index + 1) < Count) Then
+        Low = StringUnitAt(Text, (Index + 1))
+        If ((Low >= &HDC00&) And (Low <= &HDC27&)) Then
+          PokeInteger (Target + (Index * 2)), (Code - 65536)
+          Index = (Index + 1)
+          Code = (Low + 40)
+        End If
+      End If
+    Else
+      Code = StringLowerUnit(Code)
+    End If
+    If (Code > 32767) Then Code = (Code - 65536)
+    PokeInteger (Target + (Index * 2)), Code
+    Index = (Index + 1)
+  Loop
+End Sub
+
+'Gives back what a text form holds (StringTextMake; one never made or given back already holds nothing).
+Private Sub StringTextFree(Form As StringTextForm)
+  StringFree Form.Units
+  Call PlatformFree(Form.Places)
+  Form.Units = 0
+  Form.Places = 0
+  Form.Count = 0
+End Sub
+
+'Returns how many of a form's ligatures start before its index Place (their places below it).
+Private Function StringTextBefore(Form As StringTextForm, ByVal Place As LongLong) As LongLong
+  Dim Low As LongLong
+  Dim High As LongLong
+  Dim Middle As LongLong
+
+  High = Form.Count
+  Do While (Low < High)
+    Middle = ((Low + High) \ 2)
+    If (PeekLongLong(Form.Places + (Middle * 8)) < Place) Then Low = (Middle + 1) Else High = Middle
+  Loop
+  StringTextBefore = Low
+End Function
+
+'Returns the text's own index of the form's index Place: a ligature's second letter is the ligature's own place.
+Private Function StringTextOwnIndex(Form As StringTextForm, ByVal Place As LongLong) As LongLong
+  StringTextOwnIndex = (Place - StringTextBefore(Form, Place))
+End Function
+
+'Tells whether Length units of a form from its index Place start in the second letter of a ligature or end in its
+'first, so they match half of it (Replace and Split skip such a match, VB6).
+Private Function StringTextSplits(Form As StringTextForm, ByVal Place As LongLong, ByVal Length As LongLong) As Boolean
+  Dim Before As LongLong
+
+  Before = StringTextBefore(Form, Place)
+  If (Before > 0) Then
+    If (PeekLongLong(Form.Places + ((Before - 1) * 8)) = (Place - 1)) Then
+      StringTextSplits = True
+      Exit Function
+    End If
+  End If
+  Before = StringTextBefore(Form, ((Place + Length) - 1))
+  If (Before < Form.Count) Then
+    If (PeekLongLong(Form.Places + (Before * 8)) = ((Place + Length) - 1)) Then StringTextSplits = True
+  End If
+End Function
+
+'Finds the next match of Part's form (not empty) in a form (Form, not empty) from its index From on that takes no half
+'of a ligature, as Replace and Split take them (one that does is passed over and the search goes on one unit later).
+'Tells whether there is one; First and Past are then its first character and the one after it in the text's own
+'indexes, and From the form's index after it.
+Private Function StringTextNext(Form As StringTextForm, Part As StringTextForm, ByRef From As LongLong, ByRef First As LongLong, ByRef Past As LongLong) As Boolean
+  Dim PartLength As LongLong
+  Dim Found As LongLong
+
+  PartLength = StringLength(Part.Units)
+  Do
+    Found = StringFind((From + 1), Form.Units, Part.Units)
+    If (Found = 0) Then Exit Function
+    If Not StringTextSplits(Form, (Found - 1), PartLength) Then
+      First = StringTextOwnIndex(Form, (Found - 1))
+      Past = StringTextOwnIndex(Form, ((Found - 1) + PartLength))
+      From = ((Found - 1) + PartLength)
+      StringTextNext = True
+      Exit Function
+    End If
+    From = Found
+  Loop
+End Function
+
+'Returns where Part is first found in Text from character Start on, compared as Compare says (VB6: InStr with its
+'fourth argument; measured 2026-12-22): 0 binary, as StringFind; otherwise as text (above). As in VB6, an empty Text
+'gives 0 and an empty Part Start before anything else is looked at (InStr(1, "abc", "", -1) is 1); then a start below
+'1, a compare value of 2 (vbDatabaseCompare) and one no locale has are error 5. Without memory: error 7.
+Private Function StringTextFind(ByVal Start As LongLong, ByVal Text As LongPtr, ByVal Part As LongPtr, ByVal Compare As LongLong) As LongLong
+  Dim Fault As Long
+
+  StringTextFind = StringTextFindWork(Start, Text, Part, Compare, Fault)
+  If (Fault <> 0) Then Err.Raise Fault
+End Function
+
+'Does the work of StringTextFind: the place, or 0 with Fault the error.
+Private Function StringTextFindWork(ByVal Start As LongLong, ByVal Text As LongPtr, ByVal Part As LongPtr, ByVal Compare As LongLong, ByRef Fault As Long) As LongLong
+  Dim TextLength As LongLong
+  Dim PartLength As LongLong
+  Dim Locale As LongLong
+  Dim Table As Long
+  Dim Found As LongLong
+  Dim Rest As LongLong
+  Dim Base As LongPtr
+  Dim Piece As LongLong
+  Dim Lead As LongLong
+  Dim Code As Long
+  Dim TextForm As StringTextForm
+  Dim PartForm As StringTextForm
+
+  TextLength = StringLength(Text)
+  If (TextLength = 0) Then Exit Function
+  PartLength = StringLength(Part)
+  If (PartLength = 0) Then
+    StringTextFindWork = Start
+    Exit Function
+  End If
+  If ((Start < 1) Or (Compare = 2)) Then
+    Fault = 5
+    Exit Function
+  End If
+  If (Compare = 0) Then
+    StringTextFindWork = StringFind(Start, Text, Part)
+    Exit Function
+  End If
+  Locale = StringTextLocale(Compare, Fault)
+  If (Fault <> 0) Then Exit Function
+  If ((Start - 1) >= TextLength) Then Exit Function
+  Table = StringTextTable(Locale, False, Fault)
+  If (Fault <> 0) Then Exit Function
+  Fault = StringTextMake(PartForm, Part, PartLength, Table, False)
+  If (Fault <> 0) Then Exit Function
+  'Only the text from Start on is made into its text form, a piece at a time: 4096 characters plus four times the
+  'part's, then twice as many each time no match lies wholly inside the piece (the first match inside a piece is the
+  'first in the text: one that starts earlier would end later too). So a loop that finds match after match with
+  'InStr(P + 1, ...) does work in proportion to the text, not to its square (until the review of 0.0.296 every call
+  'made the form of the whole text: 10,000 matches in 1,000,000 characters took 23 s).
+  'Start in the second half of a surrogate pair: the piece takes the first half too (Lead), so the pair is lowered as
+  'one, and the search starts after it.
+  Lead = 0
+  If (Start > 1) Then
+    Code = StringUnitAt(Text, (Start - 1))
+    If ((Code >= &HDC00&) And (Code <= &HDFFF&)) Then
+      Code = StringUnitAt(Text, (Start - 2))
+      If ((Code >= &HD800&) And (Code <= &HDBFF&)) Then Lead = 1
+    End If
+  End If
+  Rest = ((TextLength - (Start - 1)) + Lead)
+  Base = (Text + (((Start - 1) - Lead) * 2))
+  Piece = (4096 + (PartLength * 4))
+  Do
+    If (Piece > Rest) Then Piece = Rest
+    Fault = StringTextMake(TextForm, Base, Piece, Table, True)
+    If (Fault <> 0) Then Exit Do
+    Found = StringFind((1 + Lead), TextForm.Units, PartForm.Units)
+    If (Found > 0) Then
+      StringTextFindWork = ((StringTextOwnIndex(TextForm, (Found - 1)) + Start) - Lead)
+      Exit Do
+    End If
+    StringTextFree TextForm
+    If (Piece = Rest) Then Exit Do
+    Piece = (Piece * 2)
+  Loop
+  StringTextFree TextForm
+  StringTextFree PartForm
+End Function
+
+'Returns where Part is last found in Text, ending at or before character Start (-1 the last), compared as Compare
+'says (VB6: InStrRev with its fourth argument; measured 2026-12-22): 0 binary, as StringFindLast; otherwise as text
+'(above; 2 is the locale ID of Bulgarian there, as in VB6). The compare value is checked first (error 5 for one no
+'locale has, also for an empty Text), then Start as StringFindLast does. Without memory: error 7.
+Private Function StringTextFindLast(ByVal Text As LongPtr, ByVal Part As LongPtr, ByVal Start As LongLong, ByVal Compare As LongLong) As LongLong
+  Dim Fault As Long
+
+  StringTextFindLast = StringTextFindLastWork(Text, Part, Start, Compare, Fault)
+  If (Fault <> 0) Then Err.Raise Fault
+End Function
+
+'Does the work of StringTextFindLast: the place, or 0 with Fault the error.
+Private Function StringTextFindLastWork(ByVal Text As LongPtr, ByVal Part As LongPtr, ByVal Start As LongLong, ByVal Compare As LongLong, ByRef Fault As Long) As LongLong
+  Dim TextLength As LongLong
+  Dim PartLength As LongLong
+  Dim Locale As LongLong
+  Dim Table As Long
+  Dim Found As LongLong
+  Dim Piece As LongLong
+  Dim First As LongLong
+  Dim Code As Long
+  Dim TextForm As StringTextForm
+  Dim PartForm As StringTextForm
+
+  If (Compare <> 0) Then
+    Locale = StringTextLocale(Compare, Fault)
+    If (Fault <> 0) Then Exit Function
+  End If
+  If ((Start = 0) Or (Start < -1)) Then
+    Fault = 5
+    Exit Function
+  End If
+  TextLength = StringLength(Text)
+  If (TextLength = 0) Then Exit Function
+  If (Start = -1) Then Start = TextLength
+  If (Start > TextLength) Then Exit Function
+  PartLength = StringLength(Part)
+  If (PartLength = 0) Then
+    StringTextFindLastWork = Start
+    Exit Function
+  End If
+  If (Compare = 0) Then
+    StringTextFindLastWork = StringFindLast(Text, Part, Start)
+    Exit Function
+  End If
+  Table = StringTextTable(Locale, True, Fault)
+  If (Fault <> 0) Then Exit Function
+  Fault = StringTextMake(PartForm, Part, PartLength, Table, False)
+  If (Fault <> 0) Then Exit Function
+  'Only the characters up to Start are searched, made into their text form a piece at a time from Start back, as
+  'StringTextFindWork does forward: the last match inside a piece is the last in the text. A piece that would start
+  'with the second half of a surrogate pair takes its first half too, so the pair is lowered as one.
+  Piece = (4096 + (PartLength * 4))
+  Do
+    If (Piece > Start) Then Piece = Start
+    First = (Start - Piece)
+    If (First > 0) Then
+      Code = StringUnitAt(Text, First)
+      If ((Code >= &HDC00&) And (Code <= &HDFFF&)) Then
+        Code = StringUnitAt(Text, (First - 1))
+        If ((Code >= &HD800&) And (Code <= &HDBFF&)) Then
+          First = (First - 1)
+          Piece = (Piece + 1)
+        End If
+      End If
+    End If
+    Fault = StringTextMake(TextForm, (Text + (First * 2)), Piece, Table, True)
+    If (Fault <> 0) Then Exit Do
+    Found = StringFindLast(TextForm.Units, PartForm.Units, -1)
+    If (Found > 0) Then
+      StringTextFindLastWork = ((StringTextOwnIndex(TextForm, (Found - 1)) + 1) + First)
+      Exit Do
+    End If
+    StringTextFree TextForm
+    If (Piece = Start) Then Exit Do
+    Piece = (Piece * 2)
+  Loop
+  StringTextFree TextForm
+  StringTextFree PartForm
+End Function
+
+'Returns Text from character Start on with Find replaced by Value at most Count times (-1: every time), compared as
+'Compare says (VB6: Replace with its sixth argument; measured 2026-12-22): 0 binary, as StringReplace; otherwise as
+'text (above; 2 is the locale ID of Bulgarian there, as in VB6): the parts between the matches keep their own case,
+'and a match that would take half of a ligature is passed over. The compare value is checked first (error 5 for one
+'no locale has, also for an empty Text), then Start and Count as StringReplace does. Without memory: error 7.
+Private Function StringTextReplace(ByVal Text As LongPtr, ByVal Find As LongPtr, ByVal Value As LongPtr, ByVal Start As LongLong, ByVal Count As LongLong, ByVal Compare As LongLong) As LongPtr
+  Dim Fault As Long
+
+  StringTextReplace = StringTextReplaceWork(Text, Find, Value, Start, Count, Compare, Fault)
+  If (Fault <> 0) Then Err.Raise Fault
+End Function
+
+'Does the work of StringTextReplace: the result, or 0 with Fault the error (0 with Fault 0 is the null String).
+Private Function StringTextReplaceWork(ByVal Text As LongPtr, ByVal Find As LongPtr, ByVal Value As LongPtr, ByVal Start As LongLong, ByVal Count As LongLong, ByVal Compare As LongLong, ByRef Fault As Long) As LongPtr
+  Dim Locale As LongLong
+  Dim Table As Long
+  Dim Total As LongLong
+  Dim Rest As LongLong
+  Dim Base As LongPtr
+  Dim FindLength As LongLong
+  Dim ValueLength As LongLong
+  Dim Matches As LongLong
+  Dim Covered As LongLong
+  Dim Length As LongLong
+  Dim Result As LongPtr
+  Dim From As LongLong
+  Dim First As LongLong
+  Dim Past As LongLong
+  Dim Place As LongLong
+  Dim Written As LongLong
+  Dim Done As LongLong
+  Dim TextForm As StringTextForm
+  Dim FindForm As StringTextForm
+
+  If (Compare <> 0) Then
+    Locale = StringTextLocale(Compare, Fault)
+    If (Fault <> 0) Then Exit Function
+  End If
+  If ((Start < 1) Or (Count < -1)) Then
+    Fault = 5
+    Exit Function
+  End If
+  If (Compare = 0) Then
+    StringTextReplaceWork = StringReplaceWork(Text, Find, Value, Start, Count, Fault)
+    Exit Function
+  End If
+  Total = StringLength(Text)
+  If (Start > (Total + 1)) Then Exit Function
+  If (Start > Total) Then
+    StringTextReplaceWork = StrPtr("")
+    Exit Function
+  End If
+  'The text from Start on (Base, Rest characters) is what is searched and given.
+  Rest = ((Total - Start) + 1)
+  Base = (Text + ((Start - 1) * 2))
+  FindLength = StringLength(Find)
+  If ((FindLength = 0) Or (Count = 0)) Then
+    StringTextReplaceWork = StringMake(Rest)
+    If (StringTextReplaceWork = 0) Then
+      Fault = 7
+    Else
+      Call PlatformCopy(StringTextReplaceWork, Base, (Rest * 2))
+    End If
+    Exit Function
+  End If
+  ValueLength = StringLength(Value)
+  Table = StringTextTable(Locale, True, Fault)
+  If (Fault <> 0) Then Exit Function
+  Fault = StringTextMake(TextForm, Base, Rest, Table, True)
+  If (Fault = 0) Then Fault = StringTextMake(FindForm, Find, FindLength, Table, False)
+  If (Fault = 0) Then
+    'First count the matches and the characters they take, so the result is made once.
+    Do While StringTextNext(TextForm, FindForm, From, First, Past)
+      Matches = (Matches + 1)
+      Covered = (Covered + (Past - First))
+      If (Matches = Count) Then Exit Do
+    Loop
+    Length = ((Rest - Covered) + (Matches * ValueLength))
+    If (Length = 0) Then
+      StringTextReplaceWork = StrPtr("")
+    Else
+      Result = StringMake(Length)
+      If (Result = 0) Then
+        Fault = 7
+      Else
+        'Place: the next character of Base to copy (0 is the first); Written: the characters of Result so far.
+        From = 0
+        Do While (Done < Matches)
+          Call StringTextNext(TextForm, FindForm, From, First, Past)
+          If (First > Place) Then
+            Call PlatformCopy((Result + (Written * 2)), (Base + (Place * 2)), ((First - Place) * 2))
+            Written = (Written + (First - Place))
+          End If
+          If (ValueLength > 0) Then
+            Call PlatformCopy((Result + (Written * 2)), Value, (ValueLength * 2))
+            Written = (Written + ValueLength)
+          End If
+          Place = Past
+          Done = (Done + 1)
+        Loop
+        If (Place < Rest) Then Call PlatformCopy((Result + (Written * 2)), (Base + (Place * 2)), ((Rest - Place) * 2))
+        StringTextReplaceWork = Result
+      End If
+    End If
+  End If
+  StringTextFree TextForm
+  StringTextFree FindForm
+End Function
+
+'Compares two Strings as Compare says (VB6: StrComp with its third argument, which gives an Integer; measured
+'2026-12-22): 0 binary, as StringCompare; 2 (vbDatabaseCompare) error 5; otherwise by the locale (StringTextLocale)
+'as the system compares text, ignoring case (PlatformTextCompare: "a" and "A" are the same, "a" comes before "B").
+'An empty or null String comes before any other and is the same as another empty one, whatever the compare value
+'(VB6 then gives no error 5 for one no locale has). -1, 0 or 1; error 5 for a compare value no locale has (on Linux
+'also for a locale not installed there), 7 without memory, 17 (Can't perform requested operation) with a description
+'saying it is not built yet for a text Windows cannot compare at once.
+Private Function StringTextCompare(ByVal First As LongPtr, ByVal Other As LongPtr, ByVal Compare As LongLong) As Long
+  Dim FirstLength As LongLong
+  Dim OtherLength As LongLong
+  Dim Locale As LongLong
+  Dim Fault As Long
+  Dim Missing As String
+
+  If (Compare = 0) Then
+    StringTextCompare = StringCompare(First, Other)
+    Exit Function
+  End If
+  If (Compare = 2) Then Err.Raise 5
+  FirstLength = StringLength(First)
+  OtherLength = StringLength(Other)
+  If (FirstLength = 0) Then
+    If (OtherLength > 0) Then StringTextCompare = -1
+    Exit Function
+  End If
+  If (OtherLength = 0) Then
+    StringTextCompare = 1
+    Exit Function
+  End If
+  Locale = StringTextLocale(Compare, Fault)
+  If (Fault = 0) Then StringTextCompare = PlatformTextCompare(First, FirstLength, Other, OtherLength, Locale, Fault)
+  If (Fault = 17) Then
+    'Windows' CompareStringW takes at most 2^31 - 1 characters of each text; comparing longer ones is work to do.
+    Err.Raise 17, , "StrComp with a text comparison of a String of more than 2147483647 characters is not built yet."
+  End If
+  If (Fault = 5) Then
+    'On Linux a Windows locale ID whose locale is not installed: the description names the locale to install.
+    Missing = PlatformTextMissing(Locale)
+    If (Len(Missing) > 0) Then Err.Raise 5, , Missing
+  End If
+  If (Fault <> 0) Then Err.Raise Fault
+End Function
+
+'Fills Parts (from 0) with the pieces of Text (not empty) between the matches of Separator (not empty) by a text
+'comparison (Locale: StringTextLocale's), at most Limit pieces (-1: no limit), the last one holding the rest of Text
+'(Split). Returns 0, or the error: 7 without memory, 6 for more pieces than a Long holds.
+Private Function StringTextSplit(Parts() As String, ByVal Text As String, ByVal Separator As String, ByVal Limit As Long, ByVal Locale As LongLong) As Long
+  Dim TextForm As StringTextForm
+  Dim PartForm As StringTextForm
+  Dim Table As Long
+  Dim Fault As Long
+  Dim Count As Long
+  Dim Index As Long
+  Dim From As LongLong
+  Dim First As LongLong
+  Dim Past As LongLong
+  Dim Place As LongLong
+
+  On Error GoTo Failed
+  Table = StringTextTable(Locale, True, Fault)
+  If (Fault = 0) Then Fault = StringTextMake(TextForm, StrPtr(Text), Len(Text), Table, True)
+  If (Fault = 0) Then Fault = StringTextMake(PartForm, StrPtr(Separator), Len(Separator), Table, False)
+  If (Fault = 0) Then
+    Count = 1
+    Do While (Count <> Limit)
+      If Not StringTextNext(TextForm, PartForm, From, First, Past) Then Exit Do
+      Count = (Count + 1)
+    Loop
+    ReDim Parts(0 To (Count - 1))
+    From = 0
+    For Index = 0 To (Count - 2)
+      Call StringTextNext(TextForm, PartForm, From, First, Past)
+      Parts(Index) = Mid$(Text, (Place + 1), (First - Place))
+      Place = Past
+    Next Index
+    Parts(Count - 1) = Mid$(Text, (Place + 1))
+  End If
+  StringTextFree TextForm
+  StringTextFree PartForm
+  StringTextSplit = Fault
+  Exit Function
+Failed:
+  StringTextSplit = Err.Number
+  StringTextFree TextForm
+  StringTextFree PartForm
 End Function
 
 'Returns the elements of a String array joined, Separator between every two (VB6: Join). Place holds the
@@ -1877,18 +2505,26 @@ End Function
 'found delimiter skipped whole, so n delimiters give n + 1 parts, empty ones included. Limit caps the count
 'of parts, the last one holding the rest of the text unchanged; -1 is no limit. An empty Expression and a
 'Limit of 0 give an array without elements (LBound 0, UBound -1), but an empty Delimiter always gives one
-'part, the whole text. The lower bound is 0 also under Option Base 1 (VB6). Limit below -1 or a Compare other
-'than vbBinaryCompare: error 5, checked before the delimiter is read (a Null delimiter is error 94 after it).
+'part, the whole text. The lower bound is 0 also under Option Base 1 (VB6). Compare 0 (vbBinaryCompare) compares
+'unit by unit, any other value as text (StringTextSplit; 0.0.296, VB6 measured 2026-12-22: Split("aXbxc", "x", -1,
+'vbTextCompare) gives "a", "b", "c"). A compare value no locale has (StringTextLocale), then a Limit below -1, is
+'error 5, checked before the delimiter is read (a Null delimiter is error 94 after it).
 'Every error after that reaches the caller's statement (T38): the delimiter's (94 for Null, 13 for what is no
 'text), no memory (7), more parts than a Long holds (6). Positions are LongLong, so a text past 2^31
 'characters is cut right.
-Public Function Split(ByVal Expression As String, Optional ByVal Delimiter As Variant, Optional ByVal Limit As Long = -1, Optional ByVal Compare As Long = 0) As String()
+Public Function Split(ByVal Expression As String, Optional ByVal Delimiter As Variant, Optional ByVal Limit As Long = -1, Optional ByVal Compare As LongLong = 0) As String()
   Dim Separator As String
   Dim Length As LongLong
   Dim Count As Long
   Dim Found As LongLong
+  Dim Locale As LongLong
+  Dim Fault As Long
 
-  If ((Limit < -1) Or (Compare <> 0)) Then Err.Raise 5
+  If (Compare <> 0) Then
+    Locale = StringTextLocale(Compare, Fault)
+    If (Fault <> 0) Then Err.Raise Fault
+  End If
+  If (Limit < -1) Then Err.Raise 5
   On Error GoTo Failed
   If IsMissing(Delimiter) Then Separator = " " Else Separator = Delimiter
   Length = Len(Separator)
@@ -1896,6 +2532,10 @@ Public Function Split(ByVal Expression As String, Optional ByVal Delimiter As Va
     Count = 1
   ElseIf ((Len(Expression) = 0) Or (Limit = 0)) Then
     Count = 0
+  ElseIf (Compare <> 0) Then
+    Fault = StringTextSplit(Split, Expression, Separator, Limit, Locale)
+    If (Fault <> 0) Then Err.Raise Fault
+    Exit Function
   Else
     Count = 1
     Found = InStr(1, Expression, Separator)

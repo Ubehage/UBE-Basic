@@ -1,4 +1,0 @@
-# Split's Compare from a variable: only the constant vbBinaryCompare is supported yet (StrComp's rule).
-compiler-exit = 1
-message = {source}(8,29): error:
-message = Split's fourth argument can only be vbBinaryCompare (0), written as a constant

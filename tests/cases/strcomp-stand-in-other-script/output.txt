@@ -1,0 +1,9 @@
+ba e/schwa -1
+ba schwa/e 1
+ba E/Schwa -1
+gn apostrophe/a -1
+gn a/apostrophe 1
+gn apostrophe-a/a 1
+gn apostrophe/A -1
+moh apostrophe/a -1
+moh ka/k-apostrophe 1

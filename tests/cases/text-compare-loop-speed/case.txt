@@ -1,0 +1,10 @@
+# Text comparison in loops that find match after match (review of 0.0.296, item 6): InStr(P + 1, ...) and InStrRev
+# over 1,000,000 characters with 10,000 matches, Split and Replace of it, each under 0.5 s. Before the fix every
+# InStr call lowered the whole text (InStr loop 35 s, InStrRev loop 18 s on the owner's PC). Then the places where
+# the text is cut into pieces: a ligature at a piece's end and a surrogate pair cut by the start (the same answers as
+# before the fix). The time-limit of its own makes it run alone, with the speed tests.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output.txt
+time-limit = 20000

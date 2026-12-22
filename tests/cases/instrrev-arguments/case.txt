@@ -1,4 +1,4 @@
 # InStrRev with 5 arguments: it takes 2 to 4 (VB6: Wrong number of arguments). (0.0.135)
 source = Program.UBE
 compiler-exit = 1
-message = Module1.bas(6,7): error: InStrRev takes 2 to 4 arguments: the String to search, the String to find, if wanted where to search back from (1 is the first character, -1 the last) and vbBinaryCompare, as in InStrRev(S, "x") or InStrRev(S, "x", 5); 5 are given here.
+message = Module1.bas(6,7): error: InStrRev takes 2 to 4 arguments: the String to search, the String to find, if wanted where to search back from (1 is the first character, -1 the last) and how to compare (vbBinaryCompare, vbTextCompare or a locale ID), as in InStrRev(S, "x") or InStrRev(S, "x", 5); 5 are given here.

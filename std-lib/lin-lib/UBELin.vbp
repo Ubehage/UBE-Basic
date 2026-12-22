@@ -1,5 +1,6 @@
 Type=Exe
 Module=Platform; Platform.bas
+Module=LocaleNames; LocaleNames.bas
 Title="UBELin"
 Name="UBELin"
 HelpContextID="0"

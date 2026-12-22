@@ -52,6 +52,9 @@
 #                    first: the compiler must remove the one of an ended process and keep the others
 #   compiler-memory-limit = <MB>  the compiler runs in a job that lets it commit at most this much memory (with
 #                    what it starts), so its running out of memory can be tested without touching the PC's own
+#   compiler-process-limit = <n>  the compiler runs in a job that lets it and what it starts be at most n processes
+#                    at once (1: it can start no LLVM tool; CreateProcessW gives ERROR_NOT_ENOUGH_QUOTA, 1816); on Linux,
+#                    run-tests.sh sets ulimit -u <n> in the compiler's own shell (the user's processes: 1 starts none)
 #   time-limit     = <milliseconds the compiler may take>                              (default: 20000)
 #   library        = repository | none | <folder in the case folder>                  (default: repository)
 #                    the library the compiler finds: the repository's std-lib folder, none at all, or the
@@ -61,7 +64,9 @@
 #   llvm           = system | no-program | none   the LLVM the compiler finds: the PC's, or stand-ins for clang,
 #                    lld-link and llvm-dlltool that report success and make nothing (made by this script; the
 #                    compiler finds them through ProgramW6432, set for that compile only), or none (ProgramW6432
-#                    is an empty folder for that compile)   (default: system)
+#                    is an empty folder for that compile)   (default: system); or no-memory: stand-ins that ask for
+#                    1 GB of committed stack, so that with compiler-memory-limit Windows cannot start them (made with
+#                    the PC's clang and lld-link; on Linux, run-tests.sh lets the compiler start no process instead)
 # The compiler runs as a copy in the script's work folder, so the library it finds is the one the case asks for.
 # The compiler's messages go to standard error; standard output must stay empty. A program made for a
 # case is run hidden. Exit code of this script: 0 when every case passed, 1 otherwise.
@@ -151,7 +156,8 @@ Add-Type -Namespace UbeTests -Name ErrorMode -MemberDefinition '[DllImport("kern
 [void][UbeTests.ErrorMode]::SetErrorMode(3)
 
 # Runs a program hidden in a job of its own that limits the memory it may commit (program-memory-limit; RunCaptured:
-# the compiler, compiler-memory-limit, with its arguments and its messages in files). It
+# the compiler, compiler-memory-limit, with its arguments and its messages in files; a limit of 0 sets none), and with
+# RunCaptured the number of processes in the job (compiler-process-limit; 0 sets none). It
 # starts suspended, so the limit holds from its first instruction. Its standard input is the file inputPath (a
 # case's program-input), else it has none; its output goes nowhere. Returns its exit code, or $null when it was
 # stopped after the time limit.
@@ -187,14 +193,14 @@ namespace UbeTests {
     public static int? Run(string path, long limitBytes, int ms, string inputPath) {
       System.IO.FileStream input = null;
       if (!string.IsNullOrEmpty(inputPath)) input = System.IO.File.OpenRead(inputPath);  // PowerShell passes $null as ""
-      try { return RunWith(path, "", limitBytes, ms, input, null, null); } finally { if (input != null) input.Dispose(); }
+      try { return RunWith(path, "", limitBytes, 0, ms, input, null, null); } finally { if (input != null) input.Dispose(); }
     }
-    // The compiler with compiler-memory-limit: its arguments after its quoted path, no standard input, its standard
-    // output and error written to the files outPath and errPath.
-    public static int? RunCaptured(string path, string arguments, long limitBytes, int ms, string outPath, string errPath) {
+    // The compiler with compiler-memory-limit or compiler-process-limit: its arguments after its quoted path, no standard
+    // input, its standard output and error written to the files outPath and errPath.
+    public static int? RunCaptured(string path, string arguments, long limitBytes, uint processes, int ms, string outPath, string errPath) {
       using (System.IO.FileStream output = System.IO.File.Create(outPath))
       using (System.IO.FileStream error = System.IO.File.Create(errPath)) {
-        return RunWith(path, arguments, limitBytes, ms, null, output, error);
+        return RunWith(path, arguments, limitBytes, processes, ms, null, output, error);
       }
     }
     static IntPtr Inherited(System.IO.FileStream stream) {
@@ -203,13 +209,20 @@ namespace UbeTests {
       SetHandleInformation(handle, 1, 1);  // HANDLE_FLAG_INHERIT
       return handle;
     }
-    static int? RunWith(string path, string arguments, long limitBytes, int ms, System.IO.FileStream input, System.IO.FileStream output, System.IO.FileStream error) {
+    static int? RunWith(string path, string arguments, long limitBytes, uint processes, int ms, System.IO.FileStream input, System.IO.FileStream output, System.IO.FileStream error) {
       IntPtr job = CreateJobObjectW(IntPtr.Zero, null);
       if (job == IntPtr.Zero) throw new Exception("CreateJobObject failed: " + Marshal.GetLastWin32Error());
       try {
         ExtendedLimits limits = new ExtendedLimits();
-        limits.basic.flags = 0x100 | 0x2000;  // JOB_OBJECT_LIMIT_PROCESS_MEMORY | JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        limits.processMemory = new UIntPtr((ulong)limitBytes);
+        limits.basic.flags = 0x2000;  // JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+        if (limitBytes > 0) {
+          limits.basic.flags |= 0x100;  // JOB_OBJECT_LIMIT_PROCESS_MEMORY
+          limits.processMemory = new UIntPtr((ulong)limitBytes);
+        }
+        if (processes > 0) {
+          limits.basic.flags |= 0x8;  // JOB_OBJECT_LIMIT_ACTIVE_PROCESS
+          limits.basic.activeProcesses = processes;
+        }
         if (!SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(limits))) throw new Exception("SetInformationJobObject failed: " + Marshal.GetLastWin32Error());
         StartupInfo startup = new StartupInfo();
         startup.cb = Marshal.SizeOf(startup);
@@ -438,6 +451,29 @@ function Get-NoProgramLlvm {
     return $base
 }
 
+# Makes stand-ins for LLVM's tools the first time a case needs them (llvm = no-memory): programs whose first thread
+# asks for 1 GB of committed stack (lld-link /STACK), made with the PC's clang and lld-link, so that in a job of
+# compiler-memory-limit Windows cannot start them: CreateProcessW fails with ERROR_COMMITMENT_LIMIT (1455; measured
+# 2026-12-22 in a job of 400 MB). Returns the folder to give as ProgramW6432 (LLVM\bin inside).
+function Get-NoMemoryLlvm {
+    $base = Join-Path $Work 'no-memory-llvm'
+    $bin = Join-Path $base 'LLVM\bin'
+    if (-not (Test-Path -LiteralPath (Join-Path $bin 'llvm-dlltool.exe'))) {
+        New-Item -ItemType Directory $bin -Force | Out-Null
+        $llvm = Join-Path $env:ProgramW6432 'LLVM\bin'
+        $c = Join-Path $base 'stand-in.c'
+        $obj = Join-Path $base 'stand-in.obj'
+        $tool = Join-Path $bin 'clang.exe'
+        [IO.File]::WriteAllText($c, "int start(void) { return 0; }`n")
+        & (Join-Path $llvm 'clang.exe') -c -O2 --target=x86_64-pc-windows-msvc $c -o $obj 2>&1 | Out-Null
+        & (Join-Path $llvm 'lld-link.exe') /ENTRY:start /SUBSYSTEM:CONSOLE /NODEFAULTLIB /STACK:0x60000000,0x40000000 $obj ('/OUT:' + $tool) 2>&1 | Out-Null
+        if (-not (Test-Path -LiteralPath $tool)) { throw 'llvm = no-memory: the stand-in could not be made with the PC''s clang and lld-link' }
+        Copy-Item -LiteralPath $tool -Destination (Join-Path $bin 'lld-link.exe')
+        Copy-Item -LiteralPath $tool -Destination (Join-Path $bin 'llvm-dlltool.exe')
+    }
+    return $base
+}
+
 # Returns a program's imports as "dll!function, ..." in the order the file lists them (llvm-readobj).
 function Get-Imports([string]$Program) {
     $readobj = Join-Path $env:ProgramW6432 'LLVM\bin\llvm-readobj.exe'
@@ -625,6 +661,9 @@ function Invoke-Case([string]$Folder) {
     if ($llvmKind -eq 'no-program') {
         $keptW6432 = $env:ProgramW6432
         $standIns = Get-NoProgramLlvm
+    } elseif ($llvmKind -eq 'no-memory') {
+        $keptW6432 = $env:ProgramW6432
+        $standIns = Get-NoMemoryLlvm
     } elseif ($llvmKind -eq 'none') {
         $keptW6432 = $env:ProgramW6432
         $standIns = Join-Path $Work 'no-llvm'
@@ -636,12 +675,15 @@ function Invoke-Case([string]$Folder) {
     if ($lockedLibrary) { $lock = [IO.File]::Open($lockedLibrary, 'Open', 'ReadWrite', 'None') }
     try {
         if ($null -ne $keptW6432) { $env:ProgramW6432 = $standIns }
-        if ($case.ContainsKey('compiler-memory-limit')) {
-            # In a job that lets it commit at most that much memory (UbeTests.Limited), its messages in files.
+        if ($case.ContainsKey('compiler-memory-limit') -or $case.ContainsKey('compiler-process-limit')) {
+            # In a job that lets it commit at most that much memory, or have at most that many processes
+            # (UbeTests.Limited), its messages in files.
+            $memoryBytes = [long](Get-Value $case 'compiler-memory-limit' '0') * 1MB
+            $processes = [uint32](Get-Value $case 'compiler-process-limit' '0')
             $outFile = Join-Path $dir 'ube-compiler-out.txt'
             $errFile = Join-Path $dir 'ube-compiler-err.txt'
             $watch = [Diagnostics.Stopwatch]::StartNew()
-            $code = [UbeTests.Limited]::RunCaptured($compilerCopy, $arguments, [long]$case['compiler-memory-limit'] * 1MB, $limit, $outFile, $errFile)
+            $code = [UbeTests.Limited]::RunCaptured($compilerCopy, $arguments, $memoryBytes, $processes, $limit, $outFile, $errFile)
             $run = @{ Exit = $code; Out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile)); Err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)); Ms = $watch.ElapsedMilliseconds; Stopped = ($null -eq $code) }
         } else {
             $run = Invoke-Hidden $compilerCopy $arguments $limit

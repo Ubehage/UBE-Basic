@@ -1,4 +1,4 @@
-' P (819200 characters) is used in Module2 and Module3: each has a copy, and each copy is data of the program.
+' P and Q (819200 and 819201 characters) are used in Module2 and Module3: two strings of the program's data.
 Option Explicit
 Private Const K0 = "0123456789012345678901234567890123456789012345678901234567890123456789012345678901234567890123456789"
 Private Const K1 = K0 & K0
@@ -15,6 +15,7 @@ Private Const K11 = K10 & K10
 Private Const K12 = K11 & K11
 Private Const K13 = K12 & K12
 Public Const P = K13
+Public Const Q = K13 & "!"
 
 Function Main() As Long
   Main = (Use2() + Use3())

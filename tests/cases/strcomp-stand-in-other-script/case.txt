@@ -1,0 +1,14 @@
+# StrComp by the locale ID of a culture whose stand-in on Linux is a glibc locale of another script (sixth fix round
+# of 0.0.296): ba-RU (&H46D, Bashkir, Cyrillic) sorts by tk_TM, which orders its everyday letters as Windows does;
+# until then bg_BG, which puts Cyrillic e (U+044D) after schwa (U+04D8). Expected output: Windows' (UBE's StrComp
+# through CompareStringW, as VB6), measured 2026-12-22.
+# gn-PY (&H474) and moh-CA (&H47C) sort by en_US on Linux. Windows weighs their letter apostrophe U+02BC only when all
+# else is equal (as the apostrophe and the hyphen): U+02BC before a, but U+02BC b after a. glibc's en_US sorts it as a
+# letter after z, so on Linux glibc's answer stands for those lines (output-linux.txt, measured on Mint 2026-12-22:
+# U+02BC after a and A, "ka" before "k" U+02BC; U+02BC a after a, as on Windows). uk_UA, which the first try of the
+# sixth fix round chose for them, sorts U+02BC as a letter before a: U+02BC a before a, unlike Windows.
+# Linux: the test scripts make tk_TM.UTF-8 when missing.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output-linux.txt

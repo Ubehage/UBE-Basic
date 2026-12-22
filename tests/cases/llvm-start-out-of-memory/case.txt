@@ -1,0 +1,14 @@
+# The system has no memory left to start an LLVM tool (fourth fix round of 0.0.296): the compiler says so and exits
+# with 2, as when a tool runs out of memory, instead of "could not be started" and the internal-error exit code 3.
+# Windows: stand-ins that ask for 1 GB of committed stack, in a job of 600 MB: CreateProcessW gives
+# ERROR_COMMITMENT_LIMIT (1455). An older program of that name stays as it was.
+llvm = no-memory
+compiler-memory-limit = 600
+output = existing
+compiler-exit = 2
+message = Error: There is not memory enough to start "
+# Linux: the compiler may start no process (ulimit -u 1), with memory free: posix_spawn gives EAGAIN, the limit of
+# processes, which is no memory error (fifth fix round of 0.0.296; until then it said "There is not memory enough").
+# Still exit code 2: the PC's state, not a fault in UBE.
+linux-message = Error: "
+linux-message = " could not be started: the system lets no more processes be started now (a limit on the number of processes or threads, such as the user's, was reached). Close some programs and compile again.

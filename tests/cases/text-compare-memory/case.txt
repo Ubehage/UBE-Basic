@@ -1,0 +1,6 @@
+# Text comparison (0.0.296) gives its memory back: 200,000 rounds of the five functions with vbTextCompare in
+# 64 MB; without memory for the lower-case copy of a text of 40 MB, InStr, InStrRev, Replace and Split give error 7
+# and their statement fails (UBE's rule: memory is no VB6 measure); after that text comparison works again.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

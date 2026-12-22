@@ -1,0 +1,10 @@
+# The system lets the compiler start no more processes (sixth fix round of 0.0.296): it says so and exits with 2, as
+# when it has no memory to start an LLVM tool, instead of "could not be started" and the internal-error exit code 3.
+# Windows: the compiler runs in a job that lets it have one process, so it can start no LLVM tool: CreateProcessW
+# gives ERROR_NOT_ENOUGH_QUOTA (1816; measured 2026-12-22). Linux: ulimit -u 1, posix_spawn gives EAGAIN (the same
+# as llvm-start-out-of-memory there). The same message on both. An older program of that name stays as it was.
+compiler-process-limit = 1
+output = existing
+compiler-exit = 2
+message = Error: "
+message = " could not be started: the system lets no more processes be started now (a limit on the number of processes or threads, such as the user's, was reached). Close some programs and compile again.

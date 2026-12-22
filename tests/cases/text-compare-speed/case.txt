@@ -1,0 +1,9 @@
+# Text comparison on a million characters (0.0.296): InStr, InStrRev, Replace, Split and StrComp with vbTextCompare,
+# 20 rounds, under 1.1 s (VB6 1.09 s, UBE 0.72 s on the owner's PC, 2026-12-22), and the binary InStr under 0.05 s
+# (VB6 0.015 s, UBE 0.004 s). The sums are VB6's (measured 2026-12-22); the program prints "fast" instead of the
+# time. The time-limit of its own makes it run alone, with the speed tests.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output.txt
+time-limit = 20000

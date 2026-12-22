@@ -1,0 +1,6 @@
+# A Null written as replace-start stays refused: VB6 gives error 94 there every time (measured 2026-12-22). One of the
+# written-null-refused-* cases, one refusal each (the compiler stops at the first); the Nulls that give Null are in
+# string-function-written-null.
+compiler-exit = 1
+message = {source}(6,32): error:
+message = Null can only be stored into a Variant or passed for a Variant parameter;

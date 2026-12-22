@@ -1,0 +1,7 @@
+starts [a#b#c,#] [#b#c,#] [b#c,#] [#c,#] [c,#] [,#] [#]
+counts [a#b#c,#] [a\u00DFb\u00DFc,sS] [a#b\u00DFc,sS] [a#b#c,sS] [a#b#c,#] [a#b#c,#]
+inside [\u00DF\u00DF\u00DF] [\u00DF\u00DF\u00DF] [#\u00DF] [x\u00DF] [\u00DFx]
+case [a#b#c] [b#c] [aXb#c] [Stra#e]
+edges [] [] [abc] [abc] []
+locales [x\u00E6y] [x#y] [x\u00E6y] [x#y] [x#y]
+variable a#c# a#c# a#c#

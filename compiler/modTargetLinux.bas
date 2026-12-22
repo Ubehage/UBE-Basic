@@ -496,14 +496,14 @@ Public Function LinuxBuild(IRParts() As String, ByVal OutputPath As String, ByVa
   If (LinuxBuild <> 0) Then Exit Function
   LinuxBuild = WriteBuildFile(TempFolder, "libc.s", LibcStandIn(), IRParts, Problem)
   If (LinuxBuild <> 0) Then Exit Function
-  LinuxBuild = RunTool(ToolFolder, "clang", "-c -O2 --target=x86_64-pc-linux-gnu -o " & QuotedPath(TempFolder & "program.o") & " " & QuotedPath(TempFolder & "program.ll"), Problem)
+  'The tools run in TempFolder and are given their files' names alone (RunTool).
+  LinuxBuild = RunTool(ToolFolder, "clang", "-c -O2 -fno-crash-diagnostics --target=x86_64-pc-linux-gnu -o program.o program.ll", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
-  LinuxBuild = RunTool(ToolFolder, "clang", "-c --target=x86_64-pc-linux-gnu -o " & QuotedPath(TempFolder & "libc.o") & " " & QuotedPath(TempFolder & "libc.s"), Problem)
+  LinuxBuild = RunTool(ToolFolder, "clang", "-c -fno-crash-diagnostics --target=x86_64-pc-linux-gnu -o libc.o libc.s", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
-  LinuxBuild = RunTool(ToolFolder, "ld.lld", "-shared -soname libc.so.6 -o " & QuotedPath(TempFolder & "libc.so.6") & " " & QuotedPath(TempFolder & "libc.o"), Problem)
+  LinuxBuild = RunTool(ToolFolder, "ld.lld", "-shared -soname libc.so.6 -o libc.so.6 libc.o", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
-  LinuxBuild = RunTool(ToolFolder, "ld.lld", "-s -e _start --dynamic-linker=/lib64/ld-linux-x86-64.so.2 -z noexecstack -o " & QuotedPath(TempFolder & "program") & " " & _
-    QuotedPath(TempFolder & "program.o") & " " & QuotedPath(TempFolder & "libc.so.6"), Problem)
+  LinuxBuild = RunTool(ToolFolder, "ld.lld", "-s -e _start --dynamic-linker=/lib64/ld-linux-x86-64.so.2 -z noexecstack -o program program.o libc.so.6", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
   LinuxBuild = PlaceProgram(ToolFolder, "ld.lld", TempFolder, "program", OutputPath, Problem)
 End Function

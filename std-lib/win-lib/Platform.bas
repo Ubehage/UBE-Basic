@@ -71,6 +71,8 @@ Private Declare Function SetFilePointerEx Lib "kernel32" (ByVal Handle As LongPt
 Private Declare Function GetFileSizeEx Lib "kernel32" (ByVal Handle As LongPtr, ByVal Size As LongPtr) As Long
 Private Declare Function CloseHandle Lib "kernel32" (ByVal Handle As LongPtr) As Long
 Private Declare Function GetFullPathNameW Lib "kernel32" (ByVal Name As LongPtr, ByVal Count As Long, ByVal Buffer As LongPtr, ByVal FilePart As LongPtr) As Long
+Private Declare Function GetUserDefaultLCID Lib "kernel32" () As Long
+Private Declare Function CompareStringW Lib "kernel32" (ByVal Locale As Long, ByVal Flags As Long, ByVal First As LongPtr, ByVal FirstCount As Long, ByVal Other As LongPtr, ByVal OtherCount As Long) As Long
 
 'The process heap, found at the first block asked for. Threads that ask at once all store the same value, so it
 'needs no lock (T43); a thread that frees a block got it from one that had set Heap.
@@ -455,6 +457,56 @@ End Function
 'needs (StrConv with vbUnicode).
 Public Function PlatformFromAnsi(ByVal Source As LongPtr, ByVal Bytes As Long, ByVal Target As LongPtr, ByVal Count As Long) As Long
   PlatformFromAnsi = MultiByteToWideChar(0, 0, Source, Bytes, Target, Count)
+End Function
+
+'Returns the locale a text comparison uses for a compare value of InStr, InStrRev, Replace, StrComp or Split (Compare:
+'1, vbTextCompare, or above; Strings checks the rest), as VB6 reads it (measured 2026-12-22): 1 is the user's locale
+'(GetUserDefaultLCID, English of the USA when Windows gives none); any other value is a Windows locale ID, used when
+'Windows takes it (as VB6 asks: CompareString of two empty texts by it gives "equal"; 2, 3, 7, &H400, &H10407 are
+'locales there). Otherwise 0 with Fault 5 (VB6: Invalid procedure call or argument: 1000, &H10406, above &H7FFFFFFF).
+Public Function PlatformTextLocale(ByVal Compare As LongLong, ByRef Fault As Long) As LongLong
+  Dim Blank As Integer
+
+  If (Compare = 1) Then
+    PlatformTextLocale = GetUserDefaultLCID()
+    If (PlatformTextLocale = 0) Then PlatformTextLocale = &H409&
+    Exit Function
+  End If
+  If ((Compare > 1) And (Compare <= 2147483647)) Then
+    If (CompareStringW(Compare, 3, VarPtr(Blank), -1, VarPtr(Blank), -1) = 2) Then
+      PlatformTextLocale = Compare
+      Exit Function
+    End If
+  End If
+  Fault = 5
+End Function
+
+'Returns what error 5 of PlatformTextCompare says for a locale (Locale) beyond VB6's own description: nothing on
+'Windows, which has every locale it accepts (Linux names the locale that is not installed).
+Public Function PlatformTextMissing(ByVal Locale As LongLong) As String
+  PlatformTextMissing = ""
+End Function
+
+'Compares two texts (First and Other, FirstCount and OtherCount UTF-16 characters, neither 0) by a locale
+'(PlatformTextLocale's) as VB6's StrComp with a text comparison does (OLE's VarBstrCmp: CompareString ignoring
+'case, the kinds of Japanese kana and the widths of characters; measured 2026-12-22): -1 when First comes before
+'Other, 0 when they count as the same, 1 when it comes after. Fault 5 when Windows cannot compare by that locale
+'(VB6: Invalid procedure call or argument); 17 for a text of more than 2^31 - 1 characters, which Windows cannot take in
+'one comparison (Strings says it is not built yet).
+Public Function PlatformTextCompare(ByVal First As LongPtr, ByVal FirstCount As LongLong, ByVal Other As LongPtr, ByVal OtherCount As LongLong, ByVal Locale As LongLong, ByRef Fault As Long) As Long
+  Dim Order As Long
+
+  If ((FirstCount > 2147483647) Or (OtherCount > 2147483647)) Then
+    Fault = 17
+    Exit Function
+  End If
+  'NORM_IGNORECASE, NORM_IGNOREKANATYPE and NORM_IGNOREWIDTH.
+  Order = CompareStringW(Locale, &H30001, First, FirstCount, Other, OtherCount)
+  If (Order = 0) Then
+    Fault = 5
+  Else
+    PlatformTextCompare = (Order - 2)
+  End If
 End Function
 
 'Opens the file at Path for Files (FileOpen); Kind 1 reads it (it must be there), 2 makes it anew or empties

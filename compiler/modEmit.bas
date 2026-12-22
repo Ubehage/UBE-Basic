@@ -357,6 +357,10 @@ Private EmitTarget As Long
 Private StringData() As String
 Private StringDataCount As Long
 Private StringDataBytes As Double
+'Which strings' data is in the program already (StringDataSeen), for each unit a text with "1" at a node's place: each
+'string's data is written once for the whole program, so copies in other modules add nothing (until 0.0.296 every module
+'that used a copy of a constant wrote its own: 7 copies of 172 MB passed clang's limit, and Windows' limit counted them).
+Private StringDataWritten() As String
 'Windows starts no program of 2 GB or more (Microsoft's linker refuses one: LNK1248, image size above 80000000 hex;
 'Windows 11 refused to start one of 1996910592 bytes, error 193, and started one of 1995350016, measured 2026-12-21).
 Private Const WINDOWS_PROGRAM_LIMIT As Double = 2147483648#
@@ -373,16 +377,25 @@ Private Const LARGE_STRING As Long = 32768
 Private Const LINUX_SMALL_STRINGS As Double = 1073741824#
 Private SmallStringBytes As Double
 Private SmallStringsFull As Boolean
-'The String constants of more than one piece (AddStringData): their IR names, what messages call them, their values
-'("$" and the characters; a constant's moved in from its unit and node by TakeStringData), written after the rest of
-'the IR (WriteStreamedStrings), STREAM_PIECES pieces at a time. StreamCount are in use.
+'The strings of INCBIN_STRING characters or more (AddStringData): their IR names, what messages call them, their values
+'("$" and the characters; a constant's moved in from its unit and node by TakeStringData), whether they are large data
+'on Linux. Their characters go into a file of their own, strings.bin, as raw bytes, which clang's assembler takes in
+'with .incbin (WriteStreamedStrings), not into the IR as text: 4 characters of IR text for each UTF-16 character made a
+'program with more than about 530 MB of String data pass clang's limit of 2^31 bytes of source ("ran out of source
+'locations", 0.0.295), and clang read them slowly. .incbin names the file alone: clang runs in its folder (RunTool), so
+'no character of the temporary folder's path, nor a relative one, matters. StreamCount are in use.
 Private StreamNames() As String
 Private StreamTitles() As String
 Private StreamTexts() As String
 Private StreamUnits() As Long
 Private StreamNodes() As Long
+Private StreamLarge() As Boolean
 Private StreamCount As Long
-Private Const STREAM_PIECES As Long = 8
+'A string of this many characters or more goes into strings.bin: below it its IR text is shorter than the assembler
+'lines that take it in, so the IR grows with the number of strings, never with their length.
+Private Const INCBIN_STRING As Long = 64
+'The most characters written into strings.bin at a time (16 MB): a String constant is never whole in memory twice.
+Private Const BINARY_PIECE As Long = 8388608
 'How each byte of a String's UTF-16 characters is written in LLVM's c"..." (ByteTexts): itself when it is printable
 'ASCII other than " and \, else \ and two hex digits; UnitTexts: a character whose second byte is 0, both bytes.
 Private ByteTexts() As String
@@ -411,6 +424,7 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   Dim Found As Boolean
   Dim Late As Boolean
 
+  On Error GoTo Failed
   FailedUnit = 0
   StringFaultUnit = 0
   StringFaultCopyUnit = 0
@@ -487,6 +501,16 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   For Index = 1 To Count
     EmitProgram = EmitProgram & FinishModule(Units(Index), States(Index), UsesDivide, UsesMemory)
   Next Index
+  Exit Function
+Failed:
+  'A statement here that fails (without memory: joining the modules' IR) must stop the compile: skipped, it would leave
+  'a module out of the IR (an error goes up one level only in the self-built compiler; measured 2026-12-22 with 430 MB:
+  'error 7 here for each of the library's modules, and clang refused the IR without them).
+  If (FailedUnit = 0) Then
+    SetError Units(1), CaughtErrorText(Err.Number, Err.Description, "write the program's IR"), 0, 0
+    FailedUnit = 1
+  End If
+  EmitProgram = ""
 End Function
 
 'When the program opens files (the library's FileOpen is written), writes the library's FilesEnd, which
@@ -954,6 +978,8 @@ Private Sub WriteStringData(Unit As SourceUnit, State As EmitState, ByVal Consta
   Dim Title As String
   Dim Fault As Long
   Dim Description As String
+  Dim HomeUnit As Long
+  Dim HomeNode As Long
 
   On Error GoTo Failed
   'After the first fault nothing more is written: the program is not made, and its message stays the first one's.
@@ -962,6 +988,9 @@ Private Sub WriteStringData(Unit As SourceUnit, State As EmitState, ByVal Consta
   If (Constant > UBound(State.StringsDone)) Then ReDim Preserve State.StringsDone(0 To Unit.NodeCount) As Boolean
   If State.StringsDone(Constant) Then Exit Sub
   State.StringsDone(Constant) = True
+  'Once for the whole program: a copy of another module's constant uses the original's data (StringConstantName).
+  Call StringDataHome(Unit, Constant, HomeUnit, HomeNode)
+  If StringDataSeen(HomeUnit, HomeNode) Then Exit Sub
   'What a message calls it.
   If (Unit.Nodes(Constant).Kind = NODE_STRING) Then
     Title = "the string in quotes in line " & CStr(Unit.Tokens(Unit.Nodes(Constant).Token).Line)
@@ -1122,9 +1151,61 @@ Private Function EmitEmptyText(State As EmitState) As String
   EmitEmptyText = Name
 End Function
 
-'Returns the IR name of the constant of a string in quotes (EmitStringConstants).
+'Returns the IR name of the memory of a string in quotes or a String constant (WriteStringData): @m<unit>.s<node> of the
+'module that declares it, also for a copy of another module's constant or Optional default (StringDataHome), so the
+'whole program has one copy of its data, whichever modules use it.
 Private Function StringConstantName(Unit As SourceUnit, ByVal Node As Long) As String
-  StringConstantName = "@m" & CStr(Unit.Index) & ".s" & CStr(Node)
+  Dim HomeUnit As Long
+  Dim HomeNode As Long
+
+  Call StringDataHome(Unit, Node, HomeUnit, HomeNode)
+  StringConstantName = "@m" & CStr(HomeUnit) & ".s" & CStr(HomeNode)
+End Function
+
+'Finds where the data of a string in quotes or a String constant (Node) belongs: HomeUnit and HomeNode are the unit and
+'node of the constant itself, and for a copy of a Public constant or an Optional default of another module (under
+'its NODE_FOREIGN or NODE_CLASS: CopyDeclarations, which sets the copy's Origin to the node there) those of the
+'original. Tells whether it is such a copy. Has no handler: it only reads the tree.
+Private Function StringDataHome(Unit As SourceUnit, ByVal Node As Long, ByRef HomeUnit As Long, ByRef HomeNode As Long) As Boolean
+  Dim Group As Long
+  Dim Steps As Long
+
+  HomeUnit = Unit.Index
+  HomeNode = Node
+  If (Unit.Nodes(Node).Kind <> NODE_CONST) Then Exit Function
+  If (Unit.Nodes(Node).Origin <= 0) Then Exit Function
+  'Up to the group under the module's root (a module's own constant that waited for another has an Origin too, but is
+  'under no such group).
+  Group = Unit.Nodes(Node).Parent
+  Do While ((Group > 0) And (Group <= Unit.NodeCount) And (Steps < 8))
+    If (Unit.Nodes(Group).Parent = Unit.Root) Then
+      If ((Unit.Nodes(Group).Kind = NODE_FOREIGN) Or (Unit.Nodes(Group).Kind = NODE_CLASS)) Then
+        If (Unit.Nodes(Group).Flags > 0) Then
+          HomeUnit = Unit.Nodes(Group).Flags
+          HomeNode = Unit.Nodes(Node).Origin
+          StringDataHome = True
+        End If
+      End If
+      Exit Function
+    End If
+    Group = Unit.Nodes(Group).Parent
+    Steps = (Steps + 1)
+  Loop
+End Function
+
+'Tells whether the data of the string at HomeUnit and HomeNode (StringDataHome) is in the program already, and notes
+'that it is now (StringDataWritten): a constant's data is written once for the whole program, by the first module
+'that uses it. Without memory for the note: error 7 or 14 (WriteStringData's handler catches it).
+Private Function StringDataSeen(ByVal HomeUnit As Long, ByVal HomeNode As Long) As Boolean
+  If (HomeUnit > UBound(StringDataWritten)) Then ReDim Preserve StringDataWritten(0 To (HomeUnit + 8)) As String
+  If (HomeNode > Len(StringDataWritten(HomeUnit))) Then
+    StringDataWritten(HomeUnit) = StringDataWritten(HomeUnit) & String$(((HomeNode - Len(StringDataWritten(HomeUnit))) + 1024), "0")
+  End If
+  If (Mid$(StringDataWritten(HomeUnit), HomeNode, 1) = "1") Then
+    StringDataSeen = True
+    Exit Function
+  End If
+  Mid$(StringDataWritten(HomeUnit), HomeNode, 1) = "1"
 End Function
 
 'Sets a lower limit than 2 GB for a Windows program's strings (WindowsStringsLimit): the compiler's -windows-strings-limit,
@@ -1141,6 +1222,7 @@ Private Sub StartStringData()
   ReDim StringData(0 To 63) As String
   StringDataCount = 0
   StringDataBytes = 0
+  ReDim StringDataWritten(0 To 7) As String
   SmallStringBytes = 0
   SmallStringsFull = False
   ClearStreamedStrings
@@ -1164,15 +1246,15 @@ Public Sub ClearStreamedStrings()
   ReDim StreamTexts(0 To 7) As String
   ReDim StreamUnits(0 To 7) As Long
   ReDim StreamNodes(0 To 7) As Long
+  ReDim StreamLarge(0 To 7) As Boolean
   StreamCount = 0
 End Sub
 
 'Adds the constant Name of a String's memory for the characters of Text from its second on (Text: "$" and the
-'characters, as a constant's value is): its number of characters (i64), then the characters' UTF-16 bytes and a 0, as
-'LLVM's c"..." arrays of at most STRING_PIECE characters each (a packed record, so they lie one after the other;
-'StringDataText). One of a single piece is a part of StringData; a longer one is written straight into the IR's file,
-'a few pieces at a time, after the rest (WriteStreamedStrings), so its text is never whole in memory twice (T45 item 9,
-'0.0.295; until then one line of "i16 <code>" per character). For a constant (UnitIndex and Node; 0 for a string in
+'characters, as a constant's value is): its number of characters (i64), then the characters' UTF-16 bytes and a 0. One
+'of fewer than INCBIN_STRING characters is LLVM's c"..." text (StringDataText), a part of StringData; a longer one goes
+'as raw bytes into strings.bin, which the assembler takes in (WriteStreamedStrings, 0.0.296; 0.0.295 wrote its text into
+'the IR's file, which passed clang's limit of 2^31 bytes at about 530 MB of String data). For a constant (UnitIndex and Node; 0 for a string in
 'quotes) its value is moved there from its node once the IR is done (TakeStringData), else Text is kept. Returns 0;
 '-1 when the program is for Windows and its strings would make it 2 GB or more (WINDOWS_PROGRAM_LIMIT: certain never
 'to start, so refused; or WindowsStringsLimit); or the number of a run-time error (without memory: 7 or 14), with its
@@ -1199,7 +1281,7 @@ Private Function AddStringData(ByVal Name As String, ByVal Title As String, Text
     'Small data while the short ones stay below LINUX_SMALL_STRINGS in all; from then on large (StringDataText).
     If ((SmallStringBytes + Bytes) > LINUX_SMALL_STRINGS) Then SmallStringsFull = True Else SmallStringBytes = (SmallStringBytes + Bytes)
   End If
-  If ((Len(Text) - 1) < STRING_PIECE) Then
+  If ((Len(Text) - 1) < INCBIN_STRING) Then
     'One piece: the opening, the piece and the end in one part.
     Piece = StringDataText(Name, Text, 0, Last, Fault, Description)
     If (Fault = 0) Then Piece = Piece & StringDataText(Name, Text, 1, Last, Fault, Description)
@@ -1217,11 +1299,13 @@ Private Function AddStringData(ByVal Name As String, ByVal Title As String, Text
       ReDim Preserve StreamTexts(0 To (StreamCount * 2&)) As String
       ReDim Preserve StreamUnits(0 To (StreamCount * 2&)) As Long
       ReDim Preserve StreamNodes(0 To (StreamCount * 2&)) As Long
+      ReDim Preserve StreamLarge(0 To (StreamCount * 2&)) As Boolean
     End If
     StreamNames(StreamCount) = Name
     StreamTitles(StreamCount) = Title
     StreamUnits(StreamCount) = UnitIndex
     StreamNodes(StreamCount) = Node
+    StreamLarge(StreamCount) = ((EmitTarget = TARGET_LINUX) And (((Len(Text) - 1) >= LARGE_STRING) Or SmallStringsFull))
     If (UnitIndex = 0) Then StreamTexts(StreamCount) = Text
     StreamCount = (StreamCount + 1)
   End If
@@ -1358,45 +1442,67 @@ End Function
 'Writes the long String constants (AddStringData) after the rest of the program's IR in the file Path (HostWriteTextParts
 'wrote it), a few pieces at a time, then empties the Stream lists (ClearStreamedStrings). Returns 0, the system's error
 'code, or minus the number of a run-time error (without memory: -7 or -14; also from HostAppendTextParts), with Title:
-'what the message names then (WriteBuildFile).
-Public Function WriteStreamedStrings(ByVal Path As String, ByRef Title As String) As Long
+'what the message names then (WriteBuildFile), and FilePath: the file that failed (strings.bin or Path).
+Public Function WriteStreamedStrings(ByVal Path As String, ByRef Title As String, ByRef FilePath As String) As Long
   Dim Parts() As String
+  Dim Bytes() As Byte
+  Dim BinaryPath As String
   Dim Index As Long
-  Dim Piece As Long
   Dim Count As Long
-  Dim Last As Boolean
-  Dim Fault As Long
-  Dim Description As String
+  Dim First As Long
+  Dim Length As Long
+  Dim Offset As Double
+  Dim Size As Double
+  Dim Section As String
+  Dim Symbol As String
 
   On Error GoTo Failed
-  ReDim Parts(0 To (STREAM_PIECES - 1)) As String
+  If (StreamCount = 0) Then Exit Function
+  'strings.bin beside the IR's file (Path ends in program.ll).
+  BinaryPath = Left$(Path, (Len(Path) - Len("program.ll"))) & "strings.bin"
+  HostDeleteFile BinaryPath
+  ReDim Parts(0 To 0) As String
   For Index = 0 To (StreamCount - 1)
     Title = StreamTitles(Index)
-    Title = Title & " (" & CStr(Len(StreamTexts(Index)) - 1) & " characters)"
-    Piece = 0
-    Do
-      Count = 0
-      Do While ((Count < STREAM_PIECES) And Not Last)
-        Parts(Count) = StringDataText(StreamNames(Index), StreamTexts(Index), Piece, Last, Fault, Description)
-        If (Fault <> 0) Then
-          WriteStreamedStrings = -Fault
-          ClearStreamedStrings
-          Exit Function
-        End If
-        Count = (Count + 1)
-        Piece = (Piece + 1)
-      Loop
-      Do While (Count < STREAM_PIECES)
-        Parts(Count) = ""
-        Count = (Count + 1)
-      Loop
-      WriteStreamedStrings = HostAppendTextParts(Path, Parts)
+    Count = (Len(StreamTexts(Index)) - 1)
+    Title = Title & " (" & CStr(Count) & " characters)"
+    'Its characters' bytes, BINARY_PIECE characters at a time.
+    First = 1
+    Do While (First <= Count)
+      Length = ((Count - First) + 1)
+      If (Length > BINARY_PIECE) Then Length = BINARY_PIECE
+      Bytes = Mid$(StreamTexts(Index), (First + 1), Length)
+      WriteStreamedStrings = HostAppendFile(BinaryPath, Bytes, (Length * 2))
       If (WriteStreamedStrings <> 0) Then
+        FilePath = BinaryPath
         ClearStreamedStrings
         Exit Function
       End If
-    Loop Until Last
-    Last = False
+      First = (First + Length)
+    Loop
+    Size = (2# * CDbl(Count))
+    'Where it lies: its number of characters, its characters from strings.bin, then a 0, as a String's memory is
+    '(StringDataText), aligned to 8; its IR name stands for it (a symbol of the assembler, without the @).
+    If (EmitTarget = TARGET_WINDOWS) Then
+      Section = ".section .rdata,\22dr\22"
+    ElseIf StreamLarge(Index) Then
+      Section = ".section .lrodata,\22al\22,@progbits"
+    Else
+      Section = ".section .rodata,\22a\22,@progbits"
+    End If
+    Symbol = Mid$(StreamNames(Index), 2)
+    Parts(0) = vbLf & "module asm """ & Section & """" & vbLf & "module asm "".p2align 3""" & vbLf & "module asm "".globl " & Symbol & """" & vbLf & _
+      "module asm """ & Symbol & ":""" & vbLf & "module asm "".quad " & CStr(Count) & """" & vbLf & _
+      "module asm "".incbin \22strings.bin\22," & WholeDigits(Offset) & "," & WholeDigits(Size) & """" & vbLf & _
+      "module asm "".short 0""" & vbLf & "module asm "".text""" & vbLf & StreamNames(Index) & " = external dso_local constant [0 x i8], align 8"
+    If StreamLarge(Index) Then Parts(0) = Parts(0) & ", code_model ""large"""
+    Parts(0) = Parts(0) & vbLf
+    WriteStreamedStrings = HostAppendTextParts(Path, Parts)
+    If (WriteStreamedStrings <> 0) Then
+      ClearStreamedStrings
+      Exit Function
+    End If
+    Offset = (Offset + Size)
     StreamTexts(Index) = ""
   Next Index
   ClearStreamedStrings
@@ -1405,6 +1511,18 @@ Public Function WriteStreamedStrings(ByVal Path As String, ByRef Title As String
 Failed:
   WriteStreamedStrings = -Err.Number
   ClearStreamedStrings
+End Function
+
+'Returns a whole number (a Double that holds one, 0 or more) as its digits, without an exponent.
+Private Function WholeDigits(ByVal Number As Double) As String
+  Dim High As Double
+
+  If (Number < 1000000000#) Then
+    WholeDigits = CStr(CLng(Number))
+    Exit Function
+  End If
+  High = Int(Number / 1000000000#)
+  WholeDigits = CStr(CLng(High)) & Right$("00000000" & CStr(CLng(Number - (High * 1000000000#))), 9)
 End Function
 
 'Sets the program's name, which Err.Source gives for an error whose source the program did not give (owner,
@@ -8166,7 +8284,8 @@ End Sub
 'error 6; Mid$ without a length gets the largest LongLong; text read as a number, MarkTextRead, is one), and a number
 'where it takes a String as its text (EmitNumberAsString, freed after the call), and raises the function's errors itself. The new
 'String goes into a temporary slot (%c<node>); a number (AscW, StrComp, InStr, CLng) is widened. StrComp's
-'third argument (vbBinaryCompare, checked) is left out, as InStrRev's fourth and Replace's sixth; InStr
+'third argument when it is a constant 0 (vbBinaryCompare) is left out, as InStr's fourth, InStrRev's fourth and
+'Replace's sixth; any other value makes the checks choose the _COMPARE form, which passes it as a LongLong; InStr
 'without a start gets 1, InStrRev without one -1, Replace without a start 1 and without a count -1. CLng of a number calls
 'nothing: the number must fit a Long (else error 6). Err.Description is EmitErrText's. Hex$ and Oct$ get the bits
 'a negative number shows (HexBits). Join gets the place of its array (the address of the
@@ -8233,6 +8352,7 @@ Private Sub EmitStringFunction(Unit As SourceUnit, State As EmitState, ByVal Nod
   Do While (Argument <> 0)
     Position = (Position + 1)
     If ((Unit.Nodes(Node).Extra = STRING_FUNCTION_STRCOMP) And (Position = 3)) Then Exit Do
+    If ((Unit.Nodes(Node).Extra = STRING_FUNCTION_INSTR_START) And (Position = 4)) Then Exit Do
     If ((Unit.Nodes(Node).Extra = STRING_FUNCTION_INSTRREV) And (Position = 4)) Then Exit Do
     If ((Unit.Nodes(Node).Extra = STRING_FUNCTION_REPLACE) And (Position = 6)) Then Exit Do
     Value = State.Values(Unit.Nodes(Argument).FirstChild)
@@ -8240,7 +8360,11 @@ Private Sub EmitStringFunction(Unit As SourceUnit, State As EmitState, ByVal Nod
     If (Unit.Nodes(Argument).FirstChild = 0) Then
       'Left out (the checks' CheckStringLeftOut): VB6's default, Replace's Start 1, else -1 (InStrRev's Start,
       'Replace's Count).
-      If ((Unit.Nodes(Node).Extra = STRING_FUNCTION_REPLACE) And (Position = 4)) Then Arguments = Arguments & "i64 1" Else Arguments = Arguments & "i64 -1"
+      If (((Unit.Nodes(Node).Extra = STRING_FUNCTION_REPLACE) Or (Unit.Nodes(Node).Extra = STRING_FUNCTION_REPLACE_COMPARE)) And (Position = 4)) Then
+        Arguments = Arguments & "i64 1"
+      Else
+        Arguments = Arguments & "i64 -1"
+      End If
     ElseIf (Unit.Nodes(Argument).Flags = ARGUMENT_ARRAY) Then
       'Join's array: the address of its place (EmitMemoryArgument).
       Arguments = Arguments & "i64 " & State.Values(Argument)
@@ -8362,6 +8486,9 @@ Private Function HexBits(Unit As SourceUnit, ByVal Node As Long) As Long
         Case TYPE_BYTE, TYPE_INTEGER, TYPE_LONG, TYPE_LONGLONG, TYPE_BOOLEAN, TYPE_LONGPTR
           HexBits = TypeBits(TypeCode)
       End Select
+    Case NODE_STRING_FUNCTION
+      'StrComp gives an Integer (VB6, measured 2026-12-22: Hex$(StrComp("b", "c")) is "FFFF").
+      If IsStrCompFunction(Unit.Nodes(Node).Extra) Then HexBits = 16
   End Select
 End Function
 
@@ -13005,7 +13132,7 @@ Private Sub EmitVariantOperation(Unit As SourceUnit, State As EmitState, ByVal N
     Exit Sub
   End If
   If (Unit.Nodes(Node).Extra >= 1000) Then
-    'A string function given a Variant (VariantFunction): each argument as a Variant, three in all.
+    'A string function given a Variant (VariantFunction): each argument as a Variant, four in all.
     Argument = Unit.Nodes(Node).FirstChild
     Do While (Argument <> 0)
       Places = Places & ", ptr " & VariantOperandPlace(Unit, State, Node, Unit.Nodes(Argument).FirstChild, Unit.Nodes(Argument).Length, Prefix)
@@ -13013,7 +13140,7 @@ Private Sub EmitVariantOperation(Unit As SourceUnit, State As EmitState, ByVal N
       Count = (Count + 1)
       Argument = Unit.Nodes(Argument).NextSibling
     Loop
-    Do While (Count < 3)
+    Do While (Count < 4)
       'A missing one: the first again (the routine does not read it).
       Places = Places & LeftPlace
       Count = (Count + 1)

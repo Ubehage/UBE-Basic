@@ -1,0 +1,10 @@
+# An Optional default of 85983232 characters (172 MB) used from 7 modules: its data is in the program once (0.0.296).
+# Until then every module that used the copy wrote its own copy of the data into the IR, 7 copies passed clang's limit
+# of 2^31 bytes ("Internal error in UBE: ... ran out of source locations" after 29 s); the program held one copy only.
+# A time-limit of its own, so it runs alone after the others (its compile takes much memory); 3 s with the seed.
+source = Program.UBE
+compiler-exit = 0
+no-message = yes
+program-exit = 0
+program-output = output.txt
+time-limit = 60000

@@ -1,0 +1,6 @@
+# A Null written as a text argument of InStr (2 to 4 arguments) or StrComp (0.0.296; refused until then): the result
+# is Null (VarType 1). Expected output: VB6's (measured 2026-12-22), unchanged. A Null written as InStr's start or a
+# compare value, and anywhere in InStrRev, Replace and Split, is VB6's error 94 every time and stays refused.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

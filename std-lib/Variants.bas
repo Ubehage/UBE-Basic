@@ -2860,12 +2860,14 @@ End Sub
 'Returns the result of a string function given a Variant (the compiler calls it for each; Operation: the
 'function, 1 Mid, 2 Left, 3 Right, 4 InStr, 5 StrComp, 6 String, 7 Hex, 8 CStr, 9 CLng, 10 UCase, 11 LCase,
 '12 Trim, 13 LTrim, 14 RTrim, 15 Space, 16 Oct, 17 LBound, 18 UBound; plus 100 times how many arguments were given; plus 1000 when it was
-'written with $). Every argument comes as a Variant (Third is
-'Other again when there is none). As VB6 (measured 2026-12-11): Null where the function takes text gives
+'written with $). Every argument comes as a Variant (Third and Fourth are
+'First again when there is none). As VB6 (measured 2026-12-11): Null where the function takes text gives
 'Null (written with $, error 94: VB6's $ functions give a String); Null where it takes a number is error 94,
 'and so is CStr or CLng of Null. Hex and Oct show as many digits as the Variant's type has (Byte 2, Integer 4, Long 8,
-'LongLong 16); a Single, Double, Currency, Date or String as a Long, or a LongLong when it does not fit one.
-Private Function VariantFunction(ByVal Operation As Long, First As Variant, Other As Variant, Third As Variant) As Variant
+'LongLong 16); a Single, Double, Currency, Date or String as a Long, or a LongLong when it does not fit one. InStr's
+'fourth argument and StrComp's third (how to compare, 0.0.296) are read as numbers first, so Null there is error 94
+'even when a String is Null (VB6, measured 2026-12-22).
+Private Function VariantFunction(ByVal Operation As Long, First As Variant, Other As Variant, Third As Variant, Fourth As Variant) As Variant
   Dim Code As Long
   Dim Given As Long
   Dim Text As String
@@ -2896,7 +2898,12 @@ Private Function VariantFunction(ByVal Operation As Long, First As Variant, Othe
         VariantFunction = Mid$(Text, Start)
       End If
     Case 4
-      If (Given = 3) Then
+      If (Given = 4) Then
+        Start = VariantToWhole(First)
+        Count = VariantToWhole(Fourth)
+        If ((Other.Kind = 1) Or (Third.Kind = 1)) Then GoTo GivesNull
+        L = InStr(Start, VariantToString(Other), VariantToString(Third), Count)
+      ElseIf (Given = 3) Then
         Start = VariantToWhole(First)
         If ((Other.Kind = 1) Or (Third.Kind = 1)) Then GoTo GivesNull
         L = InStr(Start, VariantToString(Other), VariantToString(Third))
@@ -2906,8 +2913,14 @@ Private Function VariantFunction(ByVal Operation As Long, First As Variant, Othe
       End If
       VariantFunction = L
     Case 5
-      If ((First.Kind = 1) Or (Other.Kind = 1)) Then GoTo GivesNull
-      I = StrComp(VariantToString(First), VariantToString(Other))
+      If (Given = 3) Then
+        Count = VariantToWhole(Third)
+        If ((First.Kind = 1) Or (Other.Kind = 1)) Then GoTo GivesNull
+        I = StrComp(VariantToString(First), VariantToString(Other), Count)
+      Else
+        If ((First.Kind = 1) Or (Other.Kind = 1)) Then GoTo GivesNull
+        I = StrComp(VariantToString(First), VariantToString(Other))
+      End If
       VariantFunction = I
     Case 6
       Count = VariantToWhole(First)

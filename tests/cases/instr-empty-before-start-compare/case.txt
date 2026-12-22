@@ -1,0 +1,6 @@
+# InStr with four arguments in an empty text or of an empty part comes before the check of the start, as with three
+# (instr-empty-before-start). Expected output: VB6's (measured 2026-12-22).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output.txt
