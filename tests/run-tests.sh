@@ -11,7 +11,9 @@
 # time-limit of their own (speed tests) run one at a time after the others, as in run-tests.ps1. -s: the never-crash
 # test's seed (default 1, as run-tests.ps1's -NeverCrashSeed; below 0 leaves it out, and so does -o): after the other
 # cases it gives the compiler the same damaged inputs as run-tests.ps1 with that seed, -j at once, and counts as one
-# more case (make_damaged_inputs, crash_input). Last, after the speed tests and alone, tests/memory-swap.sh tests the
+# more case (make_damaged_inputs, crash_input). After the speed tests and alone, tests/memory-limits.sh compiles Hello
+# world under a list of ulimit -v limits, each to end in success or the memory message (the memory-limit sweep; one more
+# case, named memory-limits for -o; its Windows half is run-tests.ps1's). Last, alone, tests/memory-swap.sh tests the
 # compiler's memory bound with sizes taken from the machine's free memory and swap, and counts as one more case: passed,
 # left out when the machine cannot run a part of it (its reasons are printed), or failed (-o leaves it out too).
 # A case's own library (library = <folder>) made for Windows alone (a win-lib and no lin-lib) gets the
@@ -28,11 +30,16 @@
 # imports as "<needed libraries>: <names, sorted>" (readelf); lock-source and lock-library make the file unreadable
 # (chmod a-r) while the compiler runs, as Linux has no enforced locks (left out when the tests run as root, who reads
 # any file); llvm = none and no-program give the compiler a PATH with no LLVM, or with stand-ins for clang and ld.lld
-# that report success and make nothing (the Linux compiler finds LLVM through PATH); Linux's own kinds, for
+# that report success and make nothing (the Linux compiler finds LLVM through PATH); not-a-program, dll-missing and dll-fails
+# give it stand-ins the system cannot start (files that are no program, programs that need a library that is nowhere
+# or is no library); commit-limit stand-ins that need a library of 1 GB of zeroed data, which the loader cannot map under
+# the compiler-memory-limit; Linux's own kinds, for
 # linux-llvm: not-runnable puts a folder whose clang and ld.lld may not be run before the PATH, empty-path gives an
 # empty PATH and runs the compiler in a folder that holds stand-ins (a shell then searches the current folder only),
 # unset-path gives it no PATH at all; empty-path-none an empty PATH in a folder without LLVM; unset-path-none no PATH, the
 # folders a shell then searches hidden by empty ones (a mount namespace of its own, unshare -r -m: no root needed).
+# Linux's own key linux-tool-stack-limit = <KB> starts the compiler with that soft stack limit (ulimit -S -s) and checks
+# that clang and ld.lld get it too (stand-ins first in its PATH note the limit they got, then start the real tools).
 # program-console runs the program on a terminal of its own (a pseudo-terminal made by util-linux's script, which the
 # system must have, else the case is left out): its program-input is typed when the program waits for it, and its
 # output is what the terminal got, colour sequences included (program-console-colors needs nothing more); the cases
@@ -338,6 +345,30 @@ run_case() {
       tool_path=""; tool_folder="$dir/llvm-here"; mkdir -p "$tool_folder"
       for tool in clang ld.lld; do printf '#!/bin/sh\nexit 0\n' > "$tool_folder/$tool"; chmod +x "$tool_folder/$tool"; done ;;
     unset-path) path_kind=unset ;;
+    not-a-program|dll-missing|dll-fails|commit-limit)
+      # Stand-ins the system cannot start (fix round 6 of 0.0.298): not-a-program: files that may be run but are no
+      # program (posix_spawn: ENOEXEC); dll-missing: programs that need libube-missing.so, which is nowhere; dll-fails:
+      # programs that need libube-fails.so beside them, which is a text file, too short for a library (the loader ends
+      # both with 127 and "error while loading shared libraries"); commit-limit (fix round 7): programs that need
+      # libube-big.so beside them, which has 1 GB of zeroed data, so that under the compiler-memory-limit (ulimit -v) the
+      # loader cannot map it (127 as well; Windows' form ends with 0xC000012D). The programs are made with the system's
+      # clang and ld.lld, without a C library.
+      tool_path="$UBE_TESTS_WORK/unstartable-llvm/$name"; mkdir -p "$tool_path"
+      if [ "$(get llvm system)" = not-a-program ]; then
+        printf 'This is a text file, not a program.\n' > "$tool_path/clang"
+      else
+        local lib=ube-missing; [ "$(get llvm system)" = dll-fails ] && lib=ube-fails
+        [ "$(get llvm system)" = commit-limit ] && lib=ube-big
+        printf 'char ube_big[0x40000000];\nint ube_dll_function(void) { return ube_big[1]; }\n' > "$tool_path/lib.c"
+        printf 'int ube_dll_function(void);\nvoid start(void) { ube_dll_function(); __asm__ volatile ("mov $60, %%eax; xor %%edi, %%edi; syscall"); }\n' > "$tool_path/start.c"
+        clang -shared -fPIC -nostdlib -fuse-ld=lld -o "$tool_path/lib$lib.so" "$tool_path/lib.c" > /dev/null 2>&1
+        clang -nostdlib -fuse-ld=lld -Wl,--dynamic-linker=/lib64/ld-linux-x86-64.so.2 -Wl,-e,start -Wl,-rpath,'$ORIGIN' \
+          -o "$tool_path/clang" "$tool_path/start.c" -L"$tool_path" -l$lib > /dev/null 2>&1 || reasons+=("llvm = $(get llvm system): the stand-in could not be made with clang and ld.lld")
+        rm -f "$tool_path/lib.c" "$tool_path/start.c"
+        [ "$lib" = ube-big ] || rm -f "$tool_path/lib$lib.so"
+        [ "$lib" = ube-fails ] && printf 'This is a text file, not a library.\n' > "$tool_path/lib$lib.so"
+      fi
+      chmod +x "$tool_path/clang"; cp "$tool_path/clang" "$tool_path/ld.lld" ;;
     no-memory)
       # Windows' stand-ins ask for more memory than the job lets them have. Here the compiler may start no process
       # (ulimit -u 1, set in the compiler's own shell just before it starts): posix_spawn fails with EAGAIN.
@@ -354,6 +385,23 @@ run_case() {
   # it starts; the user has more than one already, so 1 lets the compiler start none (posix_spawn: EAGAIN).
   if [ -n "${cfg[compiler-process-limit]+x}" ]; then
     path_kind=no-process; process_limit="${cfg[compiler-process-limit]}"
+  fi
+  # tool-stack-limit (linux-tool-stack-limit in a case): the compiler starts with this soft stack limit (ulimit -S -s, in
+  # KB), and stand-ins for clang and ld.lld first in its PATH write the soft stack limit they got into ube-tool-stacks,
+  # then start the real tools: each must have the compiler's (until 0.0.298 they got the 64 MB every UBE program on Linux
+  # raises its own limit to).
+  local tool_stack='' stack_folder real
+  if [ -n "${cfg[tool-stack-limit]+x}" ]; then
+    tool_stack="${cfg[tool-stack-limit]}"
+    stack_folder="$UBE_TESTS_WORK/stack-llvm/$name"; mkdir -p "$stack_folder"
+    rm -f "$dir/ube-tool-stacks"
+    for tool in clang ld.lld; do
+      real="$(PATH="$tool_path" command -v "$tool")"
+      [ -z "$real" ] && reasons+=("tool-stack-limit: no $tool in the PATH")
+      printf '#!/bin/sh\necho "%s $(ulimit -S -s)" >> "%s"\nexec "%s" "$@"\n' "$tool" "$dir/ube-tool-stacks" "$real" > "$stack_folder/$tool"
+      chmod +x "$stack_folder/$tool"
+    done
+    tool_path="$stack_folder:$tool_path"
   fi
 
   local started finished stdout_file="$dir/ube-compiler-out" stderr_file="$dir/ube-compiler-err" code
@@ -373,12 +421,22 @@ run_case() {
     if [ -n "${cfg[compiler-memory-limit]+x}" ]; then
       ulimit -v $(( (${cfg[compiler-memory-limit]} + 16) * 1024 )) || { : > "$dir/ube-limit-failed"; exit 125; }
     fi
+    if [ -n "$tool_stack" ]; then ulimit -S -s "$tool_stack" || { : > "$dir/ube-limit-failed"; exit 125; }; fi
     eval "timeout -s KILL $((limit / 1000 + 1)) env $path_setting $hide \"\$ube\" $arguments"
   ) > "$stdout_file" 2> "$stderr_file" < /dev/null
   code=$?
   if [ -e "$dir/ube-limit-failed" ]; then
-    reasons+=("compiler-memory-limit could not be set (ulimit -v): the compiler did not run")
+    reasons+=("compiler-memory-limit or tool-stack-limit could not be set (ulimit): the compiler did not run")
     rm -f "$dir/ube-limit-failed"
+  fi
+  if [ -n "$tool_stack" ]; then
+    if [ ! -s "$dir/ube-tool-stacks" ]; then
+      reasons+=('tool-stack-limit: no LLVM tool was started')
+    else
+      local wrong
+      wrong="$(awk -v want="$tool_stack" '$2 != want' "$dir/ube-tool-stacks" | tr '\n' ';')"
+      [ -n "$wrong" ] && reasons+=("tool-stack-limit: the tools got another stack limit than the compiler's $tool_stack KB: $wrong")
+    fi
   fi
   [ -n "$unreadable" ] && chmod u+r "$unreadable"
   finished=$(date +%s%N)
@@ -770,6 +828,16 @@ if [ -z "$only" ] && [ "$seed" -ge 0 ]; then
   fi
 fi
 xargs -a "$work/list-timed" -P 1 -I{} bash -c 'run_case "$1"' _ {}
+# tests/memory-limits.sh after the speed tests and alone (its compiles have time limits, and run under ulimit -v): the
+# memory-limit sweep, one more case named memory-limits (-o selects it by that name).
+limits_line=''
+limits_code=''
+if [ -z "$only" ] || [[ memory-limits == $only ]]; then
+  limits_started=$(date +%s)
+  bash "$here/memory-limits.sh" "$work/shared/ube/ube" > "$work/memory-limits.txt" 2>&1
+  limits_code=$?
+  limits_line="Memory-limit sweep (tests/memory-limits.sh): $(tail -1 "$work/memory-limits.txt"), $(( $(date +%s) - limits_started )) s."
+fi
 # tests/memory-swap.sh after the speed tests and alone, since it fills the machine's memory and swap (with -o it is
 # left out, as the never-crash test). It counts as one more case: passed, left out (the machine cannot run a part of it;
 # its reasons are said) or failed.
@@ -790,6 +858,10 @@ if [ -n "$crash_line" ]; then
   total=$(( total + 1 ))
   if [ "$crash_failed" -eq 0 ]; then passed=$(( passed + 1 )); else failed=$(( failed + 1 )); fi
 fi
+if [ -n "$limits_line" ]; then
+  total=$(( total + 1 ))
+  if [ "$limits_code" -eq 0 ]; then passed=$(( passed + 1 )); else failed=$(( failed + 1 )); fi
+fi
 if [ -n "$swap_line" ]; then
   total=$(( total + 1 ))
   case "$swap_code" in
@@ -801,6 +873,11 @@ fi
 cat "$work/results"/* 2>/dev/null | grep '^FAIL' | sort
 for name in $(cat "$work/list"); do [ -f "$work/results/$name" ] || echo "FAIL $name: no result (the script stopped in it)"; done
 [ -n "$crash_line" ] && echo "$crash_line"
+if [ -n "$limits_line" ]; then
+  [ "$limits_code" -eq 0 ] || echo "FAIL memory-limits: exit code $limits_code"
+  grep -v '^PASS' "$work/memory-limits.txt" | sed 's/^/  /'
+  echo "$limits_line"
+fi
 if [ -n "$swap_line" ]; then
   case "$swap_code" in
     0) ;;

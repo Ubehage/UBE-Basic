@@ -36,6 +36,10 @@ Public Function LinuxStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemory
   Text = Text & "declare i32 @setrlimit(i32, ptr) nounwind" & vbLf
   Text = Text & "declare ptr @newlocale(i32, ptr, ptr) nounwind" & vbLf
   Text = Text & "@ube.locale.name = private unnamed_addr constant [1 x i8] zeroinitializer" & vbLf
+  'The stack limit the program was started with when its start raised it (0 when it raised nothing), under a name the
+  'program exports (LinuxBuild), so that the compiler's host, itself a UBE program, gives the programs it starts that
+  'limit and not the raised one (0.0.298; GiveUserStackLimit in host\linux\modHost64.bas).
+  Text = Text & "@ube_user_stack_limit = global i64 0" & vbLf
   Text = Text & "@ube.main.ctx = internal global ptr null" & vbLf & vbLf
   Text = Text & "define i32 @ube_main(i32 %argc, ptr %argv, ptr %envp) nounwind {" & vbLf & "entry:" & vbLf
   If UsesMemory Then Text = Text & "  call void @ube.memory.install()" & vbLf
@@ -56,6 +60,8 @@ Public Function LinuxStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemory
   Text = Text & "  store i64 %wanted, ptr %limits" & vbLf
   Text = Text & "  %set = call i32 @setrlimit(i32 3, ptr %limits)" & vbLf
   Text = Text & "  %raised = icmp eq i32 %set, 0" & vbLf
+  Text = Text & "  %kept = select i1 %raised, i64 %current, i64 0" & vbLf
+  Text = Text & "  store i64 %kept, ptr @ube_user_stack_limit" & vbLf
   Text = Text & "  %given = select i1 %raised, i64 %wanted, i64 %current" & vbLf
   Text = Text & "  br label %sized" & vbLf
   Text = Text & "sized:" & vbLf
@@ -489,8 +495,8 @@ End Function
 
 'Makes the program OutputPath in TempFolder with LLVM's tools in ToolFolder (modBuild): the program's object,
 'the stand-in libc.so.6 (LibcStandIn), and the link with Linux's loader as the program's interpreter and no symbol
-'table (-s: a Windows EXE has none either). Returns 0,
-'or an exit code with the reason in Problem.
+'table (-s: a Windows EXE has none either); one name is exported, ube_user_stack_limit (LinuxStartupIR), which the
+'compiler's own host finds with dlsym. Returns 0, or an exit code with the reason in Problem.
 Public Function LinuxBuild(IRParts() As String, ByVal OutputPath As String, ByVal ToolFolder As String, ByVal TempFolder As String, ByRef Problem As String) As Long
   LinuxBuild = WriteBuildFile(TempFolder, "program.ll", "", IRParts, Problem)
   If (LinuxBuild <> 0) Then Exit Function
@@ -501,9 +507,14 @@ Public Function LinuxBuild(IRParts() As String, ByVal OutputPath As String, ByVa
   If (LinuxBuild <> 0) Then Exit Function
   LinuxBuild = RunTool(ToolFolder, "clang", "-c -fno-crash-diagnostics --target=x86_64-pc-linux-gnu -o libc.o libc.s", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
-  LinuxBuild = RunTool(ToolFolder, "ld.lld", "-shared -soname libc.so.6 -o libc.so.6 libc.o", TempFolder, Problem)
+  '--threads=1: ld.lld starts a thread for each core, and each takes a stack of the size of the stack limit it gets;
+  'under ulimit -d or -v those stacks did not fit and ld.lld ended with "std::system_error: Resource temporarily
+  'unavailable" (exit 134): at -d 104-256 MB and -v 270-490 MB while it got the compiler's 64 MB (0.0.298; it now gets
+  'the user's, GiveUserStackLimit), and still at -d 16-32 MB and -v 200 MB with 8 MB stacks (the compiler's own link,
+  '4 cores, measured on Mint), where one thread links, as fast (16 ms either way).
+  LinuxBuild = RunTool(ToolFolder, "ld.lld", "--threads=1 -shared -soname libc.so.6 -o libc.so.6 libc.o", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
-  LinuxBuild = RunTool(ToolFolder, "ld.lld", "-s -e _start --dynamic-linker=/lib64/ld-linux-x86-64.so.2 -z noexecstack -o program program.o libc.so.6", TempFolder, Problem)
+  LinuxBuild = RunTool(ToolFolder, "ld.lld", "--threads=1 -s -e _start --dynamic-linker=/lib64/ld-linux-x86-64.so.2 -z noexecstack --export-dynamic-symbol=ube_user_stack_limit -o program program.o libc.so.6", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
   LinuxBuild = PlaceProgram(ToolFolder, "ld.lld", TempFolder, "program", OutputPath, Problem)
 End Function

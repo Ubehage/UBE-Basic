@@ -1,0 +1,11 @@
+# A tool the system cannot start is the tool or the machine, not a fault in UBE (fix round 6 of 0.0.298): exit code 2 and
+# "could not be started" with the system's words. Windows: clang.exe, lld-link.exe and llvm-dlltool.exe are text files,
+# CreateProcessW fails for the first, llvm-dlltool, with 216 (ERROR_EXE_MACHINE_TYPE_MISMATCH; its text's "%1" becomes
+# the tool's file name, so that its path is in the message once; the exact text is checked, fix round 7). Linux:
+# clang and ld.lld are files that may be run but are no program, posix_spawn fails for clang with ENOEXEC. 0.0.297 gave exit code 3, an internal error.
+llvm = not-a-program
+output = existing
+compiler-exit = 2
+message = Error: "
+message = \llvm-dlltool.exe" could not be started: {system-text 216 llvm-dlltool.exe}
+linux-message = clang" could not be started: Exec format error (8).

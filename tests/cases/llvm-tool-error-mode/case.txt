@@ -1,0 +1,18 @@
+# The compiler sets the error mode itself (fix round 7 of 0.0.298), and the tools it starts inherit it: started with the
+# system's default error mode, as a user starts it from a console (not the script's SetErrorMode(3)), its tools see
+# SEM_FAILCRITICALERRORS and SEM_NOOPENFILEERRORBOX, so Windows' loader shows no box for them (a DLL missing, a disk not
+# ready). Until then the compiler set no error mode, a tool whose DLL was nowhere got the loader's box ("The code
+# execution cannot proceed ..."), and the compile waited on it (seen on screen in the VM UBE Build W11 with 0.0.297's
+# ube.com). The stand-ins (llvm = error-mode, fix round 8) need no missing DLL, so no box can open whatever the mode is:
+# each writes the error mode it got and ends with 0 only when both flags are in it, else with 1. With the flags, every
+# tool "succeeds" and the compile ends with the program not there (exit code 2); without them llvm-dlltool, started
+# first, fails with exit code 1 and "error mode 0x00000000" (0.0.297: an internal error, exit code 3).
+# Linux has no error mode: the same as llvm-tool-dll-missing there.
+llvm = error-mode
+linux-llvm = dll-missing
+compiler-error-mode = default
+output = existing
+compiler-exit = 2
+message = lld-link.exe" reported success, but the program it was to make is not there
+linux-message = clang" could not be started:
+linux-message = error while loading shared libraries: libube-missing.so: cannot open shared object file

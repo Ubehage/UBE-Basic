@@ -1,0 +1,15 @@
+# A tool the system ends because its memory cannot be committed ran out of memory: the memory message and exit code 2
+# (fix round 7 of 0.0.298; 0.0.297 and round 6 said "failed with exit code -1073741523", an internal error, exit 3).
+# Windows gives such a tool STATUS_COMMITMENT_LIMIT (0xC000012D): real clang, lld-link and llvm-dlltool in a job of 3 or
+# 4 MB, where the compiler itself cannot run. So the stand-ins (llvm-dlltool is started first) import a function of
+# ube-big.dll beside them, which has 1 GB of zeroed data: in the job of 400 MB the loader cannot commit it. Linux: the
+# same stand-ins need libube-big.so, which the loader cannot map under ulimit -v (127 and its own words: could not be
+# started, exit 2; Linux has no such status).
+llvm = commit-limit
+compiler-memory-limit = 400
+output = existing
+compiler-exit = 2
+message = Error: There is not memory enough for "
+message = \llvm-dlltool.exe" to make the program: it ran out of memory.
+linux-message = clang" could not be started: 
+linux-message = error while loading shared libraries: libube-big.so: 

@@ -320,6 +320,11 @@ End Type
 'The unit where reading or checking a library procedure's statements (ReadLibraryProcedure) recorded an error,
 'else 0: EmitProgram then stops, and the caller reports it (EmitFailedUnit).
 Private FailedUnit As Long
+'FailedUnit when a statement of EmitProgram itself failed (a run-time error: without memory, joining the modules' IR),
+'which is no unit's error: its exit code and message (EmitFault).
+Public Const EMIT_FAULT As Long = -1
+Private FaultExitCode As Long
+Private FaultText As String
 'An error WriteStringData noted for the copy of a String constant or Optional default of another module (CopyDeclarations):
 'the module the constant is declared in (0: none noted), its node there, the copy's module and token, and the message.
 'PlaceStringFault records it at the constant's own place, as CopyFault and DefaultsFault do (the copy's token has the
@@ -506,11 +511,24 @@ Failed:
   'A statement here that fails (without memory: joining the modules' IR) must stop the compile: skipped, it would leave
   'a module out of the IR (an error goes up one level only in the self-built compiler; measured 2026-12-22 with 430 MB:
   'error 7 here for each of the library's modules, and clang refused the IR without them).
+  'It is no error of the program's source: the compiler's own message (EmitFault), the memory message with exit code 2
+  'as every other memory end of the compiler (until 0.0.298 "Program.bas: error: There is not memory enough ..." with
+  'exit code 1). When even the message gets no memory, the statement that makes it is skipped and the caller writes a
+  'fixed one.
   If (FailedUnit = 0) Then
-    SetError Units(1), CaughtErrorText(Err.Number, Err.Description, "write the program's IR"), 0, 0
-    FailedUnit = 1
+    FailedUnit = EMIT_FAULT
+    If ((Err.Number = 7) Or (Err.Number = 14)) Then FaultExitCode = EXIT_CANNOT_RUN Else FaultExitCode = EXIT_INTERNAL_ERROR
+    FaultText = ""
+    FaultText = CaughtErrorText(Err.Number, Err.Description, "write the program's IR")
   End If
   EmitProgram = ""
+End Function
+
+'After EmitProgram stopped on a run-time error of its own (EmitFailedUnit gives EMIT_FAULT): the exit code (2 without
+'memory, else 3) and the message without "Error: " ("" when it got no memory itself).
+Public Function EmitFault(ByRef Text As String) As Long
+  Text = FaultText
+  EmitFault = FaultExitCode
 End Function
 
 'When the program opens files (the library's FileOpen is written), writes the library's FilesEnd, which

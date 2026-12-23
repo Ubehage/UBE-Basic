@@ -3,7 +3,10 @@
 # Usage: powershell -NoProfile -File tests/run-tests.ps1 -Compiler <path to ube.com> [-Cases <folder>] [-Only <name, may use * and ?>]
 #        [-NeverCrashSeed <n>] [-Jobs <n>]
 # After the cases, the never-crash test feeds the compiler damaged input made from a fixed seed (default 1;
-# -1 skips it, and -Only skips it too). It counts as one more case.
+# -1 skips it, and -Only skips it too). It counts as one more case. The memory-limit sweep compiles Hello world under
+# each commit limit in $MemoryLimits (below the case format), each a case of its own named memory-limits-<MB>: success or
+# the memory message, nothing else (tests/memory-limits.sh is its Linux half, which run-tests.sh runs).
+# Every compile runs in a job of its own: a process the compiler leaves running is ended and fails the case.
 # -Jobs: how many copies of this script run at once, each taking every n-th case and every n-th damaged input
 # in a work folder of its own (-Shard and -Shards are what a copy gets); their results are added up. Default:
 # the PC's processors, at most 20 (owner, 2026-12-12: "You may use up to 20 processors at once during tests").
@@ -24,6 +27,8 @@
 #   arguments      = <command line>; {source} and {output} become the quoted paths     (default: {source} {output})
 #   compiler-exit  = <exit code the compiler must give>
 #   message        = <text that must appear in the compiler's messages>; may be given more than once
+#                    ({source} and {output} are the case's paths; {system-text <code> <insert>} is Windows' text
+#                    for an error code, in the PC's language, with <insert> for its "%1")
 #   no-message     = yes     the compiler must print nothing
 #   program-exit   = <exit code the made program must give>; only when compiler-exit is 0
 #   program-output = <file in the case folder with the made program's exact standard output>
@@ -52,6 +57,9 @@
 #                    first: the compiler must remove the one of an ended process and keep the others
 #   compiler-memory-limit = <MB>  the compiler runs in a job that lets it commit at most this much memory (with
 #                    what it starts), so its running out of memory can be tested without touching the PC's own
+#   compiler-error-mode = default   the compiler starts with the system's default error mode, not the one this script
+#                    sets (SetErrorMode(3), which every program it starts inherits otherwise): as a user starts it, so
+#                    that a box of the system the compiler or its tools would show is not hidden by the script's mode
 #   compiler-process-limit = <n>  the compiler runs in a job that lets it and what it starts be at most n processes
 #                    at once (1: it can start no LLVM tool; CreateProcessW gives ERROR_NOT_ENOUGH_QUOTA, 1816); on Linux,
 #                    run-tests.sh sets ulimit -u <n> in the compiler's own shell (the user's processes: 1 starts none)
@@ -66,7 +74,15 @@
 #                    compiler finds them through ProgramW6432, set for that compile only), or none (ProgramW6432
 #                    is an empty folder for that compile)   (default: system); or no-memory: stand-ins that ask for
 #                    1 GB of committed stack, so that with compiler-memory-limit Windows cannot start them (made with
-#                    the PC's clang and lld-link; on Linux, run-tests.sh lets the compiler start no process instead)
+#                    the PC's clang and lld-link; on Linux, run-tests.sh lets the compiler start no process instead);
+#                    or not-a-program, dll-missing, dll-fails: stand-ins Windows cannot start: text files (CreateProcessW
+#                    gives 216), programs that import a DLL that is nowhere (the loader ends them with 0xC0000135), or
+#                    one beside them whose DllMain fails (0xC0000142); or commit-limit: programs that import a DLL with 1 GB of
+#                    zeroed data, which Windows ends with 0xC000012D in a job of compiler-memory-limit;
+#                    run-tests.sh has its own forms (Get-UnstartableLlvm); or error-mode: stand-ins that need only
+#                    kernel32, write the error mode they were started with ("error mode 0x00008001") and end with 0
+#                    only when it holds SEM_FAILCRITICALERRORS and SEM_NOOPENFILEERRORBOX, else with 1 (Get-ErrorModeLlvm;
+#                    Windows only: a Linux case gives its own linux-llvm)
 # The compiler runs as a copy in the script's work folder, so the library it finds is the one the case asks for.
 # The compiler's messages go to standard error; standard output must stay empty. A program made for a
 # case is run hidden. Exit code of this script: 0 when every case passed, 1 otherwise.
@@ -166,6 +182,8 @@ using System;
 using System.Runtime.InteropServices;
 namespace UbeTests {
   public static class Limited {
+    // The compiler gets the system's default error mode, not this script's (CREATE_DEFAULT_ERROR_MODE; compiler-error-mode).
+    public static bool DefaultErrorMode;
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct StartupInfo { public int cb; public IntPtr reserved, desktop, title; public int x, y, xSize, ySize, xChars, yChars, fill, flags; public short show, reserved2; public IntPtr reserved3, input, output, error; }
     [StructLayout(LayoutKind.Sequential)]
@@ -190,17 +208,114 @@ namespace UbeTests {
     [DllImport("kernel32.dll")] static extern bool TerminateProcess(IntPtr process, uint code);
     [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
     [DllImport("kernel32.dll")] static extern bool SetHandleInformation(IntPtr handle, uint mask, uint flags);
+    [StructLayout(LayoutKind.Sequential)]
+    struct BasicAccounting { public long totalUser, totalKernel, thisUser, thisKernel; public uint pageFaults, totalProcesses, activeProcesses, terminated; }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool QueryInformationJobObject(IntPtr job, int infoClass, out BasicAccounting info, int length, IntPtr returned);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern bool TerminateJobObject(IntPtr job, uint code);
+    // The processes the last RunWith found still running in its job once the program it started had ended or was
+    // stopped (programs that program started, such as a hung lld-link): all of them were ended before it returned, so
+    // the files they held (the compiler's messages) can be read. 0 when there were none.
+    public static int LeftRunning;
+    // Their names, with the exit code each had then (259: still running), for the message.
+    public static string LeftNames = "";
+    // The number of processes in the job, or -1 when Windows does not say (then EndJob ends the job all the same).
+    static int ActiveProcesses(IntPtr job) {
+      BasicAccounting info;
+      if (!QueryInformationJobObject(job, 1, out info, Marshal.SizeOf(typeof(BasicAccounting)), IntPtr.Zero)) return -1;
+      return (int)info.activeProcesses;
+    }
+    [DllImport("kernel32.dll", SetLastError = true)]
+    static extern bool QueryInformationJobObject(IntPtr job, int infoClass, [Out] UIntPtr[] list, int length, IntPtr returned);
+    [DllImport("kernel32.dll", SetLastError = true)] static extern IntPtr OpenProcess(uint access, bool inherit, uint id);
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
+    static extern bool QueryFullProcessImageNameW(IntPtr process, int flags, System.Text.StringBuilder name, ref int size);
+    // Ends every process still in the job and waits until each has ended (its process object signalled, so its handles
+    // are closed: the job's count of active processes drops earlier, and a file they held could still be in use then;
+    // measured: ReadAllBytes failed in 10 of 20 runs). At most 10 s. Returns how many of them the compiler left
+    // running: not one that had ended already (the job counts it a moment longer), nor conhost.exe, the console host
+    // Windows starts for the compiler and ends by itself (both measured under the memory limit cases, 12 at once).
+    // A process counts as running when a wait for it times out (WAIT_TIMEOUT 258), not by its exit code: 259
+    // (STILL_ACTIVE) can also be the code a process ended with. The wait is 1 s, not 0: a process that is ending but not
+    // yet signalled (its exit code 0 set, its name no longer readable; measured 2026-12-22 after 6 of 8 seed compiles of
+    // the memory-limit sweep) is not one the compiler left. The list is asked for again with more room while Windows says it
+    // has no room for all (ERROR_MORE_DATA): more than 256 were counted 0 before. A list it gives with success is whole, even
+    // with fewer IDs than NumberOfAssignedProcesses: a process on its way out is counted but not listed (measured 2026-12-23,
+    // 71 of 7.2 million queries while cmd.exe ended; the test threw "could not be listed" under load); TerminateJobObject
+    // and the wait below cover it.
+    // Counted=false (the time-limit path: the test ended the compiler, so what it started was cut off, not left) ends
+    // them all the same and returns 0. When the job's count cannot be read (ActiveProcesses -1) the job is listed and
+    // ended all the same. A listed process that OpenProcess refuses counts as left running, with the reason, unless
+    // Windows says it no longer exists (ERROR_INVALID_PARAMETER 87: it ended after the list was made).
+    static int EndJob(IntPtr job, bool counted) {
+      if (ActiveProcesses(job) == 0) return 0;
+      int left = 0;
+      // JOBOBJECT_BASIC_PROCESS_ID_LIST (class 3): two 32-bit counts in the first 8 bytes (the processes in the job,
+      // and how many IDs are listed), then the process IDs.
+      int room = 256;
+      UIntPtr[] list = null;
+      uint listed = 0;
+      bool read = false;
+      int error = 0;
+      for (int attempt = 0; attempt < 8; attempt++) {
+        list = new UIntPtr[1 + room];
+        bool ok = QueryInformationJobObject(job, 3, list, list.Length * UIntPtr.Size, IntPtr.Zero);
+        uint assigned = (uint)((ulong)list[0] & 0xFFFFFFFF);
+        listed = (uint)((ulong)list[0] >> 32);
+        if (ok) { read = true; break; }
+        error = Marshal.GetLastWin32Error();
+        if (error != 234) break;  // ERROR_MORE_DATA
+        room = Math.Max(room * 2, (int)assigned + 64);
+      }
+      if (!read) throw new Exception("the processes in the compiler's job could not be listed (QueryInformationJobObject, error " + error + ")");
+      System.Collections.Generic.List<IntPtr> handles = new System.Collections.Generic.List<IntPtr>();
+      {
+        // One grace second for all of them together, not for each.
+        System.Diagnostics.Stopwatch grace = System.Diagnostics.Stopwatch.StartNew();
+        for (int i = 0; i < listed && i < room; i++) {
+          IntPtr handle = OpenProcess(0x00101000, false, (uint)list[1 + i]);  // SYNCHRONIZE | PROCESS_QUERY_LIMITED_INFORMATION
+          if (handle == IntPtr.Zero) {
+            int refused = Marshal.GetLastWin32Error();
+            if (!counted || refused == 87) continue;
+            LeftNames += (LeftNames.Length > 0 ? ", " : "") + "process " + (uint)list[1 + i] + " (OpenProcess refused it, error " + refused + ", so it was not checked or waited for; counted as left running)";
+            left++;
+            continue;
+          }
+          handles.Add(handle);
+          if (!counted || WaitForSingleObject(handle, (uint)Math.Max(0, 1000 - grace.ElapsedMilliseconds)) != 258) continue;  // ended, or ending
+          System.Text.StringBuilder name = new System.Text.StringBuilder(1024);
+          int size = name.Capacity;
+          bool named = QueryFullProcessImageNameW(handle, 0, name, ref size);
+          if (named && System.IO.Path.GetFileName(name.ToString()).Equals("conhost.exe", StringComparison.OrdinalIgnoreCase)) continue;
+          int code;
+          GetExitCodeProcess(handle, out code);
+          LeftNames += (LeftNames.Length > 0 ? ", " : "") + (named ? System.IO.Path.GetFileName(name.ToString()) : "process " + (uint)list[1 + i]) + " (exit code " + code + ")";
+          left++;
+        }
+      }
+      try {
+        TerminateJobObject(job, 1);
+        foreach (IntPtr handle in handles) {
+          if (WaitForSingleObject(handle, 10000) != 0) throw new Exception("a process in the compiler's job did not end within 10 s of TerminateJobObject");
+        }
+        for (int waited = 0; waited < 10000 && ActiveProcesses(job) > 0; waited += 10) System.Threading.Thread.Sleep(10);
+        if (ActiveProcesses(job) > 0) throw new Exception("processes in the compiler's job did not end within 10 s of TerminateJobObject");
+      } finally { foreach (IntPtr handle in handles) CloseHandle(handle); }
+      return left;
+    }
     public static int? Run(string path, long limitBytes, int ms, string inputPath) {
       System.IO.FileStream input = null;
       if (!string.IsNullOrEmpty(inputPath)) input = System.IO.File.OpenRead(inputPath);  // PowerShell passes $null as ""
-      try { return RunWith(path, "", limitBytes, 0, ms, input, null, null); } finally { if (input != null) input.Dispose(); }
+      try { return RunWith(path, "", limitBytes, 0, ms, input, null, null, null); } finally { if (input != null) input.Dispose(); }
     }
-    // The compiler with compiler-memory-limit or compiler-process-limit: its arguments after its quoted path, no standard
-    // input, its standard output and error written to the files outPath and errPath.
-    public static int? RunCaptured(string path, string arguments, long limitBytes, uint processes, int ms, string outPath, string errPath) {
+    // The compiler (every compile of a case or of the never-crash test, with or without compiler-memory-limit or
+    // compiler-process-limit): its arguments after its quoted path, no standard input, its standard output and error
+    // written to the files outPath and errPath, run in folder (null or "", as PowerShell passes $null: the compiler's
+    // own folder).
+    public static int? RunCaptured(string path, string arguments, long limitBytes, uint processes, int ms, string outPath, string errPath, string folder) {
       using (System.IO.FileStream output = System.IO.File.Create(outPath))
       using (System.IO.FileStream error = System.IO.File.Create(errPath)) {
-        return RunWith(path, arguments, limitBytes, processes, ms, null, output, error);
+        return RunWith(path, arguments, limitBytes, processes, ms, null, output, error, folder);
       }
     }
     static IntPtr Inherited(System.IO.FileStream stream) {
@@ -209,7 +324,9 @@ namespace UbeTests {
       SetHandleInformation(handle, 1, 1);  // HANDLE_FLAG_INHERIT
       return handle;
     }
-    static int? RunWith(string path, string arguments, long limitBytes, uint processes, int ms, System.IO.FileStream input, System.IO.FileStream output, System.IO.FileStream error) {
+    static int? RunWith(string path, string arguments, long limitBytes, uint processes, int ms, System.IO.FileStream input, System.IO.FileStream output, System.IO.FileStream error, string folder) {
+      LeftRunning = 0;
+      LeftNames = "";
       IntPtr job = CreateJobObjectW(IntPtr.Zero, null);
       if (job == IntPtr.Zero) throw new Exception("CreateJobObject failed: " + Marshal.GetLastWin32Error());
       try {
@@ -237,14 +354,23 @@ namespace UbeTests {
         ProcessInfo info;
         string commandLine = "\"" + path + "\"";
         if (!string.IsNullOrEmpty(arguments)) commandLine += " " + arguments;
-        // CREATE_SUSPENDED | CREATE_NO_WINDOW
-        if (!CreateProcessW(path, commandLine, IntPtr.Zero, IntPtr.Zero, handles, 0x4 | 0x08000000, IntPtr.Zero, System.IO.Path.GetDirectoryName(path), ref startup, out info)) throw new Exception("CreateProcess failed: " + Marshal.GetLastWin32Error());
+        // CREATE_SUSPENDED | CREATE_NO_WINDOW, and CREATE_DEFAULT_ERROR_MODE with DefaultErrorMode
+        uint creation = 0x4 | 0x08000000;
+        if (DefaultErrorMode) creation |= 0x04000000;
+        if (!CreateProcessW(path, commandLine, IntPtr.Zero, IntPtr.Zero, handles, creation, IntPtr.Zero, (string.IsNullOrEmpty(folder) ? System.IO.Path.GetDirectoryName(path) : folder), ref startup, out info)) throw new Exception("CreateProcess failed: " + Marshal.GetLastWin32Error());
         try {
           if (!AssignProcessToJobObject(job, info.process)) { TerminateProcess(info.process, 1); throw new Exception("AssignProcessToJobObject failed: " + Marshal.GetLastWin32Error()); }
           ResumeThread(info.thread);
-          if (WaitForSingleObject(info.process, (uint)ms) != 0) { TerminateProcess(info.process, 1); WaitForSingleObject(info.process, 5000); return null; }
+          if (WaitForSingleObject(info.process, (uint)ms) != 0) {
+            // Stopped after the time limit: the program and everything it started (the whole job).
+            TerminateProcess(info.process, 1); WaitForSingleObject(info.process, 5000);
+            EndJob(job, false);
+            return null;
+          }
           int code;
           GetExitCodeProcess(info.process, out code);
+          // What it started and left running is ended before its output files are read (they would still be open).
+          LeftRunning = EndJob(job, true);
           return code;
         } finally { CloseHandle(info.thread); CloseHandle(info.process); }
       } finally { CloseHandle(job); }
@@ -474,6 +600,104 @@ function Get-NoMemoryLlvm {
     return $base
 }
 
+# Makes stand-ins for LLVM's tools that Windows cannot start, the first time a case needs them (fix round 6 of 0.0.298):
+# llvm = not-a-program: text files named clang.exe, lld-link.exe and llvm-dlltool.exe (CreateProcessW fails with
+# ERROR_EXE_MACHINE_TYPE_MISMATCH, 216, measured on Windows 11); llvm = dll-missing: programs that import a function of ube-missing.dll, which is nowhere
+# (Windows' loader ends them with STATUS_DLL_NOT_FOUND, 0xC0000135); llvm = dll-fails: programs that import a function
+# of ube-fails.dll beside them, whose DllMain returns FALSE (the loader ends them with STATUS_DLL_INIT_FAILED,
+# 0xC0000142); llvm = commit-limit (fix round 7): programs that import a function of ube-big.dll beside them, which has 1 GB
+# of zeroed data, so that in a job of compiler-memory-limit the loader cannot commit it and Windows ends them with
+# STATUS_COMMITMENT_LIMIT (0xC000012D; measured 2026-12-23 with 128 MB of such data in jobs of 20-100 MB, as real tools in jobs of 3-4
+# MB).
+# The programs are made with the PC's clang, lld-link and llvm-dlltool. The script's SetErrorMode(3),
+# which its children inherit, keeps the loader from showing a box. Returns the folder to give as ProgramW6432.
+function Get-UnstartableLlvm([string]$Kind) {
+    $base = Join-Path $Work ($Kind + '-llvm')
+    $bin = Join-Path $base 'LLVM\bin'
+    if (-not (Test-Path -LiteralPath (Join-Path $bin 'llvm-dlltool.exe'))) {
+        New-Item -ItemType Directory $bin -Force | Out-Null
+        $tool = Join-Path $bin 'clang.exe'
+        if ($Kind -eq 'not-a-program') {
+            [IO.File]::WriteAllText($tool, "This is a text file, not a program.`r`n")
+        } else {
+            $llvm = Join-Path $env:ProgramW6432 'LLVM\bin'
+            $dll = 'ube-missing'
+            if ($Kind -eq 'commit-limit') {
+                $dll = 'ube-big'
+                $dc = Join-Path $base 'ube-big.c'
+                $dobj = Join-Path $base 'ube-big.obj'
+                [IO.File]::WriteAllText($dc, "char ube_big[0x40000000];`nint ube_dll_function(void) { return ube_big[1]; }`nint DllMain(void *Module, unsigned Reason, void *Reserved) { return 1; }`n")
+                & (Join-Path $llvm 'clang.exe') -c -O2 --target=x86_64-pc-windows-msvc $dc -o $dobj 2>&1 | Out-Null
+                & (Join-Path $llvm 'lld-link.exe') /DLL /ENTRY:DllMain /NODEFAULTLIB /EXPORT:ube_dll_function $dobj ('/OUT:' + (Join-Path $bin 'ube-big.dll')) ('/IMPLIB:' + (Join-Path $base 'ube-dll.lib')) 2>&1 | Out-Null
+            } elseif ($Kind -eq 'dll-fails') {
+                $dll = 'ube-fails'
+                $dc = Join-Path $base 'ube-fails.c'
+                $dobj = Join-Path $base 'ube-fails.obj'
+                [IO.File]::WriteAllText($dc, "int ube_dll_function(void) { return 0; }`nint DllMain(void *Module, unsigned Reason, void *Reserved) { return 0; }`n")
+                & (Join-Path $llvm 'clang.exe') -c -O2 --target=x86_64-pc-windows-msvc $dc -o $dobj 2>&1 | Out-Null
+                & (Join-Path $llvm 'lld-link.exe') /DLL /ENTRY:DllMain /NODEFAULTLIB /EXPORT:ube_dll_function $dobj ('/OUT:' + (Join-Path $bin 'ube-fails.dll')) ('/IMPLIB:' + (Join-Path $base 'ube-dll.lib')) 2>&1 | Out-Null
+            } else {
+                $def = Join-Path $base 'ube-missing.def'
+                [IO.File]::WriteAllText($def, "LIBRARY ube-missing.dll`nEXPORTS`nube_dll_function`n")
+                & (Join-Path $llvm 'llvm-dlltool.exe') -m i386:x86-64 -d $def -l (Join-Path $base 'ube-dll.lib') 2>&1 | Out-Null
+            }
+            $c = Join-Path $base 'stand-in.c'
+            $obj = Join-Path $base 'stand-in.obj'
+            [IO.File]::WriteAllText($c, "int ube_dll_function(void);`nint start(void) { return ube_dll_function(); }`n")
+            & (Join-Path $llvm 'clang.exe') -c -O2 --target=x86_64-pc-windows-msvc $c -o $obj 2>&1 | Out-Null
+            & (Join-Path $llvm 'lld-link.exe') /ENTRY:start /SUBSYSTEM:CONSOLE /NODEFAULTLIB $obj (Join-Path $base 'ube-dll.lib') ('/OUT:' + $tool) 2>&1 | Out-Null
+            if (-not (Test-Path -LiteralPath $tool)) { throw "llvm = ${Kind}: the stand-in could not be made with the PC's clang and lld-link ($dll)" }
+        }
+        Copy-Item -LiteralPath $tool -Destination (Join-Path $bin 'lld-link.exe')
+        Copy-Item -LiteralPath $tool -Destination (Join-Path $bin 'llvm-dlltool.exe')
+    }
+    return $base
+}
+
+# Makes stand-ins for LLVM's tools that report the error mode they were started with, the first time a case needs them
+# (llvm = error-mode, fix round 8 of 0.0.298): programs that import only kernel32's GetErrorMode, GetStdHandle,
+# WriteFile and ExitProcess, which every Windows has, so the loader has nothing to show a box for whatever the mode is.
+# Each writes "error mode 0x<8 hex digits>" to its standard output and ends with 0 when the mode holds
+# SEM_FAILCRITICALERRORS (1) and SEM_NOOPENFILEERRORBOX (0x8000), else with 1: a compile that passes on the mode it
+# set gets as far as "reported success, but the program it was to make is not there". Made with the PC's clang,
+# lld-link and llvm-dlltool. Returns the folder to give as ProgramW6432.
+function Get-ErrorModeLlvm {
+    $base = Join-Path $Work 'error-mode-llvm'
+    $bin = Join-Path $base 'LLVM\bin'
+    if (-not (Test-Path -LiteralPath (Join-Path $bin 'llvm-dlltool.exe'))) {
+        New-Item -ItemType Directory $bin -Force | Out-Null
+        $tool = Join-Path $bin 'clang.exe'
+        $llvm = Join-Path $env:ProgramW6432 'LLVM\bin'
+        $def = Join-Path $base 'kernel32.def'
+        $lib = Join-Path $base 'kernel32.lib'
+        [IO.File]::WriteAllText($def, "LIBRARY kernel32.dll`nEXPORTS`nGetErrorMode`nGetStdHandle`nWriteFile`nExitProcess`n")
+        & (Join-Path $llvm 'llvm-dlltool.exe') -m i386:x86-64 -d $def -l $lib 2>&1 | Out-Null
+        $c = Join-Path $base 'stand-in.c'
+        $obj = Join-Path $base 'stand-in.obj'
+        [IO.File]::WriteAllText($c, (@(
+            'unsigned GetErrorMode(void);',
+            'void *GetStdHandle(unsigned Which);',
+            'int WriteFile(void *File, const void *Bytes, unsigned Count, unsigned *Written, void *Overlapped);',
+            'void ExitProcess(unsigned Code);',
+            'static char Text[] = "error mode 0x00000000\r\n";',
+            'static const char Digits[] = "0123456789abcdef";',
+            'void start(void) {',
+            '  unsigned Mode = GetErrorMode();',
+            '  unsigned Written = 0;',
+            '  int At;',
+            '  for (At = 0; At < 8; At++) Text[20 - At] = Digits[(Mode >> (4 * At)) & 15];',
+            '  WriteFile(GetStdHandle((unsigned)-11), Text, 23, &Written, 0);',
+            '  ExitProcess(((Mode & 0x8001) == 0x8001) ? 0 : 1);',
+            '}') -join "`n") + "`n")
+        & (Join-Path $llvm 'clang.exe') -c -O2 --target=x86_64-pc-windows-msvc $c -o $obj 2>&1 | Out-Null
+        & (Join-Path $llvm 'lld-link.exe') /ENTRY:start /SUBSYSTEM:CONSOLE /NODEFAULTLIB $obj $lib ('/OUT:' + $tool) 2>&1 | Out-Null
+        if (-not (Test-Path -LiteralPath $tool)) { throw 'llvm = error-mode: the stand-in could not be made with the PC''s clang, lld-link and llvm-dlltool' }
+        Copy-Item -LiteralPath $tool -Destination (Join-Path $bin 'lld-link.exe')
+        Copy-Item -LiteralPath $tool -Destination (Join-Path $bin 'llvm-dlltool.exe')
+    }
+    return $base
+}
+
 # Returns a program's imports as "dll!function, ..." in the order the file lists them (llvm-readobj).
 function Get-Imports([string]$Program) {
     $readobj = Join-Path $env:ProgramW6432 'LLVM\bin\llvm-readobj.exe'
@@ -664,6 +888,12 @@ function Invoke-Case([string]$Folder) {
     } elseif ($llvmKind -eq 'no-memory') {
         $keptW6432 = $env:ProgramW6432
         $standIns = Get-NoMemoryLlvm
+    } elseif (($llvmKind -eq 'not-a-program') -or ($llvmKind -eq 'dll-missing') -or ($llvmKind -eq 'dll-fails') -or ($llvmKind -eq 'commit-limit')) {
+        $keptW6432 = $env:ProgramW6432
+        $standIns = Get-UnstartableLlvm $llvmKind
+    } elseif ($llvmKind -eq 'error-mode') {
+        $keptW6432 = $env:ProgramW6432
+        $standIns = Get-ErrorModeLlvm
     } elseif ($llvmKind -eq 'none') {
         $keptW6432 = $env:ProgramW6432
         $standIns = Join-Path $Work 'no-llvm'
@@ -671,23 +901,30 @@ function Invoke-Case([string]$Folder) {
     } elseif ($llvmKind -ne 'system') { throw "case.txt: unknown llvm '$llvmKind'" }
 
     $lock = $null
+    $leftRunning = 0
     if ((Get-Value $case 'lock-source' 'no') -eq 'yes') { $lock = [IO.File]::Open($source, 'Open', 'ReadWrite', 'None') }
     if ($lockedLibrary) { $lock = [IO.File]::Open($lockedLibrary, 'Open', 'ReadWrite', 'None') }
     try {
         if ($null -ne $keptW6432) { $env:ProgramW6432 = $standIns }
-        if ($case.ContainsKey('compiler-memory-limit') -or $case.ContainsKey('compiler-process-limit')) {
-            # In a job that lets it commit at most that much memory, or have at most that many processes
-            # (UbeTests.Limited), its messages in files.
-            $memoryBytes = [long](Get-Value $case 'compiler-memory-limit' '0') * 1MB
-            $processes = [uint32](Get-Value $case 'compiler-process-limit' '0')
-            $outFile = Join-Path $dir 'ube-compiler-out.txt'
-            $errFile = Join-Path $dir 'ube-compiler-err.txt'
-            $watch = [Diagnostics.Stopwatch]::StartNew()
-            $code = [UbeTests.Limited]::RunCaptured($compilerCopy, $arguments, $memoryBytes, $processes, $limit, $outFile, $errFile)
-            $run = @{ Exit = $code; Out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile)); Err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)); Ms = $watch.ElapsedMilliseconds; Stopped = ($null -eq $code) }
-        } else {
-            $run = Invoke-Hidden $compilerCopy $arguments $limit
-        }
+        # Every compile runs in a job of its own (UbeTests.Limited), its messages in files, so a process it started and
+        # left running is found and ended (0.0.298: only the cases below were). With compiler-memory-limit or
+        # compiler-process-limit the job lets it commit at most that much memory, or have at most that many processes,
+        # and it runs in its own folder; else in this script's current folder, as before.
+        $memoryBytes = [long](Get-Value $case 'compiler-memory-limit' '0') * 1MB
+        $processes = [uint32](Get-Value $case 'compiler-process-limit' '0')
+        $compileFolder = $null
+        if (-not ($case.ContainsKey('compiler-memory-limit') -or $case.ContainsKey('compiler-process-limit'))) { $compileFolder = [Environment]::CurrentDirectory }
+        $outFile = Join-Path $dir 'ube-compiler-out.txt'
+        $errFile = Join-Path $dir 'ube-compiler-err.txt'
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        [UbeTests.Limited]::DefaultErrorMode = ((Get-Value $case 'compiler-error-mode' 'script') -eq 'default')
+        try {
+            $code = [UbeTests.Limited]::RunCaptured($compilerCopy, $arguments, $memoryBytes, $processes, $limit, $outFile, $errFile, $compileFolder)
+        } finally { [UbeTests.Limited]::DefaultErrorMode = $false }
+        $watch.Stop()
+        $leftRunning = [UbeTests.Limited]::LeftRunning
+        $run = @{ Exit = $code; Out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile)); Err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)); Ms = $watch.ElapsedMilliseconds; Stopped = ($null -eq $code) }
+        Remove-Item -LiteralPath $outFile, $errFile -Force -ErrorAction SilentlyContinue
     } finally {
         if ($lock) { $lock.Close() }
         if ($null -ne $keptW6432) { $env:ProgramW6432 = $keptW6432 }
@@ -702,7 +939,9 @@ function Invoke-Case([string]$Folder) {
         $ended.Dispose()
     }
 
-    # The compiler's result.
+    # The compiler's result. A program it started and left running was ended by RunCaptured (its job) before the
+    # messages were read: a fault of its own.
+    if ($leftRunning -gt 0) { [void]$reasons.Add("the compiler ended and left $leftRunning process(es) it started running: $([UbeTests.Limited]::LeftNames) (the test ended them)") }
     if ($run.Stopped) {
         [void]$reasons.Add("compiler stopped after the time limit of $limit ms")
     } else {
@@ -713,6 +952,8 @@ function Invoke-Case([string]$Folder) {
     if ($run.Out.Length -gt 0) { [void]$reasons.Add("compiler wrote to standard output: $($run.Out.Trim())") }
     foreach ($text in $case['message']) {
         $text = $text.Replace('{source}', $source).Replace('{output}', $output)
+        # {system-text <code> <insert>}: Windows' text for an error code, in the PC's language, with <insert> for its "%1".
+        $text = [regex]::Replace($text, '\{system-text (\d+) ([^}]*)\}', { param($m) (New-Object ComponentModel.Win32Exception ([int]$m.Groups[1].Value)).Message.Replace('%1', $m.Groups[2].Value) })
         if (-not $run.Err.Contains($text)) { [void]$reasons.Add("message missing: '$text'") }
     }
     if ((Get-Value $case 'no-message' 'no') -eq 'yes' -and $run.Err.Length -gt 0) { [void]$reasons.Add("unexpected message: $($run.Err.Trim())") }
@@ -914,18 +1155,21 @@ function Invoke-NeverCrash([int]$Seed) {
             $source = Join-Path $dir 'Program.bas'
             [IO.File]::WriteAllBytes($source, [byte[]]$item.Bytes)
         }
-        if ($item.MemoryLimit -gt 0) {
-            # A damaged copy of a case with a compiler-memory-limit: in a job that lets it commit that much (as the case).
-            $outFile = Join-Path $dir 'ube-compiler-out.txt'
-            $errFile = Join-Path $dir 'ube-compiler-err.txt'
-            $code = [UbeTests.Limited]::RunCaptured($SharedCompiler, ('"' + $source + '" "' + $output + '"'), ([long]$item.MemoryLimit * 1MB), 0, 20000, $outFile, $errFile)
-            $run = @{ Exit = $code; Out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile)); Err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)); Stopped = ($null -eq $code) }
-            Remove-Item -LiteralPath $outFile, $errFile -Force -ErrorAction SilentlyContinue
-        } else {
-            $run = Invoke-Hidden $SharedCompiler ('"' + $source + '" "' + $output + '"') 20000
-        }
+        # In a job of its own, as every compile of a case (a process it left running is found and ended); a damaged copy
+        # of a case with a compiler-memory-limit in a job that lets it commit that much (as the case), in the compiler's
+        # folder; the others in this script's current folder, as before.
+        $compileFolder = $null
+        $memoryBytes = [long]0
+        if ($item.MemoryLimit -gt 0) { $memoryBytes = [long]$item.MemoryLimit * 1MB } else { $compileFolder = [Environment]::CurrentDirectory }
+        $outFile = Join-Path $dir 'ube-compiler-out.txt'
+        $errFile = Join-Path $dir 'ube-compiler-err.txt'
+        $code = [UbeTests.Limited]::RunCaptured($SharedCompiler, ('"' + $source + '" "' + $output + '"'), $memoryBytes, 0, 20000, $outFile, $errFile, $compileFolder)
+        $leftRunning = [UbeTests.Limited]::LeftRunning
+        $run = @{ Exit = $code; Out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile)); Err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)); Stopped = ($null -eq $code) }
+        Remove-Item -LiteralPath $outFile, $errFile -Force -ErrorAction SilentlyContinue
         $problem = ''
-        if ($run.Stopped) { $problem = 'stopped after 20000 ms' }
+        if ($leftRunning -gt 0) { $problem = "the compiler left $leftRunning process(es) it started running: $([UbeTests.Limited]::LeftNames) (the test ended them)" }
+        elseif ($run.Stopped) { $problem = 'stopped after 20000 ms' }
         elseif ($run.Exit -lt 0 -or $run.Exit -gt 2) { $problem = "exit code $($run.Exit): $($run.Err.Trim())" }
         elseif ($run.Out.Length -gt 0) { $problem = 'wrote to standard output' }
         elseif ($run.Exit -ne 0 -and $run.Err.Length -eq 0) { $problem = "exit code $($run.Exit) without a message" }
@@ -940,6 +1184,48 @@ function Invoke-NeverCrash([int]$Seed) {
         Remove-Item -LiteralPath $output -Force -ErrorAction SilentlyContinue
     }
     return @{ Failures = $failures; Count = $count; Messages = $messages }
+}
+
+# The memory-limit sweep (0.0.298; tests/memory-limits.sh is its Linux half): Hello world is compiled under each job
+# commit limit (MB) in MemoryLimits, each a case of its own named memory-limits-<MB> (spread over the copies as the
+# cases; -Only selects them by that name; not with -TimedOnly). Each must end within MemoryLimitMs with success (exit
+# code 0, the program made, no message) or with the memory message alone (exit code 2, one line "Error: There is not
+# memory enough ..."): anything else fails, such as a hang, a crash, an internal error, "File too large" or a false
+# error in the source (0.0.297 failed in lld-link from 41 to 140 MB). The limits start with room above the compiler's
+# own low-memory zone (the self-built compiler of 0.0.298 still hangs or gives false errors in places up to 34 MB, until
+# Option Errors, 0.0.300), so that its memory can grow some; widen the list to sweep more.
+$MemoryLimits = @(50, 60, 70, 80, 100, 120, 140, 160)
+$MemoryLimitMs = 30000
+
+# Compiles Hello world with the shared compiler in a job that lets it commit Mb MB (the memory-limit sweep). Returns
+# the reasons it failed (none: passed) and the compiler's time.
+function Invoke-MemoryLimit([int]$Mb) {
+    $reasons = New-Object Collections.ArrayList
+    $dir = Join-Path $Work ('memory-limits-' + $Mb)
+    New-Item -ItemType Directory $dir | Out-Null
+    $source = Join-Path $dir 'Program.bas'
+    [IO.File]::WriteAllText($source, ("Sub Main()`r`n  Console.WriteLine ""Hello"" & CStr(42)`r`nEnd Sub`r`n"), $Utf8)
+    $output = Join-Path $dir 'program.exe'
+    $outFile = Join-Path $dir 'ube-compiler-out.txt'
+    $errFile = Join-Path $dir 'ube-compiler-err.txt'
+    $watch = [Diagnostics.Stopwatch]::StartNew()
+    $code = [UbeTests.Limited]::RunCaptured($SharedCompiler, ('"' + $source + '" "' + $output + '"'), ([long]$Mb * 1MB), 0, $MemoryLimitMs, $outFile, $errFile, $null)
+    $watch.Stop()
+    $leftRunning = [UbeTests.Limited]::LeftRunning
+    $out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile))
+    $err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)).Trim()
+    $lines = @($err -split "`r?`n" | Where-Object { $_.Length -gt 0 })
+    if ($leftRunning -gt 0) { [void]$reasons.Add("the compiler left $leftRunning process(es) it started running: $([UbeTests.Limited]::LeftNames) (the test ended them)") }
+    if ($null -eq $code) {
+        [void]$reasons.Add("no end within $MemoryLimitMs ms (a hang)")
+    } elseif ($code -eq 0) {
+        if (-not (Test-Path -LiteralPath $output)) { [void]$reasons.Add('exit code 0, but no program was made') }
+        if ($err.Length -gt 0) { [void]$reasons.Add("exit code 0 with a message: $err") }
+    } elseif (-not ($code -eq 2 -and $lines.Count -eq 1 -and $lines[0].StartsWith('Error: There is not memory enough ') -and -not $err.Contains('File too large'))) {
+        [void]$reasons.Add("exit code $code, neither success nor the memory message alone: $err")
+    }
+    if ($out.Length -gt 0) { [void]$reasons.Add("the compiler wrote to standard output: $($out.Trim())") }
+    return @{ Reasons = $reasons; Ms = $watch.ElapsedMilliseconds }
 }
 
 New-Item -ItemType Directory $Work | Out-Null
@@ -972,6 +1258,27 @@ try {
             $passed++
         } else {
             Write-Output ("FAIL {0}: {1}" -f $folder.Name, (($result.Reasons -join '; ') -replace "`r?`n", ' | '))
+        }
+    }
+    # The memory-limit sweep, each limit a case (MemoryLimits).
+    if (-not $TimedOnly) {
+        for ($limitIndex = 0; $limitIndex -lt $MemoryLimits.Count; $limitIndex++) {
+            $name = 'memory-limits-' + $MemoryLimits[$limitIndex]
+            if ($Only -ne '' -and $name -notlike $Only) { continue }
+            if ($Shard -ge 0 -and ($limitIndex % $Shards) -ne $Shard) { continue }
+            $total++
+            try {
+                $result = Invoke-MemoryLimit $MemoryLimits[$limitIndex]
+            } catch {
+                $result = @{ Reasons = @("the test itself failed: $($_.Exception.Message)"); Ms = 0 }
+            }
+            $compilerMs += $result.Ms
+            if ($result.Ms -gt $slowestMs) { $slowestMs = $result.Ms; $slowest = $name }
+            if ($result.Reasons.Count -eq 0) {
+                $passed++
+            } else {
+                Write-Output ("FAIL {0}: {1}" -f $name, (($result.Reasons -join '; ') -replace "`r?`n", ' | '))
+            }
         }
     }
     if ($Only -eq '' -and $NeverCrashSeed -ge 0 -and -not $TimedOnly) {

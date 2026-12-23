@@ -1,0 +1,22 @@
+# The compiler with almost no memory (0.0.298): a job of 3 MB. The VB6 seed, whose errors go up to Sub Main, said
+# "Internal error 7 in UBE: Out of memory" (exit 3) from 2 to 21 MB; Main now gives the memory message, exit 2. The
+# self-built compiler hung at 3 MB (its host gave Windows buffers that were not there: at 5 MB GetModuleFileNameW wrote
+# into an empty String and it crashed); its host now ends the compile with the memory message, exit 2.
+# Why 3 MB: the self-built compiler gives the message only in a narrow band, 2-5 MB of commit (15 of 15 runs at 2 and
+# at 3 MB; again on 2026-12-23; the seed gives it from 2 to 32 MB). Below it Windows cannot start the process at all (1 MB); above
+# it, from 6 MB, the compiler gets far enough into its own code to hang or give false errors there (left for Option
+# Errors, 0.0.300, which makes every limit end in success or the message). 3 MB is one step inside both ends. What moves
+# the band: the commit a process has before the compiler runs any code, which DLLs that other software injects into
+# every process (antivirus, shell and input hooks) and another Windows version's loader and system DLLs raise or lower,
+# and how much the compiler commits before it reads the library. If this case fails with a hang or a false error and
+# nothing in UBE changed, measure the band again (a sweep of 1-12 MB) before changing anything. A sturdier limit, such as
+# the start commit measured at run time plus a margin, would need a new key in run-tests.ps1 and would still meet the
+# hang zone 3 MB above; it is not worth it until Option Errors removes that zone. Linux: no limit (Mint, Hello:
+# only ulimit -d 4 and -v 10 MB give the host's message; 1-3, 5-8 and -v 12-18 MB hang or give false errors), so the
+# program compiles.
+compiler-memory-limit = 3
+compiler-exit = 2
+message = Error: There is not memory enough to 
+linux-compiler-memory-limit = none
+linux-compiler-exit = 0
+linux-message = none

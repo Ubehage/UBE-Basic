@@ -3,12 +3,12 @@ Attribute VB_Name = "modMain"
 'Portable: everything that talks to the operating system is in modHost.
 Option Explicit
 
-Public Const UBE_VERSION As String = "0.0.297"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
+Public Const UBE_VERSION As String = "0.0.298"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
 
 'Exit codes of ube.exe.
 Public Const EXIT_COMPILED As Long = 0         'the program was made
 Public Const EXIT_SOURCE_REJECTED As Long = 1  'the source has an error; the message says where
-Public Const EXIT_CANNOT_RUN As Long = 2       'wrong arguments, or a file cannot be read or written
+Public Const EXIT_CANNOT_RUN As Long = 2       'wrong arguments, a file cannot be read or written, no memory, or LLVM missing or a tool the system cannot start
 Public Const EXIT_INTERNAL_ERROR As Long = 3   'a fault in UBE itself
 
 'Starts the compiler and ends the process with its exit code. A fault in UBE itself becomes a message.
@@ -18,7 +18,12 @@ Sub Main()
   Dim ExitCode As Long
   Dim FaultNumber As Long
   Dim FaultText As String
+  Dim Message As String
 
+  'First, before anything can fail: the host makes the line it writes when a message gets no memory (HostStart). Until
+  'fix round 4 of 0.0.298 it was made in HostGetArguments, after LoadUnicodeTables, so an error 7 before it ended with
+  'no word.
+  HostStart
   On Error GoTo InternalError
   LoadUnicodeTables
   ArgumentCount = HostGetArguments(Arguments)
@@ -34,8 +39,60 @@ InternalError:
   Resume ReportFault
 ReportFault:
   On Error Resume Next
-  HostWriteError "Internal error " & CStr(FaultNumber) & " in UBE: " & FaultText
-  HostExit EXIT_INTERNAL_ERROR
+  'Without memory (7, or 14 for a String in VB6) the memory message and exit code 2, as every other place the compiler
+  'runs out of memory (CaughtErrorText); it was "Internal error 7" with exit code 3 until 0.0.298. Either way the compile
+  'ends as the host ends it after a fault (HostEndAfterFault: its temporary folder is removed, and on Linux a compile
+  'that ran out of memory under the compiler's own bound is started once more, as HostRetryCompile above). Under On
+  'Error Resume Next a message that gets no memory is skipped and Message stays "": then the host writes its fixed line
+  '(WriteErrorLine, WriteMessageLine), so the exit code never comes with a bare "Error: " or without a word. The host
+  'is told of the lack of memory here too (HostNoteOutOfMemory), also when CaughtErrorText got none to start. One way
+  'through to End Sub: in the VB6 IDE, where HostExit returns, nothing more is written.
+  Message = ""
+  If ((FaultNumber = 7) Or (FaultNumber = 14)) Then
+    ExitCode = EXIT_CANNOT_RUN
+    HostNoteOutOfMemory
+    Message = CaughtErrorText(FaultNumber, FaultText, "compile")
+    WriteErrorLine Message
+  Else
+    ExitCode = EXIT_INTERNAL_ERROR
+    Message = "Internal error " & CStr(FaultNumber) & " in UBE: " & FaultText
+    WriteMessageLine Message
+  End If
+  HostEndAfterFault ExitCode
+  HostExit ExitCode
+End Sub
+
+'Writes "Error: " and Problem to standard error, the way every message of a compile that cannot go on begins. Problem
+'is "" when the statement that made it got no memory and was skipped (the self-built compiler), or when the VB6 seed's
+'handler skipped it: then, and when the line itself gets no memory, the host's fixed line is written instead
+'(HostWriteMemoryLine), so the exit code never comes with a bare "Error: " (fix round 4 of 0.0.298) or without a word.
+'Problem is ByRef, as HostWriteError's text, so that the call itself needs no copy and no memory.
+Public Sub WriteErrorLine(Problem As String)
+  Dim Line As String
+
+  On Error Resume Next
+  If (Len(Problem) > 0) Then Line = "Error: " & Problem
+  WriteMessageLine Line
+End Sub
+
+'Writes "Internal error in UBE: " and Problem to standard error, or the host's fixed line, as WriteErrorLine.
+Public Sub WriteInternalErrorLine(Problem As String)
+  Dim Line As String
+
+  On Error Resume Next
+  If (Len(Problem) > 0) Then Line = "Internal error in UBE: " & Problem
+  WriteMessageLine Line
+End Sub
+
+'Writes a whole message line to standard error, or the host's fixed line when it is "" (the statement that made it got
+'no memory and was skipped).
+Public Sub WriteMessageLine(Line As String)
+  On Error Resume Next
+  If (Len(Line) > 0) Then
+    HostWriteError Line
+  Else
+    HostWriteMemoryLine
+  End If
 End Sub
 
 'Checks the arguments and files, then compiles the source into the output program. Returns an exit code. The
@@ -62,13 +119,15 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
   Do While ((Index < ArgumentCount) And Not Wrong)
     If (Arguments(Index) = "-target") Then
       If (Index = (ArgumentCount - 1)) Then
-        HostWriteError "Error: -target needs the system the program is for after it: windows or linux."
+        Problem = "-target needs the system the program is for after it: windows or linux."
+        WriteErrorLine Problem
         Compile = EXIT_CANNOT_RUN
         Exit Function
       End If
       Target = TargetOfName(Arguments(Index + 1))
       If (Target = 0) Then
-        HostWriteError "Error: The system " & Quoted(Arguments(Index + 1)) & " after -target is not one UBE makes programs for; it takes windows or linux."
+        Problem = "The system " & Quoted(Arguments(Index + 1)) & " after -target is not one UBE makes programs for; it takes windows or linux."
+        WriteErrorLine Problem
         Compile = EXIT_CANNOT_RUN
         Exit Function
       End If
@@ -83,9 +142,11 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
       If (Index < (ArgumentCount - 1)) Then Value = WholeArgument(Arguments(Index + 1), Largest)
       If (Value < 0) Then
         If (Arguments(Index) = "-string-constant-limit") Then
-          HostWriteError "Error: -string-constant-limit needs a number of characters after it, from 1 to 2147483642."
+          Problem = "-string-constant-limit needs a number of characters after it, from 1 to 2147483642."
+          WriteErrorLine Problem
         Else
-          HostWriteError "Error: -windows-strings-limit needs a number of bytes after it, from 1 to 2147483648."
+          Problem = "-windows-strings-limit needs a number of bytes after it, from 1 to 2147483648."
+          WriteErrorLine Problem
         End If
         Compile = EXIT_CANNOT_RUN
         Exit Function
@@ -97,8 +158,11 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
     End If
   Loop
   If ((ArgumentCount < 2) Or Wrong) Then
-    HostWriteError "UBE " & UBE_VERSION & ": a compiler for the language of Visual Basic 6."
-    HostWriteError "Usage: ube <source file or project (.UBE)> <output program> [-target windows|linux] [-whole-library]"
+    Problem = "UBE " & UBE_VERSION & ": a compiler for the language of Visual Basic 6."
+    WriteMessageLine Problem
+    Problem = ""
+    Problem = "Usage: ube <source file or project (.UBE)> <output program> [-target windows|linux] [-whole-library]"
+    WriteMessageLine Problem
     Compile = EXIT_CANNOT_RUN
     Exit Function
   End If
@@ -108,7 +172,7 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
   Problem = CheckSourceFile(SourcePath)
   If (Len(Problem) = 0) Then Problem = CheckOutputFile(OutputPath)
   If (Len(Problem) > 0) Then
-    HostWriteError "Error: " & Problem
+    WriteErrorLine Problem
     Compile = EXIT_CANNOT_RUN
     Exit Function
   End If

@@ -7,6 +7,11 @@ Option Explicit
 
 Public Const TARGET_WINDOWS As Long = 1
 Public Const TARGET_LINUX As Long = 2
+'How much of a tool's output a message keeps (ToolOutputExcerpt): its first and its last characters, the place of an
+'error and the end of a backtrace. Until fix round 4 of 0.0.298 the whole output went into the message, up to 8 MB, and
+'a message that large could not be made when memory was short.
+Private Const TOOL_OUTPUT_HEAD As Long = 4096
+Private Const TOOL_OUTPUT_TAIL As Long = 2048
 
 'Returns the target a name on the command line means ("windows" or "linux", in any case), or 0 for another.
 Public Function TargetOfName(ByVal Name As String) As Long
@@ -186,17 +191,28 @@ End Function
 'same when the compiler has no memory left to start it (HostRunProgram gives minus a run-time error's number) or the
 'system has none to start it (HostIsMemoryError: CreateProcessW's 8, 14 or 1455; posix_spawn's ENOMEM), and when the
 'system lets no more processes be started (HostIsProcessLimitError: posix_spawn's EAGAIN, CreateProcessW's 1816 in a job
-'that limits its processes).
+'that limits its processes), and when the system ended the tool for lack of memory (HostToolOutOfMemory: Windows'
+'0xC000012D; fix round 7 of 0.0.298). EXIT_CANNOT_RUN too, with "could not be started" and the system's words, when the
+'system cannot start the tool: a start error in the host's list (HostIsStartError: ENOENT, EACCES, ENOEXEC; Windows' 2,
+'3, 5, 193, 216), Linux' loader ending it with 127 and its own words, or Windows ending it with a loader status (a DLL it
+'needs not found, 0xC0000135, or failing to start, 0xC0000142; HostToolNotLoaded): the tool or the machine stands in the
+'way, not a fault in UBE, and no lack of memory is claimed (fix round 6 of 0.0.298: these were EXIT_INTERNAL_ERROR, a
+'start error since 0.0.296 and a loader status always). EXIT_INTERNAL_ERROR otherwise: any other start error (one UBE
+'causes, such as Linux' EINVAL for a ChrW$(0) in a path or ENOSYS when environ is not found), or a tool that ran and
+'failed.
 Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal Arguments As String, ByVal WorkFolder As String, ByRef Problem As String) As Long
   Dim ErrorCode As Long
   Dim ExitCode As Long
   Dim Output As String
   Dim ToolPath As String
+  Dim Words As String
+  Dim Reason As String
 
   ToolPath = HostToolPath(ToolFolder, Tool)
   ErrorCode = HostRunProgram(ToolPath, Arguments, WorkFolder, ExitCode, Output)
   If ((ErrorCode = -7) Or (ErrorCode = -14)) Then
-    'A run-time error in the host (the Linux host gives minus its number): no memory to start the tool or read its output.
+    'A run-time error in the host, which gives minus its number (every host, since 0.0.298): no memory to start the tool
+    'or read its output.
     Problem = CaughtErrorText(-ErrorCode, "", "run """ & ToolPath & """")
     RunTool = EXIT_CANNOT_RUN
   ElseIf (ErrorCode < 0) Then
@@ -211,18 +227,100 @@ Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal 
     'error, although memory was free; Windows' 1816 since the sixth fix round: it was an internal error).
     Problem = """" & ToolPath & """ could not be started: the system lets no more processes be started now (a limit on the number of processes or threads, such as the user's, was reached). Close some programs and compile again."
     RunTool = EXIT_CANNOT_RUN
+  ElseIf HostIsStartError(ErrorCode) Then
+    'The system could not start the tool (a file that is not there, one it may not run, one that is no program): the
+    'tool or the machine, exit code 2 (fix round 6 of 0.0.298: it was 3). Only the host's list of such errors: any other
+    'start error, such as one UBE causes (Linux' EINVAL for a ChrW$(0) in a path the compiler made), stays an internal
+    'error, below (fix round 7). Windows' texts for 193 and 216 hold the insert "%1": the tool's file name, so that its
+    'path is in the message once (fix round 7: the whole path was there twice).
+    Problem = ""
+    Words = Replace(HostErrorText(ErrorCode), "%1", Mid$(ToolPath, (Len(ToolFolder) + 1)))
+    If (Len(Words) > 0) Then Problem = """" & ToolPath & """ could not be started: " & Words
+    'No memory for the message (the statement was skipped): the caller writes the host's fixed line.
+    If (Len(Problem) = 0) Then HostNoteOutOfMemory
+    RunTool = EXIT_CANNOT_RUN
   ElseIf (ErrorCode <> 0) Then
+    'Any other error of the start: a fault in UBE (fix round 7 of 0.0.298; fix round 6 had made every start error exit
+    'code 2). No memory for the message leaves it "": the caller writes the host's fixed line, with exit code 2.
+    Problem = ""
     Problem = """" & ToolPath & """ could not be started: " & HostErrorText(ErrorCode)
     RunTool = EXIT_INTERNAL_ERROR
+    If (Len(Problem) = 0) Then
+      HostNoteOutOfMemory
+      RunTool = EXIT_CANNOT_RUN
+    End If
   ElseIf (ExitCode <> 0) Then
     If (InStr(Output, "LLVM ERROR: out of memory") > 0) Then
       Problem = "There is not memory enough for """ & ToolPath & """ to make the program: it ran out of memory."
       RunTool = EXIT_CANNOT_RUN
+    ElseIf HostToolOutOfMemory(ExitCode) Then
+      'The system ended the tool because it got no more memory (Windows' STATUS_COMMITMENT_LIMIT, 0xC000012D: clang,
+      'lld-link and llvm-dlltool in a job of 3 or 4 MB, measured 2026-12-23): exit code 2 and the memory message (fix
+      'round 7 of 0.0.298: it was "failed with exit code -1073741523", an internal error).
+      Problem = "There is not memory enough for """ & ToolPath & """ to make the program: it ran out of memory."
+      RunTool = EXIT_CANNOT_RUN
     Else
-      Problem = """" & ToolPath & """ failed with exit code " & CStr(ExitCode) & ": " & Output
-      RunTool = EXIT_INTERNAL_ERROR
+      'What the tool wrote, cut to its first and last characters (ToolOutputExcerpt); "" when even that got no memory
+      '(the statement was skipped): the message is then left "", and the caller writes the host's fixed line.
+      Words = ToolOutputExcerpt(Output)
+      If ((Len(Words) = 0) And (Len(Output) > 0)) Then
+        Problem = ""
+        HostNoteOutOfMemory
+        RunTool = EXIT_CANNOT_RUN
+        Exit Function
+      End If
+      Problem = ""
+      If HostToolNotLoaded(ExitCode, Words) Then
+        'The system could not load the tool (Linux' loader: a library missing, damaged, or not mappable under a
+        'limit; Windows: a DLL it needs not found or failing to start): the loader's own words on Linux, the status in
+        'plain words on Windows (HostToolNotLoadedText), and exit code 2, as for LLVM not found: the tool or the
+        'machine, not a fault in UBE (fix round 5 of 0.0.298 on Linux, fix round 6 on Windows; 0.0.297 said "failed
+        'with exit code 127", an internal error, and Windows "failed with exit code -1073741515"). Why the loader
+        'failed is not guessed; a text that got no memory leaves the message "" (the fixed line, below).
+        Reason = HostToolNotLoadedText(ExitCode, Words)
+        If (Len(Reason) > 0) Then Problem = """" & ToolPath & """ could not be started: " & Reason
+        RunTool = EXIT_CANNOT_RUN
+      Else
+        Problem = """" & ToolPath & """ failed with exit code " & CStr(ExitCode) & ": " & Words
+        RunTool = EXIT_INTERNAL_ERROR
+      End If
+      'The message got no memory (the statement was skipped): the caller writes the host's fixed line, which always
+      'comes with exit code 2 (until fix round 5 of 0.0.298 it came with 3 here).
+      If (Len(Problem) = 0) Then
+        HostNoteOutOfMemory
+        RunTool = EXIT_CANNOT_RUN
+      End If
     End If
   End If
+End Function
+
+'Returns a tool's output for a message: all of it when it is short, else its first TOOL_OUTPUT_HEAD and last
+'TOOL_OUTPUT_TAIL characters with how many were left out between them. A cut that would split a surrogate pair (a
+'character beyond U+FFFF) moves by one unit, so that the pair is left out whole (fix round 5 of 0.0.298: half a pair
+'could end the head or start the tail). Output is ByRef: no copy of it is made.
+Private Function ToolOutputExcerpt(Output As String) As String
+  Dim Head As Long
+  Dim Tail As Long
+
+  If (Len(Output) <= (TOOL_OUTPUT_HEAD + TOOL_OUTPUT_TAIL)) Then
+    ToolOutputExcerpt = Output
+  Else
+    Head = TOOL_OUTPUT_HEAD
+    If IsSurrogateUnit(Output, Head, &HD800&) Then Head = (Head - 1)
+    Tail = TOOL_OUTPUT_TAIL
+    If IsSurrogateUnit(Output, ((Len(Output) - Tail) + 1), &HDC00&) Then Tail = (Tail - 1)
+    ToolOutputExcerpt = Left$(Output, Head) & " ... (" & CStr((Len(Output) - Head) - Tail) & _
+      " characters left out) ... " & Right$(Output, Tail)
+  End If
+End Function
+
+'Tells whether the UTF-16 unit at Position (from 1) of Text is half of a surrogate pair: a high one (First &HD800) or a
+'low one (First &HDC00).
+Private Function IsSurrogateUnit(Text As String, ByVal Position As Long, ByVal First As Long) As Boolean
+  Dim Unit As Long
+
+  Unit = (AscW(Mid$(Text, Position, 1)) And &HFFFF&)
+  IsSurrogateUnit = ((Unit >= First) And (Unit <= (First + &H3FF&)))
 End Function
 
 'Returns one line of module assembly: a label or a directive.

@@ -65,7 +65,9 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   'The library's modules (LANGUAGE.md, "A minimal compiler"): they follow the program's.
   LibraryPath = HostFindLibrary(Looked)
   If (Len(LibraryPath) = 0) Then
-    HostWriteError "Error: The library was not found. UBE needs its library folder, std-lib with UBECore.vbp in it, in the compiler's own folder or one folder up; it looked for " & Looked & "."
+    Problem = ""
+    Problem = "The library was not found. UBE needs its library folder, std-lib with UBECore.vbp in it, in the compiler's own folder or one folder up; it looked for " & Looked & "."
+    WriteErrorLine Problem
     CompileProgram = EXIT_CANNOT_RUN
     Exit Function
   End If
@@ -320,7 +322,15 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   End If
   IRParts(2) = EmitProgram(Units, Count, (ModuleCount + 1), Target, WholeLibrary, UsesDivide, UsesMemory)
   Index = EmitFailedUnit()
-  If (Index <> 0) Then
+  If (Index = EMIT_FAULT) Then
+    'A run-time error of the compiler while it wrote the IR (without memory: the memory message, exit code 2), no error
+    'of the program's source.
+    'A message that gets no memory stays "" (the self-built compiler skips the statement): the host's fixed line then.
+    Result = EmitFault(Problem)
+    If (Result = EXIT_INTERNAL_ERROR) Then WriteMessageLine Problem Else WriteErrorLine Problem
+    CompileProgram = Result
+    Exit Function
+  ElseIf (Index <> 0) Then
     'An error at a copy of another module's String constant goes to the constant's own module (modEmit).
     Index = PlaceStringFault(Units, Count, Index)
     CompileProgram = Rejected(Units(Index))
@@ -328,7 +338,9 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   End If
   For Index = 1 To Count
     If Not NoneIsEmpty(Units(Index)) Then
-      HostWriteError "Internal error in UBE: something was stored into node 0 of " & Units(Index).ModuleName & "."
+      Problem = ""
+      Problem = "something was stored into node 0 of " & Units(Index).ModuleName & "."
+      WriteInternalErrorLine Problem
       CompileProgram = EXIT_INTERNAL_ERROR
       Exit Function
     End If
@@ -336,7 +348,7 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   'The strings' data after the rest, in pieces of their own (modEmit: AddStringData).
   Result = TakeStringData(IRParts, Units, Problem)
   If (Result <> 0) Then
-    If (Result = EXIT_INTERNAL_ERROR) Then HostWriteError Problem Else HostWriteError "Error: " & Problem
+    If (Result = EXIT_INTERNAL_ERROR) Then WriteMessageLine Problem Else WriteErrorLine Problem
     CompileProgram = Result
     Exit Function
   End If
@@ -361,9 +373,9 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
     End If
   End If
   If (Result = EXIT_INTERNAL_ERROR) Then
-    HostWriteError "Internal error in UBE: " & Problem
+    WriteInternalErrorLine Problem
   ElseIf (Result <> 0) Then
-    HostWriteError "Error: " & Problem
+    WriteErrorLine Problem
   End If
   CompileProgram = Result
 End Function
@@ -636,10 +648,12 @@ Private Function ReadUnitText(Unit As SourceUnit, ByVal What As String) As Long
   Dim Bytes() As Byte
   Dim Count As Long
   Dim ErrorCode As Long
+  Dim Problem As String
 
   ErrorCode = HostReadFile(Unit.Path, Bytes, Count)
   If (ErrorCode <> 0) Then
-    HostWriteError "Error: The " & What & " """ & Unit.Path & """ cannot be read: " & HostErrorText(ErrorCode)
+    Problem = "The " & What & " """ & Unit.Path & """ cannot be read: " & HostErrorText(ErrorCode)
+    WriteErrorLine Problem
     ReadUnitText = EXIT_CANNOT_RUN
     Exit Function
   End If
@@ -696,9 +710,14 @@ End Function
 'cannot run (the library is part of UBE, not of the program). When something was stored into node 0 of the unit
 '(NoneIsEmpty), the error may be a result of that: an internal error is reported after it.
 Private Function Rejected(Unit As SourceUnit) As Long
+  Dim Line As String
+
   If Not NoneIsEmpty(Unit) Then
-    HostWriteError ErrorMessage(Unit)
-    HostWriteError "Internal error in UBE: something was stored into node 0 of " & Unit.ModuleName & "; the message above may be wrong."
+    Line = ErrorMessage(Unit)
+    WriteMessageLine Line
+    Line = ""
+    Line = "something was stored into node 0 of " & Unit.ModuleName & "; the message above may be wrong."
+    WriteInternalErrorLine Line
     Rejected = EXIT_INTERNAL_ERROR
     Exit Function
   End If
@@ -708,13 +727,19 @@ Private Function Rejected(Unit As SourceUnit) As Long
       Exit Function
     End If
   End If
-  HostWriteError ErrorMessage(Unit)
+  Line = ErrorMessage(Unit)
+  WriteMessageLine Line
   Rejected = EXIT_SOURCE_REJECTED
 End Function
 
 'Writes the error of the library's project file or one of its modules and returns EXIT_CANNOT_RUN.
 Private Function LibraryRejected(Unit As SourceUnit) As Long
-  HostWriteError ErrorMessage(Unit) & " (in UBE's library)"
+  Dim Text As String
+  Dim Line As String
+
+  Text = ErrorMessage(Unit)
+  If (Len(Text) > 0) Then Line = Text & " (in UBE's library)"
+  WriteMessageLine Line
   LibraryRejected = EXIT_CANNOT_RUN
 End Function
 

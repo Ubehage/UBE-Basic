@@ -1,5 +1,100 @@
 UBE: list of changes, newest first.
 
+- **0.0.298** (2026-12-22): the compiler with little memory: the linkers, the host's buffers and false messages.
+  - lld-link runs with /threads:1 and ld.lld with --threads=1. Under a small memory limit their worker threads got no
+    memory and they failed with an internal error, a crash code or a hang: on Windows from 41 to 140 MB of commit (Hello
+    world now compiles from 42 MB; it needed 150 MB), on Linux under ulimit -d 104-256 MB and ulimit -v 270-490 MB, where
+    each ld.lld thread took a stack of 64 MB, the stack limit every UBE program sets and the tools inherited (Hello now
+    compiles from -d 104 and -v 270). With 8 MB stacks ld.lld's threads still failed at -d 16-32 and -v 200 MB on the
+    compiler's own link, so one thread stays (as fast).
+  - On Linux, the programs the compiler starts (clang, ld.lld) get the stack limit the compiler was started with, not
+    the 64 MB its own start raised it to: under 0.0.297 they got 64 MB whatever the user set. A UBE program keeps the
+    limit it was started with in the variable ube_user_stack_limit, which it exports.
+  - On Linux, a tool the system cannot load (its loader ends it with 127: "error while loading shared libraries: ...",
+    such as "failed to map segment from shared object" under ulimit -v 110-215 MB) gives "Error: "clang" could not be
+    started: " with the loader's own words and exit code 2, as for LLVM not found; it was "Internal error in UBE: ...
+    failed with exit code 127" and exit code 3. The compiler does not guess why the loader failed.
+  - A tool the system cannot start gives "Error: "...clang" could not be started: ..." and exit code 2 on every system,
+    as for LLVM not found: an error of posix_spawn or CreateProcessW that means a file that is no program, one that may
+    not be run or one not found (ENOENT, EACCES, ENOEXEC; Windows' 2, 3, 5, 193, 216), Linux' loader ending it with 127,
+    and on Windows a tool the loader ends with 0xC0000135 ("a DLL it needs was not found (status 0xC0000135).") or
+    0xC0000142 ("a DLL it needs failed to start (status 0xC0000142: a damaged DLL, or too little memory)."; Windows gives
+    it from lack of memory alone too). These were exit code 3, an internal error (Windows: "failed with exit code
+    -1073741515"). Any other start error, such as one UBE causes itself (a ChrW$(0) in a path it made), stays an internal
+    error, exit code 3. Windows' text for a file that is no program began with a bare "%1"; that is now the tool's file
+    name, and its path is in the message once.
+  - On Windows, a tool the system ends because its memory cannot be committed (status 0xC000012D, a tool started in a
+    job of 3 or 4 MB) gives "There is not memory enough for "...lld-link.exe" to make the program: it ran out of
+    memory." and exit code 2; it was "failed with exit code -1073741523", an internal error.
+  - On Windows, the compiler sets the error mode at its start (SEM_FAILCRITICALERRORS, SEM_NOOPENFILEERRORBOX), which
+    the tools it starts inherit: a tool with a DLL that is missing or fails ends with its status and the message above,
+    instead of a box of the system that the compile waited on.
+  - On Linux, the numbers the memory bound is made from start as unknown: a read of /proc whose statement got no memory
+    left a number 0, taken as real, and the bound came out too small (a false memory message later); a digit that got
+    no memory gave a wrong number that looked right. Now the compile goes on without a bound, and a compile that ran
+    out of memory is not started once more.
+  - The removal of work folders that stopped compilers left keeps a folder whose name could not be read for lack of
+    memory. In the self-built compilers (Windows and Linux) the statement was skipped, the process number stayed 0,
+    which no running process has, and the folder of a compiler still running could be removed; in the VB6-built
+    compiler the error went up to the caller and ended the compile.
+  - On Linux, the host's count of regions where a helper's fault returns instead of ending the compile is set back
+    however the region ends, so that under VB6's error propagation (0.0.300) a fault there cannot leave every later
+    fault of the host silent.
+  - A program the compiler started (clang, ld.lld, lld-link) is ended and waited for whenever a fault ends the compile,
+    before the temporary folder is removed: the host keeps it in one place. On Linux a fault just after a tool was
+    started could leave it running.
+  - On Linux, the compiler's reads of /proc for its memory bound no longer end the compile when they fail (the compile
+    goes on without a bound), and while a compile that ran out of memory ends, a failed read adds no second message.
+  - A failing tool's message is cut to its first and last characters without splitting a character beyond U+FFFF.
+  - On Linux, "The temporary file ... program.ll cannot be written: File too large (27)" was false: the bytes for a piece
+    of the IR got no memory, the failed allocation was skipped and the write never made. The UTF-8 encoder now gives the
+    error, and the message is the memory message.
+  - The host's routines that hand a buffer to the system (Windows and Linux) end the compile with the memory message
+    when the buffer could not be made, instead of handing over an empty or too small one: at a commit limit of 5 MB
+    the compiler crashed (GetModuleFileNameW wrote into an empty String), at 2 to 4 MB it hung or said "U+0000 is
+    invisible"; now "There is not memory enough to read a file" or "to find the library", exit code 2.
+  - An error 7 or 14 that reaches the compiler's Sub Main gives the memory message and exit code 2 instead of "Internal
+    error 7 in UBE" and exit code 3 (on Linux 14 was still an internal error).
+  - Running out of memory while the program's IR is written gives "There is not memory enough to write the program's
+    IR" and exit code 2 from both the VB6-built and the self-built compiler; it was "Program.bas: error: ..." and exit
+    code 1 (Windows, a commit limit of 22-40 MB).
+  - A compile that ends on a fault (out of memory in the host, or an internal error) removes its temporary folder, which
+    was left behind, and on Linux goes through the same retry as the other memory messages. On Windows, a fault while
+    an LLVM tool runs ends the tool and waits for it, instead of leaving it running.
+  - When the compiler has no memory even to make a message, it writes a fixed one: "Error: There is not memory enough
+    to write a message: the compiler ran out of memory." It wrote nothing. The VB6-built compiler does the same, and
+    its Sub Main always writes a message before it ends.
+  - A message whose text gets no memory gives that fixed line too, never a bare "Error: " or an empty line; the fixed
+    line is made first thing at the start (it was made after the Unicode tables, so an early error 7 came with no word).
+    On Linux the fixed line waits, like the other messages, until the retry is decided, so a compile started once more
+    that succeeds does not show it.
+  - On Linux, a fault while the compiler gives a tool the user's stack limit ends the compile with its message; the tool
+    was started with the 64 MB stack in silence.
+  - The message for a failing tool keeps the first 4096 and the last 2048 characters of what it wrote, with how many
+    were left out between them; it held all of it, up to 8 MB, and could not be made when memory was short.
+  - Tests: run-tests.ps1 runs every compile in a job of its own, ends every process a compile left running and reports
+    it as a failure (with the names and exit codes); it threw an error (ReadAllBytes) when such a process still held the
+    output files. A new memory-limit sweep compiles Hello world under a row of limits (run-tests.ps1's
+    memory-limits-<MB>, Windows 50-160 MB of commit; tests/memory-limits.sh, Linux ulimit -v 80-400 MB): each compile
+    must succeed or give the memory message, never hang or give another error, and on Linux too leave no process the
+    compile started running (its process group is checked).
+  - Tests: run-tests.ps1 no longer fails a case with "the processes in the compiler's job could not be listed" when a
+    process in the job is on its way out (Windows then lists fewer than it counts, with success).
+  - Left: below about 42 MB (Windows) and 64 MB (Linux, ulimit -d) the self-built compiler still hangs or gives false
+    errors in places, as its own code skips a failed allocation; that ends with VB6's error propagation as the
+    default (0.0.300).
+  - Cases compiler-memory-limit-link and compiler-memory-limit-tool-load (each failed with 0.0.297 on Windows and on
+    Linux), compiler-tool-stack (Linux; run-tests.sh's new key linux-tool-stack-limit) and
+    compiler-memory-limit-start (a job of 3 MB; Windows only: on Linux the only limit that gives the host's message is
+    1 MB wide, between hangs and false errors of the compiler's own code).
+  - Cases llvm-tool-not-a-program, llvm-tool-dll-missing and llvm-tool-dll-fails (each gave exit code 3 with 0.0.297;
+    run-tests.ps1's and run-tests.sh's new llvm kinds not-a-program, dll-missing and dll-fails).
+  - Case llvm-tool-commit-limit (exit code 3 with 0.0.297; the new llvm kind commit-limit in run-tests.ps1 and
+    run-tests.sh) and llvm-tool-error-mode (Windows: its tools fail with "error mode 0x00000000" under 0.0.297's
+    compiler, exit code 3; run-tests.ps1's new llvm kind error-mode, stand-ins that report the error mode they got and
+    need no missing DLL, and its new key compiler-error-mode = default, which starts the compiler with the system's
+    default error mode instead of the script's; on Linux the same as llvm-tool-dll-missing).
+
 - **0.0.297** (2026-12-22): on Linux, a program that needs more memory than the machine has gets the compiler's message.
   - Linux lets a process take more memory than the machine has (overcommit) and ends the largest one when the pages
     are used. A program whose constants needed more than the machine had made the Linux compiler grow until the kernel

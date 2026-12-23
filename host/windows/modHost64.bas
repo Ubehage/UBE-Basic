@@ -61,6 +61,7 @@ Private Type PROCESS_INFORMATION
 End Type
 
 Private Declare Function GetCommandLineW Lib "kernel32" () As LongPtr
+Private Declare Function SetErrorMode Lib "kernel32" (ByVal uMode As Long) As Long
 Private Declare Function CommandLineToArgvW Lib "shell32" (ByVal lpCmdLine As LongPtr, ByRef pNumArgs As Long) As LongPtr
 Private Declare Function LocalFree Lib "kernel32" (ByVal hMem As LongPtr) As LongPtr
 Private Declare Function lstrlenW Lib "kernel32" (ByVal lpString As LongPtr) As Long
@@ -91,6 +92,7 @@ Private Declare Function SetHandleInformation Lib "kernel32" (ByVal hObject As L
 Private Declare Function CreateProcessW Lib "kernel32" (ByVal lpApplicationName As LongPtr, ByVal lpCommandLine As LongPtr, ByVal lpProcessAttributes As LongPtr, ByVal lpThreadAttributes As LongPtr, ByVal bInheritHandles As Long, ByVal dwCreationFlags As Long, ByVal lpEnvironment As LongPtr, ByVal lpCurrentDirectory As LongPtr, ByVal lpStartupInfo As LongPtr, ByVal lpProcessInformation As LongPtr) As Long
 Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal hHandle As LongPtr, ByVal dwMilliseconds As Long) As Long
 Private Declare Function GetExitCodeProcess Lib "kernel32" (ByVal hProcess As LongPtr, ByRef lpExitCode As Long) As Long
+Private Declare Function TerminateProcess Lib "kernel32" (ByVal hProcess As LongPtr, ByVal uExitCode As Long) As Long
 Private Declare Function GetModuleFileNameW Lib "kernel32" (ByVal hModule As LongPtr, ByVal lpFilename As LongPtr, ByVal nSize As Long) As Long
 Private Declare Function OpenProcess Lib "kernel32" (ByVal dwDesiredAccess As Long, ByVal bInheritHandle As Long, ByVal dwProcessId As Long) As LongPtr
 Private Declare Function FindFirstFileW Lib "kernel32" (ByVal lpFileName As LongPtr, ByVal lpFindFileData As LongPtr) As LongPtr
@@ -124,6 +126,14 @@ Private Const READ_CHUNK As Long = 65536
 Private Const SYNCHRONIZE As Long = &H100000
 Private Const WAIT_OBJECT_0 As Long = 0
 Private Const ERROR_INVALID_PARAMETER As Long = 87
+'Exit statuses Windows' loader ends a program with (HostToolNotLoaded): a DLL it needs not found, or failing to start.
+Private Const STATUS_DLL_NOT_FOUND As Long = &HC0000135
+Private Const STATUS_DLL_INIT_FAILED As Long = &HC0000142
+'The status Windows ends a program with when its memory cannot be committed (HostToolOutOfMemory).
+Private Const STATUS_COMMITMENT_LIMIT As Long = &HC000012D
+'The system shows no box when a program cannot load a DLL or a drive has no disk, and gives the error instead (HostStart).
+Private Const SEM_FAILCRITICALERRORS As Long = 1
+Private Const SEM_NOOPENFILEERRORBOX As Long = &H8000&
 'WIN32_FIND_DATAW: its size, and where the file's name starts in it (the attributes are at 0).
 Private Const FIND_DATA_BYTES As Long = 592
 Private Const FIND_NAME_OFFSET As Long = 44
@@ -171,7 +181,37 @@ Private Const FILE_INFO_BYTES As Long = 52
 Private BusyWaitedMs As Long
 Private FileWaitedMs As Long
 Private FileHolderProcess As Long
+'This compile's temporary folder (HostNewTempFolder, without its \ at the end), "" when there is none or it was removed:
+'HostEndAfterFault removes it with its files when a fault ends the compile.
+Private CompileTempFolder As String
+'The host's running child: the process handle of the program HostRunProgram started and has not waited for yet, else
+'0. The one place every end of the compile finds it (EndRunningChild). One compile per process, tools one after
+'another; a compiler that runs tools on several threads keeps one per thread.
+Private RunningProcess As LongPtr
+'How deep the host is in ending the compile after a fault (HostEndAfterFault, EndForFault): 0 while it is not; a fault
+'while it ends the compile ends the process at once with EndingExitCode, so nothing can start the end again.
+Private EndingDepth As Long
+Private EndingExitCode As Long
+'The line WriteLine writes when the message itself cannot be made for lack of memory, as bytes made at the start
+'(MakeFixedLine, from HostStart), so that writing it needs no memory: a fixed-size array of the module, which
+'lives with the module's variables.
+Private Const MEMORY_LINE As String = "Error: There is not memory enough to write a message: the compiler ran out of memory."
+Private FixedLine(0 To 127) As Byte
+Private FixedLineLength As Long
 
+'Called first in Sub Main, before anything can fail: makes the line written when a message gets no memory (MakeFixedLine).
+'Until fix round 4 of 0.0.298 HostGetArguments made it, after LoadUnicodeTables: an error 7 before it ended with no word.
+'Also sets the error mode, before any tool is started: the system then shows no box for a DLL a tool cannot load or a
+'drive with no disk, and the tools, which inherit the mode, end with their status instead (HostToolNotLoaded). The mode
+'the compiler was started with is kept and added to. Until fix round 7 of 0.0.298 the compiler set none: run by a user,
+'a tool with a missing DLL showed the system's box, and the compile waited on it until it was closed.
+Public Sub HostStart()
+  Dim Kept As Long
+
+  Kept = SetErrorMode(SEM_FAILCRITICALERRORS Or SEM_NOOPENFILEERRORBOX)
+  Call SetErrorMode((Kept Or SEM_FAILCRITICALERRORS) Or SEM_NOOPENFILEERRORBOX)
+  MakeFixedLine
+End Sub
 
 'Fills Arguments (from 0) with the command-line arguments after the program's name; returns their number.
 Public Function HostGetArguments(Arguments() As String) As Long
@@ -181,6 +221,7 @@ Public Function HostGetArguments(Arguments() As String) As Long
   Dim Pointer As LongPtr
   Dim Length As Long
 
+  On Error GoTo Failed
   ArgumentList = CommandLineToArgvW(GetCommandLineW(), Count)
   If ((ArgumentList = 0) Or (Count < 2)) Then
     If (ArgumentList <> 0) Then Call LocalFree(ArgumentList)
@@ -196,6 +237,11 @@ Public Function HostGetArguments(Arguments() As String) As Long
   Next Index
   Call LocalFree(ArgumentList)
   HostGetArguments = (Count - 1)
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "read the command line"
+  EndWithMemoryLine
 End Function
 
 'Writes one line to standard output.
@@ -203,26 +249,78 @@ Public Sub HostWriteOutput(ByVal Text As String)
   WriteLine GetStdHandle(STD_OUTPUT_HANDLE), Text
 End Sub
 
-'Writes one line to standard error, where all messages go.
-Public Sub HostWriteError(ByVal Text As String)
+'Writes one line to standard error, where all messages go. Text is ByRef, so that the call needs no copy of it (and no
+'memory): a message that is made is written, or the fixed line (WriteLine).
+Public Sub HostWriteError(Text As String)
   WriteLine GetStdHandle(STD_ERROR_HANDLE), Text
 End Sub
 
 'Writes text and a line end to a console (as UTF-16) or to a file or pipe (as UTF-8). Writes nothing without a handle.
-Private Sub WriteLine(ByVal Handle As LongPtr, ByVal Text As String)
+'When the line or its bytes get no memory, it writes MEMORY_LINE instead (FixedLine, which needs none), so a message
+'is never dropped without a word (0.0.298: the exit code came with no message).
+Private Sub WriteLine(ByVal Handle As LongPtr, Text As String)
   Dim Mode As Long
   Dim Written As Long
   Dim Bytes() As Byte
   Dim Count As Long
+  Dim Line As String
 
+  On Error GoTo NoMemory
   If ((Handle = 0) Or (Handle = INVALID_HANDLE_VALUE)) Then Exit Sub
-  Text = Text & vbCrLf
-  If (GetConsoleMode(Handle, Mode) <> 0) Then
-    Call WriteConsoleW(Handle, StrPtr(Text), Len(Text), Written, 0)
-  Else
-    Count = EncodeUtf8(Text, Bytes)
-    If (Count > 0) Then Call WriteFile(Handle, VarPtr(Bytes(0)), Count, Written, 0)
+  Line = Text & vbCrLf
+  If (Len(Line) <> (Len(Text) + 2)) Then
+    'The statement above was skipped (no memory for the line).
+    WriteFixedLine Handle
+    Exit Sub
   End If
+  If (GetConsoleMode(Handle, Mode) <> 0) Then
+    Call WriteConsoleW(Handle, StrPtr(Line), Len(Line), Written, 0)
+  Else
+    'Minus a run-time error's number when the bytes could not be made (EncodeUtf8), also when this statement was skipped.
+    Count = -7
+    Count = EncodeUtf8(Line, Bytes)
+    If (Count < 0) Then
+      WriteFixedLine Handle
+    ElseIf (Count > 0) Then
+      Call WriteFile(Handle, VarPtr(Bytes(0)), Count, Written, 0)
+    End If
+  End If
+  Exit Sub
+
+NoMemory:
+  WriteFixedLine Handle
+End Sub
+
+'Writes MEMORY_LINE (FixedLine, made at the start) to Handle: no memory is needed for it.
+Private Sub WriteFixedLine(ByVal Handle As LongPtr)
+  Dim Written As Long
+
+  If (FixedLineLength > 0) Then Call WriteFile(Handle, VarPtr(FixedLine(0)), FixedLineLength, Written, 0)
+End Sub
+
+'Writes MEMORY_LINE to standard error: Sub Main's handler, when it has no memory even to make its message.
+Public Sub HostWriteMemoryLine()
+  WriteFixedLine GetStdHandle(STD_ERROR_HANDLE)
+End Sub
+
+'Makes FixedLine: MEMORY_LINE and CR LF, as ASCII bytes (called at the start, from HostStart). Without memory
+'for it FixedLineLength stays 0 and WriteFixedLine writes nothing.
+Private Sub MakeFixedLine()
+  Dim Index As Long
+  Dim Length As Long
+
+  On Error GoTo NoMemory
+  Length = Len(MEMORY_LINE)
+  For Index = 1 To Length
+    FixedLine(Index - 1) = CByte(AscW(Mid$(MEMORY_LINE, Index, 1)))
+  Next Index
+  FixedLine(Length) = 13
+  FixedLine(Length + 1) = 10
+  FixedLineLength = (Length + 2)
+  Exit Sub
+
+NoMemory:
+  FixedLineLength = 0
 End Sub
 
 'Tells whether a path is missing, a file or a folder.
@@ -294,6 +392,7 @@ Public Function HostErrorText(ByVal ErrorCode As Long) As String
   Dim Buffer As String
   Dim Length As Long
 
+  On Error GoTo Failed
   Buffer = String$(1024, 0)
   Length = FormatMessageW((FORMAT_MESSAGE_FROM_SYSTEM Or FORMAT_MESSAGE_IGNORE_INSERTS), 0, ErrorCode, 0, StrPtr(Buffer), Len(Buffer), 0)
   Buffer = Left$(Buffer, Length)
@@ -303,6 +402,11 @@ Public Function HostErrorText(ByVal ErrorCode As Long) As String
   Loop
   If (Len(Buffer) = 0) Then Buffer = "system error " & CStr(ErrorCode) & "."
   HostErrorText = Buffer
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "read the system's text for an error"
+  EndWithMemoryLine
 End Function
 
 'Returns the text for the error code of the file the compiler wrote, moved or checked last (OpenForWriting,
@@ -366,6 +470,7 @@ Private Function RunningProgramOf(ByVal Path As String) As Long
   Dim Pass As Long
   Dim SameName As Boolean
 
+  On Error GoTo Failed
   If Not FileIdentity(Path, Serial, IndexHigh, IndexLow) Then Exit Function
   For Position = Len(Path) To 1 Step -1
     If ((Mid$(Path, Position, 1) = "\") Or (Mid$(Path, Position, 1) = "/") Or (Mid$(Path, Position, 1) = ":")) Then Exit For
@@ -396,6 +501,11 @@ Private Function RunningProgramOf(ByVal Path As String) As Long
     If (RunningProgramOf <> 0) Then Exit For
   Next Pass
   Call CloseHandle(Snapshot)
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "find the program that holds the output"
+  EndWithMemoryLine
 End Function
 
 'Tells whether the program file of the process Process is the file of the identity Serial, IndexHigh and IndexLow
@@ -408,6 +518,7 @@ Private Function ProcessImageIs(ByVal Process As Long, ByVal Serial As Long, ByV
   Dim FoundHigh As Long
   Dim FoundLow As Long
 
+  On Error GoTo Failed
   Handle = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, Process)
   If (Handle = 0) Then Exit Function
   Image = String$(PATH_BUFFER, 0)
@@ -418,6 +529,11 @@ Private Function ProcessImageIs(ByVal Process As Long, ByVal Serial As Long, ByV
     End If
   End If
   Call CloseHandle(Handle)
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "find the program that holds the output"
+  EndWithMemoryLine
 End Function
 
 'Reads which file Path is (its volume's serial number and its file index, high and low), opened without asking for any
@@ -426,6 +542,7 @@ Private Function FileIdentity(ByVal Path As String, ByRef Serial As Long, ByRef 
   Dim Handle As LongPtr
   Dim Info() As Byte
 
+  On Error GoTo Failed
   Handle = CreateFileW(StrPtr(Path), 0, FILE_SHARE_ALL, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0)
   If (Handle = INVALID_HANDLE_VALUE) Then Exit Function
   ReDim Info(0 To (FILE_INFO_BYTES - 1)) As Byte
@@ -436,6 +553,11 @@ Private Function FileIdentity(ByVal Path As String, ByRef Serial As Long, ByRef 
     FileIdentity = True
   End If
   Call CloseHandle(Handle)
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "find the program that holds the output"
+  EndWithMemoryLine
 End Function
 
 'Reads a whole file into Bytes (from 0) and sets Count. Returns 0 or the system's error code.
@@ -447,6 +569,7 @@ Public Function HostReadFile(ByVal Path As String, Bytes() As Byte, ByRef Count 
   Dim Chunk As Long
   Dim ErrorCode As Long
 
+  On Error GoTo Failed
   Count = 0
   Handle = CreateFileW(StrPtr(Path), GENERIC_READ, (FILE_SHARE_READ Or FILE_SHARE_WRITE), 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0)
   If (Handle = INVALID_HANDLE_VALUE) Then
@@ -473,6 +596,11 @@ Public Function HostReadFile(ByVal Path As String, Bytes() As Byte, ByRef Count 
   End If
   Call CloseHandle(Handle)
   HostReadFile = ErrorCode
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "read a file"
+  EndWithMemoryLine
 End Function
 
 'Writes Count bytes to a file, replacing it. Returns 0 or the system's error code.
@@ -481,6 +609,7 @@ Public Function HostWriteFile(ByVal Path As String, Bytes() As Byte, ByVal Count
   Dim Done As Long
   Dim ErrorCode As Long
 
+  On Error GoTo Failed
   Handle = OpenForWriting(Path, GENERIC_WRITE, CREATE_ALWAYS, ErrorCode, BUSY_LIMIT_MS)
   If (Handle = INVALID_HANDLE_VALUE) Then
     HostWriteFile = ErrorCode
@@ -495,6 +624,11 @@ Public Function HostWriteFile(ByVal Path As String, Bytes() As Byte, ByVal Count
   End If
   Call CloseHandle(Handle)
   HostWriteFile = ErrorCode
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "write a file"
+  EndWithMemoryLine
 End Function
 
 'Adds Count bytes to the end of a file, making it when it is not there (the String constants' data, modEmit:
@@ -504,6 +638,7 @@ Public Function HostAppendFile(ByVal Path As String, Bytes() As Byte, ByVal Coun
   Dim Done As Long
   Dim ErrorCode As Long
 
+  On Error GoTo Failed
   Handle = OpenForWriting(Path, FILE_APPEND_DATA, OPEN_ALWAYS, ErrorCode, BUSY_LIMIT_MS)
   If (Handle = INVALID_HANDLE_VALUE) Then
     HostAppendFile = ErrorCode
@@ -518,6 +653,11 @@ Public Function HostAppendFile(ByVal Path As String, Bytes() As Byte, ByVal Coun
   End If
   Call CloseHandle(Handle)
   HostAppendFile = ErrorCode
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "write a file"
+  EndWithMemoryLine
 End Function
 
 'Writes text to a file as UTF-8, replacing it. Returns 0 or the system's error code. Windows converts the text (a lone
@@ -526,6 +666,7 @@ Public Function HostWriteTextFile(ByVal Path As String, ByVal Text As String) As
   Dim Bytes() As Byte
   Dim Count As Long
 
+  On Error GoTo Failed
   If (Len(Text) > 0) Then
     Count = WideCharToMultiByte(CP_UTF8, 0, StrPtr(Text), Len(Text), 0, 0, 0, 0)
     If (Count > 0) Then
@@ -534,6 +675,11 @@ Public Function HostWriteTextFile(ByVal Path As String, ByVal Text As String) As
     End If
   End If
   HostWriteTextFile = HostWriteFile(Path, Bytes, Count)
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "write a file"
+  EndWithMemoryLine
 End Function
 
 'Writes the texts in Parts, one after the other, to a file as UTF-8, replacing it, without joining them into one
@@ -684,12 +830,18 @@ Public Function HostCodePageToText(Bytes() As Byte, ByVal Count As Long) As Stri
   Dim Length As Long
   Dim Text As String
 
+  On Error GoTo Failed
   If (Count = 0) Then Exit Function
   Length = MultiByteToWideChar(CP_ACP, 0, VarPtr(Bytes(0)), Count, 0, 0)
   If (Length <= 0) Then Exit Function
   Text = String$(Length, 0)
   Length = MultiByteToWideChar(CP_ACP, 0, VarPtr(Bytes(0)), Count, StrPtr(Text), Length)
   HostCodePageToText = Left$(Text, Length)
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "read text in the code page"
+  EndWithMemoryLine
 End Function
 
 'Deletes a file; a file that does not exist is no error. While another program holds it, tries again while the
@@ -745,6 +897,7 @@ Public Function HostNewTempFolder() As String
   Dim Path As String
   Dim Attempt As Long
 
+  On Error GoTo Failed
   Buffer = String$(1024, 0)
   Length = GetTempPathW(Len(Buffer), StrPtr(Buffer))
   If ((Length <= 0) Or (Length > Len(Buffer))) Then Exit Function
@@ -753,10 +906,16 @@ Public Function HostNewTempFolder() As String
   For Attempt = 1 To 100
     Path = Buffer & "ube-" & CStr(GetCurrentProcessId()) & "-" & Hex$(GetTickCount()) & "-" & CStr(Attempt)
     If (CreateDirectoryW(StrPtr(Path), 0) <> 0) Then
+      CompileTempFolder = Path
       HostNewTempFolder = Path & "\"
       Exit Function
     End If
   Next Attempt
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "make the temporary folder"
+  EndWithMemoryLine
 End Function
 
 'Removes the work folders that stopped compilers left in Temp (the temporary folder, ending in \): a compiler
@@ -768,6 +927,7 @@ Private Sub RemoveLeftFolders(ByVal Temp As String)
   Dim Found As String
   Dim Pattern As String
 
+  On Error GoTo Failed
   ReDim Data(0 To (FIND_DATA_BYTES - 1)) As Byte
   Pattern = Temp & "ube-*"
   Search = FindFirstFileW(StrPtr(Pattern), VarPtr(Data(0)))
@@ -780,6 +940,11 @@ Private Sub RemoveLeftFolders(ByVal Temp As String)
     If (FindNextFileW(Search, VarPtr(Data(0))) = 0) Then Exit Do
   Loop
   Call FindClose(Search)
+  Exit Sub
+
+Failed:
+  EndForFault Err.Number, "remove folders stopped compilers left"
+  EndWithMemoryLine
 End Sub
 
 'Returns the attributes of the file FindFirstFileW or FindNextFileW found (Data holds its WIN32_FIND_DATAW).
@@ -795,19 +960,28 @@ Private Function FoundName(Data() As Byte) As String
   Dim Length As Long
   Dim Text As String
 
+  On Error GoTo Failed
   Length = lstrlenW(VarPtr(Data(FIND_NAME_OFFSET)))
   If (Length <= 0) Then Exit Function
   Text = String$(Length, 0)
   Call CopyMemory(StrPtr(Text), VarPtr(Data(FIND_NAME_OFFSET)), (Length * 2&))
   FoundName = Text
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "remove folders stopped compilers left"
+  EndWithMemoryLine
 End Function
 
 'Tells whether Found is the name of a compiler's work folder (ube-<process>-<hex>-<n>, as HostNewTempFolder
-'makes it) whose process has ended.
+'makes it) whose process has ended. A run-time error (no memory for a piece of the name: error 7) keeps the folder
+'(False): until fix round 6 of 0.0.298 the statement was skipped, Process stayed 0, which no running process has, and
+'the folder of a compiler still running could be removed.
 Private Function IsLeftFolder(ByVal Found As String) As Boolean
   Dim Position As Long
   Dim Process As Long
 
+  On Error GoTo Failed
   If (Left$(Found, 4) <> "ube-") Then Exit Function
   Position = 5
   If Not SkipDigits(Found, Position, False, 9) Then Exit Function
@@ -821,14 +995,19 @@ Private Function IsLeftFolder(ByVal Found As String) As Boolean
   If (Position <= Len(Found)) Then Exit Function
   If (Process = GetCurrentProcessId()) Then Exit Function
   IsLeftFolder = Not IsProcessRunning(Process)
+  Exit Function
+
+Failed:
+  IsLeftFolder = False
 End Function
 
 'Moves Position past the digits (hexadecimal ones too when IsHex) of Text that start there; tells whether there
-'were 1 to Most of them.
+'were 1 to Most of them. A run-time error gives False.
 Private Function SkipDigits(ByVal Text As String, ByRef Position As Long, ByVal IsHex As Boolean, ByVal Most As Long) As Boolean
   Dim Start As Long
   Dim Code As Long
 
+  On Error GoTo Failed
   Start = Position
   Do While (Position <= Len(Text))
     Code = Asc(Mid$(Text, Position, 1))
@@ -836,6 +1015,10 @@ Private Function SkipDigits(ByVal Text As String, ByRef Position As Long, ByVal 
     Position = (Position + 1)
   Loop
   SkipDigits = ((Position > Start) And ((Position - Start) <= Most))
+  Exit Function
+
+Failed:
+  SkipDigits = False
 End Function
 
 'Tells whether the process with the number Process is running. One Windows cannot open for lack of rights
@@ -862,6 +1045,7 @@ Private Sub RemoveLeftFolder(ByVal Path As String)
   Dim Pattern As String
   Dim File As String
 
+  On Error GoTo Failed
   ReDim Data(0 To (FIND_DATA_BYTES - 1)) As Byte
   Pattern = Path & "\*"
   'First look for a folder inside, then delete the files.
@@ -884,6 +1068,11 @@ Private Sub RemoveLeftFolder(ByVal Path As String)
     Call FindClose(Search)
   Next Pass
   Call RemoveDirectoryW(StrPtr(Path))
+  Exit Sub
+
+Failed:
+  EndForFault Err.Number, "remove folders stopped compilers left"
+  EndWithMemoryLine
 End Sub
 
 'Removes an empty folder. While another program holds it, tries again while the compile's 30 seconds last. A folder still holding
@@ -891,6 +1080,7 @@ End Sub
 Public Sub HostRemoveFolder(ByVal Path As String)
   Dim Waited As Long
 
+  If ((Len(CompileTempFolder) > 0) And ((Path = CompileTempFolder) Or (Path = (CompileTempFolder & "\")))) Then CompileTempFolder = ""
   Do
     If (RemoveDirectoryW(StrPtr(Path)) <> 0) Then Exit Sub
     If (Not IsBusyError(Err.LastDllError)) Then Exit Sub
@@ -903,15 +1093,22 @@ Public Function HostEnvironment(ByVal Name As String) As String
   Dim Buffer As String
   Dim Length As Long
 
+  On Error GoTo Failed
   Buffer = String$(1024, 0)
   Length = GetEnvironmentVariableW(StrPtr(Name), StrPtr(Buffer), Len(Buffer))
   If ((Length > 0) And (Length < Len(Buffer))) Then HostEnvironment = Left$(Buffer, Length)
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "read an environment variable"
+  EndWithMemoryLine
 End Function
 
 'Runs a program hidden, waits for it and collects what it writes to standard output and error. Sets
 'ExitCode and Output. WorkFolder is the folder it runs in (LLVM's tools are given names of files there: a path
-'with a % in it, such as a temporary folder's, made them fail). Returns 0, or the system's error code when the program
-'could not be started.
+'with a % in it, such as a temporary folder's, made them fail). Returns 0, the system's error code when the program
+'could not be started, or minus the number of a run-time error (without memory for its output or its text: -7; RunTool
+'says it), as the Linux host does.
 Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As String, ByVal WorkFolder As String, ByRef ExitCode As Long, ByRef Output As String) As Long
   Dim Security As SECURITY_ATTRIBUTES
   Dim Startup As STARTUPINFO
@@ -924,6 +1121,7 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
   Dim Done As Long
   Dim ErrorCode As Long
 
+  On Error GoTo Failed
   Output = ""
   ExitCode = -1
   Security.nLength = LenB(Security)
@@ -948,7 +1146,13 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
     Exit Function
   End If
   Call CloseHandle(WriteEnd)
+  WriteEnd = 0
   Call CloseHandle(Process.hThread)
+  Process.hThread = 0
+  'From here until it is waited for, the started program is the host's running child: whatever ends the compile ends
+  'it first (EndRunningChild).
+  RunningProcess = Process.hProcess
+  Process.hProcess = 0
 
   ReDim Bytes(0 To (READ_CHUNK - 1)) As Byte
   Do
@@ -958,13 +1162,45 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
     Count = (Count + Done)
   Loop
   Call CloseHandle(ReadEnd)
+  ReadEnd = 0
 
-  Call WaitForSingleObject(Process.hProcess, INFINITE)
-  Call GetExitCodeProcess(Process.hProcess, ExitCode)
-  Call CloseHandle(Process.hProcess)
+  Call WaitForSingleObject(RunningProcess, INFINITE)
+  Call GetExitCodeProcess(RunningProcess, ExitCode)
+  Call CloseHandle(RunningProcess)
+  RunningProcess = 0
   Output = HostCodePageToText(Bytes, Count)
   HostRunProgram = NO_ERROR
+  Exit Function
+
+Failed:
+  'A run-time error (no memory for the command line or the output: 7; any other is a fault in UBE): the pipe is closed,
+  'a started program is ended and waited for, its handles are closed, and minus the error's number is returned (an error
+  'goes up one level only in the self-built compiler, so it is not raised). Until 0.0.298 the compiler ended at once
+  'here, and the program kept running with its handles open and the temporary folder left behind.
+  ErrorCode = Err.Number
+  If (WriteEnd <> 0) Then Call CloseHandle(WriteEnd)
+  If (ReadEnd <> 0) Then Call CloseHandle(ReadEnd)
+  If (Process.hThread <> 0) Then Call CloseHandle(Process.hThread)
+  EndRunningChild
+  ExitCode = -1
+  Output = ""
+  HostRunProgram = -ErrorCode
 End Function
+
+'Ends the host's running child, the program HostRunProgram started and has not waited for yet (RunningProcess), and
+'waits for it: called by HostRunProgram's handler and by every end of the compile after a fault (HostEndAfterFault,
+'EndForFault, EndWithMemoryLine) before the temporary folder is removed, so that no clang or lld-link is left running
+'(fix round 5 of 0.0.298). Needs no memory.
+Private Sub EndRunningChild()
+  Dim Child As LongPtr
+
+  If (RunningProcess = 0) Then Exit Sub
+  Child = RunningProcess
+  RunningProcess = 0
+  Call TerminateProcess(Child, 1)
+  Call WaitForSingleObject(Child, INFINITE)
+  Call CloseHandle(Child)
+End Sub
 
 'Tells whether an error code HostRunProgram gave means that the system had no memory left to start the program
 '(ERROR_NOT_ENOUGH_MEMORY 8, ERROR_OUTOFMEMORY 14, ERROR_COMMITMENT_LIMIT 1455): RunTool then says so, with exit code 2.
@@ -981,6 +1217,51 @@ Public Function HostIsProcessLimitError(ByVal ErrorCode As Long) As Boolean
   HostIsProcessLimitError = (ErrorCode = 1816)
 End Function
 
+'Tells whether an error code HostRunProgram gave means that the system cannot start the program for a reason of the
+'tool or the machine: ERROR_FILE_NOT_FOUND (2), ERROR_PATH_NOT_FOUND (3), ERROR_ACCESS_DENIED (5), ERROR_BAD_EXE_FORMAT
+'(193) and ERROR_EXE_MACHINE_TYPE_MISMATCH (216, a file that is no program: measured on Windows 11). RunTool then says
+'that the tool could not be started, with exit code 2; any other start error is a fault in UBE (an invalid parameter,
+'87, from a path the compiler made) and stays an internal error. Fix round 7 of 0.0.298: an explicit list, as round 6
+'made every start error exit code 2.
+Public Function HostIsStartError(ByVal ErrorCode As Long) As Boolean
+  HostIsStartError = ((ErrorCode = 2) Or (ErrorCode = 3) Or (ErrorCode = 5) Or (ErrorCode = 193) Or (ErrorCode = 216))
+End Function
+
+'Tells whether a tool that ended with ExitCode was ended by the system because it got no more memory:
+'STATUS_COMMITMENT_LIMIT (0xC000012D), which Windows gives a program whose commit fails as it starts (clang, lld-link
+'and llvm-dlltool --version in a job of 3 or 4 MB, measured 2026-12-23). RunTool then gives the memory message, with
+'exit code 2 (fix round 7 of 0.0.298: it was an internal error). 0xC00000FD, 0xC0000409 and 0xC0000005, which the same
+'measurement gave at other limits, can be real faults of a tool and stay internal errors.
+Public Function HostToolOutOfMemory(ByVal ExitCode As Long) As Boolean
+  HostToolOutOfMemory = (ExitCode = STATUS_COMMITMENT_LIMIT)
+End Function
+
+'Tells whether a tool that ended with ExitCode and Output could not be started because the system could not load it:
+'Windows' loader ends a program with a status of its own when a DLL it needs is not found (STATUS_DLL_NOT_FOUND,
+'0xC0000135) or fails to start (STATUS_DLL_INIT_FAILED, 0xC0000142). A file that is no program at all is an error of
+'CreateProcessW instead (HostRunProgram). RunTool then says the tool could not be started (HostToolNotLoadedText), with
+'exit code 2. Fix round 6 of 0.0.298: until then False here, and the compile said "failed with exit code -1073741515".
+Public Function HostToolNotLoaded(ByVal ExitCode As Long, Output As String) As Boolean
+  HostToolNotLoaded = ((ExitCode = STATUS_DLL_NOT_FOUND) Or (ExitCode = STATUS_DLL_INIT_FAILED))
+End Function
+
+'Returns why the system could not load a tool HostToolNotLoaded named, in plain words with the status's number; "" when
+'the text gets no memory. 0xC0000142 names both of its causes and claims neither: Windows gives it for a DLL whose start
+'fails and from lack of memory alone (lld-link --version in a job of 3 MB, measured 2026-12-23; fix round 7 of 0.0.298:
+'the text blamed a DLL).
+Public Function HostToolNotLoadedText(ByVal ExitCode As Long, Output As String) As String
+  On Error GoTo Failed
+  If (ExitCode = STATUS_DLL_NOT_FOUND) Then
+    HostToolNotLoadedText = "a DLL it needs was not found (status 0xC0000135)."
+  ElseIf (ExitCode = STATUS_DLL_INIT_FAILED) Then
+    HostToolNotLoadedText = "a DLL it needs failed to start (status 0xC0000142: a damaged DLL, or too little memory)."
+  End If
+  Exit Function
+
+Failed:
+  HostToolNotLoadedText = ""
+End Function
+
 'Returns the path of the library's project file (std-lib\UBECore.vbp): in the compiler's own folder or one
 'folder up (the repository's layout). Returns "" when there is none, with the paths it tried, each in quotes,
 'in Looked.
@@ -988,6 +1269,7 @@ Public Function HostFindLibrary(ByRef Looked As String) As String
   Dim Folder As String
   Dim Length As Long
 
+  On Error GoTo Failed
   Looked = ""
   Folder = String$(PATH_BUFFER, 0)
   Length = GetModuleFileNameW(0, StrPtr(Folder), PATH_BUFFER)
@@ -1004,6 +1286,11 @@ Public Function HostFindLibrary(ByRef Looked As String) As String
   If (Len(Folder) > 0) Then
     If TryLibrary(Folder, Looked) Then HostFindLibrary = Folder & LIBRARY_PROJECT
   End If
+  Exit Function
+
+Failed:
+  EndForFault Err.Number, "find the library"
+  EndWithMemoryLine
 End Function
 
 'Returns the path of the project of the library's part for a system (Folder and ProjectFile, such as win-lib
@@ -1070,4 +1357,68 @@ End Function
 'Ends the process with an exit code.
 Public Sub HostExit(ByVal ExitCode As Long)
   ExitProcess ExitCode
+End Sub
+
+'Ends the compile after a fault that ends it at once (Sub Main's handler, EndForFault), once its message is written:
+'ends the host's running child (EndRunningChild), removes this compile's temporary folder with its files
+'(CompileTempFolder), gives HostRetryCompile its turn (the Linux host may start the compile once more; this one does
+'nothing) and ends the process with ExitCode. A fault while it does this (in a routine whose handler calls EndForFault)
+'ends the running child and the process at once with the same exit code (EndingDepth), so nothing starts the end again.
+Public Sub HostEndAfterFault(ByVal ExitCode As Long)
+  On Error Resume Next
+  If (EndingDepth = 0) Then
+    EndingDepth = 1
+    EndingExitCode = ExitCode
+  End If
+  EndRunningChild
+  If (Len(CompileTempFolder) > 0) Then RemoveLeftFolder CompileTempFolder
+  CompileTempFolder = ""
+  HostRetryCompile ExitCode
+  HostExit ExitCode
+End Sub
+
+'Ends the compile after a run-time error (Number) in a routine of the host (What: what it was doing): without memory
+'(error 7; 14, out of string space, is taken the same) with the memory message and exit code 2, else as a fault in UBE
+'(exit code 3), then as HostEndAfterFault says. The self-built compiler skips a statement that fails, so without a
+'handler a String$ or ReDim that got no memory left the buffer empty or too small and Windows was still given it: until
+'0.0.298 GetModuleFileNameW wrote 64 KB through an empty String (HostFindLibrary) and the compiler crashed at a commit
+'limit of 5 MB. Each such routine has a handler that calls this and then EndWithMemoryLine, in case this call had no
+'memory either. A fault while the compile is being ended (EndingDepth) ends the process at once with the exit code
+'already chosen: nothing can call this again and again. When the message cannot be made, MEMORY_LINE is written.
+Private Sub EndForFault(ByVal Number As Long, ByVal What As String)
+  Dim Message As String
+
+  On Error Resume Next
+  If (EndingDepth > 0) Then
+    EndRunningChild
+    ExitProcess EndingExitCode
+  End If
+  EndingDepth = 1
+  If ((Number = 7) Or (Number = 14)) Then
+    EndingExitCode = EXIT_CANNOT_RUN
+    HostNoteOutOfMemory
+    Message = CaughtErrorText(Number, "", What)
+    WriteErrorLine Message
+  Else
+    EndingExitCode = EXIT_INTERNAL_ERROR
+    Message = "Internal error " & CStr(Number) & " in UBE while trying to " & What & "."
+    WriteMessageLine Message
+  End If
+  HostEndAfterFault EndingExitCode
+  ExitProcess EndingExitCode
+End Sub
+
+'Ends the compile when a handler's call of EndForFault was itself skipped (the text of what it was doing got no memory,
+'so the compiler has none): the fixed line (MEMORY_LINE) and exit code 2, then as HostEndAfterFault says. Until fix round 4
+'of 0.0.298 the handler went on to HostExit and the exit code came without a word.
+Private Sub EndWithMemoryLine()
+  On Error Resume Next
+  If (EndingDepth > 0) Then
+    EndRunningChild
+    ExitProcess EndingExitCode
+  End If
+  HostNoteOutOfMemory
+  HostWriteMemoryLine
+  HostEndAfterFault EXIT_CANNOT_RUN
+  ExitProcess EXIT_CANNOT_RUN
 End Sub

@@ -1,0 +1,9 @@
+# The LLVM tools get the stack limit the compiler was started with (0.0.298). On Linux every UBE program raises its own
+# soft stack limit to 64 MB at its start, and the programs it started got that: under 0.0.297 clang and ld.lld ran with
+# 64 MB whatever the user had set, and each of ld.lld's threads took a stack that size (it failed with std::system_error
+# under ulimit -d and -v). The compiler now gives them the user's limit, here 12288 KB (ulimit -S -s), which stand-ins
+# in front of the tools note. Windows: the program is made as usual (a program's stack there is set in its file).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+linux-tool-stack-limit = 12288

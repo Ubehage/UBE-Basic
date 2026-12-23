@@ -1,0 +1,14 @@
+# A tool Windows' loader ends with STATUS_DLL_INIT_FAILED (0xC0000142: a DLL it needs failed to start) could not be
+# started: exit code 2 and the status in plain words, naming both of its causes (a damaged DLL, or too little memory, as
+# Windows gives it from lack of memory alone; fix round 7) and claiming neither (fix round 6 of 0.0.298; 0.0.297 said "failed
+# with exit code -1073741502", exit 3). The stand-ins (llvm-dlltool is started first) import a function of ube-fails.dll
+# beside them, whose DllMain returns FALSE. Linux: stand-ins whose library is there but is no library (a text file, "file
+# too short"), which the loader ends with 127 and its own words: exit 2.
+llvm = dll-fails
+output = existing
+compiler-exit = 2
+message = Error: "
+message = .exe" could not be started: a DLL it needs failed to start (status 0xC0000142: a damaged DLL, or too little memory).
+linux-message = clang" could not be started: 
+linux-message = error while loading shared libraries: 
+linux-message = /libube-fails.so: file too short

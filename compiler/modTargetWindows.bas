@@ -334,7 +334,9 @@ Public Function WindowsBuild(IRParts() As String, ByVal OutputPath As String, By
   WindowsBuild = RunTool(ToolFolder, "clang", "-c -O2 -fno-crash-diagnostics --target=x86_64-pc-windows-msvc -o program.obj program.ll", TempFolder, Problem)
   If (WindowsBuild <> 0) Then Exit Function
   If IsConsole Then Subsystem = "CONSOLE" Else Subsystem = "WINDOWS"
-  WindowsBuild = RunTool(ToolFolder, "lld-link", "/NOLOGO /ENTRY:ube_start /SUBSYSTEM:" & Subsystem & " /NODEFAULTLIB /STACK:" & CStr(STACK_SIZE) & "," & CStr(STACK_COMMIT) & " /OUT:program.exe program.obj kernel32.lib", _
+  '/threads:1: lld-link's worker threads (one for each core) got no memory under a small commit limit, and it failed
+  '(exit 3, 0xC00000FD, 0xC0000005 or a hang) up to 140 MB; on one thread it links from 14 MB, as fast (0.0.298).
+  WindowsBuild = RunTool(ToolFolder, "lld-link", "/NOLOGO /threads:1 /ENTRY:ube_start /SUBSYSTEM:" & Subsystem & " /NODEFAULTLIB /STACK:" & CStr(STACK_SIZE) & "," & CStr(STACK_COMMIT) & " /OUT:program.exe program.obj kernel32.lib", _
     TempFolder, Problem)
   If (WindowsBuild <> 0) Then Exit Function
   WindowsBuild = PlaceProgram(ToolFolder, "lld-link", TempFolder, "program.exe", OutputPath, Problem)

@@ -2,7 +2,10 @@ Attribute VB_Name = "modText"
 'Text encoding done by UBE's own code, the same on every system (CLAUDE.md, "Keep it portable").
 Option Explicit
 
-'Encodes text as UTF-8 into Bytes and returns the number of bytes. A lone surrogate becomes U+FFFD.
+'Encodes text as UTF-8 into Bytes and returns the number of bytes. A lone surrogate becomes U+FFFD. Returns minus the
+'number of a run-time error (without memory for Bytes: -7, or -14 in VB6) when it fails: an error goes up one level
+'only in the self-built compiler, and until 0.0.298 a ReDim that failed was skipped, the count was still returned and
+'the host wrote nothing ("program.ll cannot be written: File too large" on Linux).
 Public Function EncodeUtf8(ByVal Text As String, Bytes() As Byte) As Long
   Dim Length As Long
   Dim Position As Long
@@ -10,6 +13,7 @@ Public Function EncodeUtf8(ByVal Text As String, Bytes() As Byte) As Long
   Dim Code As Long
   Dim NextCode As Long
 
+  On Error GoTo Failed
   Length = Len(Text)
   If (Length = 0) Then
     EncodeUtf8 = 0
@@ -53,6 +57,10 @@ Public Function EncodeUtf8(ByVal Text As String, Bytes() As Byte) As Long
     Position = (Position + 1)
   Loop
   EncodeUtf8 = Count
+  Exit Function
+
+Failed:
+  EncodeUtf8 = -Err.Number
 End Function
 
 'Returns Length code points from Start (from 0) as text; code points above U+FFFF become surrogate pairs.
