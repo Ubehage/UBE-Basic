@@ -1,0 +1,4 @@
+# #Const Q = = = in live code.
+# VB6 (measured 2026-12-23): Line 4 : Syntax error (the build fails)
+compiler-exit = 1
+message = {source}(6,12): error: A value is expected here, not =.

@@ -2213,7 +2213,8 @@ Failed:
 End Function
 
 'Returns Abs of a Variant (VariantMath): Integer -32768 gives the Long 32768 (VB6); the Long -2147483648 gives
-'a LongLong (VB6: a Double; UBE keeps a whole number whole in 64 bits).
+'a LongLong (VB6: a Double; UBE keeps a whole number whole in 64 bits); the smallest LongLong or Long128 gives a
+'Double, as -V does.
 Private Function VariantAbs(Value As Variant) As Variant
   On Error GoTo Failed
   VariantAbs = VariantMath(Value, 3, 0)
@@ -2253,6 +2254,12 @@ Private Function VariantMath(Value As Variant, ByVal Which As Long, ByVal Decima
     Case 128
       'A Long128 stays one: only Abs changes it; Round checks its places.
       Wide = VariantLong128Bits(Value)
+      If ((Which = 3) And (Wide < -170141183460469231731687303715884105727)) Then
+        'Abs of the smallest Long128 is past a Long128: a Double, as -V gives (LANGUAGE.md: a result beyond a
+        'Long128 becomes a Double). A typed Long128's Abs gives Overflow there, as VB6's of the smallest Long.
+        VariantMath = -CDbl(Wide)
+        Exit Function
+      End If
       If (Which = 3) Then Wide = Abs(Wide)
       If (Which = 4) Then Wide = Round(Wide, Decimals)
       VariantMath = Wide
@@ -2284,6 +2291,11 @@ Private Function VariantMath(Value As Variant, ByVal Which As Long, ByVal Decima
     Case 0, 2, 11, 17, 3, 20
       'Whole numbers: only Abs changes them; Round checks its places.
       W = VariantToWhole(Value)
+      If ((Which = 3) And (W < -9223372036854775807)) Then
+        'Abs of the smallest LongLong is past a LongLong: a Double, as -V gives.
+        VariantMath = -CDbl(W)
+        Exit Function
+      End If
       If (Which = 3) Then W = Abs(W)
       If (Which = 4) Then W = Round(W, Decimals)
       Select Case Value.Kind

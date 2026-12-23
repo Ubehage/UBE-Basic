@@ -254,12 +254,13 @@ run_case() {
       esac ;;
   esac
   if [ -n "${cfg[source-prefix]+x}" ]; then
-    local repeat i
+    local repeat
     repeat="$(get source-prefix-repeat 1)"
     {
       [ -n "${cfg[source-head]+x}" ] && cat "$folder/${cfg[source-head]}"
       if [ "$(get source-prefix-numbered no)" = yes ]; then
-        for ((i = 1; i <= repeat; i++)); do sed "s/{n}/$i/g" "$folder/${cfg[source-prefix]}"; done
+        # One perl for all the copies, each with {n} its number (a sed for each was too slow for 800000 copies).
+        perl -e 'open(my $f, "<:raw", $ARGV[0]) or die; local $/; my $t = <$f>; binmode STDOUT; for my $i (1 .. $ARGV[1]) { (my $c = $t) =~ s/\{n\}/$i/g; print $c }' "$folder/${cfg[source-prefix]}" "$repeat"
       else
         perl -e 'open(my $f, "<:raw", $ARGV[0]) or die; local $/; my $t = <$f>; binmode STDOUT; print $t x $ARGV[1]' "$folder/${cfg[source-prefix]}" "$repeat"
       fi

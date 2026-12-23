@@ -1,0 +1,3 @@
+# #Const ending in _ with an empty line after it: the message is at the _, as for a code line (cont-empty-line).
+compiler-exit = 1
+message = {source}(3,14): error: This line ends in _, so it goes on in the next line, but the next line is empty (VB6: Syntax error).

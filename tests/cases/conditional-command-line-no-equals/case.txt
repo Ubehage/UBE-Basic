@@ -1,0 +1,4 @@
+# A -d name without = and its value is refused.
+arguments = {source} {output} -d A
+compiler-exit = 2
+message = In the constants after -d, "A", at character 2: = is expected after the constant's name A, then its value (A = 1).

@@ -1,0 +1,4 @@
+# A -d that gives one name twice is refused (VB6 refuses it in CondComp, measured 2026-12-23).
+arguments = {source} {output} -d A=1:a=2
+compiler-exit = 2
+message = In the constants after -d, "A=1:a=2", at character 5: the constant a is given twice.

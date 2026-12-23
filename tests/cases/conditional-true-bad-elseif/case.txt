@@ -1,0 +1,4 @@
+# #ElseIf garbage, with Then, after a true branch.
+# VB6 (measured 2026-12-23): Line 4 : Syntax error (the build fails)
+compiler-exit = 1
+message = {source}(6,13): error: Then or the end of the condition is expected here; #ElseIf ends with Then, and only a comment may follow it on its line.

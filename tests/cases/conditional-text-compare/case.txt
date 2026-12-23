@@ -1,0 +1,9 @@
+# Text comparisons and the predefined constants.
+# VB6 (measured 2026-12-23) gives the same output, but for: Win64 and UBE, which are True in UBE on Windows (agents' decision:
+# the constants follow the target); 1 = "1.0" and 2.5 = "2.5", False in VB6 on this PC only because its Danish
+# settings read "2.5" as 25 (UBE reads text the same everywhere).
+# Linux: Win32 is 0 and Win64 False there, so the lines that test them give the other answer.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+linux-program-output = expected-linux.txt

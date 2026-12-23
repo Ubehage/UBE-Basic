@@ -1,0 +1,5 @@
+# A #Const whose value uses its own name, not defined yet.
+# VB6 (measured 2026-12-23): builds; prints A is 1, end
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

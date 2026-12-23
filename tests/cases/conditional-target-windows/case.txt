@@ -1,0 +1,4 @@
+# -target windows compiles the Windows branch, on Linux too: its fault is found, the Linux branch is skipped.
+arguments = {source} {output} -target windows
+compiler-exit = 1
+message = {source}(8,31): error:

@@ -1,4 +1,4 @@
 # An option the compiler does not know gives the usage (0.0.276).
 arguments = {source} {output} -wholelibrary
 compiler-exit = 2
-message = Usage: ube <source file or project (.UBE)> <output program> [-target windows|linux] [-whole-library]
+message = Usage: ube <source file or project (.UBE)> <output program> [-target windows|linux] [-d Name=number:Name=number] [-whole-library]

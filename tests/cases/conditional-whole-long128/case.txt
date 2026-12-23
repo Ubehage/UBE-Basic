@@ -1,0 +1,7 @@
+# A whole number beyond a LongLong is a Long128, exact, as in code (LANGUAGE.md, Long128); its arithmetic stays
+# exact in 128 bits. A Variant (a #Const) beyond a Long128 becomes a Double, as a LongLong one beyond 64 bits does;
+# a number written beyond a Long128 is too large, as in code (conditional-whole-beyond-long128). Before 0.0.299 fix 2
+# every number beyond a LongLong was a Double, so 99999999999999999999 equalled 99999999999999999998.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

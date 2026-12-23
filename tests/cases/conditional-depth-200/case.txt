@@ -1,0 +1,4 @@
+# 200 parentheses, minus signs, Nots and calls inside each other are taken (the limit, as the parser has one).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

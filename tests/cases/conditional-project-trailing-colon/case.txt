@@ -1,0 +1,4 @@
+# A CondComp that ends in : is an error (VB6, measured 2026-12-23).
+source = Program.UBE
+compiler-exit = 1
+message = {source}(4,18): error: In CondComp, a name of a constant is expected here, then = and its value (Name = 1 : Other = 2).

@@ -11,8 +11,10 @@ Private Const NO_MAIN As String = "The program has no Sub Main() or Function Mai
 
 'Compiles SourcePath (a .bas, or a .UBE or .vbp project) into the program OutputPath for a system (Target: a
 'TARGET_ value, modBuild), writes the messages and returns the exit code. WholeLibrary: every procedure of the
-'library goes into the program, not only those it calls (modEmit: EmitProgram).
-Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As String, ByVal Target As Long, ByVal WholeLibrary As Boolean) As Long
+'library goes into the program, not only those it calls (modEmit: EmitProgram). Defines: the command line's -d constants of
+'conditional compilation (modConditional, ReadGivenConstants), which take the place of the project's of their names in
+'the program's modules.
+Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As String, ByVal Target As Long, ByVal WholeLibrary As Boolean, ByVal Defines As String) As Long
   Dim Project As SourceUnit
   Dim Library As SourceUnit
   Dim Modules() As ProjectModule
@@ -109,9 +111,9 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   If (Len(ProjectTitle) = 0) Then ProjectTitle = FileTitle(SourcePath)
   If (NamesModule(ProjectTitle, Modules, ModuleCount) Or NamesModule(ProjectTitle, LibraryModules, LibraryCount) Or _
       NamesModule(ProjectTitle, PlatformModules, PlatformCount)) Then ProjectTitle = ""
-  Result = LoadModules(Units, 1, Modules, ModuleCount, Project, ProjectTitle)
-  If (Result = 0) Then Result = LoadModules(Units, (ModuleCount + 1), LibraryModules, LibraryCount, Library, "")
-  If (Result = 0) Then Result = LoadModules(Units, (ModuleCount + LibraryCount + 1), PlatformModules, PlatformCount, Platform, "")
+  Result = LoadModules(Units, 1, Modules, ModuleCount, Project, ProjectTitle, MergedGivenConstants(Project.ConditionalConstants, Defines))
+  If (Result = 0) Then Result = LoadModules(Units, (ModuleCount + 1), LibraryModules, LibraryCount, Library, "", Library.ConditionalConstants)
+  If (Result = 0) Then Result = LoadModules(Units, (ModuleCount + LibraryCount + 1), PlatformModules, PlatformCount, Platform, "", Platform.ConditionalConstants)
   If (Result = 0) Then
     'A module of the library's part for this system needs a name no other module of the library has.
     For Index = 1 To PlatformCount
@@ -384,8 +386,9 @@ End Function
 'is the project file that names them (its Path is "" for a single source file given on the command line).
 'Two modules of one name among them are refused. ProjectTitle is the program's name when it may stand in front
 'of names (the program's modules), else "": all modules are scanned before any is parsed, and it is dropped
-'there (DropProjectName). Returns 0, or the exit code after writing the message.
-Private Function LoadModules(Units() As SourceUnit, ByVal First As Long, Modules() As ProjectModule, ByVal Count As Long, List As SourceUnit, ByVal ProjectTitle As String) As Long
+'there (DropProjectName). Given: the constants of conditional compilation the modules see (SourceUnit.ConditionalConstants).
+'Returns 0, or the exit code after writing the message.
+Private Function LoadModules(Units() As SourceUnit, ByVal First As Long, Modules() As ProjectModule, ByVal Count As Long, List As SourceUnit, ByVal ProjectTitle As String, ByVal Given As String) As Long
   Dim Index As Long
   Dim Other As Long
   Dim Unit As Long
@@ -401,7 +404,7 @@ Private Function LoadModules(Units() As SourceUnit, ByVal First As Long, Modules
   End If
   If (Len(ProjectTitle) > 0) Then
     For Index = 1 To Count
-      LoadModules = ScanModule(Units, First, Index, Modules, List, What)
+      LoadModules = ScanModule(Units, First, Index, Modules, List, What, Given)
       If (LoadModules <> 0) Then Exit Function
     Next Index
     Dropped = DropProjectName(Units, First, Count, ProjectTitle)
@@ -409,7 +412,7 @@ Private Function LoadModules(Units() As SourceUnit, ByVal First As Long, Modules
   For Index = 1 To Count
     Unit = ((First + Index) - 1)
     If (Len(ProjectTitle) = 0) Then
-      LoadModules = ScanModule(Units, First, Index, Modules, List, What)
+      LoadModules = ScanModule(Units, First, Index, Modules, List, What, Given)
       If (LoadModules <> 0) Then Exit Function
     End If
     If Not HasError(Units(Unit)) Then ParseModule Units(Unit)
@@ -444,9 +447,10 @@ Private Function LoadModules(Units() As SourceUnit, ByVal First As Long, Modules
   Next Index
 End Function
 
-'Reads, decodes and scans module Index of Modules into Units(First + Index - 1). Returns 0, or the exit code
-'after writing the message (a scan error is recorded in the unit and found by the caller).
-Private Function ScanModule(Units() As SourceUnit, ByVal First As Long, ByVal Index As Long, Modules() As ProjectModule, List As SourceUnit, ByVal What As String) As Long
+'Reads, decodes and scans module Index of Modules into Units(First + Index - 1), which sees the constants Given of
+'conditional compilation. Returns 0, or the exit code after writing the message (a scan error is recorded in the unit and
+'found by the caller).
+Private Function ScanModule(Units() As SourceUnit, ByVal First As Long, ByVal Index As Long, Modules() As ProjectModule, List As SourceUnit, ByVal What As String, ByVal Given As String) As Long
   Dim Unit As Long
   Dim Problem As String
 
@@ -464,6 +468,7 @@ Private Function ScanModule(Units() As SourceUnit, ByVal First As Long, ByVal In
   End If
   ScanModule = ReadUnitText(Units(Unit), What)
   If (ScanModule <> 0) Then Exit Function
+  Units(Unit).ConditionalConstants = Given
   If Not HasError(Units(Unit)) Then ScanTokens Units(Unit)
 End Function
 

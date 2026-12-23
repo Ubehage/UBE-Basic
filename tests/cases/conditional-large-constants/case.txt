@@ -1,0 +1,4 @@
+# 3000 #Const constants, each from the one before it.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

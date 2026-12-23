@@ -1,0 +1,5 @@
+# A Variant past Long becomes Double.
+# VB6 (measured 2026-12-23): builds; prints variant promote to double, big product
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

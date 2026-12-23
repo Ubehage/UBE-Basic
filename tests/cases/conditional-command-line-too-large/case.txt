@@ -1,0 +1,4 @@
+# A -d value beyond a LongLong is refused.
+arguments = {source} {output} -d A=9223372036854775808
+compiler-exit = 2
+message = In the constants after -d, "A=9223372036854775808", at character 3: the value of A must be a whole number written in digits, with - in front or not, from -9223372036854775808 to 9223372036854775807.

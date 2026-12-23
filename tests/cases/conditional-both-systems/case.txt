@@ -1,0 +1,7 @@
+# One module for both systems (owner, 2026-12-23): #If Win64 ... #ElseIf Linux ... picks each system's Declare. The
+# predefined constants follow the target, not the machine that compiles: Win64 and Win32 on Windows, Linux on Linux,
+# UBE on both, Mac never (agents' decision; VB6 has Win32 = 1, Win16 = 0 and no Win64, Linux or UBE).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+linux-program-output = expected-linux.txt

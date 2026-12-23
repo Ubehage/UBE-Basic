@@ -1,0 +1,4 @@
+# #Const A without =.
+# VB6 (measured 2026-12-23): Line 1 : Expected: = (the build fails)
+compiler-exit = 1
+message = {source}(3,9): error: = is expected after the constant's name, then its value (#Const A = 2) (VB6: Expected: =).

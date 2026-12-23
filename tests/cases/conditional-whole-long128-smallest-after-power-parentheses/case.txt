@@ -1,0 +1,3 @@
+# 2 ^ -(<one beyond the largest Long128>) ^ 2 in #If: too large, as in code (X = 2 ^ -(N) ^ 2).
+compiler-exit = 1
+message = {source}(5,11): error: The number 170141183460469231731687303715... is too large: whole numbers go from -170141183460469231731687303715884105728 to 170141183460469231731687303715884105727 (a Long128).

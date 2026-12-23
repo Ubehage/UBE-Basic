@@ -1,0 +1,3 @@
+# A " after Rem is part of the comment in a false block, not a string's start (fixed in 0.0.299 fix 4).
+compiler-exit = 1
+message = {source}(7,14): error: The character U+200B is invisible or a special space; it is never allowed in UBE source, not even in a comment.

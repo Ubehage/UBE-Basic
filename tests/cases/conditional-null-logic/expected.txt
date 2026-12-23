@@ -1,0 +1,11 @@
+Null_Imp_True_ T
+False_Imp_Null_ T
+Null_Imp__1_ T
+0_Imp_Null_ T
+_5_Imp_Null____________ F
+_Null_Imp_5____________ F
+_0_Imp_Null_____1_ T
+_Null_Imp_255____________ F
+_Null_Eqv_True____________ T
+_Null_Xor_0____________ T
+end

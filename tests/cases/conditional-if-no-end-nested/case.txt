@@ -1,0 +1,4 @@
+# Nested #If without #End If.
+# VB6 (measured 2026-12-23): Line 3 : You must terminate the # If block with an # EndIf (the build fails)
+compiler-exit = 1
+message = {source}(3,1): error: This #If has no #End If: every #If block ends with #End If on a line of its own (VB6: You must terminate the #If block with an #EndIf).

@@ -1,7 +1,9 @@
 Attribute VB_Name = "modLexer"
 'Splits a unit's text into tokens: names, numbers, strings, symbols and line ends. Comments are
 'skipped. Every character is checked, comments and strings included: invisible ones are refused. A line
-'that ends in " _" goes on in the next one (line continuation), a comment too.
+'that ends in " _" goes on in the next one (line continuation), a comment too. The lines of conditional compilation
+'(#If, #ElseIf, #Else, #End If, #Const) and the lines of a branch that is not compiled become no tokens: modConditional
+'works them out here, before any parsing.
 Option Explicit
 
 'Fills the unit's tokens from its text. Stops at the first error, which it records in the unit.
@@ -14,9 +16,11 @@ Public Sub ScanTokens(Unit As SourceUnit)
   Dim Start As Long
   Dim TypeCode As Long
   Dim CharacterLength As Long
+  Dim Conditional As ConditionalState
 
   Line = 1
   AtLineStart = True
+  StartConditional Unit, Conditional
   Do While (Position < Unit.TextLength)
     Code = Unit.Text(Position)
     Start = Position
@@ -79,9 +83,18 @@ Public Sub ScanTokens(Unit As SourceUnit)
         AddToken Unit, TOKEN_SYMBOL, Position, 1, Line, ((Position - LineStart) + 1)
         Position = (Position + 1)
         AtLineStart = False
-      Case 35&  ' #: a date (#12/11/2026#), else a symbol
-        If Not ScanDate(Unit, Position, Line, LineStart) Then Exit Sub
-        AtLineStart = False
+      Case 35&  ' #: a directive of conditional compilation at a line's start (#If), a date (#12/11/2026#), else a symbol
+        If (AtLineStart And IsDirectiveAt(Unit, Position)) Then
+          'It and the lines it leaves out become no tokens; Position ends on the end of the last line it read.
+          If Not ConditionalLine(Unit, Conditional, Position, Line, LineStart) Then Exit Sub
+        Else
+          'A # alone or with another word at a line's start (VB6 does not take And as a shortcut: two Ifs).
+          If AtLineStart Then
+            If IsMistakenDirective(Unit, Position, Line, LineStart) Then Exit Sub
+          End If
+          If Not ScanDate(Unit, Position, Line, LineStart) Then Exit Sub
+          AtLineStart = False
+        End If
       Case 91&  ' [: a name in brackets ([Big Pear], [_First])
         If Not ScanBracketedName(Unit, Position, Line, LineStart) Then Exit Sub
         AtLineStart = False
@@ -147,6 +160,7 @@ Public Sub ScanTokens(Unit As SourceUnit)
     'Asm on the file's last line.
     If Not ScanAsmLines(Unit, Position, Line, LineStart) Then Exit Sub
   End If
+  If Not EndConditional(Unit, Conditional) Then Exit Sub
   AddToken Unit, TOKEN_END_OF_FILE, Position, 0, Line, ((Position - LineStart) + 1)
 End Sub
 

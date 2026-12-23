@@ -1,5 +1,21 @@
 UBE: list of changes, newest first.
 
+- **0.0.299** (2026-12-23): conditional compilation, as in VB6.
+  - `#If ... Then`, `#ElseIf ... Then`, `#Else`, `#End If` (and `#EndIf`) and `#Const`, inside and outside procedures,
+    measured in VB6: lines that are not compiled are never read as code; a directive in a false block is still worked
+    out, and a `#Const` there still defines; a malformed one there is ignored, but an invisible character is refused
+    there as everywhere in UBE source. Expressions have VB6's operators, a number beyond a LongLong as a Long128, Empty,
+    Null, dates, strings and the functions Abs, CBool, CByte, CCur, CDate, CDbl, CInt, CLng, CLngLng, CLngPtr, CSng,
+    CStr, CVar, CVErr, Fix, Int, Len, LenB and Sgn. Every error has its line and column.
+  - Predefined constants that follow the target, not the machine that compiles: UBE True on both systems; Win64 and
+    Win32 (1, as VB6's) on Windows; Linux on Linux; Mac and Win16 0. So one module can hold a Declare per system.
+  - Project constants with `CondComp="A = 1 : B = 2"` in a .UBE or .vbp file, and command-line constants with
+    `-d A=1:B=2`, which go over the project's (VB6's /d). Whole numbers of the LongLong range; a bad list is an error.
+  - A `#` alone or `#Foo` at a line's start is an error that says so (it was "A statement was expected here").
+  - The work is done in the lexer (modConditional), per module, so false blocks never reach the parser.
+  - Fixed: a Long128 compared with a Currency was made a Currency (error 6 beyond its range); it compares as Doubles.
+  - Fixed: a Const of the smallest Long128 (-170141183460469231731687303715884105728) was refused.
+  - Fixed: Abs of a Variant holding the smallest LongLong or Long128 gave error 6; it gives a Double, as -V does.
 - **0.0.298** (2026-12-22): the compiler with little memory: the linkers, the host's buffers and false messages.
   - lld-link runs with /threads:1 and ld.lld with --threads=1. Under a small memory limit their worker threads got no
     memory and they failed with an internal error, a crash code or a hang: on Windows from 41 to 140 MB of commit (Hello

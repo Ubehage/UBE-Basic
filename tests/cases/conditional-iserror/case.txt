@@ -1,0 +1,4 @@
+# IsError is no function of #If.
+# VB6 (measured 2026-12-23): Line 3 : Variable not defined (the build fails)
+compiler-exit = 1
+message = {source}(5,5): error: IsError cannot be used in #If or #Const: they may use only Abs, CBool, CByte, CCur, CDate, CDbl, CInt, CLng, CLngLng, CLngPtr, CSng, CStr, CVar, CVErr, Fix, Int, Len, LenB and Sgn (VB6: Variable not defined).

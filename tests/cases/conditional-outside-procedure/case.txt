@@ -1,0 +1,5 @@
+# #If outside procedures.
+# VB6 (measured 2026-12-23): builds; prints else
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

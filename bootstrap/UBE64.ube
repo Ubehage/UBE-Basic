@@ -12,6 +12,7 @@ Module=modDate; ..\compiler\modDate.bas
 Module=modWhole; ..\compiler\modWhole.bas
 Module=modSource; ..\compiler\modSource.bas
 Module=modLexer; ..\compiler\modLexer.bas
+Module=modConditional; ..\compiler\modConditional.bas
 Module=modAsm; ..\compiler\modAsm.bas
 Module=modParser; ..\compiler\modParser.bas
 Module=modCheck; ..\compiler\modCheck.bas

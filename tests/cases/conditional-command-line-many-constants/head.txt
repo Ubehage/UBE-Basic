@@ -1,0 +1,5 @@
+Type=Exe
+Console=Yes
+Module=Program; Program.bas
+Startup="Sub Main"
+CondComp="

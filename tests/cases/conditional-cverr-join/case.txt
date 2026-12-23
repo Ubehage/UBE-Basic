@@ -1,0 +1,4 @@
+# An error value joined with &.
+# VB6 (measured 2026-12-23): Line 3 : Type mismatch (the build fails)
+compiler-exit = 1
+message = {source}(5,14): error: An error value (of CVErr) can only be kept in a #Const or made text with CStr; it is no number, Boolean or String (VB6: Type mismatch).

@@ -1,0 +1,5 @@
+# A #Const in a false block still defines.
+# VB6 (measured 2026-12-23): builds; prints X set in false block
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

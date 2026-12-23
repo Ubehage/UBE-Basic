@@ -1,0 +1,8 @@
+Null_Imp_5=5_
+5_Imp_Null=-6_
+Null_Imp_255=255_
+Null Imp 0 is Null
+2_Imp_Null=-3_
+True Imp Null is Null
+Null Imp False is Null
+end

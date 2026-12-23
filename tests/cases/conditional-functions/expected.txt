@@ -1,0 +1,12 @@
+len T
+lenb T
+abs T
+sgn T
+int T
+fix T
+cint T
+clng T
+cstr T
+lenvar T
+lenk F
+cbool T

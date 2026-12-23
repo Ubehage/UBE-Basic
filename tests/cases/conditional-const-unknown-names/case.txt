@@ -1,0 +1,5 @@
+# Names that are no #Const are 0: a variable of code (Y) and intrinsic constants of code (vbCrLf, vbTrue); Len("a") is 1.
+# VB6 (measured 2026-12-23): builds; prints X 0, C 0, T 0
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

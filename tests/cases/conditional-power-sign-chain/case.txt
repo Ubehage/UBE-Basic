@@ -1,0 +1,6 @@
+# A sign after ^ takes the rest of the powers in #If and #Const, as in code and VB6 (VB6, measured in case power-rules:
+# 2 ^ -1 ^ 2 is 0.5). Each line prints what code gives and whether #If gives the same (before 0.0.299 fix 4, #If took
+# 2 ^ -1 ^ 2 as (2 ^ -1) ^ 2, 0.25).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

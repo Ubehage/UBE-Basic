@@ -1,0 +1,6 @@
+# The project's CondComp may give a predefined constant another value, as VB6's does with Win32 (measured
+# 2026-12-23), and its numbers may be beyond an Integer (agents' decision; VB6 takes -32768 to 32767).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

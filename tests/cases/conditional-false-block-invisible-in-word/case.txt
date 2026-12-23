@@ -1,0 +1,3 @@
+# An invisible character inside the word of a directive in a false block (#E<U+200B>nd If) is refused.
+compiler-exit = 1
+message = {source}(7,3): error: The character U+200B is invisible or a special space; it is never allowed in UBE source.

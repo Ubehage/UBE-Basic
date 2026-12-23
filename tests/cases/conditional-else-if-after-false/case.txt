@@ -1,0 +1,5 @@
+# #Else If (two words) after a false #If is a malformed #Else, ignored in a false block.
+# VB6 (measured 2026-12-23): builds; prints end
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

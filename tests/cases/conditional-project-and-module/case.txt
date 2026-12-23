@@ -1,0 +1,6 @@
+# Project constants, module constants and a second module.
+# VB6 (measured 2026-12-23) gives the same output.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

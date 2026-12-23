@@ -1,0 +1,3 @@
+# Remark is a name, not Rem: in a false block the " after it starts a string, as the lexer takes it.
+compiler-exit = 1
+message = {source}(7,14): error: The character U+200B is invisible or a special space; it is never allowed in UBE source, not even in a string.

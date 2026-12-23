@@ -13556,8 +13556,10 @@ Private Function SetNumeric(Unit As SourceUnit, ByVal Node As Long) As Boolean
       If (Unit.Nodes(Node).Kind = NODE_COMPARE) Then
         TypeCode = CombinedNumeric(LeftNumeric, RightNumeric)
         If (((LeftNumeric = TYPE_SINGLE) And (RightNumeric = TYPE_DOUBLE)) Or ((LeftNumeric = TYPE_DOUBLE) And (RightNumeric = TYPE_SINGLE))) Then TypeCode = TYPE_SINGLE
-        'A Currency with any number compares as Currencies (VB6, measured 2026-12-11: 0@ = 0.00001 is True).
+        'A Currency with any number compares as Currencies (VB6, measured 2026-12-11: 0@ = 0.00001 is True), but with a
+        'Long128 as Doubles (LANGUAGE.md, Long128), as Variants compare them (Variants.NumberOrder).
         If ((LeftNumeric = TYPE_CURRENCY) Or (RightNumeric = TYPE_CURRENCY)) Then TypeCode = TYPE_CURRENCY
+        If (IsLong128WithCurrency(LeftNumeric, RightNumeric)) Then TypeCode = TYPE_DOUBLE
         'A Date compares as a Double, also with a Currency (VB6, measured 2026-12-11: D = 46367.6042@ is False).
         If ((LeftNumeric = TYPE_DATE) Or (RightNumeric = TYPE_DATE)) Then TypeCode = TYPE_DOUBLE
         If (IsFloatType(TypeCode) Or (TypeCode = TYPE_CURRENCY)) Then
@@ -13681,6 +13683,12 @@ Private Function CombinedNumeric(ByVal LeftNumeric As Long, ByVal RightNumeric A
   Else
     CombinedNumeric = WholeNumeric(LeftNumeric, RightNumeric)
   End If
+End Function
+
+'Tells whether one of two operands' kinds of number (Numeric) is a Long128 and the other a Currency, which compare as
+'Doubles (LANGUAGE.md, Long128).
+Private Function IsLong128WithCurrency(ByVal LeftNumeric As Long, ByVal RightNumeric As Long) As Boolean
+  IsLong128WithCurrency = (((LeftNumeric = TYPE_LONG128) And (RightNumeric = TYPE_CURRENCY)) Or ((LeftNumeric = TYPE_CURRENCY) And (RightNumeric = TYPE_LONG128)))
 End Function
 
 'Checks that UBE's library has the routines that turn a Single or Double into text and back (std-lib\Strings.bas):
@@ -14130,6 +14138,17 @@ Private Function CheckNumber(Unit As SourceUnit, ByVal Node As Long, ByVal Top A
   CheckNumber = CheckNumberValue(Unit, Node, Top, NumberValue(Unit, Node))
 End Function
 
+'Tells whether Node is the number one beyond the largest Long128 (allowed only after a minus sign, CheckNumberValue).
+Private Function IsSmallestLong128Number(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  Dim Value As String
+  Dim TypeCode As Long
+
+  If (Node = 0) Then Exit Function
+  If (Unit.Nodes(Node).Kind <> NODE_NUMBER) Then Exit Function
+  If (Len(ReadNumber(NumberText(Unit, Node), Value, TypeCode)) > 0) Then Exit Function
+  IsSmallestLong128Number = (Value = TypeSmallestMagnitude(TYPE_LONG128))
+End Function
+
 'CheckNumber for a number whose value (decimal text, NumberValue) is already known.
 Private Function CheckNumberValue(Unit As SourceUnit, ByVal Node As Long, ByVal Top As Long, ByVal Value As String) As Boolean
   Dim Negated As Boolean
@@ -14294,7 +14313,7 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
     'The kind of number it gives (Numeric, as SetNumeric works it out for a program); a Single, Double or
     'Currency operation works on its operands made that type. With a Currency (VB6, measured 2026-12-11): + and -
     'give a Currency, * too unless the other is a Single or Double (a Double), / a Double; comparisons are done
-    'as Currency.
+    'as Currency, but with a Long128 as Doubles (LANGUAGE.md, Long128).
     Numeric = 0
     Select Case Unit.Nodes(Node).Kind
       Case NODE_ADD, NODE_SUBTRACT, NODE_MULTIPLY, NODE_DIVIDE
@@ -14317,6 +14336,7 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
         Numeric = CombinedNumeric(LeftNumeric, RightNumeric)
         If (((LeftNumeric = TYPE_SINGLE) And (RightNumeric = TYPE_DOUBLE)) Or ((LeftNumeric = TYPE_DOUBLE) And (RightNumeric = TYPE_SINGLE))) Then Numeric = TYPE_SINGLE
         If ((LeftNumeric = TYPE_CURRENCY) Or (RightNumeric = TYPE_CURRENCY)) Then Numeric = TYPE_CURRENCY
+        If (IsLong128WithCurrency(LeftNumeric, RightNumeric)) Then Numeric = TYPE_DOUBLE
       Case NODE_POWER
         Numeric = TYPE_DOUBLE
       Case NODE_NEGATE
@@ -14337,7 +14357,13 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
       Case NODE_NUMBER
         Call ReadNumber(NumberText(Unit, Node), Text, Code)
         If Not CheckNumberValue(Unit, Node, Top, Text) Then Exit Function
-        Values(Node) = WholeFromDecimal(Text, Overflow)
+        If (Text = TypeSmallestMagnitude(TYPE_LONG128)) Then
+          'One beyond the largest Long128, which CheckNumberValue allows only after a minus sign: the smallest Long128
+          'here, whose minus sign (NODE_NEGATE) then leaves it as it is, as a program takes it.
+          Values(Node) = WholeFromDecimal(TypeSmallest(TYPE_LONG128), Overflow)
+        Else
+          Values(Node) = WholeFromDecimal(Text, Overflow)
+        End If
         If (Code = TYPE_INTEGER) Then Numeric = NUMERIC_SMALL
         If (Code = TYPE_LONG128) Then Numeric = TYPE_LONG128
         Types(Node) = Code
@@ -14449,6 +14475,9 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
           Values(Node) = FloatNegate(LeftValue)
         ElseIf (Numeric = TYPE_CURRENCY) Then
           If Not ConstantCurrencyStep(Unit, Constant, Node, "-", WholeZero(), LeftValue, Values(Node)) Then Exit Function
+        ElseIf IsSmallestLong128Number(Unit, Unit.Nodes(Node).FirstChild) Then
+          'The minus sign of the smallest Long128, whose number holds it already (NODE_NUMBER above).
+          Values(Node) = LeftValue
         Else
           Values(Node) = WholeNegate(LeftValue, Overflow)
         End If
@@ -15253,7 +15282,7 @@ End Function
 'takes off its sign, with the spaces or tabs after it: Body is then &H or &O, digits and maybe a type character
 '(&&, & or %), or decimal digits with a point and an exponent E (at least one digit before or after the point),
 'as Strings.StringReadScaled reads them. Returns False for anything else.
-Private Function NumberTextBody(ByRef Body As String, ByRef Negative As Boolean) As Boolean
+Public Function NumberTextBody(ByRef Body As String, ByRef Negative As Boolean) As Boolean
   Dim Position As Long
   Dim Count As Long
   Dim Char As String
@@ -15327,7 +15356,7 @@ End Function
 'text (Strings.StringReadBased): by the type character's size (&& 64 bits, & 32, % 16), else the smallest of 16,
 '32 and 64 bits that holds the digits, as two's complement, then the sign. Sets Value and returns 0, or 6 when
 'it does not fit.
-Private Function BasedTextWhole(ByVal Body As String, ByVal Negative As Boolean, ByRef Value As String) As Long
+Public Function BasedTextWhole(ByVal Body As String, ByVal Negative As Boolean, ByRef Value As String) As Long
   Dim Base As String
   Dim Size As Long
   Dim Position As Long
@@ -15489,7 +15518,7 @@ End Function
 
 'Returns a whole number divided by 10000 and rounded half to even, as a program rounds a Currency (its
 '1/10000ths) to a whole number (2.5 is 2, 3.5 is 4) and a product of two to 1/10000ths.
-Private Function CurrencyRounded(ByVal Value As String) As String
+Public Function CurrencyRounded(ByVal Value As String) As String
   Dim Quotient As String
   Dim Remainder As String
   Dim Failed As Boolean
@@ -15517,7 +15546,7 @@ End Function
 
 'Returns a Currency (its 1/10000ths) as text, as a program writes it: up to 4 places, no zeros at the end, a
 'point ("0.3333", "-2.5", "7").
-Private Function CurrencyText(ByVal Value As String) As String
+Public Function CurrencyText(ByVal Value As String) As String
   Dim Digits As String
   Dim Places As String
   Dim Overflow As Boolean

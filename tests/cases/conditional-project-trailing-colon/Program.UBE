@@ -1,0 +1,4 @@
+Type=Exe
+Console=Yes
+Module=Program; Program.bas
+CondComp="A = 1 :"

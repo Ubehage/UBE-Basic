@@ -1,0 +1,4 @@
+# Text and fractions as conditions.
+# VB6 (measured 2026-12-23): Line 9 : Type mismatch (the build fails)
+compiler-exit = 1
+message = {source}(11,5): error: The text "abc" is no number, so it cannot be used here (VB6: Type mismatch).

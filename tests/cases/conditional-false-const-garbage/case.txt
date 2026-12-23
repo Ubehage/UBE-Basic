@@ -1,0 +1,5 @@
+# #Const Q = = = in a false block is ignored.
+# VB6 (measured 2026-12-23): builds; prints done
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

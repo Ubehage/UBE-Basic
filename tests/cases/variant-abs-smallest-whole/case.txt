@@ -1,0 +1,6 @@
+# Abs of a Variant holding the smallest Long128 or the smallest LongLong gives the Double, as -V does (a result past
+# the Variant's type; it was error 6 before 0.0.299 fix 4). One more than the smallest stays in its type. A typed
+# Long, LongLong or Long128 keeps Overflow (6) there, as VB6 with Abs of the smallest Long. #If Abs gives the Double too.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

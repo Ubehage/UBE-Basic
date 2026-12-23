@@ -1,0 +1,5 @@
+# Comparing numbers with text, typed and Variant.
+# VB6 (measured 2026-12-23) gives the same output.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

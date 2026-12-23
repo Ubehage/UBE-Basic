@@ -1,0 +1,3 @@
+# A typed Long128 that grows past 128 bits is an Overflow, as in code (Const C = <largest Long128> + 1).
+compiler-exit = 1
+message = {source}(4,45): error: This is too large for a Long128 while it is worked out (VB6: Overflow).

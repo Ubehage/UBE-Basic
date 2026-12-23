@@ -1,0 +1,5 @@
+# Line and column numbers stay right after skipped lines, continued lines among them. The open string's line ends in
+# " _", so it takes in the #Const line (as in VB6), InFalse is never defined, the Dim is skipped, and the fault is A,
+# not declared, on line 13 at column 5.
+compiler-exit = 1
+message = {source}(13,5): error:

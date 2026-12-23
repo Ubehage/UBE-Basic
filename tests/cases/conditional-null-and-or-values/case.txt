@@ -1,0 +1,5 @@
+# The values of And and Or with Null: 0 And Null is 0, x Or Null is x, else Null.
+# VB6 (measured 2026-12-23): builds; prints Null And 5 is Null, 5 And Null is Null, 0_And_Null=0_, Null_And_0=0_, Null_Or_5=5_, 5_Or_Null=5_, -1_Or_Null=-1_, Null_Or_-1=-1_, Null Or 0 is Null, False Or Null is Null, Null And True is Null, Null_Imp_True=True_, end
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

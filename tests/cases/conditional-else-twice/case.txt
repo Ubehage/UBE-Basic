@@ -1,0 +1,4 @@
+# #Else twice.
+# VB6 (measured 2026-12-23): Line 4 : An # Else clause must be preceded by an # If (the build fails)
+compiler-exit = 1
+message = {source}(6,1): error: This #If block has an #Else already; it has only one, its last branch (VB6: An #Else clause must be preceded by an #If).

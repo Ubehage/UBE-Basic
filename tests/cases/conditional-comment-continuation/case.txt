@@ -1,0 +1,5 @@
+# A comment and a continued line in #Const.
+# VB6 (measured 2026-12-23): builds; prints B 2
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

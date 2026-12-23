@@ -1,0 +1,4 @@
+# #Const If.
+# VB6 (measured 2026-12-23): Line 1 : Expected: identifier (the build fails)
+compiler-exit = 1
+message = {source}(3,8): error: If is a word of the language; a constant needs another name (VB6: Expected: identifier).

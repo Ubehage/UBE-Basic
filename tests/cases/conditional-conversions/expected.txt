@@ -1,0 +1,14 @@
+cbyte T
+cdbl T
+csng T
+ccur T
+cdate T
+cvar T
+lens T
+leni T
+lenbi T
+lenexpr T
+absS T
+cstrb T
+cbools T
+intneg T

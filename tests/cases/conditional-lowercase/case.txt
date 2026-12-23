@@ -1,0 +1,7 @@
+# Directives in lower case.
+# VB6 (measured 2026-12-23): builds; prints lower T, upper T
+# Linux: Win32 is 0 and Win64 False there, so the lines that test them give the other answer.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+linux-program-output = expected-linux.txt

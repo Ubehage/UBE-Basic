@@ -1,0 +1,4 @@
+# A #Const in a false block is evaluated.
+# VB6 (measured 2026-12-23): Line 4 : Division by zero (the build fails)
+compiler-exit = 1
+message = {source}(6,14): error: Division by zero.

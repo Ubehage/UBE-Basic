@@ -1,0 +1,4 @@
+# #If Then.
+# VB6 (measured 2026-12-23): Line 3 : An # ElseIf, # Else, or # EndIf must be preceded by an # If clause (the build fails)
+compiler-exit = 1
+message = {source}(4,5): error: A value is expected here, not Then.

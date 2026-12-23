@@ -1,0 +1,6 @@
+Type=Exe
+Console=Yes
+Module=Mod2; Mod2.bas
+Module=Program; Program.bas
+Startup="Sub Main"
+CondComp="Win32 = 0"

@@ -3,7 +3,7 @@ Attribute VB_Name = "modMain"
 'Portable: everything that talks to the operating system is in modHost.
 Option Explicit
 
-Public Const UBE_VERSION As String = "0.0.298"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
+Public Const UBE_VERSION As String = "0.0.299"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
 
 'Exit codes of ube.exe.
 Public Const EXIT_COMPILED As Long = 0         'the program was made
@@ -97,7 +97,8 @@ End Sub
 
 'Checks the arguments and files, then compiles the source into the output program. Returns an exit code. The
 'arguments: the source and the program, after them in any order -target and the system the program is for
-'(windows or linux; the compiler's own system when it is left out) and -whole-library (every procedure of the
+'(windows or linux; the compiler's own system when it is left out), -d and the constants of conditional compilation the
+'program's modules see (Name=number, separated by :, as VB6's /d; modConditional), and -whole-library (every procedure of the
 'library is read, checked and written into the program, not only those it calls: how the tests find a fault in
 'one no program calls yet, 0.0.276); for the tests too, -string-constant-limit <characters> and -windows-strings-limit
 '<bytes> lower those two limits (modCheck, modEmit), so their refusals are reached with little memory (0.0.295).
@@ -111,6 +112,9 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
   Dim Wrong As Boolean
   Dim Largest As Double
   Dim Value As Double
+  Dim Defines As String
+  Dim Given As String
+  Dim Offset As Long
 
   'This compile's waits for files other programs hold start afresh (the host keeps them per compile).
   HostNewCompile
@@ -131,6 +135,24 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
         Compile = EXIT_CANNOT_RUN
         Exit Function
       End If
+      Index = (Index + 2)
+    ElseIf (Arguments(Index) = "-d") Then
+      'Constants of conditional compilation, as VB6's /d: -d A=1:B=2 (modConditional). Given more than once, the later
+      'ones take the place of earlier ones of their names.
+      If (Index = (ArgumentCount - 1)) Then
+        Problem = "-d needs the constants of conditional compilation after it: Name=number, separated by : (-d DEBUG=1:LEVEL=2)."
+        WriteErrorLine Problem
+        Compile = EXIT_CANNOT_RUN
+        Exit Function
+      End If
+      Problem = ReadGivenConstants(Arguments(Index + 1), Given, Offset)
+      If (Len(Problem) > 0) Then
+        Problem = "In the constants after -d, " & Quoted(Arguments(Index + 1)) & ", at character " & CStr(Offset) & ": " & Problem
+        WriteErrorLine Problem
+        Compile = EXIT_CANNOT_RUN
+        Exit Function
+      End If
+      Defines = MergedGivenConstants(Defines, Given)
       Index = (Index + 2)
     ElseIf (Arguments(Index) = "-whole-library") Then
       WholeLibrary = True
@@ -161,7 +183,7 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
     Problem = "UBE " & UBE_VERSION & ": a compiler for the language of Visual Basic 6."
     WriteMessageLine Problem
     Problem = ""
-    Problem = "Usage: ube <source file or project (.UBE)> <output program> [-target windows|linux] [-whole-library]"
+    Problem = "Usage: ube <source file or project (.UBE)> <output program> [-target windows|linux] [-d Name=number:Name=number] [-whole-library]"
     WriteMessageLine Problem
     Compile = EXIT_CANNOT_RUN
     Exit Function
@@ -177,7 +199,7 @@ Private Function Compile(Arguments() As String, ByVal ArgumentCount As Long) As 
     Exit Function
   End If
 
-  Compile = CompileProgram(SourcePath, OutputPath, Target, WholeLibrary)
+  Compile = CompileProgram(SourcePath, OutputPath, Target, WholeLibrary, Defines)
 End Function
 
 'Returns the whole number an argument writes in decimal digits (nothing else), from 1 to Largest, or -1 when it is none.

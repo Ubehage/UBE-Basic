@@ -72,6 +72,11 @@ ube Program.UBE Program.exe
 A program of several modules is a project file, `.UBE`, in the form of VB6's `.vbp` (a `.vbp` works too).
 Its `Module=<name>; <file>` lines name the modules. Add `-target linux` to make a program for Linux.
 
+Conditional compilation works as in VB6 (`#If`, `#ElseIf`, `#Else`, `#End If`, `#Const`). Its constants come from
+`#Const` in a module, `CondComp="A = 1 : B = 2"` in the project file, and `-d A=1:B=2` on the command line, which goes
+over the project's. `UBE` is True, `Win64` and `Win32` tell a program for Windows, and `Linux` one for Linux, after
+`-target`, so one module can serve both systems.
+
 Every program is compiled together with UBE's standard library, the `std-lib` folder, and only what the
 program uses ends up in it. `-whole-library` puts all of the library in, every procedure read and checked:
 the tests use it to find a fault in a part no program calls yet. `-string-constant-limit <characters>` and

@@ -1,0 +1,6 @@
+Type=Exe
+Console=Yes
+Module=Program; Program.bas
+Module=Other; Other.bas
+Startup="Sub Main"
+CondComp="A = 1 : B = 2 : C = 3"

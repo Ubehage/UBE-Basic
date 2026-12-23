@@ -1,0 +1,12 @@
+# A project with 50000 constants of conditional compilation (CondComp): they are read and found in linear time
+# (before 0.0.299 fix 1 they took 196 s; 3 s after, with the VB6 seed).
+# The project is made when the case runs: head.txt, line.txt 49999 times (C1 = 1 : ... ), then Program.UBE.
+source = Program.UBE
+source-head = head.txt
+source-prefix = line.txt
+source-prefix-repeat = 49999
+source-prefix-numbered = yes
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+time-limit = 15000

@@ -1,0 +1,5 @@
+# #Const of each kind of value and operator.
+# VB6 (measured 2026-12-23) gives the same output.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

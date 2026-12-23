@@ -1,0 +1,4 @@
+# An invisible character (U+200B) in a line of a false block: refused as everywhere in UBE source. Here it would hide
+# a fake #End If (0.0.299 fix 2: the line was passed over without a word, and the line after it left out).
+compiler-exit = 1
+message = {source}(7,5): error: The character U+200B is invisible or a special space; it is never allowed in UBE source.

@@ -1,0 +1,3 @@
+# A ( in #If without its ).
+compiler-exit = 1
+message = {source}(4,12): error: ) is expected here, to close the ( of column 5.

@@ -1,0 +1,4 @@
+# A line continued with _ is no directive at its next line.
+# VB6 (measured 2026-12-23): Line 14 : An # ElseIf, # Else, or # EndIf must be preceded by an # If clause (the build fails)
+compiler-exit = 1
+message = {source}(15,15): error: Nothing may follow Then on the line of #If but a comment; the lines of the branch follow on lines of their own.

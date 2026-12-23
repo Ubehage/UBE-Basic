@@ -1,0 +1,3 @@
+# An invisible character in the comment of a directive line is refused, as in any comment (accepted before 0.0.299 fix 2).
+compiler-exit = 1
+message = {source}(5,15): error: The character U+200B is invisible or a special space; it is never allowed in UBE source, not even in a comment.

@@ -1,0 +1,7 @@
+# A name never defined is a Variant 0.
+# VB6 (measured 2026-12-23) gives the same output.
+# Linux: Win32 is 0 and Win64 False there, so the lines that test them give the other answer.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+linux-program-output = expected-linux.txt

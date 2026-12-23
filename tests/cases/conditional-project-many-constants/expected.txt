@@ -1,0 +1,4 @@
+C1 is 1
+C25000 is 25000
+C50000 is 50000
+C50001 is not given

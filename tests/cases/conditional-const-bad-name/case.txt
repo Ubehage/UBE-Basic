@@ -1,0 +1,4 @@
+# #Const 1A.
+# VB6 (measured 2026-12-23): Line 1 : Expected: identifier (the build fails)
+compiler-exit = 1
+message = {source}(3,8): error: This number is not written as a number is (12, 2.5, 1E3, &HFF, 5&).

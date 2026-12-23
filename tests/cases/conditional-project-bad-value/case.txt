@@ -1,0 +1,4 @@
+# A CondComp value that is no whole number is an error at its place in the project file (VB6, measured 2026-12-23, refuses True, 2.5, &H10, strings and 1+1 too).
+source = Program.UBE
+compiler-exit = 1
+message = {source}(4,23): error: In CondComp, the value of B must be a whole number written in digits

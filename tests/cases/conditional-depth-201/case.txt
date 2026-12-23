@@ -1,0 +1,3 @@
+# 201 parentheses, minus signs, Nots and calls inside each other are refused with a message, never a crash.
+compiler-exit = 1
+message = {source}(4,355): error: This expression has more than 200 parentheses, minus signs or Nots inside each other.

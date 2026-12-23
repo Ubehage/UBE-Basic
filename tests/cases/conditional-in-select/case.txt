@@ -1,0 +1,5 @@
+# #If inside Select Case and With.
+# VB6 (measured 2026-12-23): builds; prints case 2, 7
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

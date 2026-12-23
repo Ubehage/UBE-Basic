@@ -1,0 +1,5 @@
+# #Const names an intrinsic constant (vbCrLf is just an undefined name).
+# VB6 (measured 2026-12-23): builds; prints nothing
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

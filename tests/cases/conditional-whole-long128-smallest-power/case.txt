@@ -1,0 +1,4 @@
+# -<one beyond the largest Long128> ^ 1 is -(N ^ 1): the number is no operand of the minus sign, so it is too large, as
+# in code.
+compiler-exit = 1
+message = {source}(3,13): error: The number 170141183460469231731687303715... is too large: whole numbers go from -170141183460469231731687303715884105728 to 170141183460469231731687303715884105727 (a Long128).

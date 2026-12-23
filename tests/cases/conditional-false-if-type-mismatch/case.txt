@@ -1,0 +1,4 @@
+# An #If inside a false block is evaluated.
+# VB6 (measured 2026-12-23): Line 4 : Type mismatch (the build fails)
+compiler-exit = 1
+message = {source}(6,9): error: The text "a" is no number, so it cannot be used here (VB6: Type mismatch).

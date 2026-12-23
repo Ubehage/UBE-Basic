@@ -1,0 +1,5 @@
+# A Long128 compared with a Currency in a constant compares as Doubles, as in a program (long128-currency-compare); it
+# was refused as too large for a Currency before 0.0.299 fix 3.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

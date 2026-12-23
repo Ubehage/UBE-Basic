@@ -590,6 +590,9 @@ Public Type SourceUnit
   HoldsObject As Boolean  'a hidden module that holds a predeclared class's object (modCompiler)
   IsConsole As Boolean    'a project with Console=Yes: a console program (modProject)
   ProjectName As String   'a project's Name= (modProject), "" without one
+  ConditionalConstants As String 'the constants of conditional compilation this module is given, "name=value:" for each
+                          '(modConditional): its project's CondComp= and, for the program's modules, the command
+                          'line's -d; in a project file its own CondComp= (modProject)
   Text() As Long          'the source as code points (from 0), then the text of tokens made by AddNameToken
   TextLength As Long      'the source's length
   AddedText As Long       'how many code points AddNameToken put after the source

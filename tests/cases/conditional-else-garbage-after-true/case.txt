@@ -1,0 +1,4 @@
+# #Else garbage after a true branch.
+# VB6 (measured 2026-12-23): Line 5 : Syntax error (the build fails)
+compiler-exit = 1
+message = {source}(7,7): error: Nothing may follow #Else on its line but a comment.

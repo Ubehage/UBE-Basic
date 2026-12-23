@@ -1,0 +1,4 @@
+# Null as a condition.
+# VB6 (measured 2026-12-23): Line 2 : Invalid use of Null (the build fails)
+compiler-exit = 1
+message = {source}(4,5): error: The condition is Null, which is neither True nor False (VB6: Invalid use of Null).

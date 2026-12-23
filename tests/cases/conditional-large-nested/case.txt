@@ -1,0 +1,5 @@
+# 5000 #If blocks inside each other, each with an #Else of a bad line, and 5000 more inside a false block: the
+# depth has no limit but memory, and the time stays short.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

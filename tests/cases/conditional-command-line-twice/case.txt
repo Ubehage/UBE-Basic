@@ -1,0 +1,5 @@
+# -d given twice: the constants of both count, and a later one of a name wins (agents' decision).
+arguments = {source} {output} -d A=1:B=3 -d A=2
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

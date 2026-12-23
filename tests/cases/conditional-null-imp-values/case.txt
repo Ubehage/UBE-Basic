@@ -1,0 +1,5 @@
+# The values of Imp with Null: x Imp Null is Not x, Null Imp x is x, Null where that is 0.
+# VB6 (measured 2026-12-23): builds; prints Null_Imp_5=5_, 5_Imp_Null=-6_, Null_Imp_255=255_, Null Imp 0 is Null, 2_Imp_Null=-3_, True Imp Null is Null, Null Imp False is Null, end
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
