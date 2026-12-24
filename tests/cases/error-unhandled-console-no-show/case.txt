@@ -1,0 +1,4 @@
+# Console.WriteLine without Console.Show: error 91 leaves Sub Main and ends the program with its message (0.0.300; before: nothing happened).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt

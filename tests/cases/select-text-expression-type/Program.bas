@@ -19,6 +19,7 @@ Sub Main()
   Dim B As Boolean, C As Boolean, A(1) As Boolean, R As Rec, I As Integer, L As Long, X As Double
   Dim By As Byte, D As Date, V As Variant
   On Error Resume Next
+  On Error Resume Next
   B = True: C = False: A(1) = True: R.Flag = True
   Select Case (Not C)
     Case "True": W "not true"

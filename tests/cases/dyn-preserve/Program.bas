@@ -1,10 +1,12 @@
 Private Passed As Long
 
 Sub Check(ByVal Ok As Boolean)
+  On Error Resume Next
   If Ok Then Passed = Passed + 1
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim A() As Long
   ReDim A(3)
   A(1) = 11: A(3) = 33

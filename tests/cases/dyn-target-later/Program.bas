@@ -1,16 +1,19 @@
 Dim M() As Long
 
 Function Shrink() As Long
+  On Error Resume Next
   ReDim M(1)
   Shrink = 9
 End Function
 
 Function Index() As Long
+  On Error Resume Next
   ReDim M(1 To 3)
   Index = 2
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim R As Long
   ReDim M(100)
   M(50) = Shrink()

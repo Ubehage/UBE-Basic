@@ -1,5 +1,6 @@
 Dim B As Byte, I As Integer
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long
   X = 300
   B = 7

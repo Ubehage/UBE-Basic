@@ -482,8 +482,8 @@ Public Function Log(ByVal Number As Double) As Double
 End Function
 
 'Returns the sine of an angle in radians (VB6: Sin, a Double). From 2^63 up it is error 5, as in VB6 (whose
-'processor gives up there). The library's errors are raised here, by the procedure the program calls: a raise
-'goes up one level only.
+'processor gives up there). The library's errors are raised here, by the procedure the program calls (until 0.0.300
+'a raise went up one level only).
 Public Function Sin(ByVal Number As Double) As Double
   If Not ((Number < 9.2233720368547758E+18) And (Number > -9.2233720368547758E+18)) Then Err.Raise 5
   Sin = MathCircle(Number, 1)

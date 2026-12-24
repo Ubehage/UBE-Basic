@@ -1,0 +1,7 @@
+# A console program with no standard error (a null handle) that ends with an error no handler takes: no box, exit
+# code 1 within the time limit (0.0.300 fix round 2: it showed a box and waited; a box stops the program after 10 s).
+compiler-exit = 0
+program-exit = 1
+program-output = output.txt
+program-error-closed = yes
+program-subsystem = console

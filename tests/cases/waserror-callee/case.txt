@@ -1,3 +1,4 @@
-# An error in a callee makes WasError True in the caller.
+# An error in a callee makes WasError True in the caller: one the callee skips (its Resume Next), and one that leaves
+# the callee (no handler) and reaches the caller's Resume Next (0.0.300).
 compiler-exit = 0
-program-exit = 1
+program-exit = 11

@@ -7,6 +7,7 @@ Function Work(ByVal N As Long) As Long
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   Dim T As LongLong
   Dim B() As Long

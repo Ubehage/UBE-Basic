@@ -1,0 +1,90 @@
+-1 Automation error|Application-defined or object-defined error
+0 |
+1 Application-defined or object-defined error|Application-defined or object-defined error
+3 Return without GoSub|Return without GoSub
+5 Invalid procedure call or argument|Invalid procedure call or argument
+6 Overflow|Overflow
+7 Out of memory|Out of memory
+9 Subscript out of range|Subscript out of range
+10 This array is fixed or temporarily locked|This array is fixed or temporarily locked
+11 Division by zero|Division by zero
+13 Type mismatch|Type mismatch
+14 Out of string space|Out of string space
+16 Expression too complex|Expression too complex
+17 Can't perform requested operation|Can't perform requested operation
+18 User interrupt occurred|User interrupt occurred
+20 Resume without error|Resume without error
+28 Out of stack space|Out of stack space
+35 Sub or Function not defined|Sub or Function not defined
+47 Too many DLL application clients|Too many DLL application clients
+48 Error in loading DLL|Error in loading DLL
+49 Bad DLL calling convention|Bad DLL calling convention
+51 Internal error|Internal error
+52 Bad file name or number|Bad file name or number
+53 File not found|File not found
+54 Bad file mode|Bad file mode
+55 File already open|File already open
+57 Device I/O error|Device I/O error
+58 File already exists|File already exists
+59 Bad record length|Bad record length
+61 Disk full|Disk full
+62 Input past end of file|Input past end of file
+63 Bad record number|Bad record number
+67 Too many files|Too many files
+68 Device unavailable|Device unavailable
+70 Permission denied|Permission denied
+71 Disk not ready|Disk not ready
+74 Can't rename with different drive|Can't rename with different drive
+75 Path/File access error|Path/File access error
+76 Path not found|Path not found
+91 Object variable or With block variable not set|Object variable or With block variable not set
+92 For loop not initialized|For loop not initialized
+93 Invalid pattern string|Invalid pattern string
+94 Invalid use of Null|Invalid use of Null
+96 Unable to sink events of object because the object is already firing events to the maximum number of event receivers that it supports|Unable to sink events of object because the object is already firing events to the maximum number of event receivers that it supports
+97 Can not call friend function on object which is not an instance of defining class|Can not call friend function on object which is not an instance of defining class
+98 A property or method call cannot include a reference to a private object, either as an argument or as a return value|A property or method call cannot include a reference to a private object, either as an argument or as a return value
+321 Invalid file format|Invalid file format
+322 Can't create necessary temporary file|Can't create necessary temporary file
+325 Invalid format in resource file|Invalid format in resource file
+380 Invalid property value|Invalid property value
+381 Invalid property array index|Invalid property array index
+382 Set not supported at runtime|Set not supported at runtime
+383 Set not supported (read-only property)|Set not supported (read-only property)
+385 Need property array index|Need property array index
+387 Set not permitted|Set not permitted
+393 Get not supported at runtime|Get not supported at runtime
+394 Get not supported (write-only property)|Get not supported (write-only property)
+422 Property not found|Property not found
+423 Property or method not found|Property or method not found
+424 Object required|Object required
+429 ActiveX component can't create object|ActiveX component can't create object
+430 Class does not support Automation or does not support expected interface|Class does not support Automation or does not support expected interface
+432 File name or class name not found during Automation operation|File name or class name not found during Automation operation
+438 Object doesn't support this property or method|Object doesn't support this property or method
+440 Automation error|Automation error
+442 Connection to type library or object library for remote process has been lost. Press OK for dialog to remove reference.|Connection to type library or object library for remote process has been lost. Press OK for dialog to remove reference.
+443 Automation object does not have a default value|Automation object does not have a default value
+445 Object doesn't support this action|Object doesn't support this action
+446 Object doesn't support named arguments|Object doesn't support named arguments
+447 Object doesn't support current locale setting|Object doesn't support current locale setting
+448 Named argument not found|Named argument not found
+449 Argument not optional|Argument not optional
+450 Wrong number of arguments or invalid property assignment|Wrong number of arguments or invalid property assignment
+451 Property let procedure not defined and property get procedure did not return an object|Property let procedure not defined and property get procedure did not return an object
+452 Invalid ordinal|Invalid ordinal
+453 Specified DLL function not found|Specified DLL function not found
+454 Code resource not found|Code resource not found
+455 Code resource lock error|Code resource lock error
+457 This key is already associated with an element of this collection|This key is already associated with an element of this collection
+458 Variable uses an Automation type not supported in Visual Basic|Variable uses an Automation type not supported in Visual Basic
+459 Object or class does not support the set of events|Object or class does not support the set of events
+460 Invalid clipboard format|Invalid clipboard format
+461 Method or data member not found|Method or data member not found
+462 The remote server machine does not exist or is unavailable|The remote server machine does not exist or is unavailable
+463 Class not registered on local machine|Class not registered on local machine
+481 Invalid picture|Invalid picture
+482 Printer error|Printer error
+735 Can't save file to TEMP|Can't save file to TEMP
+744 Search text not found|Search text not found
+746 Replacements too long|Replacements too long

@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long, Z As Long
   Select Case 7 Mod Z
     Case 0

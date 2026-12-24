@@ -37,6 +37,9 @@ Private ColorsKnown As Boolean
 'String.
 Private LineEndText As String
 
+'True while StreamUnhandledError writes, under OutputLock: ConsoleWriteUtf8 then writes to standard error.
+Private ToStandardError As Boolean
+
 'Marks a color that is an RGB value, for PlatformSetColors (bit 24, above every RGB value).
 Private Const COLOR_RGB As Long = &H1000000
 
@@ -47,6 +50,8 @@ Private InputLock As Long
 'A Console object is shown: the first makes sure there is a console (PlatformOpenConsole), which in a windowed
 'program started on its own opens a window.
 Public Sub StreamOpen()
+  'Resume Next: OutputLock and InputLock are always left, whatever fails between.
+  On Error Resume Next
   LockEnter VarPtr(OutputLock)
   If (ShownCount = 0) Then
     'A new console changes the input too; no thread reads now, as no Console is shown.
@@ -62,6 +67,8 @@ End Sub
 'A Console object is closed (or ends): after the last, a window opened for them closes, and what was read from
 'it is forgotten.
 Public Sub StreamClose()
+  'Resume Next: OutputLock and InputLock are always left, whatever fails between.
+  On Error Resume Next
   LockEnter VarPtr(OutputLock)
   If (ShownCount = 0) Then
     LockLeave VarPtr(OutputLock)
@@ -85,9 +92,12 @@ End Sub
 
 'Writes Text, and the system's line end when LineEnd is True, and returns 0. Output that cannot be written (a
 'closed pipe, no standard output) is dropped. Without memory for the line end, the first time: returns 7, and
-'nothing is written. It returns the error instead of raising it, and uses no error handler, so Console's
-'members can pass it up and leave Err alone when they succeed (an On Error statement clears Err).
+'nothing is written. It returns the error instead of raising it, and its first statement is On Error Resume Next,
+'which in the library keeps the caller's Err when it succeeds, so Console's members can pass the error up and
+'leave Err alone when they succeed.
 Public Function StreamWrite(ByRef Text As String, ByVal LineEnd As Boolean) As Long
+  'Resume Next: OutputLock is always left; a line end that could not be made (no memory) is 7, returned.
+  On Error Resume Next
   LockEnter VarPtr(OutputLock)
   If LineEnd Then
     If (Len(LineEndText) = 0) Then LineEndText = PlatformLineEnd()
@@ -191,7 +201,7 @@ Private Sub ConsoleWriteUtf8(ByRef Text As String, ByVal LineEnd As Boolean)
           End If
         Next Which
         If (Used > 12288) Then
-          Call PlatformWriteBytes(VarPtr(Bytes(0)), Used)
+          ConsoleWriteBytes VarPtr(Bytes(0)), Used
           Used = 0
         End If
       Next Index
@@ -204,7 +214,174 @@ Private Sub ConsoleWriteUtf8(ByRef Text As String, ByVal LineEnd As Boolean)
     Bytes(Used + 2) = &HBD&
     Used = (Used + 3)
   End If
-  If (Used > 0) Then Call PlatformWriteBytes(VarPtr(Bytes(0)), Used)
+  If (Used > 0) Then ConsoleWriteBytes VarPtr(Bytes(0)), Used
+End Sub
+
+'Writes Count bytes from Address made by ConsoleWriteUtf8: to standard error while ToStandardError is True, else to
+'standard output.
+Private Sub ConsoleWriteBytes(ByVal Address As LongPtr, ByVal Count As LongLong)
+  If ToStandardError Then
+    PlatformWriteErrorBytes Address, Count
+  Else
+    PlatformWriteBytes Address, Count
+  End If
+End Sub
+
+'Writes "Run-time error <number>: <description>" and the line end to standard error as UTF-8, for an error that
+'nothing handled: one that left Main, a callback or a Class_Terminate (the compiler's @ube.unhandled calls it before
+'the program ends with exit code 1; 0.0.300). Err is as the error left it. Title is the address of the program's name
+'(its characters and a 0, a constant of the program; 0 when it has none). Windowed: the program is a windowed one (the
+'compiler gives it as a constant, so a console program carries no code for the box). A windowed program with no standard
+'error (started on its own), or whose standard error is a console window it opened itself (Console.Show: that window
+'closes as the program ends), shows the message in a box instead, as VB6 does (ConsoleErrorBox; PlatformErrorShowsBox).
+'Nothing here makes a String, so the message comes also with the memory full: the fixed texts are put together from
+'their character codes (ConsolePutCodes; a literal would be copied), the number's digits are made here, and the line
+'end is written by Platform. Only the description is a copy (Err's); without memory for it the line is "Run-time error
+'<number>" alone, except for error 7, whose own text "Out of memory" is made from its codes too. It never raises an
+'error and keeps Err (Resume Next is always on).
+Public Sub StreamUnhandledError(ByVal Title As LongPtr, ByVal Windowed As Boolean)
+  On Error Resume Next
+  Dim Number As Long
+  Dim Text As String
+  Dim Digits(0 To 31) As Byte
+  Dim DigitCount As Long
+  Dim Units(0 To 63) As Integer
+  Dim Bytes(0 To 63) As Byte
+  Dim Used As Long
+  Dim Index As Long
+  Dim Value As LongLong
+  Dim Boxed As Boolean
+
+  Number = Err.Number
+  Text = Err.Description
+  Value = Number
+  If (Value < 0) Then
+    Digits(DigitCount) = 45
+    DigitCount = (DigitCount + 1)
+    Value = (-Value)
+  End If
+  Index = DigitCount
+  Do
+    Digits(DigitCount) = (48 + (Value Mod 10))
+    DigitCount = (DigitCount + 1)
+    Value = (Value \ 10)
+  Loop While (Value > 0)
+  ConsoleReverseBytes Digits, Index, (DigitCount - 1)
+  LockEnter VarPtr(OutputLock)
+  If Windowed Then Boxed = PlatformErrorShowsBox()
+  If Boxed Then
+    ConsoleErrorBox Number, Text, Title, Digits, DigitCount
+  Else
+    'Run-time error
+    ConsolePutCodes VarPtr(Units(0)), Used, 82, 117, 110, 45, 116, 105, 109, 101
+    ConsolePutCodes VarPtr(Units(0)), Used, 32, 101, 114, 114, 111, 114, 32, -1
+    For Index = 0 To (DigitCount - 1)
+      ConsolePutUnit VarPtr(Units(0)), Used, Digits(Index)
+    Next Index
+    If ((Len(Text) > 0) Or (Number = 7)) Then ConsolePutCodes VarPtr(Units(0)), Used, 58, 32, -1, -1, -1, -1, -1, -1
+    If ((Len(Text) = 0) And (Number = 7)) Then ConsolePutOutOfMemory VarPtr(Units(0)), Used
+    For Index = 0 To (Used - 1)
+      Bytes(Index) = Units(Index)
+    Next Index
+    PlatformWriteErrorBytes VarPtr(Bytes(0)), Used
+    If (Len(Text) > 0) Then
+      ToStandardError = True
+      Call ConsoleWriteUtf8(Text, False)
+      ToStandardError = False
+    End If
+    PlatformWriteErrorLineEnd
+  End If
+  LockLeave VarPtr(OutputLock)
+End Sub
+
+'Shows the message of an error that ends the program in a box, as VB6 does (StreamUnhandledError): the program's name
+'(Title) as its title, "Run-time error '<number>':", an empty line and the description (Text; error 7's own text when
+'Text is empty, else the number alone). The digits are Digits(0) to Digits(DigitCount - 1). The text is put together
+'in Units, with no String; a description too long for it gets a block of its own (PlatformAllocate), and is left out
+'when there is no memory for that. On Linux PlatformErrorBox does nothing (StreamUnhandledError never comes here).
+Private Sub ConsoleErrorBox(ByVal Number As Long, ByRef Text As String, ByVal Title As LongPtr, Digits() As Byte, ByVal DigitCount As Long)
+  On Error Resume Next
+  Dim Units(0 To 4199) As Integer
+  Dim Address As LongPtr
+  Dim Own As LongPtr
+  Dim Used As Long
+  Dim Length As Long
+  Dim Index As Long
+
+  Address = VarPtr(Units(0))
+  Length = Len(Text)
+  If (Length > 4096) Then
+    Own = PlatformAllocate((Length + 64) * 2)
+    If (Own = 0) Then Length = 0 Else Address = Own
+  End If
+  'Run-time error '
+  ConsolePutCodes Address, Used, 82, 117, 110, 45, 116, 105, 109, 101
+  ConsolePutCodes Address, Used, 32, 101, 114, 114, 111, 114, 32, 39
+  For Index = 0 To (DigitCount - 1)
+    ConsolePutUnit Address, Used, Digits(Index)
+  Next Index
+  'The closing quote and the colon, then an empty line (CR LF CR LF)
+  ConsolePutCodes Address, Used, 39, 58, -1, -1, -1, -1, -1, -1
+  If ((Length > 0) Or (Number = 7)) Then ConsolePutCodes Address, Used, 13, 10, 13, 10, -1, -1, -1, -1
+  If (Length > 0) Then
+    Call PlatformCopy((Address + (Used * 2)), ConsoleAddress(Text), (Length * 2))
+    Used = (Used + Length)
+  ElseIf (Number = 7) Then
+    ConsolePutOutOfMemory Address, Used
+  End If
+  ConsolePutUnit Address, Used, 0
+  PlatformErrorBox Address, Title
+  If (Own <> 0) Then PlatformFree Own
+End Sub
+
+'Puts "Out of memory", error 7's text, at Address, Used units in, from its character codes (no String: the memory is
+'full), and counts them in Used.
+Private Sub ConsolePutOutOfMemory(ByVal Address As LongPtr, ByRef Used As Long)
+  On Error Resume Next
+  ConsolePutCodes Address, Used, 79, 117, 116, 32, 111, 102, 32, 109
+  ConsolePutCodes Address, Used, 101, 109, 111, 114, 121, -1, -1, -1
+End Sub
+
+'Puts up to eight UTF-16 units (character codes; -1 is none, and ends them) at Address, Used units in, and counts them
+'in Used: the fixed texts of StreamUnhandledError and ConsoleErrorBox, made without a String.
+Private Sub ConsolePutCodes(ByVal Address As LongPtr, ByRef Used As Long, ByVal C1 As Long, ByVal C2 As Long, ByVal C3 As Long, ByVal C4 As Long, ByVal C5 As Long, ByVal C6 As Long, ByVal C7 As Long, ByVal C8 As Long)
+  On Error Resume Next
+  If (C1 < 0) Then Exit Sub
+  ConsolePutUnit Address, Used, C1
+  If (C2 < 0) Then Exit Sub
+  ConsolePutUnit Address, Used, C2
+  If (C3 < 0) Then Exit Sub
+  ConsolePutUnit Address, Used, C3
+  If (C4 < 0) Then Exit Sub
+  ConsolePutUnit Address, Used, C4
+  If (C5 < 0) Then Exit Sub
+  ConsolePutUnit Address, Used, C5
+  If (C6 < 0) Then Exit Sub
+  ConsolePutUnit Address, Used, C6
+  If (C7 < 0) Then Exit Sub
+  ConsolePutUnit Address, Used, C7
+  If (C8 < 0) Then Exit Sub
+  ConsolePutUnit Address, Used, C8
+End Sub
+
+'Puts the UTF-16 unit Code at Address, Used units in, and counts it in Used (ConsoleErrorBox).
+Private Sub ConsolePutUnit(ByVal Address As LongPtr, ByRef Used As Long, ByVal Code As Integer)
+  On Error Resume Next
+  Call PlatformCopy((Address + (Used * 2)), VarPtr(Code), 2)
+  Used = (Used + 1)
+End Sub
+
+'Turns the bytes Bytes(First) to Bytes(Last) round (the digits of StreamUnhandledError's number).
+Private Sub ConsoleReverseBytes(Bytes() As Byte, ByVal First As Long, ByVal Last As Long)
+  Dim Held As Byte
+
+  Do While (First < Last)
+    Held = Bytes(First)
+    Bytes(First) = Bytes(Last)
+    Bytes(Last) = Held
+    First = (First + 1)
+    Last = (Last - 1)
+  Loop
 End Sub
 
 'Reads a line from standard input and returns it without its line end (LF, or CR LF; a CR without an LF after
@@ -282,6 +459,8 @@ End Function
 'Returns True when standard input has nothing more to read. From a console it waits until a line is typed;
 'Ctrl+Z at the start of a line ends the input there.
 Public Function StreamAtEnd() As Boolean
+  'Resume Next: InputLock is always left, whatever fails between.
+  On Error Resume Next
   LockEnter VarPtr(InputLock)
   If Not InHasBack Then
     If (InPlace >= InCount) Then StreamAtEnd = Not ConsoleFill()
@@ -404,7 +583,8 @@ End Function
 'Returns the last key pressed, or "" when none is waiting; it never waits (owner, 2026-12-09; QBasic's INKEY$).
 'A key without a character (an arrow, F1) is ChrW$(0) and its scan code, as in QBasic (up is ChrW$(0) & "H").
 'From a pipe or a file each character is a key, and "" is the end, or a pipe with nothing in it yet. The key is
-'put in Key; returns 0, or 7 without memory (the key is gone). No error handler, as StreamWrite.
+'put in Key; returns 0, or 7 without memory (the key is gone). No handler of its own; it keeps Err as StreamWrite
+'does, as ConsoleKey starts with On Error Resume Next.
 Public Function StreamInKey(ByRef Key As String) As Long
   Dim Ended As Boolean
 
@@ -422,6 +602,8 @@ End Function
 'Returns 0, or 7 without memory (never "" for a key that came). The key is read under InputLock and made a String
 'after it is left, so an error there cannot leave the lock taken.
 Private Function ConsoleKey(ByVal Wait As Boolean, ByRef Ended As Boolean, ByRef Key As String) As Long
+  'Resume Next: InputLock is always left; a key that could not be made (no memory) is 7, returned.
+  On Error Resume Next
   Dim Code As Long
   Dim FromConsole As Boolean
 
@@ -642,6 +824,8 @@ End Sub
 
 'Goes back to the colors the console had before the first StreamColor.
 Public Sub StreamResetColor()
+  'Resume Next: OutputLock is always left, whatever fails between.
+  On Error Resume Next
   LockEnter VarPtr(OutputLock)
   Call PlatformResetColors
   ColorsKnown = False

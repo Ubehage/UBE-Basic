@@ -1,0 +1,10 @@
+init 0
+size 0
+create 0
+at once: yes
+waited: yes
+dives failed: 0
+plains emptied at the limit: yes
+wides ended: all
+smalls ended: all
+wrong texts: 0

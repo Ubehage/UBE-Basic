@@ -16,25 +16,30 @@ Option Explicit
 Public Name As String
 
 Private Sub Class_Initialize()
+  On Error Resume Next
   Made = Made + 1
   Name = "o" & Made
   Console.WriteLine "init " & Name
 End Sub
 
 Private Sub Class_Terminate()
+  On Error Resume Next
   Console.WriteLine "term " & Name
 End Sub
 
 Public Sub Run()
+  On Error Resume Next
   Console.WriteLine "run " & Name
 End Sub
 
 Public Sub Rename(ByVal NewName As String, Optional ByVal Suffix As String = "")
+  On Error Resume Next
   Name = NewName & Suffix
 End Sub
 
 
 
 Public Function Size() As Long
+  On Error Resume Next
   Size = Len(Name)
 End Function

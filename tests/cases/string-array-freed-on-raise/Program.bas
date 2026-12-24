@@ -10,6 +10,7 @@ Function Fill() As Long
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   Dim L As Long
   For I = 1 To 1000000

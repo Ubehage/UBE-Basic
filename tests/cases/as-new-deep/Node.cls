@@ -9,6 +9,7 @@ Public Inner As New Node
 Public Depth As Long
 
 Private Sub Class_Initialize()
+  On Error Resume Next
   Made = (Made + 1)
   Inner.Depth = Made
 End Sub

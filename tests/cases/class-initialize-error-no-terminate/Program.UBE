@@ -1,0 +1,6 @@
+Type=Exe
+Module=Program; Program.bas
+Class=CI; CI.cls
+Startup="Sub Main"
+Name="MyProj"
+Console=Yes

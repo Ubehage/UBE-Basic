@@ -4,5 +4,17 @@ no-message = yes
 program-exit = 42
 # GetLocaleInfoW: every program asks for the user's locale once at its start (since 0.0.228; modTargetWindows).
 program-imports = kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW
-# Linux: what every program takes from libc (its start, the stack's size, the locale), nothing more.
-linux-program-imports = libc.so.6: __libc_start_main, exit, getrlimit, memset, newlocale, setrlimit
+# A Main that cannot fail carries no message writer: 2048 bytes, as in 0.0.299 (a first build of 0.0.300 kept the
+# writer's long texts of strings.bin, 3584; each now has a section of its own the linker leaves out).
+program-size-max = 2048
+# Linux: 3232 bytes with 0.0.299; 3432 with 0.0.300 fix round 3: the start opens /dev/null for each of the descriptors 0,
+# 1 and 2 that is closed (@ube.standard.open: its code and the text "/dev/null", and its two imports fcntl and open,
+# about 160 of the 200 bytes in .dynsym, .dynstr, .hash, .rela.plt, .plt and .got.plt), and exit is no longer imported:
+# Main's small frame needs no stack check at the start.
+# 3784 with fix round 4: the start finds the stack's real top above the environment (@ube.stack.end, its scan of the
+# arguments, the environment and the auxiliary vector) and checks every Main's frame, writing its line with two system
+# calls (no import, no message writer): 352 bytes.
+linux-program-size-max = 3784
+# Linux: what every program takes from libc (its start, the stack's size, the locale, its standard descriptors), nothing
+# more.
+linux-program-imports = libc.so.6: __libc_start_main, fcntl, getrlimit, memset, newlocale, open, setrlimit

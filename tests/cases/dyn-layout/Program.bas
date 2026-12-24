@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim A() As Long
   Dim B() As Byte
   ReDim A(0 To 2, 0 To 3, 0 To 4)

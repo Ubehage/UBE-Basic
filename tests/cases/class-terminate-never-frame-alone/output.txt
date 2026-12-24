@@ -1,0 +1,2 @@
+waited at the release: yes
+ended at the thread's end: 1

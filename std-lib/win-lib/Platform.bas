@@ -73,10 +73,16 @@ Private Declare Function CloseHandle Lib "kernel32" (ByVal Handle As LongPtr) As
 Private Declare Function GetFullPathNameW Lib "kernel32" (ByVal Name As LongPtr, ByVal Count As Long, ByVal Buffer As LongPtr, ByVal FilePart As LongPtr) As Long
 Private Declare Function GetUserDefaultLCID Lib "kernel32" () As Long
 Private Declare Function CompareStringW Lib "kernel32" (ByVal Locale As Long, ByVal Flags As Long, ByVal First As LongPtr, ByVal FirstCount As Long, ByVal Other As LongPtr, ByVal OtherCount As Long) As Long
+Private Declare Function MessageBoxW Lib "user32" (ByVal Window As LongPtr, ByVal Text As LongPtr, ByVal Caption As LongPtr, ByVal Kind As Long) As Long
 
 'The process heap, found at the first block asked for. Threads that ask at once all store the same value, so it
 'needs no lock (T43); a thread that frees a block got it from one that had set Heap.
 Private Heap As LongPtr
+
+'Standard error as the program was given it (0: none), kept while a console window the program opened is there
+'(PlatformOpenConsole); ErrorToOwnConsole: standard error is that window, which closes as the program ends.
+Private ErrorGiven As LongPtr
+Private ErrorToOwnConsole As Boolean
 
 'The console's fields below are used only under ConsoleStream's locks (OutputLock, InputLock; T43).
 
@@ -129,7 +135,11 @@ Public Function PlatformOpenConsole() As Boolean
   If (GetConsoleWindow() <> 0) Then Exit Function
   Handle = GetStdHandle(-11)
   If ((Handle <> 0) And (Handle <> -1)) Then Exit Function
+  ErrorGiven = GetStdHandle(-12)
+  If (ErrorGiven = -1) Then ErrorGiven = 0
   If (AllocConsole() = 0) Then Exit Function
+  'Standard error given to the program (a file, a pipe) stays where it was; without one it is the new window.
+  If (ErrorGiven <> 0) Then Call SetStdHandle(-12, ErrorGiven) Else ErrorToOwnConsole = True
   PlatformForgetConsole
   PlatformOpenConsole = True
 End Function
@@ -140,7 +150,8 @@ Public Sub PlatformCloseConsole()
   Call FreeConsole
   Call SetStdHandle(-10, 0)
   Call SetStdHandle(-11, 0)
-  Call SetStdHandle(-12, 0)
+  Call SetStdHandle(-12, ErrorGiven)
+  ErrorToOwnConsole = False
   PlatformForgetConsole
 End Sub
 
@@ -197,6 +208,63 @@ Public Sub PlatformWriteBytes(ByVal Address As LongPtr, ByVal Count As LongLong)
     Address = (Address + Written)
     Count = (Count - Written)
   Loop
+End Sub
+
+'Writes Count bytes from Address to standard error, as PlatformWriteBytes writes to standard output (0.0.300: the
+'message of a run-time error that ends the program). What it does not take (a closed pipe, no handle) is dropped.
+Public Sub PlatformWriteErrorBytes(ByVal Address As LongPtr, ByVal Count As LongLong)
+  Dim Handle As LongPtr
+  Dim Piece As Long
+  Dim Written As Long
+
+  Handle = GetStdHandle(-12)
+  If ((Handle = 0) Or (Handle = -1)) Then Exit Sub
+  Do While (Count > 0)
+    If (Count > 1048576) Then Piece = 1048576 Else Piece = Count
+    If (WriteFile(Handle, Address, Piece, Written, 0) = 0) Then Exit Do
+    If (Written <= 0) Then Exit Do
+    Address = (Address + Written)
+    Count = (Count - Written)
+  Loop
+End Sub
+
+'Returns True when the message of an error that ends the program is shown in a box (PlatformErrorBox; 0.0.300). Asked
+'only for a windowed program (GUI subsystem; StreamUnhandledError's Windowed, which the compiler gives), as VB6 does: True
+'when it has no standard error (started on its own) or its standard error is a console window it opened itself
+'(Console.Show), which closes as the program ends. A console program never shows the box (agent's choice, 2026-12-23: it
+'may run unattended, and a box nobody answers would hang it): with no standard error (a service, the scheduler, a
+'script that closed it) the line goes nowhere and the program ends with exit code 1. A windowed program whose standard
+'error is a file or a pipe writes the line there.
+Public Function PlatformErrorShowsBox() As Boolean
+  On Error Resume Next
+  Dim Handle As LongPtr
+
+  If ErrorToOwnConsole Then
+    PlatformErrorShowsBox = True
+    Exit Function
+  End If
+  Handle = GetStdHandle(-12)
+  PlatformErrorShowsBox = ((Handle = 0) Or (Handle = -1))
+End Function
+
+'Writes the system's line end (CR LF) to standard error, with no String (the message of an error that ends the
+'program, which comes also with the memory full).
+Public Sub PlatformWriteErrorLineEnd()
+  On Error Resume Next
+  Dim Bytes(0 To 1) As Byte
+
+  Bytes(0) = 13
+  Bytes(1) = 10
+  PlatformWriteErrorBytes VarPtr(Bytes(0)), 2
+End Sub
+
+'Shows the message of an error that ends the program in a box, as VB6 does: Text and Title are the addresses of
+'UTF-16 texts that end in a 0 (Title 0: Windows' own title, "Error"). The box has VB6's look: an OK button and the
+'icon of an error (MB_OK Or MB_ICONERROR); MB_SETFOREGROUND brings it before the other windows. It waits until it is
+'closed. user32 is loaded only when a box is shown.
+Public Sub PlatformErrorBox(ByVal Text As LongPtr, ByVal Title As LongPtr)
+  On Error Resume Next
+  Call MessageBoxW(0, Text, Title, &H10010)
 End Sub
 
 'Returns the system's line end: CR LF. Without memory: error 7.
@@ -517,6 +585,8 @@ End Function
 'way that excludes this (VB6: Permission denied, measured 2026-12-15), 52 a bad name, 61 disk full, 7 no memory,
 '75 anything else.
 Public Function PlatformFileOpen(ByRef Path As String, ByVal Kind As Long, ByVal Share As Long, ByRef Problem As Long) As LongPtr
+  'Resume Next: a path that could not be copied (no memory) is seen by its length and gives Problem 7.
+  On Error Resume Next
   Dim Access As Long
   Dim Disposition As Long
   Dim Sharing As Long

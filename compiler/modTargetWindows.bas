@@ -38,26 +38,33 @@ Public Function WindowsStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemo
   Text = Text & "  %stack.limit = sub i64 %stack.top, " & CStr(STACK_SIZE - STACK_SPARE) & vbLf
   Text = Text & "  %stack.limitp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_LIMIT) & vbLf
   Text = Text & "  store i64 %stack.limit, ptr %stack.limitp" & vbLf
+  Text = Text & "  %stack.topp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_TOP) & vbLf
+  Text = Text & "  store i64 %stack.top, ptr %stack.topp" & vbLf
   'The main thread's context, for the entries the system calls (modEmit EmitCallbackEntries, T42).
   Text = Text & "  store ptr %ctx, ptr @ube.main.ctx" & vbLf
-  'Main's frame must fit above the limit too; else the program ends at once with exit code 28 (out of stack
-  'space), as a call that does not fit fails with error 28.
-  Text = Text & "  %main.frame = load i64, ptr @ube.main.frame" & vbLf
-  Text = Text & "  %main.need = add i64 %stack.limit, %main.frame" & vbLf
-  Text = Text & "  %main.deep = icmp ult i64 %stack.top, %main.need" & vbLf
-  Text = Text & "  br i1 %main.deep, label %deep, label %run" & vbLf
-  Text = Text & "deep:" & vbLf
-  Text = Text & "  call void @ExitProcess(i32 28)" & vbLf
-  Text = Text & "  unreachable" & vbLf
-  Text = Text & "run:" & vbLf
+  'Main's frame must fit above the limit too; else error 28 (Out of stack space) ends the program at once, with its
+  'message and exit code 1 (MainNoStackIR), as a call that does not fit fails with error 28. The stack's size is fixed
+  'here, so only a frame larger than the room above the limit can fail it, and only such a program carries the check
+  '(it fails always then).
+  If (MainFrameBytes() > (STACK_SIZE - STACK_SPARE)) Then
+    Text = Text & "  %main.frame = load i64, ptr @ube.main.frame" & vbLf
+    Text = Text & "  %main.need = add i64 %stack.limit, %main.frame" & vbLf
+    Text = Text & "  %main.deep = icmp ult i64 %stack.top, %main.need" & vbLf
+    Text = Text & "  br i1 %main.deep, label %deep, label %run" & vbLf
+    Text = Text & "deep:" & vbLf
+    Text = Text & MainNoStackIR()
+    Text = Text & "run:" & vbLf
+  End If
   'LOCALE_USER_DEFAULT (&H400), LOCALE_SMONTHNAME1 (&H38).
   Text = Text & "  %located = call i32 @GetLocaleInfoW(i32 1024, i32 56, ptr @ube.locale.text, i32 80)" & vbLf
   If MainIsFunction Then
     Text = Text & "  %code = call i32 " & IR_MAIN_NAME & "(ptr %ctx)" & vbLf
+    Text = Text & MainRaisedCheck()
     Text = Text & "  call void @ube.program.end(ptr %ctx)" & vbLf
     Text = Text & "  call void @ExitProcess(i32 %code)" & vbLf
   Else
     Text = Text & "  call void " & IR_MAIN_NAME & "(ptr %ctx)" & vbLf
+    Text = Text & MainRaisedCheck()
     Text = Text & "  call void @ube.program.end(ptr %ctx)" & vbLf
     Text = Text & "  call void @ExitProcess(i32 0)" & vbLf
   End If
@@ -124,6 +131,8 @@ Private Function ThreadIR(ByVal ContextSize As Long) As String
   Text = Text & "  %low = load i64, ptr %lowp" & vbLf
   Text = Text & "  %high = load i64, ptr %highp" & vbLf
   Text = Text & ThreadLimit("%low", "%high", "%made", STACK_SPARE)
+  Text = Text & "  %toppp = getelementptr i8, ptr %made, i64 " & CStr(CONTEXT_STACK_TOP) & vbLf
+  Text = Text & "  store i64 %high, ptr %toppp" & vbLf
   Text = Text & "  %set = call i32 @FlsSetValue(i32 %index, ptr %made)" & vbLf
   Text = Text & "  %unset = icmp eq i32 %set, 0" & vbLf
   Text = Text & "  br i1 %unset, label %drop, label %done" & vbLf

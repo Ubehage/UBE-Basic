@@ -1,0 +1,6 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Big; Big.cls
+Startup="Sub Main"
+Name="Waiting"
+Console=Yes

@@ -3,7 +3,7 @@ Attribute VB_Name = "modMain"
 'Portable: everything that talks to the operating system is in modHost.
 Option Explicit
 
-Public Const UBE_VERSION As String = "0.0.299"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
+Public Const UBE_VERSION As String = "0.0.300"   'keep equal to MajorVer/MinorVer/RevisionVer in UBE.vbp
 
 'Exit codes of ube.exe.
 Public Const EXIT_COMPILED As Long = 0         'the program was made
@@ -11,12 +11,26 @@ Public Const EXIT_SOURCE_REJECTED As Long = 1  'the source has an error; the mes
 Public Const EXIT_CANNOT_RUN As Long = 2       'wrong arguments, a file cannot be read or written, no memory, or LLVM missing or a tool the system cannot start
 Public Const EXIT_INTERNAL_ERROR As Long = 3   'a fault in UBE itself
 
-'Starts the compiler and ends the process with its exit code. A fault in UBE itself becomes a message.
+'The source (Err.Source) of a run-time error a routine of the host passes up to Sub Main, with what it was doing as the
+'description ("read a file"): the message then says it (0.0.300: until then the host ended the compile itself, from
+'deep inside, with EndForFault).
+Public Const HOST_FAULT_SOURCE As String = "UBE host"
+
+'Starts the compiler and ends the process with its exit code. A run-time error anywhere in the compile goes up to here
+'(VB6's propagation, which the self-built compiler has too since 0.0.300) and becomes a message: without memory (7, or
+'14 for a String in VB6) the memory message and exit code 2, as every other place the compiler runs out of memory
+'(CaughtErrorText); any other error is a fault in UBE, exit code 3. Then the one cleanup of a compile that ends after a
+'fault, after every routine it was in has ended and given back its memory (HostEndAfterFault: the host's running
+'child is ended, the temporary folder removed, and on Linux a compile that ran out of memory under the compiler's own
+'bound is started once more, as HostRetryCompile below). RunCompiler takes the error's number, text and source; when
+'even that gets no memory, its handler's error comes here with the number alone (Unexplained), and the message says
+'"compile". Under On Error Resume Next a message that gets no memory is skipped and Message stays "": then the host
+'writes its fixed line (WriteErrorLine, WriteMessageLine), so the exit code never comes with a bare "Error: " or
+'without a word. One way through to End Sub: in the VB6 IDE, where HostExit returns, nothing more is written.
 Sub Main()
-  Dim Arguments() As String
-  Dim ArgumentCount As Long
   Dim ExitCode As Long
   Dim FaultNumber As Long
+  Dim FaultWhat As String
   Dim FaultText As String
   Dim Message As String
 
@@ -24,47 +38,67 @@ Sub Main()
   'fix round 4 of 0.0.298 it was made in HostGetArguments, after LoadUnicodeTables, so an error 7 before it ended with
   'no word.
   HostStart
-  On Error GoTo InternalError
-  LoadUnicodeTables
-  ArgumentCount = HostGetArguments(Arguments)
-  ExitCode = Compile(Arguments, ArgumentCount)
-  'On Linux a compile that ran out of memory is started once more when more memory has become free since (0.0.297).
-  HostRetryCompile ExitCode
-  HostExit ExitCode
-  Exit Sub
+  On Error GoTo Unexplained
+  ExitCode = RunCompiler(FaultNumber, FaultWhat, FaultText)
+  If (FaultNumber = 0) Then
+    'On Linux a compile that ran out of memory is started once more when more memory has become free since (0.0.297).
+    HostRetryCompile ExitCode
+    HostExit ExitCode
+    Exit Sub
+  End If
+  GoTo ReportFault
 
-InternalError:
+Unexplained:
   FaultNumber = Err.Number
-  FaultText = Err.Description
   Resume ReportFault
 ReportFault:
   On Error Resume Next
-  'Without memory (7, or 14 for a String in VB6) the memory message and exit code 2, as every other place the compiler
-  'runs out of memory (CaughtErrorText); it was "Internal error 7" with exit code 3 until 0.0.298. Either way the compile
-  'ends as the host ends it after a fault (HostEndAfterFault: its temporary folder is removed, and on Linux a compile
-  'that ran out of memory under the compiler's own bound is started once more, as HostRetryCompile above). Under On
-  'Error Resume Next a message that gets no memory is skipped and Message stays "": then the host writes its fixed line
-  '(WriteErrorLine, WriteMessageLine), so the exit code never comes with a bare "Error: " or without a word. The host
-  'is told of the lack of memory here too (HostNoteOutOfMemory), also when CaughtErrorText got none to start. One way
-  'through to End Sub: in the VB6 IDE, where HostExit returns, nothing more is written.
+  If (Len(FaultWhat) = 0) Then FaultWhat = "compile"
   Message = ""
   If ((FaultNumber = 7) Or (FaultNumber = 14)) Then
     ExitCode = EXIT_CANNOT_RUN
     HostNoteOutOfMemory
-    Message = CaughtErrorText(FaultNumber, FaultText, "compile")
+    Message = CaughtErrorText(FaultNumber, FaultText, FaultWhat)
     WriteErrorLine Message
   Else
     ExitCode = EXIT_INTERNAL_ERROR
-    Message = "Internal error " & CStr(FaultNumber) & " in UBE: " & FaultText
+    If (FaultWhat = "compile") Then
+      Message = "Internal error " & CStr(FaultNumber) & " in UBE: " & FaultText
+    Else
+      Message = "Internal error " & CStr(FaultNumber) & " in UBE while trying to " & FaultWhat & "."
+    End If
     WriteMessageLine Message
   End If
   HostEndAfterFault ExitCode
   HostExit ExitCode
 End Sub
 
+'Reads the command line and compiles; returns the exit code. A run-time error that reaches it ends the compile: its
+'number goes to FaultNumber, and either what the host was doing (FaultWhat, from an error a routine of the host passed
+'up with HOST_FAULT_SOURCE) or the error's text (FaultText), for Sub Main's message. Its handler's own statements need
+'memory: an error there goes up to Sub Main with its number alone.
+Private Function RunCompiler(ByRef FaultNumber As Long, ByRef FaultWhat As String, ByRef FaultText As String) As Long
+  Dim Arguments() As String
+  Dim ArgumentCount As Long
+
+  On Error GoTo Failed
+  LoadUnicodeTables
+  ArgumentCount = HostGetArguments(Arguments)
+  RunCompiler = Compile(Arguments, ArgumentCount)
+  Exit Function
+
+Failed:
+  FaultNumber = Err.Number
+  If (Err.Source = HOST_FAULT_SOURCE) Then
+    FaultWhat = Err.Description
+  Else
+    FaultText = Err.Description
+  End If
+End Function
+
 'Writes "Error: " and Problem to standard error, the way every message of a compile that cannot go on begins. Problem
-'is "" when the statement that made it got no memory and was skipped (the self-built compiler), or when the VB6 seed's
-'handler skipped it: then, and when the line itself gets no memory, the host's fixed line is written instead
+'is "" when the statement that made it got no memory and was skipped (under On Error Resume Next, or a handler's
+'Resume Next): then, and when the line itself gets no memory, the host's fixed line is written instead
 '(HostWriteMemoryLine), so the exit code never comes with a bare "Error: " (fix round 4 of 0.0.298) or without a word.
 'Problem is ByRef, as HostWriteError's text, so that the call itself needs no copy and no memory.
 Public Sub WriteErrorLine(Problem As String)
@@ -85,7 +119,7 @@ Public Sub WriteInternalErrorLine(Problem As String)
 End Sub
 
 'Writes a whole message line to standard error, or the host's fixed line when it is "" (the statement that made it got
-'no memory and was skipped).
+'no memory and was skipped under Resume Next).
 Public Sub WriteMessageLine(Line As String)
   On Error Resume Next
   If (Len(Line) > 0) Then

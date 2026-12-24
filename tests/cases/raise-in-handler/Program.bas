@@ -11,6 +11,7 @@ Fail:
   Trace = Trace + 10
 End Sub
 Function Main() As Long
+  On Error Resume Next
   S
   Main = Trace * 100 + Err.Number - 1000 + 1001
 End Function

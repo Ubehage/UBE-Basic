@@ -1,0 +1,10 @@
+# As class-terminate-fits-barely-raises, but the Wides' Class_Terminate reads its records' addresses, so that its frame
+# of 640 KB is real on the stack (without that LLVM leaves a few bytes of it, and the original case proves the margin
+# only for UBE's count of the frame; 0.0.300 fix round 8). Each Wide ends at once or waits, never ends the program with
+# error 28, and every object ends. The original case stays as it is: it is the one that failed with 224 bytes kept.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output-linux.txt

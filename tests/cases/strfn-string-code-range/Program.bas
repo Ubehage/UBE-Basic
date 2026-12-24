@@ -1,4 +1,5 @@
 Private Function Fails(ByVal Which As Long) As Long
+  On Error Resume Next
   Dim S As String
   Dim L As LongLong
   S = "kept"
@@ -21,5 +22,6 @@ Private Function Fails(ByVal Which As Long) As Long
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   If Fails(1) + Fails(2) + Fails(3) + Fails(4) + Fails(5) = 5 Then Main = 1
 End Function

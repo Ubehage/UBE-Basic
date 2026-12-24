@@ -2,6 +2,7 @@
 ' times in 32 MB.
 Option Explicit
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim V
   Dim N

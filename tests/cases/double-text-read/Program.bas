@@ -1,5 +1,6 @@
 Option Explicit
 Sub RD(ByVal T As String)
+  On Error Resume Next
   Dim D As Double
   D = -99
   Err.Clear
@@ -7,6 +8,7 @@ Sub RD(ByVal T As String)
   Console.WriteLine "D<-[" & T & "]|" & CStr(D) & "|" & Err
 End Sub
 Sub RS(ByVal T As String)
+  On Error Resume Next
   Dim F As Single
   F = -99
   Err.Clear
@@ -14,6 +16,7 @@ Sub RS(ByVal T As String)
   Console.WriteLine "F<-[" & T & "]|" & CStr(F) & "|" & Err
 End Sub
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim D As Double
   Dim F As Single

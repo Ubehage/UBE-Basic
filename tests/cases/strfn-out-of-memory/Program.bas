@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim S As String
   S = String$(100000000, "a")
   If Err.Number <> 7 Or Len(S) <> 0 Then Exit Function

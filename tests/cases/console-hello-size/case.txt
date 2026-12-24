@@ -4,4 +4,17 @@ source = Program.bas
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt
-program-size-max = 20000
+# 24064 bytes with 0.0.300 (15360 with 0.0.299): Console.WriteLine may fail (error 91 without Console.Show), and an
+# error that leaves Main ends the program with "Run-time error n: ..." on standard error, or in a box in a windowed
+# program. Measured by section (clang -ffunction-sections): VB6's error texts as ASCII bytes 3074 (as UTF-16 Strings
+# with their lookup they took about 9700 before fix round 2: 29184 bytes), the writer StreamUnhandledError with the
+# text's lookup 2644, the box's text ConsoleErrorBox 1464, Platform's standard error, box and subsystem check about 1100,
+# the rest about 500. 23040 bytes after fix round 3: the compiler tells StreamUnhandledError that the program is a windowed
+# one, so Platform's subsystem check (PlatformIsWindowed, GetModuleHandleW) is gone, and Main's stack check left the start
+# (StreamUnhandledError 2644 -> 2483, the start 149 -> 127; objects' waiting list: release 405 -> 328 and its new
+# @ube.obj.drain 153): .text 15916 -> 15804 and .rdata 4628 -> 4584 bytes, and each now fits one 512-byte block less.
+# 24064 bytes after fix round 4 (.text 15804 -> 16204): the waiting objects made again, release 328 -> 495 bytes (its
+# room from the class, a release that ends nothing as a moment for the waiting ones, the list in release order, error 28 for
+# a Class_Terminate larger than the whole stack), @ube.obj.drain 153 -> 288 (only while the first fits).
+# A console program (Option Console) carries no box: case option-console-hello-size.
+program-size-max = 24064

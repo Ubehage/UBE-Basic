@@ -1,0 +1,11 @@
+# Main's own frame (320 KB) runs where the stack has room for it; on Linux, started with a stack limit of 256 KB (soft
+# and hard, so the program cannot raise it), it does not fit: error 28 ends the program before Main runs, with its
+# message and exit code 1 (0.0.300 fix round 4: Main ran without the check and the program crashed with SIGSEGV).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-stack-limit = 256
+linux-program-exit = 1
+linux-program-output = empty.txt
+linux-program-error = error.txt

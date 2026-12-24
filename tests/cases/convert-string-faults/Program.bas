@@ -2,6 +2,7 @@ Private Passed As Long
 Private Failed As String
 
 Sub Fault(ByVal S As String, ByVal Number As Long)
+  On Error Resume Next
   Dim L As LongLong
   L = -77
   Err.Clear
@@ -14,6 +15,7 @@ Sub Fault(ByVal S As String, ByVal Number As Long)
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Fault "", 13
   Fault "   ", 13
   Fault "abc", 13

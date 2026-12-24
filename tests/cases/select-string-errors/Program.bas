@@ -3,6 +3,7 @@ Function Fails() As String
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Select Case Fails()
     Case ""
       Main = 100

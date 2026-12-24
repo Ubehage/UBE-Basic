@@ -7,6 +7,7 @@ Public Kept As Class1
 Public Later As Class1
 
 Private Sub Locals()
+  On Error Resume Next
   Dim a As Class1, b As Class1, c As Class1
   Set c = New Class1
   Set a = New Class1
@@ -28,6 +29,8 @@ Private Function RaisesToo() As String
 End Function
 
 Sub Main()
+  'The errors of Raises, RaisesToo and Class_Initialize come up here; the program goes on and shows Err.
+  On Error Resume Next
   Console.Show
   Dim X As Class1
   Dim Y As Class1

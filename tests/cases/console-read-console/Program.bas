@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Console.Show
   Dim S As String
   Console.WriteText "Name: "

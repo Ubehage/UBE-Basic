@@ -37,9 +37,12 @@
 # linux-llvm: not-runnable puts a folder whose clang and ld.lld may not be run before the PATH, empty-path gives an
 # empty PATH and runs the compiler in a folder that holds stand-ins (a shell then searches the current folder only),
 # unset-path gives it no PATH at all; empty-path-none an empty PATH in a folder without LLVM; unset-path-none no PATH, the
-# folders a shell then searches hidden by empty ones (a mount namespace of its own, unshare -r -m: no root needed).
+# folders a shell then searches hidden by empty ones (a mount namespace of its own, unshare -r -m: no root needed);
+# work-folder-gone a clang that removes the compile's temporary folder it runs in, so the next tool cannot be started there.
 # Linux's own key linux-tool-stack-limit = <KB> starts the compiler with that soft stack limit (ulimit -S -s) and checks
 # that clang and ld.lld get it too (stand-ins first in its PATH note the limit they got, then start the real tools).
+# Linux's own keys for the made program: linux-program-stack-limit = <KB> runs it with that stack limit, soft and hard
+# (ulimit -s), and linux-program-environment = <KB> with about that much more environment (variables UBE_FILL_<n>).
 # program-console runs the program on a terminal of its own (a pseudo-terminal made by util-linux's script, which the
 # system must have, else the case is left out): its program-input is typed when the program waits for it, and its
 # output is what the terminal got, colour sequences included (program-console-colors needs nothing more); the cases
@@ -225,7 +228,7 @@ run_case() {
   if [ "${cfg[linux-message]+x}" = x ]; then messages=("${linux_messages[@]}"); fi
   if [ "${#messages[@]}" -eq 1 ] && [ "${messages[0]}" = none ] && [ "${cfg[linux-message]+x}" = x ]; then messages=(); fi
   # The cases' paths are written as on Windows: \ is / here.
-  for key in source source-name source-prefix source-head program-output program-input library lock-library; do
+  for key in source source-name source-prefix source-head program-output program-error program-input library lock-library; do
     if [ -n "${cfg[$key]+x}" ]; then cfg[$key]="${cfg[$key]//\\//}"; fi
   done
   local index
@@ -346,6 +349,12 @@ run_case() {
       tool_path=""; tool_folder="$dir/llvm-here"; mkdir -p "$tool_folder"
       for tool in clang ld.lld; do printf '#!/bin/sh\nexit 0\n' > "$tool_folder/$tool"; chmod +x "$tool_folder/$tool"; done ;;
     unset-path) path_kind=unset ;;
+    work-folder-gone)
+      # A clang that removes the folder it runs in (the compile's temporary folder) and reports success, as another
+      # program removing that folder while the compile runs; the next tool can then not be started there (posix_spawn: ENOENT). Its PATH is that folder alone: /bin/rm.
+      tool_path="$UBE_TESTS_WORK/work-folder-gone-llvm/$name"; mkdir -p "$tool_path"
+      printf '#!/bin/sh\n/bin/rm -rf "$(pwd -P)"\nexit 0\n' > "$tool_path/clang"; printf '#!/bin/sh\nexit 0\n' > "$tool_path/ld.lld"
+      chmod +x "$tool_path/clang" "$tool_path/ld.lld" ;;
     not-a-program|dll-missing|dll-fails|commit-limit)
       # Stand-ins the system cannot start (fix round 6 of 0.0.298): not-a-program: files that may be run but are no
       # program (posix_spawn: ENOEXEC); dll-missing: programs that need libube-missing.so, which is nowhere; dll-fails:
@@ -506,8 +515,18 @@ run_case() {
           # Its standard input is its program-input, as in run-tests.ps1 (since 0.0.225; /dev/null without one).
           # A limit that cannot be set fails the case (the program would run without it): ube-limit-failed, read below.
           ulimit -v $(( (${cfg[program-memory-limit]} + 16) * 1024 )) || { : > "$dir/ube-limit-failed"; echo 125 > "$dir/ube-program-exit"; exit 125; }
-          timeout -s KILL 10 "$output" "$@" < "$input" > /dev/null 2>&1
+          # Its standard error is kept for program-error (0.0.300: the message of an error that ends it).
+          timeout -s KILL 10 "$output" "$@" < "$input" > /dev/null 2> "$dir/ube-program-err"
           echo $? > "$dir/ube-program-exit"
+        elif [ "$(get program-error-closed no)" = yes ]; then
+          # No standard error and no standard input (closed), standard output to its file (0.0.300).
+          timeout -s KILL 10 "$output" "$@" <&- > "$out" 2>&-
+          echo $? > "$dir/ube-program-exit"
+        elif [ "$(get program-output-missing no)" = yes ]; then
+          # No standard output and no standard input (closed), standard error for program-error (0.0.300).
+          timeout -s KILL 10 "$output" "$@" <&- >&- 2> "$dir/ube-program-err"
+          echo $? > "$dir/ube-program-exit"
+          : > "$out"
         elif [ "$(get program-output-closed no)" = yes ]; then
           timeout -s KILL 10 "$output" "$@" < "$input" 2>/dev/null | true
           echo "${PIPESTATUS[0]}" > "$dir/ube-program-exit"
@@ -521,13 +540,26 @@ run_case() {
           wait "$pid"; echo $? > "$dir/ube-program-exit"
           exec 3>&-
         else
-          timeout -s KILL 10 "$output" "$@" < "$input" > "$out" 2>/dev/null
+          # program-stack-limit (linux-program-stack-limit in a case): the program starts with this stack limit in KB,
+          # soft and hard (ulimit -s), so it cannot raise it (0.0.300 fix round 4).
+          if [ -n "${cfg[program-stack-limit]+x}" ]; then
+            ulimit -s "${cfg[program-stack-limit]}" || { : > "$dir/ube-limit-failed"; echo 125 > "$dir/ube-program-exit"; exit 125; }
+          fi
+          # program-environment (linux-program-environment in a case): about this many KB more of environment, in
+          # variables UBE_FILL_<n> of 100000 bytes each (the most one may have is 128 KB), which the system puts on the
+          # program's stack above its first frame (0.0.300 fix round 4).
+          if [ -n "${cfg[program-environment]+x}" ]; then
+            local fill fills
+            fill="$(head -c 100000 /dev/zero | tr '\0' x)"
+            for (( fills = 1; fills * 100 <= ${cfg[program-environment]}; fills++ )); do export "UBE_FILL_$fills=$fill"; done
+          fi
+          timeout -s KILL 10 "$output" "$@" < "$input" > "$out" 2> "$dir/ube-program-err"
           echo $? > "$dir/ube-program-exit"
         fi
       )
       t1=$(date +%s%N)
       if [ -e "$dir/ube-limit-failed" ]; then
-        reasons+=("program-memory-limit could not be set (ulimit -v): the program did not run")
+        reasons+=("program-memory-limit or program-stack-limit could not be set (ulimit): the program did not run")
         rm -f "$dir/ube-limit-failed"
       fi
       program_code="$(cat "$dir/ube-program-exit")"
@@ -581,6 +613,16 @@ run_case() {
         [ "$length" -ne "${cfg[program-output-length]}" ] && reasons+=("the made program wrote $length bytes, expected ${cfg[program-output-length]}")
       elif [ -s "$out" ]; then
         reasons+=("the made program wrote output: '$(head -c 300 "$out")'")
+      fi
+      # program-error: the made program's standard error (0.0.300: the message of an error that ends it; read in the plain run).
+      if [ -n "${cfg[program-error]+x}" ]; then
+        if ! cmp -s "$dir/ube-program-err" <(sed 's/\r$//' "$folder/${cfg[program-error]}"); then
+          reasons+=("the made program's standard error differs: '$(head -c 400 "$dir/ube-program-err" 2>/dev/null)'")
+        fi
+      elif [ -f "$dir/ube-program-err" ] && grep -Eq '^Run-time error -?[0-9]+' "$dir/ube-program-err"; then
+        # Without program-error, a made program that ends with an error no handler took fails the case (0.0.300): its
+        # exit code 1 must not pass a case that expects 1 for its own reasons.
+        reasons+=("the made program ended with a run-time error no handler took: '$(head -c 400 "$dir/ube-program-err")'")
       fi
       local spec written expected
       for spec in "${files[@]+"${files[@]}"}"; do

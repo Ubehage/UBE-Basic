@@ -32,7 +32,7 @@ Sub Main()
   Join A
   Val "12"
   Str 5
-  StrConv S, vbUpperCase
+  StrConv S, vbFromUnicode
   Sqr 4
   Round 1.5
   Year D

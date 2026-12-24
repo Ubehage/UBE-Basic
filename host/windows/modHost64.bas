@@ -188,10 +188,10 @@ Private CompileTempFolder As String
 '0. The one place every end of the compile finds it (EndRunningChild). One compile per process, tools one after
 'another; a compiler that runs tools on several threads keeps one per thread.
 Private RunningProcess As LongPtr
-'How deep the host is in ending the compile after a fault (HostEndAfterFault, EndForFault): 0 while it is not; a fault
-'while it ends the compile ends the process at once with EndingExitCode, so nothing can start the end again.
-Private EndingDepth As Long
-Private EndingExitCode As Long
+'A run-time error in a routine of the host goes up to Sub Main (VB6's propagation, 0.0.300): a routine whose statement
+'can fail for lack of memory has a handler that passes it up with what it was doing (Err.Raise with HOST_FAULT_SOURCE),
+'for the message. Until 0.0.300 such a handler ended the compile itself, from deep inside (EndForFault), because the
+'self-built compiler skipped a failed statement and an error went up one level only.
 'The line WriteLine writes when the message itself cannot be made for lack of memory, as bytes made at the start
 '(MakeFixedLine, from HostStart), so that writing it needs no memory: a fixed-size array of the module, which
 'lives with the module's variables.
@@ -205,6 +205,8 @@ Private FixedLineLength As Long
 'drive with no disk, and the tools, which inherit the mode, end with their status instead (HostToolNotLoaded). The mode
 'the compiler was started with is kept and added to. Until fix round 7 of 0.0.298 the compiler set none: run by a user,
 'a tool with a missing DLL showed the system's box, and the compile waited on it until it was closed.
+'SEM_NOGPFAULTERRORBOX is not set: a tool that crashes shows no box and the compile ends at once with its status, also
+'when Windows Error Reporting is set to ask (seen in UBE Build W11, 0.0.300), and the mode would only stop its reports.
 Public Sub HostStart()
   Dim Kept As Long
 
@@ -240,8 +242,7 @@ Public Function HostGetArguments(Arguments() As String) As Long
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read the command line"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read the command line"
 End Function
 
 'Writes one line to standard output.
@@ -405,8 +406,7 @@ Public Function HostErrorText(ByVal ErrorCode As Long) As String
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read the system's text for an error"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read the system's text for an error"
 End Function
 
 'Returns the text for the error code of the file the compiler wrote, moved or checked last (OpenForWriting,
@@ -504,8 +504,7 @@ Private Function RunningProgramOf(ByVal Path As String) As Long
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "find the program that holds the output"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "find the program that holds the output"
 End Function
 
 'Tells whether the program file of the process Process is the file of the identity Serial, IndexHigh and IndexLow
@@ -532,8 +531,7 @@ Private Function ProcessImageIs(ByVal Process As Long, ByVal Serial As Long, ByV
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "find the program that holds the output"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "find the program that holds the output"
 End Function
 
 'Reads which file Path is (its volume's serial number and its file index, high and low), opened without asking for any
@@ -556,8 +554,7 @@ Private Function FileIdentity(ByVal Path As String, ByRef Serial As Long, ByRef 
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "find the program that holds the output"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "find the program that holds the output"
 End Function
 
 'Reads a whole file into Bytes (from 0) and sets Count. Returns 0 or the system's error code.
@@ -599,8 +596,7 @@ Public Function HostReadFile(ByVal Path As String, Bytes() As Byte, ByRef Count 
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read a file"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read a file"
 End Function
 
 'Writes Count bytes to a file, replacing it. Returns 0 or the system's error code.
@@ -627,8 +623,7 @@ Public Function HostWriteFile(ByVal Path As String, Bytes() As Byte, ByVal Count
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "write a file"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "write a file"
 End Function
 
 'Adds Count bytes to the end of a file, making it when it is not there (the String constants' data, modEmit:
@@ -656,8 +651,7 @@ Public Function HostAppendFile(ByVal Path As String, Bytes() As Byte, ByVal Coun
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "write a file"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "write a file"
 End Function
 
 'Writes text to a file as UTF-8, replacing it. Returns 0 or the system's error code. Windows converts the text (a lone
@@ -678,8 +672,7 @@ Public Function HostWriteTextFile(ByVal Path As String, ByVal Text As String) As
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "write a file"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "write a file"
 End Function
 
 'Writes the texts in Parts, one after the other, to a file as UTF-8, replacing it, without joining them into one
@@ -746,7 +739,7 @@ Private Function WriteTextParts(ByVal Path As String, Parts() As String, ByVal A
 
 Failed:
   'A run-time error (no memory for a piece's bytes: 7, or 14 in VB6; any other is a fault in UBE): minus its number,
-  'which WriteBuildFile reports (an error goes up one level only in the self-built compiler, so it is not raised).
+  'which WriteBuildFile reports, with what it was writing (it is returned, not raised: WriteBuildFile names the file).
   ErrorCode = Err.Number
   Call CloseHandle(Handle)
   WriteTextParts = -ErrorCode
@@ -840,8 +833,7 @@ Public Function HostCodePageToText(Bytes() As Byte, ByVal Count As Long) As Stri
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read text in the code page"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read text in the code page"
 End Function
 
 'Deletes a file; a file that does not exist is no error. While another program holds it, tries again while the
@@ -914,8 +906,7 @@ Public Function HostNewTempFolder() As String
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "make the temporary folder"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "make the temporary folder"
 End Function
 
 'Removes the work folders that stopped compilers left in Temp (the temporary folder, ending in \): a compiler
@@ -943,8 +934,7 @@ Private Sub RemoveLeftFolders(ByVal Temp As String)
   Exit Sub
 
 Failed:
-  EndForFault Err.Number, "remove folders stopped compilers left"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "remove folders stopped compilers left"
 End Sub
 
 'Returns the attributes of the file FindFirstFileW or FindNextFileW found (Data holds its WIN32_FIND_DATAW).
@@ -969,8 +959,7 @@ Private Function FoundName(Data() As Byte) As String
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "remove folders stopped compilers left"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "remove folders stopped compilers left"
 End Function
 
 'Tells whether Found is the name of a compiler's work folder (ube-<process>-<hex>-<n>, as HostNewTempFolder
@@ -1071,8 +1060,7 @@ Private Sub RemoveLeftFolder(ByVal Path As String)
   Exit Sub
 
 Failed:
-  EndForFault Err.Number, "remove folders stopped compilers left"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "remove folders stopped compilers left"
 End Sub
 
 'Removes an empty folder. While another program holds it, tries again while the compile's 30 seconds last. A folder still holding
@@ -1100,8 +1088,7 @@ Public Function HostEnvironment(ByVal Name As String) As String
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read an environment variable"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read an environment variable"
 End Function
 
 'Runs a program hidden, waits for it and collects what it writes to standard output and error. Sets
@@ -1175,7 +1162,7 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
 Failed:
   'A run-time error (no memory for the command line or the output: 7; any other is a fault in UBE): the pipe is closed,
   'a started program is ended and waited for, its handles are closed, and minus the error's number is returned (an error
-  'goes up one level only in the self-built compiler, so it is not raised). Until 0.0.298 the compiler ended at once
+  'is returned, not raised: RunTool names the tool in its message). Until 0.0.298 the compiler ended at once
   'here, and the program kept running with its handles open and the temporary folder left behind.
   ErrorCode = Err.Number
   If (WriteEnd <> 0) Then Call CloseHandle(WriteEnd)
@@ -1188,8 +1175,8 @@ Failed:
 End Function
 
 'Ends the host's running child, the program HostRunProgram started and has not waited for yet (RunningProcess), and
-'waits for it: called by HostRunProgram's handler and by every end of the compile after a fault (HostEndAfterFault,
-'EndForFault, EndWithMemoryLine) before the temporary folder is removed, so that no clang or lld-link is left running
+'waits for it: called by HostRunProgram's handler and by every end of the compile after a fault (HostEndAfterFault)
+'before the temporary folder is removed, so that no clang or lld-link is left running
 '(fix round 5 of 0.0.298). Needs no memory.
 Private Sub EndRunningChild()
   Dim Child As LongPtr
@@ -1289,8 +1276,7 @@ Public Function HostFindLibrary(ByRef Looked As String) As String
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "find the library"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "find the library"
 End Function
 
 'Returns the path of the project of the library's part for a system (Folder and ProjectFile, such as win-lib
@@ -1359,66 +1345,18 @@ Public Sub HostExit(ByVal ExitCode As Long)
   ExitProcess ExitCode
 End Sub
 
-'Ends the compile after a fault that ends it at once (Sub Main's handler, EndForFault), once its message is written:
-'ends the host's running child (EndRunningChild), removes this compile's temporary folder with its files
+'Ends the compile after a run-time error that went up to Sub Main, once its message is written: the one cleanup of such
+'an end. Ends the host's running child (EndRunningChild), removes this compile's temporary folder with its files
 '(CompileTempFolder), gives HostRetryCompile its turn (the Linux host may start the compile once more; this one does
-'nothing) and ends the process with ExitCode. A fault while it does this (in a routine whose handler calls EndForFault)
-'ends the running child and the process at once with the same exit code (EndingDepth), so nothing starts the end again.
+'nothing) and ends the process with ExitCode. It runs after every routine the compile was in has ended and given back its
+'memory; a step that fails all the same is skipped and the next one runs (On Error Resume Next), so the process always
+'ends here with ExitCode. Until 0.0.300 a host routine's handler started this from deep inside (EndForFault), with all
+'the compile's memory still held, and a fault in it then ended the process at once, leaving the temporary folder.
 Public Sub HostEndAfterFault(ByVal ExitCode As Long)
   On Error Resume Next
-  If (EndingDepth = 0) Then
-    EndingDepth = 1
-    EndingExitCode = ExitCode
-  End If
   EndRunningChild
   If (Len(CompileTempFolder) > 0) Then RemoveLeftFolder CompileTempFolder
   CompileTempFolder = ""
   HostRetryCompile ExitCode
   HostExit ExitCode
-End Sub
-
-'Ends the compile after a run-time error (Number) in a routine of the host (What: what it was doing): without memory
-'(error 7; 14, out of string space, is taken the same) with the memory message and exit code 2, else as a fault in UBE
-'(exit code 3), then as HostEndAfterFault says. The self-built compiler skips a statement that fails, so without a
-'handler a String$ or ReDim that got no memory left the buffer empty or too small and Windows was still given it: until
-'0.0.298 GetModuleFileNameW wrote 64 KB through an empty String (HostFindLibrary) and the compiler crashed at a commit
-'limit of 5 MB. Each such routine has a handler that calls this and then EndWithMemoryLine, in case this call had no
-'memory either. A fault while the compile is being ended (EndingDepth) ends the process at once with the exit code
-'already chosen: nothing can call this again and again. When the message cannot be made, MEMORY_LINE is written.
-Private Sub EndForFault(ByVal Number As Long, ByVal What As String)
-  Dim Message As String
-
-  On Error Resume Next
-  If (EndingDepth > 0) Then
-    EndRunningChild
-    ExitProcess EndingExitCode
-  End If
-  EndingDepth = 1
-  If ((Number = 7) Or (Number = 14)) Then
-    EndingExitCode = EXIT_CANNOT_RUN
-    HostNoteOutOfMemory
-    Message = CaughtErrorText(Number, "", What)
-    WriteErrorLine Message
-  Else
-    EndingExitCode = EXIT_INTERNAL_ERROR
-    Message = "Internal error " & CStr(Number) & " in UBE while trying to " & What & "."
-    WriteMessageLine Message
-  End If
-  HostEndAfterFault EndingExitCode
-  ExitProcess EndingExitCode
-End Sub
-
-'Ends the compile when a handler's call of EndForFault was itself skipped (the text of what it was doing got no memory,
-'so the compiler has none): the fixed line (MEMORY_LINE) and exit code 2, then as HostEndAfterFault says. Until fix round 4
-'of 0.0.298 the handler went on to HostExit and the exit code came without a word.
-Private Sub EndWithMemoryLine()
-  On Error Resume Next
-  If (EndingDepth > 0) Then
-    EndRunningChild
-    ExitProcess EndingExitCode
-  End If
-  HostNoteOutOfMemory
-  HostWriteMemoryLine
-  HostEndAfterFault EXIT_CANNOT_RUN
-  ExitProcess EXIT_CANNOT_RUN
 End Sub

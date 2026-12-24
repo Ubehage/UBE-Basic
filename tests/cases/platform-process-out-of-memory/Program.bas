@@ -12,6 +12,8 @@ Private Const ROOMS As Long = 24
 
 'Fills the memory with Strings, halving their size until not even one character fits.
 Private Sub FillMemory()
+  'Each failing String$ is taken here (Resume Next; since 0.0.300 the error would leave FillMemory).
+  On Error Resume Next
   Dim Size As Long
 
   Size = 1048576
@@ -28,6 +30,7 @@ End Sub
 
 'Gives the memory back.
 Private Sub FreeMemory()
+  On Error Resume Next
   Dim Index As Long
 
   For Index = 0 To (Count - 1)
@@ -39,6 +42,7 @@ End Sub
 'Gives back the last Strings FillMemory made (the smallest) until at least Characters characters are free. By
 'size, not by count: on Linux the fills leave the memory in pieces, and the last Strings get very small.
 Private Sub FreeLast(ByVal Characters As Long)
+  On Error Resume Next
   Do While ((Characters > 0) And (Count > 0))
     Count = (Count - 1)
     Characters = (Characters - Len(Parts(Count)))
@@ -78,6 +82,7 @@ Failing:
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim Results(1 To 9, 1 To 24) As String
   Dim Problems(1 To 9, 1 To 24) As Long
   Dim Room As Long

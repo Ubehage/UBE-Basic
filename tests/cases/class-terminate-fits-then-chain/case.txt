@@ -1,0 +1,11 @@
+# A thread of 1 MB releases an object whose Class_Terminate frame (720 KB) fits its stack, then a chain of 200 objects:
+# the first ends at once, as in VB6, and the whole chain ends at its release (0.0.300 fix round 6: the first waited, as
+# its frame and the library's 64 KB did not fit, and the chain's objects waited behind it until the thread ended).
+# Fix round 7: the records' addresses are read, so that the frame is real on the stack (LLVM had left 40
+# bytes or less of it).
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output-linux.txt

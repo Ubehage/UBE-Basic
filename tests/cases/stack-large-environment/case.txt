@@ -1,0 +1,7 @@
+# A recursion to error 28 is taken by its handler; on Linux also with 1.5 MB of environment, which lies on the stack
+# above the program's first frame: the stack limit counts it (0.0.300 fix round 4: it did not, the environment took the
+# part kept free below the limit, and the program crashed with SIGSEGV).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-environment = 1500

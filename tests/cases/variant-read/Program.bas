@@ -4,6 +4,7 @@
 ' keeps its value); Null & "x" is "x" and Null as a condition is False. Text has UBE's ISO dates.
 Option Explicit
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim V
   Dim I As Integer

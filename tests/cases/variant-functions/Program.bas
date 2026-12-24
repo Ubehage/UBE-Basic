@@ -11,6 +11,7 @@ Sub Show(ByVal Title As String, V As Variant)
   Err.Clear
 End Sub
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim V, N, R, U
   Dim S As String

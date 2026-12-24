@@ -15,6 +15,8 @@ Private Count As Long
 'Fills the memory with Strings, halving their size until not even one character fits (again before each
 'check: what a failed one gave back would let the next succeed).
 Private Sub FillMemory()
+  'Each String that does not fit fails its statement (error 7), which this loop reads to go on smaller.
+  On Error Resume Next
   Dim Size As Long
 
   Size = 1048576
@@ -31,6 +33,7 @@ End Sub
 
 'Gives the memory back.
 Private Sub FreeMemory()
+  On Error Resume Next
   Dim Index As Long
 
   For Index = 0 To (Count - 1)
@@ -41,6 +44,7 @@ End Sub
 
 'Gives back the last Pieces Strings FillMemory made (the smallest), so a little memory is free.
 Private Sub FreeLast(ByVal Pieces As Long)
+  On Error Resume Next
   Do While ((Pieces > 0) And (Count > 0))
     Count = (Count - 1)
     Parts(Count) = ""
@@ -85,6 +89,7 @@ Failing:
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim Bad As Long
   Dim Both As Date
   Dim Expected(1 To 10) As String

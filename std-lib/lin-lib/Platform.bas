@@ -274,13 +274,25 @@ End Sub
 'Writes Count bytes from Address to standard output (write to 1, again after a signal broke in). What it does
 'not take (a closed pipe, no output) is dropped.
 Public Sub PlatformWriteBytes(ByVal Address As LongPtr, ByVal Count As LongLong)
+  PlatformWriteTo 1, Address, Count
+End Sub
+
+'Writes Count bytes from Address to standard error (2), as PlatformWriteBytes writes to standard output (0.0.300:
+'the message of a run-time error that ends the program).
+Public Sub PlatformWriteErrorBytes(ByVal Address As LongPtr, ByVal Count As LongLong)
+  PlatformWriteTo 2, Address, Count
+End Sub
+
+'Writes Count bytes from Address to the file descriptor Descriptor, again after a signal broke in; what it does not
+'take (a closed pipe, no output) is dropped.
+Private Sub PlatformWriteTo(ByVal Descriptor As Long, ByVal Address As LongPtr, ByVal Count As LongLong)
   Dim Piece As LongLong
   Dim Written As LongPtr
 
   PlatformQuietPipe
   Do While (Count > 0)
     If (Count > 1048576) Then Piece = 1048576 Else Piece = Count
-    Written = LibcWrite(1, Address, Piece)
+    Written = LibcWrite(Descriptor, Address, Piece)
     If (Written < 0) Then
       If (PlatformErrno() <> ERRNO_EINTR) Then Exit Do
     ElseIf (Written = 0) Then
@@ -298,6 +310,27 @@ Private Sub PlatformQuietPipe()
   If PipeQuiet Then Exit Sub
   Call LibcSignal(13, 1)
   PipeQuiet = True
+End Sub
+
+'Returns False: on Linux the message of an error that ends the program always goes to standard error (a program has
+'no windowed form here; Windows shows a box when there is none, 0.0.300).
+Public Function PlatformErrorShowsBox() As Boolean
+  PlatformErrorShowsBox = False
+End Function
+
+'Writes the system's line end (LF) to standard error, with no String (the message of an error that ends the program,
+'which comes also with the memory full).
+Public Sub PlatformWriteErrorLineEnd()
+  On Error Resume Next
+  Dim Bytes(0 To 0) As Byte
+
+  Bytes(0) = 10
+  PlatformWriteErrorBytes VarPtr(Bytes(0)), 1
+End Sub
+
+'Does nothing: Windows shows the message of an error that ends a program with no standard error in a box
+'(PlatformErrorShowsBox is always False here, so this is never called).
+Public Sub PlatformErrorBox(ByVal Text As LongPtr, ByVal Title As LongPtr)
 End Sub
 
 'Returns the system's line end: LF. Without memory: error 7.
@@ -384,6 +417,8 @@ End Function
 'their scan codes; Esc with nothing after it within 50 ms is Esc (27). Without Wait it returns -1 at once when no
 'key is waiting; it also returns -1 when the terminal cannot be read.
 Public Function PlatformReadKey(ByVal Wait As Boolean) As Long
+  'Resume Next: the terminal and its signals are always set back, whatever fails between.
+  On Error Resume Next
   Dim Code As Long
   Dim Key As Long
 
@@ -751,6 +786,8 @@ End Sub
 'Returns True when the terminal shows RGB colors: it says so in COLORTERM (truecolor or 24bit), as terminals
 'that can do it set; others, and Linux's own text console, show 16.
 Public Function PlatformShowsRGB() As Boolean
+  'Resume Next: without memory for COLORTERM the terminal counts as one of 16 colors.
+  On Error Resume Next
   Dim Said As String
 
   Said = LCase$(Environ("COLORTERM"))
@@ -1478,30 +1515,34 @@ Private Function PlatformTextReady() As Long
   LockEnter VarPtr(ReadOnceLock)
   Locked = True
   If Not TextLocaleTried Then
-    TextLocale = LibcNewLocale(9, VarPtr(Blank(0)), 0)
+    'Made once: a call that failed after it (no memory for the name of its set, PlatformTextSetOfUser) keeps it, and
+    'the next call goes on from there.
     If (TextLocale = 0) Then
-      'Only a locale that is not there falls back: one that could not be made for lack of memory is tried again at
-      'the next call.
-      If (PlatformErrno() = ERRNO_ENOMEM) Then
-        PlatformTextReady = 7
-      Else
-        'C.UTF-8
-        Posix(0) = 67
-        Posix(1) = 46
-        Posix(2) = 85
-        Posix(3) = 84
-        Posix(4) = 70
-        Posix(5) = 45
-        Posix(6) = 56
-        TextLocale = LibcNewLocale(9, VarPtr(Posix(0)), 0)
-        If (TextLocale = 0) Then
-          If (PlatformErrno() = ERRNO_ENOMEM) Then
-            PlatformTextReady = 7
-          Else
-            Posix(1) = 0
-            TextLocale = LibcNewLocale(9, VarPtr(Posix(0)), 0)
-            If (TextLocale = 0) Then
-              If (PlatformErrno() = ERRNO_ENOMEM) Then PlatformTextReady = 7
+      TextLocale = LibcNewLocale(9, VarPtr(Blank(0)), 0)
+      If (TextLocale = 0) Then
+        'Only a locale that is not there falls back: one that could not be made for lack of memory is tried again at
+        'the next call.
+        If (PlatformErrno() = ERRNO_ENOMEM) Then
+          PlatformTextReady = 7
+        Else
+          'C.UTF-8
+          Posix(0) = 67
+          Posix(1) = 46
+          Posix(2) = 85
+          Posix(3) = 84
+          Posix(4) = 70
+          Posix(5) = 45
+          Posix(6) = 56
+          TextLocale = LibcNewLocale(9, VarPtr(Posix(0)), 0)
+          If (TextLocale = 0) Then
+            If (PlatformErrno() = ERRNO_ENOMEM) Then
+              PlatformTextReady = 7
+            Else
+              Posix(1) = 0
+              TextLocale = LibcNewLocale(9, VarPtr(Posix(0)), 0)
+              If (TextLocale = 0) Then
+                If (PlatformErrno() = ERRNO_ENOMEM) Then PlatformTextReady = 7
+              End If
             End If
           End If
         End If
@@ -1527,7 +1568,9 @@ End Function
 
 'Returns the set of Windows' expansions (LocaleNameExpansionSet) of TextLocale's LC_COLLATE, by its name without the
 'character set ("da_DK.UTF-8" is "da_DK", "sr_RS.UTF-8@latin" "sr_RS@latin"); 0, the default, for C and any name the
-'list does not know. Sets TextJapanese too.
+'list does not know. Sets TextJapanese too. Without memory for the name: error 7, which PlatformTextReady gives its
+'caller, trying again at the next call (until 0.0.300 a handler gave the default set 0 and the setup counted as done,
+'so every later text compare used the wrong expansions).
 Private Function PlatformTextSetOfUser() As Long
   Dim Address As LongPtr
   Dim Index As Long
@@ -1535,7 +1578,6 @@ Private Function PlatformTextSetOfUser() As Long
   Dim Name As String
   Dim InCharset As Boolean
 
-  On Error GoTo Failed
   Address = LibcLangInfo(&H3FFFF, TextLocale)
   If (Address = 0) Then Exit Function
   For Index = 0 To 63
@@ -1552,9 +1594,6 @@ Private Function PlatformTextSetOfUser() As Long
   Next Index
   PlatformTextSetOfUser = LocaleNameExpansionSet(Name)
   TextJapanese = (Left$(Name, 3) = "ja_")
-  Exit Function
-Failed:
-  PlatformTextSetOfUser = 0
 End Function
 
 'Returns the Windows locale ID of the language of TextLocale's LC_COLLATE (its name, nl_langinfo_l of

@@ -14,6 +14,7 @@ Private Declare Function VariantCopyV Lib "libc.so.6" Alias "memcpy" (ByVal Sour
 'with a VARIANT holding the text's address; returns how many ended well: error 13 and the target kept, then a whole
 'number taken. 0 when the memory could not be filled so.
 Function Tries(ByVal Count As Long, ByVal Times As Long) As Long
+  On Error Resume Next
   Dim B(2) As LongLong
   Dim N(2) As LongLong
   Dim Fill(0 To 63) As String
@@ -55,5 +56,6 @@ Function Tries(ByVal Count As Long, ByVal Times As Long) As Long
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   If ((Tries(6000000, 20) = 20) And (Tries(4500000, 20) = 20)) Then Main = 7
 End Function

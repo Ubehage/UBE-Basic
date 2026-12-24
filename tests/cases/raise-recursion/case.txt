@@ -1,3 +1,4 @@
-# A raise deep in a recursion leaves one level; the levels above go on.
+# A raise deep in a recursion goes up through every level to Main's Resume Next, as in VB6 (0.0.300; before: it left one level
+# and the levels above went on): Main keeps 1, and Err is 77.
 compiler-exit = 0
-program-exit = 477
+program-exit = 78

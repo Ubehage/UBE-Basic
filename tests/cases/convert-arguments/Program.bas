@@ -1,18 +1,22 @@
 Private Passed As Long
 
 Function Twice(ByVal N As Long) As Long
+  On Error Resume Next
   Twice = N * 2
 End Function
 
 Function Show(ByVal S As String) As String
+  On Error Resume Next
   Show = "<" & S & ">"
 End Function
 
 Function Flag(ByVal B As Boolean) As Long
+  On Error Resume Next
   If B Then Flag = 1
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim S As String
   Dim L As Long
   S = "21"

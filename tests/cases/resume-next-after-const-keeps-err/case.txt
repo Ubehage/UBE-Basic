@@ -1,0 +1,5 @@
+# A library routine whose first statement is On Error Resume Next keeps the caller's Err when it succeeds, also when
+# Const or Static lines come before it (0.0.300; as first built, a Const before it made the routine clear Err).
+library = lib
+compiler-exit = 0
+program-exit = 56

@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim B As Byte
   Dim X As Long
   X = 300

@@ -13913,9 +13913,9 @@ End Function
 'Marks a String expression node (Node) that stands where a number is needed (TextReadType, IsIndexArgument) to be
 'read as a ReadType where it stands when the program runs, as a store into a ReadType reads it (owner, 2026-12-20:
 'text where a number is needed works as in VB6; text that is none is error 13, a number too large error 6, and
-'the statement fails, a condition counting as False): an index "2.5" is 2, a condition "12" True and "0" False. A
-'Date is read as a date's text or a number of days, as an operator with a Date reads it (VB6, measured
-'2026-12-20: For D = "1" To "2" gives the days 1 and 2). Its TextRead is minus ReadType, its Numeric that type's
+'the statement fails; under Resume Next a condition counts as False): an index "2.5" is 2, a condition "12" True
+'and "0" False. A Date is read as a date's text or a number of days, as an operator with a Date reads it (VB6,
+'measured 2026-12-20: For D = "1" To "2" gives the days 1 and 2). Its TextRead is minus ReadType, its Numeric that type's
 '(modEmit: EmitTextRead). Checks that the library has the routine. Returns False after recording an error.
 Private Function MarkTextRead(Unit As SourceUnit, ByVal Node As Long, ByVal ReadType As Long) As Boolean
   If (ReadType = TYPE_DATE) Then

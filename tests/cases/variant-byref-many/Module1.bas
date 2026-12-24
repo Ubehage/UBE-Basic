@@ -6,21 +6,25 @@ Public Ended As Long
 
 'Adds 1 to what V holds.
 Private Sub AddOne(V As Variant)
+  On Error Resume Next
   V = V + 1
 End Sub
 
 'Makes V "a" or, when it was "a", a longer text.
 Private Sub Flip(V As Variant)
+  On Error Resume Next
   If (V = "a") Then V = "bb" & V Else V = "a"
 End Sub
 
 'Gives V a new object.
 Private Sub Swap(V As Variant)
+  On Error Resume Next
   Set V = New Kid
 End Sub
 
 'Stores text that is no number (error 13 for a Long).
 Private Sub StoreBad(V As Variant)
+  On Error Resume Next
   V = "x"
 End Sub
 

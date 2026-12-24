@@ -1,3 +1,4 @@
-# Without Resume or GoTo -1, a second error while handling does not start the handler again.
+# Without Resume or GoTo -1, a second error while handling does not start the handler again: it goes up, and out of Main ends the program (VB6, 0.0.300).
 compiler-exit = 0
-program-exit = 10
+program-exit = 1
+program-error = error.txt

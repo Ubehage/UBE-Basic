@@ -1,0 +1,10 @@
+# A program started with no standard input and no standard error (on Linux: descriptors 0 and 2 closed) opens two files,
+# then ends with an error no handler takes: its line goes nowhere, never into those files (0.0.300 fix round 3: on Linux
+# the files got descriptors 0 and 2, and the line went into the second; the start now opens /dev/null for each of
+# descriptors 0, 1 and 2 that is closed, as C programs do).
+compiler-exit = 0
+program-exit = 1
+program-output = output.txt
+program-error-closed = yes
+program-file = first.txt first.txt
+program-file = second.txt second.txt

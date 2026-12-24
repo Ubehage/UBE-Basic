@@ -1,4 +1,5 @@
 Sub Fails()
+  On Error Resume Next
   Dim X As Long
   X = 1 \ X
 End Sub

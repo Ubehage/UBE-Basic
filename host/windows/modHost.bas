@@ -200,6 +200,8 @@ Private FixedLineLength As Long
 'drive with no disk, and the tools, which inherit the mode, end with their status instead (HostToolNotLoaded). The mode
 'the compiler was started with is kept and added to. Until fix round 7 of 0.0.298 the compiler set none: run by a user,
 'a tool with a missing DLL showed the system's box, and the compile waited on it until it was closed.
+'SEM_NOGPFAULTERRORBOX is not set: a tool that crashes shows no box and the compile ends at once with its status, also
+'when Windows Error Reporting is set to ask (seen in UBE Build W11, 0.0.300), and the mode would only stop its reports.
 Public Sub HostStart()
   Dim Kept As Long
 
@@ -680,7 +682,7 @@ Private Function WriteTextParts(ByVal Path As String, Parts() As String, ByVal A
 
 Failed:
   'A run-time error (no memory for a piece's bytes: 7, or 14 in VB6; any other is a fault in UBE): minus its number,
-  'which WriteBuildFile reports (an error goes up one level only in the self-built compiler, so it is not raised).
+  'which WriteBuildFile reports, with what it was writing (it is returned, not raised: WriteBuildFile names the file).
   ErrorCode = Err.Number
   Call CloseHandle(Handle)
   WriteTextParts = -ErrorCode

@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Console.Show
   Console.WriteText "a"
   Console.Color 14, 1

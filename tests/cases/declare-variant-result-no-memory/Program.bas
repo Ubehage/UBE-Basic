@@ -12,6 +12,7 @@ Private Declare Sub SysFreeString Lib "oleaut32" (ByVal Text As LongPtr)
 'Makes Times copies of a VARIANT holding a BSTR of Count characters; returns how many ended well: with error 7 and
 'the target kept, or (MayFit) with the text whole.
 Function Tries(ByVal Count As Long, ByVal Times As Long, ByVal MayFit As Boolean) As Long
+  On Error Resume Next
   Dim B(2) As LongLong
   Dim S As String
   Dim V As Variant
@@ -37,5 +38,6 @@ Function Tries(ByVal Count As Long, ByVal Times As Long, ByVal MayFit As Boolean
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   If ((Tries(6000000, 20, False) = 20) And (Tries(4500000, 20, True) = 20)) Then Main = 7
 End Function

@@ -6,6 +6,7 @@ Function Fails() As String
 End Function
 
 Function Pick(ByVal S As String) As Long
+  On Error Resume Next
   Select Case S & "y"
     Case Fails()
       Pick = 100
@@ -21,6 +22,7 @@ Done:
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim S As String
   Dim I As Long
   S = String$(1000, "x")

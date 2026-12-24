@@ -1,0 +1,7 @@
+# An object released with the stack nearly used up (in a handler of error 28) whose Class_Terminate has a frame of
+# 192 KB waits until that frame fits: it ends at a later release where it fits, and the program goes on (0.0.300 fix
+# round 4: it ran where 128 KB were free, and error 28 ended the program).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

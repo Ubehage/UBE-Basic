@@ -8,6 +8,7 @@ Option Explicit
 Public Name As String
 
 Private Sub Class_Initialize()
+  On Error Resume Next
   Made = (Made + 1)
   Name = "k" & Made
   Console.WriteLine "  init " & Name
@@ -17,5 +18,6 @@ Private Sub Class_Initialize()
 End Sub
 
 Private Sub Class_Terminate()
+  On Error Resume Next
   Console.WriteLine "  end " & Name
 End Sub

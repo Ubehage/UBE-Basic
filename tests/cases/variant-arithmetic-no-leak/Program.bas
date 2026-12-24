@@ -2,9 +2,11 @@
 ' of its own, results stored, passed and read, Null results and failed operations, 2 million times in 32 MB.
 Option Explicit
 Function Twice(ByVal V As Variant) As Variant
+  On Error Resume Next
   Twice = V + V
 End Function
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim V
   Dim W

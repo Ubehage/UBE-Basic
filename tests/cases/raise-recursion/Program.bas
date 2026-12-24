@@ -3,5 +3,8 @@ Function F(ByVal N As Long) As Long
   F = F(N - 1) + 1
 End Function
 Function Main() As Long
-  Main = F(5) * 100 + Err.Number
+  On Error Resume Next
+  Main = 1
+  Main = F(5) * 100
+  Main = Main + Err.Number
 End Function

@@ -16,6 +16,8 @@ Private Count As Long
 'Fills the memory with Strings, halving their size until not even one character fits (again before each
 'check: what a failed one gave back would let the next succeed).
 Private Sub FillMemory()
+  'Each String that does not fit fails its statement (error 7), which this loop reads to go on smaller.
+  On Error Resume Next
   Dim Size As Long
 
   Size = 1048576
@@ -37,6 +39,7 @@ Private Function Failed() As Boolean
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim Bad As Long
   Dim T As String
   Dim L As Long

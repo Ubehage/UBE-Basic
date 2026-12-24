@@ -12,6 +12,7 @@ Private Type Holder
 End Type
 
 Private Function CallWhole(ByVal Address As LongPtr, ByVal A As LongLong) As LongLong
+  On Error Resume Next
   Dim R As LongLong
   Asm Uses rdi, rsi
     mov rax, Address
@@ -30,27 +31,33 @@ Private Function CallWhole(ByVal Address As LongPtr, ByVal A As LongLong) As Lon
 End Function
 
 Private Function YesNo(ByVal B As Boolean) As String
+  On Error Resume Next
   If B Then YesNo = "yes" Else YesNo = "no"
 End Function
 
 Private Function Twice(ByVal N As LongPtr) As LongPtr
+  On Error Resume Next
   Twice = N * 2
 End Function
 
 Private Function Take(ByVal P As LongPtr) As LongPtr
+  On Error Resume Next
   Take = P
 End Function
 
 Private Function TakeRef(ByRef P As LongPtr) As LongPtr
+  On Error Resume Next
   TakeRef = P
   P = 0
 End Function
 
 Private Function TakeVariant(ByVal V As Variant) As Long
+  On Error Resume Next
   TakeVariant = VarType(V)
 End Function
 
 Sub Main()
+  On Error Resume Next
   Dim P As LongPtr
   Dim Q As LongPtr
   Dim LL As LongLong

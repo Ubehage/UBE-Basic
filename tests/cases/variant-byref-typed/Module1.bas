@@ -9,6 +9,7 @@ End Type
 Public G As Long
 
 Private Sub Show(V As Variant)
+  On Error Resume Next
   Console.WriteLine "  in " & VarType(V) & " " & TypeName(V) & " [" & V & "]"
 End Sub
 
@@ -20,30 +21,36 @@ Private Sub Store(V As Variant, ByVal X As Variant)
 End Sub
 
 Private Sub StoreQuiet(V As Variant, ByVal X As Variant)
+  On Error Resume Next
   V = X
   Console.WriteLine "  quiet " & VarType(V)
 End Sub
 
 Private Sub StoreNoTrap(V As Variant, ByVal X As Variant)
+  On Error Resume Next
   V = X
   Console.WriteLine "  not here"
 End Sub
 
 Private Sub AddOne(V As Variant)
+  On Error Resume Next
   V = V + 1
 End Sub
 
 Private Sub Twice(V As Variant)
+  On Error Resume Next
   Console.WriteLine "  twice " & VarType(V)
   AddOne V
   AddOne V
 End Sub
 
 Private Sub Append(V As Variant)
+  On Error Resume Next
   V = V & "x"
 End Sub
 
 Private Sub Copy(V As Variant)
+  On Error Resume Next
   Dim W As Variant
   W = V
   W = "w"
@@ -51,6 +58,7 @@ Private Sub Copy(V As Variant)
 End Sub
 
 Private Sub Alias(V As Variant)
+  On Error Resume Next
   G = 99
   Console.WriteLine "  alias [" & V & "]"
   V = 5
@@ -58,19 +66,23 @@ Private Sub Alias(V As Variant)
 End Sub
 
 Private Sub ByValue(ByVal V As Variant)
+  On Error Resume Next
   V = 77
 End Sub
 
 Private Sub PassOn(X As Long)
+  On Error Resume Next
   AddOne X
 End Sub
 
 Private Function Back(V As Variant) As Long
+  On Error Resume Next
   V = 8
   Back = 1
 End Function
 
 Private Sub Opt(Optional V As Variant)
+  On Error Resume Next
   If Not IsMissing(V) Then V = 9
 End Sub
 
@@ -81,6 +93,7 @@ Private Sub LetFive(V As Variant)
 End Sub
 
 Private Sub SetKid(V As Variant)
+  On Error Resume Next
   Dim K As Kid
   Set K = New Kid
   K.Name = "new"
@@ -107,6 +120,7 @@ Private Sub MidOne(V As Variant, ByVal Letter As String)
 End Sub
 
 Private Sub Counted(V As Variant)
+  On Error Resume Next
   Static Calls As Long
   Calls = (Calls + 1)
   V = Calls

@@ -130,12 +130,6 @@ Private OutOfMemoryNoted As Boolean
 Private HeldErrors As String
 'MEMORY_LINE is kept with them (HostWriteMemoryLine).
 Private MemoryLineHeld As Boolean
-'The exit code a routine of the host is ending the compile with after a run-time error (EndForFault), else 0.
-Private EndingExitCode As Long
-'How deep the host is in ending the compile after a fault (HostEndAfterFault, EndForFault): 0 while it is not; 1 while
-'it ends it; a fault then writes the messages kept so far and ends the process at once with EndingExitCode, and one more
-'ends it without a word, so nothing can start the end again.
-Private EndingDepth As Long
 'This compile's temporary folder (HostNewTempFolder, without its / at the end), "" when there is none or it was removed:
 'HostEndAfterFault removes it with its files when a fault ends the compile.
 Private CompileTempFolder As String
@@ -143,12 +137,12 @@ Private CompileTempFolder As String
 'The one place every end of the compile finds it (EndRunningChild). One compile per process, tools one after another
 '(see UserLimitRead); a compiler that runs tools on several threads keeps one per thread.
 Private RunningChild As Long
-'While FaultsReturn is above 0, a fault in a helper does not end the compile: EndForFault and EndWithMemoryLine only set
-'FaultReturned and return, the helper gives its failure (False, "", an error code) and the caller goes on without what
-'it asked for. Used where a helper's failure must not end the compile (BoundMemory's /proc reads: the bound only helps),
-'and where the compile is being ended already (HostRetryCompile: one message, not two). Fix round 5 of 0.0.298.
-Private FaultsReturn As Long
-Private FaultReturned As Boolean
+'A run-time error in a routine of the host goes up to Sub Main (VB6's propagation, 0.0.300): a routine whose statement
+'can fail for lack of memory has a handler that passes it up with what it was doing (Err.Raise with HOST_FAULT_SOURCE),
+'for the message; where a helper's failure must not end the compile (the /proc reads of BoundMemory and
+'HostRetryCompile: the bound only helps), the caller's handler takes it and goes on without what it asked for. Until
+'0.0.300 such a handler ended the compile itself, from deep inside (EndForFault), or noted the fault for the caller
+'(FaultsReturn), because the self-built compiler skipped a failed statement and an error went up one level only.
 'The line WriteLine writes when the message itself cannot be made for lack of memory, as bytes made at the start
 '(MakeFixedLine, from HostStart), so that writing it needs no memory: a fixed-size array of the module, which
 'lives with the module's variables.
@@ -202,8 +196,7 @@ Public Function HostGetArguments(Arguments() As String) As Long
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read the command line"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read the command line"
 End Function
 
 'Writes one line to standard output.
@@ -338,8 +331,7 @@ Private Function WriteAll(ByVal Fd As Long, Bytes() As Byte, ByVal Count As Long
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "write a file"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "write a file"
 End Function
 
 'Tells whether a path is missing, a file or a folder (a folder opens with O_DIRECTORY; O_PATH needs no right to
@@ -530,53 +522,17 @@ End Function
 'Reads the machine's memory from /proc/meminfo (Available: MemAvailable, SwapFree, Total: MemTotal) and the
 'compiler's own from /proc/self/status (Data: VmData; Held: RssAnon and VmSwap, its memory in use, in memory or
 'swapped out), all in kilobytes. Returns False when a file or a line is missing (a machine without swap has SwapFree 0),
-'and when a read fails for lack of memory or a fault: its helpers then return to it instead of ending the compile
-'(FaultsReturn), so its callers go on without the numbers (fix round 5 of 0.0.298: a fault here ended the compile, from
-'BoundMemory just after a tool was started, and from HostRetryCompile with a second message). Every number starts at -1,
-'unknown, so that one a skipped statement did not set is never taken as 0 (fix round 6 of 0.0.298). FaultsReturn is set
-'back to what it was however the read ends: a run-time error that reaches the handler (under VB6's error propagation,
-'0.0.300, one that jumps past the line after the read) must not leave it raised, or every later fault of the host would
-'return in silence instead of ending the compile (fix round 6).
+'and when a read fails for lack of memory or a fault: its handler takes the run-time error its helpers pass up, so its
+'callers go on without the numbers (fix round 5 of 0.0.298: a fault here ended the compile, from BoundMemory just after
+'a tool was started, and from HostRetryCompile with a second message). Every number is -1, unknown, until it is read
+'(fix round 6 of 0.0.298), so that one that was not read is never taken as 0.
 Private Function ReadMemory(ByRef Available As LongLong, ByRef SwapFree As LongLong, ByRef Total As LongLong, ByRef Data As LongLong, ByRef Held As LongLong) As Boolean
-  Dim Read As Boolean
-  Dim Kept As Boolean
-  Dim KeptCount As Long
-
-  KeptCount = FaultsReturn
-  Kept = FaultReturned
-  On Error GoTo Failed
-  Available = -1
-  SwapFree = -1
-  Total = -1
-  Data = -1
-  Held = -1
-  FaultReturned = False
-  FaultsReturn = (KeptCount + 1)
-  Read = ReadMemoryFiles(Available, SwapFree, Total, Data, Held)
-  FaultsReturn = KeptCount
-  If FaultReturned Then Read = False
-  FaultReturned = Kept
-  ReadMemory = Read
-  Exit Function
-
-Failed:
-  'The counter and the note first, then the failure goes to the caller (False: no numbers).
-  FaultsReturn = KeptCount
-  FaultReturned = Kept
-  ReadMemory = False
-End Function
-
-'Reads the numbers for ReadMemory, while FaultsReturn is above 0: a helper that failed has set FaultReturned. Each
-'number is -1 until it is read; a run-time error here (a String with no memory for its copy: error 7) sets FaultReturned
-'too, so ReadMemory gives False (fix round 6 of 0.0.298: there was no handler, and a skipped statement left a number 0).
-Private Function ReadMemoryFiles(ByRef Available As LongLong, ByRef SwapFree As LongLong, ByRef Total As LongLong, ByRef Data As LongLong, ByRef Held As LongLong) As Boolean
   Dim Bytes() As Byte
   Dim Count As Long
   Dim Text As String
   Dim Resident As LongLong
   Dim Swapped As LongLong
 
-  On Error GoTo Failed
   Available = -1
   SwapFree = -1
   Total = -1
@@ -584,29 +540,25 @@ Private Function ReadMemoryFiles(ByRef Available As LongLong, ByRef SwapFree As 
   Held = -1
   Resident = -1
   Swapped = -1
+  On Error GoTo Failed
   If (HostReadFile("/proc/meminfo", Bytes, Count) <> 0) Then Exit Function
-  If FaultReturned Then Exit Function
   Text = TextOfUtf8(Bytes, 0, Count)
-  If FaultReturned Then Exit Function
   Available = ProcKilobytes(Text, "MemAvailable:")
   SwapFree = ProcKilobytes(Text, "SwapFree:")
   Total = ProcKilobytes(Text, "MemTotal:")
   Text = ""
   If (HostReadFile("/proc/self/status", Bytes, Count) <> 0) Then Exit Function
-  If FaultReturned Then Exit Function
   Text = TextOfUtf8(Bytes, 0, Count)
-  If FaultReturned Then Exit Function
   Data = ProcKilobytes(Text, "VmData:")
   Resident = ProcKilobytes(Text, "RssAnon:")
   Swapped = ProcKilobytes(Text, "VmSwap:")
   If ((Available < 0) Or (SwapFree < 0) Or (Total < 0) Or (Data < 0) Or (Resident < 0) Or (Swapped < 0)) Then Exit Function
   Held = (Resident + Swapped)
-  ReadMemoryFiles = True
+  ReadMemory = True
   Exit Function
 
 Failed:
-  FaultReturned = True
-  ReadMemoryFiles = False
+  ReadMemory = False
 End Function
 
 'Notes that the compile ran out of memory (CaughtErrorText, for every "There is not memory enough ...: the compiler
@@ -624,33 +576,22 @@ End Sub
 'compile, which would take as long as the first. The free memory now counts the compiler's own memory in use too, which
 'a fresh start gives back. No second start when a limit the user set (ulimit -d, ulimit -v) may be what was reached:
 'more free memory does not change it. Otherwise, and when the start fails, the kept messages are written. The compile is
-'ending here, so its helpers' faults do not end it again (FaultsReturn): a failed read means no second start, and the
-'one message kept is written (fix round 5 of 0.0.298: a failed /proc read added "not memory enough to read a file").
-'FaultsReturn is set back to what it was however this ends: a run-time error that reaches the handler (under VB6's error
-'propagation, 0.0.300, one that jumps past the line that sets it back) must not leave it raised (fix round 6); the
-'handler then writes the kept messages, as the end here does.
+'ending here, so a fault of its helpers does not end it with a second message: MoreMemoryFree and StartAgain take the
+'run-time errors their helpers pass up (a failed read means no second start), and one that reaches this handler means no
+'second start, and the kept messages are written once (fix round 5 of 0.0.298: a failed /proc read added "not memory
+'enough to read a file").
 Public Sub HostRetryCompile(ByVal ExitCode As Long)
-  Dim KeptCount As Long
   Dim Writing As Boolean
 
-  KeptCount = FaultsReturn
   On Error GoTo Failed
   If (OutOfMemoryNoted And (ExitCode <> 0)) Then
-    FaultsReturn = (KeptCount + 1)
-    FaultReturned = False
-    If MoreMemoryFree() Then
-      If Not FaultReturned Then StartAgain
-    End If
-    FaultsReturn = KeptCount
-    FaultReturned = False
+    If MoreMemoryFree() Then StartAgain
   End If
   Writing = True
   WriteHeldErrors
   Exit Sub
 
 Failed:
-  FaultsReturn = KeptCount
-  FaultReturned = False
   'No second start; the kept messages are written once (not again when the fault came while they were written).
   If Not Writing Then WriteHeldErrors
 End Sub
@@ -720,9 +661,8 @@ Private Sub StartAgain()
   If Not CText("1", CValue) Then Exit Sub
   If (LibcSetEnv(VarPtr(CName(0)), VarPtr(CValue(0)), 1) <> 0) Then Exit Sub
   RestoreMemoryLimit
+  'A run-time error there goes to the handler: no second start with the stack limit unknown.
   StackGiven = GiveUserStackLimit(KeptStack)
-  'A fault there returned (HostRetryCompile: FaultsReturn): no second start with the stack limit unknown.
-  If FaultReturned Then Exit Sub
   Call LibcExecV(VarPtr(CPath(0)), VarPtr(Places(0)))
   If StackGiven Then KeepStackLimit KeptStack
   Call LibcUnsetEnv(VarPtr(CName(0)))
@@ -730,7 +670,8 @@ Private Sub StartAgain()
   Exit Sub
 
 Failed:
-  'No memory for the arguments (error 7): the compiler is not started again.
+  'A run-time error (no memory for the arguments: error 7), also one GiveUserStackLimit passed up: the compiler is not
+  'started again.
 End Sub
 
 'Gives the process the data limit back that the compiler was started with, just before an LLVM tool is started
@@ -754,9 +695,9 @@ End Sub
 '-d and -v). As with the memory limit (RestoreMemoryLimit), the limit in force comes back at once (KeepStackLimit); while
 'the lower limit is in force the compiler's own stack must not grow past it, which a start, near the top of the
 'compiler's calls, does not need. A compiler built before 0.0.298 has no ube_user_stack_limit: nothing is changed then.
-'A run-time error here (no memory for the name: error 7) ends the compile, as EndForFault says: the tool is never
-'started with the 64 MB stack in silence (until fix round 4 of 0.0.298 the handler gave False, and the compile went on).
-'While FaultsReturn is above 0 (StartAgain) it returns False with FaultReturned set, and StartAgain starts nothing.
+'A run-time error here (no memory for the name: error 7) is passed up, so the program is never started with the 64 MB
+'stack in silence (until fix round 4 of 0.0.298 the handler gave False, and the compile went on): HostRunProgram's
+'handler then gives it to RunTool, and StartAgain starts nothing.
 Private Function GiveUserStackLimit(ByRef Kept As LongLong) As Boolean
   Dim Limits(0 To 1) As LongLong
   Dim CName() As Byte
@@ -778,8 +719,7 @@ Private Function GiveUserStackLimit(ByRef Kept As LongLong) As Boolean
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "give a started program the stack limit"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "give a started program the stack limit"
 End Function
 
 'Sets the soft stack limit back to Kept, the one in force before GiveUserStackLimit gave the user's.
@@ -831,6 +771,7 @@ Public Function HostReadFile(ByVal Path As String, Bytes() As Byte, ByRef Count 
   Dim Fd As Long
   Dim Size As LongLong
   Dim Done As LongPtr
+  Dim Failure As Long
 
   On Error GoTo Failed
   Count = 0
@@ -877,14 +818,12 @@ Public Function HostReadFile(ByVal Path As String, Bytes() As Byte, ByRef Count 
   Exit Function
 
 Failed:
-  'The file is closed first: while FaultsReturn is above 0 the two calls return, and so does this, with ENOMEM (the
-  'caller takes nothing read).
+  'The file is closed first (its number is kept: no call may change Err before it is passed up); the caller takes
+  'nothing read.
+  Failure = Err.Number
   If (Fd >= 0) Then Call LibcClose(Fd)
-  Fd = -1
-  EndForFault Err.Number, "read a file"
-  EndWithMemoryLine
   Count = 0
-  HostReadFile = ERRNO_ENOMEM
+  Err.Raise Failure, HOST_FAULT_SOURCE, "read a file"
 End Function
 
 'Writes Count bytes to a file, replacing it. Returns 0 or errno.
@@ -938,14 +877,10 @@ Public Function HostWriteTextFile(ByVal Path As String, ByVal Text As String) As
   Dim Bytes() As Byte
   Dim Count As Long
 
-  'Minus a run-time error's number when the text could not be made UTF-8 (EncodeUtf8), also when this statement was
-  'skipped: never an empty file instead (0.0.298).
-  Count = -7
+  'Minus a run-time error's number when the text could not be made UTF-8 (EncodeUtf8): passed up, never an empty file
+  'instead (0.0.298).
   Count = EncodeUtf8(Text, Bytes)
-  If (Count < 0) Then
-    EndForFault -Count, "write a file"
-    EndWithMemoryLine
-  End If
+  If (Count < 0) Then Err.Raise -Count, HOST_FAULT_SOURCE, "write a file"
   HostWriteTextFile = HostWriteFile(Path, Bytes, Count)
 End Function
 
@@ -1002,7 +937,7 @@ Private Function WriteTextParts(ByVal Path As String, Parts() As String, ByVal A
 
 Failed:
   'A run-time error (no memory for a piece's bytes: 7, or 14 in VB6; any other is a fault in UBE): minus its number,
-  'which WriteBuildFile reports (an error goes up one level only in the self-built compiler, so it is not raised).
+  'which WriteBuildFile reports, with what it was writing (it is returned, not raised: WriteBuildFile names the file).
   ErrorCode = Err.Number
   Call LibcClose(Fd)
   WriteTextParts = -ErrorCode
@@ -1028,8 +963,7 @@ Public Function HostCodePageToText(Bytes() As Byte, ByVal Count As Long) As Stri
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read text in the code page"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read text in the code page"
 End Function
 
 'Returns the character (UTF-16 unit) of a byte in Windows-1252.
@@ -1185,8 +1119,7 @@ Private Function FolderEntries(ByVal Path As String, Names() As String, ByVal Fo
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "remove folders stopped compilers left"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "remove folders stopped compilers left"
 End Function
 
 'Tells whether Found is the name of a compiler's work folder (ube-<process>-<hex>-<n>, as HostNewTempFolder
@@ -1263,13 +1196,30 @@ Private Sub RemoveLeftFolder(ByVal Path As String)
   HostRemoveFolder Path
 End Sub
 
-'Removes an empty folder.
+'Removes an empty folder. The compile's own temporary folder (CompileTempFolder) is removed with the files a tool left
+'in it as well (RemoveLeftFolder): clang ended under ulimit -v leaves LLVM's symbolizer-input-* and symbolizer-output-*
+'in its TMPDIR, which is that folder (ToolEnvironment; seen on Mint, 0.0.300). A run-time error here (no memory for the
+'path) leaves the folder, for the next compile's RemoveLeftFolders, and never changes how the compile ended.
 Public Sub HostRemoveFolder(ByVal Path As String)
   Dim CPath() As Byte
+  Dim Own As Boolean
 
-  If ((Len(CompileTempFolder) > 0) And ((Path = CompileTempFolder) Or (Path = (CompileTempFolder & "/")))) Then CompileTempFolder = ""
+  On Error GoTo Failed
+  If (Len(CompileTempFolder) > 0) Then
+    If ((Path = CompileTempFolder) Or (Path = (CompileTempFolder & "/"))) Then
+      Own = True
+      CompileTempFolder = ""
+    End If
+  End If
   If (Right$(Path, 1) = "/") Then Path = Left$(Path, (Len(Path) - 1))
-  If CText(Path, CPath) Then Call LibcRmdir(VarPtr(CPath(0)))
+  If Not CText(Path, CPath) Then Exit Sub
+  If (LibcRmdir(VarPtr(CPath(0))) = 0) Then Exit Sub
+  If Own Then RemoveLeftFolder Path
+  Exit Sub
+
+Failed:
+  'The folder stays (see above).
+  Exit Sub
 End Sub
 
 'Returns the value of an environment variable ("" when it is not set).
@@ -1311,6 +1261,8 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
   Dim CEnviron() As Byte
   Dim EnvironPlace As LongPtr
   Dim Environment As LongPtr
+  Dim ToolPlaces() As LongPtr
+  Dim ToolSetting() As Byte
   Dim CWork() As Byte
   Dim Here() As Byte
   Dim KeptStack As LongLong
@@ -1372,6 +1324,7 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
     Exit Function
   End If
   Environment = PeekLongPtr(EnvironPlace)
+  If (Len(WorkFolder) > 0) Then Environment = ToolEnvironment(Environment, WorkFolder, ToolPlaces, ToolSetting)
 
   If (LibcPipe2(VarPtr(Ends(0)), OPEN_NO_INHERIT) <> 0) Then
     HostRunProgram = Err.LastDllError
@@ -1447,10 +1400,9 @@ Public Function HostRunProgram(ByVal ProgramPath As String, ByVal Arguments As S
 Failed:
   'A run-time error in a statement of this routine (no memory for the arguments' lists or the output: 7; any other is a
   'fault in UBE): the pipe and the actions are given back, a started program is ended (SIGKILL) and waited for
-  '(EndRunningChild), and minus the error's number is returned (an error goes up one level only in the self-built
-  'compiler, so it is not raised); RunTool says it. The helpers this routine calls that make a buffer for libc (CText,
-  'TextOfC, AppendC, SplitArguments, TextOfUtf8) do not come here: they end the compile themselves (EndForFault, which
-  'ends the running child too).
+  '(EndRunningChild), and minus the error's number is returned, not raised: RunTool names the tool in its message. The
+  'run-time errors the helpers that make a buffer for libc pass up (CText, TextOfC, AppendC, SplitArguments, TextOfUtf8,
+  'GiveUserStackLimit) come here too (until 0.0.300 they ended the compile themselves, EndForFault).
   ErrorCode = Err.Number
   If ActionsMade Then Call LibcActionsDestroy(VarPtr(Actions(0)))
   If (Ends(1) >= 0) Then Call LibcClose(Ends(1))
@@ -1470,8 +1422,8 @@ Private Sub WaitForProcess(ByVal Process As Long, ByRef Status As Long)
 End Sub
 
 'Ends the host's running child, the program HostRunProgram started and has not waited for yet (RunningChild), and waits
-'for it: called by HostRunProgram's handler and by every end of the compile after a fault (HostEndAfterFault,
-'EndForFault, EndWithMemoryLine) before the temporary folder is removed or the compile started once more, so that no
+'for it: called by HostRunProgram's handler and by every end of the compile after a fault (HostEndAfterFault)
+'before the temporary folder is removed or the compile started once more, so that no
 'clang or ld.lld is left running (fix round 5 of 0.0.298: a fault in BoundMemory, just after posix_spawn, ended the
 'compile with the tool still running). Needs no memory: kill and waitpid only.
 Private Sub EndRunningChild()
@@ -1569,8 +1521,51 @@ Private Function SplitArguments(ByVal Text As String, Parts() As String) As Long
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "run an LLVM tool"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "run an LLVM tool"
+End Function
+
+'Gives the environment a started program gets (HostRunProgram): the compiler's (Environment, environ's list), with
+'TMPDIR set to WorkFolder, the compile's temporary folder, so that what a tool leaves in its TMPDIR goes with that folder
+'(clang ended under ulimit -v left LLVM's symbolizer-input-* and symbolizer-output-* files in TMPDIR, seen on Mint on
+'2026-12-23). The list in Places holds the compiler's own texts and the new one in Setting; returns its address.
+Private Function ToolEnvironment(ByVal Environment As LongPtr, ByVal WorkFolder As String, Places() As LongPtr, Setting() As Byte) As LongPtr
+  Dim Count As Long
+  Dim Index As Long
+  Dim Kept As Long
+  Dim Entry As LongPtr
+
+  On Error GoTo Failed
+  If (Environment <> 0) Then
+    Do While (PeekLongPtr(Environment + (Count * 8)) <> 0)
+      Count = (Count + 1)
+    Loop
+  End If
+  ReDim Places(0 To (Count + 1)) As LongPtr
+  For Index = 0 To (Count - 1)
+    Entry = PeekLongPtr(Environment + (Index * 8))
+    If Not IsTmpDirEntry(Entry) Then
+      Places(Kept) = Entry
+      Kept = (Kept + 1)
+    End If
+  Next Index
+  ReDim Setting(0 To 0) As Byte
+  Call AppendC(Setting, 0, "TMPDIR=" & WorkFolder)
+  Places(Kept) = VarPtr(Setting(0))
+  ToolEnvironment = VarPtr(Places(0))
+  Exit Function
+
+Failed:
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "run an LLVM tool"
+End Function
+
+'Tells whether the environment text at Entry sets TMPDIR (starts with "TMPDIR="; its 0 ends a shorter one).
+Private Function IsTmpDirEntry(ByVal Entry As LongPtr) As Boolean
+  Dim Index As Long
+
+  For Index = 1 To 7
+    If (PeekByte(Entry + (Index - 1)) <> AscW(Mid$("TMPDIR=", Index, 1))) Then Exit Function
+  Next Index
+  IsTmpDirEntry = True
 End Function
 
 'Writes Text as UTF-8 and a 0 into Bytes from Start (growing it); returns where the next text starts.
@@ -1591,8 +1586,7 @@ Private Function AppendC(Bytes() As Byte, ByVal Start As Long, ByVal Text As Str
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "run an LLVM tool"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "run an LLVM tool"
 End Function
 
 'Returns the path of the library's project file (std-lib/UBECore.vbp): in the compiler's own folder or one
@@ -1632,8 +1626,7 @@ Private Function OwnPath() As String
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "find the library"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "find the library"
 End Function
 
 'Returns the path of the project of the library's part for a system (Folder and ProjectFile, such as lin-lib
@@ -1722,8 +1715,7 @@ Public Function HostLlvmSearched() As String
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "find LLVM"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "find LLVM"
 End Function
 
 'Tells whether a path is a file the compiler has the right to run (access X_OK), as a shell needs to run it.
@@ -1770,90 +1762,22 @@ Public Sub HostExit(ByVal ExitCode As Long)
   LibcExit ExitCode
 End Sub
 
-'Ends the compile after a fault that ends it at once (Sub Main's handler, EndForFault), once its message is written:
-'ends the host's running child (EndRunningChild), removes this compile's temporary folder with its files
+'Ends the compile after a run-time error that went up to Sub Main, once its message is written: the one cleanup of such
+'an end. Ends the host's running child (EndRunningChild), removes this compile's temporary folder with its files
 '(CompileTempFolder), then goes the way every compile that ran out of memory goes (HostRetryCompile: when it ran out
 'under the compiler's own bound and more memory is free now, it is started once more; else its kept messages are
-'written), and ends the process with ExitCode. A fault while it does this (in a routine whose handler calls EndForFault)
-'writes the kept messages and ends the process at once with the same exit code (EndingDepth), so nothing starts the end
-'again.
+'written), and ends the process with ExitCode. It runs after every routine the compile was in has ended and given back
+'its memory; a step that fails all the same is skipped and the next one runs (On Error Resume Next), so the kept
+'messages are written and the process ends here with ExitCode. Until 0.0.300 a host routine's handler started this from
+'deep inside (EndForFault), with all the compile's memory still held, and a fault in it then ended the process at once,
+'leaving the temporary folder.
 Public Sub HostEndAfterFault(ByVal ExitCode As Long)
   On Error Resume Next
-  If (EndingDepth = 0) Then
-    EndingDepth = 1
-    EndingExitCode = ExitCode
-  End If
   EndRunningChild
   If (Len(CompileTempFolder) > 0) Then RemoveLeftFolder CompileTempFolder
   CompileTempFolder = ""
   HostRetryCompile ExitCode
   HostExit ExitCode
-End Sub
-
-'Ends the compile after a run-time error (Number) in a routine of the host (What: what it was doing): without memory
-'(7; 14, out of string space, is taken the same, as on Windows) with the memory message and exit code 2, else as a
-'fault in UBE (exit code 3), then as HostEndAfterFault says. The self-built compiler skips a statement that fails, so
-'without a handler a ReDim or String$ that got no memory left the buffer empty or too small and libc was still given it
-'(TextOfUtf8 would give a String of ChrW$(0)s). Each such routine has a handler that calls this and then
-'EndWithMemoryLine, in case this call had no memory either. While FaultsReturn is above 0 it only notes the fault
-'(FaultReturned) and returns: the helper gives its failure to its caller. A fault while the compile is being ended
-'(EndingDepth 1) ends the running child, writes the messages kept so far and ends the process at once with the exit
-'code already chosen; a fault in that (EndingDepth 2) ends it without a word. When the message cannot be made,
-'MEMORY_LINE is written, and kept like the message while HostRetryCompile decides (fix round 4 of 0.0.298: it was
-'written at once, then the compile could be started once more and succeed after it).
-Private Sub EndForFault(ByVal Number As Long, ByVal What As String)
-  Dim Message As String
-
-  On Error Resume Next
-  If (FaultsReturn > 0) Then
-    FaultReturned = True
-    Exit Sub
-  End If
-  If (EndingDepth > 0) Then
-    'Known gap, left for 0.0.300: a fault here at EndingDepth 1 ends the process before HostEndAfterFault has removed
-    'this compile's temporary folder (CompileTempFolder), which is left behind. 0.0.300 replaces this end path (errors go
-    'up to Sub Main, which does the one cleanup).
-    EndingDepth = (EndingDepth + 1)
-    EndRunningChild
-    If (EndingDepth = 2) Then WriteHeldErrors
-    LibcExit EndingExitCode
-  End If
-  EndingDepth = 1
-  If ((Number = 7) Or (Number = 14)) Then
-    EndingExitCode = EXIT_CANNOT_RUN
-    HostNoteOutOfMemory
-    Message = CaughtErrorText(Number, "", What)
-    WriteErrorLine Message
-  Else
-    EndingExitCode = EXIT_INTERNAL_ERROR
-    Message = "Internal error " & CStr(Number) & " in UBE while trying to " & What & "."
-    WriteMessageLine Message
-  End If
-  HostEndAfterFault EndingExitCode
-  LibcExit EndingExitCode
-End Sub
-
-'Ends the compile when a handler's call of EndForFault was itself skipped (the text of what it was doing got no memory,
-'so the compiler has none): the fixed line (MEMORY_LINE, kept with the other messages while HostRetryCompile decides)
-'and exit code 2, then as HostEndAfterFault says. While FaultsReturn is above 0, or the compile is being ended already,
-'as EndForFault does then. Until fix round 4 of 0.0.298 the handler went on to HostExit and the exit code came without
-'a word.
-Private Sub EndWithMemoryLine()
-  On Error Resume Next
-  If (FaultsReturn > 0) Then
-    FaultReturned = True
-    Exit Sub
-  End If
-  If (EndingDepth > 0) Then
-    EndingDepth = (EndingDepth + 1)
-    EndRunningChild
-    If (EndingDepth = 2) Then WriteHeldErrors
-    LibcExit EndingExitCode
-  End If
-  HostNoteOutOfMemory
-  HostWriteMemoryLine
-  HostEndAfterFault EXIT_CANNOT_RUN
-  LibcExit EXIT_CANNOT_RUN
 End Sub
 
 'Makes Text UTF-8 bytes ending in a 0, for libc (CBytes from 0). Returns False when the text holds ChrW$(0),
@@ -1871,8 +1795,7 @@ Private Function CText(ByVal Text As String, CBytes() As Byte) As Boolean
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "hand a path or name to the system"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "hand a path or name to the system"
 End Function
 
 'Returns the UTF-8 text libc gives at Address, up to its 0 ("" for no address).
@@ -1894,8 +1817,7 @@ Private Function TextOfC(ByVal Address As LongPtr) As String
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read a text the system gave"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read a text the system gave"
 End Function
 
 'Returns the text of Count bytes of UTF-8 from Bytes(Start); a byte that does not belong becomes U+FFFD, and a
@@ -1972,8 +1894,7 @@ Private Function TextOfUtf8(Bytes() As Byte, ByVal Start As Long, ByVal Count As
   Exit Function
 
 Failed:
-  EndForFault Err.Number, "read a text the system gave"
-  EndWithMemoryLine
+  Err.Raise Err.Number, HOST_FAULT_SOURCE, "read a text the system gave"
 End Function
 
 'Returns a UTF-16 unit (0 to &HFFFF) as the Integer that holds it.

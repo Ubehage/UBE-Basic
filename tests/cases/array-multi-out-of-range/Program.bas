@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim M(1 To 2, 1 To 3) As Long, I As Long
   I = 3
   M(I, 1) = 1

@@ -10,6 +10,7 @@ Sub Two(X As Long, ByVal Y As Long)
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   ReDim M(100)
   M(1) = 1
   Two M(1), Shrink()

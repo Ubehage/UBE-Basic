@@ -1,0 +1,12 @@
+# A windowed program with no standard output (a null handle) and standard error to a file opens a console window
+# (Console.Show) and writes to it, then ends with an error no handler takes: the line goes to the file, which the program
+# keeps as its standard error while that window is open, never to the window, and no box opens (0.0.300 fix round 3).
+# The test script starts it with SW_HIDE. In the VM UBE Build W11 (a copy that waits 6 s) no window was seen then, and
+# without SW_HIDE the window and its line were on the screen; on a PC whose console windows are Windows Terminal's the
+# window shows for a moment despite SW_HIDE (seen by the owner, 2026-12-24). The owner allows test windows on this PC
+# (2026-12-24), so the case stays in the suite.
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt
+program-output-missing = yes
+program-subsystem = windows

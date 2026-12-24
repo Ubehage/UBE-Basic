@@ -1,10 +1,12 @@
 Dim M() As Long
 
 Sub Two(X As Long, ByVal Y As Long)
+  On Error Resume Next
   X = X + Y
 End Sub
 
 Sub Small(X As Long, ByVal Y As Integer)
+  On Error Resume Next
 End Sub
 
 Function Handled() As Long
@@ -19,6 +21,7 @@ Failed:
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim N As Long
   Dim R As Long
   ReDim M(100)

@@ -4,10 +4,12 @@
 Declare Function AuxValue Lib "libc.so.6" Alias "getauxval" (ByVal Kind As LongPtr) As LongPtr
 Declare Function FindObject Lib "libc.so.6" Alias "dladdr" (ByVal Address As LongPtr, ByRef Info As LongPtr) As Long
 Function ImageStart() As LongPtr
+  On Error Resume Next
   Dim Info(3) As LongPtr
   If FindObject(AuxValue(3), Info(0)) <> 0 Then ImageStart = Info(1)
 End Function
 Sub Main()
+  On Error Resume Next
   Dim B As LongPtr
   Dim Number As Long
   B = ImageStart()

@@ -3,12 +3,14 @@ Option Explicit
 
 'Sets V to an object of another class.
 Private Sub SetOther(V As Variant)
+  On Error Resume Next
   Set V = New Other
   Console.WriteLine "  not here " & VarType(V)
 End Sub
 
 'Sets V to an object of the class Kid, named Name.
 Private Sub SetKid(V As Variant, ByVal Name As String)
+  On Error Resume Next
   Dim K As Kid
   Set K = New Kid
   K.Name = Name

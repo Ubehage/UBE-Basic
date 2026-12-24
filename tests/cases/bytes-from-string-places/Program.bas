@@ -4,10 +4,12 @@ Private Type Holder
 End Type
 
 Private Sub Fill(B() As Byte)
+  On Error Resume Next
   B = "xy"
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim C() As Byte
   Dim F(0 To 3) As Byte
   Dim H As Holder

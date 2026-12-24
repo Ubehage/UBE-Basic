@@ -322,12 +322,14 @@ Public Function CompileProgram(ByVal SourcePath As String, ByVal OutputPath As S
   Else
     SetProgramName FileTitle(SourcePath)
   End If
+  'Whether it is a windowed program, which alone may show the message of an error that ends it in a box.
+  SetProgramWindowed ((Target <> TARGET_LINUX) And Not Project.IsConsole)
   IRParts(2) = EmitProgram(Units, Count, (ModuleCount + 1), Target, WholeLibrary, UsesDivide, UsesMemory)
   Index = EmitFailedUnit()
   If (Index = EMIT_FAULT) Then
     'A run-time error of the compiler while it wrote the IR (without memory: the memory message, exit code 2), no error
     'of the program's source.
-    'A message that gets no memory stays "" (the self-built compiler skips the statement): the host's fixed line then.
+    'A message that got no memory is "" (NoteEmitFault's Resume Next skipped its statement): the host's fixed line then.
     Result = EmitFault(Problem)
     If (Result = EXIT_INTERNAL_ERROR) Then WriteMessageLine Problem Else WriteErrorLine Problem
     CompileProgram = Result

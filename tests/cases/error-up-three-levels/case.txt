@@ -1,0 +1,4 @@
+# An error four calls down goes up through three procedures with no handler, none of which goes on, to Main's On Error
+# GoTo, with its number and text (VB6, 0.0.300; before: each level went on after its call).
+compiler-exit = 0
+program-exit = 100

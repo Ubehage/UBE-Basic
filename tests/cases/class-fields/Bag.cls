@@ -25,6 +25,7 @@ Private mWide(1 To 2) As Double
 Private mHolder As Holder
 
 Private Function MakeKid(ByVal Name As String) As Kid
+  On Error Resume Next
   Dim K As Kid
   Set K = New Kid
   K.Name = Name
@@ -32,6 +33,7 @@ Private Function MakeKid(ByVal Name As String) As Kid
 End Function
 
 Public Sub Fill()
+  On Error Resume Next
   Dim I As Long
   For I = 1 To 3
     mFixed(I) = (I * 10)
@@ -60,6 +62,7 @@ Public Sub Fill()
 End Sub
 
 Private Function Sum(Items() As Long) As Long
+  On Error Resume Next
   Dim I As Long
   For I = LBound(Items) To UBound(Items)
     Sum = (Sum + Items(I))
@@ -67,10 +70,12 @@ Private Function Sum(Items() As Long) As Long
 End Function
 
 Public Function Total() As Long
+  On Error Resume Next
   Total = Sum(mFixed)
 End Function
 
 Public Function Names() As String
+  On Error Resume Next
   Dim I As Long
   For I = LBound(mNames) To UBound(mNames)
     Names = Names & mNames(I)
@@ -78,42 +83,51 @@ Public Function Names() As String
 End Function
 
 Public Sub Grow()
+  On Error Resume Next
   ReDim Preserve mNames(0 To 4)
   mNames(4) = "w"
 End Sub
 
 Public Function Show() As String
+  On Error Resume Next
   Show = mPair.Count & " " & mPair.Label & " " & mPair.Who.Name & " " & mKids(2).Name & " " & mDyn(1).Name & " " & mPairs(1).Label & " " & mPairs(1).Who.Name & " " & mWide(2) & " " & mHolder.Name & mHolder.Items(2) & " " & mKid.Name
 End Function
 
 Private Sub Bump(P As Pair)
+  On Error Resume Next
   P.Count = (P.Count + 1)
   P.Label = P.Label & "+"
 End Sub
 
 Public Sub BumpAll()
+  On Error Resume Next
   Bump mPair
   Bump mPairs(1)
   mFixed(2) = (mFixed(2) + 1)
 End Sub
 
 Public Sub SetThing(ByVal V As Variant)
+  On Error Resume Next
   mThing = V
 End Sub
 
 Public Function Thing() As Variant
+  On Error Resume Next
   Thing = mThing
 End Function
 
 Public Property Get Item(ByVal Index As Long) As Long
+  On Error Resume Next
   Item = mFixed(Index)
 End Property
 
 Public Property Let Item(ByVal Index As Long, ByVal NewValue As Long)
+  On Error Resume Next
   mFixed(Index) = NewValue
 End Property
 
 Public Sub Reset()
+  On Error Resume Next
   Erase mNames
   ReDim mNames(0 To 0)
   mNames(0) = "again"
@@ -121,6 +135,7 @@ Public Sub Reset()
 End Sub
 
 Public Function CopyPair() As String
+  On Error Resume Next
   Dim P As Pair
   P = mPair
   P.Label = "copy"
@@ -128,5 +143,6 @@ Public Function CopyPair() As String
 End Function
 
 Private Sub Class_Terminate()
+  On Error Resume Next
   Console.WriteLine "  bag ends " & mPair.Label & " " & mNames(0) & " " & mFixed(1)
 End Sub

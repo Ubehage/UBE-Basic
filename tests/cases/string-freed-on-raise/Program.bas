@@ -8,6 +8,7 @@ Sub Fill()
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   For I = 1 To 2000000
     Fill

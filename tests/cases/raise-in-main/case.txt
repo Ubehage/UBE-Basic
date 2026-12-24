@@ -1,3 +1,4 @@
-# Err.Raise in Main without a handler ends the program; its exit code is Main's value then.
+# Err.Raise in Main without a handler ends the program with its message and exit code 1 (owner, 2026-12-23; until 0.0.299 the exit code was Main's value then).
 compiler-exit = 0
-program-exit = 3
+program-exit = 1
+program-error = error.txt

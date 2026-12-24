@@ -6,6 +6,7 @@ Function Fails() As Long
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim S As String
   Dim T As String
   Dim L As Long

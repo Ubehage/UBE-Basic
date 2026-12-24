@@ -1,5 +1,6 @@
 Option Explicit
 Sub S(ByVal X As Double)
+  On Error Resume Next
   Dim C As Currency
   C = 7
   Err.Clear
@@ -7,6 +8,7 @@ Sub S(ByVal X As Double)
   Console.WriteLine CStr(C) & " " & Err
 End Sub
 Sub M(ByVal A As Currency, ByVal B As Currency)
+  On Error Resume Next
   Dim C As Currency
   C = 7
   Err.Clear
@@ -14,11 +16,13 @@ Sub M(ByVal A As Currency, ByVal B As Currency)
   Console.WriteLine CStr(C) & " " & Err
 End Sub
 Sub R(ByVal A As Currency)
+  On Error Resume Next
   Dim L As LongLong
   L = A
   Console.WriteLine CStr(L)
 End Sub
 Sub Main()
+  On Error Resume Next
   Console.Show
   S 0.010319531636619188
   S 54696232891.833313

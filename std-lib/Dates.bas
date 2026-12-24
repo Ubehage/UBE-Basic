@@ -141,8 +141,7 @@ End Function
 Public Function DateValue(ByVal Text As String) As Date
   Dim Value As Double
 
-  'A library error is raised, so the caller's statement fails as in VB6 (a failed conversion here would only
-  'skip its own statement).
+  'DateRead gives False instead of raising; error 13 is raised here, so the caller's statement fails as in VB6.
   If Not DateRead(StrPtr(Text), Value) Then Err.Raise 13
   DateValue = DateWholeDays(Value)
 End Function
@@ -787,7 +786,7 @@ End Sub
 'Tells whether a Date is outside the dates: at or below -657435 (before 0100-01-01) or at or above 2958466
 '(after 9999-12-31). A Date variable can hold one when a For counter steps past the last date (VB6 the same);
 'its parts, its text, DateAdd and DateDiff of it are then error 5 (VB6, measured 2026-12-11). Each Public
-'procedure raises that itself: an error inside a helper would only skip the helper's statement.
+'procedure checks it with this function and raises the error 5 itself.
 Private Function DateIsOutside(ByVal Value As Double) As Boolean
   DateIsOutside = ((Value <= -657435) Or (Value >= 2958466))
 End Function
@@ -910,6 +909,12 @@ Private Sub DateRound64(ByRef High As Double, ByRef Low As Double, ByVal Rest As
     End If
   End If
   Unit = (Scale / 9.2233720368547758E+18)
+  If (Unit = 0) Then
+    'Below about 1E-304 the 64th bit is worth less than the smallest Double (2^-1074), of which every Double is a
+    'whole number: the sum (below 2^-1011) has at most 63 bits and needs no rounding, and Low + Rest is exact.
+    DateTwoSum High, (Low + Rest), High, Low
+    Exit Sub
+  End If
   'High is a whole number of Units; Low is rounded to one.
   Units = (Low / Unit)
   Below = Int(Units)
@@ -977,8 +982,8 @@ Private Function DateTimeText(ByVal Seconds As Long) As String
   DateTimeText = DateDigits((Seconds \ 3600), 2) & ":" & DateDigits(((Seconds \ 60) Mod 60), 2) & ":" & DateDigits((Seconds Mod 60), 2)
 End Function
 
-'Returns a number (0 or more, at most Count digits) with zeros before it to make Count digits, or "" without
-'memory (the callers check the length).
+'Returns a number (0 or more, at most Count digits) with zeros before it to make Count digits. Without
+'memory: error 7.
 Private Function DateDigits(ByVal Number As Long, ByVal Count As Long) As String
   DateDigits = Right$(String$(Count, "0") & CStr(Number), Count)
 End Function

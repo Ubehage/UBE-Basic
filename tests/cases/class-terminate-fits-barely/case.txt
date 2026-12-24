@@ -1,0 +1,14 @@
+# On a thread of 1 MB, objects whose Class_Terminate (a frame of 640 KB, String functions, the Console and the release
+# of an object it holds) fits are released at the bottom of dives whose depth steps by a few bytes around the point
+# where it just fits: each ends at once or waits, never ends the program with error 28, and each Class_Terminate gives
+# its right result (0.0.300 fix round 6: with the library's 64 KB added none ended at once there; without the room of
+# the routines between the release's measure and the check that runs Class_Terminate, one that fitted by less ended
+# the program; fix round 7: the frame is real on the stack, as Class_Terminate reads the records' addresses, where
+# LLVM had left 56 bytes of it). Objects without a Class_Terminate whose fields hold Strings, a Variant array and
+# objects are emptied at the bottom of the deepest dives. "main" as the program's argument sweeps the main thread.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output-linux.txt

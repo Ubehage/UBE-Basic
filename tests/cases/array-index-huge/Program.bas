@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim A(3) As Long, Q As LongLong
   Q = 9223372036854775807
   A(Q) = 1

@@ -1,13 +1,16 @@
 Private Sub Change(ByRef Value As Long, B() As Long, A() As Long)
+  On Error Resume Next
   B = A
   Value = 9
 End Sub
 
 Private Sub Assign(B() As Long, A() As Long)
+  On Error Resume Next
   B = A
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim A() As Long
   Dim B() As Long
   Dim Fx(1 To 2) As Long

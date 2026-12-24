@@ -1,4 +1,5 @@
 # The lock starts when the element is worked out: a later argument that ReDims the array gets error 10
-# (VB6, measured 2026-12-09). In UBE the failed ReDim abandons only its own statement, so the call is made.
+# (VB6, measured 2026-12-09). Shrink has no handler: its error 10 goes up, and Main's Resume Next skips the call (VB6; 0.0.300, before:
+# the failed ReDim abandoned only its own statement, and the call was made).
 compiler-exit = 0
-program-exit = 1010010
+program-exit = 1010001

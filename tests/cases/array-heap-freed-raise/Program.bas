@@ -5,6 +5,7 @@ Function Use() As Long
   Use = 7
 End Function
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long, S As Long, X As Long
   For I = 1 To 50
     X = Use()

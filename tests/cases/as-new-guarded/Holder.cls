@@ -8,5 +8,6 @@ Option Explicit
 Public Inner As New Kid
 
 Private Sub Class_Terminate()
+  On Error Resume Next
   Console.WriteLine "  end holder"
 End Sub

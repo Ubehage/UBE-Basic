@@ -1,12 +1,15 @@
 Function Twice(ByVal N As Long) As Long
+  On Error Resume Next
   Twice = N * 2
 End Function
 
 Function Show(ByVal S As String) As Long
+  On Error Resume Next
   Show = Len(S)
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim S As String
   Dim L As Long
   Dim I As Long

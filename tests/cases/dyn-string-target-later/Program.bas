@@ -1,11 +1,13 @@
 Dim S() As String
 
 Function Keep() As String
+  On Error Resume Next
   ReDim Preserve S(1 To 1)
   Keep = "X"
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim R As Long
   ReDim S(1 To 3)
   S(1) = "abc"

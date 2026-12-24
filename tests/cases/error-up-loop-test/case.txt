@@ -1,0 +1,5 @@
+# An error in a loop's test (Do While at the top, Loop Until at the bottom, While ... Wend), in a procedure with no
+# handler and no Resume Next, leaves the procedure: the body does not run again and nothing after the loop runs, and the
+# caller's statement fails, its target kept (VB6, 0.0.300; before: past the loop and the procedure went on).
+compiler-exit = 0
+program-exit = 100

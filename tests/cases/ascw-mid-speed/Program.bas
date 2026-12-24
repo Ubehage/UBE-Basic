@@ -1,5 +1,6 @@
 Declare Function GetTickCount Lib "kernel32" () As Long
 Sub Main()
+  On Error Resume Next
   Dim S As String
   Dim I As Long
   Dim Sum As Long

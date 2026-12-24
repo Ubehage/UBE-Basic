@@ -1,16 +1,16 @@
-1 manz 5
-1 value manz 30 5
-2 mahnz 7
-2 value mahnz 40 7
-3 manz 9
-3 value manz 30 9
-4 mabnz 53
-4 value mabnz 40 53
-5 mnz 11
-5 value mnz 20 11
-6 mnz 438
-6 value mnz 20 438
+1 maz 5
+1 value maz -1 5
+2 mahz 7
+2 value mahz -1 7
+3 maz 9
+3 value maz -1 9
+4 maz 53
+4 value maz -1 53
+5 mz 11
+5 value mz -1 11
+6 mz 438
+6 value mz -1 438
 1 direct ac5 0
 2 direct d 0
 3 direct ac9 0
-4 direct abd 53
+4 direct ac53 0

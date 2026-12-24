@@ -7,6 +7,7 @@ Public Type Holder
 End Type
 
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim B As Bag
   Dim C As Bag

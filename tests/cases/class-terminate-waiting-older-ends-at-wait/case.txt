@@ -1,0 +1,12 @@
+# On a thread of 1 MB a small object waits for room (released in a handler of error 28); then, with no release between,
+# a release whose own object (a Class_Terminate of 640 KB) does not fit there and waits lets the small one end, since it
+# fits: the release looks at the older waiting objects too (0.0.300 fix round 6: it looked at none, and the small one
+# ended only at the next release).
+# Fix round 7: the records' addresses are read, so that the frame is real on the stack (LLVM had left 40
+# bytes or less of it).
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output-linux.txt

@@ -5,8 +5,9 @@
 # stage 1's ube.com compiles ube.com into stage 2 and stage 1's ube.exe compiles ube.exe, and so on to stage 3.
 # Checked:
 # - each form's three stages are the same program, byte for byte apart from the link time in the header;
-# - ube.com has the console subsystem (3) and ube.exe the windows subsystem (2), and the two are the same program
-#   apart from that field and the link time (so the two project files list the same modules);
+# - ube.com has the console subsystem (3) and ube.exe the windows subsystem (2), and their two project files are the same
+#   apart from Console= and ExeName32= (so they list the same modules). Since 0.0.300 fix round 3 the programs differ in
+#   more than the subsystem: a console program carries no code for the box that shows a run-time error;
 # - both behave the same when started with pipes, as a parent such as an IDE starts them: the same messages on
 #   standard error, nothing on standard output, the same exit codes (2 without arguments, 1 for a source with an
 #   error, 0 for a program made).
@@ -93,16 +94,14 @@ function Build($from, $fromFile, $to, $form) {
 function PeAt([byte[]]$x) { return [BitConverter]::ToInt32($x, 60) }
 
 # Tells whether two programs are the same apart from the link time (TimeDateStamp, 4 bytes at 8 after the PE
-# signature) and, when IgnoreSubsystem, the subsystem (2 bytes at 92 after it: 24 to the optional header, 68 in it).
-function Same([string]$a, [string]$b, [bool]$IgnoreSubsystem) {
+# signature).
+function Same([string]$a, [string]$b) {
     $x = [IO.File]::ReadAllBytes((Join-Path $Work $a))
     $y = [IO.File]::ReadAllBytes((Join-Path $Work $b))
     if ($x.Length -ne $y.Length) { return $false }
     $stamp = (PeAt $x) + 8
-    $subsystem = (PeAt $x) + 92
     for ($i = 0; $i -lt $x.Length; $i++) {
         if (($i -ge $stamp) -and ($i -lt ($stamp + 4))) { continue }
-        if ($IgnoreSubsystem -and ($i -ge $subsystem) -and ($i -lt ($subsystem + 2))) { continue }
         if ($x[$i] -ne $y[$i]) { return $false }
     }
     return $true
@@ -135,12 +134,15 @@ try {
     if ($ok) {
         foreach ($form in $Forms) {
             $f = $form.File
-            if (-not (Same "stage1\$f" "stage2\$f" $false)) { Write-Output "FAIL stage 2's $f differs from stage 1's"; $ok = $false }
-            if (-not (Same "stage2\$f" "stage3\$f" $false)) { Write-Output "FAIL stage 3's $f differs from stage 2's"; $ok = $false }
+            if (-not (Same "stage1\$f" "stage2\$f")) { Write-Output "FAIL stage 2's $f differs from stage 1's"; $ok = $false }
+            if (-not (Same "stage2\$f" "stage3\$f")) { Write-Output "FAIL stage 3's $f differs from stage 2's"; $ok = $false }
             $s = Subsystem "stage2\$f"
             if ($s -ne $form.Subsystem) { Write-Output ("FAIL {0} has subsystem {1}, not {2}" -f $f, $s, $form.Subsystem); $ok = $false }
         }
-        if (-not (Same 'stage2\ube.com' 'stage2\ube.exe' $true)) { Write-Output 'FAIL ube.com and ube.exe differ in more than the subsystem'; $ok = $false }
+        # The two project files list the same modules: they differ only in Console= and ExeName32=.
+        $comLines = @(Get-Content -LiteralPath $Forms[0].Project | Where-Object { $_ -notmatch '^(Console|ExeName32)=' })
+        $exeLines = @(Get-Content -LiteralPath $Forms[1].Project | Where-Object { $_ -notmatch '^(Console|ExeName32)=' })
+        if (($comLines -join "`n") -ne ($exeLines -join "`n")) { Write-Output 'FAIL bootstrap\UBE64.ube and bootstrap\UBE64NoConsole.ube differ in more than Console= and ExeName32='; $ok = $false }
     }
     if ($ok) {
         # Both started with pipes: no arguments, a source with an error, a program that compiles.
@@ -171,7 +173,7 @@ try {
             $exeErr = $results['ube.exe'].Err.Replace('Good-ube.exe.exe', 'Good.exe')
             if ($comErr -ne $exeErr) { Write-Output ("FAIL {0}: ube.com said '{1}', ube.exe said '{2}'" -f $t.What, $comErr.Trim(), $exeErr.Trim()); $ok = $false }
         }
-        if ($ok) { Write-Output 'ube.com (console) and ube.exe (no window) differ only in the subsystem and give the same messages and exit codes through pipes.' }
+        if ($ok) { Write-Output 'ube.com (console) and ube.exe (no window) come from the same modules and give the same messages and exit codes through pipes.' }
     }
     if ($ok) {
         Write-Output ("The compiler builds itself: stages 1 to 3 are the same program, ube.com and ube.exe each ({0} bytes). Self-build time: {1} ms (ube.com), {2} ms (ube.exe)." -f (Get-Item (Join-Path $Work 'stage2\ube.com')).Length, $times['stage2\ube.com'], $times['stage2\ube.exe'])

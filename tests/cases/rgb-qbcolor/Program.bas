@@ -1,5 +1,6 @@
 Option Explicit
 Sub Main()
+  On Error Resume Next
   Dim V As Variant
   Dim N As Variant
   Dim E As Variant

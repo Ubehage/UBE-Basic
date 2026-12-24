@@ -2,9 +2,11 @@
 ' to Len, passed to a String parameter, and a failed read (Null, error 94), millions of times in 32 MB.
 Option Explicit
 Function Size(ByVal Text As String) As Long
+  On Error Resume Next
   Size = Len(Text)
 End Function
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim V
   Dim W

@@ -13,23 +13,29 @@ Const C9 = C1 * 2
 Const C10 As Date = 1
 
 Sub W(ByVal L As String, ByVal T As String, ByVal X As Double)
+  On Error Resume Next
   Console.WriteLine L & ": " & T & " |" & Str$(X)
 End Sub
 
 Sub P1(Optional ByVal D As Date = #1/2/2000#)
+  On Error Resume Next
   W "P1", "" & D, D
 End Sub
 Sub P2(Optional ByVal D As Date)
+  On Error Resume Next
   W "P2", "" & D, D
 End Sub
 Sub P3(Optional ByVal D As Date = 36526.25)
+  On Error Resume Next
   W "P3", "" & D, D
 End Sub
 Sub P4(Optional D As Date = #1/1/2000 6:00:00 PM#)
+  On Error Resume Next
   W "P4", "" & D, D
 End Sub
 
 Sub S(ByVal D As Date)
+  On Error Resume Next
   Select Case D
     Case #12/11/2026#: Console.WriteLine "S " & D & ": exact"
     Case #1/1/2026# To #12/31/2026#: Console.WriteLine "S " & D & ": in 2026"
@@ -41,6 +47,7 @@ Sub S(ByVal D As Date)
 End Sub
 
 Sub SN(ByVal N As Double)
+  On Error Resume Next
   Select Case N
     Case #12/11/2026#: Console.WriteLine "SN " & N & ": date"
     Case #1/1/2026# To #12/31/2026#: Console.WriteLine "SN " & N & ": range"
@@ -49,6 +56,7 @@ Sub SN(ByVal N As Double)
 End Sub
 
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim D As Date
   Dim N As Long

@@ -33,6 +33,7 @@ Handler:
 End Sub
 
 Sub Main()
+  On Error Resume Next
   Dim X As Long
   Dim S As String
   Dim B As Boolean

@@ -58,6 +58,13 @@ Private PerThread FloatPowerHigh(0 To 675) As Double
 Private PerThread FloatPowerLow(0 To 675) As Double
 Private PerThread FloatPowerShift(0 To 675) As Long
 
+'VB6's error texts (StringErrorText), as the compiler gives them: this variable starts as the address of the
+'program's table of them (@ube.errtexts), which is never changed. ASCII bytes, half the room of UTF-16 (0.0.300): the
+'text for a number without a text of its own ("Application-defined or object-defined error"), then the one for a number
+'below 0 ("Automation error"), each as its length (1 byte) and its characters; then for each number from 1 up, in
+'order, the number (2 bytes, the low first), the length and the characters; a number 0 ends it.
+Private ErrorTexts As LongPtr
+
 'Returns a new copy of a String (the null String stays 0, the empty text stays itself). Without memory for it:
 'error 7 (Out of memory).
 Private Function StringCopy(ByVal Text As LongPtr) As LongPtr
@@ -85,6 +92,9 @@ Private Sub StringFree(ByVal Text As LongPtr)
   Dim Count As Long
   Dim Place As Long
 
+  'Called with no check after it (freeing never fails the statement that frees): Resume Next is always on, which in
+  'the library keeps Err as it is, and nothing leaves with an error (0.0.300).
+  On Error Resume Next
   If (Text = 0) Then Exit Sub
   Length = PeekLongLong(Text - 8)
   If (Length = 0) Then Exit Sub
@@ -171,8 +181,8 @@ End Function
 
 'Returns a new String of Length characters, still to be filled in (its 0 at the end is written); for 0 the shared
 'empty text (no String of length 0 is on the heap, StringFree; T45 item 8). 0 without memory for it: the routine
-'the compiler called raises error 7 then (an error raised here would only end the caller's statement, not the
-'caller). A length whose bytes would not fit a LongLong is no memory there is.
+'the compiler called raises error 7 then (it raises nothing itself; its callers check the 0). A length whose
+'bytes would not fit a LongLong is no memory there is.
 Private Function StringMake(ByVal Length As LongLong) As LongPtr
   Dim Block As LongPtr
 
@@ -308,7 +318,7 @@ Private Function StringFromLong128(ByVal Number As Long128) As LongPtr
   Dim Index As Long
 
   If ((Number >= (-9223372036854775807 - 1)) And (Number <= 9223372036854775807)) Then
-    'StringFromWhole's error 7 skips only this statement: its 0 says it (it gives one digit at least).
+    'StringFromWhole's error 7 goes up from here (no handler); a 0 from it is raised as 7 too (one digit at least).
     StringFromLong128 = StringFromWhole(Number)
     If (StringFromLong128 = 0) Then Err.Raise 7
     Exit Function
@@ -435,7 +445,7 @@ End Function
 'error 5 (VB6 for -1 and 256). Without memory: error 7.
 Private Function StringChr(ByVal Code As LongLong) As LongPtr
   If ((Code < 0) Or (Code > 65535)) Then Err.Raise 5
-  'StringChrW's error 7 skips only this statement: its 0 says it (its 5 cannot happen here).
+  'StringChrW's error 7 goes up from here (no handler); a 0 from it is raised as 7 too (its 5 cannot happen here).
   StringChr = StringChrW(Code)
   If (StringChr = 0) Then Err.Raise 7
 End Function
@@ -446,7 +456,7 @@ End Function
 'error 7.
 Private Function StringChrA(ByVal Code As LongLong) As LongPtr
   If ((Code < 0) Or (Code > 255)) Then Err.Raise 5
-  'StringChrW's error 7 skips only this statement: its 0 says it (its 5 cannot happen here).
+  'StringChrW's error 7 goes up from here (no handler); a 0 from it is raised as 7 too (its 5 cannot happen here).
   StringChrA = StringChrW(StringAnsiUnit(Code))
   If (StringChrA = 0) Then Err.Raise 7
 End Function
@@ -2682,201 +2692,46 @@ Private Function StringErrorOf(ByVal Number As LongLong) As String
   ElseIf (Number > 0) Then
     StringErrorOf = StringErrorText(Number)
   End If
-  'Every number but 0 has a text: "" means a copy or StringErrorText failed without memory (its error 7
-  'skipped only the statement).
-  If ((Number <> 0) And (Len(StringErrorOf) = 0)) Then Err.Raise 7
 End Function
 
 'Returns the standard text of an error number (VB6's texts, measured 2026-12-10 for 1 to 65535): "" for 0,
 '"Automation error" below 0, "Application-defined or object-defined error" for a number without a text of its
-'own (Err.Description; owner, 2026-12-10: the text matches the number). Without memory: error 7 (each store
-'below copies its text, and its error 7 skips only that statement; every number but 0 has a text).
+'own (Err.Description; owner, 2026-12-10: the text matches the number). The texts are in the table the compiler
+'gives (ErrorTexts). Without memory: error 7.
 Private Function StringErrorText(ByVal Number As LongLong) As String
+  Dim Place As LongPtr
+  Dim Entry As LongPtr
+  Dim Code As Long
+  Dim Length As Long
+  Dim Text As LongPtr
+  Dim Index As Long
+
   If (Number = 0) Then Exit Function
+  'A library without the compiler's table (another version's compiler): error 51, Internal error.
+  If (ErrorTexts = 0) Then Err.Raise 51
+  Place = ErrorTexts
+  'The first numbered entry, after the two without a number.
+  Entry = (Place + 1 + PeekByte(Place))
+  Entry = (Entry + 1 + PeekByte(Entry))
   If (Number < 0) Then
-    StringErrorText = "Automation error"
-    If (Len(StringErrorText) = 0) Then Err.Raise 7
-    Exit Function
+    Place = (ErrorTexts + 1 + PeekByte(ErrorTexts))
+  ElseIf (Number <= 65535) Then
+    Do
+      Code = (PeekByte(Entry) + (256 * PeekByte(Entry + 1)))
+      If ((Code = 0) Or (Code > Number)) Then Exit Do
+      If (Code = Number) Then
+        Place = (Entry + 2)
+        Exit Do
+      End If
+      Entry = (Entry + 3 + PeekByte(Entry + 2))
+    Loop
   End If
-  Select Case Number
-    Case 3
-      StringErrorText = "Return without GoSub"
-    Case 5
-      StringErrorText = "Invalid procedure call or argument"
-    Case 6
-      StringErrorText = "Overflow"
-    Case 7
-      StringErrorText = "Out of memory"
-    Case 9
-      StringErrorText = "Subscript out of range"
-    Case 10
-      StringErrorText = "This array is fixed or temporarily locked"
-    Case 11
-      StringErrorText = "Division by zero"
-    Case 13
-      StringErrorText = "Type mismatch"
-    Case 14
-      StringErrorText = "Out of string space"
-    Case 16
-      StringErrorText = "Expression too complex"
-    Case 17
-      StringErrorText = "Can't perform requested operation"
-    Case 18
-      StringErrorText = "User interrupt occurred"
-    Case 20
-      StringErrorText = "Resume without error"
-    Case 28
-      StringErrorText = "Out of stack space"
-    Case 35
-      StringErrorText = "Sub or Function not defined"
-    Case 47
-      StringErrorText = "Too many DLL application clients"
-    Case 48
-      StringErrorText = "Error in loading DLL"
-    Case 49
-      StringErrorText = "Bad DLL calling convention"
-    Case 51
-      StringErrorText = "Internal error"
-    Case 52
-      StringErrorText = "Bad file name or number"
-    Case 53
-      StringErrorText = "File not found"
-    Case 54
-      StringErrorText = "Bad file mode"
-    Case 55
-      StringErrorText = "File already open"
-    Case 57
-      StringErrorText = "Device I/O error"
-    Case 58
-      StringErrorText = "File already exists"
-    Case 59
-      StringErrorText = "Bad record length"
-    Case 61
-      StringErrorText = "Disk full"
-    Case 62
-      StringErrorText = "Input past end of file"
-    Case 63
-      StringErrorText = "Bad record number"
-    Case 67
-      StringErrorText = "Too many files"
-    Case 68
-      StringErrorText = "Device unavailable"
-    Case 70
-      StringErrorText = "Permission denied"
-    Case 71
-      StringErrorText = "Disk not ready"
-    Case 74
-      StringErrorText = "Can't rename with different drive"
-    Case 75
-      StringErrorText = "Path/File access error"
-    Case 76
-      StringErrorText = "Path not found"
-    Case 91
-      StringErrorText = "Object variable or With block variable not set"
-    Case 92
-      StringErrorText = "For loop not initialized"
-    Case 93
-      StringErrorText = "Invalid pattern string"
-    Case 94
-      StringErrorText = "Invalid use of Null"
-    Case 96
-      StringErrorText = "Unable to sink events of object because the object is already firing events to the maximum number of event receivers that it supports"
-    Case 97
-      StringErrorText = "Can not call friend function on object which is not an instance of defining class"
-    Case 98
-      StringErrorText = "A property or method call cannot include a reference to a private object, either as an argument or as a return value"
-    Case 321
-      StringErrorText = "Invalid file format"
-    Case 322
-      StringErrorText = "Can't create necessary temporary file"
-    Case 325
-      StringErrorText = "Invalid format in resource file"
-    Case 380
-      StringErrorText = "Invalid property value"
-    Case 381
-      StringErrorText = "Invalid property array index"
-    Case 382
-      StringErrorText = "Set not supported at runtime"
-    Case 383
-      StringErrorText = "Set not supported (read-only property)"
-    Case 385
-      StringErrorText = "Need property array index"
-    Case 387
-      StringErrorText = "Set not permitted"
-    Case 393
-      StringErrorText = "Get not supported at runtime"
-    Case 394
-      StringErrorText = "Get not supported (write-only property)"
-    Case 422
-      StringErrorText = "Property not found"
-    Case 423
-      StringErrorText = "Property or method not found"
-    Case 424
-      StringErrorText = "Object required"
-    Case 429
-      StringErrorText = "ActiveX component can't create object"
-    Case 430
-      StringErrorText = "Class does not support Automation or does not support expected interface"
-    Case 432
-      StringErrorText = "File name or class name not found during Automation operation"
-    Case 438
-      StringErrorText = "Object doesn't support this property or method"
-    Case 440
-      StringErrorText = "Automation error"
-    Case 442
-      StringErrorText = "Connection to type library or object library for remote process has been lost. Press OK for dialog to remove reference."
-    Case 443
-      StringErrorText = "Automation object does not have a default value"
-    Case 445
-      StringErrorText = "Object doesn't support this action"
-    Case 446
-      StringErrorText = "Object doesn't support named arguments"
-    Case 447
-      StringErrorText = "Object doesn't support current locale setting"
-    Case 448
-      StringErrorText = "Named argument not found"
-    Case 449
-      StringErrorText = "Argument not optional"
-    Case 450
-      StringErrorText = "Wrong number of arguments or invalid property assignment"
-    Case 451
-      StringErrorText = "Property let procedure not defined and property get procedure did not return an object"
-    Case 452
-      StringErrorText = "Invalid ordinal"
-    Case 453
-      StringErrorText = "Specified DLL function not found"
-    Case 454
-      StringErrorText = "Code resource not found"
-    Case 455
-      StringErrorText = "Code resource lock error"
-    Case 457
-      StringErrorText = "This key is already associated with an element of this collection"
-    Case 458
-      StringErrorText = "Variable uses an Automation type not supported in Visual Basic"
-    Case 459
-      StringErrorText = "Object or class does not support the set of events"
-    Case 460
-      StringErrorText = "Invalid clipboard format"
-    Case 461
-      StringErrorText = "Method or data member not found"
-    Case 462
-      StringErrorText = "The remote server machine does not exist or is unavailable"
-    Case 463
-      StringErrorText = "Class not registered on local machine"
-    Case 481
-      StringErrorText = "Invalid picture"
-    Case 482
-      StringErrorText = "Printer error"
-    Case 735
-      StringErrorText = "Can't save file to TEMP"
-    Case 744
-      StringErrorText = "Search text not found"
-    Case 746
-      StringErrorText = "Replacements too long"
-    Case Else
-      StringErrorText = "Application-defined or object-defined error"
-  End Select
-  If (Len(StringErrorText) = 0) Then Err.Raise 7
+  Length = PeekByte(Place)
+  StringErrorText = Space$(Length)
+  Text = StrPtr(StringErrorText)
+  For Index = 1 To Length
+    PokeInteger (Text + ((Index - 1) * 2)), PeekByte(Place + Index)
+  Next Index
 End Function
 
 'Returns the Long a String reads as (VB6: CLng of a String), by the rules of StringToWhole, the same on every
@@ -3413,7 +3268,7 @@ Private Function StringDigitAt(ByVal Text As LongPtr, ByVal IntStart As LongLong
 End Function
 
 'Returns a Double as a new String as VB6's CStr and & write it (StringFromFloat, 15 significant digits).
-'Without memory: error 7 (StringFromFloat's skips only the statement; its text is never "").
+'Without memory: error 7 (StringFromFloat's goes up from here; a "" from it is raised as 7, its text is never "").
 Private Function StringFromDouble(ByVal Number As Double) As LongPtr
   StringFromDouble = StringFromFloat(Number, 15)
   If (StringFromDouble = 0) Then Err.Raise 7
@@ -4118,8 +3973,8 @@ Public Function StrConv(ByVal Text As String, ByVal Conversion As Long, Optional
   If (Len(StrConv) = 0) Then Err.Raise 7
 End Function
 
-'In the Str routines below, a statement that fails without memory (a copy, CStr, &) is skipped and leaves "":
-'as no text they give is "", that "" is raised as error 7.
+'In the Str routines below, a statement that fails without memory (a copy, CStr, &) raises error 7, which goes
+'up from here (no handler); as no text they give is "", a "" that a helper gives is raised as error 7 too.
 
 'Returns a whole number as Str writes it: a space before a number that is not below 0, else its minus sign.
 Public Function Str(ByVal Number As LongLong) As String
@@ -4168,9 +4023,8 @@ Private Function StringStrBoolean(ByVal Value As Boolean) As String
 End Function
 
 'Returns a floating-point number's CStr text as Str writes it: a space before a number that is not below 0
-'(also -0, which CStr writes as 0), and no 0 before the point (" .5", "-.5"). Its tests make no String, so
-'they cannot fail without memory and take the wrong branch; the text it gives is "" then (the caller raises
-'error 7).
+'(also -0, which CStr writes as 0), and no 0 before the point (" .5", "-.5"). Without memory: error 7, which goes
+'up (its InStr tests copy their texts, and a test that failed must not choose a branch).
 Private Function StringStrText(ByVal Text As String) As String
   If (Len(Text) = 0) Then Exit Function
   If (AscW(Text) = 45) Then
@@ -4503,6 +4357,7 @@ Private Function StringReadFloat(ByVal Text As LongPtr, ByVal Precision As Long,
       Else
         Do While (Small > 0)
           Call StringBigReserve(Whole, (Whole.Count + 1))
+          If Whole.Failed Then Exit Do
           Whole.Limbs(Whole.Count) = (Small Mod 65536)
           Whole.Count = (Whole.Count + 1)
           Small = (Small \ 65536)
@@ -4621,6 +4476,8 @@ End Function
 
 'Sets a big number to a small one (0 to 65535). Without memory for its limbs: Failed.
 Private Sub StringBigSet(Number As StringBig, ByVal Value As Long)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   ReDim Number.Limbs(0 To 7) As Long
   If (StringBigRoom(Number) < 8) Then
     Number.Failed = True
@@ -4633,6 +4490,8 @@ End Sub
 
 'Copies a big number, and its Failed mark. Without memory for its limbs: Failed.
 Private Sub StringBigCopy(Target As StringBig, Source As StringBig)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Index As Long
 
   If Source.Failed Then Target.Failed = True
@@ -4652,9 +4511,11 @@ Private Sub StringBigCopy(Target As StringBig, Source As StringBig)
   Target.Count = Source.Count
 End Sub
 
-'Makes room for Count limbs, keeping those there. Without memory for them: Failed (the callers' stores past
-'the end then fail with error 9 inside, harmless: the number is thrown away).
+'Makes room for Count limbs, keeping those there. Without memory for them: Failed (callers with Resume Next
+'skip their stores past the end, which give error 9; the others check Failed before storing).
 Private Sub StringBigReserve(Number As StringBig, ByVal Count As Long)
+  'Resume Next: a ReDim that fails (no memory) marks the number Failed; its callers' stores past the end are skipped.
+  On Error Resume Next
   If (Count > StringBigRoom(Number)) Then
     ReDim Preserve Number.Limbs(0 To (Count + 15)) As Long
     If (StringBigRoom(Number) < Count) Then Number.Failed = True
@@ -4662,8 +4523,10 @@ Private Sub StringBigReserve(Number As StringBig, ByVal Count As Long)
 End Sub
 
 'Returns how many limbs a big number has room for: 0 when its array has none (also after a ReDim that failed
-'without memory; UBound's error 9 there skips only its own statement).
+'without memory; UBound's error 9 there is skipped by Resume Next).
 Private Function StringBigRoom(Number As StringBig) As Long
+  'Resume Next: UBound's error 9 (no limbs, a ReDim that failed) leaves 0.
+  On Error Resume Next
   Dim Last As Long
 
   Last = -1
@@ -4673,6 +4536,8 @@ End Function
 
 'Multiplies a big number by a small one (0 to 32767).
 Private Sub StringBigMultiplySmall(Number As StringBig, ByVal Factor As Long)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Index As Long
   Dim Carry As Long
   Dim Value As Long
@@ -4692,6 +4557,8 @@ End Sub
 
 'Adds a small number (0 to 65535) to a big one.
 Private Sub StringBigAddSmall(Number As StringBig, ByVal Value As Long)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Index As Long
 
   Do While (Value > 0)
@@ -4709,6 +4576,8 @@ End Sub
 
 'Multiplies a big number by 2^Shift.
 Private Sub StringBigShiftLeft(Number As StringBig, ByVal Shift As Long)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Whole As Long
   Dim Part As Long
   Dim Index As Long
@@ -4750,6 +4619,8 @@ End Sub
 
 'Halves a big number, dropping the lowest bit.
 Private Sub StringBigShiftRightOne(Number As StringBig)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Index As Long
 
   For Index = 0 To (Number.Count - 1)
@@ -4763,6 +4634,8 @@ End Sub
 
 'Drops the highest limbs that are 0.
 Private Sub StringBigTrim(Number As StringBig)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Do While (Number.Count > 0)
     If (Number.Limbs(Number.Count - 1) <> 0) Then Exit Do
     Number.Count = (Number.Count - 1)
@@ -4771,6 +4644,8 @@ End Sub
 
 'Returns -1, 0 or 1 as A is below, equal to or above B.
 Private Function StringBigCompare(A As StringBig, B As StringBig) As Long
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Index As Long
 
   If (A.Count <> B.Count) Then
@@ -4787,6 +4662,8 @@ End Function
 
 'Subtracts B from A (A is not below B).
 Private Sub StringBigSubtract(A As StringBig, B As StringBig)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Index As Long
   Dim Borrow As Long
   Dim Value As Long
@@ -4808,6 +4685,8 @@ End Sub
 'Divides Top by Bottom (not zero): Quotient and Rest, a bit at a time from the highest the quotient can have:
 'Bottom moved up to that bit once, then halved in place for each lower bit.
 Private Sub StringBigDivide(Top As StringBig, Bottom As StringBig, Quotient As StringBig, Rest As StringBig)
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Shift As Long
   Dim Shifted As StringBig
   Dim Position As Long
@@ -4849,6 +4728,8 @@ End Sub
 
 'Returns how many bits a big number has (0 for zero).
 Private Function StringBigBits(Number As StringBig) As Long
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   Dim Value As Long
 
   If (Number.Count = 0) Then Exit Function
@@ -4862,5 +4743,7 @@ End Function
 
 'Tells whether a big number is odd.
 Private Function StringBigIsOdd(Number As StringBig) As Boolean
+  'Resume Next: a number without memory is Failed, and the error 9 of its missing limbs is skipped.
+  On Error Resume Next
   If (Number.Count > 0) Then StringBigIsOdd = ((Number.Limbs(0) And 1) <> 0)
 End Function

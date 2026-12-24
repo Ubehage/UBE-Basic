@@ -4,6 +4,7 @@ Type TS
 End Type
 
 Function MakeS(ByVal N As Long) As TS
+  On Error Resume Next
   MakeS.S = String$(N, "m")
   MakeS.L = N
 End Function
@@ -14,6 +15,7 @@ Function Fails(ByVal N As Long) As TS
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim X As TS
   Dim I As Long
   Dim T As LongLong

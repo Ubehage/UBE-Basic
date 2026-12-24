@@ -1,0 +1,8 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Wide; Wide.cls
+Class=Small; Small.cls
+Class=Plain; Plain.cls
+Startup="Sub Main"
+Name="FitsBarely"
+Console=Yes

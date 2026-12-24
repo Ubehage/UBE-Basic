@@ -8,6 +8,7 @@ Type TN
 End Type
 Dim Calls As Long
 Function Make(ByVal V As Long) As TA
+  On Error Resume Next
   Calls = Calls + 1
   Make.L = V
 End Function
@@ -15,6 +16,7 @@ Function Fail() As TA
   Err.Raise 5
 End Function
 Function Main() As Long
+  On Error Resume Next
   Dim V As Long
   V = 7
   With Fail()

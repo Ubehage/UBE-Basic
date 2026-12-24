@@ -5,6 +5,7 @@ Sub Raiser(X As Long)
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim R As Long
   ReDim M(100)
   Raiser M(1)

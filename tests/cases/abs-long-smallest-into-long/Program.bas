@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim L As Long
   L = -2147483647 - 1
   L = Abs(L)

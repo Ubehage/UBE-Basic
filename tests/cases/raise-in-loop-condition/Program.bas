@@ -5,6 +5,7 @@ Function More() As Boolean
   More = True
 End Function
 Function Main() As Long
+  On Error Resume Next
   Do While More()
   Loop
   Main = Count

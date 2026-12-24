@@ -1,0 +1,5 @@
+# CDbl, Val and IsNumeric of a "&H" text beyond 2^53 and of 30 digits, with the memory full: error 7, D keeps its
+# value (0.0.300 fix round 2: CDbl of the "&H" text gave error 9).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 64

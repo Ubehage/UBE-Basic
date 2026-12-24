@@ -1,0 +1,17 @@
+# A console program (Option Console) that only writes a line carries no code for the box that shows the message of an
+# error that ends a windowed program: the compiler gives StreamUnhandledError the program's kind as a constant, and LLVM
+# leaves the box out (0.0.300 fix round 3). 24064 bytes before, as the windowed console-hello-size; 21504 after: .text
+# 15916 -> 13884, .rdata 4628 -> 4508. Measured by section (clang -ffunction-sections): the box's text ConsoleErrorBox
+# 1464, its helper 263, PlatformErrorShowsBox 141, StreamUnhandledError's box branch 335 (2644 -> 2309), the box's title
+# (the program's name) 14, the stubs of MessageBoxW and GetModuleHandleW 61; Main's stack check left the start (149 ->
+# 127); objects' waiting list: release 405 -> 328 and its new @ube.obj.drain 153.
+source = Program.bas
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+program-subsystem = console
+program-size-max = 22016
+# Linux: 22496 bytes (no box there in any program; the start opens /dev/null for a closed descriptor 0, 1 or 2).
+# 23280 with fix round 4: the start's stack top and Main check (352 bytes, case exit-42) and the objects that wait for room
+# made again (release and drain, case console-hello-size).
+linux-program-size-max = 23552

@@ -1,8 +1,10 @@
 Option Explicit
 Function Pass(ByVal C As Currency) As Long
+  On Error Resume Next
   Pass = 1
 End Function
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim C As Currency, D As Currency, X As Double, F As Single, L As Long, I As Integer, B As Byte, LL As LongLong
   C = 7: X = 922337203685478#: Err.Clear: C = X: Console.WriteLine "922337203685478# " & Err & " " & C

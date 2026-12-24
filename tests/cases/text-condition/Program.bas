@@ -52,6 +52,7 @@ Sub Main()
   Console.WriteLine "While " & N
   Console.WriteLine IIf("12", "a", "b") & IIf("0", "a", "b") & IIf("True", "a", "b")
   On Error Resume Next
+  On Error Resume Next
   N = 0
   Do While "abc"
     N = N + 1: If N > 2 Then Exit Do

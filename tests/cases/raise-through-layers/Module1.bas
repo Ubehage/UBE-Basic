@@ -1,7 +1,8 @@
 Attribute VB_Name = "Module1"
 'Every way an error is raised (Err.Raise, also in a handler and in a Function in an expression, a
 'missing DLL, a Class_Initialize that raises, a late call of a missing member), under a layer that raises
-'nothing itself: the layer's statement fails and it goes on, its caller's does not; and straight to a handler.
+'nothing itself: the error goes up through the layer (and MiddleValue) to Main's Resume Next, as in VB6 (0.0.300;
+'before: the layer's statement failed and it went on); and straight to a handler.
 Option Explicit
 
 Private Declare Function NoSuchCall Lib "ube-no-such-library.dll" (ByVal X As Long) As Long
@@ -86,6 +87,7 @@ Caught:
 End Sub
 
 Sub Main()
+  On Error Resume Next
   Dim Kind As Long
   Dim L As Long
   Console.Show
@@ -97,6 +99,7 @@ Sub Main()
     Console.WriteLine CStr(Kind) & " " & Steps & " " & CStr(Err.Number)
     Steps = ""
     Err.Clear
+    L = -1
     L = MiddleValue(Kind) * 10
     Note "z"
     Console.WriteLine CStr(Kind) & " value " & Steps & " " & CStr(L) & " " & CStr(Err.Number)

@@ -7,6 +7,7 @@ Function Fails() As TA
   Err.Raise 1000
 End Function
 Function Main() As Long
+  On Error Resume Next
   Dim Y As TA
   Y.L = 42
   Y = Fails()

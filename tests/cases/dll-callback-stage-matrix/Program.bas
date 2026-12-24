@@ -77,12 +77,14 @@ Private Seed As LongLong
 
 'Called back by CallWindowProcW with what it got.
 Function Proc(ByVal Window As LongPtr, ByVal Message As Long, ByVal WParam As LongPtr, ByVal LParam As LongPtr) As LongPtr
+  On Error Resume Next
   Called WParam, LParam
   Proc = 1
 End Function
 
 'Makes the DLL call for a kind of argument (SlotOf).
 Sub CallDll(ByVal Kind As Long)
+  On Error Resume Next
   Select Case Kind
     Case 1
       Call CallS(AddressOf Proc, 0, 1, G, 0)
@@ -116,6 +118,7 @@ End Sub
 'Returns the place (1 G, 2 R.S, 3 F(1), 4 D(1), 5 P(1).S, 6 B.L(1), 7 V, 8 Rv.V) a kind of argument holds (1 to 5 and
 '10 the String itself, 6 R, 7 D, 8 P, 9 B whole, 11 V, 12 Rv, 13 and 14 G twice in one call; ArgumentKinds).
 Function SlotOf(ByVal Kind As Long) As Long
+  On Error Resume Next
   Select Case Kind
     Case 1, 13, 14
       SlotOf = 1
@@ -138,6 +141,7 @@ End Function
 
 'Returns the String a place holds now.
 Function GetSlot(ByVal Slot As Long) As String
+  On Error Resume Next
   Select Case Slot
     Case 1
       GetSlot = G
@@ -160,6 +164,7 @@ End Function
 
 'Assigns a String to a place.
 Sub SetSlot(ByVal Slot As Long, ByVal Text As String)
+  On Error Resume Next
   Select Case Slot
     Case 1
       G = Text
@@ -183,6 +188,7 @@ End Sub
 'Returns the address of element Index (Size bytes each) of the array a DLL got as the address of its variable
 '(Held): the variable holds the array's SAFEARRAY, whose elements' address is 16 bytes into it.
 Function ElementOf(ByVal Held As LongPtr, ByVal Index As Long, ByVal Size As Long) As LongPtr
+  On Error Resume Next
   Dim Block As LongPtr
   Dim Data As LongPtr
   Call PeekPtr(Block, Held, 8)
@@ -192,6 +198,7 @@ End Function
 
 'Returns the address, in what the DLL of depth Level got, of the String it holds (as the DLL sees it).
 Function StageString(ByVal Level As Long) As LongPtr
+  On Error Resume Next
   Select Case Kinds(Level)
     Case 6
       StageString = (GotFirst(Level) + 8)
@@ -211,6 +218,7 @@ End Function
 'Does what the callback of depth Level does (Acts): 1 assigns, 2 the DLL points the String at its own text, 3 both
 '(the DLL first), 4 both (the assignment first), 5 the DLL changes the text in place; and the same in the model.
 Sub Act(ByVal Level As Long)
+  On Error Resume Next
   Dim Slot As Long
   Dim Text As String
   Dim Address As LongPtr
@@ -237,6 +245,7 @@ End Sub
 
 'Assigns a new String to the place of depth Level, in the program and the model.
 Sub Assign(ByVal Level As Long, ByVal Slot As Long)
+  On Error Resume Next
   Dim Text As String
   Counter = (Counter + 1)
   Text = "assigned" & CStr(Level) & "-" & Format$(Counter, "000000")
@@ -246,6 +255,7 @@ End Sub
 
 'The DLL of depth Level points its String at text of its own ("dll1" and on), in what it got and in the model.
 Sub Point(ByVal Level As Long)
+  On Error Resume Next
   Call PokePtr(StageString(Level), VarPtr(Texts(((Level - 1) * 32) + 8)), 8)
   LevelPointed(Level) = True
 End Sub
@@ -270,6 +280,7 @@ End Sub
 'pointed it there or changed its copy in place (whatever the program assigned meanwhile); else the place keeps what
 'the program left there.
 Sub CallLevel(ByVal Level As Long)
+  On Error Resume Next
   Dim Slot As Long
   Slot = SlotOf(Kinds(Level))
   Depth = Level
@@ -289,6 +300,7 @@ End Sub
 
 'Returns the next number of a fixed sequence (a scenario chosen at random, the same each run).
 Function NextRandom(ByVal Below As Long) As Long
+  On Error Resume Next
   Seed = (((Seed * 69069) + 1) Mod 1000003)
   NextRandom = CLng((Seed \ 7) Mod Below)
 End Function
@@ -324,6 +336,7 @@ End Function
 
 'Gives the acts a kind allows: a Variant takes nothing back from a DLL, so its callback only assigns.
 Function Allowed(ByVal Kind As Long, ByVal Which As Long) As Long
+  On Error Resume Next
   If ((Kind = 11) Or (Kind = 12)) Then
     Allowed = (Which Mod 2)
   Else
@@ -332,6 +345,7 @@ Function Allowed(ByVal Kind As Long, ByVal Which As Long) As Long
 End Function
 
 Sub Main()
+  On Error Resume Next
   Dim I As Long
   Dim J As Long
   Dim K As Long

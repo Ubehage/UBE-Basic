@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim M(1 To 2, 1 To 2) As String
   Dim D() As String
   Dim S As String

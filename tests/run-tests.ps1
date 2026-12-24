@@ -33,6 +33,8 @@
 #   program-exit   = <exit code the made program must give>; only when compiler-exit is 0
 #   program-output = <file in the case folder with the made program's exact standard output>
 #   program-output-length = <number of bytes the made program's standard output must have>
+#   program-error  = <file in the case folder with the made program's exact standard error> (0.0.300: the message of an
+#                    error that ends it); without it the program's standard error must hold no "Run-time error" line
 #   program-file   = <file the made program writes> <file in the case folder with its exact bytes>; may be given
 #                    more than once. The made program runs in the case's own work folder.
 #   program-size-max = <the most bytes the made program may have> (a program that grows without need)
@@ -41,6 +43,10 @@
 #   program-input-open = yes   the made program's standard input is a pipe that stays open (after program-input,
 #                    if given) until the program ends, so a read past what was written would wait
 #   program-output-closed = yes   the made program's standard output is a pipe whose reading end is closed
+#   program-error-closed = yes   the made program has no standard error (a null handle, as a service, the scheduler or a
+#                    script that closed it gives) and no standard input; its standard output goes to a file (0.0.300)
+#   program-output-missing = yes   the made program has no standard output and no standard input (null handles); its
+#                    standard error goes to a file that program-error reads (0.0.300)
 #   program-arguments = <text after the program's quoted path on its command line>    (default: none)
 #   program-console = yes   the made program runs on a console of its own that has no window (console-host.exe,
 #                    made by this script); program-output is then what that console shows: each line up to the
@@ -50,9 +56,10 @@
 #   program-imports = <the made program's imports: "dll!function, ...">; "" for none
 #   program-memory-limit = <MB>  the made program runs in a job that lets it commit at most this much memory,
 #                    so running out of memory can be tested without touching the PC's own; its output is not
-#                    read then (program-output cannot be used with it). It gets no standard handles, only
-#                    program-input as standard input when the case has one: a windowed program (no Console=Yes)
-#                    that shows the console would open a console window.
+#                    read then (program-output cannot be used with it). It gets no standard output; its standard
+#                    error goes to a file that program-error reads (0.0.300), and program-input is its standard input
+#                    when the case has one: a windowed program (no Console=Yes) that shows the console would open a
+#                    console window.
 #   temp-leftovers = yes   work folders that stopped compilers left in the system's temporary folder are planted
 #                    first: the compiler must remove the one of an ended process and keep the others
 #   compiler-memory-limit = <MB>  the compiler runs in a job that lets it commit at most this much memory (with
@@ -175,7 +182,7 @@ Add-Type -Namespace UbeTests -Name ErrorMode -MemberDefinition '[DllImport("kern
 # the compiler, compiler-memory-limit, with its arguments and its messages in files; a limit of 0 sets none), and with
 # RunCaptured the number of processes in the job (compiler-process-limit; 0 sets none). It
 # starts suspended, so the limit holds from its first instruction. Its standard input is the file inputPath (a
-# case's program-input), else it has none; its output goes nowhere. Returns its exit code, or $null when it was
+# case's program-input), else it has none; its output goes nowhere, its standard error (Run) to a file. Returns its exit code, or $null when it was
 # stopped after the time limit.
 Add-Type -TypeDefinition @'
 using System;
@@ -303,10 +310,25 @@ namespace UbeTests {
       } finally { foreach (IntPtr handle in handles) CloseHandle(handle); }
       return left;
     }
-    public static int? Run(string path, long limitBytes, int ms, string inputPath) {
+    // A made program (program-memory-limit): its standard error is written to the file errPath (0.0.300: the message of an
+    // error that ends it, read by program-error; a windowed program with no standard error would show it in a box).
+    public static int? Run(string path, long limitBytes, int ms, string inputPath, string errPath) {
       System.IO.FileStream input = null;
       if (!string.IsNullOrEmpty(inputPath)) input = System.IO.File.OpenRead(inputPath);  // PowerShell passes $null as ""
-      try { return RunWith(path, "", limitBytes, 0, ms, input, null, null, null); } finally { if (input != null) input.Dispose(); }
+      try {
+        using (System.IO.FileStream error = System.IO.File.Create(errPath)) {
+          return RunWith(path, "", limitBytes, 0, ms, input, null, error, null);
+        }
+      } finally { if (input != null) input.Dispose(); }
+    }
+    // A made program with no standard error (errorMissing: program-error-closed) or no standard output
+    // (program-output-missing), and no standard input: the missing ones are null handles; the other one is written to
+    // its file (outPath or errPath).
+    public static int? RunMissing(string path, int ms, bool errorMissing, string outPath, string errPath) {
+      using (System.IO.FileStream output = (errorMissing ? System.IO.File.Create(outPath) : null))
+      using (System.IO.FileStream error = (errorMissing ? null : System.IO.File.Create(errPath))) {
+        return RunWith(path, "", 0, 0, ms, null, output, error, null);
+      }
     }
     // The compiler (every compile of a case or of the never-crash test, with or without compiler-memory-limit or
     // compiler-process-limit): its arguments after its quoted path, no standard input, its standard output and error
@@ -343,10 +365,15 @@ namespace UbeTests {
         if (!SetInformationJobObject(job, 9, ref limits, Marshal.SizeOf(limits))) throw new Exception("SetInformationJobObject failed: " + Marshal.GetLastWin32Error());
         StartupInfo startup = new StartupInfo();
         startup.cb = Marshal.SizeOf(startup);
+        // Hidden (STARTF_USESHOWWINDOW, SW_HIDE): a window the program opens takes it as its first show; so does the console
+        // window a windowed program opens (AllocConsole, Console.Show: case error-unhandled-windowed-console-error-to-file)
+        // did in the VM UBE Build W11, but on the owner's PC, through Windows Terminal, it shows for a moment (2026-12-24).
+        startup.flags = 0x1;
+        startup.show = 0;
         bool handles = (input != null || output != null || error != null);
         if (handles) {
           // The files' handles, inheritable, as standard input, output and error (STARTF_USESTDHANDLES).
-          startup.flags = 0x100;
+          startup.flags |= 0x100;
           startup.input = Inherited(input);
           startup.output = Inherited(output);
           startup.error = Inherited(error);
@@ -974,11 +1001,22 @@ function Invoke-Case([string]$Folder) {
         if (-not (Test-Path -LiteralPath $output)) {
             [void]$reasons.Add('the compiler reported success but made no program')
         } else {
-            if ($case.ContainsKey('program-memory-limit')) {
+            if (($case['program-error-closed'] -eq 'yes') -or ($case['program-output-missing'] -eq 'yes')) {
+                $outPath = Join-Path $dir 'ube-program-out.txt'
+                $errPath = Join-Path $dir 'ube-program-err.txt'
+                Remove-Item -LiteralPath $outPath, $errPath -ErrorAction SilentlyContinue
+                $code = [UbeTests.Limited]::RunMissing($output, 10000, ($case['program-error-closed'] -eq 'yes'), $outPath, $errPath)
+                $outText = ''
+                if (Test-Path -LiteralPath $outPath) { $outText = $Utf8.GetString([IO.File]::ReadAllBytes($outPath)) }
+                $errText = ''
+                if (Test-Path -LiteralPath $errPath) { $errText = $Utf8.GetString([IO.File]::ReadAllBytes($errPath)) }
+                $program = @{ Exit = $code; Out = $outText; Err = $errText; Stopped = ($null -eq $code) }
+            } elseif ($case.ContainsKey('program-memory-limit')) {
                 $inputPath = $null
                 if ($case.ContainsKey('program-input')) { $inputPath = Join-Path $Folder $case['program-input'] }
-                $code = [UbeTests.Limited]::Run($output, [long]$case['program-memory-limit'] * 1MB, 10000, $inputPath)
-                $program = @{ Exit = $code; Out = ''; Stopped = ($null -eq $code) }
+                $errPath = Join-Path $dir 'ube-program-err.txt'
+                $code = [UbeTests.Limited]::Run($output, [long]$case['program-memory-limit'] * 1MB, 10000, $inputPath, $errPath)
+                $program = @{ Exit = $code; Out = ''; Err = $Utf8.GetString([IO.File]::ReadAllBytes($errPath)); Stopped = ($null -eq $code) }
             } else {
                 $inputBytes = $null
                 if ($case.ContainsKey('program-input')) { $inputBytes = [IO.File]::ReadAllBytes((Join-Path $Folder $case['program-input'])) }
@@ -1017,6 +1055,14 @@ function Invoke-Case([string]$Folder) {
                 if ($program.OutLength -ne [long]$case['program-output-length']) { [void]$reasons.Add("the made program wrote $($program.OutLength) bytes, expected $($case['program-output-length'])") }
             } elseif ($program.Out.Length -gt 0) {
                 [void]$reasons.Add("the made program wrote output: '$($program.Out.Trim())'")
+            }
+            if ($case.ContainsKey('program-error')) {
+                $expected = $Utf8.GetString([IO.File]::ReadAllBytes((Join-Path $Folder $case['program-error'])))
+                if ($program.Err -cne $expected) { [void]$reasons.Add("the made program's standard error differs: '$($program.Err)'") }
+            } elseif ($program.Err -match '(^|\n)Run-time error -?[0-9]+') {
+                # Without program-error, a made program that ends with an error no handler took fails the case (0.0.300): its
+                # exit code 1 must not pass a case that expects 1 for its own reasons.
+                [void]$reasons.Add("the made program ended with a run-time error no handler took: '$($program.Err.Trim())'")
             }
             foreach ($spec in $case['program-file']) {
                 # "<file the program writes> <file in the case folder>": the two must hold the same bytes.
@@ -1191,10 +1237,16 @@ function Invoke-NeverCrash([int]$Seed) {
 # cases; -Only selects them by that name; not with -TimedOnly). Each must end within MemoryLimitMs with success (exit
 # code 0, the program made, no message) or with the memory message alone (exit code 2, one line "Error: There is not
 # memory enough ..."): anything else fails, such as a hang, a crash, an internal error, "File too large" or a false
-# error in the source (0.0.297 failed in lld-link from 41 to 140 MB). The limits start with room above the compiler's
-# own low-memory zone (the self-built compiler of 0.0.298 still hangs or gives false errors in places up to 34 MB, until
-# Option Errors, 0.0.300), so that its memory can grow some; widen the list to sweep more.
-$MemoryLimits = @(50, 60, 70, 80, 100, 120, 140, 160)
+# error in the source (0.0.297 failed in lld-link from 41 to 140 MB). Where Windows cannot start the compiler at all
+# (MemoryLimitsNoStart MB and less: its first commit fails, 0xC000012D, or the VB6 seed's runtime cannot start,
+# 0xC0000142) that status is accepted, plainly, with no message (measured at 1 MB, both compilers). Each compile gets a
+# TEMP of its own, which must be empty afterwards: the compile's temporary folder is removed however it ends
+# (0.0.300). Every MB from 1 to 60 (0.0.300: the self-built compiler of 0.0.299, under the silent error rule, hung at
+# 22 limits between 6 and 34 MB and gave false errors in the source at six others; with VB6's propagation every one of
+# them gives the memory message), then every 10 MB to 160 (lld-link's threads, 0.0.297). The self-built compiler needs
+# 43 MB for Hello world, the seed 36 MB. About 70 compiles of 0.1 to 1.2 s each, spread over the copies.
+$MemoryLimits = @(1..60) + @(70, 80, 90, 100, 110, 120, 130, 140, 150, 160)
+$MemoryLimitsNoStart = 1
 $MemoryLimitMs = 30000
 
 # Compiles Hello world with the shared compiler in a job that lets it commit Mb MB (the memory-limit sweep). Returns
@@ -1208,16 +1260,30 @@ function Invoke-MemoryLimit([int]$Mb) {
     $output = Join-Path $dir 'program.exe'
     $outFile = Join-Path $dir 'ube-compiler-out.txt'
     $errFile = Join-Path $dir 'ube-compiler-err.txt'
+    # A TEMP of its own (this copy of the script is a process of its own, and the compiler takes its environment).
+    $temp = Join-Path $dir 'temp'
+    New-Item -ItemType Directory $temp | Out-Null
+    $keptTemp = $env:TEMP; $keptTmp = $env:TMP
+    $env:TEMP = $temp; $env:TMP = $temp
     $watch = [Diagnostics.Stopwatch]::StartNew()
-    $code = [UbeTests.Limited]::RunCaptured($SharedCompiler, ('"' + $source + '" "' + $output + '"'), ([long]$Mb * 1MB), 0, $MemoryLimitMs, $outFile, $errFile, $null)
+    try {
+        $code = [UbeTests.Limited]::RunCaptured($SharedCompiler, ('"' + $source + '" "' + $output + '"'), ([long]$Mb * 1MB), 0, $MemoryLimitMs, $outFile, $errFile, $null)
+    } finally {
+        $env:TEMP = $keptTemp; $env:TMP = $keptTmp
+    }
     $watch.Stop()
     $leftRunning = [UbeTests.Limited]::LeftRunning
     $out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile))
     $err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)).Trim()
     $lines = @($err -split "`r?`n" | Where-Object { $_.Length -gt 0 })
     if ($leftRunning -gt 0) { [void]$reasons.Add("the compiler left $leftRunning process(es) it started running: $([UbeTests.Limited]::LeftNames) (the test ended them)") }
+    $leftTemp = @(Get-ChildItem -LiteralPath $temp -Force | ForEach-Object { $_.Name })
+    if ($leftTemp.Count -gt 0) { [void]$reasons.Add("the compiler left in its TEMP: $($leftTemp -join ', ')") }
     if ($null -eq $code) {
         [void]$reasons.Add("no end within $MemoryLimitMs ms (a hang)")
+    } elseif ($Mb -le $MemoryLimitsNoStart -and ($code -eq -1073741523 -or $code -eq -1073741502) -and $err.Length -eq 0 -and $out.Length -eq 0) {
+        # Windows could not start the compiler at all (0xC000012D: its first commit failed; 0xC0000142: the seed's VB6
+        # runtime could not start): accepted as Windows says it.
     } elseif ($code -eq 0) {
         if (-not (Test-Path -LiteralPath $output)) { [void]$reasons.Add('exit code 0, but no program was made') }
         if ($err.Length -gt 0) { [void]$reasons.Add("exit code 0 with a message: $err") }

@@ -1,0 +1,6 @@
+# An error in a class's Property Get or Property Let with no handler and no Resume Next leaves it: the rest does not
+# run, and the caller's statement fails (a Get's target keeps its value; a Let changes nothing more) (VB6, 0.0.300;
+# before: the property went on after the failing statement).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 100

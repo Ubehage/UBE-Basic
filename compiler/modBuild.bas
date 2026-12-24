@@ -197,9 +197,10 @@ End Function
 '3, 5, 193, 216), Linux' loader ending it with 127 and its own words, or Windows ending it with a loader status (a DLL it
 'needs not found, 0xC0000135, or failing to start, 0xC0000142; HostToolNotLoaded): the tool or the machine stands in the
 'way, not a fault in UBE, and no lack of memory is claimed (fix round 6 of 0.0.298: these were EXIT_INTERNAL_ERROR, a
-'start error since 0.0.296 and a loader status always). EXIT_INTERNAL_ERROR otherwise: any other start error (one UBE
-'causes, such as Linux' EINVAL for a ChrW$(0) in a path or ENOSYS when environ is not found), or a tool that ran and
-'failed.
+'start error since 0.0.296 and a loader status always). EXIT_CANNOT_RUN also when the tool's work folder (the
+'build's temporary folder) is gone, which the system gives as a start error (0.0.300).
+'EXIT_INTERNAL_ERROR otherwise: any other start error (one UBE causes, such as Linux' EINVAL for a ChrW$(0) in a path or
+'ENOSYS when environ is not found), or a tool that ran and failed.
 Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal Arguments As String, ByVal WorkFolder As String, ByRef Problem As String) As Long
   Dim ErrorCode As Long
   Dim ExitCode As Long
@@ -218,6 +219,13 @@ Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal 
   ElseIf (ErrorCode < 0) Then
     Problem = "run-time error " & CStr(-ErrorCode) & " while running """ & ToolPath & """."
     RunTool = EXIT_INTERNAL_ERROR
+  ElseIf ((ErrorCode <> 0) And (HostPathKind(WorkFolder) <> PATH_FOLDER)) Then
+    'The tool's work folder, the build's temporary folder, is gone (another program removed it while the compile ran):
+    'the system cannot start a program in it (Linux' posix_spawn gives ENOENT, Windows' CreateProcessW 267). Exit code 2,
+    'and the folder is named: until 0.0.300 Linux said "could not be started: No such file or directory", as for a tool
+    'that is not there, and Windows gave an internal error.
+    Problem = """" & ToolPath & """ could not be started: its work folder """ & WorkFolder & """, the compile's temporary folder, is gone; another program removed it while the compile ran. Compile again."
+    RunTool = EXIT_CANNOT_RUN
   ElseIf HostIsMemoryError(ErrorCode) Then
     'The system had no memory left to start the tool (fourth fix round of 0.0.296; it was an internal error).
     Problem = "There is not memory enough to start """ & ToolPath & """: " & HostErrorText(ErrorCode)
@@ -236,12 +244,14 @@ Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal 
     Problem = ""
     Words = Replace(HostErrorText(ErrorCode), "%1", Mid$(ToolPath, (Len(ToolFolder) + 1)))
     If (Len(Words) > 0) Then Problem = """" & ToolPath & """ could not be started: " & Words
-    'No memory for the message (the statement was skipped): the caller writes the host's fixed line.
+    'A statement here that gets no memory raises 7, which goes up from RunTool (no handler; the memory message and
+    'exit code 2). HostErrorText never gives "", so the check below is from the rule before 0.0.300.
     If (Len(Problem) = 0) Then HostNoteOutOfMemory
     RunTool = EXIT_CANNOT_RUN
   ElseIf (ErrorCode <> 0) Then
     'Any other error of the start: a fault in UBE (fix round 7 of 0.0.298; fix round 6 had made every start error exit
-    'code 2). No memory for the message leaves it "": the caller writes the host's fixed line, with exit code 2.
+    'code 2). No memory for the message raises 7, which goes up from RunTool (no handler; the memory message and exit
+    'code 2); the check of "" below is from the rule before 0.0.300.
     Problem = ""
     Problem = """" & ToolPath & """ could not be started: " & HostErrorText(ErrorCode)
     RunTool = EXIT_INTERNAL_ERROR
@@ -260,8 +270,8 @@ Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal 
       Problem = "There is not memory enough for """ & ToolPath & """ to make the program: it ran out of memory."
       RunTool = EXIT_CANNOT_RUN
     Else
-      'What the tool wrote, cut to its first and last characters (ToolOutputExcerpt); "" when even that got no memory
-      '(the statement was skipped): the message is then left "", and the caller writes the host's fixed line.
+      'What the tool wrote, cut to its first and last characters (ToolOutputExcerpt). Without memory for it, error 7
+      'goes up from RunTool (no handler); the check of "" below is from the rule before 0.0.300.
       Words = ToolOutputExcerpt(Output)
       If ((Len(Words) = 0) And (Len(Output) > 0)) Then
         Problem = ""
@@ -280,11 +290,16 @@ Public Function RunTool(ByVal ToolFolder As String, ByVal Tool As String, ByVal 
         Reason = HostToolNotLoadedText(ExitCode, Words)
         If (Len(Reason) > 0) Then Problem = """" & ToolPath & """ could not be started: " & Reason
         RunTool = EXIT_CANNOT_RUN
+      ElseIf (Len(Words) = 0) Then
+        'It wrote nothing (a tool that crashed: Windows' 0xC0000005 is -1073741819): no ": " with nothing after it.
+        Problem = """" & ToolPath & """ failed with exit code " & CStr(ExitCode) & " and wrote nothing."
+        RunTool = EXIT_INTERNAL_ERROR
       Else
         Problem = """" & ToolPath & """ failed with exit code " & CStr(ExitCode) & ": " & Words
         RunTool = EXIT_INTERNAL_ERROR
       End If
-      'The message got no memory (the statement was skipped): the caller writes the host's fixed line, which always
+      'A message left "" (HostToolNotLoadedText gives "" when its text gets no memory; any other statement here that
+      'gets no memory raises 7, which goes up): the caller writes the host's fixed line, which always
       'comes with exit code 2 (until fix round 5 of 0.0.298 it came with 3 here).
       If (Len(Problem) = 0) Then
         HostNoteOutOfMemory

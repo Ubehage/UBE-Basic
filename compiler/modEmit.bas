@@ -13,7 +13,8 @@ Attribute VB_Name = "modEmit"
 'and @ube.exit(i32 code), which ends the program.
 'Every procedure gets the thread's context as its hidden first parameter (%ctx). Whole numbers are carried
 'as i64 (a Long128 as i128; CarryOf) and worked out with overflow checks. Each statement has its own exit: a run-time error stores its number
-'in the context and jumps there, so the statement is abandoned and the next one runs.
+'in the context and jumps there: to the handler when one is set, on to the next statement under On Error Resume Next,
+'else out of the procedure, so the error goes up to the caller (VB6's propagation, 0.0.300; LANGUAGE.md).
 Option Explicit
 
 'The IR name of the program's Main procedure.
@@ -57,6 +58,17 @@ Public Const OBJECT_HEADER As Long = 32
 '(EmitFree). Far more than the routines and the system's routines behind them need, and a small part of the
 'spare kept below the limit (modBuild, 1 MB).
 Private Const LIBRARY_STACK As Long = 65536
+'The stack kept for the routines that end an object, between the point where @ube.obj.release.some or @ube.obj.drain
+'measures the room for its Class_Terminate and the check in @ube.obj.terminate that runs it: their frames, the
+'registers they save and the return addresses. Their frames differ from program to program, as LLVM inlines into them
+'what a program's classes need, so this is a round page and not a measured sum. Measured 2026-12-24 (LLVM 23.1.3, -O2,
+'0.0.300 fix rounds 6 and 7): on Windows, where llvm.frameaddress gives the stack pointer after a routine's own frame,
+'gaps of 152 to 184 bytes from @ube.obj.release.some (or @ube.obj.drain) through @ube.obj.end into
+'@ube.obj.terminate, 224 and 256 with the two frames (case lasterror-text-no-leak at 184); on Linux, where it gives
+'the frame's top, 80 bytes. With 224 a Class_Terminate under On Error Resume Next that raises an error with a long
+'text (case class-terminate-fits-barely-raises) ended the program with a false error 28 in 4 of 10 runs; with 256,
+'1024 and 4096 every run passed.
+Private Const OBJECT_END_STACK As Long = 4096
 'A call whose callee is in no cycle of calls with its caller is not checked when the depth it adds (the
 'callee's .frame, its room and StackSlack) is at most this many bytes: the caller's own check covers it, so a
 'program may fail with error 28 this much earlier than the stack's end (owner, 2026-12-14; StackDepths).
@@ -68,7 +80,7 @@ Private Const STACK_COVERED As Long = 1048576
 Private Const STACK_SLACK As Long = 1024
 Private Const STACK_SLACK_LINES As Long = 4
 'How deep objects may end inside objects that are ending (a field's object as its holder ends) before the next
-'ones wait for the outermost release (@ube.obj.release): a long chain uses little stack.
+'ones wait for a release at the outermost level (@ube.obj.release.some): a long chain uses little stack.
 Private Const OBJECT_NESTING As Long = 64
 'How deep the arrays Variants hold may be freed or copied inside each other (an array in an element of an array)
 'before the deeper ones wait for the outermost free or copy (@ube.vararray.release, @ube.vararray.copy): a nest
@@ -139,11 +151,14 @@ Private Const META_STRING_COPY As Long = 64
 'arrays in arrays or objects that end inside each other, too deep for its stack (T43: each thread has its own):
 'how deep it is (i64) and the first that waits (ptr), at CONTEXT_FREE_DEPTH and CONTEXT_FREE_WAITING
 '(@ube.vararray.release), CONTEXT_COPY_DEPTH and CONTEXT_COPY_WAITING (@ube.vararray.copy), CONTEXT_OBJECT_DEPTH
-'and CONTEXT_OBJECT_WAITING (@ube.obj.release.some). The block the thread's Declare calls take their stores' room
+'and CONTEXT_OBJECT_WAITING (@ube.obj.release.some; the objects waiting for room are a list in release order, its
+'last at CONTEXT_OBJECT_LAST). The block the thread's Declare calls take their stores' room
 'from (0.0.288, @ube.text.reset): where its free room starts (CONTEXT_STORE_NEXT), where it ends (CONTEXT_STORE_END)
-'and the block (CONTEXT_STORE_BASE, given back as the thread ends). These fields are CONTEXT_FIXED bytes; the thread's own
-'PerThread variables (T43) follow them (modCheck LayoutPerThread, PerThreadPlaces). The context is all 0 at the
-'start (modTargetWindows, modTargetLinux).
+'and the block (CONTEXT_STORE_BASE, given back as the thread ends). At CONTEXT_STACK_TOP the highest address of the
+'thread's stack its frames use (i64, set with the stack limit; 0.0.300 fix round 4: an object's Class_Terminate whose
+'frame needs more room than lies between the two never runs; 0 where the top is only guessed, fix round 6). These
+'fields are CONTEXT_FIXED bytes; the thread's own PerThread variables (T43) follow them (modCheck LayoutPerThread,
+'PerThreadPlaces). The context is all 0 at the start (modTargetWindows, modTargetLinux).
 Public Const CONTEXT_FREE_DEPTH As Long = 64
 Public Const CONTEXT_FREE_WAITING As Long = 72
 Public Const CONTEXT_COPY_DEPTH As Long = 80
@@ -158,7 +173,9 @@ Public Const CONTEXT_ERR_HAS_HELP_FILE As Long = 133
 Public Const CONTEXT_STORE_NEXT As Long = 136
 Public Const CONTEXT_STORE_END As Long = 144
 Public Const CONTEXT_STORE_BASE As Long = 152
-Public Const CONTEXT_FIXED As Long = 160
+Public Const CONTEXT_OBJECT_LAST As Long = 160
+Public Const CONTEXT_STACK_TOP As Long = 168
+Public Const CONTEXT_FIXED As Long = 176
 Public Const CONTEXT_WAS_ERROR As Long = 4
 Public Const CONTEXT_RAISING As Long = 5
 Public Const CONTEXT_STACK_LIMIT As Long = 8
@@ -180,6 +197,9 @@ Private Const ERR_SOURCE_OWN As Long = 2
 
 'The program's name, Err.Source of its errors (SetProgramName; @ube.program.name, EmitShared).
 Private ProgramName As String
+'Whether the program is a windowed one (SetProgramWindowed): only then may the message of an error that ends it be shown
+'in a box (StreamUnhandledError's Windowed); a console program carries no code for the box.
+Private ProgramWindowed As Boolean
 
 'Errors of a procedure in a DLL (Declare), when it is called the first time (VB6, measured 2026-12-09).
 Private Const ERROR_FILE_NOT_FOUND As Long = 53     'the DLL is not there
@@ -201,10 +221,10 @@ Private Type EmitState
   EntryLine As Long      'the line kept free at the start of the procedure being written, for EntryAllocas
   EntryAllocas As String 'one alloca each for the copies passed to ByRef parameters and each For loop's end and step, so a loop does not grow the stack
   'Error handling, in a procedure with On Error GoTo <label> (HasHandler). Each place where a run-time error
-  'can happen is a site, numbered from 1: where UBE goes on after it without a handler (SiteNext, also
-  'Resume Next) and the block that runs its statement again (SiteRetry, for Resume).
+  'can happen is a site, numbered from 1: where UBE goes on after it under On Error Resume Next (SiteNext, also
+  'a handler's Resume Next) and the block that runs its statement again (SiteRetry, for Resume).
   HasHandler As Boolean
-  HasResumeNext As Boolean 'the procedure has On Error Resume Next and Err.Raise: eh.rn is 1 while Resume Next is on
+  HasResumeNext As Boolean 'the procedure has On Error Resume Next (not ResumeAlways): eh.rn is 1 while it is on
   RetryLabel As String   'the block that starts the statement (or condition, Case item, Next) being written
   SiteNext() As String
   SiteRetry() As String
@@ -212,6 +232,14 @@ Private Type EmitState
   Handlers() As String   'the labels On Error GoTo names (node numbers), each once
   HandlerCount As Long
   UsesLeave As Boolean   'an Err.Raise leaves the procedure (block leave, which keeps Err)
+  'VB6's propagation (0.0.300): an error with no handler and no active On Error Resume Next leaves the procedure
+  'through eh.up (its own error) or eh.pass (a callee's, passed on), which set the raising flag and go to leave.
+  'ResumeAlways: Resume Next is on for every statement that can fail (no handler, every On Error is Resume Next and
+  'the first statement is one), so errors go on with no test. PassCallees: the .frame names of the callees whose
+  'raise this procedure passes on (" @a.frame "), PassUnknown when one is unknown (StackDepths: DepthFrees).
+  ResumeAlways As Boolean
+  PassCallees As String
+  PassUnknown As Boolean
   'Temporary Strings (made by &): each lives in a slot of the procedure (an i64, 0 when empty), freed as soon
   'as its value is used, or by the error exits of its statement when the statement fails before that.
   TempSlots As String    'the slots of the expression being written, each with a space before it
@@ -337,6 +365,15 @@ Private StringFaultText As String
 'The calls @ube.program.end makes after it ends the objects (EmitProgramEnd): the library's FilesEnd when the
 'program opens files (EmitFilesEnd), else nothing.
 Private ProgramEndCalls As String
+'The call of the library's StreamUnhandledError that @ube.unhandled makes (EmitUnhandledReport; "" when the library has
+'none), and whether it was looked for.
+Private UnhandledCall As String
+Private UnhandledLooked As Boolean
+'The bytes Main's own frame needs with the calls it makes unchecked (its .frame, StackDepths; MainFrameBytes).
+Private MainFrame As Long
+'The .frame names of the classes' Class_Terminates written (EmitClassRoutines), each with a space after it, for
+'@ube.terminate.raises (StackDepths): whether one may end with an error that ends the program.
+Private TerminateFrames As String
 'The entries the system calls that a module writes already (CallbackEntry): their names, each with a space after it (a space
 'first), so each procedure has one entry and one address whichever modules name it.
 Private CallbackNames As String
@@ -434,6 +471,10 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   StringFaultUnit = 0
   StringFaultCopyUnit = 0
   ProgramEndCalls = ""
+  UnhandledCall = ""
+  UnhandledLooked = False
+  MainFrame = 0
+  TerminateFrames = " "
   CallbackNames = " "
   ThreadEndStarted = False
   ThreadFreeName = ""
@@ -498,6 +539,8 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
     If Not Found Then
       Found = EmitFilesEnd(Units, States, Count, FirstLibrary)
       If (FailedUnit <> 0) Then Exit Function
+      If Not Found Then Found = EmitUnhandledReport(Units, States, Count, FirstLibrary)
+      If (FailedUnit <> 0) Then Exit Function
       If Not Found Then Found = EmitThreadEnds(Units, States, Count, FirstLibrary)
       If (FailedUnit <> 0) Then Exit Function
     End If
@@ -508,21 +551,29 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   Next Index
   Exit Function
 Failed:
-  'A statement here that fails (without memory: joining the modules' IR) must stop the compile: skipped, it would leave
-  'a module out of the IR (an error goes up one level only in the self-built compiler; measured 2026-12-22 with 430 MB:
-  'error 7 here for each of the library's modules, and clang refused the IR without them).
+  'A statement here that fails (without memory: joining the modules' IR), or an error that comes up from what it calls,
+  'stops the compile (until 0.0.300 such a statement was skipped in the self-built compiler and left a module out of the
+  'IR; measured 2026-12-22 with 430 MB: error 7 here for each of the library's modules, and clang refused the IR).
   'It is no error of the program's source: the compiler's own message (EmitFault), the memory message with exit code 2
   'as every other memory end of the compiler (until 0.0.298 "Program.bas: error: There is not memory enough ..." with
   'exit code 1). When even the message gets no memory, the statement that makes it is skipped and the caller writes a
   'fixed one.
-  If (FailedUnit = 0) Then
-    FailedUnit = EMIT_FAULT
-    If ((Err.Number = 7) Or (Err.Number = 14)) Then FaultExitCode = EXIT_CANNOT_RUN Else FaultExitCode = EXIT_INTERNAL_ERROR
-    FaultText = ""
-    FaultText = CaughtErrorText(Err.Number, Err.Description, "write the program's IR")
-  End If
+  NoteEmitFault Err.Number, Err.Description, "write the program's IR"
   EmitProgram = ""
 End Function
+
+'Stops EmitProgram on a run-time error of the compiler's own (Number, Description: Err's) while it did What, no error of
+'the program's source: FailedUnit EMIT_FAULT, the exit code 2 without memory (7, 14) and 3 for any other, and the
+'message (EmitFault; "" when it got no memory itself, then the caller writes the host's fixed line). Only the first
+'fault counts. No handler but On Error Resume Next: a part that fails is skipped.
+Private Sub NoteEmitFault(ByVal Number As Long, ByVal Description As String, ByVal What As String)
+  On Error Resume Next
+  If (FailedUnit <> 0) Then Exit Sub
+  FailedUnit = EMIT_FAULT
+  If ((Number = 7) Or (Number = 14)) Then FaultExitCode = EXIT_CANNOT_RUN Else FaultExitCode = EXIT_INTERNAL_ERROR
+  FaultText = ""
+  FaultText = CaughtErrorText(Number, Description, What)
+End Sub
 
 'After EmitProgram stopped on a run-time error of its own (EmitFailedUnit gives EMIT_FAULT): the exit code (2 without
 'memory, else 3) and the message without "Error: " ("" when it got no memory itself).
@@ -549,6 +600,35 @@ Private Function EmitFilesEnd(Units() As SourceUnit, States() As EmitState, ByVa
       EmitModuleProcedure Units(Index), States(Index), Node
       ProgramEndCalls = "  call void " & ProcedureName(Units(Index), Node, False) & "(ptr %ctx)" & vbLf
       EmitFilesEnd = True
+      Exit Function
+    End If
+  Next Index
+End Function
+
+'Writes the library's StreamUnhandledError once, which @ube.unhandled calls to write the message of an error that
+'nothing handled (EmitProgramEnd; 0.0.300), and notes its call in UnhandledCall. Returns True when it wrote it now
+'(what it calls is written next). A library without it (a test's own) gives no message.
+Private Function EmitUnhandledReport(Units() As SourceUnit, States() As EmitState, ByVal Count As Long, ByVal FirstLibrary As Long) As Boolean
+  Dim Index As Long
+  Dim Node As Long
+  Dim Title As String
+  Dim Windowed As String
+
+  If UnhandledLooked Then Exit Function
+  UnhandledLooked = True
+  If (FirstLibrary = 0) Then Exit Function
+  For Index = FirstLibrary To Count
+    If (FoldName(Units(Index).ModuleName) = "consolestream") Then
+      Node = FindLibraryProcedure(Units(Index), "consolestream", "streamunhandlederror")
+      If (Node = 0) Then Exit Function
+      EmitModuleProcedure Units(Index), States(Index), Node
+      'Its Title: the address of the program's name (@ube.program.name, EmitShared: its characters 8 bytes in, and a 0),
+      'the title of the box a program with no standard error shows; 0 when the program has no name.
+      If (Len(ProgramName) > 0) Then Title = "ptrtoint (ptr getelementptr (i8, ptr @ube.program.name, i64 8) to i64)" Else Title = "0"
+      'Its Windowed: a Boolean (-1 or 0) the compiler knows, so a console program carries no code for the box.
+      If ProgramWindowed Then Windowed = "-1" Else Windowed = "0"
+      UnhandledCall = "  call void " & ProcedureName(Units(Index), Node, False) & "(ptr %ctx, i64 " & Title & ", i16 " & Windowed & ")" & vbLf
+      EmitUnhandledReport = True
       Exit Function
     End If
   Next Index
@@ -683,14 +763,17 @@ End Sub
 
 'Returns the IR of @ube.thread.end(ctx), which a thread's end calls (the target's @ube.thread.ended) with the
 'thread's context before its memory goes back (T43): it counts as a thread that runs the program's code while it
-'gives back what the PerThread variables hold (EmitThreadEnds wrote the routines), then the texts of Err and
-'LastError, and last what the library keeps for the thread (ThreadEnded; Strings' last of all).
+'gives back what the PerThread variables hold (EmitThreadEnds wrote the routines), ends the thread's objects that
+'still wait for room (@ube.obj.drain), then the texts of Err and LastError, and last what the library keeps for the
+'thread (ThreadEnded; Strings' last of all).
 Public Function EmitThreadEnd() As String
   Dim Text As String
 
   Text = "define internal void @ube.thread.end(ptr %ctx) {" & vbLf & "entry:" & vbLf
   Text = Text & "  call void @ube.thread.enter(i64 1)" & vbLf
   Text = Text & ThreadEndCalls
+  'The thread's objects still waiting for room (@ube.obj.drain), also those the lines above let go.
+  Text = Text & "  call void @ube.obj.drain(ptr %ctx, i1 true)" & vbLf
   If (Len(ThreadFreeName) > 0) Then
     'Err's description (LastError may keep it: @ube.errtext.drop), then LastError's own, then one waiting.
     Text = Text & "  %errtextp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_TEXT) & vbLf
@@ -844,6 +927,8 @@ Private Sub EmitModuleProcedure(Unit As SourceUnit, State As EmitState, ByVal No
   First = State.Count
   Depths = State.DepthCount
   State.SetsRaising = False
+  State.PassCallees = " "
+  State.PassUnknown = False
   EmitProcedure Unit, State, Node, TokenIs(Unit, Unit.Nodes(Node).Extra, "main")
   DropUnusedExits State, First
   'The size of its IR as it was before an error exit called @ube.seterror (one line for five: SetErrorCalls)
@@ -854,6 +939,9 @@ Private Sub EmitModuleProcedure(Unit As SourceUnit, State As EmitState, ByVal No
     State.DepthSlack(State.DepthCount) = StackSlack(Lines)
     Frees = " "
     State.DepthRaises(State.DepthCount) = (State.SetsRaising Or CallsMayRaise(State, First, State.Count, False, Frees))
+    'An error of its own that goes up (eh.up kept), or one of a callee it passes on (StackDepths decides by the callees).
+    If (State.PassUnknown Or JumpsTo(State, First, "eh.up")) Then State.DepthRaises(State.DepthCount) = True
+    If JumpsTo(State, First, "eh.pass") Then Frees = MergeFrames(Frees, State.PassCallees)
     State.DepthFrees(State.DepthCount) = Frees
     Frees = " "
     State.DepthTouches(State.DepthCount) = CallsMayTouch(State, First, State.Count, Frees)
@@ -875,6 +963,45 @@ Private Sub EmitModuleProcedure(Unit As SourceUnit, State As EmitState, ByVal No
     End If
   End If
 End Sub
+
+'Tells whether a line of IR from First on jumps to the block Label ("label %<Label>" with nothing after the name).
+Private Function JumpsTo(State As EmitState, ByVal First As Long, ByVal Label As String) As Boolean
+  Dim Line As Long
+  Dim Position As Long
+  Dim After As String
+
+  For Line = First To (State.Count - 1)
+    Position = InStr(1, State.Lines(Line), "label %" & Label)
+    Do While (Position > 0)
+      After = Mid$(State.Lines(Line), (Position + 7 + Len(Label)), 1)
+      If ((After = "") Or (After = ",") Or (After = " ") Or (After = "]") Or (After = vbLf)) Then
+        JumpsTo = True
+        Exit Function
+      End If
+      Position = InStr((Position + 1), State.Lines(Line), "label %" & Label)
+    Loop
+  Next Line
+End Function
+
+'Returns the list of .frame names Frames (" @a.frame ") with those of More that it lacks added.
+Private Function MergeFrames(ByVal Frames As String, ByVal More As String) As String
+  Dim Start As Long
+  Dim Finish As Long
+  Dim Name As String
+
+  If (Right$(Frames, 1) <> " ") Then Frames = Frames & " "
+  Start = 1
+  Do While (Start <= Len(More))
+    Finish = InStr(Start, More, " ")
+    If (Finish = 0) Then Finish = (Len(More) + 1)
+    If (Finish > Start) Then
+      Name = Mid$(More, Start, (Finish - Start))
+      If (InStr(Frames, " " & Name & " ") = 0) Then Frames = Frames & Name & " "
+    End If
+    Start = (Finish + 1)
+  Loop
+  MergeFrames = Frames
+End Function
 
 'Reads and checks the statements of a library procedure (Node) that waited until the program needs it (modCheck:
 'CheckLibraryBody), now that the IR calls it, and writes what StartModule writes for a module's procedures:
@@ -951,10 +1078,22 @@ Private Sub EmitLastingVariable(Unit As SourceUnit, State As EmitState, ByVal No
     AddLine State, VariableName(Unit, Node) & " = internal global " & ArrayIRType(Unit, Node) & " zeroinitializer, align 16"
   ElseIf (Unit.Nodes(Node).Flags = TYPE_RECORD) Then
     AddLine State, VariableName(Unit, Node) & " = internal global " & RecordIRType(Unit, Unit.Nodes(Node).Record) & " zeroinitializer, align 8"
+  ElseIf IsErrorTextsVariable(Unit, Node) Then
+    'The library's Strings.ErrorTexts starts as the address of the program's table of error texts (EmitErrorTexts).
+    AddLine State, VariableName(Unit, Node) & " = internal global i64 ptrtoint (ptr @ube.errtexts to i64)"
   Else
     AddLine State, VariableName(Unit, Node) & " = internal global " & IRType(Unit.Nodes(Node).Flags) & " " & ZeroOf(Unit.Nodes(Node).Flags)
   End If
 End Sub
+
+'Returns True for the variable ErrorTexts (a LongPtr) of the library's module Strings, which starts as the address of
+'the program's table of error texts (EmitErrorTexts) instead of 0.
+Private Function IsErrorTextsVariable(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  If ((Unit.FirstLibrary = 0) Or (Unit.Index < Unit.FirstLibrary)) Then Exit Function
+  If (FoldName(Unit.ModuleName) <> "strings") Then Exit Function
+  If (IRType(Unit.Nodes(Node).Flags) <> "i64") Then Exit Function
+  IsErrorTextsVariable = TokenNameIs(Unit, Unit.Nodes(Node).Token, "errortexts")
+End Function
 
 'Gets the module ready for its strings in quotes and String constants (StringsDone; WriteStringData writes each when
 'the IR first uses it), and writes the texts & gives a Boolean when the module joins one. Each node is looked at once:
@@ -985,9 +1124,11 @@ End Sub
 'the IR uses it, as a constant laid out like a String's memory (std-lib\Strings.bas): the number of its UTF-16
 'characters (i64), then the characters and a 0 (AddStringData). A String's value is the address of the characters
 '(@m<unit>.s<node>, 8 bytes in). Written when used, not for every one the module has (until 0.0.295), so a constant that
-'only makes others (K2 = K1 & K1) adds nothing to the program (T45 item 9). Without memory for it, on any other run-time
-'error, and when a Windows program would pass its limit (AddStringData), records the error and sets FailedUnit
-'(EmitExpressionPart, which calls it, has no handler: an error goes up one level only in the self-built compiler).
+'only makes others (K2 = K1 & K1) adds nothing to the program (T45 item 9). When a Windows program would pass its limit
+'(AddStringData), records that error of the source at the constant (NoteStringFault); without memory and on any other
+'run-time error it stops the compile with the compiler's own message (NoteEmitFault: the memory message and exit code
+'2, or an internal error), never as an error of the source (until 0.0.300 "There is not memory enough to write a string
+'of the program (0 characters) ..." at the constant, with exit code 1).
 Private Sub WriteStringData(Unit As SourceUnit, State As EmitState, ByVal Constant As Long)
   Dim Units() As Long
   Dim Count As Long
@@ -1035,12 +1176,12 @@ Private Sub WriteStringData(Unit As SourceUnit, State As EmitState, ByVal Consta
     NoteStringFault Unit, Constant, "A Windows program cannot be 2 GB or more, and " & Title & " (" & CStr(Count) & _
       " characters, 2 bytes each) would make this one that large: Windows does not start such a program (a Linux program can hold it)."
   Else
-    NoteStringFault Unit, Constant, CaughtErrorText(Fault, Description, "write " & Title & " (" & CStr(Count) & " characters) into the program")
+    NoteEmitFault Fault, Description, "write " & Title & " (" & CStr(Count) & " characters) into the program"
   End If
   Exit Sub
 
 Failed:
-  NoteStringFault Unit, Constant, CaughtErrorText(Err.Number, Err.Description, "write " & Title & " (" & CStr(Count) & " characters) into the program")
+  NoteEmitFault Err.Number, Err.Description, "write " & Title & " (" & CStr(Count) & " characters) into the program"
 End Sub
 
 'Notes the error Text of WriteStringData at Constant and sets FailedUnit (Unit). For a copy of a String constant or of
@@ -1341,7 +1482,7 @@ End Function
 'last with the 0 after them and the end (Last is True then); on Linux a long one is large data (LARGE_STRING), and every
 'one once the short ones would pass LINUX_SMALL_STRINGS (SmallStringsFull). On a
 'run-time error (without memory: 7 or 14) "", with its number in Fault (else 0) and its Description: the callers have
-'their own messages for it (an error goes up one level only in the self-built compiler).
+'their own messages for it.
 Private Function StringDataText(ByVal Name As String, Text As String, ByVal Piece As Long, ByRef Last As Boolean, ByRef Fault As Long, _
   ByRef Description As String) As String
   Dim Count As Long
@@ -1500,15 +1641,19 @@ Public Function WriteStreamedStrings(ByVal Path As String, ByRef Title As String
     Loop
     Size = (2# * CDbl(Count))
     'Where it lies: its number of characters, its characters from strings.bin, then a 0, as a String's memory is
-    '(StringDataText), aligned to 8; its IR name stands for it (a symbol of the assembler, without the @).
-    If (EmitTarget = TARGET_WINDOWS) Then
-      Section = ".section .rdata,\22dr\22"
-    ElseIf StreamLarge(Index) Then
-      Section = ".section .lrodata,\22al\22,@progbits"
-    Else
-      Section = ".section .rodata,\22a\22,@progbits"
-    End If
+    '(StringDataText), aligned to 8; its IR name stands for it (a symbol of the assembler, without the @). Each in a
+    'section of its own, so the linker leaves out one the program never uses (a string of a library procedure that
+    'LLVM dropped): on Windows one of COMDAT "discard" keyed by its symbol (lld-link's /OPT:REF), on Linux one named
+    'after it (ld.lld's --gc-sections). Until 0.0.300 they stayed, and the message writer's long texts (StreamUnhandledError's
+    'error texts, written before Main is known to fail or not) made a program that cannot fail 1.5 KB larger.
     Symbol = Mid$(StreamNames(Index), 2)
+    If (EmitTarget = TARGET_WINDOWS) Then
+      Section = ".section .rdata,\22dr\22,discard," & Symbol
+    ElseIf StreamLarge(Index) Then
+      Section = ".section .lrodata." & Symbol & ",\22al\22,@progbits"
+    Else
+      Section = ".section .rodata." & Symbol & ",\22a\22,@progbits"
+    End If
     Parts(0) = vbLf & "module asm """ & Section & """" & vbLf & "module asm "".p2align 3""" & vbLf & "module asm "".globl " & Symbol & """" & vbLf & _
       "module asm """ & Symbol & ":""" & vbLf & "module asm "".quad " & CStr(Count) & """" & vbLf & _
       "module asm "".incbin \22strings.bin\22," & WholeDigits(Offset) & "," & WholeDigits(Size) & """" & vbLf & _
@@ -1550,6 +1695,19 @@ Public Sub SetProgramName(ByVal Name As String)
   ProgramName = Name
 End Sub
 
+'Sets whether the program is a windowed one (a Windows program that is no console program; modCompiler), set before
+'EmitProgram: StreamUnhandledError gets it, and a console program carries no code for the box it never shows.
+Public Sub SetProgramWindowed(ByVal Windowed As Boolean)
+  ProgramWindowed = Windowed
+End Sub
+
+'Returns the bytes Main's own frame needs (its .frame: its allocas, LLVM's slack and the calls it makes unchecked),
+'known once EmitProgram is done: the start-up code checks that it fits the stack only where it may not
+'(modTargetWindows, modTargetLinux).
+Public Function MainFrameBytes() As Long
+  MainFrameBytes = MainFrame
+End Function
+
 'Returns the IR every program needs once, before its modules: the LLVM functions it uses, and UBE's division
 'routine when a module uses it.
 Public Function EmitShared(ByVal UsesDivide As Boolean) As String
@@ -1583,6 +1741,7 @@ Public Function EmitShared(ByVal UsesDivide As Boolean) As String
     AddLine State, "@ube.program.name = private unnamed_addr constant <{ i64, [" & CStr(Len(ProgramName) + 1) & " x i16] }> <{ i64 " & _
       CStr(Len(ProgramName)) & ", [" & CStr(Len(ProgramName) + 1) & " x i16] [" & NameCharacters(ProgramName) & "] }>, align 8"
   End If
+  EmitErrorTexts State
   EmitThreadRoutines State
   EmitStringFreeRoutine State
   EmitSetErrorRoutine State
@@ -2353,18 +2512,41 @@ End Sub
 'library's StringFree and StringCopy (or null, without a Class_Terminate).
 '@ube.obj.addref(object) gives it one more reference (nothing for Nothing).
 '@ube.obj.release(ctx, object) takes one away; when that was the last, the object leaves the list of objects and
-'ends (@ube.obj.end). An object whose last reference goes while the stack is nearly used up (a long chain of
-'objects that each hold the next) waits in a list of its own instead (the thread's, at CONTEXT_OBJECT_WAITING), and the outermost release ends it, so
-'ending objects never runs out of stack. After the program's end (@ube.obj.ending) it does nothing.
+'ends (@ube.obj.end), at once when its room fits the stack above the limit (@ube.obj.room: its Class_Terminate's own
+'frame, from the class entry, which counts the calls Class_Terminate makes, and OBJECT_END_STACK for the routines
+'between this measure and @ube.obj.terminate's check of the frame) and it ends fewer than OBJECT_NESTING levels inside
+'other objects that end, as in VB6. Its fields are emptied below that, as a procedure's locals are at its end: the
+'library's routines that free them run in the spare kept below the limit (EmitFree). Otherwise it waits (a long chain
+'of objects that each hold the next, or a release in a handler of error 28, with the stack nearly used up), at the end
+'of the thread's own list of waiting objects (CONTEXT_OBJECT_WAITING, its last at CONTEXT_OBJECT_LAST), so ending
+'objects never runs out of stack and the waiting ones end in the order they were released. One whose frame alone is
+'more than the thread's whole stack above the limit (CONTEXT_STACK_TOP; not when that is only guessed, 0) can never
+'end: error 28, which nobody can take there, ends the program (@ube.unhandled). Running at once and @ube.obj.drain use
+'the room, the frame and OBJECT_END_STACK; "never" and @ube.obj.terminate at the ends of threads and of the program
+'use the frame alone (0.0.300 fix round 6: until then LIBRARY_STACK was added here and in @ube.obj.drain, and an
+'object whose Class_Terminate fitted waited; fix round 8: until then "never" used the room).
+'Every release at the outermost level (not inside an object that ends) is a moment for the waiting objects:
+'@ube.obj.drain ends those that fit, before the object that release ends and after it, or after it joins the list
+'when it waits itself. At the latest they end as the
+'thread ends (@ube.thread.end) or, the main thread's, as the program ends, before the objects still held
+'(@ube.obj.leftovers). After the program's end (@ube.obj.ending) a release does nothing. (0.0.300 fix round 4, made
+'again: until then the release looked for a fixed 128 KB, the waiting ones ended in the reverse order wherever 128 KB
+'were free, also after the program's end.)
+'@ube.obj.drain(ctx, all) ends the objects waiting in the thread's list, the first first, each as one level deep:
+'with all false only while the first fits (the rest keep their order), with all true every one (the end of the thread or
+'the program, where @ube.obj.terminate gives error 28 for one that does not fit). Nothing once the program is ending.
+'@ube.obj.room(object) gives the stack an object needs to end: its Class_Terminate's frame (0 without one) and
+'OBJECT_END_STACK.
 '@ube.obj.end(ctx, object, terminate) runs its Class_Terminate when terminate is true (@ube.obj.terminate),
 'empties its fields and gives its memory back. The raising flag is kept aside meanwhile, so the library's
 'calls that free its Strings do not take a raise that is under way as theirs (an object ending as a procedure is
 'left by Err.Raise, or after its Class_Initialize raised one).
-'@ube.obj.terminate(ctx, object) runs Class_Terminate as UBE's silent rule says (owner, 2026-12-12): Err and the
-'raising flag are kept around it, so an error in it, or its Err.Raise, never reaches the code whose Set or End
-'Sub ended the object; Err.Description too: Class_Terminate gets a copy of the caller's (StringCopy, from the
-'class entry; without memory for it, none), what it holds at the end is freed and the caller's put back. When
-'its frame does not fit the stack it does not run (its error 28 is silent too).
+'@ube.obj.terminate(ctx, object) runs Class_Terminate. An error that leaves it ends the program (@ube.unhandled;
+'VB6, measured 2026-12-23), whatever handlers the code whose Set or End Sub ended the object has. Otherwise Err and
+'the raising flag are kept around it, so an error it handled itself never reaches that code; Err.Description too:
+'Class_Terminate gets a copy of the caller's (StringCopy, from the class entry; without memory for it, none), what
+'it holds at the end is freed and the caller's put back. When its frame does not fit the stack, error 28 ends the
+'program (@ube.unhandled; 0.0.300), as an error that leaves it does: nobody can take it there.
 '@ube.obj.link and @ube.obj.unlink put an object into and out of the list of objects (@ube.obj.head, newest
 'first).
 '@ube.obj.leftovers(ctx) ends the objects still there when the program ends, such as objects that hold each
@@ -2379,6 +2561,10 @@ End Sub
 Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "@ube.obj.head = internal global ptr null"
   AddLine State, "@ube.obj.ending = internal global i8 0"
+  'Set once an object ever waited for room (@ube.obj.release.some): only then do the ends of threads and the program look
+  'at the waiting lists, so a program that makes no objects carries none of what ending them needs (LLVM sees that it
+  'stays 0).
+  AddLine State, "@ube.obj.waited = internal global i8 0"
   AddLine State, "@ube.obj.live = internal global i64 0"
   AddLine State, "@ube.obj.failed = internal global ptr null"
   AddLine State, "@ube.obj.failedcount = internal global i64 0"
@@ -2592,7 +2778,13 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  %limit = load i64, ptr %limitp"
   AddLine State, "  %need = add i64 %limit, %frame"
   AddLine State, "  %deep = icmp ult i64 %at, %need"
-  AddLine State, "  br i1 %deep, label %done, label %run"
+  AddLine State, "  br i1 %deep, label %nostack, label %run"
+  'No stack for its frame: error 28, which nobody can take there, ends the program, as for a callback (0.0.300; until
+  'then it was not run).
+  AddLine State, "nostack:"
+  EmitSetError State, ERROR_OUT_OF_STACK
+  AddLine State, "  call void @ube.unhandled(ptr %ctx)"
+  AddLine State, "  unreachable"
   AddLine State, "run:"
   AddLine State, "  %number = load i32, ptr %ctx"
   AddLine State, "  %wasp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_WAS_ERROR)
@@ -2692,6 +2884,16 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "call:"
   AddLine State, "  store i8 0, ptr %raisingp"
   AddLine State, "  notail call void %terminate(ptr %ctx, ptr %p)"
+  'An error that left Class_Terminate ends the program, whatever its callers handle (VB6, measured 2026-12-23).
+  AddLine State, "  %termmay = load i1, ptr @ube.terminate.raises"
+  AddLine State, "  %termraising = load i8, ptr %raisingp"
+  AddLine State, "  %termflag = icmp ne i8 %termraising, 0"
+  AddLine State, "  %termraised = and i1 %termmay, %termflag"
+  AddLine State, "  br i1 %termraised, label %unhandled, label %terminated"
+  AddLine State, "unhandled:"
+  AddLine State, "  call void @ube.unhandled(ptr %ctx)"
+  AddLine State, "  unreachable"
+  AddLine State, "terminated:"
   AddLine State, "  store i32 %number, ptr %ctx"
   AddLine State, "  store i8 %was, ptr %wasp"
   AddLine State, "  store i8 %raising, ptr %raisingp"
@@ -2750,7 +2952,29 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  ret void"
   AddLine State, "}"
   AddLine State, ""
-  AddLine State, "define internal void @ube.obj.release.some(ptr %ctx, i64 %object) {"
+  AddLine State, "define internal i64 @ube.obj.room(ptr %p) alwaysinline nounwind {"
+  AddLine State, "entry:"
+  AddLine State, "  %vtable = load ptr, ptr %p"
+  AddLine State, "  %metap = getelementptr i8, ptr %vtable, i64 -8"
+  AddLine State, "  %meta = load ptr, ptr %metap"
+  AddLine State, "  %terminatep = getelementptr i8, ptr %meta, i64 16"
+  AddLine State, "  %terminate = load ptr, ptr %terminatep"
+  AddLine State, "  %none = icmp eq ptr %terminate, null"
+  AddLine State, "  br i1 %none, label %done, label %framed"
+  AddLine State, "framed:"
+  AddLine State, "  %framepp = getelementptr i8, ptr %meta, i64 32"
+  AddLine State, "  %framep = load ptr, ptr %framepp"
+  AddLine State, "  %frame = load i64, ptr %framep"
+  AddLine State, "  br label %done"
+  AddLine State, "done:"
+  AddLine State, "  %own = phi i64 [ 0, %entry ], [ %frame, %framed ]"
+  AddLine State, "  %room = add i64 %own, " & CStr(OBJECT_END_STACK)
+  AddLine State, "  ret i64 %room"
+  AddLine State, "}"
+  AddLine State, ""
+  'Never inlined: its own frame is where it measures the room, so the frames below that measure stay those that
+  'OBJECT_END_STACK counts.
+  AddLine State, "define internal void @ube.obj.release.some(ptr %ctx, i64 %object) noinline {"
   AddLine State, "entry:"
   AddLine State, "  %objdepthp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_OBJECT_DEPTH)
   AddLine State, "  %objwaitingp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_OBJECT_WAITING)
@@ -2761,57 +2985,171 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  %countp = getelementptr i8, ptr %p, i64 8"
   AddLine State, "  %old = atomicrmw sub ptr %countp, i64 1 seq_cst"
   AddLine State, "  %last = icmp eq i64 %old, 1"
-  AddLine State, "  br i1 %last, label %ending, label %done"
+  AddLine State, "  br i1 %last, label %ending, label %kept"
+  'A release that ends nothing, at the outermost level, is a moment for the objects waiting for room too.
+  AddLine State, "kept:"
+  AddLine State, "  %keptwaiting = load ptr, ptr %objwaitingp"
+  AddLine State, "  %keptany = icmp ne ptr %keptwaiting, null"
+  AddLine State, "  br i1 %keptany, label %keptlevel, label %done"
+  AddLine State, "keptlevel:"
+  AddLine State, "  %keptdepth = load i64, ptr %objdepthp"
+  AddLine State, "  %keptouter = icmp eq i64 %keptdepth, 0"
+  AddLine State, "  br i1 %keptouter, label %keptdrain, label %done"
+  AddLine State, "keptdrain:"
+  AddLine State, "  call void @ube.obj.drain(ptr %ctx, i1 false)"
+  AddLine State, "  br label %done"
   AddLine State, "ending:"
   AddLine State, "  %ended = load atomic i8, ptr @ube.obj.ending monotonic, align 1"
   AddLine State, "  %after = icmp ne i8 %ended, 0"
   AddLine State, "  br i1 %after, label %done, label %unlink"
   AddLine State, "unlink:"
   AddLine State, "  call void @ube.obj.unlink(ptr %p)"
+  AddLine State, "  %room = call i64 @ube.obj.room(ptr %p)"
   AddLine State, "  %sp = call ptr @llvm.frameaddress.p0(i32 0)"
   AddLine State, "  %at = ptrtoint ptr %sp to i64"
   AddLine State, "  %limitp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_LIMIT)
   AddLine State, "  %limit = load i64, ptr %limitp"
-  AddLine State, "  %need = add i64 %limit, " & CStr(LIBRARY_STACK * 2)
-  AddLine State, "  %low = icmp ult i64 %at, %need"
+  AddLine State, "  %need = add i64 %limit, %room"
+  AddLine State, "  %fits = icmp uge i64 %at, %need"
+  AddLine State, "  %depth = load i64, ptr %objdepthp"
+  AddLine State, "  br i1 %fits, label %roomy, label %short"
   'Also when objects end inside objects ending more than OBJECT_NESTING deep: a program whose memory is
   'limited (a job) may not get the stack pages a long chain would use (found 2026-12-12: a chain of 300000
   'in 64 MB crashed).
-  AddLine State, "  %depth = load i64, ptr %objdepthp"
+  AddLine State, "roomy:"
   AddLine State, "  %nested = icmp uge i64 %depth, " & CStr(OBJECT_NESTING)
-  AddLine State, "  %deep = or i1 %low, %nested"
-  AddLine State, "  br i1 %deep, label %wait, label %now"
+  AddLine State, "  br i1 %nested, label %wait, label %now"
+  'Its frame alone is more than the thread's whole stack above the limit: it can never end, and error 28 ends the
+  'program. That is the measure of @ube.obj.terminate, which runs Class_Terminate at the ends of threads and the
+  'program, so the answer is certain (0.0.300 fix round 8: until then the room, frame and OBJECT_END_STACK, was used,
+  'and an object whose frame came within 4 KB of the whole stack ended the program, although the end of its thread
+  'would have run it). One that fits waits: running at once and @ube.obj.drain use the room, which only means waiting
+  'a little longer. Where the top is only guessed (CONTEXT_STACK_TOP 0: Linux, a thread whose stack the system does
+  'not tell), nothing is declared "never": the object waits, and at the latest the thread's end runs it.
+  AddLine State, "short:"
+  AddLine State, "  %topp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_TOP)
+  AddLine State, "  %topknown = load i64, ptr %topp"
+  AddLine State, "  %guessed = icmp eq i64 %topknown, 0"
+  AddLine State, "  br i1 %guessed, label %wait, label %measured"
+  AddLine State, "measured:"
+  AddLine State, "  %above = icmp ugt i64 %at, %topknown"
+  AddLine State, "  %top = select i1 %above, i64 %at, i64 %topknown"
+  AddLine State, "  %whole = sub i64 %top, %limit"
+  AddLine State, "  %frameonly = sub i64 %room, " & CStr(OBJECT_END_STACK)
+  AddLine State, "  %never = icmp ult i64 %whole, %frameonly"
+  AddLine State, "  br i1 %never, label %nostack, label %wait"
+  AddLine State, "nostack:"
+  EmitSetError State, ERROR_OUT_OF_STACK
+  AddLine State, "  call void @ube.unhandled(ptr %ctx)"
+  AddLine State, "  unreachable"
+  'At the end of the thread's list of waiting objects (the link at 24, which the list of objects no longer uses).
   AddLine State, "wait:"
-  AddLine State, "  %waiting = load ptr, ptr %objwaitingp"
+  AddLine State, "  store atomic i8 1, ptr @ube.obj.waited monotonic, align 1"
   AddLine State, "  %waitnextp = getelementptr i8, ptr %p, i64 24"
-  AddLine State, "  store ptr %waiting, ptr %waitnextp"
+  AddLine State, "  store ptr null, ptr %waitnextp"
+  AddLine State, "  %objlastp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_OBJECT_LAST)
+  AddLine State, "  %tail = load ptr, ptr %objlastp"
+  AddLine State, "  %hastail = icmp ne ptr %tail, null"
+  AddLine State, "  br i1 %hastail, label %behind, label %alone"
+  AddLine State, "behind:"
+  AddLine State, "  %tailnextp = getelementptr i8, ptr %tail, i64 24"
+  AddLine State, "  store ptr %p, ptr %tailnextp"
+  AddLine State, "  br label %queued"
+  AddLine State, "alone:"
   AddLine State, "  store ptr %p, ptr %objwaitingp"
+  AddLine State, "  br label %queued"
+  'At the outermost level this release is a moment for the older waiting objects too: those that fit end, in their
+  'order, up to this one (0.0.300 fix round 6; until then a small older one that fitted stayed waiting).
+  AddLine State, "queued:"
+  AddLine State, "  store ptr %p, ptr %objlastp"
+  AddLine State, "  %waitouter = icmp eq i64 %depth, 0"
+  AddLine State, "  br i1 %waitouter, label %waitdrain, label %done"
+  AddLine State, "waitdrain:"
+  AddLine State, "  call void @ube.obj.drain(ptr %ctx, i1 false)"
   AddLine State, "  br label %done"
+  'It ends now; at the outermost level the objects waiting since before it end first, those that fit.
   AddLine State, "now:"
+  AddLine State, "  %outermost = icmp eq i64 %depth, 0"
+  AddLine State, "  br i1 %outermost, label %older, label %run"
+  AddLine State, "older:"
+  AddLine State, "  %olderwaiting = load ptr, ptr %objwaitingp"
+  AddLine State, "  %anyolder = icmp ne ptr %olderwaiting, null"
+  AddLine State, "  br i1 %anyolder, label %drainolder, label %run"
+  AddLine State, "drainolder:"
+  AddLine State, "  call void @ube.obj.drain(ptr %ctx, i1 false)"
+  AddLine State, "  br label %run"
+  AddLine State, "run:"
   AddLine State, "  %deeper = add i64 %depth, 1"
   AddLine State, "  store i64 %deeper, ptr %objdepthp"
   AddLine State, "  call void @ube.obj.end(ptr %ctx, ptr %p, i1 true)"
   AddLine State, "  store i64 %depth, ptr %objdepthp"
-  AddLine State, "  %outermost = icmp eq i64 %depth, 0"
-  AddLine State, "  br i1 %outermost, label %drain, label %done"
+  AddLine State, "  br i1 %outermost, label %waiters, label %done"
+  'Then those its end made wait.
+  AddLine State, "waiters:"
+  AddLine State, "  %waited = load ptr, ptr %objwaitingp"
+  AddLine State, "  %anywaiting = icmp ne ptr %waited, null"
+  AddLine State, "  br i1 %anywaiting, label %drain, label %done"
   AddLine State, "drain:"
-  AddLine State, "  %next = load ptr, ptr %objwaitingp"
-  AddLine State, "  %empty = icmp eq ptr %next, null"
-  AddLine State, "  br i1 %empty, label %done, label %one"
-  AddLine State, "one:"
-  AddLine State, "  %nextnextp = getelementptr i8, ptr %next, i64 24"
-  AddLine State, "  %nextnext = load ptr, ptr %nextnextp"
-  AddLine State, "  store ptr %nextnext, ptr %objwaitingp"
-  AddLine State, "  store i64 1, ptr %objdepthp"
-  AddLine State, "  call void @ube.obj.end(ptr %ctx, ptr %next, i1 true)"
-  AddLine State, "  store i64 0, ptr %objdepthp"
-  AddLine State, "  br label %drain"
+  AddLine State, "  call void @ube.obj.drain(ptr %ctx, i1 false)"
+  AddLine State, "  br label %done"
+  AddLine State, "done:"
+  AddLine State, "  ret void"
+  AddLine State, "}"
+  AddLine State, ""
+  AddLine State, "define internal void @ube.obj.drain(ptr %ctx, i1 %all) noinline {"
+  AddLine State, "entry:"
+  AddLine State, "  %waitedever = load atomic i8, ptr @ube.obj.waited monotonic, align 1"
+  AddLine State, "  %neverwaited = icmp eq i8 %waitedever, 0"
+  AddLine State, "  br i1 %neverwaited, label %done, label %start"
+  AddLine State, "start:"
+  AddLine State, "  %objdepthp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_OBJECT_DEPTH)
+  AddLine State, "  %objwaitingp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_OBJECT_WAITING)
+  AddLine State, "  %objlastp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_OBJECT_LAST)
+  AddLine State, "  %limitp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_LIMIT)
+  AddLine State, "  %depth = load i64, ptr %objdepthp"
+  AddLine State, "  br label %look"
+  'Nothing more once the program is ending (@ube.obj.leftovers, @ube.unhandled).
+  AddLine State, "look:"
+  AddLine State, "  %ended = load atomic i8, ptr @ube.obj.ending monotonic, align 1"
+  AddLine State, "  %after = icmp ne i8 %ended, 0"
+  AddLine State, "  br i1 %after, label %done, label %next"
+  AddLine State, "next:"
+  AddLine State, "  %head = load ptr, ptr %objwaitingp"
+  AddLine State, "  %empty = icmp eq ptr %head, null"
+  AddLine State, "  br i1 %empty, label %done, label %measure"
+  AddLine State, "measure:"
+  AddLine State, "  br i1 %all, label %take, label %fit"
+  AddLine State, "fit:"
+  AddLine State, "  %room = call i64 @ube.obj.room(ptr %head)"
+  AddLine State, "  %sp = call ptr @llvm.frameaddress.p0(i32 0)"
+  AddLine State, "  %at = ptrtoint ptr %sp to i64"
+  AddLine State, "  %limit = load i64, ptr %limitp"
+  AddLine State, "  %need = add i64 %limit, %room"
+  AddLine State, "  %fits = icmp uge i64 %at, %need"
+  AddLine State, "  br i1 %fits, label %take, label %done"
+  AddLine State, "take:"
+  AddLine State, "  %headnextp = getelementptr i8, ptr %head, i64 24"
+  AddLine State, "  %headnext = load ptr, ptr %headnextp"
+  AddLine State, "  store ptr %headnext, ptr %objwaitingp"
+  AddLine State, "  %emptied = icmp eq ptr %headnext, null"
+  AddLine State, "  br i1 %emptied, label %clearlast, label %run"
+  AddLine State, "clearlast:"
+  AddLine State, "  store ptr null, ptr %objlastp"
+  AddLine State, "  br label %run"
+  AddLine State, "run:"
+  AddLine State, "  %deeper = add i64 %depth, 1"
+  AddLine State, "  store i64 %deeper, ptr %objdepthp"
+  AddLine State, "  call void @ube.obj.end(ptr %ctx, ptr %head, i1 true)"
+  AddLine State, "  store i64 %depth, ptr %objdepthp"
+  AddLine State, "  br label %look"
   AddLine State, "done:"
   AddLine State, "  ret void"
   AddLine State, "}"
   AddLine State, ""
   AddLine State, "define internal void @ube.obj.leftovers(ptr %ctx) {"
   AddLine State, "entry:"
+  'First the objects still waiting for room (@ube.obj.drain): they ended before those still held.
+  AddLine State, "  call void @ube.obj.drain(ptr %ctx, i1 true)"
   'No collecting any more: what is left ends here, as in VB6.
   AddLine State, "  store i8 1, ptr @ube.gc.busy"
   AddLine State, "  %first = load ptr, ptr @ube.obj.head"
@@ -5052,6 +5390,8 @@ End Sub
 'the end. Only Main is seen outside the program's own IR (the start-up code calls it).
 Private Sub EmitProcedure(Unit As SourceUnit, State As EmitState, ByVal Procedure As Long, ByVal IsMain As Boolean)
   Dim Statement As Long
+  Dim Index As Long
+  Dim LeaveStart As Long
   Dim Linkage As String
   Dim Result As Long
   Dim Parameters As String
@@ -5206,8 +5546,22 @@ Private Sub EmitProcedure(Unit As SourceUnit, State As EmitState, ByVal Procedur
   Else
     AddLine State, "  ret void"
   End If
-  If State.UsesLeave Then
-    'Left by Err.Raise: Err keeps the raised number, also from inside the handler.
+  'An error that no handler and no Resume Next takes leaves the procedure (VB6's propagation, 0.0.300): eh.up for
+  'its own, eh.pass for a callee's it passes on. Both are exits, left out when nothing jumps to them, as leave then
+  'is (DropUnusedExits); the raising flag is set only here, after the statement's exit let go of its temporaries.
+  If (Not State.ResumeAlways) Then
+    For Index = 0 To 1
+      LeaveStart = State.Count
+      If (Index = 0) Then AddLine State, "eh.up:" Else AddLine State, "eh.pass:"
+      AddLine State, "  %eh.raising" & CStr(Index) & " = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_RAISING)
+      AddLine State, "  store i8 1, ptr %eh.raising" & CStr(Index)
+      AddLine State, "  br label %leave"
+      If (Index = 0) Then AddExit State, "eh.up", LeaveStart, State.Count Else AddExit State, "eh.pass", LeaveStart, State.Count
+    Next Index
+  End If
+  LeaveStart = State.Count
+  If (State.UsesLeave Or Not State.ResumeAlways) Then
+    'Left by Err.Raise or an error that goes up: Err keeps the number, also from inside the handler.
     AddLine State, "leave:"
     EmitWithUnlocks Unit, State, Procedure
     EmitReleaseObjectSlots State, State.ObjectSlots
@@ -5229,6 +5583,7 @@ Private Sub EmitProcedure(Unit As SourceUnit, State As EmitState, ByVal Procedur
       AddLine State, "  ret " & IRType(Unit.Nodes(Result).Flags) & " %leave.result"
     End If
   End If
+  If (Not State.UsesLeave And (State.Count > LeaveStart)) Then AddExit State, "leave", LeaveStart, State.Count
   If State.HasHandler Then EmitHandling State
   AddLine State, "}"
   State.Procedure = 0
@@ -5271,8 +5626,8 @@ End Function
 'call: the host's @ube.heap.allocate(i64 bytes) gives it all 0, or null when there is none. Then the array's
 'name (%v<node>) is that address, so it is used like any other array; it does not count in the frame. When one
 'gets no memory, those taken before it are given back and the call fails with error 7 (Out of memory) like
-'Err.Raise, before its own handler is set, so its caller's statement is abandoned; Main ends the program with
-'exit code 7 instead (the host's @ube.exit).
+'Err.Raise, before its own handler is set, so its caller's statement fails with it, as with any error that leaves
+'a procedure; one that leaves Main ends the program with its message and exit code 1 (@ube.unhandled).
 Private Sub EmitLargeArrays(Unit As SourceUnit, State As EmitState, ByVal Procedure As Long, ByVal IsMain As Boolean)
   Dim Node As Long
   Dim Name As String
@@ -5291,7 +5646,9 @@ Private Sub EmitLargeArrays(Unit As SourceUnit, State As EmitState, ByVal Proced
       AddLine State, Label & ".none:"
       EmitFreeLargeArrays Unit, State, Procedure, Node
       If IsMain Then
-        AddLine State, "  call void @ube.exit(i32 " & CStr(ERROR_OUT_OF_MEMORY) & ")"
+        'An error that leaves Main: "Run-time error 7: Out of memory" and exit code 1 (@ube.unhandled; 0.0.300).
+        EmitSetError State, ERROR_OUT_OF_MEMORY
+        AddLine State, "  call void @ube.unhandled(ptr %ctx)"
         AddLine State, "  unreachable"
       Else
         EmitCallFailure State, ERROR_OUT_OF_MEMORY
@@ -5310,7 +5667,7 @@ End Sub
 'Returns the IR that takes the memory of a procedure's large call places (State.LargePlaces: the record a
 'Function returns, over LARGE_ARRAY bytes) from the system, all 0, one after the other after its large arrays,
 'as EmitLargeArrays does: without memory, what was taken is given back and the call fails with error 7 (Main:
-'the program ends with 7). "" when there are none.
+'the program ends with its message and exit code 1). "" when there are none.
 Private Function LargePlacesText(Unit As SourceUnit, State As EmitState, ByVal Procedure As Long, ByVal IsMain As Boolean) As String
   Dim Start As Long
   Dim Finish As Long
@@ -5336,7 +5693,9 @@ Private Function LargePlacesText(Unit As SourceUnit, State As EmitState, ByVal P
     EmitFreeLargeArrays Unit, State, Procedure, 0
     EmitFreeLargePlaces State, Place
     If IsMain Then
-      AddLine State, "  call void @ube.exit(i32 " & CStr(ERROR_OUT_OF_MEMORY) & ")"
+      'An error that leaves Main: "Run-time error 7: Out of memory" and exit code 1 (@ube.unhandled; 0.0.300).
+      EmitSetError State, ERROR_OUT_OF_MEMORY
+      AddLine State, "  call void @ube.unhandled(ptr %ctx)"
       AddLine State, "  unreachable"
     Else
       EmitCallFailure State, ERROR_OUT_OF_MEMORY
@@ -5537,7 +5896,7 @@ End Sub
 'Writes a procedure in a DLL (Declare) as a procedure of the program that calls it, so its callers need
 'nothing else. The DLL is loaded and the procedure found at the first call, as in VB6, and its address is
 'kept (@<name>.address). When either is missing, the call fails like Err.Raise 53 or 453, so the caller's
-'statement is abandoned; the next call tries again. Every whole number goes to the DLL widened to 64 bits
+'statement fails; the next call tries again. Every whole number goes to the DLL widened to 64 bits
 '(Byte without a sign, True as -1, as VB6 does) but a Long128 (on Windows the address of a copy, as Windows passes
 'any value wider than 8 bytes; on Linux in two registers, and it may be the result there), a ByRef parameter as its
 'address. Afterwards the system's
@@ -6109,6 +6468,7 @@ Private Sub StartHandling(Unit As SourceUnit, State As EmitState, ByVal Procedur
   Dim Index As Long
   Dim Name As String
   Dim ResumesNext As Boolean
+  Dim OtherOnError As Boolean
   Dim Raises As Boolean
 
   State.HasHandler = False
@@ -6122,7 +6482,7 @@ Private Sub StartHandling(Unit As SourceUnit, State As EmitState, ByVal Procedur
   Do While (Node <> 0)
     If (Unit.Nodes(Node).Kind = NODE_ERR_RAISE) Then Raises = True
     If (Unit.Nodes(Node).Kind = NODE_ON_ERROR) Then
-      If (Unit.Nodes(Node).Flags = ON_ERROR_RESUME_NEXT) Then ResumesNext = True
+      If (Unit.Nodes(Node).Flags = ON_ERROR_RESUME_NEXT) Then ResumesNext = True Else OtherOnError = True
       If (Unit.Nodes(Node).Flags = ON_ERROR_GOTO) Then
         State.HasHandler = True
         Name = CStr(Unit.Nodes(Node).Link)
@@ -6138,7 +6498,21 @@ Private Sub StartHandling(Unit As SourceUnit, State As EmitState, ByVal Procedur
     End If
     Node = NextInSource(Unit, Node, Procedure)
   Loop
-  State.HasResumeNext = (ResumesNext And Raises)
+  'Resume Next is always on when no On Error but Resume Next is written and the first statement is one (the C style
+  'chosen for the whole procedure): its errors go on with no test, and nothing leaves. Dim, Static (a NODE_DIM too)
+  'and Const before it run no code that can fail, so they do not count.
+  State.ResumeAlways = False
+  If (ResumesNext And Not OtherOnError) Then
+    Node = Unit.Nodes(Procedure).FirstChild
+    Do While (Node <> 0)
+      If ((Unit.Nodes(Node).Kind <> NODE_DIM) And (Unit.Nodes(Node).Kind <> NODE_CONST)) Then Exit Do
+      Node = Unit.Nodes(Node).NextSibling
+    Loop
+    If (Node <> 0) Then
+      If (Unit.Nodes(Node).Kind = NODE_ON_ERROR) Then State.ResumeAlways = (Unit.Nodes(Node).Flags = ON_ERROR_RESUME_NEXT)
+    End If
+  End If
+  State.HasResumeNext = (ResumesNext And Not State.ResumeAlways)
   If State.HasResumeNext Then
     AddLine State, "  %eh.rn = alloca i8"
     AddLine State, "  store i8 0, ptr %eh.rn"
@@ -6156,8 +6530,8 @@ Private Sub StartHandling(Unit As SourceUnit, State As EmitState, ByVal Procedur
 End Sub
 
 'Writes the blocks of a procedure's error handling. eh.catch: an error with a handler set and not yet
-'running goes to the handler (eh.dispatch), any other goes on where UBE goes on without one
-'(eh.continue). eh.next and eh.retry are where Resume Next and Resume go.
+'running goes to the handler (eh.dispatch), any other to eh.continue: on after its site while On Error Resume Next
+'is on and no handler runs, else up to the caller (eh.up). eh.next and eh.retry are where Resume Next and Resume go.
 Private Sub EmitHandling(State As EmitState)
   Dim Index As Long
   Dim Cases As String
@@ -6178,7 +6552,21 @@ Private Sub EmitHandling(State As EmitState)
     Cases = Cases & " i32 " & State.Handlers(Index) & ", label %L" & State.Handlers(Index)
   Next Index
   AddLine State, "  switch i32 %eh.h, label %eh.continue [" & Cases & " ]"
+  'No handler takes it: an error while the handler runs goes up to the caller (VB6, measured 2026-12-23), so does
+  'one with no handler set, unless Resume Next is on; then it goes on after its site.
   AddLine State, "eh.continue:"
+  AddLine State, "  %eh.cb = load i8, ptr %eh.busy"
+  AddLine State, "  %eh.cbusy = icmp ne i8 %eh.cb, 0"
+  If State.HasResumeNext Then
+    AddLine State, "  br i1 %eh.cbusy, label %eh.up, label %eh.crn"
+    AddLine State, "eh.crn:"
+    AddLine State, "  %eh.rnv = load i8, ptr %eh.rn"
+    AddLine State, "  %eh.rnon = icmp ne i8 %eh.rnv, 0"
+    AddLine State, "  br i1 %eh.rnon, label %eh.cnext, label %eh.up"
+  Else
+    AddLine State, "  br label %eh.up"
+  End If
+  AddLine State, "eh.cnext:"
   AddLine State, "  %eh.c = load i32, ptr %eh.last"
   EmitSiteSwitch State, "%eh.c", True
   AddLine State, "eh.next:"
@@ -6208,7 +6596,7 @@ Private Sub EmitSiteSwitch(State As EmitState, ByVal Value As String, ByVal ToNe
   AddLine State, "  ]"
 End Sub
 
-'Adds a site where a run-time error can happen: Target is where UBE goes on after it without a handler.
+'Adds a site where a run-time error can happen: Target is where UBE goes on after it under On Error Resume Next.
 'Returns its number.
 Private Function AddSite(State As EmitState, ByVal Target As String) As Long
   If (State.SiteCount = UBound(State.SiteNext)) Then
@@ -6221,16 +6609,32 @@ Private Function AddSite(State As EmitState, ByVal Target As String) As Long
   AddSite = State.SiteCount
 End Function
 
-'Writes the jump after a run-time error was stored: to Target, where UBE goes on without a handler; in a
-'procedure with a handler through eh.catch, with the site's number Site (from AddSite) in eh.last. In the
-'program's own modules LastError took the error already, where it was stored (EmitSetError, the raised exit,
-'Err.Raise).
+'Writes the jump after a run-time error was stored: to Target while On Error Resume Next is on, else out of the
+'procedure (eh.up, EmitErrorJumpUp); in a procedure with a handler through eh.catch, with the site's number Site
+'(from AddSite) in eh.last. In the program's own modules LastError took the error already, where it was stored
+'(EmitSetError, the raised exit, Err.Raise).
 Private Sub EmitErrorJump(State As EmitState, ByVal Site As Long, ByVal Target As String)
+  EmitErrorJumpUp State, Site, Target, "eh.up"
+End Sub
+
+'Writes the jump after a run-time error was stored (EmitErrorJump), Up naming the block that leaves the procedure
+'without a handler and without Resume Next: eh.up for the procedure's own error, eh.pass for a callee's that it
+'passes on (VB6's propagation, 0.0.300). Outside a procedure (State.Procedure 0) it goes to Target.
+Private Sub EmitErrorJumpUp(State As EmitState, ByVal Site As Long, ByVal Target As String, ByVal Up As String)
+  Dim Name As String
+
   If State.HasHandler Then
     AddLine State, "  store i32 " & CStr(Site) & ", ptr %eh.last"
     AddLine State, "  br label %eh.catch"
-  Else
+  ElseIf ((State.Procedure = 0) Or State.ResumeAlways) Then
     AddLine State, "  br label %" & Target
+  ElseIf State.HasResumeNext Then
+    Name = NewTemp(State)
+    AddLine State, "  " & Name & " = load i8, ptr %eh.rn"
+    AddLine State, "  " & Name & ".on = icmp ne i8 " & Name & ", 0"
+    AddLine State, "  br i1 " & Name & ".on, label %" & Target & ", label %" & Up
+  Else
+    AddLine State, "  br label %" & Up
   End If
 End Sub
 
@@ -6239,6 +6643,10 @@ End Sub
 'GoTo -1 ends the handling of an error so a new one reaches the handler again. Resume Next turns eh.rn on, GoTo
 '<label> and GoTo 0 turn it off, GoTo -1 leaves it (VB6, measured 2026-12-20).
 Private Sub EmitOnError(State As EmitState, ByVal Kind As Long, ByVal Label As Long)
+  'A library procedure that has Resume Next always on (ResumeAlways) is one that is called with no check after it
+  '(StringFree and its like, 0.0.300): its On Error Resume Next keeps the program's Err, so freeing a String never
+  'changes it, and the procedure never leaves with an error.
+  If (State.ResumeAlways And Not State.RecordsErrors) Then Exit Sub
   EmitClearError State
   If State.HasResumeNext Then
     Select Case Kind
@@ -6345,6 +6753,13 @@ Private Sub EmitErrRaise(Unit As SourceUnit, State As EmitState, ByVal Statement
     AddLine State, Prefix & ".catch:"
     EmitErrorJump State, NewSite(State, Prefix & ".end"), Prefix & ".end"
     AddLine State, Prefix & ".uncaught:"
+  End If
+  If State.ResumeAlways Then
+    'Resume Next is on wherever an error can happen: it goes on, nothing leaves.
+    AddLine State, "  br label %" & Prefix & ".end"
+    EmitErrorExits State, Prefix, Prefix & ".end"
+    AddLine State, Prefix & ".end:"
+    Exit Sub
   End If
   If State.HasResumeNext Then
     AddLine State, "  " & Name & ".rn = load i8, ptr %eh.rn"
@@ -6805,6 +7220,7 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
     AddLines State, Unlocks
     AddLine State, "  call void @ube.text.release(ptr %tx)"
     EmitSetError State, ERROR_OUT_OF_MEMORY
+    NotePassed State, ""
     AddLine State, "  br label %" & Prefix & ".raised"
     AddLine State, Mid$(Name, 2) & ".staged:"
     AddLines State, Loads
@@ -7732,6 +8148,8 @@ Private Sub StackDepths(States() As EmitState, ByVal Count As Long)
         AddLine States(Index), States(Index).TouchNames(Item) & " = internal constant i1 true"
       Next Item
     Next Index
+    AddLine States(1), "@ube.terminate.raises = internal constant i1 true"
+    AddLine States(1), "@ube.main.raises = internal constant i1 true"
     Exit Sub
   End If
   'The procedures, numbered from 1 in the modules' order, in a table by name (open addressing, at most half full).
@@ -7930,6 +8348,7 @@ Private Sub StackDepths(States() As EmitState, ByVal Count As Long)
     Next Member
   Loop While Changed
   'The constants, each in the module of its procedure.
+  AddLine States(1), "@ube.terminate.raises = internal constant i1 " & IRTruth(AnyRaises(Names, Keys, Size, Raises, TerminateFrames))
   Total = 0
   Edge = 0
   For Index = 1 To Count
@@ -7937,6 +8356,8 @@ Private Sub StackDepths(States() As EmitState, ByVal Count As Long)
       Total = (Total + 1)
       If (States(Index).DepthWrite(Item) > 0) Then AddLine States(Index), Names(Total) & " = internal constant i64 " & CStr(Depth(Total))
       If (States(Index).DepthWrite(Item) = 2) Then AddLine States(Index), "@ube.main.frame = constant i64 " & CStr(Depth(Total))
+      If (States(Index).DepthWrite(Item) = 2) Then MainFrame = Depth(Total)
+      If (States(Index).DepthWrite(Item) = 2) Then AddLine States(Index), "@ube.main.raises = internal constant i1 " & IRTruth(Raises(Total))
     Next Item
     For Item = 1 To States(Index).EdgeCount
       Edge = (Edge + 1)
@@ -7962,6 +8383,11 @@ Private Sub StackDepths(States() As EmitState, ByVal Count As Long)
     Next Item
   Next Index
 End Sub
+
+'Returns a Boolean as an i1 constant of IR ("true" or "false").
+Private Function IRTruth(ByVal Value As Boolean) As String
+  If Value Then IRTruth = "true" Else IRTruth = "false"
+End Function
 
 'Tells whether one of the procedures in List (" @a.frame @b.frame ", StackDepths' names) may return with the
 'raising flag set (Raises), or is not in the table.
@@ -8020,11 +8446,37 @@ Private Sub EmitRaisedCheck(State As EmitState, ByVal Name As String, ByVal Pref
   End If
   AddLine State, "  br i1 " & Name & ".raised, label %" & Prefix & ".raised, label %" & Mid$(Name, 2) & ".back"
   AddLine State, Mid$(Name, 2) & ".back:"
+  NotePassed State, Callees
   If State.RecordsErrors Then
     If Not CalleesRecorded(State, Callees) Then
       If (InStr(State.Unrecorded, " " & Prefix & " ") = 0) Then State.Unrecorded = State.Unrecorded & Prefix & " "
     End If
   End If
+End Sub
+
+'Notes the callees of a raised check (Callees: " @a.frame ... ", "" for any routine) whose error the procedure being
+'written may pass on to its caller (its raised exit goes to eh.pass: no handler, Resume Next not always on), for
+'StackDepths: the procedure may return with the raising flag set when one of them may.
+Private Sub NotePassed(State As EmitState, ByVal Callees As String)
+  Dim Start As Long
+  Dim Finish As Long
+  Dim Callee As String
+
+  If ((State.Procedure = 0) Or State.HasHandler Or State.ResumeAlways) Then Exit Sub
+  If (Len(Trim$(Callees)) = 0) Then
+    State.PassUnknown = True
+    Exit Sub
+  End If
+  Start = 1
+  Do While (Start <= Len(Callees))
+    Finish = InStr(Start, Callees, " ")
+    If (Finish = 0) Then Finish = (Len(Callees) + 1)
+    If (Finish > Start) Then
+      Callee = Mid$(Callees, Start, (Finish - Start))
+      If (InStr(State.PassCallees, " " & Callee & " ") = 0) Then State.PassCallees = State.PassCallees & Callee & " "
+    End If
+    Start = (Finish + 1)
+  Loop
 End Sub
 
 'Tells whether LastError has taken every error that the callees of a raised check (Callees: " @a.frame ... ",
@@ -9882,8 +10334,9 @@ Private Sub EmitCallbackEntries(Unit As SourceUnit, State As EmitState)
     AddLine State, "  br i1 %deep, label %stack, label %run"
     AddLine State, "stack:"
     EmitSetError State, ERROR_OUT_OF_STACK
-    AddLine State, "  %outstack = atomicrmw sub ptr @ube.threads.running, i64 %count seq_cst"
-    AddLine State, "  br label %refused"
+    'No stack for it: an error nothing can handle ends the program (0.0.300; until then it gave 0).
+    AddLine State, "  call void @ube.unhandled(ptr %ctx)"
+    AddLine State, "  unreachable"
     AddLine State, "refused:"
     If (Given = "void") Then AddLine State, "  ret void" Else AddLine State, "  ret " & Given & " " & Zero
     AddLine State, "run:"
@@ -9892,8 +10345,15 @@ Private Sub EmitCallbackEntries(Unit As SourceUnit, State As EmitState)
     Else
       AddLine State, "  %value = notail call " & Returns & " " & ProcedureName(Unit, Procedure, TokenIs(Unit, Unit.Nodes(Procedure).Extra, "main")) & "(ptr %ctx" & Arguments & ")"
     End If
+    'An error that left the procedure has nobody to go to: it ends the program (VB6's propagation, 0.0.300).
     AddLine State, "  %raisingp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_RAISING)
-    AddLine State, "  store i8 0, ptr %raisingp"
+    AddLine State, "  %raising = load i8, ptr %raisingp"
+    AddLine State, "  %raised = icmp ne i8 %raising, 0"
+    AddLine State, "  br i1 %raised, label %unhandled, label %back"
+    AddLine State, "unhandled:"
+    AddLine State, "  call void @ube.unhandled(ptr %ctx)"
+    AddLine State, "  unreachable"
+    AddLine State, "back:"
     AddLine State, "  %out = atomicrmw sub ptr @ube.threads.running, i64 %count seq_cst"
     If (Returns = "void") Then
       AddLine State, "  ret void"
@@ -10199,6 +10659,7 @@ Private Sub EmitRecordCopy(Unit As SourceUnit, State As EmitState, ByVal TypeNod
     AddLine State, "  br i1 " & Name & ".inuse, label %" & Label & ".refused, label %" & Label & ".free"
     AddLine State, Label & ".refused:"
     EmitSetError State, ERROR_LOCKED
+    NotePassed State, ""
     AddLine State, "  br label %" & Prefix & ".raised"
     AddLine State, Label & ".free:"
   End If
@@ -10451,8 +10912,8 @@ Private Sub EmitStatements(Unit As SourceUnit, State As EmitState, ByVal Procedu
             Node = Unit.Nodes(Node).FirstChild
           End If
         Case NODE_SELECT
-          'The value is worked out once; a run-time error in it means no Case can match, so it goes to
-          'Case Else, or past the block when there is none (LANGUAGE.md).
+          'The value is worked out once; Resume Next after a run-time error in it means no Case can match, so it goes
+          'to Case Else, or past the block when there is none (owner, 2026-12-08, kept 2026-12-23; LANGUAGE.md).
           State.Values(Node) = Label
           LoopEnd = Label & ".end"
           If (Unit.Nodes(Node).LastChild <> 0) Then
@@ -10480,6 +10941,7 @@ Private Sub EmitStatements(Unit As SourceUnit, State As EmitState, ByVal Procedu
           End If
         Case NODE_WHILE_TEST
           LoopEnd = State.Values(Unit.Nodes(Node).Parent) & ".end"
+          'Resume Next after an error in the test, at the top or the bottom, goes on past the loop (owner, 2026-12-23).
           EmitCondition Unit, State, Node, Label, Label & ".go", LoopEnd, LoopEnd
           AddLine State, Label & ".go:"
           Node = Unit.Nodes(Node).NextSibling
@@ -10557,7 +11019,8 @@ End Sub
 
 'Starts a Case of the Select Case whose block is Label: tries its items in order, and goes on to the Case's
 'statements at the first that matches, or to the next Case (or past the Select Case) when none does. A
-'run-time error in an item counts as False: the next item is tried. A range (low To high) works out both ends,
+'run-time error in an item goes to the error exit; Resume Next after it counts the item as False: the next item is
+'tried (owner, 2026-12-23). A range (low To high) works out both ends,
 'the high one also when the low one does not match (VB6, measured 2026-12-20; until 0.0.281 it was skipped). A low
 'end that fails with an error is a failed item: the high one is not worked out.
 'Returns the Case's first statement.
@@ -10841,7 +11304,8 @@ End Function
 
 'Starts a branch of the If whose block is Label. For If and ElseIf it works out the condition: any value but
 '0 goes on to the branch's statements, 0 to the next branch (or past the If). A run-time error in the
-'condition counts as False (LANGUAGE.md).
+'condition goes to the error exit; Resume Next after it counts the condition as False (owner, 2026-12-23;
+'LANGUAGE.md).
 Private Sub EmitBranchStart(Unit As SourceUnit, State As EmitState, ByVal Branch As Long, ByVal Label As String)
   Dim Name As String
   Dim FalseLabel As String
@@ -10962,7 +11426,8 @@ Private Sub EmitErrorExits(State As EmitState, ByVal Prefix As String, ByVal Tar
   EmitReleaseTemps State, Slots
   EmitReleaseVariantObjects State, Variants
   EmitReleaseObjectSlots State, Objects
-  EmitErrorJump State, Site, Target
+  'Without a handler or Resume Next the callee's error goes on up (eh.pass sets the flag again).
+  EmitErrorJumpUp State, Site, Target, "eh.pass"
   Starts(7) = State.Count
   Kinds(0) = ".overflow"
   Kinds(1) = ".zero"
@@ -11014,6 +11479,9 @@ End Sub
 'looked up in it; every exit of that label counts as used.
 Private Sub DropUnusedExits(State As EmitState, ByVal First As Long)
   Dim Keys() As String
+  Dim Owner() As Long
+  Dim Scanned() As Boolean
+  Dim Changed As Boolean
   Dim Exits() As Long
   Dim Used() As Boolean
   Dim Dropped() As Boolean
@@ -11042,22 +11510,31 @@ Private Sub DropUnusedExits(State As EmitState, ByVal First As Long)
     Keys(Slot) = State.ExitLabels(Index)
     Exits(Slot) = Index
   Next Index
-  'Every jump: a label ends at a comma, a space, a "]" or the end of the line (a switch's cases are lines
-  'of one entry, joined by line feeds).
+  'Every jump from a line that is no exit's, then from the exits found used, until no new one is (an exit may
+  'jump to another: eh.up and eh.pass to leave, 0.0.300).
+  ReDim Owner(0 To ((State.Count - First) - 1)) As Long
+  For Index = 0 To (State.ExitCount - 1)
+    For Line = State.ExitFirst(Index) To (State.ExitEnd(Index) - 1)
+      Owner(Line - First) = (Index + 1)
+    Next Line
+  Next Index
   For Line = First To (State.Count - 1)
-    Position = InStr(1, State.Lines(Line), "label %")
-    Do While (Position > 0)
-      Position = (Position + 7)
-      Finish = LabelEnd(State.Lines(Line), Position)
-      Label = Mid$(State.Lines(Line), Position, (Finish - Position))
-      Slot = (HashOf(Label) And (Size - 1))
-      Do While (Len(Keys(Slot)) > 0)
-        If (StrComp(Keys(Slot), Label, vbBinaryCompare) = 0) Then Used(Exits(Slot)) = True
-        Slot = ((Slot + 1) And (Size - 1))
-      Loop
-      Position = InStr(Finish, State.Lines(Line), "label %")
-    Loop
+    If (Left$(State.Lines(Line), 8) = "  br i1 ") Then FoldConstantBranch State.Lines(Line), Keys, Size
+    If (Owner(Line - First) = 0) Then MarkJumps State.Lines(Line), Keys, Exits, Size, Used
   Next Line
+  ReDim Scanned(0 To (State.ExitCount - 1)) As Boolean
+  Do
+    Changed = False
+    For Index = 0 To (State.ExitCount - 1)
+      If (Used(Index) And Not Scanned(Index)) Then
+        Scanned(Index) = True
+        Changed = True
+        For Line = State.ExitFirst(Index) To (State.ExitEnd(Index) - 1)
+          MarkJumps State.Lines(Line), Keys, Exits, Size, Used
+        Next Line
+      End If
+    Next Index
+  Loop While Changed
   'The lines of the exits not used go; the others move up.
   ReDim Dropped(0 To ((State.Count - First) - 1)) As Boolean
   For Index = 0 To (State.ExitCount - 1)
@@ -11079,6 +11556,68 @@ Private Sub DropUnusedExits(State As EmitState, ByVal First As Long)
   Next Line
   State.Count = Kept
   State.ExitCount = 0
+End Sub
+
+'Makes a branch on a constant ("  br i1 true, label %a, label %b", as a test that always passes writes it, EmitFitsTest)
+'a plain jump to the block it takes when the other is an error exit (Keys: DropUnusedExits' table of Size slots), so that
+'exit counts as unused: a procedure whose errors cannot happen then leaves no error that goes up to its caller
+'(0.0.300). An exit has no phi, so no phi loses the jump.
+Private Sub FoldConstantBranch(ByRef Text As String, Keys() As String, ByVal Size As Long)
+  Dim Middle As Long
+  Dim Kept As String
+  Dim Other As String
+
+  If (Left$(Text, 20) = "  br i1 true, label ") Then
+    Middle = InStr(21, Text, ", label %")
+    If (Middle = 0) Then Exit Sub
+    Kept = Mid$(Text, 21, (Middle - 21))
+    Other = Mid$(Text, (Middle + 9))
+  ElseIf (Left$(Text, 21) = "  br i1 false, label ") Then
+    Middle = InStr(22, Text, ", label ")
+    If (Middle = 0) Then Exit Sub
+    Other = Mid$(Text, 23, (Middle - 23))
+    Kept = Mid$(Text, (Middle + 8))
+  Else
+    Exit Sub
+  End If
+  If IsExitLabel(Other, Keys, Size) Then Text = "  br label " & Kept
+End Sub
+
+'Tells whether Label is the label of an error exit in DropUnusedExits' table (Keys, of Size slots).
+Private Function IsExitLabel(ByVal Label As String, Keys() As String, ByVal Size As Long) As Boolean
+  Dim Slot As Long
+
+  Slot = (HashOf(Label) And (Size - 1))
+  Do While (Len(Keys(Slot)) > 0)
+    If (StrComp(Keys(Slot), Label, vbBinaryCompare) = 0) Then
+      IsExitLabel = True
+      Exit Function
+    End If
+    Slot = ((Slot + 1) And (Size - 1))
+  Loop
+End Function
+
+'Notes as used each exit (Keys, Exits: DropUnusedExits' table of Size slots) that a line of IR jumps to ("label %<exit>"): a
+'label ends at a comma, a space, a "]" or the end of the line (a switch's cases are lines of one entry, joined by line
+'feeds); every exit of that label counts.
+Private Sub MarkJumps(ByVal Text As String, Keys() As String, Exits() As Long, ByVal Size As Long, Used() As Boolean)
+  Dim Position As Long
+  Dim Finish As Long
+  Dim Slot As Long
+  Dim Label As String
+
+  Position = InStr(1, Text, "label %")
+  Do While (Position > 0)
+    Position = (Position + 7)
+    Finish = LabelEnd(Text, Position)
+    Label = Mid$(Text, Position, (Finish - Position))
+    Slot = (HashOf(Label) And (Size - 1))
+    Do While (Len(Keys(Slot)) > 0)
+      If (StrComp(Keys(Slot), Label, vbBinaryCompare) = 0) Then Used(Exits(Slot)) = True
+      Slot = ((Slot + 1) And (Size - 1))
+    Loop
+    Position = InStr(Finish, Text, "label %")
+  Loop
 End Sub
 
 'Returns where a label that starts at Position in Text ends: the first comma, space, "]" or line feed after
@@ -12598,6 +13137,7 @@ Private Sub EmitVariantPut(Unit As SourceUnit, State As EmitState, ByVal Name As
   AddLine State, Mid$(Name, 2) & ".refused:"
   AddLine State, "  call void @ube.variant.discard(ptr %ctx, i16 " & KindValue & ", i64 " & Number & ", i64 " & Text & ", ptr " & State.FreeName & ")"
   EmitSetError State, ERROR_LOCKED
+  NotePassed State, ""
   AddLine State, "  br label %" & Prefix & ".raised"
   AddLine State, Mid$(Name, 2) & ".put:"
   AddLine State, "  " & Name & ".waswide = icmp eq i16 " & Name & ".oldkind, " & CStr(VARIANT_LONG128)
@@ -15702,8 +16242,8 @@ End Function
 'Writes the start of a For loop as the statement whose block is Label: works out the start, end and step
 '(once, in that order), stores the start in the counter, and enters the loop's head, which goes on while
 'the counter has not passed the end. A run-time error in any of the three, or one of them that does not fit
-'the counter's type, skips the whole loop and leaves the counter as it was (LANGUAGE.md). Returns the loop's
-'first statement.
+'the counter's type, goes to the error exit and leaves the counter as it was; under Resume Next the whole loop is
+'then skipped (LANGUAGE.md). Returns the loop's first statement.
 Private Function EmitForStart(Unit As SourceUnit, State As EmitState, ByVal LoopNode As Long, ByVal Label As String) As Long
   Dim StartNode As Long
   Dim EndNode As Long
@@ -15765,7 +16305,7 @@ End Function
 
 'Writes the start of a For loop whose counter (its Dim: Declaration) is a Single or Double, as EmitForStart does
 'for a whole number: start, end and step are already of the counter's type (their Wanted), and one too large
-'for it is error 6 that skips the loop (VB6 stores infinity). The counter goes on while it has not passed the
+'for it is error 6, as in EmitForStart (VB6 stores infinity). The counter goes on while it has not passed the
 'end, compared in its own type (VB6, measured 2026-12-10: a Single counter from 0.1 To 0.3 Step 0.1 runs 3
 'times). Returns the loop's first statement.
 Private Function EmitFloatForStart(Unit As SourceUnit, State As EmitState, ByVal Declaration As Long, ByVal StartNode As Long, _
@@ -16574,7 +17114,8 @@ Private Sub EmitLateStub(Unit As SourceUnit, State As EmitState, ByVal Name As S
   AddLine State, "  %given = trunc i64 %count to i32"
   'The hidden procedure's On Error clears Err; the caller's is kept when the member succeeds and leaves no
   'error of its own in Err, as with any call (VB6, measured 2026-12-12: a late call in the argument of Report
-  'kept the error before it). An error the member's statements left (UBE's silent rule) stays.
+  'kept the error before it). An error the member's statements left in Err (under its Resume Next) stays, and one
+  'that left the member (the raising flag) goes on up to the caller.
   Saved = EmitSaveError(State)
   AddLine State, "  notail call void " & ProcedureName(Unit, Wrapper, False) & "(ptr %ctx, ptr %me, ptr %result, i32 %given" & Arguments & ")"
   AddLine State, "  %raisingp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_RAISING)
@@ -16754,6 +17295,138 @@ Private Sub EmitLateRoutine(State As EmitState)
   AddLine State, "}"
 End Sub
 
+'Writes VB6's error texts (measured 2026-12-10 for 1 to 65535), @ube.errtexts, as ASCII bytes: they take half the room
+'of UTF-16 (0.0.300; the library's StringErrorText reads them through Strings.ErrorTexts, IsErrorTextsVariable). First
+'the text for a number without a text of its own and the one for a number below 0, each as its length (1 byte) and
+'its characters; then for each number, in order, the number (2 bytes, the low first), the length and the characters;
+'a number 0 ends it. A program that never reads a text drops it (LLVM keeps no constant nothing uses).
+Private Sub EmitErrorTexts(State As EmitState)
+  Dim Table As String
+  Dim Count As Long
+
+  Table = ErrorTextEntry(-1, "Application-defined or object-defined error", Count)
+  Table = Table & ErrorTextEntry(-1, "Automation error", Count)
+  Table = Table & ErrorTextEntry(3, "Return without GoSub", Count)
+  Table = Table & ErrorTextEntry(5, "Invalid procedure call or argument", Count)
+  Table = Table & ErrorTextEntry(6, "Overflow", Count)
+  Table = Table & ErrorTextEntry(7, "Out of memory", Count)
+  Table = Table & ErrorTextEntry(9, "Subscript out of range", Count)
+  Table = Table & ErrorTextEntry(10, "This array is fixed or temporarily locked", Count)
+  Table = Table & ErrorTextEntry(11, "Division by zero", Count)
+  Table = Table & ErrorTextEntry(13, "Type mismatch", Count)
+  Table = Table & ErrorTextEntry(14, "Out of string space", Count)
+  Table = Table & ErrorTextEntry(16, "Expression too complex", Count)
+  Table = Table & ErrorTextEntry(17, "Can't perform requested operation", Count)
+  Table = Table & ErrorTextEntry(18, "User interrupt occurred", Count)
+  Table = Table & ErrorTextEntry(20, "Resume without error", Count)
+  Table = Table & ErrorTextEntry(28, "Out of stack space", Count)
+  Table = Table & ErrorTextEntry(35, "Sub or Function not defined", Count)
+  Table = Table & ErrorTextEntry(47, "Too many DLL application clients", Count)
+  Table = Table & ErrorTextEntry(48, "Error in loading DLL", Count)
+  Table = Table & ErrorTextEntry(49, "Bad DLL calling convention", Count)
+  Table = Table & ErrorTextEntry(51, "Internal error", Count)
+  Table = Table & ErrorTextEntry(52, "Bad file name or number", Count)
+  Table = Table & ErrorTextEntry(53, "File not found", Count)
+  Table = Table & ErrorTextEntry(54, "Bad file mode", Count)
+  Table = Table & ErrorTextEntry(55, "File already open", Count)
+  Table = Table & ErrorTextEntry(57, "Device I/O error", Count)
+  Table = Table & ErrorTextEntry(58, "File already exists", Count)
+  Table = Table & ErrorTextEntry(59, "Bad record length", Count)
+  Table = Table & ErrorTextEntry(61, "Disk full", Count)
+  Table = Table & ErrorTextEntry(62, "Input past end of file", Count)
+  Table = Table & ErrorTextEntry(63, "Bad record number", Count)
+  Table = Table & ErrorTextEntry(67, "Too many files", Count)
+  Table = Table & ErrorTextEntry(68, "Device unavailable", Count)
+  Table = Table & ErrorTextEntry(70, "Permission denied", Count)
+  Table = Table & ErrorTextEntry(71, "Disk not ready", Count)
+  Table = Table & ErrorTextEntry(74, "Can't rename with different drive", Count)
+  Table = Table & ErrorTextEntry(75, "Path/File access error", Count)
+  Table = Table & ErrorTextEntry(76, "Path not found", Count)
+  Table = Table & ErrorTextEntry(91, "Object variable or With block variable not set", Count)
+  Table = Table & ErrorTextEntry(92, "For loop not initialized", Count)
+  Table = Table & ErrorTextEntry(93, "Invalid pattern string", Count)
+  Table = Table & ErrorTextEntry(94, "Invalid use of Null", Count)
+  Table = Table & ErrorTextEntry(96, "Unable to sink events of object because the object is already firing events to the maximum number of event receivers that it supports", Count)
+  Table = Table & ErrorTextEntry(97, "Can not call friend function on object which is not an instance of defining class", Count)
+  Table = Table & ErrorTextEntry(98, "A property or method call cannot include a reference to a private object, either as an argument or as a return value", Count)
+  Table = Table & ErrorTextEntry(321, "Invalid file format", Count)
+  Table = Table & ErrorTextEntry(322, "Can't create necessary temporary file", Count)
+  Table = Table & ErrorTextEntry(325, "Invalid format in resource file", Count)
+  Table = Table & ErrorTextEntry(380, "Invalid property value", Count)
+  Table = Table & ErrorTextEntry(381, "Invalid property array index", Count)
+  Table = Table & ErrorTextEntry(382, "Set not supported at runtime", Count)
+  Table = Table & ErrorTextEntry(383, "Set not supported (read-only property)", Count)
+  Table = Table & ErrorTextEntry(385, "Need property array index", Count)
+  Table = Table & ErrorTextEntry(387, "Set not permitted", Count)
+  Table = Table & ErrorTextEntry(393, "Get not supported at runtime", Count)
+  Table = Table & ErrorTextEntry(394, "Get not supported (write-only property)", Count)
+  Table = Table & ErrorTextEntry(422, "Property not found", Count)
+  Table = Table & ErrorTextEntry(423, "Property or method not found", Count)
+  Table = Table & ErrorTextEntry(424, "Object required", Count)
+  Table = Table & ErrorTextEntry(429, "ActiveX component can't create object", Count)
+  Table = Table & ErrorTextEntry(430, "Class does not support Automation or does not support expected interface", Count)
+  Table = Table & ErrorTextEntry(432, "File name or class name not found during Automation operation", Count)
+  Table = Table & ErrorTextEntry(438, "Object doesn't support this property or method", Count)
+  Table = Table & ErrorTextEntry(440, "Automation error", Count)
+  Table = Table & ErrorTextEntry(442, "Connection to type library or object library for remote process has been lost. Press OK for dialog to remove reference.", Count)
+  Table = Table & ErrorTextEntry(443, "Automation object does not have a default value", Count)
+  Table = Table & ErrorTextEntry(445, "Object doesn't support this action", Count)
+  Table = Table & ErrorTextEntry(446, "Object doesn't support named arguments", Count)
+  Table = Table & ErrorTextEntry(447, "Object doesn't support current locale setting", Count)
+  Table = Table & ErrorTextEntry(448, "Named argument not found", Count)
+  Table = Table & ErrorTextEntry(449, "Argument not optional", Count)
+  Table = Table & ErrorTextEntry(450, "Wrong number of arguments or invalid property assignment", Count)
+  Table = Table & ErrorTextEntry(451, "Property let procedure not defined and property get procedure did not return an object", Count)
+  Table = Table & ErrorTextEntry(452, "Invalid ordinal", Count)
+  Table = Table & ErrorTextEntry(453, "Specified DLL function not found", Count)
+  Table = Table & ErrorTextEntry(454, "Code resource not found", Count)
+  Table = Table & ErrorTextEntry(455, "Code resource lock error", Count)
+  Table = Table & ErrorTextEntry(457, "This key is already associated with an element of this collection", Count)
+  Table = Table & ErrorTextEntry(458, "Variable uses an Automation type not supported in Visual Basic", Count)
+  Table = Table & ErrorTextEntry(459, "Object or class does not support the set of events", Count)
+  Table = Table & ErrorTextEntry(460, "Invalid clipboard format", Count)
+  Table = Table & ErrorTextEntry(461, "Method or data member not found", Count)
+  Table = Table & ErrorTextEntry(462, "The remote server machine does not exist or is unavailable", Count)
+  Table = Table & ErrorTextEntry(463, "Class not registered on local machine", Count)
+  Table = Table & ErrorTextEntry(481, "Invalid picture", Count)
+  Table = Table & ErrorTextEntry(482, "Printer error", Count)
+  Table = Table & ErrorTextEntry(735, "Can't save file to TEMP", Count)
+  Table = Table & ErrorTextEntry(744, "Search text not found", Count)
+  Table = Table & ErrorTextEntry(746, "Replacements too long", Count)
+  Table = Table & "\00\00"
+  Count = (Count + 2)
+  AddLine State, "@ube.errtexts = private unnamed_addr constant [" & CStr(Count) & " x i8] c""" & Table & """"
+End Sub
+
+'Returns one entry of @ube.errtexts (EmitErrorTexts) as the characters of an IR constant: Number (2 bytes; none when
+'it is below 0), Text's length (1 byte) and Text (ASCII, at most 255 characters). Counts its bytes in Count.
+Private Function ErrorTextEntry(ByVal Number As Long, ByVal Text As String, ByRef Count As Long) As String
+  Dim Entry As String
+  Dim Index As Long
+  Dim Code As Long
+
+  If (Number >= 0) Then
+    Entry = IRByte(Number And 255) & IRByte(Number \ 256)
+    Count = (Count + 2)
+  End If
+  Entry = Entry & IRByte(Len(Text))
+  For Index = 1 To Len(Text)
+    Code = AscW(Mid$(Text, Index, 1))
+    If ((Code < 32) Or (Code > 126) Or (Code = 34) Or (Code = 92)) Then
+      Entry = Entry & IRByte(Code And 255)
+    Else
+      Entry = Entry & Mid$(Text, Index, 1)
+    End If
+  Next Index
+  Count = (Count + 1 + Len(Text))
+  ErrorTextEntry = Entry
+End Function
+
+'Returns a byte (0 to 255) as an IR constant's escape: a backslash and two hexadecimal digits.
+Private Function IRByte(ByVal Value As Long) As String
+  IRByte = "\" & Right$("0" & Hex$(Value), 2)
+End Function
+
 'Returns the characters of a name (a module's) as the elements of an IR array of i16 that ends in a 0.
 Private Function NameCharacters(ByVal Name As String) As String
   Dim Index As Long
@@ -16792,6 +17465,7 @@ Private Sub EmitClassRoutines(Unit As SourceUnit, State As EmitState)
       If TokenIs(Unit, Unit.Nodes(Node).Extra, "class_terminate") Then
         Terminate = ProcedureName(Unit, Node, False)
         TerminateFrame = FrameName(Unit, Node)
+        TerminateFrames = TerminateFrames & TerminateFrame & " "
         If ((FindLibraryProcedure(Unit, "strings", "stringfree") <> 0) And (FindLibraryProcedure(Unit, "strings", "stringcopy") <> 0)) Then
           TerminateFree = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
           TerminateCopy = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy"), False)
@@ -17046,9 +17720,62 @@ End Sub
 'module variable or array holds it (VB6, measured 2026-12-12: an object made after the one holding it ends
 'before it), through @ube.obj.leftovers; that includes objects that hold each other. Then what EmitProgram noted
 '(ProgramEndCalls): the files' buffers are written out, after the objects, which may still write to them.
+'Then @ube.unhandled(ptr %ctx): an error that nothing handled (one that left Main, a callback or a Class_Terminate;
+'VB6's propagation, 0.0.300) ends the program: the library writes "Run-time error <n>: <description>" to standard
+'error (UnhandledCall), the files' buffers are written out (no Class_Terminate runs: VB6 ends at once, measured
+'2026-12-23), and the program ends with exit code 1. Only the first thread to get here writes and ends the program;
+'another waits, sleeping 1 ms at a time (@ube.thread.sleep: Sleep, usleep; it uses no processor while it waits), until
+'that ends the process, so it cannot cut the message or the files' data short.
 Public Function EmitProgramEnd() As String
-  EmitProgramEnd = "define void @ube.program.end(ptr %ctx) {" & vbLf & "entry:" & vbLf & "  call void @ube.obj.leftovers(ptr %ctx)" & vbLf & _
+  Dim Text As String
+
+  Text = "define void @ube.program.end(ptr %ctx) {" & vbLf & "entry:" & vbLf & "  call void @ube.obj.leftovers(ptr %ctx)" & vbLf & _
     ProgramEndCalls & "  ret void" & vbLf & "}" & vbLf
+  Text = Text & "@ube.unhandled.once = internal global i8 0" & vbLf
+  Text = Text & "define internal void @ube.unhandled(ptr %ctx) noinline noreturn {" & vbLf & "entry:" & vbLf
+  Text = Text & "  %first = atomicrmw xchg ptr @ube.unhandled.once, i8 1 seq_cst" & vbLf
+  Text = Text & "  %again = icmp ne i8 %first, 0" & vbLf
+  Text = Text & "  br i1 %again, label %wait, label %report" & vbLf
+  Text = Text & "wait:" & vbLf
+  Text = Text & "  call void @ube.thread.sleep()" & vbLf
+  Text = Text & "  br label %wait" & vbLf
+  Text = Text & "report:" & vbLf
+  'From here no object ends any more, also on other threads (@ube.obj.release.some, @ube.obj.drain; 0.0.300 fix round 4).
+  Text = Text & "  store atomic i8 1, ptr @ube.obj.ending monotonic, align 1" & vbLf
+  Text = Text & "  %raisingp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_RAISING) & vbLf
+  Text = Text & "  store i8 0, ptr %raisingp" & vbLf
+  Text = Text & UnhandledCall
+  Text = Text & "  store i8 0, ptr %raisingp" & vbLf
+  Text = Text & ProgramEndCalls
+  Text = Text & "  call void @ube.exit(i32 1)" & vbLf
+  Text = Text & "  unreachable" & vbLf & "}" & vbLf
+  EmitProgramEnd = Text
+End Function
+
+'Returns the start-up code's lines for a Main whose own frame does not fit the stack (modTargetWindows, modTargetLinux):
+'error 28 (Out of stack space) ends the program before Main runs, with its message and exit code 1, as an error that
+'leaves Main does (@ube.unhandled; 0.0.300 fix round 3, until then exit code 28 and no message).
+Public Function MainNoStackIR() As String
+  MainNoStackIR = "  call void @ube.seterror(ptr %ctx, i32 " & CStr(ERROR_OUT_OF_STACK) & ")" & vbLf & "  call void @ube.unhandled(ptr %ctx)" & vbLf & "  unreachable" & vbLf
+End Function
+
+'Returns the start-up code's lines after Main returns (modTargetWindows, modTargetLinux): an error that left Main
+'(the raising flag is set) ends the program through @ube.unhandled (VB6's propagation, 0.0.300). @ube.main.raises
+'(StackDepths) says whether Main may leave it set; when not, LLVM leaves the check and what it calls out.
+Public Function MainRaisedCheck() As String
+  Dim Text As String
+
+  Text = "  %main.may = load i1, ptr @ube.main.raises" & vbLf
+  Text = Text & "  %main.raisingp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_RAISING) & vbLf
+  Text = Text & "  %main.raising = load i8, ptr %main.raisingp" & vbLf
+  Text = Text & "  %main.flag = icmp ne i8 %main.raising, 0" & vbLf
+  Text = Text & "  %main.raised = and i1 %main.may, %main.flag" & vbLf
+  Text = Text & "  br i1 %main.raised, label %main.unhandled, label %main.done" & vbLf
+  Text = Text & "main.unhandled:" & vbLf
+  Text = Text & "  call void @ube.unhandled(ptr %ctx)" & vbLf
+  Text = Text & "  unreachable" & vbLf
+  Text = Text & "main.done:" & vbLf
+  MainRaisedCheck = Text
 End Function
 
 'Returns the IR type of an array: its elements in a row (Size bytes in all).
@@ -17234,10 +17961,64 @@ Private Function EmitFitsTest(State As EmitState, ByVal Name As String, ByVal Va
     EmitFitsTest = "true"
     Exit Function
   End If
+  'A whole number written out (a constant) that fits needs no test.
+  If WholeNumberText(Value) Then
+    If ((CompareWholeNumbers(Value, TypeSmallest(TypeCode)) >= 0) And (CompareWholeNumbers(Value, TypeLargest(TypeCode)) <= 0)) Then
+      EmitFitsTest = "true"
+      Exit Function
+    End If
+  End If
   AddLine State, "  " & Name & ".low = icmp sge " & Carry & " " & Value & ", " & TypeSmallest(TypeCode)
   AddLine State, "  " & Name & ".high = icmp sle " & Carry & " " & Value & ", " & TypeLargest(TypeCode)
   AddLine State, "  " & Name & ".fits = and i1 " & Name & ".low, " & Name & ".high"
   EmitFitsTest = Name & ".fits"
+End Function
+
+'Tells whether Text is a whole number written out in decimal digits, with a "-" before them or not (an IR constant).
+Private Function WholeNumberText(ByVal Text As String) As Boolean
+  Dim Position As Long
+  Dim Code As Long
+
+  Position = 1
+  If (Left$(Text, 1) = "-") Then Position = 2
+  If (Len(Text) < Position) Then Exit Function
+  Do While (Position <= Len(Text))
+    Code = AscW(Mid$(Text, Position, 1))
+    If ((Code < 48) Or (Code > 57)) Then Exit Function
+    Position = (Position + 1)
+  Loop
+  WholeNumberText = True
+End Function
+
+'Compares two whole numbers written out in decimal digits (WholeNumberText, without leading zeros past the first): -1
+'when One is the smaller, 0 when they are the same, 1 when it is the larger. Digits, not a type, so any size compares.
+Private Function CompareWholeNumbers(ByVal One As String, ByVal Other As String) As Long
+  Dim OneNegative As Boolean
+  Dim OtherNegative As Boolean
+  Dim Result As Long
+
+  OneNegative = (Mid$(One, 1, 1) = "-")
+  OtherNegative = (Mid$(Other, 1, 1) = "-")
+  If OneNegative Then One = Mid$(One, 2)
+  If OtherNegative Then Other = Mid$(Other, 2)
+  If ((One = "0") And (Other = "0")) Then Exit Function
+  If (OneNegative And Not OtherNegative) Then
+    CompareWholeNumbers = -1
+    Exit Function
+  End If
+  If (OtherNegative And Not OneNegative) Then
+    CompareWholeNumbers = 1
+    Exit Function
+  End If
+  If (Len(One) < Len(Other)) Then
+    Result = -1
+  ElseIf (Len(One) > Len(Other)) Then
+    Result = 1
+  Else
+    Result = StrComp(One, Other, vbBinaryCompare)
+  End If
+  If OneNegative Then Result = -Result
+  CompareWholeNumbers = Result
 End Function
 
 'Writes Name, a whole number (Value, carried as Carry, already checked to fit) made Bits bits: cut, sign-extended

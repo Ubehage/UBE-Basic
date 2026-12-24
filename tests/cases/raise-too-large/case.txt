@@ -1,3 +1,4 @@
-# A number known only at run time that does not fit a Long is error 6, an ordinary error: nothing is raised.
+# A number known only at run time that does not fit a Long is error 6, an ordinary error of Err.Raise's statement: it goes up
+# to Main's Resume Next as any error (0.0.300; before: skipped, and S went on), so Trace stays 0.
 compiler-exit = 0
-program-exit = 16
+program-exit = 6

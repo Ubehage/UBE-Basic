@@ -1,3 +1,4 @@
-# Err.Raise in Sub Main ends the program.
+# Err.Raise in Sub Main ends the program with its message on standard error and exit code 1 (owner, 2026-12-23).
 compiler-exit = 0
-program-exit = 0
+program-exit = 1
+program-error = error.txt

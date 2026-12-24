@@ -3,6 +3,7 @@ Private Sub Fail()
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim L As Long
   Dim Zero As Long
   If (Err.Description <> "") Then Exit Function

@@ -104,6 +104,7 @@ End Function
 
 Private Function SelK(V As Variant) As String
   On Error Resume Next
+  On Error Resume Next
   SelK = "else"
   Select Case V
     Case CLng("x"): SelK = "bad item"
@@ -113,6 +114,7 @@ Private Function SelK(V As Variant) As String
 End Function
 
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim V As Variant, W As Variant, X As Variant, Y As Variant
   Dim I As Integer, L As Long, D As Double, S As Single, C As Currency

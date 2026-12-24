@@ -1,4 +1,5 @@
 Sub Main()
+  On Error Resume Next
   Dim C As New Console
   Dim X As Object
   Dim S As String

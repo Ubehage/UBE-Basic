@@ -5,6 +5,7 @@
 Option Explicit
 Dim Wrong As Long
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   Dim S As String
   Dim V As Variant
@@ -39,19 +40,23 @@ Sub Refusal(ByVal Wanted As Long)
   Err.Clear
 End Sub
 Sub Texts(ParamArray P())
+  On Error Resume Next
   P(0) = P(0) & String$(10, "x")
   P(1) = P(0) & P(1)
 End Sub
 Sub Inner(ParamArray P())
+  On Error Resume Next
   P(0)(0) = String$(15, "y")
   P(0)(1) = P(0)(0) & "z"
 End Sub
 Sub Objects(ParamArray P())
+  On Error Resume Next
   Set P(0) = New Thing
   Set P(1) = New Thing
   Set P(0) = P(1)
 End Sub
 Sub Arrays(ParamArray P())
+  On Error Resume Next
   Dim T() As String
   P(0)(1) = String$(12, "f")
   ReDim T(3)
@@ -59,13 +64,16 @@ Sub Arrays(ParamArray P())
   P(0) = T
 End Sub
 Sub Forward(ParamArray P())
+  On Error Resume Next
   Texts P(0), P(1)
   AddText P(0)
 End Sub
 Sub AddText(R As Variant)
+  On Error Resume Next
   R = R & "w"
 End Sub
 Sub Mid1(ParamArray P())
+  On Error Resume Next
   Mid(P(0), 1, 1) = "M"
   Mid(P(1), 1, 1) = "N"
   Mid(P(2), 1, 1) = "O"
@@ -78,6 +86,7 @@ Sub Refused(ParamArray P())
   Refusal 0
 End Sub
 Sub Whole(ParamArray P())
+  On Error Resume Next
   Dim W As Variant
   W = P
   W(0) = W(0) & "v"

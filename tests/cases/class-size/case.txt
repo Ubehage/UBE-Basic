@@ -3,7 +3,19 @@
 source = Program.UBE
 compiler-exit = 0
 program-exit = 2
-program-size-max = 8192
+# 18944 bytes with 0.0.300 (7680 with 0.0.299): N + 1 and New may fail, and an error that leaves Main ends the program
+# with "Run-time error n: ...", whose writing is in every program whose Main may fail. Measured by section (clang
+# -ffunction-sections), about 11.4 KB more than 0.0.299: VB6's error texts as ASCII bytes 3074, the writer
+# StreamUnhandledError 2973, the box's text ConsoleErrorBox 1464, the UTF-8 writer of a description 1379, String and
+# Platform helpers about 2500 (25088 bytes before fix round 2, with the texts as UTF-16 Strings).
+# Still 18944 after fix round 3: a windowed program (no Console=Yes) keeps the box; Main's stack check left the start (-22)
+# and the objects' waiting list moved to @ube.obj.drain (+76) within the same 512-byte blocks.
+program-size-max = 19456
 # Linux: 7632 bytes with 0.0.244, 8224 with 0.0.245, whose thread-safe run time (T43) adds 400 bytes of code
-# (thread counts, the lock's wait with sched_yield and usleep) and two imports; measured with size -A.
-linux-program-size-max = 9216
+# (thread counts, the lock's wait with sched_yield and usleep) and two imports; measured with size -A. 24256 with 0.0.300, which writes the run-time error (as above), 18176 after fix round 2 (file size; .text 10166, .rodata
+# 3385 with the texts). 18640 after fix round 3 (the start opens /dev/null for a closed
+# descriptor 0, 1 or 2: about 200 bytes with its imports fcntl and open; the objects' waiting list moved to
+# @ube.obj.drain).
+# 19408 with fix round 4: the start's stack top and Main check (352 bytes, case exit-42) and the objects that wait for room
+# made again (release and drain, case console-hello-size).
+linux-program-size-max = 19456

@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long128
   Dim N As Long
 

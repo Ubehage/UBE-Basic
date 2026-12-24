@@ -1,0 +1,6 @@
+# A file the program left open holds what it was given when an error ends the program: its buffer is written out as
+# at every end (0.0.300).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt
+program-file = out.txt out-expected.txt

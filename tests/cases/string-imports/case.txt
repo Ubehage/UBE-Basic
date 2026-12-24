@@ -3,6 +3,8 @@ compiler-exit = 0
 no-message = yes
 program-exit = 2
 # GetLocaleInfoW: every program asks for the user's locale once at its start (since 0.0.228; modTargetWindows).
-program-imports = kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW, kernel32.dll!GetProcAddress, kernel32.dll!LoadLibraryW
-# Linux: loading the library's procedures needs dlopen and dlsym.
-linux-program-imports = libc.so.6: __libc_start_main, dlopen, dlsym, exit, getrlimit, memset, newlocale, setrlimit
+# Since 0.0.300 an error that may leave Main (a String without memory) ends the program with "Run-time error n: ..." on standard
+# error: writing it brings the library's output lock's wait (Sleep, SwitchToThread).
+program-imports = kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW, kernel32.dll!GetProcAddress, kernel32.dll!LoadLibraryW, kernel32.dll!Sleep, kernel32.dll!SwitchToThread
+# Linux: loading the library's procedures needs dlopen and dlsym. Writing a run-time error (0.0.300) adds the DLL procedures and the output lock's wait (sched_yield, usleep).
+linux-program-imports = libc.so.6: __libc_start_main, dlopen, dlsym, exit, fcntl, getrlimit, memset, newlocale, open, sched_yield, setrlimit, usleep

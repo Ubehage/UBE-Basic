@@ -1,0 +1,11 @@
+# As class-terminate-fits-barely, but the Wides' Class_Terminate runs under On Error Resume Next and raises an error with
+# a text of 200 characters, and Main reads LastError: LLVM's frames of the routines between the release's measure and
+# the check that runs Class_Terminate are larger in this program, so with 224 bytes kept for them (0.0.300 fix round 6)
+# a Wide that fitted by less ended the program with a false error 28 in about 4 of 10 runs (fix round 7: 4 KB). Each
+# Wide ends at once or waits, never ends the program, and every object ends.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output-linux.txt

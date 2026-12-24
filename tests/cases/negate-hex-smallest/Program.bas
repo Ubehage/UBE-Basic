@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim X As LongLong
 
   Main = 3

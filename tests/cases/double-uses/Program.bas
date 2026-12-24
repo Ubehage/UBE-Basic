@@ -4,29 +4,36 @@ Type Holder
   Total As Double
 End Type
 Function Milli(ByVal D As Double) As Long
+  On Error Resume Next
   Milli = D * 1000
 End Function
 Function Scaled(ByVal D As Double, Optional ByVal Factor As Double = 3, Optional ByVal Small As Single) As Double
+  On Error Resume Next
   Scaled = (D * Factor) + Small
 End Function
 Function Truth(ByVal B As Boolean) As String
+  On Error Resume Next
   If B Then Truth = "T" Else Truth = "F"
 End Function
 Sub AddHalf(ByRef V As Double)
+  On Error Resume Next
   V = V + 0.5
 End Sub
 Function Counted() As Double
+  On Error Resume Next
   Static Total As Double
   Total = Total + 0.25
   Counted = Total
 End Function
 Function Huge() As Double
+  On Error Resume Next
   Huge = 1E+300
 End Function
 Sub RaiseHalf()
   Err.Raise 5.5
 End Sub
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim D As Double, F As Single, L As Long, I As Integer, H As Holder, A(0 To 3) As Long, S As String
   Console.WriteLine "optional " & Milli(Scaled(1.5)) & " " & Milli(Scaled(1.5, 0.5)) & " " & Milli(Scaled(1, Small:=0.25)) & " " & Milli(Scaled(2, , 1))

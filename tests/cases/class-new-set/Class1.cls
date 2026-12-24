@@ -15,5 +15,6 @@ Private Sub Class_Initialize()
 End Sub
 
 Private Sub Class_Terminate()
+  On Error Resume Next
   Console.WriteLine "term " & Name
 End Sub

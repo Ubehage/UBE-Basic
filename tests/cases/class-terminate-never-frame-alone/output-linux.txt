@@ -1,0 +1,5 @@
+init 0
+size 0
+create 0
+waited at the release: yes
+ended at the thread's end: 1

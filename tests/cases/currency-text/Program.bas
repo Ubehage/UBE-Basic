@@ -1,14 +1,18 @@
 Option Explicit
 Function Echo(ByVal T As String) As String
+  On Error Resume Next
   Echo = "[" & T & "]"
 End Function
 Function Back(ByVal C As Currency) As Currency
+  On Error Resume Next
   Back = C
 End Function
 Function AsText(ByVal C As Currency) As String
+  On Error Resume Next
   AsText = C
 End Function
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim C As Currency, T As String, S(1 To 2) As String
   C = -0.5: Console.WriteLine "CStr -0.5 " & CStr(C)

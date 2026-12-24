@@ -1,14 +1,17 @@
 Private Big As Long128
 
 Function Twice(ByVal X As Long128) As Long128
+  On Error Resume Next
   Twice = X * 2
 End Function
 
 Sub AddOne(Y As Long128)
+  On Error Resume Next
   Y = Y + 1
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim A As Long128
   Dim R As Long
 

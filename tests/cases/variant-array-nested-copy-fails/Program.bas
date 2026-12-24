@@ -11,12 +11,14 @@ Sub Check(ByVal Wanted As Long)
 End Sub
 
 Sub Nest(V As Variant)
+  On Error Resume Next
   Depth = (Depth + 1)
   V = Array(Empty, String$(60000, "x"))
   If (Depth < 150) Then Nest V(0)
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   Dim G As Variant
   Dim H As Variant

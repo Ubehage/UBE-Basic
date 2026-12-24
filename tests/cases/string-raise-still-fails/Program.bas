@@ -6,6 +6,7 @@ Function F() As Long
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim Y As Long
   Y = 1
   Y = F()

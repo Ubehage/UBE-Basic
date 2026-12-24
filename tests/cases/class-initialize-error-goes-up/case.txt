@@ -1,0 +1,4 @@
+# An error in Class_Initialize reaches the caller of New like any call (6), and the variable stays Nothing (VB6, 0.0.300; before: 5).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 116

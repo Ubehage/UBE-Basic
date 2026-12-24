@@ -44,6 +44,8 @@ Private Function Deep(ByVal N As Long) As Long
 End Function
 
 Public Function Work(ByVal Param As LongPtr) As LongPtr
+  'Its errors stay on its thread: one that left Work would end the program (0.0.300).
+  On Error Resume Next
   Dim Zero As Long
   Dim Result As Long
   Seen = Count & " [" & Text & "] " & (Holder Is Nothing)

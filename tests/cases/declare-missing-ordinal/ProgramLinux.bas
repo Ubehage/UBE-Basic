@@ -3,6 +3,7 @@
 Declare Sub NoEntry Lib "libc.so.6" Alias "#65000" ()
 Declare Sub FirstEntry Lib "libc.so.6" Alias "#1" ()
 Sub Main()
+  On Error Resume Next
   Dim First As Long
   Dim Later As Long
   NoEntry

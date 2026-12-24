@@ -1,0 +1,6 @@
+# Objects released with the stack nearly used up (in a handler of error 28) wait for room and then end in the order they
+# were released, each with what it holds (0.0.300 fix round 4: they ended in the reverse order).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

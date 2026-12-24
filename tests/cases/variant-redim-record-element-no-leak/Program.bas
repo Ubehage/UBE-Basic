@@ -9,10 +9,12 @@ End Type
 Dim H() As R
 Dim Wrong As Long
 Function Gone() As Long
+  On Error Resume Next
   Erase H
   Gone = 2
 End Function
 Function Grow() As Long
+  On Error Resume Next
   ReDim H(6)
   Grow = 2
 End Function
@@ -21,6 +23,7 @@ Sub Check(ByVal Wanted As Long)
   Err.Clear
 End Sub
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   For I = 1 To 100000
     ReDim H(3)

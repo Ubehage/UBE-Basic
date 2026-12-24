@@ -53,8 +53,8 @@ End Function
 '"Double", "Currency", "Date", "String", "Boolean", "Byte" or "LongLong"; for an object its class's name, or
 '"Nothing" (VB6, measured 2026-12-12); for an array its elements' name and "()", as "Long()" or "Variant()"
 '(VB6, measured 2026-12-14; an array of objects is "Object()", whatever their class). Without memory: error 7.
-'It has no error handler, so when it succeeds it leaves Err as it was, as VB6 does: a name is never "", so an
-'empty result is a store that failed for want of memory.
+'It has no error handler, so when it succeeds it leaves Err as it was, as VB6 does. A store that fails for want of
+'memory raises 7, which goes up from here; a name is never "", so a "" from ClassName is raised as 7 too.
 Public Function TypeName(Value As Variant) As String
   If (Value.Kind = 9) Then
     If (Value.Number = 0) Then
@@ -70,11 +70,14 @@ Public Function TypeName(Value As Variant) As String
   If (Len(TypeName) = 0) Then Err.Raise 7
 End Function
 
-'Returns the name of an object's class (TypeName), or "" without memory; it has no error handler, so TypeName
-'keeps Err. The object's first place points into its class's table, whose place before holds the class's entry,
-'whose first place holds the class's name (modEmit: EmitClassRoutines). The name is read through a Variant that
-'borrows it, cleared after the read also when the read failed (a failed statement is skipped).
+'Returns the name of an object's class (TypeName), or "" without memory; its first statement is On Error Resume
+'Next, so it keeps the caller's Err when it succeeds (the library's rule), and TypeName keeps Err. The object's
+'first place points into its class's table, whose place before holds the class's entry, whose first place holds
+'the class's name (modEmit: EmitClassRoutines). The name is read through a Variant that borrows it, cleared after
+'the read also when the read failed (Resume Next skips the failed statement).
 Private Function ClassName(ByVal Object As LongLong) As String
+  'Resume Next: a name that could not be copied (no memory) gives "", and Borrowed is cleared all the same.
+  On Error Resume Next
   Dim Borrowed As Variant
 
   Borrowed.Kind = 8
@@ -83,8 +86,8 @@ Private Function ClassName(ByVal Object As LongLong) As String
   PokeLongLong VarPtr(Borrowed) + 16, 0
 End Function
 
-'Returns the name of a VarType (TypeName), "Object" for an object and "Variant" for an array's Variants; ""
-'without memory (it has no error handler, so TypeName keeps Err).
+'Returns the name of a VarType (TypeName), "Object" for an object and "Variant" for an array's Variants.
+'Without memory: error 7 (it has no error handler, so TypeName keeps Err when it succeeds).
 Private Function KindName(ByVal Kind As Long) As String
   Select Case Kind
     Case 0
@@ -157,7 +160,8 @@ End Function
 'Returns a value as a Variant (VB6: CVar): it keeps its type (CVar(1) an Integer, CVar(1.5) a Double), Null
 'and Empty stay, an object stays the object (VarType 9; VB6, measured 2026-12-13). The conversion is the
 'parameter's store. Without memory (a String's copy): error 7. It has no error handler, so when it succeeds it
-'leaves Err as it was, as VB6 does: a store that failed is skipped, so the result is then still Empty.
+'leaves Err as it was, as VB6 does; a store that fails raises 7, which goes up from here (the Kind check after it
+'is from the rule before 0.0.300, when a failed store was skipped and left the result Empty).
 Public Function CVar(ByVal Value As Variant) As Variant
   If IsObject(Value) Then
     Set CVar = Value
@@ -190,8 +194,8 @@ End Function
 
 'Returns its values as an array of Variants in a Variant (VB6: Array, measured 2026-12-14): VarType 8204, from
 '0, so Array() has no elements (UBound -1). A module with Option Base 1 gets ArrayFromOne instead. Without
-'memory: error 7. It has no error handler, so when it succeeds it leaves Err as it was, as VB6 does: a store
-'that failed is skipped, so the result is then still Empty.
+'memory: error 7. It has no error handler, so when it succeeds it leaves Err as it was, as VB6 does; a store that
+'fails raises 7, which goes up from here (the Kind check after it is from the rule before 0.0.300).
 Public Function Array(ParamArray Items() As Variant) As Variant
   Array = Items
   If (Array.Kind < 8192) Then Err.Raise 7

@@ -1,8 +1,10 @@
-# A program that uses Abs still needs nothing more than ExitProcess.
+# A program that uses Abs needs nothing more than ExitProcess and what the message of an error that ends it needs.
 compiler-exit = 0
 no-message = yes
 program-exit = 4
 # GetLocaleInfoW: every program asks for the user's locale once at its start (since 0.0.228; modTargetWindows).
-program-imports = kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW
-# Linux: what every program takes from libc (its start, the stack's size, the locale), nothing more.
-linux-program-imports = libc.so.6: __libc_start_main, exit, getrlimit, memset, newlocale, setrlimit
+# Since 0.0.300 an error that may leave Main (here Abs's overflow) ends the program with "Run-time error n: ..." on standard error:
+# writing it brings the library's DLL procedures (GetProcAddress, LoadLibraryW) and its output lock's wait (Sleep, SwitchToThread).
+program-imports = kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW, kernel32.dll!GetProcAddress, kernel32.dll!LoadLibraryW, kernel32.dll!Sleep, kernel32.dll!SwitchToThread
+# Linux: what every program takes from libc (its start, the stack's size, the locale, its standard descriptors); writing the run-time error brings the library's DLL procedures (dlopen, dlsym) and its output lock's wait (sched_yield, usleep).
+linux-program-imports = libc.so.6: __libc_start_main, dlopen, dlsym, exit, fcntl, getrlimit, memset, newlocale, open, sched_yield, setrlimit, usleep

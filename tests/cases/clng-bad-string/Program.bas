@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim N As Long
   N = 7
   N = CLng("abc")

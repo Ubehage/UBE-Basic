@@ -1,0 +1,7 @@
+Init1 #1
+after first New: Err=6 G Is Nothing=True Init=1 Term=0
+Init1 #2
+Init2 #2
+after second New: Err=0 Init=2 Term=0
+Term #1
+end: Init=2 Term=1

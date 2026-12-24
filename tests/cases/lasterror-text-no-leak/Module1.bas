@@ -11,6 +11,7 @@ Private Sub RaiseText(ByVal Turn As Long)
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim Turn As Long
   Dim Z As Long
   Dim X As Long

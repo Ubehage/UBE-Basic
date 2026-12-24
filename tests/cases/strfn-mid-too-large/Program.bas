@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim L As LongLong
   Dim S As String
   L = 9223372036854775807

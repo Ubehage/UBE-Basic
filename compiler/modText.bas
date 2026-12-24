@@ -3,9 +3,9 @@ Attribute VB_Name = "modText"
 Option Explicit
 
 'Encodes text as UTF-8 into Bytes and returns the number of bytes. A lone surrogate becomes U+FFFD. Returns minus the
-'number of a run-time error (without memory for Bytes: -7, or -14 in VB6) when it fails: an error goes up one level
-'only in the self-built compiler, and until 0.0.298 a ReDim that failed was skipped, the count was still returned and
-'the host wrote nothing ("program.ll cannot be written: File too large" on Linux).
+'number of a run-time error (without memory for Bytes: -7, or -14 in VB6) when it fails, from its handler (until
+'0.0.300 an error went up one level only in the self-built compiler, and until 0.0.298 a ReDim that failed was skipped,
+'the count was still returned and the host wrote nothing: "program.ll cannot be written: File too large" on Linux).
 Public Function EncodeUtf8(ByVal Text As String, Bytes() As Byte) As Long
   Dim Length As Long
   Dim Position As Long

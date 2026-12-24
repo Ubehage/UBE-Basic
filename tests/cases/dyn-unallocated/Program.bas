@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim A() As Long
   Dim N As Long
   N = 5

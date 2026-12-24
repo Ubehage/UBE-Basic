@@ -1,3 +1,4 @@
-# On Error GoTo 0 turns the handler off: the error is silent again.
+# On Error GoTo 0 turns the handler off: the error goes up, and out of Main ends the program (VB6, 0.0.300; before: silent).
 compiler-exit = 0
-program-exit = 5
+program-exit = 1
+program-error = error.txt

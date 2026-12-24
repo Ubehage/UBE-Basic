@@ -1,0 +1,4 @@
+# An error that leaves a procedure the system calls (AddressOf) ends the program, even under the caller's Resume Next: nobody can take it (VB6 fatal, 0.0.300; before: 14). Called through Asm (one source for both systems).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt

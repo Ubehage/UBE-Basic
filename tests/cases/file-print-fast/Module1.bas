@@ -3,7 +3,16 @@ Attribute VB_Name = "Module1"
 'write of the system per statement.
 Option Explicit
 
+#If Win64 Then
 Private Declare Function GetTickCount Lib "kernel32" () As Long
+#Else
+'Linux: the milliseconds of the monotonic clock, as GetTickCount gives them on Windows (GetTickCount at the end).
+Private Type TickSpec
+  Seconds As LongLong
+  Nanoseconds As LongLong
+End Type
+Private Declare Function ClockGetTime Lib "libc.so.6" Alias "clock_gettime" (ByVal Clock As Long, T As TickSpec) As Long
+#End If
 
 Sub Main()
   Dim I As Long
@@ -31,3 +40,12 @@ Sub Main()
     Console.WriteLine "slow: " & CStr(Size) & " in " & CStr(Ticks) & " ms"
   End If
 End Sub
+
+#If Not Win64 Then
+'Returns the milliseconds of the monotonic clock (clock_gettime, CLOCK_MONOTONIC), cut to a Long as GetTickCount's.
+Private Function GetTickCount() As Long
+  Dim T As TickSpec
+  Call ClockGetTime(1, T)
+  GetTickCount = CLng(((T.Seconds * 1000) + (T.Nanoseconds \ 1000000)) And &H7FFFFFFF)
+End Function
+#End If

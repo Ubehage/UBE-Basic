@@ -7,6 +7,7 @@ Private Sub FailWithCall()
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Fail
   If (Err.Number <> 1000) Or (Err.Description <> "Disk is on fire") Then Exit Function
   FailWithCall

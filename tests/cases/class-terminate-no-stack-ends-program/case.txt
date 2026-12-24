@@ -1,0 +1,7 @@
+# A Class_Terminate whose frame (1100 records of 64 KB, 70 MB) never fits the stack: error 28, which nobody can take there, ends the program
+# with its message and exit code 1, as an error that leaves Class_Terminate does (0.0.300; until then it did not run).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1
+program-output = output.txt
+program-error = error.txt

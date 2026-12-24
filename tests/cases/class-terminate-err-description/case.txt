@@ -1,6 +1,7 @@
-# Err in Class_Terminate stays there (UBE's silent rule, owner 2026-12-12), Err.Description too (fixed in
+# Err in Class_Terminate stays there (owner, 2026-12-12), Err.Description too (fixed in
 # 0.0.216: it leaked out): Terminate sees the caller's description, its own changes go, and the caller's
-# comes back. VB6 lets them leak to the caller instead (measured 2026-12-16).
+# comes back. VB6 lets them leak to the caller instead (measured 2026-12-16). Its raises are taken by its own handler: an error that
+# left Class_Terminate would end the program (VB6, 0.0.300).
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0

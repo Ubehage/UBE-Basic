@@ -1,4 +1,6 @@
-# No memory for Main's large array: the program ends with exit code 7.
+# No memory for Main's large array: the program ends with "Run-time error 7: Out of memory" and exit code 1 (exit
+# code 7 with no message before 0.0.300 fix round 2).
 compiler-exit = 0
-program-exit = 7
+program-exit = 1
+program-error = error.txt
 program-memory-limit = 100

@@ -7,6 +7,7 @@ Failed:
   Big = 2
 End Function
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long
   X = 5
   X = Big()

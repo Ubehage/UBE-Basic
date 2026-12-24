@@ -2,6 +2,7 @@ Attribute VB_Name = "Module1"
 Option Explicit
 
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim V As Variant
   Dim W As Variant

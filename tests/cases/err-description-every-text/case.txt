@@ -1,0 +1,6 @@
+# Every error number's text (VB6's, measured 2026-12-10 for 1 to 65535) through Err.Description and Error$: 0 (none), the 87
+# numbers with a text of their own, below 0 (Automation error; Error$ gives VB6's Application-defined text) and 1 (none
+# of its own). Since 0.0.300 the texts are ASCII bytes in the program (@ube.errtexts); the output is 0.0.299's.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

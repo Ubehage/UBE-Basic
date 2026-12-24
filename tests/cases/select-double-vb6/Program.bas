@@ -142,6 +142,7 @@ Sub Main()
   End Select
   Console.WriteLine "7/2 Case 3.5: " & R
   On Error Resume Next
+  On Error Resume Next
   R = "none"
   Select Case 1 / D - 1 / D + 1 / (D - D)
     Case 1: R = "1"

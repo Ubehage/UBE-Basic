@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim Q As LongLong
   Dim N As LongLong
   Q = 2147483648

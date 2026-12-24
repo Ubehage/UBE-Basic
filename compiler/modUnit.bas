@@ -417,11 +417,11 @@ Public Const VARIABLE_STATIC As Long = 5
 Public Const ON_ERROR_OFF As Long = 0     'On Error GoTo 0: no handler
 Public Const ON_ERROR_GOTO As Long = 1    'On Error GoTo <label>
 Public Const ON_ERROR_RESET As Long = 2   'On Error GoTo -1
-Public Const ON_ERROR_RESUME_NEXT As Long = 3 'On Error Resume Next: no handler, and Err.Raise goes on
+Public Const ON_ERROR_RESUME_NEXT As Long = 3 'On Error Resume Next: no handler, a failing statement is skipped
 
 'Flags of NODE_RESUME.
 Public Const RESUME_RETRY As Long = 0     'Resume, Resume 0: runs the statement that failed again
-Public Const RESUME_NEXT As Long = 1      'Resume Next: goes on where UBE goes on without a handler
+Public Const RESUME_NEXT As Long = 1      'Resume Next: goes on where On Error Resume Next goes on
 Public Const RESUME_LABEL As Long = 2     'Resume <label>
 
 'Link of a NODE_FOREIGN that holds the Private declarations of its module (the other one holds the Public).
@@ -1360,7 +1360,7 @@ End Function
 'Returns the message for a run-time error that a handler of the compiler caught (Number and Description: Err's) while
 'it tried to do What ("work out the value of K"): without memory (VB6's run time: error 7, or 14 for a String; UBE's
 'library: 7) that the compiler ran out of memory, else a fault in UBE. The handler records it (SetErrorAt), so it
-'reaches the report whatever the compiler: in the self-built one an error goes up one level only (0.0.295). It is the
+'reaches the report whatever the caller does with the error (0.0.295). It is the
 'one place every "the compiler ran out of memory" message is made (modBuild's too), so it tells the host
 '(HostNoteOutOfMemory), which on Linux may start the compile once more when more memory has become free (0.0.297).
 Public Function CaughtErrorText(ByVal Number As Long, ByVal Description As String, ByVal What As String) As String

@@ -11,6 +11,7 @@ Private Sub Other()
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim L As Long
   Fail 1000
   Again

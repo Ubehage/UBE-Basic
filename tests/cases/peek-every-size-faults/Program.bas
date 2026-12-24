@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim Q As LongLong
   Q = PeekByte(8)
   If Err = 5 Then Main = Main + 1

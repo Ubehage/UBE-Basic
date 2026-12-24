@@ -2,3 +2,4 @@
 compiler-exit = 0
 program-exit = 0
 program-memory-limit = 64
+linux-source = ProgramLinux.bas

@@ -28,18 +28,22 @@ Public Type R
 End Type
 
 Function Pick(ByVal X As Color) As Color
+  On Error Resume Next
   Pick = X + 1
 End Function
 
 Sub TakeLong(L As Long)
+  On Error Resume Next
   L = L + 100
 End Sub
 
 Sub TakeColor(C As Color)
+  On Error Resume Next
   C = C + 1000
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Console.Show
   Dim C As Color
   Dim T As R

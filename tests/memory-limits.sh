@@ -10,9 +10,13 @@
 # still running after it (its process group, as the Windows half checks its job). 0.0.297 said "The temporary
 # file ... program.ll cannot be written: File too large (27)" at -v 105 to 108 MB (exit code 2, a false reason),
 # an internal error when clang's libraries could not be mapped (110 to 215 MB) and ld.lld's std::system_error (270 to
-# 490 MB). The list starts with room above the compiler's own low-memory zone (0.0.298
-# still hangs or gives false errors in places up to -v 65 MB on Mint, until Option Errors, 0.0.300), so that its memory
-# can grow some; this sweep is meant to be widened then: give a longer list as the second argument, or change LIMITS.
+# 490 MB). Since 0.0.300 (VB6's error propagation; 0.0.299 hung or gave false errors in places up to -v 65 MB on Mint)
+# the list is every MB from 1 to 60, then every 10 MB up to 300 (success from 270 MB on Mint, measured 2026-12-23).
+# Each compile gets a TMPDIR of its own, which must be empty after it (the compile's temporary folder removed).
+# At NOSTART MB and less the compiler cannot be started at all, and what the system says is accepted, alone: the
+# loader's words (exit code 127, "error while loading shared libraries": timeout's or the compiler's libc cannot be
+# mapped, 1 to 5 MB), or exit code 139 with nothing written (1 to 3 MB: the compiler's execve fails with ENOMEM after
+# the old program is gone, and the kernel ends the process with SIGSEGV, si_code SI_KERNEL; seen with strace).
 #
 # Each compile may take 30 s, times UBE_TESTS_FACTOR when run-tests.sh runs it with -t; on its time limit the compiler
 # and everything it started are killed (timeout signals its process group).
@@ -22,7 +26,8 @@
 # line says how many passed. Exit code 0 when every limit passed, 1 when one failed, 3 on wrong use. tests/run-tests.sh
 # runs it after its speed tests, as one more case.
 set -u
-LIMITS="80 90 100 105 106 107 108 110 120 160 220 300 400"
+LIMITS="$(seq 1 60 | tr "\n" " ")$(seq 70 10 300 | tr "\n" " ")"
+NOSTART=5
 compiler="${1:-}"
 limits="${2:-$LIMITS}"
 if [ -z "$compiler" ] || [ ! -f "$compiler" ]; then echo "usage: tests/memory-limits.sh <path to ube> [list of MB]" >&2; exit 3; fi
@@ -34,12 +39,13 @@ printf 'Sub Main()\r\n  Console.WriteLine "Hello" & CStr(42)\r\nEnd Sub\r\n' > "
 passed=0
 failed=0
 for mb in $limits; do
-  rm -f "$work/hello" "$work/out" "$work/err"
+  rm -rf "$work/hello" "$work/out" "$work/err" "$work/tmp"
+  mkdir "$work/tmp"
   started=$(date +%s%N)
   # In the background, so that its process id is known: the subshell becomes timeout (exec), which runs the compiler in a
   # process group of its own whose id is that process id (timeout makes one when it is not in the foreground of a
   # terminal). Everything the compiler starts is in that group too.
-  ( ulimit -v $(( mb * 1024 )) || exit 125; exec timeout -s KILL "$seconds" "$compiler" "$work/Hello.bas" "$work/hello" ) > "$work/out" 2> "$work/err" &
+  ( export TMPDIR="$work/tmp"; ulimit -v $(( mb * 1024 )) || exit 125; exec timeout -s KILL "$seconds" "$compiler" "$work/Hello.bas" "$work/hello" ) > "$work/out" 2> "$work/err" &
   group=$!
   wait "$group"
   code=$?
@@ -64,6 +70,9 @@ for mb in $limits; do
   elif [ "$code" -eq 0 ]; then
     [ -f "$work/hello" ] || why='exit code 0, but no program was made'
     [ -n "$err" ] && why="exit code 0 with a message: $err"
+  elif [ "$mb" -le "$NOSTART" ] && { { [ "$code" -eq 127 ] && [ "$lines" -eq 1 ] && \
+         [[ "$err" == *': error while loading shared libraries: '* ]]; } || { [ "$code" -eq 139 ] && [ -z "$err" ]; }; }; then
+    : # Not started: what the system says (NOSTART).
   elif ! { [ "$code" -eq 2 ] && [ "$lines" -eq 1 ] && [[ "$err" != *"File too large"* ]] && \
            { [[ "$err" == "Error: There is not memory enough "* ]] || \
              { [[ "$err" == 'Error: "'*'" could not be started: '* ]] && [[ "$err" == *'error while loading shared libraries: '* ]]; }; }; }; then
@@ -71,6 +80,8 @@ for mb in $limits; do
   fi
   [ -s "$work/out" ] && why="${why:+$why; }the compiler wrote to standard output: $(tr '\n' ' ' < "$work/out" | cut -c1-200)"
   [ -n "$left" ] && why="${why:+$why; }processes left running after the compile: $left"
+  leftover=$(ls -A "$work/tmp" | tr '\n' ' ')
+  [ -n "$leftover" ] && why="${why:+$why; }the compiler left in its TMPDIR: $leftover"
   if [ -z "$why" ]; then
     passed=$(( passed + 1 ))
     echo "PASS -v $mb MB: exit code $code, $ms ms"

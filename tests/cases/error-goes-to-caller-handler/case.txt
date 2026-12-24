@@ -1,0 +1,3 @@
+# An error in a Sub with no handler leaves it at once (Steps stays 1) and reaches the caller's On Error GoTo (VB6, 0.0.300; before: skipped, 50).
+compiler-exit = 0
+program-exit = 106

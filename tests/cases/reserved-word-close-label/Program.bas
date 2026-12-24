@@ -1,4 +1,5 @@
 Sub Main()
+  On Error Resume Next
   Dim A As Long
   Console.Show
   Open "c.txt" For Output As #1

@@ -1,0 +1,6 @@
+# An object released with the stack nearly used up (in a handler of error 28) waits for room before its Class_Terminate
+# runs: the next release that ends an object with room to spare ends it first (0.0.300 fix round 3).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,3 +1,5 @@
-# Main's own frame (1100 records of 64 KB, 70 MB) does not fit the 64 MB stack: the program ends at once with exit code 28.
+# Main's own frame (1100 records of 64 KB, 70 MB) does not fit the 64 MB stack: the program ends at once with error 28's
+# message and exit code 1, as an error that leaves Main does (0.0.300 fix round 3; until then exit code 28 and no message).
 compiler-exit = 0
-program-exit = 28
+program-exit = 1
+program-error = error.txt

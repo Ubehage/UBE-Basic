@@ -1,6 +1,7 @@
 Const MINUS As Integer = -1
 
 Function Main() As Long
+  On Error Resume Next
   Dim LL As LongLong
   Dim I As Integer
   Dim S As String

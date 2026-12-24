@@ -4,6 +4,7 @@ Sub S()
   Count = Count - 1
 End Sub
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   For I = 1 To 1000000
     S

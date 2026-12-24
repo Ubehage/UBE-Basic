@@ -2,6 +2,7 @@ Option Explicit
 'A String read into a Date (T19.7b): only ISO, the same on every PC (owner, 2026-12-11); anything else is error
 '13, and the Date keeps its value.
 Sub R(ByVal S As String)
+  On Error Resume Next
   Dim D As Date
   Dim X As Double
   D = 7
@@ -12,6 +13,7 @@ Sub R(ByVal S As String)
 End Sub
 
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim D As Date
   R "2026-12-11": R "2026-12-11 14:30:05": R "14:30:05": R "14:30": R "  2026-12-11  ": R "0100-01-01": R "2026-1-5"
@@ -26,5 +28,6 @@ Sub Main()
 End Sub
 
 Function Twice(ByVal D As Date) As String
+  On Error Resume Next
   Twice = D & " / " & (D + 1)
 End Function

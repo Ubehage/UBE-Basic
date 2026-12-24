@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim O As Object
   Console.Show
   Console.WriteText "a"

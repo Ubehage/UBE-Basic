@@ -1,5 +1,6 @@
 Option Base 1
 Function Main() As Long
+  On Error Resume Next
   Dim A(3) As Long
   Dim I As Long, E As Long
   A(I) = 1

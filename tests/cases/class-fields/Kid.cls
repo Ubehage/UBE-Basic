@@ -8,5 +8,6 @@ Option Explicit
 Public Name As String
 
 Private Sub Class_Terminate()
+  On Error Resume Next
   Console.WriteLine "  end " & Name
 End Sub

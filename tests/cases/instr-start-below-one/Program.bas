@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim N As Long
   Dim Start As Long
   N = 7

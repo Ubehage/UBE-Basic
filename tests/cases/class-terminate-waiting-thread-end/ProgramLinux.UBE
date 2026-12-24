@@ -1,0 +1,7 @@
+Type=Exe
+Module=Program; ProgramLinux.bas
+Class=Big; Big.cls
+Class=Small; Small.cls
+Startup="Sub Main"
+Name="ThreadEnd"
+Console=Yes

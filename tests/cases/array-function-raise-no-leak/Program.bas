@@ -17,6 +17,7 @@ Private Function Parts() As String()
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim A() As String
   Dim Turn As Long
   Dim Good As Long

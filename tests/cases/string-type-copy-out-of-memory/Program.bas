@@ -4,6 +4,7 @@ Type TS
 End Type
 
 Function Main() As Long
+  On Error Resume Next
   Dim X As TS, Y As TS
   X.S = String$(100000000, "x")
   X.T = "t"

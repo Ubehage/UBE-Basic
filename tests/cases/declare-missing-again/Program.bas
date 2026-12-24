@@ -1,5 +1,6 @@
 Declare Function NoDll Lib "nosuchlibrary" () As Long
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long
   Dim I As Long
   For I = 1 To 2

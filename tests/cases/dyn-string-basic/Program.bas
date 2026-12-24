@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim S() As String
   Dim R As Long
   ReDim S(2)

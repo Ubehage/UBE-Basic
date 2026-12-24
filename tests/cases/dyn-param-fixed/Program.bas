@@ -2,28 +2,34 @@ Dim K(1 To 4) As Long
 Dim E As Long
 
 Sub Touch(A() As Long)
+  On Error Resume Next
   A(2) = 222
 End Sub
 
 Sub Limits(A() As Long, L As Long, U As Long)
+  On Error Resume Next
   L = LBound(A)
   U = UBound(A)
 End Sub
 
 Sub Grow(A() As Long)
+  On Error Resume Next
   ReDim A(1 To 9)
   E = Err
 End Sub
 
 Sub Clear(A() As Long)
+  On Error Resume Next
   Erase A
 End Sub
 
 Function Middle(A() As Long) As Long
+  On Error Resume Next
   Middle = (UBound(A, 2) * 100) + A(1, 2)
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim T(1 To 2, 1 To 3) As Long
   Dim Big(0 To 99999) As Long
   Dim L As Long

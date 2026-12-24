@@ -1,6 +1,7 @@
 # As New without end: a class whose Class_Initialize uses its own As New field of the same class makes objects
-# until the stack runs out: error 28 reaches the caller, never a crash. By UBE's silent rule each Initialize skips
-# only its failed statement, so the objects made are kept and the second use makes none.
+# until the stack runs out: error 28 reaches the caller, never a crash. Each Initialize has On Error Resume Next
+# (as UBE's silent rule did until 0.0.300): it skips only its failed statement, so the objects made are kept and
+# the second use makes none.
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0

@@ -9,8 +9,10 @@ Public Other As Class1
 Private Name As String
 
 Private Sub Class_Initialize()
+  'Counted once made: an Initialize that fails (no memory for Name) makes no object and gets no Class_Terminate
+  '(VB6; it counts since 0.0.300, when that error leaves Class_Initialize).
+  Name = "object " & (Made + 1)
   Made = Made + 1
-  Name = "object " & Made
 End Sub
 
 Private Sub Class_Terminate()

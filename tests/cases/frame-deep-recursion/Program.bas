@@ -40,12 +40,14 @@ Type TH
 End Type
 Dim Deepest As Long
 Function Down(ByVal N As Long) As Long
+  On Error Resume Next
   Dim X As TG
   PokeLong VarPtr(X.S.S.S.S.S.B), N
   Deepest = PeekLong(VarPtr(X.S.S.S.S.S.B))
   Down = Down(N + 1)
 End Function
 Function Main() As Long
+  On Error Resume Next
   Main = Down(1)
   If (Err = 28) And (Deepest > 1000) Then Main = 1 Else Main = 2
 End Function

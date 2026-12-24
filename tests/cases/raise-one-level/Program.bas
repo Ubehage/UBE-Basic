@@ -5,6 +5,7 @@ Sub Inner()
   Trace = Trace + 100
 End Sub
 Sub Outer()
+  On Error Resume Next
   Trace = Trace + 1
   Inner
   Trace = Trace + 1000

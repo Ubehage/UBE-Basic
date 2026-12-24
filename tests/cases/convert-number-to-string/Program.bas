@@ -1,10 +1,12 @@
 Private Passed As Long
 
 Function Name(ByVal N As Long) As String
+  On Error Resume Next
   Name = N
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim S As String
   Dim L As Long, I As Integer, B As Byte, T As Boolean, Q As LongLong
   Dim A(2) As String

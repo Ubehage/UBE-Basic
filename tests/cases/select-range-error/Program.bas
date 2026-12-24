@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long, Y As Long
   X = 3
   Select Case X

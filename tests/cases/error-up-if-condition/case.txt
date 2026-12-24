@@ -1,0 +1,5 @@
+# An error in an If or an ElseIf condition, in a procedure with no handler and no Resume Next, leaves the procedure:
+# no branch and nothing after it runs, and the caller's statement fails, its target kept (VB6, 0.0.300; before: the
+# condition counted as False and the procedure went on).
+compiler-exit = 0
+program-exit = 100

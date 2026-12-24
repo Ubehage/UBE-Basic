@@ -3,6 +3,7 @@
 Option Explicit
 Sub Main()
   Dim V As Variant, A(2) As Variant, S As String, I As Long, N As Variant
+  On Error Resume Next
   N = Null
   A(0) = String$(300, "a"): A(1) = 12345: A(2) = 2.5
   For I = 1 To 300000
@@ -12,5 +13,6 @@ Sub Main()
     S = Join(A, String$(10, "-"))
     A(1) = N: S = Join(A): A(1) = 12345
   Next I
+  On Error GoTo 0
   If Len(S) = 0 Then Err.Raise 6
 End Sub

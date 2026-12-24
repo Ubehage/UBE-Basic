@@ -14,5 +14,5 @@ Sub Main()
     F = CBool(" true" & Space$(30))
   Next I
   On Error GoTo 0
-  If (L <> 0) Or (W <> 300000) Then Err.Raise 6
+  If (L <> 12) Or (W <> 300000) Then Err.Raise 6
 End Sub

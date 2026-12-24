@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim A(2) As String
   Dim X As String
   Dim I As Long

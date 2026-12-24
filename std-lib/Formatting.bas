@@ -415,7 +415,7 @@ End Function
 'Returns the kind of a format: the first number (0 #), text (@ & < > !) or date character (c d w m q y h n s, in
 'either case, ttttt, AM/PM, A/P, AMPM) read from the left decides (VB6: "abc0" is a date format, "0 d" a number
 'format with the literal d); quoted text, a character after \ or *, a [part] in brackets and other characters
-'decide nothing; a format with none of them is a number format.
+'decide nothing; a format with none of them is a number format. Without memory: error 7, which goes up.
 Private Function FormatKind(ByVal Style As String) As Long
   Dim Position As Long
   Dim Length As Long
@@ -459,7 +459,7 @@ Private Function FormatKind(ByVal Style As String) As Long
 End Function
 
 'Returns how many characters an AM/PM part of a date format has at Position (AM/PM 5, AMPM 4, A/P 3, in either
-'case), 0 when there is none. Makes no String, so it cannot fail.
+'case), 0 when there is none. Without memory: error 7 (FormatWordAt's, which goes up).
 Private Function FormatAmPmLength(Style As String, ByVal Position As Long) As Long
   If FormatWordAt(Style, Position, "am/pm") Then
     FormatAmPmLength = 5
@@ -471,7 +471,7 @@ Private Function FormatAmPmLength(Style As String, ByVal Position As Long) As Lo
 End Function
 
 'Tells whether a format has Word (in lower case) at Position, its letters A to Z in either case. Reads the
-'characters where they are, so it cannot fail.
+'characters one at a time (Mid$); without memory: error 7, which goes up (a test that failed must not count).
 Private Function FormatWordAt(Style As String, ByVal Position As Long, Word As String) As Boolean
   Dim Index As Long
   Dim Code As Long
@@ -1180,6 +1180,8 @@ End Function
 
 'Writes a text's characters into OutBuffer.
 Private Sub FormatOut(Text As String)
+  'Resume Next: a character past the room (no memory) is counted, not stored; FormatOutString raises 7.
+  On Error Resume Next
   Dim Index As Long
   Dim Code As Long
 
@@ -1725,7 +1727,9 @@ End Function
 
 'Writes one character (its code as AscW gives it) at place Count (from 0) of Text, which has room for it, and
 'counts it (FormatTextSection).
-Private Sub FormatPutUnit(ByRef Text As String, ByRef Count As Long, ByVal Unit As Integer)
+Private Sub FormatPutUnit(ByRef Text As String, ByRef Count As Long, ByVal Unit As Long)
+  'An Integer holds the codes from 32768 up as negative numbers (U+AC00 is -21504).
+  If (Unit > 32767) Then Unit = (Unit - 65536)
   PokeInteger (StrPtr(Text) + (Count * 2)), Unit
   Count = (Count + 1)
 End Sub
@@ -2083,6 +2087,8 @@ End Function
 
 'Makes room in OutBuffer for Count more characters (without memory there is less: FormatOutString raises 7).
 Private Sub FormatOutRoom(ByVal Count As Long)
+  'Resume Next: a ReDim that fails (no memory) leaves less room; FormatOutString raises 7 for it.
+  On Error Resume Next
   If ((OutLength + Count) > OutCapacity) Then
     ReDim Preserve OutBuffer(0 To ((OutLength + Count) + 64))
     FormatOutMeasure
@@ -2092,12 +2098,16 @@ End Sub
 'Sets OutCapacity to the last place OutBuffer really has after a ReDim (-1 for none: a ReDim that failed for
 'want of memory leaves it smaller than asked, and the next one tries again).
 Private Sub FormatOutMeasure()
+  'Resume Next: UBound's error 9 (no array) leaves -1.
+  On Error Resume Next
   OutCapacity = -1
   OutCapacity = UBound(OutBuffer)
 End Sub
 
 'Writes Count characters of Text from Start into OutBuffer.
 Private Sub FormatOutPart(Text As String, ByVal Start As Long, ByVal Count As Long)
+  'Resume Next: a character past the room (no memory) is counted, not stored; FormatOutString raises 7.
+  On Error Resume Next
   Dim Index As Long
   Dim Code As Long
 
@@ -2125,6 +2135,8 @@ End Function
 
 'Writes a whole number (0 or more) into OutBuffer with zeros in front up to Count digits (FormatPadded).
 Private Sub FormatOutNumber(ByVal Number As Long, ByVal Count As Long)
+  'Resume Next: a character past the room (no memory) is counted, not stored; FormatOutString raises 7.
+  On Error Resume Next
   Dim Units(0 To 15) As Long
   Dim Used As Long
 

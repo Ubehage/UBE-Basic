@@ -1,6 +1,7 @@
 Private Passed As Long
 
 Function Main() As Long
+  On Error Resume Next
   Dim L As Long, I As Integer, B As Byte, T As Boolean
   Dim S As String
   S = "2147483647": L = S: If L = 2147483647 Then Passed = Passed + 1

@@ -11,6 +11,7 @@ Private Declare Function WriteBytes Lib "libc.so.6" Alias "memmove" (ByVal Text 
 Private Declare Function ReadLink Lib "libc.so.6" Alias "readlink" (ByVal Path As String, ByVal Buffer As String, ByVal Size As LongPtr) As LongPtr
 
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim S As String
   Dim A As String

@@ -7,6 +7,7 @@ Private Sub DoNothing()
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Err.Description = 42
   If (Err.Description <> "42") Then Exit Function
   Fail

@@ -1,5 +1,6 @@
 Dim Trace As Long
 Sub Callee()
+  On Error Resume Next
   Dim X As Long
   X = 1 \ X
   Trace = Trace + 1

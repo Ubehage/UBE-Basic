@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long, Y As Long
   Do While X < 3
     X = X + 1

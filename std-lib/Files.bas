@@ -130,8 +130,8 @@ End Function
 'Integer), text 13, Null 94 (VB6, measured 2026-12-17). The compiler calls it once for each number of a Close
 '(ParseClose), so each is closed as by a Close of its own, as in VB6; given several, it closes them in order up to
 'the first that fails, as those Close statements would. It has no error handler, so when it succeeds it leaves
-'Err as it was, as VB6 does: a number that cannot be converted is found by converting it twice, from two
-'different starting values (a failed conversion is skipped and leaves them apart; owner's idea, 2026-12-17).
+'Err as it was, as VB6 does. A number that cannot be converted fails its conversion, and that error (13, 94) goes
+'up from here (no handler); the second conversion and the check after it are from the rule before 0.0.300.
 Public Sub FileClose(ParamArray Given() As Variant)
   Dim Index As Long
   Dim Number As Long
@@ -210,6 +210,8 @@ End Sub
 '@ube.program.end when the program opens files), as VB6 does for files left open. Errors are lost: nothing is
 'left to report them to.
 Private Sub FilesEnd()
+  'Resume Next: at the program's end every number is still written out when one fails; nothing is left to tell.
+  On Error Resume Next
   Dim Number As Long
 
   For Number = 1 To LAST_NUMBER
@@ -263,6 +265,8 @@ End Function
 'write (the number is closed all the same). Under NumbersLock, where it is looked at again: a number another
 'thread closed meanwhile is left alone. Nothing here raises an error.
 Private Function CloseNumber(ByVal Number As Long) As Long
+  'Resume Next: NumbersLock is always left and the number freed, also when its write fails (returned).
+  On Error Resume Next
   LockEnter VarPtr(NumbersLock)
   If (Numbers(Number).Handle = 0) Then
     LockLeave VarPtr(NumbersLock)
@@ -279,8 +283,8 @@ Private Function CloseNumber(ByVal Number As Long) As Long
 End Function
 
 'Tells whether Number is an open file's; when it is not, the Public procedures raise 52 (VB6: Bad file name or
-'number). Every raise is in a Public procedure itself: in UBE a raise goes up one level only, so one in a helper
-'would only skip a statement here.
+'number). Every raise is in a Public procedure itself, so the program's statement gets it from the procedure it called
+'(until 0.0.300 a raise went up one level only).
 Private Function IsOpenNumber(ByVal Number As Long) As Boolean
   If ((Number < 1) Or (Number > LAST_NUMBER)) Then Exit Function
   IsOpenNumber = (Numbers(Number).Handle <> 0)
@@ -630,6 +634,8 @@ End Function
 'a sequence too long for its character, becomes U+FFFD) or, when IsUtf8 is False, the PC's code page; "" when
 'it cannot be made (no memory; FileLineInput raises 7).
 Private Function BytesToText(ByVal IsUtf8 As Boolean, ByRef Bytes() As Byte, ByVal Used As Long) As String
+  'Resume Next: a String or array that could not be made (no memory) is seen by its length and gives "".
+  On Error Resume Next
   Dim Units() As Integer
   Dim Count As Long
   Dim Index As Long
@@ -748,7 +754,7 @@ End Function
 'FreeFile[(Range)]: the lowest free number, 1 to 255 (Range 0, or none) or 256 to 511 (any other Range, VB6,
 'measured 2026-12-15); none free raises 67 (VB6: Too many files). A Range of text is 13, Null 94 (VB6, measured
 '2026-12-17). It has no error handler, so when it succeeds it leaves Err as it was, as VB6 does; a Range that cannot
-'be converted is found as in FileClose.
+'be converted fails its conversion, and that error goes up from here, as in FileClose.
 Public Function FreeFile(Optional ByVal Range As Variant) As Integer
   Dim First As Long
   Dim Last As Long

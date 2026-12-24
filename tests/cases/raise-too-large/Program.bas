@@ -6,6 +6,7 @@ Sub S()
   Trace = Trace + 10
 End Sub
 Function Main() As Long
+  On Error Resume Next
   S
   Main = Trace + Err.Number
 End Function

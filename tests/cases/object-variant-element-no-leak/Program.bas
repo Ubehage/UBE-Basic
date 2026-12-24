@@ -5,6 +5,7 @@
 Option Explicit
 Dim Wrong As Long
 Function Make() As Holder
+  On Error Resume Next
   Set Make = New Holder
   Make.V = Array(String$(20, "m"), 2)
 End Function
@@ -13,6 +14,7 @@ Sub Check(ByVal Wanted As Long)
   Err.Clear
 End Sub
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   Dim S As String
   Dim X As Holder

@@ -2,6 +2,8 @@
 compiler-exit = 0
 program-exit = 0
 # GetLocaleInfoW: every program asks for the user's locale once at its start (since 0.0.228; modTargetWindows).
-program-imports = kernel32.dll!AddVectoredExceptionHandler, kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW
-# Linux: the fault handler is registered with sigaction and signal.
-linux-program-imports = libc.so.6: __libc_start_main, exit, getrlimit, memset, newlocale, setrlimit, sigaction, signal
+# Since 0.0.300 an error that may leave Main (here Peek's error 51) ends the program with "Run-time error n: ..." on standard error:
+# writing it brings the library's DLL procedures (GetProcAddress, LoadLibraryW) and its output lock's wait (Sleep, SwitchToThread).
+program-imports = kernel32.dll!AddVectoredExceptionHandler, kernel32.dll!ExitProcess, kernel32.dll!GetLocaleInfoW, kernel32.dll!GetProcAddress, kernel32.dll!LoadLibraryW, kernel32.dll!Sleep, kernel32.dll!SwitchToThread
+# Linux: the fault handler is registered with sigaction and signal. Writing a run-time error (0.0.300) adds the DLL procedures and the output lock's wait (sched_yield, usleep).
+linux-program-imports = libc.so.6: __libc_start_main, dlopen, dlsym, exit, fcntl, getrlimit, memset, newlocale, open, sched_yield, setrlimit, sigaction, signal, usleep

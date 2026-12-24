@@ -9,11 +9,15 @@ Private Function Fail() As Long
 End Function
 Sub Main()
   Dim S As String, V As Variant, I As Long
+  Dim E As Long
+  On Error Resume Next
   S = String$(999, "x")
   V = S & "y"
   For I = 1 To 200000
     Take S & "z", V, I, "abc"
     Take V, S & "q", Fail()
   Next I
-  If Err.Number <> 5 Then Err.Raise 6
+  E = Err.Number
+  On Error GoTo 0
+  If E <> 5 Then Err.Raise 6
 End Sub

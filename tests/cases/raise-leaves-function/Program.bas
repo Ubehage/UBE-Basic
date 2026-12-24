@@ -4,6 +4,7 @@ Function F() As Long
   F = 2
 End Function
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long
   X = 7
   X = F()

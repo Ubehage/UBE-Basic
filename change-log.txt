@@ -1,5 +1,71 @@
 UBE: list of changes, newest first.
 
+- **0.0.300** (2026-12-23): run-time errors go up, as in VB6 (agent's recommendation, accepted by the owner).
+  - An error with no handler and no active `On Error Resume Next` leaves the procedure and goes up to the caller. One
+    that leaves Sub Main ends the program with "Run-time error <n>: <description>" on standard error and exit code 1.
+    `On Error Resume Next` skips the failing statement and goes on; `On Error GoTo` works as in VB6.
+  - As VB6 does it (measured): an error inside a running handler goes up; an error in a callee reaches the caller's
+    `On Error GoTo`.
+  - Under `On Error Resume Next` a test that fails counts as False, as in C (the owner's decision; VB6 goes into the
+    Then part or the loop): a failing `If` or `ElseIf` condition goes on with the next `ElseIf` or the `Else` part, a
+    failing loop test leaves the loop, a failing `Case` item does not match, a failing `Select Case` value runs `Case
+    Else`, and a failing `For` header skips the loop.
+  - An error that leaves Class_Terminate or a procedure the system calls (AddressOf) ends the program. An error in
+    Class_Initialize reaches the statement with New, and the object is not made.
+  - Library routines pass errors up. `On Error Resume Next` stays only where a routine recovers on purpose (it checks
+    what failed and still gives a correct result, or always leaves a lock), each with a comment saying why.
+  - A windowed program with no standard error shows the message in a box, as VB6 does: the program's name as the
+    title, "Run-time error 'n':" and the description. So does one whose console is a window it opened itself, which
+    closes as the program ends. A console program never shows the box and carries no code for it. With standard error
+    (a console, a pipe, a file) the line goes there and no box opens, also in a windowed program whose standard output
+    is missing and which opened a console window.
+  - When several threads fail at once, the message comes once and whole.
+  - A program whose Main can fail holds the code that writes the message; one whose Main cannot fail does not.
+  - Errors in the compiler's host pass up to Sub Main, which writes the one message and cleans up (the running tool,
+    the temporary folder).
+  - A tool whose work folder was removed while compiling says that the folder is gone (it said the tool could not be
+    started); a tool that fails without writing anything says so.
+  - The memory-limit test sweeps every MB from 1 to 60, then in steps of 10.
+  - Fixed: hangs and false source errors when the compiler gets little memory (below about 43 MB on Windows and 65 MB
+    on Linux).
+  - Fixed: a compile with little memory could report a String constant as an error of the source.
+  - Fixed: Linux left clang's symbolizer files in the temporary folder.
+  - Fixed: with the memory full the message was 15 zero bytes and the number; now the whole line comes, "Run-time
+    error 7: Out of memory" included.
+  - Fixed: a library routine with a Const before its leading `On Error Resume Next` cleared the program's Err.
+  - Fixed: a thread that failed while another was ending the program kept a processor busy while it waited.
+  - Fixed: a format with "ttttt" or "AM/PM" read without memory could be taken for the wrong kind; Str of a number
+    without memory could keep a 0 before the point. Both now give error 7.
+  - Programs carry VB6's error descriptions as a compact table. A Hello world with the Console is 24064 bytes (15360
+    in 0.0.299): the code that writes the message, the box and the texts, and the objects that wait for room; as a
+    console program (Option Console), 21504.
+  - Fixed: Format with an "@" section and a character from U+8000 up gave error 6.
+  - Fixed: Sub Main whose large array got no memory ended with exit code 7 and no message; it gives the message.
+  - Fixed: a Class_Terminate whose frame did not fit the stack was skipped. Its object now waits until its frame fits,
+    with 4 KB kept for the routines that run it; one that fits ends at once, as in VB6. One whose frame alone is
+    more than all the stack its thread may use ends the program with error 28 at that release (on a Linux thread
+    whose stack the system does not tell, it waits instead), and so does a waiting one whose frame still does not fit
+    as its thread or the program ends.
+  - Fixed: an object let go where its Class_Terminate did not fit the stack (in a handler of error 28) could wait for
+    good and never run it. The waiting objects now end in the order they were released, at a later release of a
+    reference on their thread outside an ending object, while the first of them fits (a small one stays behind an
+    older one that does not fit), at the latest as the thread or the program ends. An object let go 64 levels deep
+    inside ending objects waits the same way. None ends once the program is ending, except one that another thread was
+    just starting as the program began to end. Objects still waiting on another thread that runs when the program ends
+    never run it.
+  - Fixed: a Main whose own frame did not fit the stack ended the program with exit code 28 and no message; it gives
+    "Run-time error 28: Out of stack space" and exit code 1. On Linux every Main is checked: one that did not fit a
+    small stack (ulimit -s 256) crashed.
+  - Fixed: on Linux, with a stack limit of 1 MB or less every program ended with error 28, and 1.5 MB of environment
+    made a deep recursion crash. The stack limit now counts from the stack's top, above the environment, and keeps a
+    quarter of the stack free below it, at most 1 MB, as for other threads.
+  - Fixed: on Linux, a program started with standard input, output or error closed gave that descriptor to the first
+    file it opened, so the message or Console's output went into the file; a closed one now gets /dev/null.
+  - Fixed: on Linux, a failed setup of the user's text conversion was not retried and lost error 7.
+  - The test script reads the standard error of a program run under a memory limit too, and starts programs with
+    SW_HIDE (a console window that a windowed program opens can still show). The Linux test script can run a program
+    with a stack limit (linux-program-stack-limit) and with more environment (linux-program-environment).
+
 - **0.0.299** (2026-12-23): conditional compilation, as in VB6.
   - `#If ... Then`, `#ElseIf ... Then`, `#Else`, `#End If` (and `#EndIf`) and `#Const`, inside and outside procedures,
     measured in VB6: lines that are not compiled are never read as code; a directive in a false block is still worked

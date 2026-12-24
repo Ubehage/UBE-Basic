@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim B() As Byte
   Dim I() As Integer
   Dim T() As Boolean

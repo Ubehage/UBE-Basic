@@ -1,5 +1,6 @@
-# Err in Class_Terminate stays there (UBE's silent rule, owner 2026-12-12), its source and help too (0.0.251):
-# Terminate sees the caller's, its own changes go, and the caller's come back.
+# Err in Class_Terminate stays there (owner, 2026-12-12), its source and help too (0.0.251):
+# Terminate sees the caller's, its own changes go, and the caller's come back. Its raise is taken by its own handler: an
+# error that left Class_Terminate would end the program (VB6, 0.0.300).
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0

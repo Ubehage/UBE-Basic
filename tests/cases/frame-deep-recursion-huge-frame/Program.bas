@@ -40,6 +40,7 @@ Type TH
 End Type
 Dim Deepest As Long
 Function Down(ByVal N As Long) As Long
+  On Error Resume Next
   Dim X1 As TH, X2 As TH, X3 As TH, X4 As TH, X5 As TH, X6 As TH, X7 As TH, X8 As TH, X9 As TH, X10 As TH, X11 As TH, X12 As TH, X13 As TH, X14 As TH, X15 As TH, X16 As TH, X17 As TH, X18 As TH, X19 As TH, X20 As TH
   PokeLong VarPtr(X1.S.S.S.S.S.S.B), N
   PokeLong VarPtr(X2.S.S.S.S.S.S.B), N
@@ -65,6 +66,7 @@ Function Down(ByVal N As Long) As Long
   Down = Down(N + 1)
 End Function
 Function Main() As Long
+  On Error Resume Next
   Main = Down(1)
   If (Err = 28) And (Deepest > 20) And (Deepest < 60) Then Main = 1 Else Main = 2 + Deepest * 10
 End Function

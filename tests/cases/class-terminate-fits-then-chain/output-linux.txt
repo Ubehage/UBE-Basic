@@ -1,0 +1,7 @@
+init 0
+size 0
+create 0
+after wide release: wide ended 45
+after chain release: nodes ended 200
+after one more release: nodes ended 201
+main end: nodes ended 201, wide ended 45

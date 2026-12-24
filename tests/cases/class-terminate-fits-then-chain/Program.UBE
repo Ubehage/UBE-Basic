@@ -1,0 +1,7 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Wide; Wide.cls
+Class=Node; Node.cls
+Startup="Sub Main"
+Name="FitsThenChain"
+Console=Yes

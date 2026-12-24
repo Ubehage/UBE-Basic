@@ -1,6 +1,5 @@
 divides 6 11 11
-raises 9 1234 1234
+raises 10 1234 1234
 handles 78 0 77
 nested 110 0
-endless True True True 28 28
 after 103

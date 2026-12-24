@@ -4,6 +4,7 @@ Private Sub Fail(ByVal N As Long)
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   Dim N As Long
   Dim Total As Long
   For N = 1 To 1000000

@@ -1,4 +1,5 @@
-# For many values, small and beyond 64 bits: (a \ b) * b + a Mod b = a, and a Mod b takes the sign of a.
+# For many values, small and beyond 64 bits: (a \ b) * b + a Mod b = a, and a Mod b takes the sign of a. A check whose
+# product passes 128 bits (error 6) is skipped (Resume Next; 0.0.300: such a condition no longer counts as False).
 compiler-exit = 0
 program-exit = 0
 time-limit = 20000

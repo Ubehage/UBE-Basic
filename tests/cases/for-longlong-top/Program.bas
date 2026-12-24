@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long, L As LongLong
   For L = 9223372036854775805 To 9223372036854775807
     X = X + 1

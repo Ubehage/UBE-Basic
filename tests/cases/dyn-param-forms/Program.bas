@@ -1,8 +1,10 @@
 Sub Touch(A() As Long)
+  On Error Resume Next
   A(2) = 7
 End Sub
 
 Function Upper(A() As Long) As Long
+  On Error Resume Next
   Upper = UBound(A)
 End Function
 

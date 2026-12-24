@@ -1,0 +1,8 @@
+# Objects a thread released with the stack nearly used up (in a handler of error 28) wait for room in the thread's own
+# list; at the latest they end as the thread ends, in the order they were released (0.0.300 fix round 4: in the reverse
+# order).
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

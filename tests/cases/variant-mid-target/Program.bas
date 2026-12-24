@@ -12,6 +12,7 @@ Private Sub Report(ByVal Title As String, V As Variant)
 End Sub
 
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim V As Variant, A(1) As Variant, R As T, W As Variant, D() As Variant
   V = "Hello": Mid(V, 2, 3) = "abc": Report "string", V

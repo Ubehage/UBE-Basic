@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim X As Long, Y As Long
   Y = 4
   Select Case 9223372036854775807 * 9223372036854775807 * 9223372036854775807

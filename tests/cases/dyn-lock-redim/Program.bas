@@ -4,6 +4,7 @@ Dim E2 As Long
 Dim E3 As Long
 
 Sub G(X As Long)
+  On Error Resume Next
   ReDim M(5)
   E1 = Err
   Err.Clear
@@ -16,6 +17,7 @@ Sub G(X As Long)
 End Sub
 
 Function Main() As Long
+  On Error Resume Next
   ReDim M(100000)
   M(1) = 1
   G M(1)

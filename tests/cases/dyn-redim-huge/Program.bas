@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim A() As Long
   Dim N As LongLong
   ReDim A(1 To 4000000000000)

@@ -1,0 +1,6 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Node; Node.cls
+Startup="Sub Main"
+Name="Chain"
+Console=Yes

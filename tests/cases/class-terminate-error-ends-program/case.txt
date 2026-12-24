@@ -1,0 +1,5 @@
+# An error that leaves Class_Terminate ends the program, even with a handler in the caller (VB6 fatal, 0.0.300; before: 5).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt

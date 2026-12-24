@@ -34,6 +34,8 @@ End Sub
 
 'An object that ends is closed (owner, 2026-12-12: Set c = Nothing "Will automatically close if the user forgot").
 Private Sub Class_Terminate()
+  'Resume Next: an error that left Class_Terminate would end the program; closing the console has none to give.
+  On Error Resume Next
   Call Close
 End Sub
 

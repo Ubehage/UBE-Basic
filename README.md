@@ -160,10 +160,9 @@ anything?* If you are looking for a true successor to VB6, twinBASIC carries tha
 
 **Will UBE compile existing VB6 projects?**<br>
 Valid VB6 code is meant to compile. UBE keeps VB6's syntax but deliberately rethinks some of what happens
-underneath, so certain VB6 quirks behave differently. Two examples: whole-number arithmetic is done in 64
-bits, so a large result does not overflow halfway; and a run-time error never stops the program or shows a
-message. The failing statement is skipped, and `Err` and `WasError` tell what happened. *If your code depends
-on exact VB6 behavior, twinBASIC is likely the better choice.*
+underneath, so certain VB6 quirks behave differently. One example: whole-number arithmetic is done in 64
+bits, so a large result does not overflow halfway. *If your code depends on exact VB6 behavior, twinBASIC is
+likely the better choice.*
 
 **Is UBE for beginners or experienced programmers?**<br>
 Both. A beginner can write a simple program without first learning about memory management or how compilers

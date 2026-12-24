@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim A() As Long
   Dim B() As Long
   Dim Fx(2 To 3, 1 To 2) As Long

@@ -3,6 +3,7 @@ Type TA
   L As Long
 End Type
 Function MakeErr() As TA
+  On Error Resume Next
   Dim V As Long
   V = 300
   MakeErr.L = 9

@@ -3,6 +3,7 @@ Type TA
   L As Long
 End Type
 Function Main() As Long
+  On Error Resume Next
   Dim X As TA
   Dim V As Long
   X.B = 1

@@ -7,6 +7,8 @@ End Sub
 
 'Ends an object whose Class_Terminate works with Err in the way Mode says, then shows the caller's Err.
 Sub Try(ByVal Mode As Long)
+  'Fail's error stays in Err for the rest (Resume Next: without it the error would leave Try, 0.0.300).
+  On Error Resume Next
   Dim X As Class1
   Fail
   Set X = New Class1

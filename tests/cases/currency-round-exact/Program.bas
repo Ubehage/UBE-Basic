@@ -1,5 +1,6 @@
 Option Explicit
 Sub T(ByVal A As Currency)
+  On Error Resume Next
   Dim C As Currency
   Dim P As Long
   C = 7: Err.Clear: C = Int(A): Console.WriteLine CStr(C) & " " & Err
@@ -9,6 +10,7 @@ Sub T(ByVal A As Currency)
   Next P
 End Sub
 Sub Main()
+  On Error Resume Next
   Console.Show
   T -1.005@
   T 0.006@

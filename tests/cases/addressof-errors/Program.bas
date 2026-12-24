@@ -1,6 +1,6 @@
-'AddressOf (T42): errors inside a procedure the system calls never crash the program. A run-time error skips its
-'statement as anywhere (Err and LastError keep it); Err.Raise leaves the procedure, which gives what it has, and
-'the error stays in Err and LastError; the caller of the system goes on. Callbacks nest; endless nesting ends with
+'AddressOf (T42): errors inside a procedure the system calls never crash the program. Under Resume Next a run-time
+'error skips its statement as anywhere (Err and LastError keep it), and so does Err.Raise; the caller of the system
+'goes on (an error that left the procedure would end the program, 0.0.300). Callbacks nest; endless nesting ends with
 'error 28 (out of stack space), as endless calls do. Called through Asm as in addressof-types.
 Option Explicit
 
@@ -27,12 +27,14 @@ Private Function CallWhole(ByVal Address As LongPtr, ByVal A As LongLong, ByVal 
 End Function
 
 Private Function Divides(ByVal A As Long, ByVal B As Long) As Long
+  On Error Resume Next
   Divides = 5
   Divides = A \ B
   Divides = Divides + 1
 End Function
 
 Private Function Raises(ByVal A As Long, ByVal B As Long) As Long
+  On Error Resume Next
   Raises = 9
   Err.Raise 1234
   Raises = 10
@@ -52,6 +54,7 @@ Private Function Nested(ByVal N As Long, ByVal Address As LongPtr) As Long
 End Function
 
 Private Function Endless(ByVal N As Long, ByVal Address As LongPtr) As Long
+  On Error Resume Next
   Levels = N
   Endless = 1 + CallWhole(Address, N + 1, Address)
 End Function
@@ -65,7 +68,9 @@ Sub Main()
   Err.Clear
   Console.WriteLine "handles " & CallWhole(AddressOf Handles, 0, 0) & " " & Err.Number & " " & LastError.Number
   Console.WriteLine "nested " & CallWhole(AddressOf Nested, 10, AddressOf Nested) & " " & Err.Number
+  Console.WriteLine "after " & CallWhole(AddressOf Nested, 3, AddressOf Nested)
+  'Endless nesting: a callback that finds no stack for itself cannot run, and nothing can take that error 28: the
+  'program ends with its message (0.0.300; until then the callback gave 0).
   Result = CallWhole(AddressOf Endless, 1, AddressOf Endless)
   Console.WriteLine "endless " & (Result > 10000) & " " & (Levels > 10000) & " " & (Result <= Levels) & " " & Err.Number & " " & LastError.Number
-  Console.WriteLine "after " & CallWhole(AddressOf Nested, 3, AddressOf Nested)
 End Sub

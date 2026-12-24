@@ -8,6 +8,7 @@ Sub Check(ByVal Wanted As Long)
   Err.Clear
 End Sub
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   Dim W As Variant
   Dim L(2) As Long

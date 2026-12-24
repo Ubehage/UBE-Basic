@@ -9,20 +9,24 @@ Option Explicit
 'the part kept free below the lowest address a call may start from.
 Private Const STACK_SIZE As Long = 67108864     '64 MB
 Private Const STACK_SPARE As Long = 1048576     '1 MB
+'The line a Main whose own frame does not fit the stack writes to standard error before the program ends (with LF).
+Private Const MAIN_NO_STACK_TEXT As String = "Run-time error 28: Out of stack space"
 'The functions of the C library the start-up code and the routines here call.
-Private Const LIBC_FUNCTIONS As String = "__libc_start_main exit getrlimit setrlimit calloc realloc free memset memcpy memmove memcmp bcmp dlopen dlsym __errno_location sigaction signal newlocale pthread_key_create pthread_key_delete pthread_getspecific pthread_setspecific pthread_self pthread_getattr_np pthread_attr_getstack pthread_attr_destroy sched_yield usleep"
+Private Const LIBC_FUNCTIONS As String = "__libc_start_main exit getrlimit setrlimit calloc realloc free memset memcpy memmove memcmp bcmp dlopen dlsym __errno_location sigaction signal newlocale pthread_key_create pthread_key_delete pthread_getspecific pthread_setspecific pthread_self pthread_getattr_np pthread_attr_getstack pthread_attr_destroy sched_yield usleep fcntl open"
 
 'Returns the IR of the program's start: _start hands the program to the C library's __libc_start_main, which
 'calls @ube_main once the library is ready and ends the process with what it returns. @ube_main asks for a
 '64 MB stack (Linux lets the main stack grow up to its limit, 8 MB unless set), makes the main thread's context
-'(zeroed, with the stack limit that calls check) and calls Main with it, as on Windows. Before Main it makes the
+'(zeroed, with the stack limit that calls check, counted from the stack's real top: @ube.stack.end), checks that Main's
+'own frame fits above that limit, and calls Main with it, as on Windows. Before Main it makes the
 'user's locale once and keeps it, never freed (the library's PlatformLocale makes its own when it needs it): while
 'one locale holds them, glibc keeps the locale's data loaded, so making it later needs only a little memory, and a
 'failure for lack of memory can be tried again. Loaded with the memory nearly full, glibc may answer that the
 'locale is missing (ENOENT), and the program would use the "C" locale for the rest of the run (measured
 '2026-12-17). Freed again at the start, the data of a locale loaded from files (LOCPATH, not the system's
-'locale-archive) went with it, and the library loaded it anew later, with the memory full (measured 2026-12-17). The routines
-'for procedures in libraries (Declare), for arrays' memory and, when the program uses Peek or Poke, theirs follow.
+'locale-archive) went with it, and the library loaded it anew later, with the memory full (measured 2026-12-17). First of
+'all it opens /dev/null for each of the descriptors 0, 1 and 2 that is closed (@ube.standard.open). The routines for
+'procedures in libraries (Declare), for arrays' memory and, when the program uses Peek or Poke, theirs follow.
 Public Function LinuxStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemory As Boolean, ByVal ContextSize As Long) As String
   Dim Text As String
 
@@ -40,8 +44,10 @@ Public Function LinuxStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemory
   'program exports (LinuxBuild), so that the compiler's host, itself a UBE program, gives the programs it starts that
   'limit and not the raised one (0.0.298; GiveUserStackLimit in host\linux\modHost64.bas).
   Text = Text & "@ube_user_stack_limit = global i64 0" & vbLf
-  Text = Text & "@ube.main.ctx = internal global ptr null" & vbLf & vbLf
+  Text = Text & "@ube.main.ctx = internal global ptr null" & vbLf
+  Text = Text & "@ube.main.nostack = private unnamed_addr constant [" & CStr(Len(MAIN_NO_STACK_TEXT) + 1) & " x i8] c""" & MAIN_NO_STACK_TEXT & "\0A""" & vbLf & vbLf
   Text = Text & "define i32 @ube_main(i32 %argc, ptr %argv, ptr %envp) nounwind {" & vbLf & "entry:" & vbLf
+  Text = Text & "  call void @ube.standard.open()" & vbLf
   If UsesMemory Then Text = Text & "  call void @ube.memory.install()" & vbLf
   'RLIMIT_STACK (3): {current, largest}; raised to 64 MB when it is less and the largest allows (else as much as
   'it allows). The limit the checks use is what the system gives, at most 64 MB; 8 MB when it cannot be read.
@@ -67,27 +73,41 @@ Public Function LinuxStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemory
   Text = Text & "sized:" & vbLf
   Text = Text & "  %found = phi i64 [ %current, %entry ], [ %given, %raising ]" & vbLf
   Text = Text & "  %known = select i1 %gotten, i64 %found, i64 8388608" & vbLf
-  Text = Text & "  %large = icmp ugt i64 %known, " & CStr(STACK_SIZE) & vbLf
-  Text = Text & "  %size = select i1 %large, i64 " & CStr(STACK_SIZE) & ", i64 %known" & vbLf
-  Text = Text & "  %usable = sub i64 %size, " & CStr(STACK_SPARE) & vbLf
+  Text = Text & "  %over = icmp ugt i64 %known, " & CStr(STACK_SIZE) & vbLf
+  Text = Text & "  %size = select i1 %over, i64 " & CStr(STACK_SIZE) & ", i64 %known" & vbLf
   Text = Text & "  %ctx = alloca [" & CStr(ContextSize) & " x i8], align 16" & vbLf
   'Zeroed by memset: a store of a whole [n x i8] made clang take 4 s on any program once PerThread arrays made the
   'context 31 KB (LLVM split it into a store per byte).
   Text = Text & "  call void @llvm.memset.p0.i64(ptr align 16 %ctx, i8 0, i64 " & CStr(ContextSize) & ", i1 false)" & vbLf
   Text = Text & "  %stack.top = ptrtoint ptr %ctx to i64" & vbLf
-  Text = Text & "  %stack.limit = sub i64 %stack.top, %usable" & vbLf
-  Text = Text & "  %stack.limitp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_LIMIT) & vbLf
-  Text = Text & "  store i64 %stack.limit, ptr %stack.limitp" & vbLf
+  'The limit counts from the stack's real top, above the arguments, the environment and the program's file name, which
+  'the system puts on the stack above the first frame and counts in the stack's limit (@ube.stack.end; 0.0.300 fix
+  'round 4: it counted from the context, and 1.5 MB of environment took the whole part kept free below the limit). As
+  'for another thread (ThreadLimit), a quarter of the stack is kept free below the limit, at most STACK_SPARE (fix
+  'round 4: always 1 MB, so a stack of 1 MB or less left no room above the limit at all).
+  Text = Text & "  %stack.found = call i64 @ube.stack.end(ptr %argv, ptr %envp)" & vbLf
+  Text = Text & "  %stack.lost = icmp ult i64 %stack.found, %stack.top" & vbLf
+  Text = Text & "  %stack.end = select i1 %stack.lost, i64 %stack.top, i64 %stack.found" & vbLf
+  Text = Text & "  %stack.low = sub i64 %stack.end, %size" & vbLf
+  Text = Text & ThreadLimit("%stack.low", "%stack.end", "%ctx", STACK_SPARE)
+  Text = Text & "  %stack.topp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_TOP) & vbLf
+  Text = Text & "  store i64 %stack.top, ptr %stack.topp" & vbLf
   'The main thread's context, for the entries the system calls (modEmit EmitCallbackEntries, T42).
   Text = Text & "  store ptr %ctx, ptr @ube.main.ctx" & vbLf
-  'Main's frame must fit above the limit too; else the program ends at once with exit code 28 (out of stack
-  'space), as on Windows.
+  'Main's frame must fit above the limit too; else error 28 (Out of stack space) ends the program at once, with its
+  'message and exit code 1, as on Windows. Here the limit is the system's, so it is checked when the program runs, for
+  'every Main (0.0.300 fix round 4: only frames over 512 KB were checked, on the belief that 1 MB was always free below
+  'the limit, and a Main of 320 KB crashed with a stack of 256 KB). Before Main nothing else has run, so the message is
+  'written as it is, the line @ube.unhandled would write for error 28 (the system calls write, to descriptor 2, and
+  'exit_group, so the program imports nothing more), and a program whose Main cannot fail still carries no message
+  'writer.
   Text = Text & "  %main.frame = load i64, ptr @ube.main.frame" & vbLf
-  Text = Text & "  %main.need = add i64 %stack.limit, %main.frame" & vbLf
+  Text = Text & "  %main.need = add i64 %limit, %main.frame" & vbLf
   Text = Text & "  %main.deep = icmp ult i64 %stack.top, %main.need" & vbLf
   Text = Text & "  br i1 %main.deep, label %deep, label %run" & vbLf
   Text = Text & "deep:" & vbLf
-  Text = Text & "  call void @exit(i32 28)" & vbLf
+  Text = Text & "  %deep.wrote = call i64 asm sideeffect ""syscall"", ""={rax},{rax},{rdi},{rsi},{rdx},~{rcx},~{r11},~{memory}""(i64 1, i64 2, ptr @ube.main.nostack, i64 " & CStr(Len(MAIN_NO_STACK_TEXT) + 1) & ")" & vbLf
+  Text = Text & "  %deep.ended = call i64 asm sideeffect ""syscall"", ""={rax},{rax},{rdi},~{rcx},~{r11},~{memory}""(i64 231, i64 1)" & vbLf
   Text = Text & "  unreachable" & vbLf
   Text = Text & "run:" & vbLf
   'The locale of LC_NUMERIC, LC_TIME and LC_MONETARY (masks 2, 4 and 16), as PlatformLocale makes it.
@@ -95,22 +115,145 @@ Public Function LinuxStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemory
   'Kept, never freed: its data stays loaded for the whole run (see above).
   If MainIsFunction Then
     Text = Text & "  %code = call i32 " & IR_MAIN_NAME & "(ptr %ctx)" & vbLf
+    Text = Text & MainRaisedCheck()
     Text = Text & "  call void @ube.program.end(ptr %ctx)" & vbLf
     Text = Text & "  ret i32 %code" & vbLf & "}" & vbLf
   Else
     Text = Text & "  call void " & IR_MAIN_NAME & "(ptr %ctx)" & vbLf
+    Text = Text & MainRaisedCheck()
     Text = Text & "  call void @ube.program.end(ptr %ctx)" & vbLf
     Text = Text & "  ret i32 0" & vbLf & "}" & vbLf
   End If
+  Text = Text & LinuxStandardIR() & LinuxStackEndIR()
   Text = Text & LinuxLibraryIR() & LinuxHeapIR() & LinuxThreadIR(ContextSize)
   If UsesMemory Then Text = Text & LinuxMemoryIR()
   LinuxStartupIR = Text
 End Function
 
+'Returns the IR of @ube.stack.end(argv, envp), which the start calls: the main stack's highest address, above what the
+'system put on it before the first frame. Linux puts the program's file name at the top of the stack, 8 bytes below its
+'end, then the environment's and the arguments' texts below it, and counts them all in the stack's limit. So the end is
+'the end of the highest of those texts (the arguments, the environment and AT_EXECFN's file name from the auxiliary
+'vector that follows the environment), its zero and those 8 bytes, at the next page, and one page more to be safe; 0
+'when there is none. "no-builtins": LLVM must not make its loop a call of strlen, which the program does not import.
+Private Function LinuxStackEndIR() As String
+  Dim Text As String
+
+  Text = vbLf & "define internal i64 @ube.stack.end(ptr %argv, ptr %envp) noinline nounwind ""no-builtins"" {" & vbLf & "entry:" & vbLf
+  Text = Text & "  br label %args" & vbLf
+  Text = Text & "args:" & vbLf
+  Text = Text & "  %ai = phi i64 [ 0, %entry ], [ %ainext, %arg ]" & vbLf
+  Text = Text & "  %am = phi i64 [ 0, %entry ], [ %amnext, %arg ]" & vbLf
+  Text = Text & "  %ap = getelementptr ptr, ptr %argv, i64 %ai" & vbLf
+  Text = Text & "  %a = load ptr, ptr %ap" & vbLf
+  Text = Text & "  %anone = icmp eq ptr %a, null" & vbLf
+  Text = Text & "  br i1 %anone, label %envs, label %arg" & vbLf
+  Text = Text & "arg:" & vbLf
+  Text = Text & "  %aat = ptrtoint ptr %a to i64" & vbLf
+  Text = Text & "  %amore = icmp ugt i64 %aat, %am" & vbLf
+  Text = Text & "  %amnext = select i1 %amore, i64 %aat, i64 %am" & vbLf
+  Text = Text & "  %ainext = add i64 %ai, 1" & vbLf
+  Text = Text & "  br label %args" & vbLf
+  Text = Text & "envs:" & vbLf
+  Text = Text & "  %ei = phi i64 [ 0, %args ], [ %einext, %env ]" & vbLf
+  Text = Text & "  %em = phi i64 [ %am, %args ], [ %emnext, %env ]" & vbLf
+  Text = Text & "  %ep = getelementptr ptr, ptr %envp, i64 %ei" & vbLf
+  Text = Text & "  %e = load ptr, ptr %ep" & vbLf
+  Text = Text & "  %enone = icmp eq ptr %e, null" & vbLf
+  Text = Text & "  br i1 %enone, label %auxstart, label %env" & vbLf
+  Text = Text & "env:" & vbLf
+  Text = Text & "  %eat = ptrtoint ptr %e to i64" & vbLf
+  Text = Text & "  %emore = icmp ugt i64 %eat, %em" & vbLf
+  Text = Text & "  %emnext = select i1 %emore, i64 %eat, i64 %em" & vbLf
+  Text = Text & "  %einext = add i64 %ei, 1" & vbLf
+  Text = Text & "  br label %envs" & vbLf
+  'The auxiliary vector: pairs of a type and a value after the environment's null, until the type 0; AT_EXECFN is 31.
+  Text = Text & "auxstart:" & vbLf
+  Text = Text & "  %auxv = getelementptr ptr, ptr %ep, i64 1" & vbLf
+  Text = Text & "  br label %aux" & vbLf
+  Text = Text & "aux:" & vbLf
+  Text = Text & "  %xi = phi i64 [ 0, %auxstart ], [ %xinext, %auxone ]" & vbLf
+  Text = Text & "  %xm = phi i64 [ %em, %auxstart ], [ %xmnext, %auxone ]" & vbLf
+  Text = Text & "  %xtp = getelementptr i64, ptr %auxv, i64 %xi" & vbLf
+  Text = Text & "  %xt = load i64, ptr %xtp" & vbLf
+  Text = Text & "  %xend = icmp eq i64 %xt, 0" & vbLf
+  Text = Text & "  br i1 %xend, label %found, label %auxone" & vbLf
+  Text = Text & "auxone:" & vbLf
+  Text = Text & "  %xvi = add i64 %xi, 1" & vbLf
+  Text = Text & "  %xvp = getelementptr i64, ptr %auxv, i64 %xvi" & vbLf
+  Text = Text & "  %xv = load i64, ptr %xvp" & vbLf
+  Text = Text & "  %isname = icmp eq i64 %xt, 31" & vbLf
+  Text = Text & "  %xmore = icmp ugt i64 %xv, %xm" & vbLf
+  Text = Text & "  %xtake = and i1 %isname, %xmore" & vbLf
+  Text = Text & "  %xmnext = select i1 %xtake, i64 %xv, i64 %xm" & vbLf
+  Text = Text & "  %xinext = add i64 %xi, 2" & vbLf
+  Text = Text & "  br label %aux" & vbLf
+  Text = Text & "found:" & vbLf
+  Text = Text & "  %nothing = icmp eq i64 %xm, 0" & vbLf
+  Text = Text & "  br i1 %nothing, label %unknown, label %scan" & vbLf
+  Text = Text & "unknown:" & vbLf
+  Text = Text & "  ret i64 0" & vbLf
+  Text = Text & "scan:" & vbLf
+  Text = Text & "  %s = inttoptr i64 %xm to ptr" & vbLf
+  Text = Text & "  br label %len" & vbLf
+  Text = Text & "len:" & vbLf
+  Text = Text & "  %li = phi i64 [ 0, %scan ], [ %linext, %lenstep ]" & vbLf
+  Text = Text & "  %lp = getelementptr i8, ptr %s, i64 %li" & vbLf
+  Text = Text & "  %lc = load i8, ptr %lp" & vbLf
+  Text = Text & "  %lz = icmp eq i8 %lc, 0" & vbLf
+  Text = Text & "  br i1 %lz, label %ended, label %lenstep" & vbLf
+  Text = Text & "lenstep:" & vbLf
+  Text = Text & "  %linext = add i64 %li, 1" & vbLf
+  Text = Text & "  br label %len" & vbLf
+  'The zero's address, 1 for it and 8 below the end; up to the next page (4096 bytes), then one page more.
+  Text = Text & "ended:" & vbLf
+  Text = Text & "  %zero = add i64 %xm, %li" & vbLf
+  Text = Text & "  %past = add i64 %zero, 4104" & vbLf
+  Text = Text & "  %page = and i64 %past, -4096" & vbLf
+  Text = Text & "  %end = add i64 %page, 4096" & vbLf
+  Text = Text & "  ret i64 %end" & vbLf & "}" & vbLf
+  LinuxStackEndIR = Text
+End Function
+
+'Returns the IR of @ube.standard.open, which the start calls first: each of the descriptors 0, 1 and 2 (standard input,
+'output and error) that the program was started without (closed: fcntl F_GETFD fails) gets /dev/null, read and write
+'(agent's choice, 2026-12-24: ordinary C programs do not do this, glibc does it only for setuid programs; UBE does it so
+'that a closed standard descriptor never lets a message or Console's output land in the user's own file). Linux gives
+'a file the lowest descriptor that is free, so without this the first file the program
+'opens would become its standard error or output, and the message of an error that ends the program, or Console's
+'output, would go into it, or Console's input come from it (0.0.300 fix round 3, measured in UBE Build Mint with
+'2>&-, >&- and <&-). Going from 0 up, each open gets the descriptor that was closed. When /dev/null cannot be opened,
+'that descriptor stays closed.
+Private Function LinuxStandardIR() As String
+  Dim Text As String
+  Dim Descriptor As Long
+  Dim Name As String
+
+  Text = vbLf & "declare i32 @fcntl(i32, i32, ...) nounwind" & vbLf
+  Text = Text & "declare i32 @open(ptr, i32, ...) nounwind" & vbLf
+  Text = Text & "@ube.standard.null = private unnamed_addr constant [10 x i8] c""/dev/null\00""" & vbLf & vbLf
+  Text = Text & "define internal void @ube.standard.open() noinline nounwind {" & vbLf & "entry:" & vbLf
+  For Descriptor = 0 To 2
+    Name = "%fd" & CStr(Descriptor)
+    'F_GETFD (1); O_RDWR (2).
+    Text = Text & "  " & Name & ".flags = call i32 (i32, i32, ...) @fcntl(i32 " & CStr(Descriptor) & ", i32 1)" & vbLf
+    Text = Text & "  " & Name & ".closed = icmp slt i32 " & Name & ".flags, 0" & vbLf
+    Text = Text & "  br i1 " & Name & ".closed, label " & Name & ".open, label " & Name & ".done" & vbLf
+    Text = Text & Mid$(Name, 2) & ".open:" & vbLf
+    Text = Text & "  " & Name & ".null = call i32 (ptr, i32, ...) @open(ptr @ube.standard.null, i32 2)" & vbLf
+    Text = Text & "  br label " & Name & ".done" & vbLf
+    Text = Text & Mid$(Name, 2) & ".done:" & vbLf
+  Next Descriptor
+  Text = Text & "  ret void" & vbLf & "}" & vbLf
+  LinuxStandardIR = Text
+End Function
+
 'Returns the IR that finds the context of the thread a callback runs on (T42 part 2, T43), as on Windows
 '(modTargetWindows ThreadIR) but with the C library's thread-specific data: a key made the first time any thread
 'needs it (pthread_key_create; two threads at once: one keeps its key, the other deletes its own), its stack
-'from pthread_getattr_np (when that fails, the limit is 64 KB below where the callback runs). When the thread
+'from pthread_getattr_np (when that fails, the limit is 64 KB below where the callback runs, and the stack's top is
+'not known: CONTEXT_STACK_TOP stays 0, so @ube.obj.release.some never declares that a Class_Terminate can never fit
+'there; it waits, and the thread's end runs it where the check of its frame alone decides). When the thread
 'ends, the C library calls @ube.thread.ended with the context: it is put back under the key while what the
 'thread holds goes back (a callback then finds it), then taken away and its memory freed.
 Private Function LinuxThreadIR(ByVal ContextSize As Long) As String
@@ -179,12 +322,16 @@ Private Function LinuxThreadIR(ByVal ContextSize As Long) As String
   Text = Text & "  %near = sub i64 %at, 65536" & vbLf
   Text = Text & "  %guesslimitp = getelementptr i8, ptr %made, i64 " & CStr(CONTEXT_STACK_LIMIT) & vbLf
   Text = Text & "  store i64 %near, ptr %guesslimitp" & vbLf
+  Text = Text & "  %guesstopp = getelementptr i8, ptr %made, i64 " & CStr(CONTEXT_STACK_TOP) & vbLf
+  Text = Text & "  store i64 0, ptr %guesstopp" & vbLf
   Text = Text & "  br label %keep" & vbLf
   Text = Text & "known:" & vbLf
   Text = Text & "  %low = load i64, ptr %addrp" & vbLf
   Text = Text & "  %size = load i64, ptr %sizep" & vbLf
   Text = Text & "  %high = add i64 %low, %size" & vbLf
   Text = Text & ThreadLimit("%low", "%high", "%made", STACK_SPARE)
+  Text = Text & "  %knowntopp = getelementptr i8, ptr %made, i64 " & CStr(CONTEXT_STACK_TOP) & vbLf
+  Text = Text & "  store i64 %high, ptr %knowntopp" & vbLf
   Text = Text & "  br label %keep" & vbLf
   Text = Text & "keep:" & vbLf
   Text = Text & "  %set = call i32 @pthread_setspecific(i32 %index, ptr %made)" & vbLf
@@ -514,7 +661,9 @@ Public Function LinuxBuild(IRParts() As String, ByVal OutputPath As String, ByVa
   '4 cores, measured on Mint), where one thread links, as fast (16 ms either way).
   LinuxBuild = RunTool(ToolFolder, "ld.lld", "--threads=1 -shared -soname libc.so.6 -o libc.so.6 libc.o", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
-  LinuxBuild = RunTool(ToolFolder, "ld.lld", "--threads=1 -s -e _start --dynamic-linker=/lib64/ld-linux-x86-64.so.2 -z noexecstack --export-dynamic-symbol=ube_user_stack_limit -o program program.o libc.so.6", TempFolder, Problem)
+  '--gc-sections: a String constant of strings.bin (WriteStreamedStrings) is in a section of its own, left out when
+  'nothing uses it (0.0.300).
+  LinuxBuild = RunTool(ToolFolder, "ld.lld", "--threads=1 -s -e _start --gc-sections --dynamic-linker=/lib64/ld-linux-x86-64.so.2 -z noexecstack --export-dynamic-symbol=ube_user_stack_limit -o program program.o libc.so.6", TempFolder, Problem)
   If (LinuxBuild <> 0) Then Exit Function
   LinuxBuild = PlaceProgram(ToolFolder, "ld.lld", TempFolder, "program", OutputPath, Problem)
 End Function

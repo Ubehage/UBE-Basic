@@ -2,6 +2,7 @@
 ' use On Error, which clears Err, so the compiler keeps the program's Err around them (VB6 leaves it).
 Option Explicit
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim L As Long
   Dim V

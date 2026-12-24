@@ -23,9 +23,11 @@ Const SS As Single = 1 / 3
 Const Tiny = 4.94065645841247E-324
 Const DD = 0.1 + 0.2 - 0.3
 Private Function Bits(ByVal D As Double) As String
+  On Error Resume Next
   Bits = Hex$(PeekLong(VarPtr(D) + 4)) & ":" & Hex$(PeekLong(VarPtr(D)))
 End Function
 Sub Main()
+  On Error Resume Next
   Console.Show
   Console.WriteLine "A " & A & " " & Bits(A)
   Console.WriteLine "B " & B & " " & Bits(B) & " =0.3 " & (B = 0.3)

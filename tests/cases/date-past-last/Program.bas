@@ -8,6 +8,7 @@ Sub R(ByVal L As String)
 End Sub
 
 Sub T(ByVal D As Date, ByVal P As String)
+  On Error Resume Next
   Dim X As Double
   Dim I As Integer
   Dim L As LongLong
@@ -39,6 +40,7 @@ Sub T(ByVal D As Date, ByVal P As String)
 End Sub
 
 Sub Main()
+  On Error Resume Next
   Console.Show
   Dim D As Date
   Dim N As Long

@@ -1,0 +1,8 @@
+# An object released with the stack nearly used up (in a handler of error 28) waits for room before its Class_Terminate
+# runs; with no later release at all, it ends as the program ends, before the objects still held (0.0.300 fix round 3:
+# its Class_Terminate never ran). Fix round 4: every later release of a reference is a moment for it, also one that ends
+# nothing (Main wrote "back" and "end" with Console after it, which now ends it at "back"), so Main does nothing more.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

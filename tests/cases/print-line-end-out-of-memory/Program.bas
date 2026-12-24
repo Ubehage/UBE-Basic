@@ -10,6 +10,8 @@ Private Word As String
 
 'Fills the memory with Strings, halving their size until not even one character fits.
 Private Sub FillMemory()
+  'Each failing String$ is taken here (Resume Next; since 0.0.300 the error would leave FillMemory).
+  On Error Resume Next
   Dim Size As Long
 
   Size = 1048576
@@ -26,6 +28,7 @@ End Sub
 
 'Gives the memory back.
 Private Sub FreeMemory()
+  On Error Resume Next
   Dim Index As Long
 
   For Index = 0 To (Count - 1)
@@ -36,6 +39,7 @@ End Sub
 
 'Gives back the last Pieces Strings FillMemory made (the smallest), so a little memory is free.
 Private Sub FreeLast(ByVal Pieces As Long)
+  On Error Resume Next
   Do While ((Pieces > 0) And (Count > 0))
     Count = (Count - 1)
     Parts(Count) = ""
@@ -53,6 +57,7 @@ Failing:
 End Function
 
 Function Main() As Long
+  On Error Resume Next
   Dim Bad As Long
   Dim Room As Long
   Dim Problem As Long

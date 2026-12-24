@@ -1,4 +1,5 @@
 Function Main() As Long
+  On Error Resume Next
   Dim I As Long
   Dim N As Long
   Dim X As Long
