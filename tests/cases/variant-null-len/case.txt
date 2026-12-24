@@ -1,3 +1,5 @@
-# Len(Null) is refused for now (VB6 gives Null).
-compiler-exit = 1
-message = {source}(3,25): error: Null can only be stored into a Variant or passed for a Variant parameter; written anywhere else it is refused (where VB6 needs a value of another type, it fails there with Invalid use of Null, error 94).
+# Len(Null) is Null, as in VB6 (measured 2026-12-24, scratchpad t301\fix1\vb6\nul1; LenB too). Until 0.0.301's fix
+# round 1 it was refused when compiling (the lead's decision under the owner's authority, 2026-12-24, audit item O7).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

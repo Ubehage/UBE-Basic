@@ -1,4 +1,7 @@
-# 200 parentheses, minus signs, Nots and calls inside each other are taken (the limit, as the parser has one).
+# 200 levels inside each other are taken (the limit, as the parser has one): 100 parentheses, 99 Nots each after an
+# operator (1 + Not 1 + Not ...: each takes an expression of its own) and Abs's parentheses. A row of signs counts no
+# level, a row of Nots one after an operator and none where an expression starts: they are read in a loop (0.0.301
+# fix round 1 for signs, fix round 2 for Nots; before, each counted). The value is -1, True.
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt

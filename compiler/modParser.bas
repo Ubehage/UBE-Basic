@@ -720,7 +720,7 @@ Private Sub ParseStatements(Unit As SourceUnit, ByVal Node As Long, ByVal StartT
   Loop
 End Sub
 
-'Parses a procedure in a DLL: Declare Sub|Function <name> [CDecl] Lib "<dll>" [Alias "<name>"]
+'Parses a procedure in a DLL: Declare [PtrSafe] Sub|Function <name> [CDecl] Lib "<dll>" [Alias "<name>"]
 '[(<parameters>)] [As <type>]. StartToken is its first token (Public, Private or Declare); the cursor is on
 'Declare. It becomes a Sub or Function without statements, whose last child is a NODE_LIBRARY. CDecl is
 'accepted as in VB6; 64-bit Windows has only one way to call.
@@ -734,6 +734,9 @@ Private Sub ParseDeclare(Unit As SourceUnit, ByVal StartToken As Long)
   Dim Result As Long
 
   Call TakeToken(Unit)
+  'PtrSafe, as 64-bit Office's VBA writes it (Declare PtrSafe Function), means nothing more: every Declare is 64-bit
+  '(owner, 2026-12-23, with VBA7 True: "Yes, let's include VBA7.").
+  If TokenIs(Unit, Unit.Cursor, "ptrsafe") Then Call TakeToken(Unit)
   If TokenIs(Unit, Unit.Cursor, "function") Then
     IsFunction = True
     Kind = "Function"
@@ -3969,20 +3972,33 @@ Private Function ParseLogic(Unit As SourceUnit, ByVal Depth As Long, ByVal Level
   ParseLogic = LeftNode
 End Function
 
-'Parses any number of Not before a comparison; they are counted in a loop (Not Not X is X).
+'Parses any number of Not before a comparison. Each Not counts, the last one first, as in VB6 (measured 2026-12-24,
+'scratchpad t301\fix2\vb6\n1: Not Not "5" is the Long 5, Not Not 2.5 the Long 2, Not Not Empty the Integer 0,
+'Not Not "abc" a Type mismatch; until 0.0.301's fix round 2 two Nots cancelled, so Not Not "5" stayed a String).
+'The Nots are read in a loop and made after the value, so a long row needs no recursion. After the first Not the value
+'is a whole number, a Boolean or Null, whose type Not keeps and which two Nots give back (the bits turned over twice),
+'so of a longer row only the last one (odd) or two (even) are made, with the same type and
+'value as each Not would give; an error can only come at the first. Returns its top node.
 Private Function ParseNot(Unit As SourceUnit, ByVal Depth As Long) As Long
-  Dim NotToken As Long
-  Dim Odd As Boolean
+  Dim Last As Long
+  Dim Count As Long
+  Dim Kept As Long
+  Dim Made As Long
   Dim Value As Long
 
   Do While TokenIs(Unit, Unit.Cursor, "not")
-    If (NotToken = 0) Then NotToken = Unit.Cursor
-    Odd = Not Odd
+    Count = (Count + 1)
     Call TakeToken(Unit)
   Loop
+  Last = (Unit.Cursor - 1)
+  Kept = Count
+  If (Kept > 2) Then Kept = (2 - (Count Mod 2))
   Value = ParseComparison(Unit, Depth)
   If HasError(Unit) Then Exit Function
-  If Odd Then Value = MakeNode(Unit, NODE_NOT, NotToken, Value, 0)
+  Do While (Made < Kept)
+    Value = MakeNode(Unit, NODE_NOT, (Last - Made), Value, 0)
+    Made = (Made + 1)
+  Loop
   ParseNot = Value
 End Function
 
@@ -4146,27 +4162,47 @@ Private Function ParseTerm(Unit As SourceUnit, ByVal Depth As Long) As Long
   ParseTerm = LeftNode
 End Function
 
-'Parses a value with any number of + and - signs before it; they are counted in a loop, so a long row of
-'signs needs no recursion. Returns its top node.
+'Parses a value with any number of + and - signs before it. Each - negates on its own, the last one first, as in VB6
+'(measured 2026-12-24: - - "5" is the Double 5, - - "abc" a Type mismatch, - - True the Integer -1), and a + does
+'nothing (+"5" is the String "5", +True a Boolean). The signs are read in a loop and their negations made after the
+'value, so a long row of signs needs no recursion here. From four minus signs on, two more change nothing: after two
+'negations the value is a number whose type the next ones keep (a Byte, Boolean or String has become an Integer or a
+'Double, an Integer that grew has grown), so -(-X) of it is X again, and an error comes at the first two or not at all;
+'so only the last two or three are made (as many as the row has, odd or even), and a row of any length means what VB6
+'makes of it (VB6, measured 2026-12-24: 201 minus signs before True give the Integer 1, 800 give -1). The signs count
+'toward no limit: MAX_PARENTHESES is on parentheses (and the other levels the parser reads inside each other), and a
+'row adds at most three negations to each of those levels, so the checks after the parser stay within what case
+'sign-row-most-negations proves (200 parentheses with three negations in each). Returns its top node.
 Private Function ParseSigned(Unit As SourceUnit, ByVal Depth As Long) As Long
-  Dim Negative As Boolean
-  Dim SignToken As Long
+  Dim Last As Long
+  Dim Token As Long
+  Dim Minuses As Long
+  Dim Kept As Long
+  Dim Made As Long
   Dim Value As Long
 
   Do
     If SymbolIs(Unit, Unit.Cursor, "-") Then
-      If (SignToken = 0) Then SignToken = Unit.Cursor
-      Negative = Not Negative
-    ElseIf SymbolIs(Unit, Unit.Cursor, "+") Then
-      If (SignToken = 0) Then SignToken = Unit.Cursor
-    Else
+      Minuses = (Minuses + 1)
+    ElseIf Not SymbolIs(Unit, Unit.Cursor, "+") Then
       Exit Do
     End If
     Call TakeToken(Unit)
   Loop
+  Last = (Unit.Cursor - 1)
+  Kept = Minuses
+  If (Kept >= 4) Then Kept = (2 + (Minuses Mod 2))
   Value = ParsePower(Unit, Depth)
   If HasError(Unit) Then Exit Function
-  If Negative Then Value = MakeNode(Unit, NODE_NEGATE, SignToken, Value, 0)
+  'The minus sign nearest the value negates first.
+  Token = Last
+  Do While (Made < Kept)
+    If SymbolIs(Unit, Token, "-") Then
+      Value = MakeNode(Unit, NODE_NEGATE, Token, Value, 0)
+      Made = (Made + 1)
+    End If
+    Token = (Token - 1)
+  Loop
   ParseSigned = Value
 End Function
 

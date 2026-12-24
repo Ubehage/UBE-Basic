@@ -1,0 +1,5 @@
+# 200 minus signs in a row before True: each negates once (-True is 1, - -True is -1), so an even row gives the Integer -1;
+# 0.0.300 counted the signs by parity and printed True. A longer row means the same (sign-row-long).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

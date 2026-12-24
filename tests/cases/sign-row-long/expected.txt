@@ -1,0 +1,6 @@
+201: 1 Integer
+800: -1 Integer
+100001 before "5": -5 Double
+1000 - + before "5": 5 Double
+constant of 100001: -5
+#Const of 100001: -5

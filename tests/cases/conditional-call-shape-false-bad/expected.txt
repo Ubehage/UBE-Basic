@@ -1,0 +1,10 @@
+no directive: Foo(1 +)
+no directive: Foo(,)
+no directive: Foo(1, )
+no directive: Foo(Not)
+no directive: Foo(1 To 2)
+no directive: CInt(1)(2)
+no directive: (1)(2)
+no directive: Len("a")(1)
+no directive: Foo(1) Foo
+end

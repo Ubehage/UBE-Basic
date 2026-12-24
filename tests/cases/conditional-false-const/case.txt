@@ -1,5 +1,6 @@
-# A #Const in a false block still defines.
-# VB6 (measured 2026-12-23): builds; prints X set in false block
+# A #Const in a false block defines nothing.
+# VB6 (measured 2026-12-23): builds; prints X set in false block.
+# Changed by the owner, 2026-12-23 (built in 0.0.301): only the first branch whose condition is True counts, and nothing in a branch that is not taken is worked out.
 compiler-exit = 0
 program-exit = 0
 program-output = expected.txt

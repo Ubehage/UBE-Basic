@@ -1,0 +1,11 @@
+# Null written alone as the text of a function that gives Null for it is a Variant holding Null there, as in VB6 (the lead's
+# decision under the owner's authority, 2026-12-24, audit item O7): UCase, LCase, Left, Right, Mid, Trim, LTrim, RTrim,
+# Len, LenB, Abs, Int, Fix, Hex, Oct, Str, Round, StrConv and String's character give Null, Format gives ""; Null inside
+# an argument works as in an operator. VB6 (measured 2026-12-24, scratchpad t301\fix1\vb6\nul1) printed exactly this
+# (and CDec(Null) error 94 when it runs; since 0.0.301 fix round 2 it is refused when compiling, case
+# null-written-cdec-refused, and left out here). Where VB6 can only fail on Null alone (CStr, Sgn, Chr, Space, Sqr, the
+# forms with $) it stays refused when compiling (null-written-alone-refused). Until 0.0.301's fix round 1 Null alone as
+# these functions' text was refused (ucase-null-literal, variant-null-len).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

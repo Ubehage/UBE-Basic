@@ -1,5 +1,6 @@
-# Null in an Optional Variant's default that is an expression is refused, as Null in any expression (owner,
-# 2026-12-19; VB6 gives Null). Null alone is the default Null (optional-null-empty-default).
+# Null in an Optional Variant's default that is an expression (= Null + 1) is not built yet: VB6 gives Null, a Variant,
+# and UBE has no constants of type Variant yet (in code Null + 1 is Null since 0.0.301 fix round 1). Null alone is the
+# default Null (optional-null-empty-default).
 compiler-exit = 1
 message = {source}(1,36): error:
 message = Null can only be stored into a Variant, passed for a Variant parameter or be an Optional Variant's default alone (= Null)

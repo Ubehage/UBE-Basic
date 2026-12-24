@@ -1,0 +1,5 @@
+# CDec(Null) written out is refused when compiling, as CLng(Null), CDbl(Null) and the other conversions are: VB6 can
+# only fail there (measured 2026-12-24, scratchpad t301\fix2\vb6\u1: CDec(Null) written is Invalid use of Null, 94).
+# 0.0.301 fix round 1 compiled it, and it failed with error 94 when it ran.
+compiler-exit = 1
+message = {source}(4,12): error: Null can only be stored into a Variant or passed for a Variant parameter; written alone where VB6 needs a value of another type it is refused, because VB6 can only fail there (Invalid use of Null, error 94). In an expression (Null + 1) it is Null, as in VB6.

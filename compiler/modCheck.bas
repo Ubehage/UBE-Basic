@@ -11,6 +11,7 @@ Private Const MAX_CONSTANT_CHARACTERS As Long = 2147483642
 'A lower limit than MAX_CONSTANT_CHARACTERS, set by the compiler's -string-constant-limit (SetStringConstantLimit; 0:
 'none): how the tests reach the refusal without the 4 GB its operands take, which the 32-bit seed cannot have.
 Private StringConstantLimit As Long
+Private Const NULL_VALUE_ALIAS As String = "#null"  'Variants.VariantNull's name in Scope.Foreign (AddLibraryAliases)
 Private Const ADDRESS_VARIABLE As Long = 1          'AddressKind: a variable, an element or a member of one
 Private Const ADDRESS_CONSTANT As Long = 2          'AddressKind: a constant
 Private Const HELD_BY_CLASS As Long = 1             'PathObjectKind: the object is declared As <class> (Me too)
@@ -1380,8 +1381,9 @@ End Function
 'and the procedures that set the clock, under the name with = after it (Date = X is DateSetToday, Time = X
 'DateSetClock, Date$ = X DateSetTodayText, Time$ = X DateSetClockText; CheckClockSetting); Error(n) and
 'Error$(n) are Strings.StringErrorOf (Error alone is Err.Description);
-'Empty, where no Variant takes it directly, is Variants.VariantEmpty. No program can declare those names, so
-'they clash with none; the procedures' own names stay unseen.
+'Empty, where no Variant takes it directly, is Variants.VariantEmpty, and Null in an expression (IsNullAsVariant)
+'Variants.VariantNull. No program can declare those names, so they clash with none; the procedures' own names stay
+'unseen.
 Private Sub AddLibraryAliases(Unit As SourceUnit, Scope As NameScope, ByVal Group As Long)
   Dim Copy As Long
   Dim Alias As String
@@ -1412,6 +1414,10 @@ Private Sub AddLibraryAliases(Unit As SourceUnit, Scope As NameScope, ByVal Grou
       Case "variantempty"
         'Empty where no Variant takes it directly (CheckVariantStore and the others take it as a plain 0).
         Alias = "empty"
+      Case "variantnull"
+        'Null in an expression (IsNullAsVariant), under a name no program can write: Null alone stays a plain 0
+        'where a Variant takes it, and refused where VB6 can only fail.
+        Alias = NULL_VALUE_ALIAS
     End Select
     If (Len(Alias) > 0) Then
       If IsProcedure(Unit, Copy) Then
@@ -6758,13 +6764,14 @@ Private Function ArrayVarType(Unit As SourceUnit, ByVal Source As Long, ByVal To
   ArrayVarType = (ArrayVarType + VARIANT_ARRAY)
 End Function
 
-'Records that Empty or Null (Node, made a plain 0) stands where no Variant takes it. Null is refused for good there:
-'VB6 fails on it when the program runs (owner, 2026-12-15, LANGUAGE.md). Empty is the library's empty Variant
-'there (Variants.VariantEmpty, AddLibraryAliases), so it comes here only with a library that has none.
+'Records that Empty or Null (Node, made a plain 0) stands alone where no Variant takes it. Null is refused there: VB6
+'can only fail on it when the program runs (owner, 2026-12-15, LANGUAGE.md); in an expression it is a Variant holding
+'Null (IsNullAsVariant). Empty is the library's empty Variant there (Variants.VariantEmpty, AddLibraryAliases), so
+'it comes here only with a library that has none.
 Private Sub ReportEmptyOrNull(Unit As SourceUnit, ByVal Node As Long)
   If TokenIs(Unit, Unit.Nodes(Node).Token, "null") Then
-    SetErrorAt Unit, Unit.Nodes(Node).Token, "Null can only be stored into a Variant or passed for a Variant parameter; written anywhere else " & _
-      "it is refused (where VB6 needs a value of another type, it fails there with Invalid use of Null, error 94)."
+    SetErrorAt Unit, Unit.Nodes(Node).Token, "Null can only be stored into a Variant or passed for a Variant parameter; written alone where VB6 needs a value of another " & _
+      "type it is refused, because VB6 can only fail there (Invalid use of Null, error 94). In an expression (Null + 1) it is Null, as in VB6."
   Else
     SetErrorAt Unit, Unit.Nodes(Node).Token, TokenText(Unit, Unit.Nodes(Node).Token) & " needs VariantEmpty in the module Variants of UBE's " & _
       "library, and the library has none or an older one. Use the library that comes with this version of UBE."
@@ -6819,6 +6826,94 @@ Private Function CheckNoEmptyOrNull(Unit As SourceUnit, ByVal CallNode As Long, 
     Argument = Unit.Nodes(Argument).NextSibling
   Loop
   CheckNoEmptyOrNull = True
+End Function
+
+'Tells whether the word Null (Node, a name the program has not declared, in the expression that ends at Top, and not
+'alone as an argument) is a Variant holding Null, as VB6 reads it (the lead's decision under the owner's authority,
+'2026-12-24, audit item O7: "V = 5 + Null gives Null"; VB6 measured 2026-12-24): inside an expression (-Null, Not
+'Null, Null + 1, Null & "x", Null And 0), and alone as the condition of If or Do (False) or the value of a Select Case
+'(it matches no Case). Alone anywhere else (L = Null, a typed argument) VB6 can only fail with Invalid use of Null, so
+'it stays refused there (ReportEmptyOrNull).
+Private Function IsNullAsVariant(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long, ByVal Top As Long) As Boolean
+  If (Node <> Top) Then
+    IsNullAsVariant = True
+  Else
+    'Scope.VariantRead is the whole expression's read here (CheckExpression): a condition, or a Select Case's value.
+    IsNullAsVariant = ((Scope.VariantRead = READ_VARIANT_CONDITION) Or (Scope.VariantRead = READ_VARIANT_PENDING))
+  End If
+End Function
+
+'Tells whether the word Null alone as an argument (Node; IsEmptyOrNullArgument) is the text of one of VB6's functions
+'that give Null for Null (VB6, measured 2026-12-24: UCase, LCase, Left, Right, Mid, Trim, LTrim, RTrim, Len, LenB,
+'Abs, Int, Fix, Hex, Oct, Str, Round and StrConv of Null are Null, String(2, Null) too, and Format(Null) is ""; since
+'0.0.301's fix round 2 also Year, Month, Day, Hour, Minute, Second and Weekday, scratchpad t301\fix2\vb6\u1), and
+'not of a procedure of the program named so: it is then a Variant holding Null (IsNullAsVariant), which those
+'functions take as VB6 does. Their forms with $ and the others (CStr, Sgn, Chr, Space, Sqr) fail on Null every time
+'(error 94), so there it stays refused.
+Private Function IsNullGivingArgument(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long, ByVal Top As Long) As Boolean
+  Dim CallNode As Long
+  Dim Argument As Long
+  Dim Position As Long
+  Dim Wanted As Long
+  Dim Found As Long
+
+  If Not TokenIs(Unit, Unit.Nodes(Node).Token, "null") Then Exit Function
+  CallNode = ArgumentCall(Unit, Node, Top)
+  If (CallNode = 0) Then Exit Function
+  If (Unit.Nodes(CallNode).Qualifier <> 0) Then Exit Function
+  Select Case TokenFolded(Unit, Unit.Nodes(CallNode).Token)
+    Case "ucase", "lcase", "left", "right", "mid", "trim", "ltrim", "rtrim", "len", "lenb", "abs", "int", "fix", "hex", "oct", _
+         "str", "round", "strconv", "format", "year", "month", "day", "hour", "minute", "second", "weekday"
+      Wanted = 1
+    Case "string"
+      Wanted = 2
+    Case Else
+      Exit Function
+  End Select
+  Argument = Unit.Nodes(CallNode).FirstChild
+  Do While (Argument <> 0)
+    Position = (Position + 1)
+    If (Argument = (Node + 1)) Then Exit Do
+    Argument = Unit.Nodes(Argument).NextSibling
+  Loop
+  If ((Argument = 0) Or (Position <> Wanted)) Then Exit Function
+  'The library's function of that name (Abs, Round) or UBE's own (UCase, Len), not one of the program.
+  Found = LookUpProcedure(Unit, Scope, Unit.Nodes(CallNode).Token)
+  If HasError(Unit) Then Exit Function
+  If (Found <> 0) Then
+    IsNullGivingArgument = IsLibraryProcedure(Unit, Found)
+  Else
+    IsNullGivingArgument = IsBuiltIn(Unit, Scope, Unit.Nodes(CallNode).Token, TokenFolded(Unit, Unit.Nodes(CallNode).Token))
+  End If
+End Function
+
+'Tells whether the word Null alone as an argument (Node; IsEmptyOrNullArgument) is the value of one of VB6's functions
+'that take a Variant but fail on Null every time (VB6, measured 2026-12-24, scratchpad t301\fix2\vb6\u1: CDec(Null) is
+'error 94), and not of a procedure of the program named so: it is then refused, as Null for a typed parameter is (CLng,
+'CDbl and the rest take a typed value). Until 0.0.301's fix round 2 CDec(Null) was built and failed when it ran.
+Private Function IsNullFailingArgument(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long, ByVal Top As Long) As Boolean
+  Dim CallNode As Long
+  Dim Found As Long
+
+  If Not TokenIs(Unit, Unit.Nodes(Node).Token, "null") Then Exit Function
+  CallNode = ArgumentCall(Unit, Node, Top)
+  If (CallNode = 0) Then Exit Function
+  If (Unit.Nodes(CallNode).Qualifier <> 0) Then Exit Function
+  If (TokenFolded(Unit, Unit.Nodes(CallNode).Token) <> "cdec") Then Exit Function
+  If (Unit.Nodes(CallNode).FirstChild <> (Node + 1)) Then Exit Function
+  Found = LookUpProcedure(Unit, Scope, Unit.Nodes(CallNode).Token)
+  If HasError(Unit) Then Exit Function
+  If (Found <> 0) Then IsNullFailingArgument = IsLibraryProcedure(Unit, Found)
+End Function
+
+'Returns the library's Variants.VariantNull, which the word Null (Node) stands for where it is a Variant holding Null
+'(IsNullAsVariant, IsNullGivingArgument), or 0 after recording that the library has none.
+Private Function WrittenNullValue(Unit As SourceUnit, Scope As NameScope, ByVal Node As Long) As Long
+  WrittenNullValue = LookUp(Scope.Foreign, NULL_VALUE_ALIAS)
+  If (WrittenNullValue = 0) Then
+    SetErrorAt Unit, Unit.Nodes(Node).Token, "Null in an expression needs VariantNull in the module Variants of UBE's library, and the library has none " & _
+      "or an older one. Use the library that comes with this version of UBE."
+  End If
 End Function
 
 'Tells whether an expression node is Null written alone where only a Variant takes it (CheckExpression marks it).
@@ -9198,8 +9293,10 @@ Private Function FloatVersion(Unit As SourceUnit, ByVal CallNode As Long, ByVal 
   Top = Unit.Nodes(Argument).FirstChild
   If ((Top = 0) Or (Top > Argument)) Then Exit Function
   If IsUnreadVariant(Unit, Top) Then
-    'A Variant: the Variants module's version keeps its type, Null gives Null (VariantFix and the like).
+    'A Variant: the Variants module's version keeps its type, Null gives Null (VariantFix and the like); Str$ gives a
+    'String, and error 94 for Null, as VB6's $ functions do (VariantStrText; VB6, measured 2026-12-24).
     Version = "Variant" & Name
+    If ((Version = "VariantStr") And (Right$(TokenText(Unit, Unit.Nodes(CallNode).Token), 1) = "$")) Then Version = "VariantStrText"
     FloatVersion = FindLibraryProcedure(Unit, "variants", FoldName(Version))
     If (FloatVersion = 0) Then
       SetErrorAt Unit, ExpressionStart(Unit, Top), Name & " of a Variant needs " & Version & " in the module Variants of UBE's library, and the library " & _
@@ -12989,22 +13086,37 @@ Private Function CheckExpression(Unit As SourceUnit, Scope As NameScope, ByVal F
                 If Not HasError(Unit) Then ReportStringFunctionArguments Unit, Token, StringFunctionKind(TokenFolded(Unit, Token)), 0
                 Exit Function
               ElseIf IsEmptyOrNullArgument(Unit, Node) Then
-                'Null or Empty alone as an argument: a plain 0, marked with its VarType + 1 in Extra, that only a
-                'Variant parameter takes (CheckVariantArgument; refused elsewhere below).
-                Unit.Nodes(Node).Kind = NODE_BOOLEAN
-                Unit.Nodes(Node).Flags = 0
-                If TokenIs(Unit, Token, "null") Then Unit.Nodes(Node).Extra = (VARIANT_NULL + 1) Else Unit.Nodes(Node).Extra = (VARIANT_EMPTY + 1)
+                If IsNullGivingArgument(Unit, Scope, Node, Top) Then
+                  'Null alone as the text of a function that gives Null for it (UCase(Null)): a Variant holding Null.
+                  Found = WrittenNullValue(Unit, Scope, Node)
+                  If (Found = 0) Then Exit Function
+                ElseIf IsNullFailingArgument(Unit, Scope, Node, Top) Then
+                  'Null alone for a Variant parameter where VB6 can only fail (CDec(Null), error 94): refused, as CLng(Null).
+                  ReportEmptyOrNull Unit, Node
+                  Exit Function
+                Else
+                  'Null or Empty alone as an argument: a plain 0, marked with its VarType + 1 in Extra, that only a
+                  'Variant parameter takes (CheckVariantArgument; refused elsewhere below).
+                  Unit.Nodes(Node).Kind = NODE_BOOLEAN
+                  Unit.Nodes(Node).Flags = 0
+                  If TokenIs(Unit, Token, "null") Then Unit.Nodes(Node).Extra = (VARIANT_NULL + 1) Else Unit.Nodes(Node).Extra = (VARIANT_EMPTY + 1)
+                End If
               Else
                 If Not HasError(Unit) Then Found = FindBuiltInConstant(Unit, Scope, Token)
                 If (Found = 0) Then
                   If HasError(Unit) Then
-                    'Reported.
+                    Exit Function
+                  ElseIf ((Unit.Nodes(Node).Qualifier = 0) And TokenIs(Unit, Token, "null") And IsNullAsVariant(Unit, Scope, Node, Top)) Then
+                    'Null in an expression (-Null, Null + 1) or as a condition: a Variant holding Null (VB6).
+                    Found = WrittenNullValue(Unit, Scope, Node)
+                    If (Found = 0) Then Exit Function
                   ElseIf ((Unit.Nodes(Node).Qualifier = 0) And (TokenIs(Unit, Token, "empty") Or TokenIs(Unit, Token, "null"))) Then
                     ReportEmptyOrNull Unit, Node
+                    Exit Function
                   Else
                     Call FindName(Unit, Scope, Token)
+                    Exit Function
                   End If
-                  Exit Function
                 End If
               End If
             End If
@@ -13565,6 +13677,18 @@ Private Function SetNumeric(Unit As SourceUnit, ByVal Node As Long) As Boolean
         If (IsFloatType(TypeCode) Or (TypeCode = TYPE_CURRENCY)) Then
           Unit.Nodes(LeftNode).Wanted = TypeCode
           Unit.Nodes(RightNode).Wanted = TypeCode
+          'A whole number that may be beyond a Currency's range (a Long or LongLong, Numeric 0) is not made one: it is
+          'compared with the Currency exactly, as ten-thousandths in 128 bits (EmitCompare), as Variants compare them
+          '(Variants.NumberOrder); a LongLong past the range is larger or smaller, no Overflow (0.0.301).
+          'A Single or Double is not made one either (VB6, measured 2026-12-24, scratchpad t301\fix2\vb6\q1a: 1E20 > C is True,
+          '0@ = 0.00001 True): it stays itself, and EmitCompare makes it a Currency for the comparison, rounded half to even,
+          'or larger or smaller than every Currency when it is beyond the range, no Overflow.
+          If (TypeCode = TYPE_CURRENCY) Then
+            If (LeftNumeric = 0) Then Unit.Nodes(LeftNode).Wanted = 0
+            If (RightNumeric = 0) Then Unit.Nodes(RightNode).Wanted = 0
+            If ((LeftNumeric = TYPE_SINGLE) Or (LeftNumeric = TYPE_DOUBLE)) Then Unit.Nodes(LeftNode).Wanted = LeftNumeric
+            If ((RightNumeric = TYPE_SINGLE) Or (RightNumeric = TYPE_DOUBLE)) Then Unit.Nodes(RightNode).Wanted = RightNumeric
+          End If
         End If
       End If
     Case NODE_NEGATE
@@ -14349,6 +14473,25 @@ Private Function EvaluateConstant(Unit As SourceUnit, Scope As NameScope, ByVal 
     If (IsFloatType(Numeric) And (LeftKind <> VALUE_STRING) And (Unit.Nodes(Node).Kind <> NODE_NEGATE)) Then
       If Not ConstantFloat(Unit, Constant, Unit.Nodes(Node).FirstChild, LeftValue, LeftNumeric, Numeric) Then Exit Function
       If Not ConstantFloat(Unit, Constant, Unit.Nodes(Node).LastChild, RightValue, RightNumeric, Numeric) Then Exit Function
+    ElseIf ((Numeric = TYPE_CURRENCY) And (Unit.Nodes(Node).Kind = NODE_COMPARE)) Then
+      'Compared exactly, as a program compares them (SetNumeric): a whole number of 32 or 64 bits is made
+      'ten-thousandths without the Currency's range (0.0.301), a Single or Double its ten-thousandths rounded half to
+      'even, or just beyond the range on its side when it is beyond it (VB6, measured 2026-12-24, scratchpad
+      't301\fix2\vb6\q1a: Const K = (1@ < 1E+20) is True, (0@ < 0.00001) False).
+      If (LeftNumeric = 0) Then
+        LeftValue = WholeMultiply(LeftValue, WholeFromDecimal("10000", Overflow), Overflow)
+      ElseIf IsFloatType(LeftNumeric) Then
+        LeftValue = WholeFromDecimal(FloatCurrencyOrderText(LeftValue), Overflow)
+      ElseIf Not ConstantCurrency(Unit, Constant, Unit.Nodes(Node).FirstChild, LeftValue, LeftNumeric) Then
+        Exit Function
+      End If
+      If (RightNumeric = 0) Then
+        RightValue = WholeMultiply(RightValue, WholeFromDecimal("10000", Overflow), Overflow)
+      ElseIf IsFloatType(RightNumeric) Then
+        RightValue = WholeFromDecimal(FloatCurrencyOrderText(RightValue), Overflow)
+      ElseIf Not ConstantCurrency(Unit, Constant, Unit.Nodes(Node).LastChild, RightValue, RightNumeric) Then
+        Exit Function
+      End If
     ElseIf ((Numeric = TYPE_CURRENCY) And (Unit.Nodes(Node).Kind <> NODE_NEGATE)) Then
       If Not ConstantCurrency(Unit, Constant, Unit.Nodes(Node).FirstChild, LeftValue, LeftNumeric) Then Exit Function
       If Not ConstantCurrency(Unit, Constant, Unit.Nodes(Node).LastChild, RightValue, RightNumeric) Then Exit Function
@@ -15886,8 +16029,9 @@ End Function
 'typed one's Empty, and Empty alone is the value of a typed constant, an Enum's member or a bound (IsTypedEmpty).
 'VB6 takes them in a constant without a type too (measured 2026-12-21: Const C = Null, Optional V = Null + 1),
 'which makes the constant a Variant: not built yet. Null alone as a typed constant's or an Enum member's value VB6
-'refuses (measured 2026-12-21: Invalid use of Null), and so does UBE. Null in an expression stays refused (owner,
-'2026-12-19).
+'refuses (measured 2026-12-21: Invalid use of Null), and so does UBE. Null in a constant's expression makes a Variant
+'too, so it waits for constants of type Variant (in code it is a Variant holding Null since 0.0.301 fix round 1,
+'IsNullAsVariant).
 Private Sub ReportWordInConstant(Unit As SourceUnit, ByVal Constant As Long, ByVal Node As Long)
   Dim Word As String
   Dim Alone As Boolean
@@ -15911,8 +16055,8 @@ Private Sub ReportWordInConstant(Unit As SourceUnit, ByVal Constant As Long, ByV
     End If
   ElseIf TokenIs(Unit, Unit.Nodes(Node).Token, "null") Then
     SetErrorAt Unit, Unit.Nodes(Node).Token, "Null can only be stored into a Variant, passed for a Variant parameter or be an Optional Variant's " & _
-      "default alone (= Null); written anywhere else it is refused (where VB6 needs a value of another type, it fails there with Invalid use " & _
-      "of Null, error 94)."
+      "default alone (= Null); in the expression of a constant or a default it is not built yet: its value is a Variant, and UBE has no " & _
+      "constants of type Variant yet (where VB6 needs a value of another type, it fails there with Invalid use of Null, error 94)."
   Else
     SetErrorAt Unit, Unit.Nodes(Node).Token, "Empty in an expression in " & ValueOwner(Unit, Constant, False) & " is not built yet (Empty alone is); write " & _
       EmptyAdvice(Unit, Constant) & " instead."

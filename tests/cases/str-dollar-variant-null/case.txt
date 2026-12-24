@@ -1,0 +1,5 @@
+# Str$ of a Variant holding Null is error 94, whatever takes it (a Variant, IsNull, Len, TypeName), as in VB6 (measured
+# 2026-12-24, scratchpad t301\fix2\vb6\u2, the same program; Str without $ gives Null). 0.0.301 fix round 1 gave Null.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,4 +1,6 @@
-# A #Const in a false block counts as a definition.
-# VB6 (measured 2026-12-23): Line 3 : Duplicate definition (the build fails)
-compiler-exit = 1
-message = {source}(5,8): error: The constant X has a #Const in this module already (line 3); a module gives each constant one value, also when one of them is in a branch that is not compiled (VB6: Duplicate definition).
+# A #Const in a false block defines nothing, so a #Const of the same name before it is no duplicate.
+# VB6 (measured 2026-12-23): Line 3 : Duplicate definition (the build fails).
+# Changed by the owner, 2026-12-23 (built in 0.0.301): only the first branch whose condition is True counts, and nothing in a branch that is not taken is worked out.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

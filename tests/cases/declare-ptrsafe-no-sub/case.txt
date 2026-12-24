@@ -1,0 +1,3 @@
+# Declare PtrSafe still needs Sub or Function after it (0.0.301: PtrSafe is taken after Declare).
+compiler-exit = 1
+message = {source}(3,25): error: Sub or Function was expected after Declare.

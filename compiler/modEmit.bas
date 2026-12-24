@@ -2516,7 +2516,8 @@ End Sub
 'frame, from the class entry, which counts the calls Class_Terminate makes, and OBJECT_END_STACK for the routines
 'between this measure and @ube.obj.terminate's check of the frame) and it ends fewer than OBJECT_NESTING levels inside
 'other objects that end, as in VB6. Its fields are emptied below that, as a procedure's locals are at its end: the
-'library's routines that free them run in the spare kept below the limit (EmitFree). Otherwise it waits (a long chain
+'library's routines that free them run in the spare kept below the limit (EmitFree). When the room does not fit but the
+'frame alone does, it is tried at once with @ube.obj.terminate's exact check (0.0.301). Otherwise it waits (a long chain
 'of objects that each hold the next, or a release in a handler of error 28, with the stack nearly used up), at the end
 'of the thread's own list of waiting objects (CONTEXT_OBJECT_WAITING, its last at CONTEXT_OBJECT_LAST), so ending
 'objects never runs out of stack and the waiting ones end in the order they were released. One whose frame alone is
@@ -2541,12 +2542,13 @@ End Sub
 'empties its fields and gives its memory back. The raising flag is kept aside meanwhile, so the library's
 'calls that free its Strings do not take a raise that is under way as theirs (an object ending as a procedure is
 'left by Err.Raise, or after its Class_Initialize raised one).
-'@ube.obj.terminate(ctx, object) runs Class_Terminate. An error that leaves it ends the program (@ube.unhandled;
-'VB6, measured 2026-12-23), whatever handlers the code whose Set or End Sub ended the object has. Otherwise Err and
+'@ube.obj.terminate(ctx, object, try) runs Class_Terminate and returns true (also without one). An error that leaves
+'it ends the program (@ube.unhandled; VB6, measured 2026-12-23), whatever handlers the code whose Set or End Sub ended the object has. Otherwise Err and
 'the raising flag are kept around it, so an error it handled itself never reaches that code; Err.Description too:
 'Class_Terminate gets a copy of the caller's (StringCopy, from the class entry; without memory for it, none), what
 'it holds at the end is freed and the caller's put back. When its frame does not fit the stack, error 28 ends the
-'program (@ube.unhandled; 0.0.300), as an error that leaves it does: nobody can take it there.
+'program (@ube.unhandled; 0.0.300), as an error that leaves it does: nobody can take it there; with try true it then
+'returns false, and nothing has changed (0.0.301).
 '@ube.obj.link and @ube.obj.unlink put an object into and out of the list of objects (@ube.obj.head, newest
 'first).
 '@ube.obj.leftovers(ctx) ends the objects still there when the program ends, such as objects that hold each
@@ -2752,7 +2754,7 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  ret void"
   AddLine State, "}"
   AddLine State, ""
-  AddLine State, "define internal void @ube.obj.terminate(ptr %ctx, ptr %p) {"
+  AddLine State, "define internal i1 @ube.obj.terminate(ptr %ctx, ptr %p, i1 %try) {"
   AddLine State, "entry:"
   AddLine State, "  %failedcount = load atomic i64, ptr @ube.obj.failedcount monotonic, align 8"
   AddLine State, "  %anyfailed = icmp ne i64 %failedcount, 0"
@@ -2780,8 +2782,12 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  %deep = icmp ult i64 %at, %need"
   AddLine State, "  br i1 %deep, label %nostack, label %run"
   'No stack for its frame: error 28, which nobody can take there, ends the program, as for a callback (0.0.300; until
-  'then it was not run).
+  'then it was not run). Only a try (at the release, @ube.obj.release.some) returns false then, and nothing has changed.
   AddLine State, "nostack:"
+  AddLine State, "  br i1 %try, label %nottried, label %outofstack"
+  AddLine State, "nottried:"
+  AddLine State, "  ret i1 false"
+  AddLine State, "outofstack:"
   EmitSetError State, ERROR_OUT_OF_STACK
   AddLine State, "  call void @ube.unhandled(ptr %ctx)"
   AddLine State, "  unreachable"
@@ -2916,7 +2922,7 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  call void @ube.string.free(ptr %ctx, i64 %lefthelp, ptr %free)"
   AddLine State, "  br label %done"
   AddLine State, "done:"
-  AddLine State, "  ret void"
+  AddLine State, "  ret i1 true"
   AddLine State, "}"
   AddLine State, ""
   AddLine State, "define internal void @ube.obj.end(ptr %ctx, ptr %p, i1 %terminate) {"
@@ -2926,7 +2932,7 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  store i8 0, ptr %raisingp"
   AddLine State, "  br i1 %terminate, label %run, label %fields"
   AddLine State, "run:"
-  AddLine State, "  call void @ube.obj.terminate(ptr %ctx, ptr %p)"
+  AddLine State, "  %terminatedp = call i1 @ube.obj.terminate(ptr %ctx, ptr %p, i1 false)"
   AddLine State, "  br label %fields"
   AddLine State, "fields:"
   AddLine State, "  %vtable = load ptr, ptr %p"
@@ -3012,13 +3018,24 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  %need = add i64 %limit, %room"
   AddLine State, "  %fits = icmp uge i64 %at, %need"
   AddLine State, "  %depth = load i64, ptr %objdepthp"
+  AddLine State, "  %nested = icmp uge i64 %depth, " & CStr(OBJECT_NESTING)
   AddLine State, "  br i1 %fits, label %roomy, label %short"
   'Also when objects end inside objects ending more than OBJECT_NESTING deep: a program whose memory is
   'limited (a job) may not get the stack pages a long chain would use (found 2026-12-12: a chain of 300000
   'in 64 MB crashed).
   AddLine State, "roomy:"
-  AddLine State, "  %nested = icmp uge i64 %depth, " & CStr(OBJECT_NESTING)
   AddLine State, "  br i1 %nested, label %wait, label %now"
+  'Short of the room, but its frame alone fits here (and it ends fewer than OBJECT_NESTING levels deep): it is tried at
+  'once, as one that ends now, with @ube.obj.terminate's exact check, which runs it when it fits there and else changes
+  'nothing; then it waits with its fields untouched (0.0.301: until then it always waited, and ended at a later release or at
+  'the end of its thread, later than VB6 runs a Class_Terminate).
+  AddLine State, "short:"
+  AddLine State, "  %frametry = sub i64 %room, " & CStr(OBJECT_END_STACK)
+  AddLine State, "  %needtry = add i64 %limit, %frametry"
+  AddLine State, "  %fitstry = icmp uge i64 %at, %needtry"
+  AddLine State, "  %nottry = xor i1 %nested, true"
+  AddLine State, "  %cantry = and i1 %fitstry, %nottry"
+  AddLine State, "  br i1 %cantry, label %now, label %untried"
   'Its frame alone is more than the thread's whole stack above the limit: it can never end, and error 28 ends the
   'program. That is the measure of @ube.obj.terminate, which runs Class_Terminate at the ends of threads and the
   'program, so the answer is certain (0.0.300 fix round 8: until then the room, frame and OBJECT_END_STACK, was used,
@@ -3026,7 +3043,7 @@ Private Sub EmitObjectRoutines(State As EmitState)
   'would have run it). One that fits waits: running at once and @ube.obj.drain use the room, which only means waiting
   'a little longer. Where the top is only guessed (CONTEXT_STACK_TOP 0: Linux, a thread whose stack the system does
   'not tell), nothing is declared "never": the object waits, and at the latest the thread's end runs it.
-  AddLine State, "short:"
+  AddLine State, "untried:"
   AddLine State, "  %topp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_STACK_TOP)
   AddLine State, "  %topknown = load i64, ptr %topp"
   AddLine State, "  %guessed = icmp eq i64 %topknown, 0"
@@ -3067,8 +3084,10 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "waitdrain:"
   AddLine State, "  call void @ube.obj.drain(ptr %ctx, i1 false)"
   AddLine State, "  br label %done"
-  'It ends now; at the outermost level the objects waiting since before it end first, those that fit.
+  'It ends now (or is tried, from short); at the outermost level the objects waiting since before it end first, those
+  'that fit. Class_Terminate runs with the raising flag cleared, as @ube.obj.end runs it.
   AddLine State, "now:"
+  AddLine State, "  %try = phi i1 [ false, %roomy ], [ true, %short ]"
   AddLine State, "  %outermost = icmp eq i64 %depth, 0"
   AddLine State, "  br i1 %outermost, label %older, label %run"
   AddLine State, "older:"
@@ -3081,9 +3100,19 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "run:"
   AddLine State, "  %deeper = add i64 %depth, 1"
   AddLine State, "  store i64 %deeper, ptr %objdepthp"
-  AddLine State, "  call void @ube.obj.end(ptr %ctx, ptr %p, i1 true)"
+  AddLine State, "  %raisingp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_RAISING)
+  AddLine State, "  %raising = load i8, ptr %raisingp"
+  AddLine State, "  store i8 0, ptr %raisingp"
+  AddLine State, "  %ran = call i1 @ube.obj.terminate(ptr %ctx, ptr %p, i1 %try)"
+  AddLine State, "  store i8 %raising, ptr %raisingp"
+  AddLine State, "  br i1 %ran, label %ranend, label %nottried"
+  AddLine State, "ranend:"
+  AddLine State, "  call void @ube.obj.end(ptr %ctx, ptr %p, i1 false)"
   AddLine State, "  store i64 %depth, ptr %objdepthp"
   AddLine State, "  br i1 %outermost, label %waiters, label %done"
+  AddLine State, "nottried:"
+  AddLine State, "  store i64 %depth, ptr %objdepthp"
+  AddLine State, "  br label %untried"
   'Then those its end made wait.
   AddLine State, "waiters:"
   AddLine State, "  %waited = load ptr, ptr %objwaitingp"
@@ -3171,7 +3200,7 @@ Private Sub EmitObjectRoutines(State As EmitState)
   AddLine State, "  %qnone = icmp eq ptr %q, null"
   AddLine State, "  br i1 %qnone, label %done, label %walkone"
   AddLine State, "walkone:"
-  AddLine State, "  call void @ube.obj.terminate(ptr %ctx, ptr %q)"
+  AddLine State, "  %terminatedq = call i1 @ube.obj.terminate(ptr %ctx, ptr %q, i1 false)"
   AddLine State, "  %qnextp = getelementptr i8, ptr %q, i64 24"
   AddLine State, "  %qnext = load ptr, ptr %qnextp"
   AddLine State, "  br label %walk"
@@ -3517,7 +3546,7 @@ Private Sub EmitCollectRoutine(State As EmitState)
   AddLine State, "  %tnone = icmp eq ptr %t, null"
   AddLine State, "  br i1 %tnone, label %empty, label %termone"
   AddLine State, "termone:"
-  AddLine State, "  call void @ube.obj.terminate(ptr %ctx, ptr %t)"
+  AddLine State, "  %terminatedt = call i1 @ube.obj.terminate(ptr %ctx, ptr %t, i1 false)"
   AddLine State, "  %tnextp = getelementptr i8, ptr %t, i64 24"
   AddLine State, "  %tnext = load ptr, ptr %tnextp"
   AddLine State, "  br label %term"
@@ -14017,12 +14046,43 @@ End Function
 Private Sub EmitCompare(Unit As SourceUnit, State As EmitState, ByVal Node As Long)
   Dim Name As String
   Dim Common As String
+  Dim LeftValue As String
+  Dim RightValue As String
 
   Name = NewTemp(State)
+  If IsCurrencyFloatCompare(Unit, Node) Then
+    'A Currency and a Single or Double (modCheck, SetNumeric): the float made a Currency for the comparison, or one
+    'beyond the range on its side, compared in 128 bits (VB6, measured 2026-12-24: 1E20 > C is True, 0@ = 0.00001 True).
+    LeftValue = CurrencyOrderValue(Unit, State, Unit.Nodes(Node).FirstChild, Name & ".a")
+    RightValue = CurrencyOrderValue(Unit, State, Unit.Nodes(Node).LastChild, Name & ".b")
+    AddLine State, "  " & Name & " = icmp " & PredicateOf(Unit.Nodes(Node).Flags) & " i128 " & LeftValue & ", " & RightValue
+    AddLine State, "  " & Name & ".wide = sext i1 " & Name & " to " & OwnCarry(Unit, Node)
+    State.Values(Node) = Name & ".wide"
+    Exit Sub
+  End If
   If IsFloatType(Unit.Nodes(Unit.Nodes(Node).FirstChild).Wanted) Then
     'Singles or Doubles (SetNumeric): never NaN, so ordered predicates.
     AddLine State, "  " & Name & " = fcmp " & FloatPredicateOf(Unit.Nodes(Node).Flags) & " " & IRType(Unit.Nodes(Unit.Nodes(Node).FirstChild).Wanted) & " " & _
       State.Values(Unit.Nodes(Node).FirstChild) & ", " & State.Values(Unit.Nodes(Node).LastChild)
+    AddLine State, "  " & Name & ".wide = sext i1 " & Name & " to " & OwnCarry(Unit, Node)
+    State.Values(Node) = Name & ".wide"
+    Exit Sub
+  End If
+  If IsCurrencyWholeCompare(Unit, Node) Then
+    'A Currency and a whole number that may be beyond its range (modCheck, SetNumeric): exactly, in ten-thousandths
+    'of 128 bits, so a LongLong past the range is larger or smaller (0.0.301; until then error 6).
+    If (Unit.Nodes(Unit.Nodes(Node).FirstChild).Wanted = TYPE_CURRENCY) Then
+      LeftValue = ValueAs(Unit, State, Unit.Nodes(Node).FirstChild, "i128")
+      RightValue = ValueAs(Unit, State, Unit.Nodes(Node).LastChild, "i128")
+      AddLine State, "  " & Name & ".scaled = mul i128 " & RightValue & ", 10000"
+      RightValue = Name & ".scaled"
+    Else
+      LeftValue = ValueAs(Unit, State, Unit.Nodes(Node).FirstChild, "i128")
+      AddLine State, "  " & Name & ".scaled = mul i128 " & LeftValue & ", 10000"
+      LeftValue = Name & ".scaled"
+      RightValue = ValueAs(Unit, State, Unit.Nodes(Node).LastChild, "i128")
+    End If
+    AddLine State, "  " & Name & " = icmp " & PredicateOf(Unit.Nodes(Node).Flags) & " i128 " & LeftValue & ", " & RightValue
     AddLine State, "  " & Name & ".wide = sext i1 " & Name & " to " & OwnCarry(Unit, Node)
     State.Values(Node) = Name & ".wide"
     Exit Sub
@@ -14035,6 +14095,62 @@ Private Sub EmitCompare(Unit As SourceUnit, State As EmitState, ByVal Node As Lo
   AddLine State, "  " & Name & ".wide = sext i1 " & Name & " to " & OwnCarry(Unit, Node)
   State.Values(Node) = Name & ".wide"
 End Sub
+
+'Tells whether a comparison (Node) is of a Currency and a whole number that is not made a Currency (modCheck,
+'SetNumeric: a Long or LongLong, Numeric 0), which EmitCompare compares exactly.
+Private Function IsCurrencyWholeCompare(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  Dim LeftNode As Long
+  Dim RightNode As Long
+
+  LeftNode = Unit.Nodes(Node).FirstChild
+  RightNode = Unit.Nodes(Node).LastChild
+  If (Unit.Nodes(LeftNode).Wanted = TYPE_CURRENCY) Then
+    IsCurrencyWholeCompare = ((Unit.Nodes(RightNode).Wanted = 0) And (Unit.Nodes(RightNode).Numeric = 0))
+  ElseIf (Unit.Nodes(RightNode).Wanted = TYPE_CURRENCY) Then
+    IsCurrencyWholeCompare = ((Unit.Nodes(LeftNode).Wanted = 0) And (Unit.Nodes(LeftNode).Numeric = 0))
+  End If
+End Function
+
+'Tells whether a comparison (Node) is of a Currency and a Single or Double that is not made a Currency (modCheck,
+'SetNumeric: its Wanted its own type), which EmitCompare compares as CurrencyOrderValue makes them.
+Private Function IsCurrencyFloatCompare(Unit As SourceUnit, ByVal Node As Long) As Boolean
+  Dim LeftWanted As Long
+  Dim RightWanted As Long
+
+  LeftWanted = Unit.Nodes(Unit.Nodes(Node).FirstChild).Wanted
+  RightWanted = Unit.Nodes(Unit.Nodes(Node).LastChild).Wanted
+  If (LeftWanted = TYPE_CURRENCY) Then
+    IsCurrencyFloatCompare = ((RightWanted = TYPE_SINGLE) Or (RightWanted = TYPE_DOUBLE))
+  ElseIf (RightWanted = TYPE_CURRENCY) Then
+    IsCurrencyFloatCompare = ((LeftWanted = TYPE_SINGLE) Or (LeftWanted = TYPE_DOUBLE))
+  End If
+End Function
+
+'Writes a side of a comparison of a Currency with a Single or Double (IsCurrencyFloatCompare; Child: the side, Name: a
+'name for its value) as an i128 of 1/10000ths and returns it: the Currency as it is; the float as a store into a
+'Currency makes it (.currency.fromdouble, its exact value rounded half to even), or, when that does not fit, one
+'beyond the Currency's range on its side, so that it is larger or smaller than every Currency, with no Overflow.
+Private Function CurrencyOrderValue(Unit As SourceUnit, State As EmitState, ByVal Child As Long, ByVal Name As String) As String
+  Dim Value As String
+
+  If (Unit.Nodes(Child).Wanted = TYPE_CURRENCY) Then
+    CurrencyOrderValue = ValueAs(Unit, State, Child, "i128")
+    Exit Function
+  End If
+  Value = State.Values(Child)
+  If (Unit.Nodes(Child).Wanted = TYPE_SINGLE) Then
+    AddLine State, "  " & Name & ".double = fpext float " & Value & " to double"
+    Value = Name & ".double"
+  End If
+  AddLine State, "  " & Name & ".pair = call {i64, i1} @ube.currency.fromdouble(double " & Value & ")"
+  AddLine State, "  " & Name & ".units = extractvalue {i64, i1} " & Name & ".pair, 0"
+  AddLine State, "  " & Name & ".beyond = extractvalue {i64, i1} " & Name & ".pair, 1"
+  AddLine State, "  " & Name & ".wide = sext i64 " & Name & ".units to i128"
+  AddLine State, "  " & Name & ".negative = fcmp olt double " & Value & ", 0.0"
+  AddLine State, "  " & Name & ".end = select i1 " & Name & ".negative, i128 -9223372036854775809, i128 9223372036854775808"
+  AddLine State, "  " & Name & " = select i1 " & Name & ".beyond, i128 " & Name & ".end, i128 " & Name & ".wide"
+  CurrencyOrderValue = Name
+End Function
 
 'Returns the LLVM fcmp predicate of a COMPARE_ value (ordered: false when either is not a number).
 Private Function FloatPredicateOf(ByVal Comparison As Long) As String

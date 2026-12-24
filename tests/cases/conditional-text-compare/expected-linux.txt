@@ -12,7 +12,7 @@ win32 F
 win64 F
 mac F
 vba6 F
-vba7 F
+vba7 T
 ube T
 w32l F
 strtruec T

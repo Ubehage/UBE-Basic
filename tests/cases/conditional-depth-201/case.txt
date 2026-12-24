@@ -1,3 +1,5 @@
-# 201 parentheses, minus signs, Nots and calls inside each other are refused with a message, never a crash.
+# 201 levels inside each other are refused with a message, never a crash: 101 parentheses, 99 Nots each after an
+# operator (each takes an expression of its own) and Abs's parentheses, the 201st (column 951). A row of signs counts
+# no level, a row of Nots one after an operator and none where an expression starts (0.0.301 fix rounds 1 and 2).
 compiler-exit = 1
-message = {source}(4,355): error: This expression has more than 200 parentheses, minus signs or Nots inside each other.
+message = {source}(4,951): error: This expression has more than 200 parentheses, Nots or signs after ^ inside each other.

@@ -1,4 +1,6 @@
-# An #If inside a false block is evaluated.
-# VB6 (measured 2026-12-23): Line 4 : Type mismatch (the build fails)
-compiler-exit = 1
-message = {source}(6,9): error: The text "a" is no number, so it cannot be used here (VB6: Type mismatch).
+# An #If inside a false block is not worked out, so its Type mismatch is no error; its block is still followed.
+# VB6 (measured 2026-12-23): Line 4 : Type mismatch (the build fails).
+# Changed by the owner, 2026-12-23 (built in 0.0.301): only the first branch whose condition is True counts, and nothing in a branch that is not taken is worked out.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,11 @@
+# Once a branch is taken, the later #ElseIf conditions are not worked out: their faults (Division by zero, Type mismatch,
+# an unknown function, Nothing, Null, Overflow, an error value, and since 0.0.301's fix round 1 also the faults found
+# while the line is read: 1E999 too large for a Double, a Currency or a whole number past its range, a date that does
+# not exist) are no errors. The last block has an overflow right after the taken branch's lines, where 0.0.301 still
+# stopped the build.
+# VB6 (measured 2026-12-24): #If 1 Then ... #ElseIf 1 / 0 Then: Division by zero; #ElseIf Foo(1): Variable not defined (the
+# build fails). Changed by the owner, 2026-12-23 (built in 0.0.301): "only one branch taken. The first that matches.",
+# "nothing inside a skipped condition should count. If VB does that, I will say it is a logical flaw."
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

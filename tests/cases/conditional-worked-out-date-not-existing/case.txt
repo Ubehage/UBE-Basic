@@ -1,0 +1,5 @@
+# A date that does not exist in an #ElseIf that is worked out (no branch before it taken) is an error, at the date
+# (0.0.301 fix round 1 keeps such a fault on its piece and gives it only where the line is worked out:
+# conditional-skipped-date-*).
+compiler-exit = 1
+message = {source}(6,9): error: The date #99/99/9999# does not exist.

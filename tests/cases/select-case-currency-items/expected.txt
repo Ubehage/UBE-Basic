@@ -1,0 +1,11 @@
+a error 6
+b error 6
+c 1.00001 matched
+d else
+e 1.00001 To 2 matched
+g error 13
+h 1.4 matched
+l error 6
+m 1.00001 matched
+n -1E+20 To 1E+20 matched
+end

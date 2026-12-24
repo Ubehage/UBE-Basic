@@ -1,0 +1,5 @@
+# In a false block, Rem on the line after "X = 1: _" starts a comment, as on a compiled line (VB6, measured 2026-12-24:
+# X = 2: _ / Rem x builds): an invisible character after it gives the comment's message (until 0.0.301 the _ ended the
+# statement's start, and the message lacked ", not even in a comment").
+compiler-exit = 1
+message = {source}(8,13): error: The character U+200B is invisible or a special space; it is never allowed in UBE source, not even in a comment.

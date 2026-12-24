@@ -1,0 +1,6 @@
+max vs 1: larger
+min vs 1: smaller
+edges above and below: right
+negative edges: right
+a ten-thousandth: right
+equal, fraction, zero, Boolean, Byte: right

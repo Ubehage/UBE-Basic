@@ -1,0 +1,8 @@
+# No condition inside a branch that is not taken is worked out, nested ones included, nor its #Const: their faults are
+# no errors (a #Const twice there is no Duplicate definition either), and the blocks' ends are still found.
+# VB6 (measured 2026-12-24): #If 0 Then / #If 1 / 0 Then: Division by zero; an unknown function in a dead #Else's nested
+# #If: Variable not defined (the build fails). Changed by the owner, 2026-12-23 (built in 0.0.301): "nothing inside a
+# skipped condition should count. If VB does that, I will say it is a logical flaw."
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

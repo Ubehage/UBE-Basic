@@ -1,0 +1,7 @@
+# A row of minus signs of any length means what VB6 makes of it, each sign negating once: 201 before True give the
+# Integer 1 and 800 give -1 (VB6, measured 2026-12-24), 100001 before "5" the Double -5, also in a constant and an #Const.
+# From four on only the last two or three are made (two more change nothing), so no row is refused as nested too deeply.
+# 0.0.300 counted the signs in pairs (an even row before True gave True), and #Const refused more than 200.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

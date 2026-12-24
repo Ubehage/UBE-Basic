@@ -1,0 +1,31 @@
+UCase(Null): 1 Null
+LCase(Null): 1 Null
+Left(Null, 1): 1 Null
+Right(Null, 1): 1 Null
+Mid(Null, 1): 1 Null
+Mid(Null, 1, 1): 1 Null
+Trim(Null): 1 Null
+LTrim(Null): 1 Null
+RTrim(Null): 1 Null
+Len(Null): 1 Null
+LenB(Null): 1 Null
+Abs(Null): 1 Null
+Int(Null): 1 Null
+Fix(Null): 1 Null
+Hex(Null): 1 Null
+Oct(Null): 1 Null
+Str(Null): 1 Null
+CVar(Null): 1 Null
+String(2, Null): 1 Null
+Round(Null): 1 Null
+StrConv(Null, 1): 1 Null
+Format(Null): 8 
+IIf(Null, 1, 2): 2 2
+IsNull(Null + 1): 11 True
+IsNull(-Null): 11 True
+TypeName(Null): 8 Null
+IsNumeric(Null): 11 False
+IsEmpty(Null): 11 False
+InStr(Null & "", "a"): 3 0
+LCase(Null) & "x": 8 x
+Len(Null & "ab"): 3 2

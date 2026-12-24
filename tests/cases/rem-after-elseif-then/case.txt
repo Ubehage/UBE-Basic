@@ -1,0 +1,5 @@
+# Rem after an ElseIf's Then is no comment, as in VB6.
+# VB6 (measured 2026-12-24): ElseIf X = 1 Then Rem c: Syntax error at that line (the build fails).
+compiler-exit = 1
+message = {source}(6,21): error: Rem starts a comment only where a statement starts
+message = after Then, write ' for a comment

@@ -26,8 +26,9 @@ Private Type VariantData
   Text As String
 End Type
 
-'Returns what a Variant holds, as a number (VB6: VarType): vbEmpty, vbNull, vbInteger and so on.
-Public Function VarType(Value As Variant) As Integer
+'Returns what a Variant holds, as a number (VB6: VarType): vbEmpty, vbNull, vbInteger and so on. A Long, as in VB6
+'(measured 2026-12-24, scratchpad t301\fix2\vb6\u1: TypeName(VarType(5)) is "Long"; an Integer until 0.0.301's fix round 2).
+Public Function VarType(Value As Variant) As Long
   VarType = HeldKind(Value)
 End Function
 
@@ -171,8 +172,6 @@ Public Function CVar(ByVal Value As Variant) As Variant
   End If
 End Function
 
-'Returns an empty Variant: the word Empty where no Variant takes it directly (L = Empty, Empty + 1,
-'Left$(Empty, 1)), under that name (the compiler's alias, modCheck AddLibraryAliases), so it is read as VB6 reads
 'Returns a value as a Decimal (VB6: CDec, a Variant whose VarType is vbDecimal; since 0.0.271): as
 'VariantToDecimal reads it, kept by VariantDecimal. Null is error 94, text that is no number error 13, a value
 'beyond a Decimal's (79228162514264337593543950335 either way) error 6.
@@ -188,8 +187,18 @@ Failed:
   Err.Raise Err.Number
 End Function
 
+'Returns an empty Variant: the word Empty where no Variant takes it directly (L = Empty, Empty + 1,
+'Left$(Empty, 1)), under that name (the compiler's alias, modCheck AddLibraryAliases), so it is read as VB6 reads
 'an empty Variant (measured 2026-12-18): 0, "" or False. It cannot fail.
 Private Function VariantEmpty() As Variant
+End Function
+
+'Returns a Variant holding Null: the word Null written in an expression where no Variant takes it directly (-Null, Null + 1,
+'Not Null, UCase(Null), If Null Then), under a name no program can write (the compiler's alias, modCheck
+'AddLibraryAliases), so it works there as a Variant holding Null does, as in VB6 (measured 2026-12-24: -Null, Null + 1
+'and UCase(Null) are Null, Null & "x" is "x", Null And 0 is 0, If Null Then is False). It cannot fail.
+Private Function VariantNull() As Variant
+  VariantNull = Null
 End Function
 
 'Returns its values as an array of Variants in a Variant (VB6: Array, measured 2026-12-14): VarType 8204, from
@@ -1781,13 +1790,18 @@ Private Function VariantCompare(ByVal Operation As Long, LeftValue As Variant, R
     'The String is a typed value: the number is compared as text.
     Order = TextOrder(VariantToString(LeftValue), VariantToString(RightValue))
   ElseIf ((((Operation \ 10) Mod 10) = 1) And IsNumberText(VariantToText(RightValue))) Or ((((Operation \ 10) Mod 10) = 2) And IsNumberText(VariantToText(LeftValue))) Then
-    'The number is a typed value and the String reads as one.
-    DA = VariantToDouble(LeftValue)
-    DB = VariantToDouble(RightValue)
-    If (DA < DB) Then
-      Order = -1
-    ElseIf (DA > DB) Then
-      Order = 1
+    'The number is a typed value and the String reads as one: as Doubles, with a Currency as Currencies, the text made
+    'one itself (CurrencyTextOrder).
+    If ((LeftKind = 6) Or (RightKind = 6)) Then
+      Order = CurrencyTextOrder(LeftValue, RightValue, (LeftKind = 6))
+    Else
+      DA = VariantToDouble(LeftValue)
+      DB = VariantToDouble(RightValue)
+      If (DA < DB) Then
+        Order = -1
+      ElseIf (DA > DB) Then
+        Order = 1
+      End If
     End If
   ElseIf (LeftKind = 8) Then
     Order = 1
@@ -1823,10 +1837,10 @@ Private Function TextOrder(ByVal First As String, ByVal Other As String) As Long
 End Function
 
 'Tells whether two numbers (their VariantClass and their values as Doubles) are compared as Singles: a Single
-'with a Single, Double or Currency, both within a Single's range (VB6; beyond it they compare as Doubles).
+'with a Single or Double, both within a Single's range (VB6; beyond it they compare as Doubles).
 Private Function IsSingleOrder(ByVal FirstClass As Long, ByVal SecondClass As Long, ByVal DA As Double, ByVal DB As Double) As Boolean
   If Not ((FirstClass = 4) Or (SecondClass = 4)) Then Exit Function
-  If Not (((FirstClass = 4) Or (FirstClass = 5) Or (FirstClass = 6)) And ((SecondClass = 4) Or (SecondClass = 5) Or (SecondClass = 6))) Then Exit Function
+  If Not (((FirstClass = 4) Or (FirstClass = 5)) And ((SecondClass = 4) Or (SecondClass = 5))) Then Exit Function
   If ((DA > 3.40282346638529E+38) Or (DA < -3.40282346638529E+38)) Then Exit Function
   If ((DB > 3.40282346638529E+38) Or (DB < -3.40282346638529E+38)) Then Exit Function
   IsSingleOrder = True
@@ -1834,9 +1848,9 @@ End Function
 
 'Returns -1, 0 or 1 as the number in First is smaller than, equal to or larger than the one in Other: whole
 'numbers (and Booleans) exactly, a Currency with a whole number or a Currency exactly as ten-thousandths (also a
-'LongLong beyond a Currency's range; with a Long128 as Doubles, which a Long128 always fits), a Single with a
-'Single, Double or Currency as Singles when both fit one (VB6, measured 2026-12-11: Single 5.4 = Double 5.4),
-'else as Doubles.
+'LongLong beyond a Currency's range; with a Long128 as Doubles, which a Long128 always fits), a Currency with a
+'Single or Double as Currencies (CurrencyFloatOrder), a Single with a Single or Double as Singles when both
+'fit one (VB6, measured 2026-12-11: Single 5.4 = Double 5.4), else as Doubles.
 Private Function NumberOrder(First As Variant, Other As Variant) As Long
   Dim A As LongLong
   Dim B As LongLong
@@ -1881,6 +1895,8 @@ Private Function NumberOrder(First As Variant, Other As Variant) As Long
     ElseIf (WA > WB) Then
       NumberOrder = 1
     End If
+  ElseIf (((FirstClass = 6) And ((SecondClass = 4) Or (SecondClass = 5))) Or ((SecondClass = 6) And ((FirstClass = 4) Or (FirstClass = 5)))) Then
+    NumberOrder = CurrencyFloatOrder(First, Other, (FirstClass = 6))
   Else
     DA = VariantToDouble(First)
     DB = VariantToDouble(Other)
@@ -1896,6 +1912,84 @@ Private Function NumberOrder(First As Variant, Other As Variant) As Long
       NumberOrder = 1
     End If
   End If
+  Exit Function
+Failed:
+  Err.Raise Err.Number
+End Function
+
+'Returns -1, 0 or 1 as First is below, equal to or above Other when one is a Currency and the other a Single or Double
+'(IsFirstCurrency: which one is the Currency), as VB6 compares them (measured 2026-12-24, scratchpad
+'t301\fix2\vb6\q2: Variants 0@ and 0.00001 are equal, and
+'1@ < 1E+20 is True with no error): the float made a Currency as a store makes it, rounded half to even, and beyond
+'the Currency's range (its half past 922337203685477.5 on either side) larger or smaller by its sign.
+Private Function CurrencyFloatOrder(First As Variant, Other As Variant, ByVal IsFirstCurrency As Boolean) As Long
+  Dim Fixed As Currency
+  Dim Made As Currency
+  Dim Number As Double
+  Dim Order As Long
+
+  On Error GoTo Failed
+  If IsFirstCurrency Then
+    Fixed = VariantToCurrency(First)
+    Number = VariantToDouble(Other)
+  Else
+    Fixed = VariantToCurrency(Other)
+    Number = VariantToDouble(First)
+  End If
+  If (Number > 922337203685477.5) Then
+    Order = -1
+  ElseIf (Number < -922337203685477.5) Then
+    Order = 1
+  Else
+    Made = Number
+    If (Fixed < Made) Then
+      Order = -1
+    ElseIf (Fixed > Made) Then
+      Order = 1
+    End If
+  End If
+  If IsFirstCurrency Then CurrencyFloatOrder = Order Else CurrencyFloatOrder = -Order
+  Exit Function
+Failed:
+  Err.Raise Err.Number
+End Function
+
+'Returns -1, 0 or 1 as First is below, equal to or above Other when one is a Currency and the other a String that
+'reads as a number (IsFirstCurrency: which one is the Currency), as VB6 compares them (measured 2026-12-24, scratchpad
+'t301\fix3\vb6\v1, v2 and v3): the text itself made a Currency as CCur makes it, rounded half to even at the fourth
+'place ("0,00005" equals 0@ on that PC, "0,000050000000000000001" equals 0.0001@, "922337203685477,5806" equals that
+'Currency), and beyond the Currency's range larger or smaller by its sign, with no error ("1E20" is larger than 0@).
+Private Function CurrencyTextOrder(First As Variant, Other As Variant, ByVal IsFirstCurrency As Boolean) As Long
+  Dim Fixed As Long128
+  Dim Units As Long128
+  Dim Fault As Long
+  Dim Order As Long
+
+  On Error GoTo Failed
+  If IsFirstCurrency Then
+    Fixed = ScaledNumber(First, 6)
+    Units = StringCurrencyUnits(VariantToText(Other), Fault)
+  Else
+    Fixed = ScaledNumber(Other, 6)
+    Units = StringCurrencyUnits(VariantToText(First), Fault)
+  End If
+  If (Fault = 6) Then
+    'Beyond 128 bits: by the sign of the number the text reads as (VariantCompare checked that it reads as a Double).
+    If IsFirstCurrency Then
+      If (VariantToDouble(Other) < 0) Then Order = 1 Else Order = -1
+    ElseIf (VariantToDouble(First) < 0) Then
+      Order = 1
+    Else
+      Order = -1
+    End If
+  ElseIf (Fault <> 0) Then
+    Err.Raise Fault
+  ElseIf (Fixed < Units) Then
+    Order = -1
+  ElseIf (Fixed > Units) Then
+    Order = 1
+  End If
+  If IsFirstCurrency Then CurrencyTextOrder = Order Else CurrencyTextOrder = -Order
   Exit Function
 Failed:
   Err.Raise Err.Number
@@ -2459,6 +2553,17 @@ Private Function VariantStr(Value As Variant) As Variant
     Case Else
       Err.Raise 13
   End Select
+  Exit Function
+Failed:
+  Err.Raise Err.Number
+End Function
+
+'Returns Str$ of a Variant: VariantStr's text, a String as VB6's $ functions give; Null is error 94 (Invalid use of Null),
+'as in VB6 (measured 2026-12-24, scratchpad t301\fix2\vb6\u1; until 0.0.301's fix round 2 Str$ gave Null).
+Private Function VariantStrText(Value As Variant) As String
+  On Error GoTo Failed
+  If (Value.Kind = 1) Then Err.Raise 94
+  VariantStrText = VariantStr(Value)
   Exit Function
 Failed:
   Err.Raise Err.Number

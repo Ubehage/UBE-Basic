@@ -1,0 +1,7 @@
+# Conditions far deeper than 200 levels in branches that are not taken (5000 Nots, parentheses and signs after ^) are
+# no error and never a crash: they are not worked out, and past 200 levels the rest of the line is still read for its
+# shape, without going deeper, so the line is an #If as VB6 reads it and its #End If closes it (0.0.301 fix rounds 1
+# and 2; owner, 2026-12-23: "nothing inside a skipped condition should count").
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,5 @@
+branch: VBA7
+process number above 0: True
+length: 3
+PtrSafe = 7
+VBA7 is True

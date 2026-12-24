@@ -81,7 +81,8 @@ Sub Main()
   Try "bad3", " "
   Try "bad4", "1.2.3"
   Err.Clear
-  V = CDec(Null)
+  E = Null
+  V = CDec(E)
   Console.WriteLine "null " & Err.Number
   Err.Clear
   V = CDec(1E+30)

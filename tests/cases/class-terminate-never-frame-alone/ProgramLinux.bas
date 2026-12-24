@@ -1,10 +1,11 @@
 'A thread of 1 MB and 4 KB releases an object whose Class_Terminate has a frame of about 765 KB: with the 4 KB kept
 'for the routines that run it, that is more than the thread's stack above the limit, but the frame alone is less. So
-'the object cannot end at once and waits, and the end of its thread runs it, where the frame alone is checked (0.0.300
-'fix round 8). Linux's version: a thread of pthread_create. Its stack is 4 KB larger than on Windows because the C
-'library's end of a thread, where the waiting object runs, lies more than 4 KB deeper than the release (measured
-'with probe never4, 2026-12-24: at 1 MB the object cannot run there at all). So on Linux no false "never" was
-'possible: every object the old test declared "never" also failed at the end of its thread.
+'the release tries it at once with the exact check of the routine that runs it, and it ends there (0.0.301; 0.0.300
+'let it wait for its thread's end). Linux's version: a thread of pthread_create, 4 KB larger than on Windows, as a
+'Linux thread of 1 MB gives less stack above the limit: there the frame fits neither at the release nor at the
+'thread's end, and error 28 ends the program, with 0.0.300 and 0.0.301 alike (measured 2026-12-24 by adding records
+'to the frame: at 1 MB and 4 KB it runs at the release up to about 1.3 KB more, at the thread's end up to about 1.5 KB
+'more).
 Option Explicit
 
 Public Type TB
@@ -53,7 +54,7 @@ Public Ended As Long
 'The records' addresses go here, so that LLVM keeps their frames.
 Public Sink As Long
 
-'Releases one Wide; it waits, as it does not fit with the 4 KB.
+'Releases one Wide; it ends at its release, as its frame alone fits there.
 Private Function Worker(ByVal Param As LongPtr) As LongPtr
   Dim O As Wide
   Set O = New Wide
@@ -72,5 +73,5 @@ Sub Main()
   Console.WriteLine "create " & CStr(pthread_create(T, Attributes(0), AddressOf Worker, 1))
   Call pthread_join(T, Code)
   Call pthread_attr_destroy(Attributes(0))
-  Console.WriteLine "ended at the thread's end: " & CStr(Ended)
+  Console.WriteLine "Class_Terminate ran, counted after the thread: " & CStr(Ended)
 End Sub

@@ -1687,6 +1687,42 @@ Public Function FloatToCurrency(ByVal A As String, ByRef Text As String) As Bool
   FloatToCurrency = FloatScaledToDecimal(A, 10000, Text)
 End Function
 
+'Rounds a Single or Double (as FloatBits writes it) to a Currency for a comparison with one, as a program compares them
+'(VB6, measured 2026-12-24, scratchpad t301\fix2\vb6\q1a and q2: 0@ = 0.00001 is True, and 1E20 > C is True with no
+'error): its 1/10000ths rounded half to even (FloatToCurrency), as decimal text; beyond the Currency's range the number
+'just beyond it on its side, so that it is larger or smaller than every Currency.
+Public Function FloatCurrencyOrderText(ByVal A As String) As String
+  Dim Text As String
+  Dim Beyond As Boolean
+
+  If FloatToCurrency(A, Text) Then
+    Beyond = IsBeyondCurrency(Text)
+  Else
+    Beyond = True
+  End If
+  If Beyond Then
+    If (HexDigitValue(Mid$(A, 3, 1)) >= 8) Then Text = "-9223372036854775809" Else Text = "9223372036854775808"
+  End If
+  FloatCurrencyOrderText = Text
+End Function
+
+'Tells whether a whole number of 1/10000ths (decimal text, no leading zeros) is beyond a Currency's range.
+Private Function IsBeyondCurrency(ByVal Text As String) As Boolean
+  Dim Limit As String
+
+  If (Left$(Text, 1) = "-") Then
+    Text = Mid$(Text, 2)
+    Limit = "9223372036854775808"
+  Else
+    Limit = "9223372036854775807"
+  End If
+  If (Len(Text) <> Len(Limit)) Then
+    IsBeyondCurrency = (Len(Text) > Len(Limit))
+  Else
+    IsBeyondCurrency = (Text > Limit)
+  End If
+End Function
+
 'Rounds a Single or Double (as FloatBits writes it) times Factor half to even to a whole number, and sets Text to
 'it as decimal text. Returns False when it has more than 64 bits.
 Private Function FloatScaledToDecimal(ByVal A As String, ByVal Factor As Long, ByRef Text As String) As Boolean

@@ -16,5 +16,7 @@ program-output = expected.txt
 # 24064 bytes after fix round 4 (.text 15804 -> 16204): the waiting objects made again, release 328 -> 495 bytes (its
 # room from the class, a release that ends nothing as a moment for the waiting ones, the list in release order, error 28 for
 # a Class_Terminate larger than the whole stack), @ube.obj.drain 153 -> 288 (only while the first fits).
+# 23552 bytes in 0.0.301 (.text 16236 -> 16220): the release tries an object whose frame alone fits at once (it waited),
+# through the same code as one that ends now, which calls @ube.obj.terminate itself and @ube.obj.end only for its fields.
 # A console program (Option Console) carries no box: case option-console-hello-size.
-program-size-max = 24064
+program-size-max = 23552

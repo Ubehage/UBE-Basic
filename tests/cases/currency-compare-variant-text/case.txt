@@ -1,0 +1,14 @@
+# A String against a Currency, in every operator and both orders: a Variant holding the String against a typed Currency
+# (VC, CV), and a typed String against it (SC, CS, item 3 of 0.0.301 fix round 3), with CCur of the text. The text
+# itself is made a Currency as CCur makes it, rounded half to even at the fourth place ("0.00005" equals 0@,
+# "0.000050000000000000001" equals 0.0001@, "922337203685477.5806" equals that Currency); past the Currency's range a
+# Variant String is larger or smaller by its sign with no error, a typed one is error 6; text that is no number: the
+# Variant String is larger, the typed one error 13; "-1E400" (beyond a Double) as a Variant is larger. Measured with
+# VB6 2026-12-24 (scratchpad t301\fix3\vb6\v1, v2 and v3): the same program with a comma for the decimal point in each
+# text, as that PC is Danish, so the texts mean the same values; its output with the commas made points is
+# expected.txt, but for "&HFFFFFFFFFFFFFFFF", which VB6 cannot read (error 6: it reads 8 hex digits) and UBE reads as
+# -1, a LongLong (64-bit). Until 0.0.301 fix round 3 the Variant String was read as a Double first ("0.00005" was
+# then above 0@, "922337203685477.5806" beyond the range).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

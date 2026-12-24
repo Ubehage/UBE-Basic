@@ -1,0 +1,5 @@
+# In #If a String compared with a Currency is made a Currency, as in code: past its range it is an Overflow when
+# compiling, as VB6 gives (measured 2026-12-24, scratchpad t301\fix2\vb6\q1: Overflow at this line). 0.0.301 fix round 1
+# compared them as Doubles.
+compiler-exit = 1
+message = {source}(2,23): error: This is too large for a Currency (922337203685477.5807 at most) (VB6: Overflow).

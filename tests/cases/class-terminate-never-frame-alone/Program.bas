@@ -1,9 +1,8 @@
 'A thread of 1 MB releases an object whose Class_Terminate has a frame of about 765 KB: with the 4 KB kept for the
 'routines that run it, that is more than the thread's whole stack above the limit, but the frame alone is less. So the
-'object cannot end at once and waits, and the end of its thread runs it, where the frame alone is checked. It must not
-'end the program with error 28 at the release (0.0.300 fix round 8: the test for "can never end" used the frame and
-'the 4 KB, and error 28 ended the program although the thread's end would have run the object; the frame alone is the
-'only certain test). Windows: a thread of CreateThread with 1 MB of stack.
+'release tries it at once with the exact check of the routine that runs it, and it ends there, as VB6 runs a
+'Class_Terminate (0.0.301; 0.0.300 let it wait for its thread's end). It must not end the program with error 28 (0.0.300
+'fix round 8: the test for "can never end" used the frame and the 4 KB). Windows: a thread of CreateThread with 1 MB.
 Option Explicit
 
 Public Type TB
@@ -50,7 +49,7 @@ Public Ended As Long
 'The records' addresses go here, so that LLVM keeps their frames.
 Public Sink As Long
 
-'Releases one Wide; it waits, as it does not fit with the 4 KB.
+'Releases one Wide; it ends at its release, as its frame alone fits there.
 Private Function Worker(ByVal Param As LongPtr) As LongPtr
   Dim O As Wide
   Set O = New Wide
@@ -66,5 +65,5 @@ Sub Main()
   T = CreateThread(0, 1048576, AddressOf Worker, 1, &H10000, 0)
   Call WaitForSingleObject(T, 60000)
   Call CloseHandle(T)
-  Console.WriteLine "ended at the thread's end: " & CStr(Ended)
+  Console.WriteLine "Class_Terminate ran, counted after the thread: " & CStr(Ended)
 End Sub

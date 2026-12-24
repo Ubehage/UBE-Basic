@@ -1,0 +1,9 @@
+# A Select Case on a Currency makes each Case item a Currency, as VB6 does (measured 2026-12-24, scratchpad
+# t301\fix2\vb6\s2, the same program without the LongLong): Case 1E+20 and Case "922337203685478" are error 6, Case
+# "abc" 13, Case 1.00001 matches 1@ and so does 1.00001 To 2; an Integer's Case 1.4 matches 1. A LongLong item past
+# the Currency's range is error 6 too, as a Double item is (agent's decision: VB6 has no LongLong; it follows VB6's
+# rule for items). A Variant holding a Currency compares as Variants do: 1.00001 matches, -1E+20 To 1E+20 too. 0.0.301
+# fix round 1 compared the Variant's Currency with 1.00001 as Doubles (no match).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,9 @@
+# A malformed #ElseIf or #Else after a branch that is not taken (the lines just before it are not compiled) is no
+# directive and is passed over, as in VB6: VB6 (measured 2026-12-24, scratchpad t301\fix1\vb6\ce1, ce3, ce6, ce8, ce10,
+# ce11, ce13, ce14) builds each of these blocks and prints first; after #If 0 the malformed line is passed over too,
+# so the lines after it stay in the branch that is not taken. Right after the taken branch's lines the same line is
+# an error (conditional-elseif-garbage-after-true, conditional-else-garbage-after-true,
+# conditional-malformed-elseif-after-taken-elseif), as in VB6 (Syntax error). Review 0.0.301, probes e3 and e4.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

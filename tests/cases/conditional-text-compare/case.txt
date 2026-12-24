@@ -1,4 +1,4 @@
-# Text comparisons and the predefined constants.
+# Text comparisons and the predefined constants (VBA7 True since 0.0.301, the owner's decision; VB6 has no VBA7, so 0 there).
 # VB6 (measured 2026-12-23) gives the same output, but for: Win64 and UBE, which are True in UBE on Windows (agents' decision:
 # the constants follow the target); 1 = "1.0" and 2.5 = "2.5", False in VB6 on this PC only because its Danish
 # settings read "2.5" as 25 (UBE reads text the same everywhere).

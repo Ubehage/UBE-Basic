@@ -136,7 +136,13 @@ Public Sub ScanTokens(Unit As SourceUnit)
             End If
           End If
           AddToken Unit, TOKEN_NAME, Start, (Position - Start), Line, ((Start - LineStart) + 1)
-          If ((AtLineStart Or IsAfterColon(Unit)) And TokenIs(Unit, Unit.TokenCount, "rem")) Then
+          If TokenIs(Unit, Unit.TokenCount, "rem") Then
+            'Rem starts a comment where a statement starts (VB6, measured 2026-12-24); anywhere else it is an error.
+            If Not (AtLineStart Or IsRemPlace(Unit)) Then
+              SetError Unit, "Rem starts a comment only where a statement starts: at a line's start, after a line number, a label, a colon or Else; " & _
+                RemPlaceName(Unit) & ", write ' for a comment (VB6: Syntax error).", Line, ((Start - LineStart) + 1)
+              Exit Sub
+            End If
             Unit.TokenCount = (Unit.TokenCount - 1)
             If Not SkipComment(Unit, Position, Line, LineStart) Then Exit Sub
           Else
@@ -476,6 +482,50 @@ Private Function IsAfterColon(Unit As SourceUnit) As Boolean
   If (Unit.TokenCount < 2) Then Exit Function
   If (Unit.Tokens(Unit.TokenCount - 1).Kind <> TOKEN_SYMBOL) Then Exit Function
   IsAfterColon = (Unit.Text(Unit.Tokens(Unit.TokenCount - 1).Start) = 58&)
+End Function
+
+'Tells whether the token before the last one (a Rem, not at its line's start) leaves the place where a statement starts:
+'a colon (after a statement or a label), a line number (a number, first on its line) or Else, but not Case Else (VB6,
+'measured 2026-12-24: 10 Rem x and Else Rem x are comments; If X Then Rem x and Case Else Rem x are Syntax errors).
+Private Function IsRemPlace(Unit As SourceUnit) As Boolean
+  Dim Before As Long
+
+  If IsAfterColon(Unit) Then
+    IsRemPlace = True
+    Exit Function
+  End If
+  Before = (Unit.TokenCount - 1)
+  If (Before < 1) Then Exit Function
+  If (Unit.Tokens(Before).Kind = TOKEN_NUMBER) Then
+    If (Before = 1) Then
+      IsRemPlace = True
+    Else
+      IsRemPlace = (Unit.Tokens(Before - 1).Kind = TOKEN_END_OF_LINE)
+    End If
+  ElseIf TokenIs(Unit, Before, "else") Then
+    If (Before = 1) Then
+      IsRemPlace = True
+    Else
+      IsRemPlace = Not TokenIs(Unit, (Before - 1), "case")
+    End If
+  End If
+End Function
+
+'Returns where a Rem that starts no comment stands (the last token; IsRemPlace said no), as the message about it names
+'that place: "after Then", "after Case Else", or "inside a statement" (X = 3 _ with Rem on the next line).
+Private Function RemPlaceName(Unit As SourceUnit) As String
+  Dim Before As Long
+
+  Before = (Unit.TokenCount - 1)
+  RemPlaceName = "inside a statement"
+  If (Before < 1) Then Exit Function
+  If TokenIs(Unit, Before, "then") Then
+    RemPlaceName = "after Then"
+  ElseIf TokenIs(Unit, Before, "else") Then
+    If (Before > 1) Then
+      If TokenIs(Unit, (Before - 1), "case") Then RemPlaceName = "after Case Else"
+    End If
+  End If
 End Function
 
 'Skips a comment up to the line end, checking every character. A comment that ends in " _" goes on in the

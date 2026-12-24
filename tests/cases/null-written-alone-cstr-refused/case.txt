@@ -1,0 +1,5 @@
+# Null written alone as the argument of CStr is refused when compiling: VB6 can only fail there (measured 2026-12-24,
+# scratchpad t301\fix1\vb6\nul1: CStr(Null) is Invalid use of Null, 94), though CStr of Null + 1 compiles and fails so
+# when it runs, as in VB6.
+compiler-exit = 1
+message = {source}(5,12): error: Null can only be stored into a Variant or passed for a Variant parameter;

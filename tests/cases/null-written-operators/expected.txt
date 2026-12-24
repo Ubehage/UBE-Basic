@@ -1,0 +1,49 @@
+-Null: 1 Null
+- - Null: 1 Null
+- - - Null: 1 Null
++Null: 1 Null
+- + Null: 1 Null
++ - Null: 1 Null
+-(Null): 1 Null
+-(-Null): 1 Null
+Not Null: 1 Null
+Not Not Null: 1 Null
+Not -Null: 1 Null
+-Not Null: 1 Null
+Null + 1: 1 Null
+1 + Null: 1 Null
+Null - 1: 1 Null
+Null * 2: 1 Null
+Null / 2: 1 Null
+Null \ 2: 1 Null
+Null Mod 2: 1 Null
+Null ^ 2: 1 Null
+2 ^ Null: 1 Null
+2 ^ -Null: 1 Null
+Null & "x": 8 x
+"x" & Null: 8 x
+Null & Null: 1 Null
+Null + Null: 1 Null
+Null + "a": 1 Null
+Null + Empty: 1 Null
+Null + True: 1 Null
+Null + #1/1/2000#: 1 Null
+Null + 1@: 1 Null
+Null = 1: 1 Null
+Null <> 1: 1 Null
+Null < 1: 1 Null
+Null > "a": 1 Null
+Null = Null: 1 Null
+1 = Null: 1 Null
+Null And 0: 2 0
+Null And -1: 1 Null
+0 And Null: 2 0
+Null Or -1: 2 -1
+Null Or 0: 1 Null
+Null Xor 1: 1 Null
+Null Eqv 1: 1 Null
+Null Imp 0: 1 Null
+Null Imp -1: 2 -1
+0 Imp Null: 2 -1
+-1 Imp Null: 1 Null
+(Null) + 1: 1 Null

@@ -1,0 +1,5 @@
+# Rem on the line after a continuation (X = 3 _, then Rem x) is inside a statement, so it is no comment, as in VB6
+# (measured 2026-12-24, scratchpad t301\fix1\vb6\remK: Syntax error at that statement); the message says where it
+# stands, not Then or Case Else (review 0.0.301: it named those).
+compiler-exit = 1
+message = {source}(6,5): error: Rem starts a comment only where a statement starts: at a line's start, after a line number, a label, a colon or Else; inside a statement, write ' for a comment (VB6: Syntax error).

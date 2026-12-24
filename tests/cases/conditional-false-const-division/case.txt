@@ -1,4 +1,6 @@
-# A #Const in a false block is evaluated.
-# VB6 (measured 2026-12-23): Line 4 : Division by zero (the build fails)
-compiler-exit = 1
-message = {source}(6,14): error: Division by zero.
+# A #Const in a false block is not worked out, so its Division by zero is no error.
+# VB6 (measured 2026-12-23): Line 4 : Division by zero (the build fails).
+# Changed by the owner, 2026-12-23 (built in 0.0.301): only the first branch whose condition is True counts, and nothing in a branch that is not taken is worked out.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

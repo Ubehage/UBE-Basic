@@ -1,9 +1,9 @@
 # A thread of 1 MB releases an object whose Class_Terminate has a frame of about 765 KB: the frame and the 4 KB kept for
-# the routines that run it are more than the thread's whole stack above the limit, the frame alone is less. The object
-# waits and its thread's end runs it; the program must not end with error 28 at the release (0.0.300 fix round 8:
-# "can never end" used the frame and the 4 KB, and error 28 ended the program; it now uses the frame alone, as the end
-# of a thread does). The frame is real: its records' addresses are read. Probe never4 of review 8 (Wide = its W36).
-# On Linux the thread has 4 KB more (ProgramLinux.bas says why), and the old test passed there too.
+# the routines that run it are more than the thread's whole stack above the limit, the frame alone is less. The release
+# tries it at once with the exact check of the routine that runs it, and it ends there, as VB6 runs a Class_Terminate
+# (0.0.301; 0.0.300 let it wait for its thread's end). It must never end the program with error 28 (0.0.300 fix round
+# 8). The frame is real: its records' addresses are read. Probe never4 of review 8 (Wide = its W36). On Linux the thread
+# has 4 KB more (ProgramLinux.bas says why).
 source = Program.UBE
 linux-source = ProgramLinux.UBE
 compiler-exit = 0

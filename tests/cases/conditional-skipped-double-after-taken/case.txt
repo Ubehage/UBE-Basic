@@ -1,0 +1,7 @@
+# Once a branch is taken, a later #ElseIf is not worked out, so a number too large for a Double (1E999) in it is no error (owner,
+# 2026-12-23: "nothing inside a skipped condition should count"). Until 0.0.301's fix round 1 this fault was found
+# while the line was read, and it stopped the build (review probes f2, g1, g3, k1). Where the line is worked out it is
+# still an error (conditional-skipped-double-nested-false says where).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

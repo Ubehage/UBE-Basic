@@ -1,4 +1,4 @@
 # #Const twice.
 # VB6 (measured 2026-12-23): Line 2 : Duplicate definition (the build fails)
 compiler-exit = 1
-message = {source}(4,8): error: The constant A has a #Const in this module already (line 3); a module gives each constant one value, also when one of them is in a branch that is not compiled (VB6: Duplicate definition).
+message = {source}(4,8): error: The constant A has a #Const in this module already (line 3); a module gives each constant one value (VB6: Duplicate definition).

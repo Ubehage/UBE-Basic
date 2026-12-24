@@ -1,7 +1,8 @@
 # CDec (0.0.271): a Decimal (VarType 14, TypeName "Decimal") from every type and from text, as VB6 makes it (measured
 # 2026-12-19; this PC's VB6 writes a comma, UBE a point): a Double through its 15 significant digits, a Single its 7,
 # then rounded half to even to 28 places; text read by UBE's rules, rounded half to even to the most places that fit
-# 96 bits; too large: error 6, no number: 13, Null: 94. CStr and & leave out the zeros at the end, Str has no 0
+# 96 bits; too large: error 6, no number: 13, a Variant holding Null: 94 (CDec(Null) written out is refused since
+# 0.0.301 fix round 2, case null-written-cdec-refused). CStr and & leave out the zeros at the end, Str has no 0
 # before the point. "-0" is 0 (VB6 keeps a negative zero that it writes as 0). "1.2.3" is no number and "1.5" is
 # 1.5: UBE reads a point as the decimal point (this PC's VB6 reads it as thousands: 123 and 15).
 compiler-exit = 0

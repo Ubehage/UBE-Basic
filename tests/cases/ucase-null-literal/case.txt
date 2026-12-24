@@ -1,4 +1,7 @@
-# UCase of the word Null is refused, as for the other string functions (0.0.107).
-compiler-exit = 1
-message = {source}(5,13): error:
-message = Null can only be stored into a Variant or passed for a Variant parameter;
+# UCase of the word Null is Null, as in VB6 (measured 2026-12-24, scratchpad t301\fix1\vb6\nul1: UCase(Null) is Null, and
+# S = Null fails with Invalid use of Null, 94, keeping S); so S = UCase(Null) fails when it runs and S keeps its text. From
+# 0.0.107 until 0.0.301's fix round 1 UCase(Null) was refused when compiling (the lead's decision under the owner's
+# authority, 2026-12-24, audit item O7: Null works as in VB6).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

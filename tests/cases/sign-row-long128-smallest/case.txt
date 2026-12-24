@@ -1,0 +1,6 @@
+# Each minus sign negates once, also on the smallest Long128: - - -N is -(-(-N)), and -(-N) does not fit 128 bits, so it
+# overflows (error 6) as -(-(-N)) written with parentheses does. 0.0.300 counted the signs by parity and gave the smallest
+# Long128 for - - -N, and refused - - - -N as a number too large.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

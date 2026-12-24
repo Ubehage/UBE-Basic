@@ -1,5 +1,29 @@
 UBE: list of changes, newest first.
 
+- **0.0.301** (2026-12-24): the owner's #If decisions, and small fixes.
+  - `VBA7` is True, and `Declare PtrSafe` is accepted, so code written for 64-bit Office takes its 64-bit branch.
+  - Only the first taken `#If` branch counts: after it the later `#ElseIf` conditions are not worked out, nothing in a
+    branch that is not taken is worked out (nested ones included, so a fault there is no error), and a `#Const` there
+    defines nothing. `#If Win64` / `#Const P = 8` / `#Else` / `#Const P = 4` / `#End If` works.
+  - A number, date or nesting in `#If` that has no value (`1E999`, `#99/99/9999#`, more than 200 parentheses) is an
+    error only where the line is worked out, not after a taken branch or in a block that is not compiled.
+  - A Null written in an expression is Null, as in VB6: `-Null`, `Null + 1`, `Not Null`, `UCase(Null)`; `If Null` is
+    False. Written alone where VB6 can only fail (`L = Null`, `CStr(Null)`) it is still refused.
+  - Each minus sign negates once, as in VB6: `- - "5"` is the Double 5, `- -True` is -1. A row of any length works.
+  - `Rem` starts a comment after a line number, a label and `Else`, as in VB6; after `Then` and `Case Else` it is
+    refused with a message, as VB6 refuses it. On the line after a ` _` the message says it is inside a statement.
+  - Fixed: a LongLong past the Currency's range compared with a Currency gave error 6 (in `#If`: an Overflow).
+  - An object whose Class_Terminate fits at its release only without the 4 KB kept for the routines that run it ends
+    there, as in VB6; it waited for a later release or its thread's end.
+  - Fixed: in a block that is not compiled, a `Rem` comment on the line after a ` _` got a shorter message.
+  - In `#If` the arguments of an unknown function are read for their shape, as in VB6, at any depth: in a block that
+    is not compiled `Foo(1 +)` is no directive, after a taken branch it is an error.
+  - Fixed: `Not Not "5"` stayed a String; each Not counts, as in VB6 (the Long 5).
+  - Fixed: a Currency compared with a Double or Single past the Currency's range gave error 6, and a Variant compared
+    them as Doubles; they compare as in VB6 (`0@ = 0.00001` and `1@ < 1E+20` are True).
+  - Fixed: text compared with a Currency was read as a Double first; it is read as a Currency from its digits, as in VB6.
+  - Fixed: `CDec(Null)` compiled; it is refused as `CLng(Null)` is. `Year(Null)` to `Weekday(Null)` give Null, as in VB6.
+  - Fixed: `VarType` gave an Integer (VB6: a Long). `Str$` of a Variant holding Null gave Null (VB6: error 94).
 - **0.0.300** (2026-12-23): run-time errors go up, as in VB6 (agent's recommendation, accepted by the owner).
   - An error with no handler and no active `On Error Resume Next` leaves the procedure and goes up to the caller. One
     that leaves Sub Main ends the program with "Run-time error <n>: <description>" on standard error and exit code 1.

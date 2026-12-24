@@ -1,0 +1,8 @@
+# Past 200 levels a line in a block that is not compiled is still read for its shape, without going deeper, so where
+# its shape is wrong it is no directive at any depth, as at 150 levels: 250 F( with a comma, 260 ( with 1 +, 120 Nots
+# each after an operator with 1 * at the end. 260 ( with 1 is a directive. VB6 printed the same three lines (measured
+# 2026-12-24, scratchpad t301\fix2\vb6\k3; VB6 lines are at most 1023 characters). 0.0.301 fix round 1 passed over
+# the rest of the line past 200 levels, so block ends depended on the depth.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

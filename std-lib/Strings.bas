@@ -2782,6 +2782,13 @@ Private Function StringToCurrency(ByVal Text As LongPtr) As LongLong
   StringToCurrency = Units
 End Function
 
+'Reads a String as a Currency's whole number of 1/10000ths by StringToCurrency's rules, in 128 bits, without raising
+'(Variants.bas, a Variant String against a Currency): sets Fault to 13 (no number), 6 (beyond a Long128) or 0; the
+'caller checks the Currency's range.
+Public Function StringCurrencyUnits(ByVal Text As String, ByRef Fault As Long) As Long128
+  StringCurrencyUnits = StringReadScaled(StrPtr(Text), 4, Fault)
+End Function
+
 'Returns a Currency (Units: its whole number of 1/10000ths) as a new String, as VB6's CStr writes it but always
 'with a point: the whole part, then the point and up to 4 digits without the zeros at the end ("-0.5",
 '"922337203685477.5807", "100"), and a minus sign before a number below 0.

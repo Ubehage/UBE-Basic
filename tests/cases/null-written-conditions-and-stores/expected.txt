@@ -1,0 +1,12 @@
+L = -Null: err 94 L 5
+L = Null + 1: err 94 L 5
+S = Null & x: err 0 S x
+If Null: err 0 L 2
+If -Null: err 0 L 2
+If Not Null: err 0 L 2
+If Null = 1: err 0 L 2
+Select Null: err 0 L 2
+Select -Null: err 0 L 2
+Do While Null: err 0 L 0
+WriteLine Null & x: x
+end

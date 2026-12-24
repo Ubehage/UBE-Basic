@@ -1,0 +1,8 @@
+# The most negations the parser makes inside each other: a row of minus signs keeps at most three (from four on, two more
+# change nothing: ParseSigned), and signs count toward no limit, so each of the 200 levels of parentheses can hold three,
+# and so can each of up to 200 signs after ^. Both are built and give the right value, never a crash: the checks after
+# the parser stay within their stack. 1000 minus signs before True negate it 1000 times (the Integer -1); 1 ^ anything is
+# 1. 0.0.301 refused the first (signs counted as levels); fix round 1 counts the parentheses only.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

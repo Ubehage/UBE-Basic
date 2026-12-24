@@ -1,0 +1,5 @@
+# Rem after Case Else is no comment, as in VB6 (Rem after Else is).
+# VB6 (measured 2026-12-24): Case Else Rem c: Syntax error at that line (the build fails).
+compiler-exit = 1
+message = {source}(7,13): error: Rem starts a comment only where a statement starts
+message = after Case Else, write ' for a comment

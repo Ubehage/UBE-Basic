@@ -1,0 +1,5 @@
+# Rem after Else starts a comment: in a one-line If and after a block's Else.
+# VB6 (measured 2026-12-24): both build; prints then, else, end (until 0.0.301: "Rem" is not supported yet).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

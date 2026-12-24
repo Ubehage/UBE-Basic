@@ -1,0 +1,9 @@
+# A Currency compared with a Double or Single is compared as VB6 does (measured 2026-12-24, scratchpad t301\fix2\vb6\q1a,
+# the same program): the float made a Currency as a store makes it (rounded to 4 places, half to even, so 0@ = 0.00001
+# is True), and past the Currency's range larger or smaller by its sign with no error (1@ < 1E+20 True), every
+# operator, both orders, variables, literals, Const and #If. A String compared with a Currency is made a Currency
+# (past its range error 6, no number error 13), as VB6. VB6 wrote "0,00001" for that PC's comma; UBE reads a point.
+# 0.0.301 fix round 1 made the float a Currency: error 6 past the range (a constant refused).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

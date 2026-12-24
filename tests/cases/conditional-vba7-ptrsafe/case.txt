@@ -1,0 +1,7 @@
+# VBA7 is True and Declare takes PtrSafe, with the same meaning as without it, so code written for 64-bit Office
+# (#If VBA7 Then Declare PtrSafe ... As LongPtr #Else ... #End If) takes its 64-bit branch, on Windows and Linux.
+# The owner, 2026-12-23 (built in 0.0.301): "Yes, let's include VBA7." VB6 has no VBA7 (0) and no PtrSafe.
+# On Linux the length line is written by itself: lstrlenW is Windows' (wcslen counts 4-byte characters).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,9 @@
+# A #Const in a branch that is not taken defines nothing: #If Win64 Then #Const P = 8 #Else #Const P = 4 gives P = 8 on
+# Windows and 4 on Linux, a later #Const of a name whose only other #Const was in a false block is no duplicate, and a
+# taken #ElseIf's #Const counts, not its #Else's.
+# VB6 (measured 2026-12-23): the second #Const of a name is "Duplicate definition", also in a branch that is not compiled.
+# Changed by the owner, 2026-12-23 (built in 0.0.301): "Yes, only one branch taken. The first that matches."
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+linux-program-output = expected-linux.txt

@@ -1,4 +1,6 @@
-# A #Const in a dead #Else is evaluated.
-# VB6 (measured 2026-12-23): Line 6 : Type mismatch (the build fails)
-compiler-exit = 1
-message = {source}(8,16): error: The text "a" is no number, so it cannot be used here (VB6: Type mismatch).
+# A #Const in a dead #Else is not worked out, so its Type mismatch is no error.
+# VB6 (measured 2026-12-23): Line 6 : Type mismatch (the build fails).
+# Changed by the owner, 2026-12-23 (built in 0.0.301): only the first branch whose condition is True counts, and nothing in a branch that is not taken is worked out.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

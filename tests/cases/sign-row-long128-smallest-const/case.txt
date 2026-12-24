@@ -1,0 +1,4 @@
+# A constant with - - - before the smallest Long128 is -(-(-N)): -(-N) goes beyond 128 bits, so the constant is refused as
+# an overflow at the minus sign that makes it (0.0.300 counted the signs by parity and gave the smallest Long128).
+compiler-exit = 1
+message = {source}(3,13): error: The value of A is too large: it goes beyond 64 bits (128 with a Long128) while it is worked out (VB6: Overflow).

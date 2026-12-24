@@ -1,0 +1,8 @@
+# A line in a block that is not compiled is read for its shape as VB6 reads it, an unknown function's arguments too:
+# where they are no expression (Foo(1 +), Foo(,), Foo(1, ), Foo(Not), Foo(1 To 2)) or a known function or a group has
+# more parentheses after it (CInt(1)(2), (1)(2), Len("a")(1)), or a name follows (Foo(1) Foo), the line is no
+# directive, so the #Else and #End If after it are the outer #If's. VB6 printed these lines too (measured 2026-12-24,
+# scratchpad t301\fix2\vb6\k1). 0.0.301 fix round 1 passed over an unknown function's parentheses.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

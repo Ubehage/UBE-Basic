@@ -1,0 +1,16 @@
+VS(0.00001) > C0 False = True e 0
+VD(0.00001) > C0 False = True e 0
+VC0 < D False = True e 0
+VC0 < WS True = False e 0
+G > C0 False = True e 0
+VG > C0 False = True e 0
+Cmax = D False < True > False e 0
+Cmax vs D 922337203685478 = False < True e 0
+Cmin = D False > True < False e 0
+Cmin > -1E20 True e 0
+C < V(1E20) True e 0
+V1@ < W1E20 True = False e 0
+V1@ > W-1E20 True e 0
+C1 vs D1.00005 = False < True e 0
+C1.0001 vs D1.00005 = True e 0
+end

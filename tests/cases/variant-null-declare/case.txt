@@ -1,3 +1,3 @@
 # Null passed to a Declare is refused.
 compiler-exit = 1
-message = {source}(4,34): error: Null can only be stored into a Variant or passed for a Variant parameter; written anywhere else it is refused (where VB6 needs a value of another type, it fails there with Invalid use of Null, error 94).
+message = {source}(4,34): error: Null can only be stored into a Variant or passed for a Variant parameter; written alone where VB6 needs a value of another type it is refused, because VB6 can only fail there (Invalid use of Null, error 94). In an expression (Null + 1) it is Null, as in VB6.

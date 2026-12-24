@@ -1,0 +1,8 @@
+# An #If nested in a branch that is not taken is not worked out, so a number too large for a Double (1E999) in it is no error
+# (owner, 2026-12-23: "nothing inside a skipped condition should count"), and it is still an #If: its #End If closes
+# it, not the block around it. Until 0.0.301's fix round 1 the fault made the line no directive, so its #End If closed
+# the outer block and "dead" was compiled (review probes f1, g2, g4, k2). Worked out (#If at the top), the same value
+# is an error at the same place as before.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
