@@ -72,5 +72,5 @@ Sub Main()
   Report "after 23", 0
   L = -2147483647: L = L - 1: V = L: Report "Abs Long min", Abs(V)
   V = -1.5: Report "inline", Abs(V) * 2 & "|" & Fix(V) + Int(V)
-  V = 3.9: Err.Number = 11: D = Fix(V): Report "Err cleared", D
+  V = 3.9: Err.Number = 11: D = Fix(V): Report "Err kept", D
 End Sub

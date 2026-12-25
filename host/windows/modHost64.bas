@@ -62,8 +62,6 @@ End Type
 
 Private Declare Function GetCommandLineW Lib "kernel32" () As LongPtr
 Private Declare Function SetErrorMode Lib "kernel32" (ByVal uMode As Long) As Long
-Private Declare Function CommandLineToArgvW Lib "shell32" (ByVal lpCmdLine As LongPtr, ByRef pNumArgs As Long) As LongPtr
-Private Declare Function LocalFree Lib "kernel32" (ByVal hMem As LongPtr) As LongPtr
 Private Declare Function lstrlenW Lib "kernel32" (ByVal lpString As LongPtr) As Long
 Private Declare Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" (ByVal Destination As LongPtr, ByVal Source As LongPtr, ByVal Length As LongPtr)
 Private Declare Function GetStdHandle Lib "kernel32" (ByVal nStdHandle As Long) As LongPtr
@@ -215,35 +213,132 @@ Public Sub HostStart()
   MakeFixedLine
 End Sub
 
-'Fills Arguments (from 0) with the command-line arguments after the program's name; returns their number.
+'Fills Arguments (from 0) with the command-line arguments after the program's name; returns their number. The line
+'is the process's own (GetCommandLineW), split as SplitCommandLine says. Without memory for it: error 7, which goes up
+'with "read the command line". Until 0.0.302 it was split by CommandLineToArgvW, which loads shell32.dll: under a small
+'commit limit (a 5 MB job) that call gave nothing now and then, which this took as no arguments, so the compiler wrote
+'its Usage text instead of the memory message (memory-limits-5, about 1 run in 4), and with a long command line the
+'system's loader ended the process (0xC0000409) while loading shell32.dll.
 Public Function HostGetArguments(Arguments() As String) As Long
-  Dim ArgumentList As LongPtr
-  Dim Count As Long
-  Dim Index As Long
   Dim Pointer As LongPtr
   Dim Length As Long
+  Dim Line As String
 
   On Error GoTo Failed
-  ArgumentList = CommandLineToArgvW(GetCommandLineW(), Count)
-  If ((ArgumentList = 0) Or (Count < 2)) Then
-    If (ArgumentList <> 0) Then Call LocalFree(ArgumentList)
-    HostGetArguments = 0
-    Exit Function
-  End If
-  ReDim Arguments(0 To (Count - 2)) As String
-  For Index = 1 To (Count - 1)
-    Call CopyMemory(VarPtr(Pointer), (ArgumentList + (Index * 8)), 8)
-    Length = lstrlenW(Pointer)
-    Arguments(Index - 1) = String$(Length, 0)
-    If (Length > 0) Then Call CopyMemory(StrPtr(Arguments(Index - 1)), Pointer, (Length * 2))
-  Next Index
-  Call LocalFree(ArgumentList)
-  HostGetArguments = (Count - 1)
+  Pointer = GetCommandLineW()
+  If (Pointer = 0) Then Exit Function
+  Length = lstrlenW(Pointer)
+  If (Length = 0) Then Exit Function
+  Line = String$(Length, 0)
+  Call CopyMemory(StrPtr(Line), Pointer, (Length * 2))
+  HostGetArguments = SplitCommandLine(Line, Arguments)
   Exit Function
 
 Failed:
   Err.Raise Err.Number, HOST_FAULT_SOURCE, "read the command line"
 End Function
+
+'Splits a Windows command line into the arguments after the program's name, by CommandLineToArgvW's rules; returns
+'their number, and Arguments (from 0) gets them. The program's name ends at the first character from 1 to 32 (a space, a
+'tab, a line feed or any other control character), which is passed over, or, when the line starts with a quote, at
+'the next quote. After it, spaces and tabs outside quotes part the arguments. A quote after an
+'even number of backslashes (2n) gives n backslashes and starts or ends a quoted part; after an odd number (2n + 1),
+'n backslashes and the quote itself; backslashes before anything else stay as they are. In a row of quotes each third
+'is a quote itself (so "" inside a quoted part gives one quote and ends that part). Checked against Windows' own
+'CommandLineToArgvW (2026-12-24): the same arguments for 200000 random lines of a, b, ", \ and tab, 300000 of a,
+'", \, space, tab, line feed, carriage return and the characters 1 and 31, and every one or two characters from 1 to 40
+'after a quoted and an unquoted program name and inside an argument; non-ASCII spaces (U+3000, U+00A0) part nothing.
+Private Function SplitCommandLine(Line As String, Arguments() As String) As Long
+  Dim Length As Long
+  Dim Position As Long
+  Dim Count As Long
+  Dim Code As Long
+  Dim Buffer As String
+  Dim Used As Long
+  Dim Slashes As Long
+  Dim Quotes As Long
+  Dim Started As Boolean
+
+  Length = Len(Line)
+  Position = 1
+  'The program's name.
+  If (Length > 0) Then
+    If (AscW(Mid$(Line, 1, 1)) = 34) Then
+      Position = 2
+      Do While (Position <= Length)
+        Code = AscW(Mid$(Line, Position, 1))
+        Position = (Position + 1)
+        If (Code = 34) Then Exit Do
+      Loop
+    Else
+      Do While (Position <= Length)
+        Code = AscW(Mid$(Line, Position, 1))
+        If (Code <= 32) Then Exit Do
+        Position = (Position + 1)
+      Loop
+      If (Position <= Length) Then Position = (Position + 1)
+    End If
+  End If
+  Buffer = String$(Length, 0)
+  ReDim Arguments(0 To 0) As String
+  Do While (Position <= Length)
+    Code = AscW(Mid$(Line, Position, 1))
+    If (((Code = 32) Or (Code = 9)) And (Quotes = 0)) Then
+      If Started Then
+        AddArgument Arguments, Count, Left$(Buffer, Used)
+        Started = False
+      End If
+      Used = 0
+      Slashes = 0
+      Position = (Position + 1)
+    ElseIf (Code = 92) Then
+      Started = True
+      Used = (Used + 1)
+      Mid$(Buffer, Used, 1) = "\"
+      Slashes = (Slashes + 1)
+      Position = (Position + 1)
+    ElseIf (Code = 34) Then
+      Started = True
+      If ((Slashes Mod 2) = 0) Then
+        Used = (Used - (Slashes \ 2))
+        Quotes = (Quotes + 1)
+      Else
+        Used = ((Used - (Slashes \ 2)) - 1)
+        Used = (Used + 1)
+        Mid$(Buffer, Used, 1) = """"
+      End If
+      Slashes = 0
+      Position = (Position + 1)
+      Do While (Position <= Length)
+        If (AscW(Mid$(Line, Position, 1)) <> 34) Then Exit Do
+        Quotes = (Quotes + 1)
+        If (Quotes = 3) Then
+          Used = (Used + 1)
+          Mid$(Buffer, Used, 1) = """"
+          Quotes = 0
+        End If
+        Position = (Position + 1)
+      Loop
+      If (Quotes = 2) Then Quotes = 0
+    Else
+      Started = True
+      Used = (Used + 1)
+      Mid$(Buffer, Used, 1) = ChrW$(Code)
+      Slashes = 0
+      Position = (Position + 1)
+    End If
+  Loop
+  If Started Then AddArgument Arguments, Count, Left$(Buffer, Used)
+  If (Count > 0) Then ReDim Preserve Arguments(0 To (Count - 1)) As String
+  SplitCommandLine = Count
+End Function
+
+'Puts Text in Arguments at Count (from 0), making room as needed, and counts it.
+Private Sub AddArgument(Arguments() As String, ByRef Count As Long, Text As String)
+  If (Count > UBound(Arguments)) Then ReDim Preserve Arguments(0 To ((Count * 2) + 1)) As String
+  Arguments(Count) = Text
+  Count = (Count + 1)
+End Sub
 
 'Writes one line to standard output.
 Public Sub HostWriteOutput(ByVal Text As String)

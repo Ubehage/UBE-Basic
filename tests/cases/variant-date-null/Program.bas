@@ -45,5 +45,5 @@ Sub Main()
   V = Null: N = 7: N = Day(V)
   Report "Null into an Integer", N
   V = DateSerial(2001, 2, 3): Err.Number = 11: N = Day(V)
-  Report "Err cleared", N
+  Report "Err kept", N
 End Sub

@@ -66,12 +66,8 @@ Public Function ReadLine() As String
   Dim Ended As Boolean
 
   If Not Shown Then Err.Raise 91
-  On Error GoTo Failed
   ReadLine = StreamReadLine(Ended)
   If Ended Then Err.Raise 62
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns True when standard input has nothing more to read; from a console it waits for a line.
@@ -114,11 +110,7 @@ End Function
 Public Sub Color(Optional ByVal Fore As Variant, Optional ByVal Back As Variant)
 Attribute Color.UBE_ArgumentNeeded = True
   If Not Shown Then Err.Raise 91
-  On Error GoTo Failed
   Call StreamColor(Fore, Back, False)
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Sets the colors of the text written from now on as RGB values (RGB(255, 128, 0), QBColor(14): 0 to &HFFFFFF;
@@ -127,11 +119,7 @@ End Sub
 Public Sub ColorRGB(Optional ByVal Fore As Variant, Optional ByVal Back As Variant)
 Attribute ColorRGB.UBE_ArgumentNeeded = True
   If Not Shown Then Err.Raise 91
-  On Error GoTo Failed
   Call StreamColor(Fore, Back, True)
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Goes back to the colors the console had before the first Color.

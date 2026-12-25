@@ -193,6 +193,7 @@ End Sub
 Sub Main()
   Dim T As LongPtr
   Dim Code As LongPtr
+  Dim Created As Long
   Dim Attributes(0 To 15) As LongLong
   Console.Show
   Verbose = (InStr(Command$, "verbose") > 0)
@@ -201,8 +202,11 @@ Sub Main()
   Else
     Console.WriteLine "init " & CStr(pthread_attr_init(Attributes(0)))
     Console.WriteLine "size " & CStr(pthread_attr_setstacksize(Attributes(0), 1048576))
-    Console.WriteLine "create " & CStr(pthread_create(T, Attributes(0), AddressOf Worker, 1))
+    'Written after the thread ends: the thread writes its own lines meanwhile, maybe before this one could be (written
+    'before it, "create 0" came further down now and then under load).
+    Created = pthread_create(T, Attributes(0), AddressOf Worker, 1)
     Call pthread_join(T, Code)
+    Console.WriteLine "create " & CStr(Created)
     Call pthread_attr_destroy(Attributes(0))
   End If
   Report

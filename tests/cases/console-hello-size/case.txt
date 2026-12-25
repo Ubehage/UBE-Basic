@@ -18,5 +18,14 @@ program-output = expected.txt
 # a Class_Terminate larger than the whole stack), @ube.obj.drain 153 -> 288 (only while the first fits).
 # 23552 bytes in 0.0.301 (.text 16236 -> 16220): the release tries an object whose frame alone fits at once (it waited),
 # through the same code as one that ends now, which calls @ube.obj.terminate itself and @ube.obj.end only for its fields.
+# 25088 bytes in an earlier build of 0.0.302 (24064 in a still earlier one, which exempted the unhandled-error report and its helpers
+# and Class_Terminate by name): every library procedure with On Error keeps its caller's Err, those too. Code by
+# function against that still earlier one (clang -ffunction-sections): StreamUnhandledError +287 (the save and put-back, and the error
+# now given to it as arguments with StringErrorText called itself), ConsoleErrorBox +217 and the Console's Class_Terminate +89
+# (the save and put-back), @ube.unhandled +19 (it reads the error for the report): .text +612 bytes, two 512-byte blocks.
+# 24064 bytes in 0.0.302 (.text 16478 -> 16008, by function from ELF builds of the IR): the library's HeapFree is
+# imported directly, so PlatformFree cannot fail and is inlined (-217), and StringFree keeps no Err (409 -> 192,
+# -217); a library Class_Terminate keeps no Err of its own (Console's -86); ConsoleErrorBox -68, Main -11, and a
+# Strings routine +120, +9 from inlining.
 # A console program (Option Console) carries no box: case option-console-hello-size.
-program-size-max = 23552
+program-size-max = 24064

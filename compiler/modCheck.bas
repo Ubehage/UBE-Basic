@@ -4492,8 +4492,8 @@ Private Function CheckSelectValue(Unit As SourceUnit, Scope As NameScope, ByVal 
       'Each Case is compared with the Variant as = < > would (EmitCaseVariant), so Null matches none.
       Unit.Nodes(Node).Size = 2
       Unit.Nodes(Top).Length = 0
-      If (FindLibraryProcedure(Unit, "variants", "variantistrue") = 0) Or (FindLibraryProcedure(Unit, "variants", "variantarithmetic") = 0) Then
-        SetErrorAt Unit, ExpressionStart(Unit, Top), "UBE's library has no VariantArithmetic or VariantIsTrue in its module Variants (std-lib\Variants.bas), " & _
+      If (FindLibraryProcedure(Unit, "variants", "variantistrue") = 0) Or (FindLibraryProcedure(Unit, "variants", "variantarithmetic") = 0) Or (FindLibraryProcedure(Unit, "variants", "variantcomparecurrency") = 0) Then
+        SetErrorAt Unit, ExpressionStart(Unit, Top), "UBE's library has no VariantArithmetic, VariantCompareCurrency or VariantIsTrue in its module Variants (std-lib\Variants.bas), " & _
           "which compare a Variant; the library is damaged or too old."
         Exit Function
       End If
@@ -11027,6 +11027,15 @@ Private Function MakeVariantFunction(Unit As SourceUnit, ByVal CallNode As Long,
       Code = 4
     Case STRING_FUNCTION_STRCOMP
       Code = 5
+      'A routine of its own (since 0.0.302): a text comparison may end with a description of the library's own in
+      'Err, which no library procedure that keeps the program's Err may call (modEmit: CheckTextCarriers), and Print #
+      'calls VariantFunction in one.
+      Procedure = FindLibraryProcedure(Unit, "variants", "variantstrcomp")
+      If (Procedure = 0) Then
+        SetErrorAt Unit, Unit.Nodes(CallNode).Token, "UBE's library has no VariantStrComp in its module Variants (std-lib\Variants.bas), which works out " & _
+          TokenText(Unit, Unit.Nodes(CallNode).Token) & " of a Variant; the library is damaged or too old."
+        Exit Function
+      End If
     Case STRING_FUNCTION_STRING
       Code = 6
     Case STRING_FUNCTION_HEX
@@ -13555,6 +13564,16 @@ Private Function MakeVariantOperation(Unit As SourceUnit, Scope As NameScope, By
     Unit.Nodes(Node).Extra = (100 + Unit.Nodes(Node).Flags)
     If (Unit.Nodes(Node).Offset <> 0) Then Unit.Nodes(Node).Extra = (Unit.Nodes(Node).Extra + 10)
     If (Unit.Nodes(Node).Index <> 0) Then Unit.Nodes(Node).Extra = (Unit.Nodes(Node).Extra + 20)
+    'A typed Currency goes to VariantCompareCurrency, which alone compares it with text as Currencies, so that a
+    'program without one has none of that code (0.0.302).
+    If ((Unit.Nodes(Node).Offset = 6) Or (Unit.Nodes(Node).Index = 6)) Then
+      Procedure = FindLibraryProcedure(Unit, "variants", "variantcomparecurrency")
+      If (Procedure = 0) Then
+        SetErrorAt Unit, Unit.Nodes(Node).Token, "UBE's library has no VariantCompareCurrency in its module Variants (std-lib\Variants.bas), which " & _
+          "compares a Variant with a Currency; the library is damaged or too old."
+        Exit Function
+      End If
+    End If
   End If
   'Its Flags mean nothing now (a comparison's are in Extra; CALL_TARGET must not be read there).
   Unit.Nodes(Node).Flags = 0

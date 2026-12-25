@@ -14,4 +14,9 @@ program-size-max = 22016
 # Linux: 22496 bytes (no box there in any program; the start opens /dev/null for a closed descriptor 0, 1 or 2).
 # 23280 with fix round 4: the start's stack top and Main check (352 bytes, case exit-42) and the objects that wait for room
 # made again (release and drain, case console-hello-size).
+# 23600 with an earlier build of 0.0.302 (23360 before; .text 14726 -> 14966): StreamUnhandledError +199 (it gets the error from
+# @ube.unhandled as arguments and keeps the caller's Err as every library procedure with On Error does), Console's
+# Class_Terminate +69, @ube.unhandled +19 (measured by function: ELF builds of the IR).
+# 23192 in 0.0.302: the library's free is imported directly, so PlatformFree cannot fail and StringFree keeps no
+# Err, and Console's Class_Terminate keeps no Err of its own (Windows: 22016 still, within the same 512-byte blocks).
 linux-program-size-max = 23552

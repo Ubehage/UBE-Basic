@@ -1,0 +1,8 @@
+# program-arguments, with {case}, reach a program that runs with no standard error (program-error-closed): until
+# 0.0.302 run-tests.ps1 passed them only in a plain run (the program got none: exit 1).
+compiler-exit = 0
+program-exit = 0
+program-arguments = one "two words" {case}
+program-error-closed = yes
+program-output = output.txt
+linux-program-output = output-linux.txt

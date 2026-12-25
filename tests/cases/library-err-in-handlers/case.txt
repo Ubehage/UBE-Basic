@@ -1,0 +1,21 @@
+# Err inside the library means what it means in VB6 code, and a library call that succeeds keeps the caller's Err
+# (owner, 2026-12-20: "Keep Err, like VB6"; 0.0.302). A test library (lib\Probe.bas)
+# reads Err after Resume Next, Resume label, a second On Error, a GoTo to the handler without an
+# error, before its own first error, after Resume without error (20), in Resume Next always on after a callee's, its own
+# and its Err.Raise's error, and after a nested library call that recovered; the program has error 1234 with help
+# context 77 before each call and writes: line, result, Err.Number, Err.HelpContext.
+# The reads were measured with VB6 (2026-12-24, the same Probe.bas and Main): every result is VB6's except line 12,
+# where VB6 gives 2: there PrFallOut, called from inside a handler, is an ordinary VB6 procedure whose return leaves
+# Err 0, while in UBE a library procedure is a built-in for library code too and keeps Err (in line 18, called under
+# Resume Next, VB6 keeps it as well: 902). The program's Err after each call is UBE's rule (VB6's own procedures clear
+# it; UBE gives help context 0 for a run-time error, owner 2026-12-18).
+# Of the earlier builds of 0.0.302, one got lines 4-6, 10, 11, 14-17, 22, 23 and 26 wrong (the caller's 1234 mixed into the library's Err, error 5 of
+# PrPassOnNoError lost, the caller's Err lost in line 15), and the one before it lines 13-18 and 26 wrong (the library's error
+# left in the program's Err, 1334 and 209 in lines 16 and 17). Linux: ProgramLinux.bas
+# writes with libc's write and LF line ends (output-linux.txt).
+library = lib
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

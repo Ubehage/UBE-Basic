@@ -1,0 +1,38 @@
+# What could stop a made program loading, or name a function the oldest systems lack, is on those systems (0.0.302).
+# Program.bas reads the lists from the source itself, so a name added to them is checked without changing the case:
+# - every function the start-up code binds as an import: modTargetWindows KERNEL32_FLOOR against Windows 7's
+#   kernel32.dll, and modTargetLinux LIBC_FLOOR against glibc 2.3 (a missing import stops the program before it starts:
+#   0xC0000139 on Windows); and LIBC_NEWER and LIBC_UNDECLARED, the other names a Linux program takes from libc.so.6,
+#   against glibc 2.34, the oldest glibc made programs run on;
+# - every Declare of the library's modules (std-lib UBECore.vbp, win-lib UBEWin.vbp, lin-lib UBELin.vbp) and of the
+#   compiler's, which UBE makes too (bootstrap UBE64.ube, UBE64NoConsole.ube, UBELinux.ube, with their hosts), against
+#   Windows 7's DLLs, or glibc 2.34 for Lib "libc.so.6". A Declare is read as the compiler reads it: continued lines
+#   joined, keywords in any case, tabs as spaces, PtrSafe and CDecl, the Alias name when there is one, the Lib name in any
+#   case, with or without .dll or a folder. One the case cannot read, one by number and one of a DLL without a recorded
+#   list fail.
+# It writes how many names each list has (a changed list changes the output: check the new names, then the expected
+# output) and each name that fails, with the number of failures as its exit code.
+# Names looked up while a program runs (GetProcAddress, dlsym) are not checked here: a missing one cannot stop a program
+# loading, and what the program does then is that call's own handling, tested by its feature's cases (the one Windows 8
+# function the start-up code looks up, GetCurrentThreadStackLimits: addressof-thread-stack-fallback). A text scan for
+# lookups was tried and removed, since it could never find every form (a name built at run time, a call through a
+# function pointer).
+# The made programs' real imports are checked too, from the programs themselves (program-imports-known, against this
+# case's lists): import-floor-all-features (as much of the library and the start-up code as one program pulls in: on
+# 2026-12-25 all 19 names of KERNEL32_FLOOR), addressof-thread-stack-imports, addressof-thread-stack-fallback and
+# addressof-lastdllerror.
+# Tried on 2026-12-25 on a copy of the tree with four plants: a Windows 8 function added to KERNEL32_FLOOR, strlcpy
+# (glibc 2.38) to LIBC_FLOOR, a Declare of GetSystemTimePreciseAsFileTime (Windows 8) in win-lib Platform.bas and one of
+# strlcpy in the Linux host: exit 4, each named. Earlier forms of the case were tried the same way with a lower-case
+# declare, a tab before one, an Alias on a continued line and PRIVATE DECLARE PTRSAFE ... CDECL LIB "KERNEL32.DLL" ALIAS.
+# The recorded lists: windows7-*.txt are the export tables of kernel32.dll (6.1.7601.18015), user32.dll
+# (6.1.7601.17514), ntdll.dll (6.1.7600.16385) and oleaut32.dll (6.1.7601.24537) of the VM "Windows 7 x64 SP1 Updated"
+# (Windows 7 SP1 x64 with updates, the oldest 64-bit Windows at hand), read from the files in the VM on 2026-12-25;
+# Vista itself was not at hand, and an update can add a function Vista lacks (AddDllDirectory is in this kernel32), so
+# these lists are the upper bound of what Vista has. glibc-2.39-libc.txt is objdump -T of UBE Build Mint's libc.so.6
+# (glibc 2.39), each defined symbol with its default version.
+compiler-exit = 0
+program-exit = 0
+program-arguments = {repository} {case}
+program-output = output.txt
+linux-program-output = output.txt

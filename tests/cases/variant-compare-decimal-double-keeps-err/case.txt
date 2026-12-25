@@ -1,0 +1,11 @@
+# A built-in that succeeds keeps Err (owner, 2026-12-20: "Keep Err, like VB6"), also where the library reaches its
+# handler without an error: DoubleDigits (std-lib\Variants.bas) jumps to its handler label for a Double beyond a
+# Decimal and reads Err.Number there, which in VB6 code is 0 after its own On Error. One build of 0.0.302 let
+# library code read the caller's Err there and gave "Run-time error 5" for Err 5; the one before printed
+# True and kept Err. With and without the program's On Error Resume Next (that build ended the program at "plain Err 5"
+# with "Run-time error 5"). The last two lines: 1E+29 = CDec(1), where DoubleDigits gets a
+# real error 6 and recovers, keeps the program's error with its source, description, help file and help context (a pin:
+# earlier builds of 0.0.302 passed it too). Linux: the same program and output.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

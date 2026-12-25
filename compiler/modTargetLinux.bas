@@ -11,8 +11,29 @@ Private Const STACK_SIZE As Long = 67108864     '64 MB
 Private Const STACK_SPARE As Long = 1048576     '1 MB
 'The line a Main whose own frame does not fit the stack writes to standard error before the program ends (with LF).
 Private Const MAIN_NO_STACK_TEXT As String = "Run-time error 28: Out of stack space"
-'The functions of the C library the start-up code and the routines here call.
-Private Const LIBC_FUNCTIONS As String = "__libc_start_main exit getrlimit setrlimit calloc realloc free memset memcpy memmove memcmp bcmp dlopen dlsym __errno_location sigaction signal newlocale pthread_key_create pthread_key_delete pthread_getspecific pthread_setspecific pthread_self pthread_getattr_np pthread_attr_getstack pthread_attr_destroy sched_yield usleep fcntl open"
+'The functions of the C library that the start-up code and the routines here call with a declaration of their own
+'(LinuxStartupIR, LinuxStandardIR, LinuxThreadIR, LinuxMemoryIR, LinuxLibraryIR, LinuxHeapIR), as a list of modBuild's
+'(ImportDeclarations): the IR declares them all at its start, and the stand-in libc.so.6 names them all (LibcStandIn).
+'A made program asks for no version of any symbol (the stand-in has none), so it loads on any glibc whose libc.so.6
+'has the functions it imports. Made programs run on glibc 2.34 and later: a Console program imports dlopen and dlsym,
+'which came into libc.so.6 (from libdl.so.2) with 2.34. LIBC_FLOOR: those that libc.so.6 has had since glibc 2.3 (their
+'only versions are GLIBC_2.2.5 and, newlocale, GLIBC_2.3: read with objdump -T from Mint's glibc 2.39, 2026-12-25), so on
+'every system the programs run on; a Declare of one of them in libc.so.6 is bound to the import (LinuxBoundImport,
+'modEmit BoundImport). LIBC_NEWER: those that came into libc.so.6 later, with glibc 2.34 (from libdl.so.2 and
+'libpthread.so.0; each has a default version GLIBC_2.34, or 2.32, beside a hidden GLIBC_2.2.5 kept for older programs);
+'a Declare of one stays lazy, found at its first call, as does a Declare of any other function. The case
+'import-floor-exists checks both lists against the versions of Mint's libc.so.6.
+Private Const LIBC_FLOOR As String = "|void @exit(i32) noreturn|i32 @getrlimit(i32, ptr)|i32 @setrlimit(i32, ptr)|ptr @newlocale(i32, ptr, ptr)|i32 @fcntl(i32, i32, ...)|i32 @open(ptr, i32, ...)|ptr @calloc(i64, i64)|ptr @realloc(ptr, i64)|void @free(ptr)|ptr @__errno_location()|i64 @pthread_self()|i32 @pthread_attr_destroy(ptr)|i32 @sched_yield()|i32 @usleep(i32)|i32 @sigaction(i32, ptr, ptr)|ptr @signal(i32, ptr)|"
+Private Const LIBC_NEWER As String = "|ptr @dlopen(ptr, i32)|ptr @dlsym(ptr, ptr)|i32 @pthread_key_create(ptr, ptr)|i32 @pthread_key_delete(i32)|ptr @pthread_getspecific(i32)|i32 @pthread_setspecific(i32, ptr)|i32 @pthread_getattr_np(i64, ptr)|i32 @pthread_attr_getstack(ptr, ptr, ptr)|"
+'The other functions of the C library a program calls, which the IR does not declare: __libc_start_main (the start's
+'assembly) and those LLVM calls itself. The stand-in names them too.
+Private Const LIBC_UNDECLARED As String = "__libc_start_main memset memcpy memmove memcmp bcmp"
+
+'Tells whether a function of libc.so.6 (Name, with its case) is one that every glibc a made program loads on has, which
+'the start-up code declares (LIBC_FLOOR): a Declare of it is bound to the import (modEmit BoundImport).
+Public Function LinuxBoundImport(ByVal Name As String) As Boolean
+  LinuxBoundImport = ImportListed(LIBC_FLOOR, Name)
+End Function
 
 'Returns the IR of the program's start: _start hands the program to the C library's __libc_start_main, which
 'calls @ube_main once the library is ready and ends the process with what it returns. @ube_main asks for a
@@ -35,10 +56,8 @@ Public Function LinuxStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemory
     AsmCode("popq %rsi") & AsmCode("movq %rsp, %rdx") & AsmCode("andq $-16, %rsp") & AsmCode("pushq %rax") & AsmCode("pushq %rsp") & _
     AsmCode("xorl %r8d, %r8d") & AsmCode("xorl %ecx, %ecx") & AsmCode("leaq ube_main(%rip), %rdi") & _
     AsmCode("callq *__libc_start_main@GOTPCREL(%rip)") & AsmCode("hlt") & vbLf
-  Text = Text & "declare void @exit(i32) noreturn nounwind" & vbLf
-  Text = Text & "declare i32 @getrlimit(i32, ptr) nounwind" & vbLf
-  Text = Text & "declare i32 @setrlimit(i32, ptr) nounwind" & vbLf
-  Text = Text & "declare ptr @newlocale(i32, ptr, ptr) nounwind" & vbLf
+  'Every function of the C library it and its routines declare (LIBC_FLOOR, LIBC_NEWER).
+  Text = Text & ImportDeclarations(LIBC_FLOOR & Mid$(LIBC_NEWER, 2), "")
   Text = Text & "@ube.locale.name = private unnamed_addr constant [1 x i8] zeroinitializer" & vbLf
   'The stack limit the program was started with when its start raised it (0 when it raised nothing), under a name the
   'program exports (LinuxBuild), so that the compiler's host, itself a UBE program, gives the programs it starts that
@@ -229,8 +248,7 @@ Private Function LinuxStandardIR() As String
   Dim Descriptor As Long
   Dim Name As String
 
-  Text = vbLf & "declare i32 @fcntl(i32, i32, ...) nounwind" & vbLf
-  Text = Text & "declare i32 @open(ptr, i32, ...) nounwind" & vbLf
+  Text = vbLf
   Text = Text & "@ube.standard.null = private unnamed_addr constant [10 x i8] c""/dev/null\00""" & vbLf & vbLf
   Text = Text & "define internal void @ube.standard.open() noinline nounwind {" & vbLf & "entry:" & vbLf
   For Descriptor = 0 To 2
@@ -259,16 +277,7 @@ End Function
 Private Function LinuxThreadIR(ByVal ContextSize As Long) As String
   Dim Text As String
 
-  Text = vbLf & "declare i32 @pthread_key_create(ptr, ptr) nounwind" & vbLf
-  Text = Text & "declare i32 @pthread_key_delete(i32) nounwind" & vbLf
-  Text = Text & "declare ptr @pthread_getspecific(i32) nounwind" & vbLf
-  Text = Text & "declare i32 @pthread_setspecific(i32, ptr) nounwind" & vbLf
-  Text = Text & "declare i64 @pthread_self() nounwind" & vbLf
-  Text = Text & "declare i32 @pthread_getattr_np(i64, ptr) nounwind" & vbLf
-  Text = Text & "declare i32 @pthread_attr_getstack(ptr, ptr, ptr) nounwind" & vbLf
-  Text = Text & "declare i32 @pthread_attr_destroy(ptr) nounwind" & vbLf
-  Text = Text & "declare i32 @sched_yield() nounwind" & vbLf
-  Text = Text & "declare i32 @usleep(i32) nounwind" & vbLf
+  Text = vbLf
   '-1 until a key is made (a key is an unsigned int).
   Text = Text & "@ube.thread.slot = internal global i64 -1, align 8" & vbLf & vbLf
   Text = Text & "define internal ptr @ube.thread.context() noinline nounwind {" & vbLf & "entry:" & vbLf
@@ -387,8 +396,7 @@ Private Function LinuxMemoryIR() As String
   Text = Text & "declare void @ube.memory.begin()" & vbLf
   Text = Text & "declare void @ube.memory.end()" & vbLf
   Text = Text & "declare void @ube.memory.fault()" & vbLf
-  Text = Text & "declare i32 @sigaction(i32, ptr, ptr) nounwind" & vbLf
-  Text = Text & "declare ptr @signal(i32, ptr) nounwind" & vbLf & vbLf
+  Text = Text & vbLf
   'struct sigaction (glibc, x86-64): the handler at 0, the mask (128 bytes) at 8, the flags at 136
   '(SA_SIGINFO = 4), the restorer at 144 (the C library sets its own); 152 bytes.
   Text = Text & "define internal void @ube.memory.install() nounwind {" & vbLf & "entry:" & vbLf
@@ -431,9 +439,7 @@ End Function
 Private Function LinuxLibraryIR() As String
   Dim Text As String
 
-  Text = vbLf & "declare ptr @dlopen(ptr, i32) nounwind" & vbLf
-  Text = Text & "declare ptr @dlsym(ptr, ptr) nounwind" & vbLf
-  Text = Text & "declare ptr @__errno_location() nounwind" & vbLf & vbLf
+  Text = vbLf & vbLf
   'The name in UTF-8 in a buffer of 4096 bytes (a name that does not fit finds no library): a unit below &H80 is
   'one byte, below &H800 two, a surrogate pair four, any other three.
   Text = Text & "define internal ptr @ube.library.load(ptr %name) nounwind {" & vbLf & "entry:" & vbLf
@@ -550,9 +556,7 @@ End Function
 Private Function LinuxHeapIR() As String
   Dim Text As String
 
-  Text = vbLf & "declare ptr @calloc(i64, i64) nounwind" & vbLf
-  Text = Text & "declare ptr @realloc(ptr, i64) nounwind" & vbLf
-  Text = Text & "declare void @free(ptr) nounwind" & vbLf
+  Text = vbLf
   'A size that cannot have 16 bytes added (beyond 2^62) gets no memory.
   Text = Text & "define internal ptr @ube.heap.allocate(i64 %bytes) nounwind {" & vbLf & "entry:" & vbLf
   Text = Text & "  %huge = icmp ugt i64 %bytes, 4611686018427387904" & vbLf
@@ -618,8 +622,8 @@ Private Function LinuxHeapIR() As String
   LinuxHeapIR = Text
 End Function
 
-'Returns the assembly of the stand-in for libc.so.6 the program is linked against: each function of
-'LIBC_FUNCTIONS, named only (the system's library is the one loaded when the program runs).
+'Returns the assembly of the stand-in for libc.so.6 the program is linked against: each of the functions the IR
+'declares and of LIBC_UNDECLARED, named only (the system's library is the one loaded when the program runs).
 Private Function LibcStandIn() As String
   Dim Text As String
   Dim Names As String
@@ -628,7 +632,7 @@ Private Function LibcStandIn() As String
   Dim Gap As Long
 
   Text = ".text" & vbLf
-  Names = LIBC_FUNCTIONS & " "
+  Names = LIBC_UNDECLARED & " " & Replace(ImportNames(LIBC_FLOOR & Mid$(LIBC_NEWER, 2)), vbLf, " ")
   Start = 1
   Do
     Gap = InStr(Start, Names, " ")

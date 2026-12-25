@@ -488,29 +488,21 @@ End Function
 'Returns the name of a month (1 to 12) in the PC's language, or its short form (LOCALE_SMONTHNAME1 and
 'LOCALE_SABBREVMONTHNAME1 on), as VB6's MonthName gives it. Without memory: error 7.
 Public Function PlatformMonthName(ByVal CalendarMonth As Long, ByVal Abbreviate As Boolean) As String
-  On Error GoTo Failed
   If Abbreviate Then
     PlatformMonthName = PlatformLocaleText((&H44& + (CalendarMonth - 1)))
   Else
     PlatformMonthName = PlatformLocaleText((&H38& + (CalendarMonth - 1)))
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the name of a day of the week (1 Monday to 7 Sunday) in the PC's language, or its short form
 '(LOCALE_SDAYNAME1 and LOCALE_SABBREVDAYNAME1 on), as VB6's WeekdayName gives it. Without memory: error 7.
 Public Function PlatformDayName(ByVal DayOfWeek As Long, ByVal Abbreviate As Boolean) As String
-  On Error GoTo Failed
   If Abbreviate Then
     PlatformDayName = PlatformLocaleText((&H31& + (DayOfWeek - 1)))
   Else
     PlatformDayName = PlatformLocaleText((&H2A& + (DayOfWeek - 1)))
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Writes Count UTF-16 characters (at Source) as bytes of the PC's ANSI code page at Target, at most Bytes of
@@ -784,7 +776,6 @@ End Function
 'PM). The words of Format's "Yes/No", "True/False" and "On/Off" are no setting: they are English on every system
 '(Formatting).
 Public Function PlatformRegionalText(ByVal Which As Long) As String
-  On Error GoTo Failed
   Select Case Which
     Case 1
       PlatformRegionalText = PlatformLocaleText(&HE&)
@@ -821,9 +812,6 @@ Public Function PlatformRegionalText(ByVal Which As Long) As String
     Case 17
       PlatformRegionalText = PlatformLocaleText(&H29&)
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the text of an OLE BSTR a DLL gave (Address, not 0; its length in bytes is the 4 bytes before its
@@ -834,7 +822,6 @@ End Function
 Public Function PlatformTakeOleText(ByVal Address As LongPtr) As String
   Dim Bytes As LongLong
   Dim Count As LongLong
-  Dim Number As Long
 
   On Error GoTo Failed
   Call PlatformCopy(VarPtr(Bytes), (Address - 4), 4)
@@ -847,9 +834,8 @@ Public Function PlatformTakeOleText(ByVal Address As LongPtr) As String
   SysFreeString Address
   Exit Function
 Failed:
-  Number = Err.Number
   SysFreeString Address
-  Err.Raise Number
+  Err.Raise Err.Number
 End Function
 
 'Returns a text setting of the user's locale (Kind: a LOCALE_ value), or "" when Windows has none. Without

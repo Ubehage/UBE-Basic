@@ -1,0 +1,7 @@
+# program-arguments, with {case}, reach a program that runs under a memory limit (program-memory-limit, whose output is
+# not read: the exit code says whether all three came): until 0.0.302 run-tests.ps1 passed them only in
+# a plain run (the program got none: exit 1).
+compiler-exit = 0
+program-exit = 0
+program-arguments = one "two words" {case}
+program-memory-limit = 64

@@ -1,0 +1,7 @@
+# A built-in keeps the program's Err (0.0.302): a library procedure with On Error may not call one that may end with a
+# source, description or help file of the library's own in Err, also through a procedure without On Error: here One
+# calls Two, which has no On Error and calls Three, which raises with them (CheckTextCarriers). The library's
+# Strings.bas has only the names the compiler asks for.
+compiler-exit = 2
+library = lib
+message = Calc.bas(4,1): error: Internal error in UBE: One has On Error and calls Two, which may end with a source, description or help file of the library's own in Err (a built-in keeps the program's Err).

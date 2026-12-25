@@ -1,6 +1,9 @@
-# A library procedure the program calls that uses a handler clears Err also when it succeeds, as the program's
-# own procedures do (owner, 2026-12-16; VB6 keeps Err, measured 2026-12-16); one without a handler, operators
-# and conversions keep it (T38, 0.0.219).
+# A library procedure the program calls keeps Err when it succeeds, as in VB6 (owner, 2026-12-20: "Keep Err, like VB6";
+# VB6 measured 2026-12-16). Since 0.0.302 the library has no relay handlers, so Environ, Command, Format, Randomize,
+# Fix and Console.Color keep it too (until 0.0.301: 0, the owner's earlier rule of 2026-12-16, T38). Since 0.0.302
+# a library routine with a handler of its own puts the caller's Err back when it succeeds, so Open, Print #
+# and Console.ReadLine keep it too (until then 0), and on Linux Environ, Command and Format as well (their platform
+# routines' handlers give back a lock). Linux: the same output (LF line ends).
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0

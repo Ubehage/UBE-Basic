@@ -38,7 +38,6 @@ Public Sub Randomize(Optional ByVal Number As Variant)
   Dim High As LongLong
   Dim Seed As LongLong
 
-  On Error GoTo Failed
   If IsMissing(Number) Then Value = Timer() Else Value = Number
   High = (PeekLong(VarPtr(Value) + 4) And 4294967295)
   High = (((High \ 65536) Xor High) And 65535)
@@ -47,9 +46,6 @@ Public Sub Randomize(Optional ByVal Number As Variant)
   Seed = ((Seed And 255) Or (High * 256))
   RandomState = (Seed Xor 327680)
   LockLeave VarPtr(RandomLock)
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Returns a number without its sign (VB6: Abs). The smallest LongLong has no positive counterpart: error 6

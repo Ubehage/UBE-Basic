@@ -106,7 +106,6 @@ Public Function DecimalText(ByVal Number As Long128, ByVal Scale As Long) As Str
   Dim Part As String
   Dim Cut As Long
 
-  On Error GoTo Failed
   If (Number < 0) Then Digits = CStr(-Number) Else Digits = CStr(Number)
   If (Scale > 0) Then
     If (Len(Digits) <= Scale) Then Digits = (String$(((Scale - Len(Digits)) + 1), "0") & Digits)
@@ -125,9 +124,6 @@ Public Function DecimalText(ByVal Number As Long128, ByVal Scale As Long) As Str
   End If
   If (Number < 0) Then Digits = ("-" & Digits)
   DecimalText = Digits
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Decimal (Number at Scale places) at Places places: rounded half to even when Places is below Scale
@@ -137,7 +133,6 @@ Public Function DecimalRound(ByVal Number As Long128, ByVal Scale As Long, ByVal
   Dim Divisor As Long128
   Dim Rest As Long128
 
-  On Error GoTo Failed
   If (Places >= Scale) Then
     DecimalRound = (Number * DecimalPower(Places - Scale))
     Exit Function
@@ -150,9 +145,6 @@ Public Function DecimalRound(ByVal Number As Long128, ByVal Scale As Long, ByVal
   If ((Rest > Divisor) Or ((Rest = Divisor) And ((DecimalRound And 1) <> 0))) Then
     If (Number < 0) Then DecimalRound = (DecimalRound - 1) Else DecimalRound = (DecimalRound + 1)
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns -1, 0 or 1 as the number First (at FirstScale places, 0 to 28) is below, equal to or above Other (at
@@ -164,7 +156,6 @@ Public Function DecimalOrder(ByVal First As Long128, ByVal FirstScale As Long, B
   Dim FirstPart As Long128
   Dim OtherPart As Long128
 
-  On Error GoTo Failed
   FirstWhole = (First \ DecimalPower(FirstScale))
   OtherWhole = (Other \ DecimalPower(OtherScale))
   If (FirstWhole < OtherWhole) Then
@@ -180,9 +171,6 @@ Public Function DecimalOrder(ByVal First As Long128, ByVal FirstScale As Long, B
       DecimalOrder = 1
     End If
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the sum of two Decimals (First at FirstScale places, Other at OtherScale) and sets Scale to its scale, as
@@ -195,7 +183,6 @@ Public Function DecimalSum(ByVal First As Long128, ByVal FirstScale As Long, ByV
   Dim Places As Long
   Dim Negative As Boolean
 
-  On Error GoTo Failed
   If (FirstScale > OtherScale) Then Places = FirstScale Else Places = OtherScale
   'Both at the larger scale below 10^37 (nearly always): in a Long128.
   If DecimalBelow(First, (37 - (Places - FirstScale))) Then
@@ -220,9 +207,6 @@ Public Function DecimalSum(ByVal First As Long128, ByVal FirstScale As Long, ByV
     Negative = (Other < 0)
   End If
   DecimalSum = DecimalFitted(A, Places, 0, Negative, Scale)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the product of two Decimals and sets Scale to its scale, as VB6 multiplies them (measured 2026-12-19):
@@ -235,7 +219,6 @@ Public Function DecimalProduct(ByVal First As Long128, ByVal FirstScale As Long,
   Dim Places As Long
   Dim Start As Long
 
-  On Error GoTo Failed
   Scale = 0
   If ((First = 0) Or (Other = 0)) Then Exit Function
   Places = (FirstScale + OtherScale)
@@ -249,9 +232,6 @@ Public Function DecimalProduct(ByVal First As Long128, ByVal FirstScale As Long,
   WideSet B, Other
   WideProduct A, B, Product
   DecimalProduct = DecimalFitted(Product, Places, Start, ((First < 0) <> (Other < 0)), Scale)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the quotient of two Decimals and sets Scale to its scale, as VB6 divides them (measured 2026-12-19): with
@@ -279,7 +259,6 @@ Public Function DecimalQuotient(ByVal First As Long128, ByVal FirstScale As Long
   Dim Sticky As Boolean
   Dim Up As Boolean
 
-  On Error GoTo Failed
   Scale = 0
   If (Other = 0) Then Err.Raise 11
   If (First = 0) Then Exit Function
@@ -381,9 +360,6 @@ Public Function DecimalQuotient(ByVal First As Long128, ByVal FirstScale As Long
   End If
   Scale = Places
   If ((First < 0) <> (Other < 0)) Then DecimalQuotient = -Quotient Else DecimalQuotient = Quotient
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns whether Number without its sign has at most Digits digits (0 to 38): one comparison, where
@@ -410,7 +386,6 @@ Private Function DecimalFittedNumber(ByVal Number As Long128, ByVal Places As Lo
   Dim Cut As Long
   Dim Trial As Long128
 
-  On Error GoTo Failed
   'Nothing to cut (nearly always): as it is.
   If (Start = 0) Then
     If ((Number <= 79228162514264337593543950335) And (Number >= -79228162514264337593543950335)) Then
@@ -428,9 +403,6 @@ Private Function DecimalFittedNumber(ByVal Number As Long128, ByVal Places As Lo
     End If
   Next Cut
   Err.Raise 6
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Number (Places places, Negative for its sign) as a Decimal's digits with their sign, and sets Scale: with
@@ -440,7 +412,6 @@ Private Function DecimalFitted(Number As DecimalWide, ByVal Places As Long, ByVa
   Dim Trial As DecimalWide
   Dim Cut As Long
 
-  On Error GoTo Failed
   For Cut = Start To Places
     Trial = Number
     WideDrop Trial, Cut
@@ -452,9 +423,6 @@ Private Function DecimalFitted(Number As DecimalWide, ByVal Places As Long, ByVa
     End If
   Next Cut
   Err.Raise 6
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Sets W to the size of Number (its sign left out), at most 38 digits.
@@ -477,7 +445,6 @@ Private Sub WideScale(W As DecimalWide, ByVal Places As Long)
   Dim Carry As Long128
   Dim Part As Long128
 
-  On Error GoTo Failed
   Shift = (Places \ 19)
   If (Shift > 0) Then
     For Index = 5 To 0 Step -1
@@ -491,9 +458,6 @@ Private Sub WideScale(W As DecimalWide, ByVal Places As Long)
     Carry = (Part \ 10000000000000000000)
     W.Limb(Index) = (Part - (Carry * 10000000000000000000))
   Next Index
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Returns -1, 0 or 1 as A is below, equal to or above B.
@@ -621,14 +585,10 @@ End Function
 'Brings Digit down into a long division by Divisor: Rest becomes Rest * 10 + Digit; returns how often Divisor
 'goes into it (0 to 9) and leaves the remainder in Rest.
 Private Function WideNextDigit(Rest As DecimalWide, Divisor As DecimalWide, ByVal Digit As Long) As Long
-  On Error GoTo Failed
   WideScale Rest, 1
   Rest.Limb(0) = (Rest.Limb(0) + Digit)
   Do While (WideOrder(Rest, Divisor) >= 0)
     WideSubtract Rest, Divisor
     WideNextDigit = (WideNextDigit + 1)
   Loop
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function

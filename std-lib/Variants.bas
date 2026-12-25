@@ -179,12 +179,8 @@ Public Function CDec(ByVal Value As Variant) As Variant
   Dim Scale As Long
   Dim Number As Long128
 
-  On Error GoTo Failed
   Number = VariantToDecimal(Value, Scale)
   CDec = VariantDecimal(Number, Scale)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns an empty Variant: the word Empty where no Variant takes it directly (L = Empty, Empty + 1,
@@ -260,7 +256,6 @@ End Function
 'or "12abc"). UBE reads text by its own rules, not the PC's (owner, 2026-12-11). Without memory to read a String:
 'error 7.
 Public Function IsNumeric(Value As Variant) As Boolean
-  On Error GoTo Failed
   'An array is no number (VB6, measured 2026-12-14).
   If (Value.Kind >= 8192) Then Exit Function
   Select Case Value.Kind
@@ -271,9 +266,6 @@ Public Function IsNumeric(Value As Variant) As Boolean
     Case Else
       IsNumeric = True
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Tells whether a Variant holds a Date (VB6: IsDate, measured 2026-12-11): a Date does, a String that reads as
@@ -325,7 +317,6 @@ End Function
 
 'Returns a Variant's value as a Long128 (as VariantToWhole, in 128 bits).
 Private Function VariantToLong128(Value As Variant) As Long128
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 0
       VariantToLong128 = 0
@@ -348,9 +339,6 @@ Private Function VariantToLong128(Value As Variant) As Long128
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the Decimal a Variant of Kind 14 holds as its digits with their sign (Decimals' form), and sets Scale to
@@ -376,7 +364,6 @@ Private Function VariantDecimal(ByVal Number As Long128, ByVal Scale As Long) As
   Dim Result As Variant
   Dim Size As Long128
 
-  On Error GoTo Failed
   If ((Number > 79228162514264337593543950335) Or (Number < -79228162514264337593543950335)) Then Err.Raise 6
   If (Number < 0) Then Size = -Number Else Size = Number
   'Size fits 96 bits: its low 8 bytes are the Number, the next 4 the high part (no division, which is slow).
@@ -386,9 +373,6 @@ Private Function VariantDecimal(ByVal Number As Long128, ByVal Scale As Long) As
   If (Number < 0) Then PokeByte (VarPtr(Result) + 3), 128
   PokeLong (VarPtr(Result) + 4), PeekLong(VarPtr(Size) + 8)
   VariantDecimal = Result
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as a Decimal's digits with their sign, and sets Scale to its scale, as CDec makes it
@@ -400,7 +384,6 @@ Private Function VariantToDecimal(Value As Variant, ByRef Scale As Long) As Long
   Dim S As Single
   Dim D As Double
 
-  On Error GoTo Failed
   Scale = 0
   Select Case Value.Kind
     Case 0
@@ -431,9 +414,6 @@ Private Function VariantToDecimal(Value As Variant, ByRef Scale As Long) As Long
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns + - * or / (Operation as for VariantArithmeticAll: 9, 10, 11, 75) with a Decimal, as VB6 works it out
@@ -450,7 +430,6 @@ Private Function VariantDecimalArithmetic(ByVal Operation As Long, LeftValue As 
   Dim Scale As Long
   Dim Number As Long128
 
-  On Error GoTo Failed
   A = VariantToDecimal(LeftValue, LeftScale)
   B = VariantToDecimal(RightValue, RightScale)
   If ((A > 79228162514264337593543950335) Or (A < -79228162514264337593543950335)) Then Err.Raise 6
@@ -468,9 +447,6 @@ Private Function VariantDecimalArithmetic(ByVal Operation As Long, LeftValue As 
       Err.Raise 13
   End Select
   VariantDecimalArithmetic = VariantDecimal(Number, Scale)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the Decimal a Variant of Kind 14 holds rounded half to even to a whole number (as VB6 reads one as a
@@ -479,12 +455,8 @@ Private Function VariantDecimalWhole(Value As Variant) As Long128
   Dim Scale As Long
   Dim Number As Long128
 
-  On Error GoTo Failed
   Number = VariantDecimalBits(Value, Scale)
   VariantDecimalWhole = DecimalRound(Number, Scale, 0)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the Decimal a Variant of Kind 14 holds as CStr writes it (DecimalText).
@@ -492,12 +464,8 @@ Private Function VariantDecimalText(Value As Variant) As String
   Dim Scale As Long
   Dim Number As Long128
 
-  On Error GoTo Failed
   Number = VariantDecimalBits(Value, Scale)
   VariantDecimalText = DecimalText(Number, Scale)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the Decimal a Variant of Kind 14 holds as a Currency: rounded half to even to four places (VB6:
@@ -507,21 +475,16 @@ Private Function VariantDecimalCurrency(Value As Variant) As Currency
   Dim Number As Long128
   Dim C As Currency
 
-  On Error GoTo Failed
   Number = VariantDecimalBits(Value, Scale)
   Number = DecimalRound(Number, Scale, 4)
   If ((Number > 9223372036854775807) Or (Number < (-9223372036854775807 - 1))) Then Err.Raise 6
   PokeLongLong VarPtr(C), Number
   VariantDecimalCurrency = C
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as a whole number (for a Byte, Integer, Long or LongLong; the store narrows it). A
 'Long128 beyond a LongLong is error 6.
 Private Function VariantToWhole(Value As Variant) As LongLong
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 0
       VariantToWhole = 0
@@ -544,30 +507,22 @@ Private Function VariantToWhole(Value As Variant) As LongLong
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as a whole number for a Byte (the store narrows it): a Boolean's True is 255, as in
 'VB6 (owner, 2026-12-13: "255, like VB6"); any other value as VariantToWhole gives it.
 Private Function VariantToByte(Value As Variant) As LongLong
-  On Error GoTo Failed
   If (Value.Kind = 11) Then
     If (Value.Number <> 0) Then VariantToByte = 255
   Else
     VariantToByte = VariantToWhole(Value)
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as a Boolean.
 Private Function VariantToBoolean(Value As Variant) As Boolean
   Dim Scale As Long
 
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 0
       VariantToBoolean = False
@@ -590,25 +545,17 @@ Private Function VariantToBoolean(Value As Variant) As Boolean
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Tells whether a Variant used as a condition (If, Do While and the like) is True: Null counts as False, as
 'in VB6.
 Private Function VariantIsTrue(Value As Variant) As Boolean
-  On Error GoTo Failed
   If (Value.Kind = 1) Then Exit Function
   VariantIsTrue = VariantToBoolean(Value)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as a Double.
 Private Function VariantToDouble(Value As Variant) As Double
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 0
       VariantToDouble = 0
@@ -631,9 +578,6 @@ Private Function VariantToDouble(Value As Variant) As Double
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Makes a value given to a Declare's ParamArray what the DLL takes (0.0.277; modEmit: EmitDeclareParamArray): a
@@ -643,16 +587,12 @@ End Function
 Private Sub VariantForDeclare(Value As Variant)
   Dim D As Double
 
-  On Error GoTo Failed
   If ((Value.Kind = 6) Or (Value.Kind = 14)) Then
     D = VariantToDouble(Value)
     'The kind's whole first 8 bytes: a Decimal's scale, sign and high bits are there.
     PokeLongLong VarPtr(Value), 5
     PokeLongLong (VarPtr(Value) + 8), PeekLongLong(VarPtr(D))
   End If
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'After a Declare that gives a Variant (0.0.277; modEmit: EmitDeclareVariantResult): a String the DLL gave in it
@@ -678,7 +618,6 @@ End Sub
 Private Function VariantToSingle(Value As Variant) As Single
   Dim S As Single
 
-  On Error GoTo Failed
   If (Value.Kind = 8) Then
     S = Value.Text
   ElseIf (Value.Kind = 14) Then
@@ -687,14 +626,10 @@ Private Function VariantToSingle(Value As Variant) As Single
     S = VariantToDouble(Value)
   End If
   VariantToSingle = S
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as a Currency.
 Private Function VariantToCurrency(Value As Variant) As Currency
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 0
       VariantToCurrency = 0
@@ -717,16 +652,12 @@ Private Function VariantToCurrency(Value As Variant) As Currency
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as a Date.
 Private Function VariantToDate(Value As Variant) As Date
   Dim T As Date
 
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 1
       Err.Raise 94
@@ -738,9 +669,6 @@ Private Function VariantToDate(Value As Variant) As Date
       T = VariantToDouble(Value)
   End Select
   VariantToDate = T
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as a String.
@@ -748,7 +676,6 @@ Private Function VariantToString(Value As Variant) As String
   Dim S As Single
   Dim T As Date
 
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 0
       VariantToString = ""
@@ -779,19 +706,12 @@ Private Function VariantToString(Value As Variant) As String
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Variant's value as text for &: as VariantToString, but Null gives "" (VB6: Null & "x" is "x").
 Private Function VariantToText(Value As Variant) As String
-  On Error GoTo Failed
   If (Value.Kind = 1) Then Exit Function
   VariantToText = VariantToString(Value)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Makes a Variant hold its value as text, for the Mid statement that changes its characters (VB6, measured
@@ -839,7 +759,6 @@ Private Sub VariantLoadLinked(Value As Variant, ByVal Link As LongPtr)
   Dim D As Double
   Dim Wide As Long128
 
-  On Error GoTo Failed
   Target = PeekLongPtr(Link)
   Kind = PeekLongLong(Link + 8)
   Call PlatformCopy(VarPtr(Old), VarPtr(Value), 24)
@@ -885,9 +804,6 @@ Private Sub VariantLoadLinked(Value As Variant, ByVal Link As LongPtr)
   Value.Kind = Kind
   Value.Number = Number
   If (Kind = 128) Then Call PlatformCopy((VarPtr(Value) + 8), VarPtr(Wide), 16)
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Reads the variable a ByRef Variant parameter (Value) was given itself (Link) into it again, before the
@@ -895,7 +811,6 @@ End Sub
 'reads the variable). An object variable gets its new object only when the call returns, so its parameter
 'keeps what it holds.
 Private Sub VariantReadLinked(Value As Variant, ByVal Link As LongPtr)
-  On Error GoTo Failed
   'An object variable keeps its object until the call returns; an array's place is read at every use.
   If (PeekLongLong(Link + 8) = 9) Then Exit Sub
   If (PeekLongLong(Link + 8) = 16393) Then Exit Sub
@@ -906,9 +821,6 @@ Private Sub VariantReadLinked(Value As Variant, ByVal Link As LongPtr)
   If (PeekLongLong(Link + 8) >= 8192) Then Exit Sub
   If (PeekLongLong(Link + 8) = 12) Then Exit Sub
   VariantLoadLinked Value, Link
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Stores the value just stored into a ByRef Variant parameter (Value) into the variable of a type passed to it
@@ -922,7 +834,6 @@ End Sub
 Private Sub VariantStoreLinked(Value As Variant, ByVal Link As LongPtr)
   Dim Target As LongPtr
   Dim Kind As Long
-  Dim Failure As Long
   Dim Small As Integer
   Dim L As Long
   Dim B As Byte
@@ -998,9 +909,9 @@ Private Sub VariantStoreLinked(Value As Variant, ByVal Link As LongPtr)
   VariantLoadLinked Value, Link
   Exit Sub
 Failed:
-  Failure = Err.Number
+  'VariantLoadLinked keeps Err (measured 2026-12-24), so the error goes on whole.
   VariantLoadLinked Value, Link
-  Err.Raise Failure
+  Err.Raise Err.Number
 End Sub
 
 'Stores the value just stored into a ByRef Variant parameter (Value) into the array variable of a type passed
@@ -1015,7 +926,6 @@ Private Sub VariantStoreLinkedArray(Value As Variant, ByVal Place As LongPtr, By
   Dim Block As LongLong
   Dim Failure As Long
 
-  On Error GoTo Failed
   If (Value.Kind = (Kind + 16384)) Then Exit Sub
   If (Value.Kind = Kind) Then
     Block = PeekLongLong(Place)
@@ -1041,9 +951,6 @@ Private Sub VariantStoreLinkedArray(Value As Variant, ByVal Place As LongPtr, By
   PokeLongLong VarPtr(Value) + 8, Place
   PokeLongLong VarPtr(Value) + 16, 0
   If (Failure <> 0) Then Err.Raise Failure
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Passes an element of the array a Variant holds (Indexes, Count as VariantItem's) itself to a ByRef Variant
@@ -1058,7 +965,6 @@ Private Function VariantItemLink(Value As Variant, ByVal Indexes As LongPtr, ByV
   Dim Block As LongLong
   Dim Kind As Long
 
-  On Error GoTo Failed
   Address = VariantElementAddress(Value, Indexes, Count)
   Block = HeldBlock(Value)
   PokeLongLong Slot, Block
@@ -1073,23 +979,16 @@ Private Function VariantItemLink(Value As Variant, ByVal Indexes As LongPtr, ByV
     VariantLoadLinked Copy, Link
     VariantItemLink = VarPtr(Copy)
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Makes a ByRef Variant parameter hold its value as text for the Mid statement, as VariantMakeText does. A
 'variable passed to it itself (Link: its link, 0 for none) that is no String is error 13, and nothing changes
 '(VB6, measured 2026-12-12: also for a Long whose text would still be a number). Returns the VarType it had.
 Private Function VariantMidLinked(Value As Variant, ByVal Link As LongPtr) As Long
-  On Error GoTo Failed
   If (Link <> 0) Then
     If ((PeekLongLong(Link + 8) <> 8) And (PeekLongLong(Link + 8) <> 12) And (PeekLongLong(Link + 8) <> 16396)) Then Err.Raise 13
   End If
   VariantMidLinked = VariantMakeText(Value)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'The routines below serve a ParamArray of the program's own: its elements are the variables its caller passes
@@ -1105,7 +1004,6 @@ Private Sub VariantLoadHeld(Value As Variant, ByVal Target As LongPtr)
   Dim Kind As Long
   Dim Number As LongLong
 
-  On Error GoTo Failed
   Kind = PeekInteger(Target)
   If (Kind >= 16384) Then
     'Already a place (a caller's array passed itself), which owns nothing.
@@ -1130,9 +1028,6 @@ Private Sub VariantLoadHeld(Value As Variant, ByVal Target As LongPtr)
   If ((Kind = 9) And (Number <> 0)) Then PokeLongLong (Number + 8), (PeekLongLong(Number + 8) + 1)
   'A Decimal's scale, sign and high 32 bits are in the 6 bytes after Kind.
   If (Kind = 14) Then PokeLongLong VarPtr(Value), PeekLongLong(Target) Else PokeLongLong VarPtr(Value), Kind
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Stores the value just stored into an element (Value) into the Variant it is linked to (Target; Link: the link).
@@ -1145,7 +1040,6 @@ Private Sub VariantStoreHeld(Value As Variant, ByVal Target As LongPtr, ByVal Li
   Dim Kind As Long
   Dim Block As LongLong
 
-  On Error GoTo Failed
   If (PeekLongLong(Link + 8) = 16393) Then
     If (Value.Kind <> 9) Then
       If (PeekLongLong(Target + 8) = 0) Then Err.Raise 91
@@ -1175,9 +1069,6 @@ Private Sub VariantStoreHeld(Value As Variant, ByVal Target As LongPtr, ByVal Li
   PokeLongLong VarPtr(Value) + 8, 0
   PokeLongLong VarPtr(Value) + 16, 0
   VariantLoadHeld Value, Target
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Returns the link an element gets for a Variant passed to a ParamArray that may have a link of its own (Existing,
@@ -1188,7 +1079,6 @@ End Sub
 Private Function VariantPassLink(ByVal Existing As LongPtr, ByVal Own As LongPtr) As LongPtr
   Dim Kind As Long
 
-  On Error GoTo Failed
   VariantPassLink = Own
   If (Existing = 0) Then Exit Function
   Kind = PeekLongLong(Existing + 8)
@@ -1200,51 +1090,36 @@ Private Function VariantPassLink(ByVal Existing As LongPtr, ByVal Own As LongPtr
     PokeLongLong Own + 16, PeekLongLong(Existing + 16)
     VariantPassLink = Own
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Passes an element of the array a Variant holds to a ParamArray, as VariantItemLink passes it to a ByRef Variant
 'parameter: Copy (the element of the array the call makes) holds its value, linked to it. A Variant element is
 'linked as a Variant passed itself (16396). Returns Copy's address.
 Private Function VariantItemHeld(Value As Variant, ByVal Indexes As LongPtr, ByVal Count As Long, Copy As Variant, ByVal Link As LongPtr, ByVal Slot As LongPtr) As LongPtr
-  On Error GoTo Failed
   Call VariantItemLink(Value, Indexes, Count, Copy, Link, Slot)
   If (PeekLongLong(Link + 8) = 12) Then
     PokeLongLong Link + 8, 16396
     VariantLoadLinked Copy, Link
   End If
   VariantItemHeld = VarPtr(Copy)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Makes an element of a ParamArray (Value; Link: its link, 0 for none) hold its value as text for the Mid
 'statement, as VariantMakeText does, whatever its variable is (VB6, measured 2026-12-15: no error for a Long).
 'Returns the VarType it had.
 Private Function VariantMidHeld(Value As Variant, ByVal Link As LongPtr) As Long
-  On Error GoTo Failed
   VariantMidHeld = VariantMakeText(Value)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Ends the Mid statement on an element of a ParamArray (Value; Link: its link): a String or Variant variable gets
 'the changed text (VariantStoreLinked); any other keeps its value, and the element holds it again (VB6, measured
 '2026-12-15).
 Private Sub VariantMidDone(Value As Variant, ByVal Link As LongPtr)
-  On Error GoTo Failed
   If ((PeekLongLong(Link + 8) = 8) Or (PeekLongLong(Link + 8) = 16396)) Then
     VariantStoreLinked Value, Link
   Else
     VariantLoadLinked Value, Link
   End If
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Returns the elements of a Variant array joined, Separator between every two (VB6: Join of a Variant array,
@@ -1252,21 +1127,13 @@ End Sub
 'the address of the array's block (0: never dimensioned, which gives ""); Separator is a String's address, as
 'Strings' StringJoinArray takes it. More than one dimension is error 5, as for a String array.
 Private Function VariantJoinArray(ByVal Place As LongPtr, ByVal Separator As LongPtr) As String
-  On Error GoTo Failed
   VariantJoinArray = VariantJoinWith(Place, TextAt(Separator))
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the elements of a Variant array joined with a space between every two (VB6: Join without its
 'separator), as VariantJoinArray does.
 Private Function VariantJoinSpaced(ByVal Place As LongPtr) As String
-  On Error GoTo Failed
   VariantJoinSpaced = VariantJoinWith(Place, " ")
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Does the work of VariantJoinArray: every element's text into a String array, joined by Join of Strings. An
@@ -1319,7 +1186,6 @@ Private Function VariantJoinHeld(Value As Variant, ByVal Separator As String) As
   Dim Index As LongLong
   Dim Texts() As String
 
-  On Error GoTo Failed
   If (Value.Kind < 8192) Then Err.Raise 13
   Block = HeldBlock(Value)
   If (Block = 0) Then Exit Function
@@ -1338,9 +1204,6 @@ Private Function VariantJoinHeld(Value As Variant, ByVal Separator As String) As
     Texts(Index) = TextAt(PeekLongPtr(Elements + (Index * 8)))
   Next Index
   VariantJoinHeld = Join(Texts, Separator)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a copy of the String whose characters are at Address (0 for ""), read through a Variant that borrows it
@@ -1423,7 +1286,6 @@ Private Function VariantArithmetic(ByVal Operation As Long, LeftValue As Variant
   Dim DB As Double
   Dim D As Double
 
-  On Error GoTo Failed
   LeftKind = LeftValue.Kind
   RightKind = RightValue.Kind
   'Two Longs first, as before 0.0.242 (the checks of the wider path below cost them 15%, measured 2026-12-17).
@@ -1551,9 +1413,6 @@ Private Function VariantArithmetic(ByVal Operation As Long, LeftValue As Variant
   End If
 Other:
   VariantArithmetic = VariantArithmeticAll(Operation, LeftValue, RightValue)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Does the work of VariantArithmetic for every case.
@@ -1577,7 +1436,6 @@ Private Function VariantArithmeticAll(ByVal Operation As Long, LeftValue As Vari
   Dim Wide As Long128
   Dim Overflow As Boolean
 
-  On Error GoTo Failed
   RefuseNoValue LeftValue
   RefuseNoValue RightValue
   If (Operation >= 100) Then
@@ -1744,9 +1602,6 @@ Private Function VariantArithmeticAll(ByVal Operation As Long, LeftValue As Vari
   Else
     Err.Raise 13
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the result of a comparison with a Variant (VariantArithmetic; Operation: 100 + the comparison, 1 =,
@@ -1765,7 +1620,6 @@ Private Function VariantCompare(ByVal Operation As Long, LeftValue As Variant, R
   Dim DA As Double
   Dim DB As Double
 
-  On Error GoTo Failed
   RefuseNoValue LeftValue
   RefuseNoValue RightValue
   Which = (Operation Mod 10)
@@ -1790,41 +1644,62 @@ Private Function VariantCompare(ByVal Operation As Long, LeftValue As Variant, R
     'The String is a typed value: the number is compared as text.
     Order = TextOrder(VariantToString(LeftValue), VariantToString(RightValue))
   ElseIf ((((Operation \ 10) Mod 10) = 1) And IsNumberText(VariantToText(RightValue))) Or ((((Operation \ 10) Mod 10) = 2) And IsNumberText(VariantToText(LeftValue))) Then
-    'The number is a typed value and the String reads as one: as Doubles, with a Currency as Currencies, the text made
-    'one itself (CurrencyTextOrder).
-    If ((LeftKind = 6) Or (RightKind = 6)) Then
-      Order = CurrencyTextOrder(LeftValue, RightValue, (LeftKind = 6))
-    Else
-      DA = VariantToDouble(LeftValue)
-      DB = VariantToDouble(RightValue)
-      If (DA < DB) Then
-        Order = -1
-      ElseIf (DA > DB) Then
-        Order = 1
-      End If
+    'The number is a typed value and the String reads as one: as Doubles. A typed Currency never comes here: the
+    'compiler sends it to VariantCompareCurrency, which compares it with the text as Currencies.
+    DA = VariantToDouble(LeftValue)
+    DB = VariantToDouble(RightValue)
+    If (DA < DB) Then
+      Order = -1
+    ElseIf (DA > DB) Then
+      Order = 1
     End If
   ElseIf (LeftKind = 8) Then
     Order = 1
   Else
     Order = -1
   End If
+  VariantCompare = CompareResult(Which, Order)
+End Function
+
+'Returns the Boolean of a comparison (Which: 1 =, 2 <>, 3 <, 4 >, 5 <=, 6 >=) of two values whose Order is -1, 0 or 1.
+Private Function CompareResult(ByVal Which As Long, ByVal Order As Long) As Boolean
   Select Case Which
     Case 1
-      VariantCompare = (Order = 0)
+      CompareResult = (Order = 0)
     Case 2
-      VariantCompare = (Order <> 0)
+      CompareResult = (Order <> 0)
     Case 3
-      VariantCompare = (Order < 0)
+      CompareResult = (Order < 0)
     Case 4
-      VariantCompare = (Order > 0)
+      CompareResult = (Order > 0)
     Case 5
-      VariantCompare = (Order <= 0)
+      CompareResult = (Order <= 0)
     Case Else
-      VariantCompare = (Order >= 0)
+      CompareResult = (Order >= 0)
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
+End Function
+
+'A comparison of a typed Currency with a Variant (Operation as VariantArithmetic's; the compiler calls this for those
+'alone: modCheck MakeVariantOperation, and a Currency Case item, modEmit EmitCaseVariant): as VariantCompare (which
+'VariantArithmetic sends a comparison to: its quick paths are for other kinds than a Currency), but a String that
+'reads as a number is compared with the Currency as Currencies, the text made one itself
+'(CurrencyTextOrder; VB6). So a program that compares no typed Currency with a Variant has no CurrencyTextOrder in it
+'(0.0.302: about 900 bytes; until then every comparison of a Variant with a typed number carried it).
+Private Function VariantCompareCurrency(ByVal Operation As Long, LeftValue As Variant, RightValue As Variant) As Variant
+  Dim IsFirst As Boolean
+  Dim Found As Boolean
+
+  If (((Operation \ 10) Mod 10) = 1) Then
+    IsFirst = True
+    If ((LeftValue.Kind = 6) And (RightValue.Kind = 8)) Then Found = IsNumberText(RightValue.Text)
+  ElseIf ((RightValue.Kind = 6) And (LeftValue.Kind = 8)) Then
+    Found = IsNumberText(LeftValue.Text)
+  End If
+  If Found Then
+    VariantCompareCurrency = CompareResult((Operation Mod 10), CurrencyTextOrder(LeftValue, RightValue, IsFirst))
+  Else
+    VariantCompareCurrency = VariantCompare(Operation, LeftValue, RightValue)
+  End If
 End Function
 
 'Returns -1, 0 or 1 as First is before, the same as or after Other, by their characters' codes.
@@ -1863,7 +1738,6 @@ Private Function NumberOrder(First As Variant, Other As Variant) As Long
   Dim WA As Long128
   Dim WB As Long128
 
-  On Error GoTo Failed
   FirstClass = VariantClass(First.Kind)
   SecondClass = VariantClass(Other.Kind)
   If ((FirstClass = 14) Or (SecondClass = 14)) Then
@@ -1912,9 +1786,6 @@ Private Function NumberOrder(First As Variant, Other As Variant) As Long
       NumberOrder = 1
     End If
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns -1, 0 or 1 as First is below, equal to or above Other when one is a Currency and the other a Single or Double
@@ -1928,7 +1799,6 @@ Private Function CurrencyFloatOrder(First As Variant, Other As Variant, ByVal Is
   Dim Number As Double
   Dim Order As Long
 
-  On Error GoTo Failed
   If IsFirstCurrency Then
     Fixed = VariantToCurrency(First)
     Number = VariantToDouble(Other)
@@ -1949,9 +1819,6 @@ Private Function CurrencyFloatOrder(First As Variant, Other As Variant, ByVal Is
     End If
   End If
   If IsFirstCurrency Then CurrencyFloatOrder = Order Else CurrencyFloatOrder = -Order
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns -1, 0 or 1 as First is below, equal to or above Other when one is a Currency and the other a String that
@@ -1965,7 +1832,6 @@ Private Function CurrencyTextOrder(First As Variant, Other As Variant, ByVal IsF
   Dim Fault As Long
   Dim Order As Long
 
-  On Error GoTo Failed
   If IsFirstCurrency Then
     Fixed = ScaledNumber(First, 6)
     Units = StringCurrencyUnits(VariantToText(Other), Fault)
@@ -1990,9 +1856,6 @@ Private Function CurrencyTextOrder(First As Variant, Other As Variant, ByVal IsF
     Order = 1
   End If
   If IsFirstCurrency Then CurrencyTextOrder = Order Else CurrencyTextOrder = -Order
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns -1, 0 or 1 as First is below, equal to or above Other when either holds a Decimal (NumberOrder), as VB6
@@ -2006,7 +1869,6 @@ Private Function DecimalNumberOrder(First As Variant, Other As Variant) As Long
   Dim ScaleB As Long
   Dim Beyond As Long
 
-  On Error GoTo Failed
   A = OrderDigits(First, ScaleA, Beyond)
   If (Beyond <> 0) Then
     DecimalNumberOrder = Beyond
@@ -2018,9 +1880,6 @@ Private Function DecimalNumberOrder(First As Variant, Other As Variant) As Long
     Exit Function
   End If
   DecimalNumberOrder = DecimalOrder(A, ScaleA, B, ScaleB)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a number in a Variant as digits and a scale for DecimalNumberOrder: a Long128 as it is, a Single, Double
@@ -2029,7 +1888,6 @@ End Function
 Private Function OrderDigits(Value As Variant, ByRef Scale As Long, ByRef Beyond As Long) As Long128
   Dim D As Double
 
-  On Error GoTo Failed
   Scale = 0
   Beyond = 0
   Select Case Value.Kind
@@ -2041,9 +1899,6 @@ Private Function OrderDigits(Value As Variant, ByRef Scale As Long, ByRef Beyond
     Case Else
       OrderDigits = VariantToDecimal(Value, Scale)
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a Double as a Decimal's digits by its 15 significant digits (OrderDigits), and sets Scale; one beyond a
@@ -2097,7 +1952,6 @@ Private Function VariantLogic(ByVal Operation As Long, LeftValue As Variant, Rig
   Dim WB As Long128
   Dim Wide As Long128
 
-  On Error GoTo Failed
   RefuseNoValue LeftValue
   RefuseNoValue RightValue
   If ((LeftValue.Kind = 1) Or (RightValue.Kind = 1)) Then
@@ -2169,9 +2023,6 @@ Private Function VariantLogic(ByVal Operation As Long, LeftValue As Variant, Rig
   End Select
   If (Result = 17) Then W = (W And 255)
   VariantLogic = FitWhole(W, Result)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the type a kind (a VariantClass) counts as in Not, And, Or and the like: a whole number as it is, any
@@ -2206,7 +2057,6 @@ End Function
 'Returns First + Other, First - Other or First * Other (Operation 9, 10 or 11) as Doubles (error 6 when it
 'does not fit).
 Private Function Operate(ByVal Operation As Long, ByVal First As Double, ByVal Other As Double) As Double
-  On Error GoTo Failed
   Select Case Operation
     Case 9
       Operate = (First + Other)
@@ -2215,15 +2065,11 @@ Private Function Operate(ByVal Operation As Long, ByVal First As Double, ByVal O
     Case Else
       Operate = (First * Other)
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns First + Other, First - Other or First * Other (Operation 9, 10 or 11) as Currencies (error 6 when
 'it does not fit).
 Private Function OperateCurrency(ByVal Operation As Long, ByVal First As Currency, ByVal Other As Currency) As Currency
-  On Error GoTo Failed
   Select Case Operation
     Case 9
       OperateCurrency = (First + Other)
@@ -2232,14 +2078,12 @@ Private Function OperateCurrency(ByVal Operation As Long, ByVal First As Currenc
     Case Else
       OperateCurrency = (First * Other)
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns First + Other, First - Other, First * Other, First \ Other or First Mod Other (Operation 9, 10,
 '11, 34 or 35; Other is not 0 for the last two) as Long128s; Overflow is set, and 0 returned, when the result
-'does not fit one.
+'does not fit one. The overflow it got over is forgotten as it ends (its caller's Err, LastDllError too, stays as it was;
+'up to 0.0.301 an Err.Clear here cleared LastDllError).
 Private Function OperateLong128(ByVal Operation As Long, ByVal First As Long128, ByVal Other As Long128, ByRef Overflow As Boolean) As Long128
   On Error GoTo TooLarge
   Select Case Operation
@@ -2257,7 +2101,6 @@ Private Function OperateLong128(ByVal Operation As Long, ByVal First As Long128,
   Exit Function
 TooLarge:
   Overflow = True
-  Err.Clear
 End Function
 
 'Returns a whole number as a Variant of the kind Wanted (Byte 17, Integer 2, Long 3, LongLong 20 or Long128
@@ -2294,40 +2137,24 @@ End Function
 
 'Returns Fix of a Variant (VariantMath).
 Private Function VariantFix(Value As Variant) As Variant
-  On Error GoTo Failed
   VariantFix = VariantMath(Value, 1, 0)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Int of a Variant (VariantMath).
 Private Function VariantInt(Value As Variant) As Variant
-  On Error GoTo Failed
   VariantInt = VariantMath(Value, 2, 0)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Abs of a Variant (VariantMath): Integer -32768 gives the Long 32768 (VB6); the Long -2147483648 gives
 'a LongLong (VB6: a Double; UBE keeps a whole number whole in 64 bits); the smallest LongLong or Long128 gives a
 'Double, as -V does.
 Private Function VariantAbs(Value As Variant) As Variant
-  On Error GoTo Failed
   VariantAbs = VariantMath(Value, 3, 0)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Round of a Variant to Decimals places (VariantMath; the places' rules are the typed Round's).
 Private Function VariantRound(Value As Variant, Optional ByVal Decimals As Long = 0) As Variant
-  On Error GoTo Failed
   VariantRound = VariantMath(Value, 4, Decimals)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Fix (Which 1), Int (2), Abs (3) or Round to Decimals places (4) of a Variant, in the type VB6 gives
@@ -2345,7 +2172,6 @@ Private Function VariantMath(Value As Variant, ByVal Which As Long, ByVal Decima
   Dim Number As Long128
   Dim Scale As Long
 
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 1
       VariantMath = Null
@@ -2475,16 +2301,12 @@ Private Function VariantMath(Value As Variant, ByVal Which As Long, ByVal Decima
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the sign of a Variant: -1, 0 or 1, an Integer (VB6: Sgn; Null is error 94, Empty 0).
 Private Function VariantSgn(Value As Variant) As Integer
   Dim Scale As Long
 
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 1
       Err.Raise 94
@@ -2503,9 +2325,6 @@ Private Function VariantSgn(Value As Variant) As Integer
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Str of a Variant: a number as Str writes it (" 2", "-2.75"), a Boolean "True" or "False", Empty " 0",
@@ -2516,7 +2335,6 @@ Private Function VariantStr(Value As Variant) As Variant
   Dim C As Currency
   Dim B As Boolean
 
-  On Error GoTo Failed
   Select Case Value.Kind
     Case 1
       VariantStr = Null
@@ -2553,20 +2371,13 @@ Private Function VariantStr(Value As Variant) As Variant
     Case Else
       Err.Raise 13
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Str$ of a Variant: VariantStr's text, a String as VB6's $ functions give; Null is error 94 (Invalid use of Null),
 'as in VB6 (measured 2026-12-24, scratchpad t301\fix2\vb6\u1; until 0.0.301's fix round 2 Str$ gave Null).
 Private Function VariantStrText(Value As Variant) As String
-  On Error GoTo Failed
   If (Value.Kind = 1) Then Err.Raise 94
   VariantStrText = VariantStr(Value)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Year, Month, Day, Hour, Minute, Second and Weekday, and StrConv, of a Variant (since 0.0.109; the compiler
@@ -2576,106 +2387,74 @@ End Function
 
 'Returns Year of a Variant: Null for Null, else Year of it read as a Date (an Integer).
 Private Function VariantYear(Value As Variant) As Variant
-  On Error GoTo Failed
   If (Value.Kind = 1) Then
     VariantYear = Null
   Else
     VariantYear = Year(VariantToDate(Value))
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Month of a Variant: Null for Null, else Month of it read as a Date (an Integer).
 Private Function VariantMonth(Value As Variant) As Variant
-  On Error GoTo Failed
   If (Value.Kind = 1) Then
     VariantMonth = Null
   Else
     VariantMonth = Month(VariantToDate(Value))
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Day of a Variant: Null for Null, else Day of it read as a Date (an Integer).
 Private Function VariantDay(Value As Variant) As Variant
-  On Error GoTo Failed
   If (Value.Kind = 1) Then
     VariantDay = Null
   Else
     VariantDay = Day(VariantToDate(Value))
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Hour of a Variant: Null for Null, else Hour of it read as a Date (an Integer).
 Private Function VariantHour(Value As Variant) As Variant
-  On Error GoTo Failed
   If (Value.Kind = 1) Then
     VariantHour = Null
   Else
     VariantHour = Hour(VariantToDate(Value))
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Minute of a Variant: Null for Null, else Minute of it read as a Date (an Integer).
 Private Function VariantMinute(Value As Variant) As Variant
-  On Error GoTo Failed
   If (Value.Kind = 1) Then
     VariantMinute = Null
   Else
     VariantMinute = Minute(VariantToDate(Value))
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Second of a Variant: Null for Null, else Second of it read as a Date (an Integer).
 Private Function VariantSecond(Value As Variant) As Variant
-  On Error GoTo Failed
   If (Value.Kind = 1) Then
     VariantSecond = Null
   Else
     VariantSecond = Second(VariantToDate(Value))
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns Weekday of a Variant: Null for Null, else Weekday of it read as a Date (an Integer).
 Private Function VariantWeekday(Value As Variant, Optional ByVal FirstDayOfWeek As Long = 1) As Variant
-  On Error GoTo Failed
   If (Value.Kind = 1) Then
     VariantWeekday = Null
   Else
     VariantWeekday = Weekday(VariantToDate(Value), FirstDayOfWeek)
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns StrConv of a Variant: Null for Null, else StrConv of its text (a String).
 Private Function VariantStrConv(Value As Variant, ByVal Conversion As Long, Optional ByVal LocaleID As Long = 0) As Variant
-  On Error GoTo Failed
   If (Value.Kind = 1) Then
     VariantStrConv = Null
   Else
     VariantStrConv = StrConv(VariantToString(Value), Conversion, LocaleID)
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the bound of a dimension (from 1) of the array a Variant holds (VB6: LBound and UBound, measured
@@ -2686,7 +2465,6 @@ Private Function VariantBound(Value As Variant, ByVal Dimension As LongLong, ByV
   Dim Block As LongLong
   Dim Place As LongLong
 
-  On Error GoTo Failed
   If (Value.Kind < 8192) Then Err.Raise 13
   Block = HeldBlock(Value)
   If (Block = 0) Then Err.Raise 9
@@ -2694,9 +2472,6 @@ Private Function VariantBound(Value As Variant, ByVal Dimension As LongLong, ByV
   Place = ((Block - 64) - ((Dimension - 1) * 16))
   VariantBound = PeekLongLong(Place)
   If Upper Then VariantBound = ((VariantBound + PeekLongLong(Place + 8)) - 1)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the element of the array a Variant holds at Count indexes (Indexes: the address of Count LongLongs, the
@@ -2795,7 +2570,6 @@ Private Function VariantElementAddress(Value As Variant, ByVal Indexes As LongPt
   Dim At As LongLong
   Dim Stride As LongLong
 
-  On Error GoTo Failed
   If (Value.Kind < 8192) Then Err.Raise 13
   Block = HeldBlock(Value)
   If (Block = 0) Then Err.Raise 9
@@ -2811,21 +2585,14 @@ Private Function VariantElementAddress(Value As Variant, ByVal Indexes As LongPt
     Stride = (Stride * Number)
   Next Dimension
   VariantElementAddress = (PeekLongPtr(Block + 16) + (At * PeekLongLong(Block - 32)))
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the address of the Variant that is an element of the Variant array a Variant holds (Indexes, Count as
 'VariantItem's), for a store into the array that element holds in turn (V(1)(2) = 5 changes V's element itself;
 'VB6, measured 2026-12-14). Error 13 when the Variant holds no array of Variants, 9 as VariantElementAddress.
 Private Function VariantItemPlace(Value As Variant, ByVal Indexes As LongPtr, ByVal Count As Long) As LongPtr
-  On Error GoTo Failed
   If (HeldKind(Value) <> 8204) Then Err.Raise 13
   VariantItemPlace = VariantElementAddress(Value, Indexes, Count)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the address of the String that the Mid statement changes in the element of the array a Variant holds
@@ -2837,7 +2604,6 @@ Private Function VariantItemText(Value As Variant, ByVal Indexes As LongPtr, ByV
   Dim Address As LongPtr
   Dim Element As Variant
   Dim Borrowed As Long
-  Dim Failure As Long
 
   On Error GoTo Failed
   Address = VariantElementAddress(Value, Indexes, Count)
@@ -2856,9 +2622,8 @@ Private Function VariantItemText(Value As Variant, ByVal Indexes As LongPtr, ByV
   End Select
   Exit Function
 Failed:
-  Failure = Err.Number
   GiveBack Element, Address, Borrowed
-  Err.Raise Failure
+  Err.Raise Err.Number
 End Function
 
 'Stores a value (Item) into the element of the array a Variant holds (Indexes, Count as VariantItem's), as VB6
@@ -2875,7 +2640,6 @@ Private Sub VariantItemStore(Value As Variant, ByVal Indexes As LongPtr, ByVal C
   Dim Address As LongPtr
   Dim Element As Variant
   Dim Borrowed As Long
-  Dim Failure As Long
   Dim Small As Integer
   Dim L As Long
   Dim B As Byte
@@ -2958,9 +2722,8 @@ Private Sub VariantItemStore(Value As Variant, ByVal Indexes As LongPtr, ByVal C
   End Select
   Exit Sub
 Failed:
-  Failure = Err.Number
   GiveBack Element, Address, Borrowed
-  Err.Raise Failure
+  Err.Raise Err.Number
 End Sub
 
 'Puts the bytes a Variant (Element) borrowed from an element back into it (Address; Borrowed: 9 an object
@@ -2979,7 +2742,7 @@ Private Sub GiveBack(Element As Variant, ByVal Address As LongPtr, Borrowed As L
 End Sub
 
 'Returns the result of a string function given a Variant (the compiler calls it for each; Operation: the
-'function, 1 Mid, 2 Left, 3 Right, 4 InStr, 5 StrComp, 6 String, 7 Hex, 8 CStr, 9 CLng, 10 UCase, 11 LCase,
+'function, 1 Mid, 2 Left, 3 Right, 4 InStr, 5 StrComp (given to VariantStrComp), 6 String, 7 Hex, 8 CStr, 9 CLng, 10 UCase, 11 LCase,
 '12 Trim, 13 LTrim, 14 RTrim, 15 Space, 16 Oct, 17 LBound, 18 UBound; plus 100 times how many arguments were given; plus 1000 when it was
 'written with $). Every argument comes as a Variant (Third and Fourth are
 'First again when there is none). As VB6 (measured 2026-12-11): Null where the function takes text gives
@@ -3001,7 +2764,6 @@ Private Function VariantFunction(ByVal Operation As Long, First As Variant, Othe
   Dim L As Long
   Dim Wide As Long128
 
-  On Error GoTo Failed
   Code = (Operation Mod 100)
   Given = ((Operation \ 100) Mod 10)
   Select Case Code
@@ -3033,16 +2795,6 @@ Private Function VariantFunction(ByVal Operation As Long, First As Variant, Othe
         L = InStr(VariantToString(First), VariantToString(Other))
       End If
       VariantFunction = L
-    Case 5
-      If (Given = 3) Then
-        Count = VariantToWhole(Third)
-        If ((First.Kind = 1) Or (Other.Kind = 1)) Then GoTo GivesNull
-        I = StrComp(VariantToString(First), VariantToString(Other), Count)
-      Else
-        If ((First.Kind = 1) Or (Other.Kind = 1)) Then GoTo GivesNull
-        I = StrComp(VariantToString(First), VariantToString(Other))
-      End If
-      VariantFunction = I
     Case 6
       Count = VariantToWhole(First)
       If (Other.Kind = 1) Then GoTo GivesNull
@@ -3130,7 +2882,27 @@ Private Function VariantFunction(ByVal Operation As Long, First As Variant, Othe
 GivesNull:
   If (Operation >= 1000) Then Err.Raise 94
   VariantFunction = Null
+End Function
+
+'Returns StrComp of Variants (the compiler calls it as VariantFunction, with its code 5, for StrComp; since 0.0.302:
+'until then VariantFunction did it). A routine of its own, as a text comparison may end with a description of the
+'library's own in Err (StringTextCompare), which no procedure keeping the program's Err may call (modEmit:
+'CheckTextCarriers): Print # works out CStr through VariantFunction in such a procedure.
+Private Function VariantStrComp(ByVal Operation As Long, First As Variant, Other As Variant, Third As Variant, Fourth As Variant) As Variant
+  Dim Count As LongLong
+  Dim I As Integer
+
+  If (((Operation \ 100) Mod 10) = 3) Then
+    Count = VariantToWhole(Third)
+    If ((First.Kind = 1) Or (Other.Kind = 1)) Then GoTo GivesNull
+    I = StrComp(VariantToString(First), VariantToString(Other), Count)
+  Else
+    If ((First.Kind = 1) Or (Other.Kind = 1)) Then GoTo GivesNull
+    I = StrComp(VariantToString(First), VariantToString(Other))
+  End If
+  VariantStrComp = I
   Exit Function
-Failed:
-  Err.Raise Err.Number
+GivesNull:
+  If (Operation >= 1000) Then Err.Raise 94
+  VariantStrComp = Null
 End Function

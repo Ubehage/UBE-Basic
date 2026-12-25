@@ -72,6 +72,49 @@ Public Function ThreadLimit(ByVal Low As String, ByVal High As String, ByVal Con
     "  store i64 %limit, ptr %limitp" & vbLf
 End Function
 
+'A target's list of the functions of its system library that its start-up code calls (modTargetWindows KERNEL32_FLOOR,
+'modTargetLinux LIBC_FLOOR and the others): each between bars, as its IR declaration without "declare", the linkage and
+'nounwind ("|void @ExitProcess(i32) noreturn|ptr @GetProcessHeap()|"). The declarations, the names given to the linker
+'and the names a Declare is bound to (modEmit BoundImport) all come from such a list, so they never differ.
+
+'Returns the IR declaration of each function of a list (Imports), with Linkage ("dllimport " or "") and nounwind.
+Public Function ImportDeclarations(ByVal Imports As String, ByVal Linkage As String) As String
+  Dim Start As Long
+  Dim Finish As Long
+  Dim Text As String
+
+  Start = 2
+  Do While (Start < Len(Imports))
+    Finish = InStr(Start, Imports, "|")
+    If (Finish = 0) Then Exit Do
+    Text = Text & "declare " & Linkage & Mid$(Imports, Start, (Finish - Start)) & " nounwind" & vbLf
+    Start = (Finish + 1)
+  Loop
+  ImportDeclarations = Text
+End Function
+
+'Returns the name of each function of a list (Imports), each followed by a line end (vbLf).
+Public Function ImportNames(ByVal Imports As String) As String
+  Dim Start As Long
+  Dim Finish As Long
+  Dim Text As String
+
+  Start = InStr(Imports, " @")
+  Do While (Start > 0)
+    Finish = InStr(Start, Imports, "(")
+    If (Finish = 0) Then Exit Do
+    Text = Text & Mid$(Imports, (Start + 2), ((Finish - Start) - 2)) & vbLf
+    Start = InStr(Finish, Imports, " @")
+  Loop
+  ImportNames = Text
+End Function
+
+'Tells whether a list (Imports) has the function Name, with the case as written.
+Public Function ImportListed(ByVal Imports As String, ByVal Name As String) As Boolean
+  If (Len(Name) = 0) Then Exit Function
+  ImportListed = (InStr(Imports, " @" & Name & "(") > 0)
+End Function
+
 'Makes the program OutputPath for a target from its IR, the texts in IRParts one after the other (never joined
 'into one String: HostWriteTextParts); IsConsole tells a Windows program to be a console program. Returns 0, or
 'EXIT_CANNOT_RUN or EXIT_INTERNAL_ERROR with the reason in Problem. Its temporary files are always removed.

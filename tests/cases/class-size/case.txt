@@ -10,7 +10,9 @@ program-exit = 2
 # Platform helpers about 2500 (25088 bytes before fix round 2, with the texts as UTF-16 Strings).
 # Still 18944 after fix round 3: a windowed program (no Console=Yes) keeps the box; Main's stack check left the start (-22)
 # and the objects' waiting list moved to @ube.obj.drain (+76) within the same 512-byte blocks.
-program-size-max = 19456
+# 18432 in 0.0.302: the library's memory procedures of kernel32 are imported directly, so the routines that only free
+# memory cannot fail and keep no Err, and a library Class_Terminate keeps no Err of its own.
+program-size-max = 18432
 # Linux: 7632 bytes with 0.0.244, 8224 with 0.0.245, whose thread-safe run time (T43) adds 400 bytes of code
 # (thread counts, the lock's wait with sched_yield and usleep) and two imports; measured with size -A. 24256 with 0.0.300, which writes the run-time error (as above), 18176 after fix round 2 (file size; .text 10166, .rodata
 # 3385 with the texts). 18640 after fix round 3 (the start opens /dev/null for a closed
@@ -18,4 +20,5 @@ program-size-max = 19456
 # @ube.obj.drain).
 # 19408 with fix round 4: the start's stack top and Main check (352 bytes, case exit-42) and the objects that wait for room
 # made again (release and drain, case console-hello-size).
-linux-program-size-max = 19456
+# 18744 in 0.0.302 (the library's free imported directly, as on Windows).
+linux-program-size-max = 18944

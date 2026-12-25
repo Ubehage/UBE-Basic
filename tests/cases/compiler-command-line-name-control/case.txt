@@ -1,0 +1,11 @@
+# A program's name without quotes at the start of the compiler's command line ends at the first character from 1 to
+# 32, which is passed over: here a line feed, then the source, the program, a tab and -target (CommandLineToArgvW's
+# rules: "p<LF>a b" gives a and b). An earlier build of 0.0.302 ended the name only at a space or tab, so the name took
+# the source with it and the compiler wrote its Usage text; 0.0.301 (CommandLineToArgvW itself) passed. The program
+# is made and runs (exit 7): the argument after the line feed, the quoted source, is read whole, its first character
+# (the quote) included, as are the program and the quoted "windows" after the tab (0.0.302). Linux: the
+# same arguments given by the shell.
+command-line = {compiler}{char 10}{source} {output}{char 9}-target "windows"
+compiler-exit = 0
+program-exit = 7
+linux-arguments = {source} {output} -target 'linux'

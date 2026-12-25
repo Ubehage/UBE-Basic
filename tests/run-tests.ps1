@@ -25,6 +25,12 @@
 #   lock-library   = <file in the library, as std-lib\<path>>   held open (no sharing) while the compiler runs
 #   output         = new | existing | readonly | folder | missing-folder                (default: new)
 #   arguments      = <command line>; {source} and {output} become the quoted paths     (default: {source} {output})
+#                    {char <n>} becomes the character with the code n (a control character, which a line of case.txt
+#                    cannot hold)
+#   command-line   = <the compiler's whole command line>, in place of its quoted path and the arguments: {compiler} is
+#                    its path, not quoted (the script stops when it holds a space or tab), {source}, {output} and {char <n>}
+#                    as in arguments; how Windows' rules for the program's name on the command line are tested (0.0.302);
+#                    an empty one is an error in the case (it would run the compiler as without it)
 #   compiler-exit  = <exit code the compiler must give>
 #   message        = <text that must appear in the compiler's messages>; may be given more than once
 #                    ({source} and {output} are the case's paths; {system-text <code> <insert>} is Windows' text
@@ -48,12 +54,19 @@
 #   program-output-missing = yes   the made program has no standard output and no standard input (null handles); its
 #                    standard error goes to a file that program-error reads (0.0.300)
 #   program-arguments = <text after the program's quoted path on its command line>    (default: none)
+#                    {repository} and {case} become the quoted paths of the repository (the folder above tests) and of
+#                    the case's folder, for a program that reads the repository's source (import-floor-exists); passed in
+#                    every way the program runs (program-console, program-memory-limit, program-error-closed, ...), as on
+#                    Linux (cases program-arguments-console, -memory-limit, -error-closed)
 #   program-console = yes   the made program runs on a console of its own that has no window (console-host.exe,
 #                    made by this script); program-output is then what that console shows: each line up to the
 #                    cursor without its trailing spaces, ending in LF. program-input is typed into the console.
 #                    The program must be a console program (a project with Console=Yes).
 #   program-console-colors = yes   with program-console: the output also shows the colors, as {XX} (console-host.exe)
 #   program-imports = <the made program's imports: "dll!function, ...">; "" for none
+#   program-imports-known = <export lists under tests/cases, {dll} for the DLL's name>   every function the made program
+#                    imports must be a line of the list of its DLL ({dll}: the name in lower case without .dll; a DLL
+#                    without a list fails), e.g. import-floor-exists/windows7-{dll}.txt: the program loads on Windows 7
 #   program-memory-limit = <MB>  the made program runs in a job that lets it commit at most this much memory,
 #                    so running out of memory can be tested without touching the PC's own; its output is not
 #                    read then (program-output cannot be used with it). It gets no standard output; its standard
@@ -191,6 +204,9 @@ namespace UbeTests {
   public static class Limited {
     // The compiler gets the system's default error mode, not this script's (CREATE_DEFAULT_ERROR_MODE; compiler-error-mode).
     public static bool DefaultErrorMode;
+    // The compiler's whole command line (command-line), or null or "" (PowerShell makes $null "") for its quoted path
+    // and its arguments.
+    public static string CommandLine;
     [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
     struct StartupInfo { public int cb; public IntPtr reserved, desktop, title; public int x, y, xSize, ySize, xChars, yChars, fill, flags; public short show, reserved2; public IntPtr reserved3, input, output, error; }
     [StructLayout(LayoutKind.Sequential)]
@@ -312,22 +328,22 @@ namespace UbeTests {
     }
     // A made program (program-memory-limit): its standard error is written to the file errPath (0.0.300: the message of an
     // error that ends it, read by program-error; a windowed program with no standard error would show it in a box).
-    public static int? Run(string path, long limitBytes, int ms, string inputPath, string errPath) {
+    public static int? Run(string path, string arguments, long limitBytes, int ms, string inputPath, string errPath) {
       System.IO.FileStream input = null;
       if (!string.IsNullOrEmpty(inputPath)) input = System.IO.File.OpenRead(inputPath);  // PowerShell passes $null as ""
       try {
         using (System.IO.FileStream error = System.IO.File.Create(errPath)) {
-          return RunWith(path, "", limitBytes, 0, ms, input, null, error, null);
+          return RunWith(path, arguments, limitBytes, 0, ms, input, null, error, null);
         }
       } finally { if (input != null) input.Dispose(); }
     }
     // A made program with no standard error (errorMissing: program-error-closed) or no standard output
     // (program-output-missing), and no standard input: the missing ones are null handles; the other one is written to
     // its file (outPath or errPath).
-    public static int? RunMissing(string path, int ms, bool errorMissing, string outPath, string errPath) {
+    public static int? RunMissing(string path, string arguments, int ms, bool errorMissing, string outPath, string errPath) {
       using (System.IO.FileStream output = (errorMissing ? System.IO.File.Create(outPath) : null))
       using (System.IO.FileStream error = (errorMissing ? null : System.IO.File.Create(errPath))) {
-        return RunWith(path, "", 0, 0, ms, null, output, error, null);
+        return RunWith(path, arguments, 0, 0, ms, null, output, error, null);
       }
     }
     // The compiler (every compile of a case or of the never-crash test, with or without compiler-memory-limit or
@@ -381,6 +397,7 @@ namespace UbeTests {
         ProcessInfo info;
         string commandLine = "\"" + path + "\"";
         if (!string.IsNullOrEmpty(arguments)) commandLine += " " + arguments;
+        if (!string.IsNullOrEmpty(CommandLine)) commandLine = CommandLine;
         // CREATE_SUSPENDED | CREATE_NO_WINDOW, and CREATE_DEFAULT_ERROR_MODE with DefaultErrorMode
         uint creation = 0x4 | 0x08000000;
         if (DefaultErrorMode) creation |= 0x04000000;
@@ -544,7 +561,7 @@ public static class ConsoleHost {
         int current = before.Attributes & 0xFF;
         bool colors = (arguments.Length > 2 && arguments[2] == "colors");
         ProcessInformation information;
-        if (!CreateProcessW(null, new StringBuilder("\"" + arguments[0] + "\""), IntPtr.Zero, IntPtr.Zero, true, 0, IntPtr.Zero, null, ref startup, out information)) { return 252; }
+        if (!CreateProcessW(null, new StringBuilder("\"" + arguments[0] + "\"" + (arguments.Length > 3 ? " " + new UTF8Encoding(false).GetString(File.ReadAllBytes(arguments[3])) : "")), IntPtr.Zero, IntPtr.Zero, true, 0, IntPtr.Zero, null, ref startup, out information)) { return 252; }
         int exit = 251;
         if (WaitForSingleObject(information.Process, 10000) != 0) { TerminateProcess(information.Process, 251); }
         else { GetExitCodeProcess(information.Process, out exit); }
@@ -737,6 +754,33 @@ function Get-Imports([string]$Program) {
     return ($list -join ', ')
 }
 
+# Returns a reason for each function a program imports that is not in the export list of its DLL: the file Pattern names
+# under the cases' folder, {dll} the DLL's name in lower case without .dll (program-imports-known); one for a DLL with
+# no list, and one when the program imports nothing (no import table read).
+function Get-UnknownImports([string]$Program, [string]$CasesFolder, [string]$Pattern) {
+    $reasons = New-Object System.Collections.ArrayList
+    $lists = @{}
+    $imports = @((Get-Imports $Program) -split ', ' | Where-Object { $_ -ne '' })
+    if ($imports.Count -eq 0) { [void]$reasons.Add('program-imports-known: the made program imports nothing'); return $reasons }
+    foreach ($import in $imports) {
+        $dll = $import.Substring(0, $import.IndexOf('!')).ToLowerInvariant() -replace '\.dll$', ''
+        $name = $import.Substring($import.IndexOf('!') + 1)
+        if (-not $lists.ContainsKey($dll)) {
+            $file = Join-Path $CasesFolder ($Pattern.Replace('{dll}', $dll))
+            $set = $null
+            if (Test-Path -LiteralPath $file) {
+                $set = New-Object 'System.Collections.Generic.HashSet[string]' ([StringComparer]::Ordinal)
+                foreach ($line in [IO.File]::ReadAllLines($file)) { if (-not $line.StartsWith('#')) { [void]$set.Add($line.Trim()) } }
+            }
+            $lists[$dll] = $set
+            if ($null -eq $set) { [void]$reasons.Add("the made program imports from $dll.dll, and there is no list $($Pattern.Replace('{dll}', $dll)) to check it") }
+        }
+        if ($null -eq $lists[$dll]) { continue }
+        if (-not $lists[$dll].Contains($name)) { [void]$reasons.Add("the made program imports $import, which is not in $($Pattern.Replace('{dll}', $dll))") }
+    }
+    return $reasons
+}
+
 # Reads case.txt into a hashtable; 'message' collects every value.
 function Read-Case([string]$Path) {
     $case = @{ 'message' = @(); 'program-file' = @() }
@@ -754,6 +798,11 @@ function Read-Case([string]$Path) {
 
 function Get-Value($Case, [string]$Key, [string]$Default) {
     if ($Case.ContainsKey($Key)) { return $Case[$Key] } else { return $Default }
+}
+
+# Returns Text with each {char <n>} made the character with the code n (arguments, command-line).
+function Expand-CharCodes([string]$Text) {
+    return [regex]::Replace($Text, '\{char (\d+)\}', { param($m) [string][char][int]$m.Groups[1].Value })
 }
 
 # Puts a copy of the compiler in Folder\bin and a library where it looks for one: Kind 'repository' (the
@@ -857,6 +906,7 @@ function Invoke-Case([string]$Folder) {
     }
 
     $arguments = (Get-Value $case 'arguments' '{source} {output}').Replace('{source}', '"' + $source + '"').Replace('{output}', '"' + $output + '"')
+    $arguments = Expand-CharCodes $arguments
     # Without a time-limit of its own the limit only catches a compiler that hangs; with copies running at once
     # (-Jobs) every compile is slower, so it is 60 s there. Cases with one of their own run alone (-TimedOnly).
     $defaultLimit = '20000'
@@ -945,9 +995,14 @@ function Invoke-Case([string]$Folder) {
         $errFile = Join-Path $dir 'ube-compiler-err.txt'
         $watch = [Diagnostics.Stopwatch]::StartNew()
         [UbeTests.Limited]::DefaultErrorMode = ((Get-Value $case 'compiler-error-mode' 'script') -eq 'default')
+        if ($case.ContainsKey('command-line')) {
+            if ([string]::IsNullOrWhiteSpace($case['command-line'])) { throw "case.txt: command-line is empty" }
+            if ($compilerCopy -match "[ `t]") { throw "case.txt: command-line needs a compiler path without spaces: '$compilerCopy'" }
+            [UbeTests.Limited]::CommandLine = Expand-CharCodes $case['command-line'].Replace('{compiler}', $compilerCopy).Replace('{source}', '"' + $source + '"').Replace('{output}', '"' + $output + '"')
+        }
         try {
             $code = [UbeTests.Limited]::RunCaptured($compilerCopy, $arguments, $memoryBytes, $processes, $limit, $outFile, $errFile, $compileFolder)
-        } finally { [UbeTests.Limited]::DefaultErrorMode = $false }
+        } finally { [UbeTests.Limited]::DefaultErrorMode = $false; [UbeTests.Limited]::CommandLine = $null }
         $watch.Stop()
         $leftRunning = [UbeTests.Limited]::LeftRunning
         $run = @{ Exit = $code; Out = $Utf8.GetString([IO.File]::ReadAllBytes($outFile)); Err = $Utf8.GetString([IO.File]::ReadAllBytes($errFile)); Ms = $watch.ElapsedMilliseconds; Stopped = ($null -eq $code) }
@@ -1001,11 +1056,13 @@ function Invoke-Case([string]$Folder) {
         if (-not (Test-Path -LiteralPath $output)) {
             [void]$reasons.Add('the compiler reported success but made no program')
         } else {
+            # program-arguments, with {repository} and {case}, in every way the program runs (as run-tests.sh passes them).
+            $programArguments = ([string]$case['program-arguments']).Replace('{repository}', '"' + $RepositoryRoot + '"').Replace('{case}', '"' + $Folder + '"')
             if (($case['program-error-closed'] -eq 'yes') -or ($case['program-output-missing'] -eq 'yes')) {
                 $outPath = Join-Path $dir 'ube-program-out.txt'
                 $errPath = Join-Path $dir 'ube-program-err.txt'
                 Remove-Item -LiteralPath $outPath, $errPath -ErrorAction SilentlyContinue
-                $code = [UbeTests.Limited]::RunMissing($output, 10000, ($case['program-error-closed'] -eq 'yes'), $outPath, $errPath)
+                $code = [UbeTests.Limited]::RunMissing($output, $programArguments, 10000, ($case['program-error-closed'] -eq 'yes'), $outPath, $errPath)
                 $outText = ''
                 if (Test-Path -LiteralPath $outPath) { $outText = $Utf8.GetString([IO.File]::ReadAllBytes($outPath)) }
                 $errText = ''
@@ -1015,7 +1072,7 @@ function Invoke-Case([string]$Folder) {
                 $inputPath = $null
                 if ($case.ContainsKey('program-input')) { $inputPath = Join-Path $Folder $case['program-input'] }
                 $errPath = Join-Path $dir 'ube-program-err.txt'
-                $code = [UbeTests.Limited]::Run($output, [long]$case['program-memory-limit'] * 1MB, 10000, $inputPath, $errPath)
+                $code = [UbeTests.Limited]::Run($output, $programArguments, [long]$case['program-memory-limit'] * 1MB, 10000, $inputPath, $errPath)
                 $program = @{ Exit = $code; Out = ''; Err = $Utf8.GetString([IO.File]::ReadAllBytes($errPath)); Stopped = ($null -eq $code) }
             } else {
                 $inputBytes = $null
@@ -1023,10 +1080,16 @@ function Invoke-Case([string]$Folder) {
                 if ($case['program-console'] -eq 'yes') {
                     $arguments = '"' + $output + '"'
                     if ($case.ContainsKey('program-input')) { $arguments += ' "' + (Join-Path $Folder $case['program-input']) + '"' } else { $arguments += ' -' }
-                    if ($case['program-console-colors'] -eq 'yes') { $arguments += ' colors' }
+                    if ($case['program-console-colors'] -eq 'yes') { $arguments += ' colors' } else { $arguments += ' plain' }
+                    # The program's arguments go to console-host.exe in a file of their own, so their quotes stay as they are.
+                    if ($programArguments.Length -gt 0) {
+                        $argumentsPath = Join-Path $dir 'ube-program-arguments.txt'
+                        [IO.File]::WriteAllText($argumentsPath, $programArguments, $Utf8)
+                        $arguments += ' "' + $argumentsPath + '"'
+                    }
                     $program = Invoke-Hidden (Get-ConsoleHost) $arguments 15000 $null $false $false $dir
                 } else {
-                    $program = Invoke-Hidden $output ([string]$case['program-arguments']) 10000 $inputBytes ($case['program-output-closed'] -eq 'yes') ($case['program-input-open'] -eq 'yes') $dir
+                    $program = Invoke-Hidden $output $programArguments 10000 $inputBytes ($case['program-output-closed'] -eq 'yes') ($case['program-input-open'] -eq 'yes') $dir
                 }
             }
             if ($program.Stopped) {
@@ -1037,6 +1100,9 @@ function Invoke-Case([string]$Folder) {
             if ($case.ContainsKey('program-imports')) {
                 $imports = Get-Imports $output
                 if ($imports -ne $case['program-imports']) { [void]$reasons.Add("the made program imports '$imports', expected '$($case['program-imports'])'") }
+            }
+            if ($case.ContainsKey('program-imports-known')) {
+                foreach ($reason in (Get-UnknownImports $output (Split-Path -Parent $Folder) $case['program-imports-known'])) { [void]$reasons.Add($reason) }
             }
             if ($case.ContainsKey('program-subsystem')) {
                 $bytes = [IO.File]::ReadAllBytes($output)
@@ -1297,7 +1363,8 @@ function Invoke-MemoryLimit([int]$Mb) {
 New-Item -ItemType Directory $Work | Out-Null
 $total = 0; $passed = 0; $compilerMs = 0; $slowest = ''; $slowestMs = -1
 # The repository's library (tests\..\std-lib); the compiler most cases use is a copy with it one folder up.
-$RepositoryLibrary = Join-Path (Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)) 'std-lib'
+$RepositoryRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$RepositoryLibrary = Join-Path $RepositoryRoot 'std-lib'
 try {
     $SharedCompiler = New-CompilerCopy (Join-Path $Work 'ube') 'repository' 'up' ''
     $caseIndex = -1

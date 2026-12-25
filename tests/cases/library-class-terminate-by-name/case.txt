@@ -1,0 +1,14 @@
+# A library class's Public Class_Terminate called by name is a library procedure like any other: when it recovers, the
+# program's Err stays (owner, 2026-12-20: "Keep Err, like VB6"). A test library (lib\Keeper.cls) has one that gets error
+# 9 of its own and reads it. The program calls it as K.Class_Terminate with error 1234 (help context 77) in Err (line 1),
+# ends the object, which runs it inside @ube.obj.terminate (line 2), and calls it again with Err clear (line 3), and
+# writes: line, what Class_Terminate read, Err.Number, Err.HelpContext. In earlier builds of 0.0.302 a library
+# Class_Terminate kept no copy of the caller's Err unless its own class called it by name, and line 1 gave 9 0:
+# any module that names Class_Terminate now makes it keep one. Linux: ProgramLinux.bas writes with libc's
+# write and LF line ends (output-linux.txt).
+library = lib
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

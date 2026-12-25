@@ -26,8 +26,13 @@
 # "linux-compiler-memory-limit = none" for no limit on Linux, where the system's own memory is what the case tests), or
 # "linux = skip <reason>" leaves it out on Linux. run-tests.ps1 does not read these keys.
 # Linux's forms of the Windows-only keys: program-subsystem is not checked (a Linux program has no subsystem;
-# Option Console and Console=Yes do nothing there); program-imports needs linux-program-imports, the made program's
-# imports as "<needed libraries>: <names, sorted>" (readelf); lock-source and lock-library make the file unreadable
+# Option Console and Console=Yes do nothing there); command-line is not read (Linux passes a program its arguments
+# one by one: there is no command line to split, and such a case gives linux-arguments); program-imports needs
+# linux-program-imports, the made program's imports as "<needed libraries>: <names, sorted>" (readelf); program-imports-known
+# needs linux-program-imports-known = <list under tests/cases> <library> <highest version> (as
+# "import-floor-exists/glibc-2.39-libc.txt libc.so.6 2.34"): the program needs no library but that one, and each name it
+# takes has a default version in the list no newer than the highest; lock-source and
+# lock-library make the file unreadable
 # (chmod a-r) while the compiler runs, as Linux has no enforced locks (left out when the tests run as root, who reads
 # any file); llvm = none and no-program give the compiler a PATH with no LLVM, or with stand-ins for clang and ld.lld
 # that report success and make nothing (the Linux compiler finds LLVM through PATH); not-a-program, dll-missing and dll-fails
@@ -49,6 +54,11 @@
 # give Linux's form in linux-program-input and linux-program-output. linux-program-console-typed = <file> runs it once
 # more with the same input typed one part at a time, each after the program waits for it (run_on_terminal), and
 # compares that terminal's stream with the file.
+# program-arguments: as in run-tests.ps1, the made program's arguments, in every way it runs; {repository} and {case} in
+# them become the paths of the repository (the folder above tests) and of the case's folder, each one argument (quoted
+# for the shell), for a program that reads the repository's source (import-floor-exists).
+# A failed case's work folder is kept in ${TMPDIR:-/tmp}/ube-test-failures/<case> (the made program, its output and
+# standard error, the compiler's), and an output that differs names its first differing line.
 # Exit code: 0 when no case failed.
 set -u
 compiler=''
@@ -182,6 +192,15 @@ find_program() {
     done
     parents="$children"
   done
+}
+
+# Returns " at line <n>: '<line>' where '<line>' was expected" for the first line where the file $1 differs from the
+# file $2 (a CR before a line end of $2 left out), each cut to 200 characters, or "" when no line differs. $2 is
+# known by its name, not as the first file read, so that an empty one is still the expected file.
+first_difference() {
+  awk 'FILENAME == ARGV[1] { sub(/\r$/, ""); want[FNR] = $0; wanted = FNR; next }
+    { seen = FNR; if (!(FNR in want) || want[FNR] != $0) { found = 1; printf " at line %d: %c%s%c where %c%s%c was expected", FNR, 39, substr($0, 1, 200), 39, 39, ((FNR in want) ? substr(want[FNR], 1, 200) : "(no more lines)"), 39; exit } }
+    END { if (!found && (seen < wanted)) printf " at line %d: no more lines where %c%s%c was expected", seen + 1, 39, substr(want[seen + 1], 1, 200), 39 }' "$2" "$1"
 }
 
 run_case() {
@@ -496,7 +515,11 @@ run_case() {
       (
         cd "$dir"
         export LANG="$UBE_TESTS_LOCALE" LC_ALL="$UBE_TESTS_LOCALE"
-        eval "set -- $(get program-arguments '')"
+        local program_arguments
+        program_arguments="$(get program-arguments '')"
+        program_arguments="${program_arguments//\{repository\}/$(printf '%q' "$UBE_TESTS_ROOT")}"
+        program_arguments="${program_arguments//\{case\}/$(printf '%q' "$folder")}"
+        eval "set -- $program_arguments"
         if [ "$(get program-console no)" = yes ]; then
           # A terminal of its own (a pseudo-terminal that script makes, its echo on as a terminal's is): what the
           # case types (program-input) is typed once the program waits for it (asleep in the terminal's read,
@@ -597,11 +620,34 @@ run_case() {
           [ "$imports" = "${cfg[program-imports]}" ] || reasons+=("the made program imports '$imports', expected '${cfg[program-imports]}'")
         fi
       fi
+      if [ -n "${cfg[program-imports-known]+x}" ]; then
+        if [ -z "${cfg[linux-program-imports-known]+x}" ]; then
+          reasons+=('program-imports-known is Windows'"'"' form: the case needs linux-program-imports-known')
+        else
+          # "<list under tests/cases> <library> <highest version>": the program needs no library but that one, and each
+          # name it takes has a default version in the list (objdump -T's form, "name GLIBC_2.x") no newer than that.
+          local known_list known_library known_highest reader=readelf needed unknown
+          read -r known_list known_library known_highest <<< "${cfg[program-imports-known]}"
+          command -v readelf > /dev/null || reader=llvm-readelf
+          if [ ! -f "$UBE_TESTS_CASES/$known_list" ]; then
+            reasons+=("program-imports-known: no list $known_list")
+          else
+            needed="$("$reader" -d "$output" | sed -n 's/.*(NEEDED).*\[\(.*\)\].*/\1/p' | grep -v -x -F "$known_library" | tr '\n' ' ' | sed 's/ $//')"
+            [ -z "$needed" ] || reasons+=("the made program needs $needed, besides $known_library")
+            unknown="$("$reader" --dyn-syms -W "$output" | awk '$7 == "UND" && $8 != "" { sub(/@.*/, "", $8); print $8 }' | LC_ALL=C sort -u |
+              awk -v highest="$known_highest" 'NR == FNR { if ($2 ~ /^GLIBC_/) version[$1] = substr($2, 7); next }
+                function newer(a, b,   x, y, n, i) { n = split(a, x, "."); split(b, y, "."); for (i = 1; i <= n; i++) { if ((x[i] + 0) != (y[i] + 0)) return ((x[i] + 0) > (y[i] + 0)); } return 0 }
+                { if (!($1 in version)) print $1 " (not in the list)"; else if (newer(version[$1], highest)) print $1 " (" version[$1] ")"; n++ }
+                END { if (n == 0) print "(none: no dynamic symbols read)" }' "$UBE_TESTS_CASES/$known_list" - | paste -sd, - | sed 's/,/, /g')"
+            [ -z "$unknown" ] || reasons+=("the made program takes names newer than $known_highest or not in $known_list: $unknown")
+          fi
+        fi
+      fi
       if [ -n "${cfg[program-memory-limit]+x}" ]; then
         :
       elif [ -n "${cfg[program-output]+x}" ]; then
         if ! cmp -s "$out" "$folder/${cfg[program-output]}"; then
-          if cmp -s "$out" <(sed 's/\r$//' "$folder/${cfg[program-output]}"); then notes+=(lf); else reasons+=("the made program's output differs: '$(head -c 400 "$out")'"); fi
+          if cmp -s "$out" <(sed 's/\r$//' "$folder/${cfg[program-output]}"); then notes+=(lf); else reasons+=("the made program's output differs$(first_difference "$out" "$folder/${cfg[program-output]}"): '$(head -c 400 "$out")'"); fi
         fi
         if [ -n "${cfg[program-console-typed]+x}" ]; then
           local typed_code; typed_code="$(cat "$dir/ube-program-typed-exit")"
@@ -638,6 +684,11 @@ run_case() {
   fi
 
   if [ "${#reasons[@]}" -gt 0 ]; then
+    # Its whole work folder (the made program, its output and standard error, the compiler's) is kept, so a failure that
+    # comes only now and then shows all of what differed.
+    local kept="${TMPDIR:-/tmp}/ube-test-failures/$name"
+    rm -rf "$kept"
+    if mkdir -p "$(dirname "$kept")" && cp -r "$dir" "$kept" 2>/dev/null; then reasons+=("its files are kept in $kept"); fi
     { printf 'FAIL %s:' "$name"; printf ' %s |' "${reasons[@]}"; echo; } > "$result"
   elif [ "${#notes[@]}" -gt 0 ]; then
     echo "LINUX $name: $(printf '%s\n' "${notes[@]}" | sort -u | tr '\n' ' ')" > "$result"
@@ -829,7 +880,7 @@ crash_input() {
   rm -rf "${dir:?}" "$dir.out" "$dir.err"
 }
 
-export -f run_case run_on_terminal find_program crash_input
+export -f run_case run_on_terminal find_program crash_input first_difference
 
 mkdir -p "$work/run" "$work/results"
 started=$(date +%s)
@@ -918,7 +969,7 @@ for name in $(cat "$work/list"); do [ -f "$work/results/$name" ] || echo "FAIL $
 [ -n "$crash_line" ] && echo "$crash_line"
 if [ -n "$limits_line" ]; then
   [ "$limits_code" -eq 0 ] || echo "FAIL memory-limits: exit code $limits_code"
-  grep -v '^PASS' "$work/memory-limits.txt" | sed 's/^/  /'
+  sed 's/^/  /' "$work/memory-limits.txt"
   echo "$limits_line"
 fi
 if [ -n "$swap_line" ]; then

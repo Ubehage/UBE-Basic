@@ -1,7 +1,10 @@
 # Variant arithmetic of two Longs (+ - * And Or Xor) and Len of a String Variant give VB6's results and types at
 # the edges of a Long, and are fast (since 0.0.162, worked out before the general VariantArithmetic): 3,000,000
 # rounds of all seven take under 0.45 s (about 0.3 s since 0.0.165, 0.5 s in 0.0.162, 1.7 s before; VB6 0.29 s). VB6's output (measured
-# 2026-12-14). The time-limit of its own makes it run alone, with the speed tests.
+# 2026-12-14). The limit 450 ms kept in 0.0.302, measured over 7 code layouts of the same IR (clang's
+# -mbranches-within-32B-boundaries and -align-all-* settings, 9 alternating rounds each): 0.0.302 297 to 343 ms (medians,
+# highest single run 359), 0.0.301 375 to 485 ms; the layout alone moves it by 15% (0.0.302) to 29% (0.0.301), so a lower limit would fail on
+# placement, and 450 still has 25% room. The time-limit of its own makes it run alone, with the speed tests.
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0

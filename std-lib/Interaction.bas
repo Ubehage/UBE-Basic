@@ -11,7 +11,6 @@ Option Explicit
 Public Function IIf(ByVal Expression As Variant, ByVal TruePart As Variant, ByVal FalsePart As Variant) As Variant
   Dim Chosen As Boolean
 
-  On Error GoTo Failed
   If (VarType(Expression) <> 1) Then Chosen = Expression
   If Chosen Then
     If IsObject(TruePart) Then
@@ -24,9 +23,6 @@ Public Function IIf(ByVal Expression As Variant, ByVal TruePart As Variant, ByVa
   Else
     IIf = FalsePart
   End If
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns an environment variable of the program (VB6: Environ, measured 2026-12-13). Given a String: the value
@@ -47,7 +43,6 @@ Public Function Environ(ByVal Expression As Variant) As String
   Dim Head As String
   Dim Fold As Boolean
 
-  On Error GoTo Failed
   If (VarType(Expression) = 8) Then
     Name = Trim$(Expression)
     If (Len(Name) = 0) Then Err.Raise 5
@@ -83,9 +78,6 @@ Public Function Environ(ByVal Expression As Variant) As String
   Loop
   'None: the empty text, not the null String (VB6, measured 2026-12-20; T45 item 8).
   Environ = ""
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns what the program was started with after its own name (VB6: Command, measured 2026-12-13): the rest of
@@ -96,7 +88,6 @@ Public Function Command() As String
   Dim Position As LongLong
   Dim Code As Long
 
-  On Error GoTo Failed
   Text = PlatformCommandLine()
   Position = 1
   If (Left$(Text, 1) = """") Then
@@ -120,9 +111,6 @@ Public Function Command() As String
     Position = (Position + 1)
   Loop
   Command = Mid$(Text, Position)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns the RGB value of a color (VB6: RGB, measured 2026-12-16): Red + Green * 256 + Blue * 65536. Each is

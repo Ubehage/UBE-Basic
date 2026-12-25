@@ -1,19 +1,19 @@
-Environ name: 0 
-Environ number: 0 
-Command: 0 
-Format: 0 
-Open: 0 
-Print: 0 
+Environ name: 1000 outer text
+Environ number: 1000 outer text
+Command: 1000 outer text
+Format: 1000 outer text
+Open: 1000 outer text
+Print: 1000 outer text
 Close: 1000 outer text
 FreeFile: 1000 outer text
 Line Input line: 1000 outer text
-Randomize: 0 
-Fix: 0 
+Randomize: 1000 outer text
+Fix: 1000 outer text
 Variant +: 1000 outer text
 TypeName: 1000 outer text
 CStr: 1000 outer text
 CVar: 1000 outer text
 Array: 1000 outer text
 TypeName Variant(): 1000 outer text
-ReadLine typed: 0 
-Color: 0 
+ReadLine typed: 1000 outer text
+Color: 1000 outer text

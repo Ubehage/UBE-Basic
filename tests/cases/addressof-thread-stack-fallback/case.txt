@@ -1,0 +1,30 @@
+# The start-up code's way for Windows Vista and 7 (no GetCurrentThreadStackLimits: the thread's stack limits read from
+# its environment block, @ube.thread.stacklimits) runs on any Windows (0.0.302: in its earlier builds it ran only on
+# Windows 7, never in the suite): the program puts a stand-in for GetProcAddress in its own import table (as programs
+# that watch their calls do) that refuses GetCurrentThreadStackLimits as Windows 7 does (null, last error 127). A
+# callback on a thread with 2 MB reserved (of which the program's header commits 1 MB, so the lowest address of the
+# stack and the lowest committed one differ) dives until error 28; it must stop within a frame of the limit the
+# start-up code must give it, the thread's lowest stack address plus a quarter of its stack, both read from the real
+# GetCurrentThreadStackLimits (and, on the main thread, from the environment block by the program's own Asm: the same
+# numbers). Tried with a compiler whose way read 0x10 (the lowest committed address) in place of 0x1478: "lookup
+# refused by the stand-in: error 28, stopped at the limit False".
+# Then outside code (machine code of the program's own, as the caller of a callback in a DLL) sets the thread's last
+# error to 4711, calls back into the program on a new thread (its first callback there, which makes the thread's
+# context), reads the last error, sets 4712, calls back again and reads it again: both must be as set, with the
+# system's lookup and with the lookup refused by the stand-in. Earlier builds of 0.0.302 gave 87 and 0 (FlsGetValue
+# sets the last error: 87 on a thread with no value yet, 0 when it finds one), and 127 and 0 with the lookup refused.
+# On Windows 7 (tests/windows7) the system's lookup finds nothing too, and the main thread's line says so. There the
+# limits the case checks against come from the program's own reading of the same two fields of the environment block
+# (it has no GetCurrentThreadStackLimits), so on Windows 7 the case shows only that the program and the start-up code
+# agree, not that the fields are the right ones. The real proof is on Windows 8 and later, where the limits come from
+# GetCurrentThreadStackLimits and a wrong field fails the case (the 0x10 try above).
+# Linux: ProgramLinux.bas, the part both systems share: errno set by outside code before a thread's first and second
+# callback stays as set (it did already: a pin).
+# The made program's imports must all be in Windows 7's kernel32 (glibc 2.34 on Linux), as in import-floor-all-features.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt
+program-imports-known = import-floor-exists/windows7-{dll}.txt
+linux-program-imports-known = import-floor-exists/glibc-2.39-libc.txt libc.so.6 2.34

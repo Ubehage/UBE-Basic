@@ -231,17 +231,19 @@ End Sub
 'nothing handled: one that left Main, a callback or a Class_Terminate (the compiler's @ube.unhandled calls it before
 'the program ends with exit code 1; 0.0.300). Err is as the error left it. Title is the address of the program's name
 '(its characters and a 0, a constant of the program; 0 when it has none). Windowed: the program is a windowed one (the
-'compiler gives it as a constant, so a console program carries no code for the box). A windowed program with no standard
+'compiler gives it as a constant, so a console program carries no code for the box). Number and OwnText: the error, as
+'@ube.unhandled reads it from Err (Err itself reads 0 here after the On Error, as in VB6): its number and the address
+'of the program's own description, or 0 for none (then the standard text of the number). A windowed program with no standard
 'error (started on its own), or whose standard error is a console window it opened itself (Console.Show: that window
 'closes as the program ends), shows the message in a box instead, as VB6 does (ConsoleErrorBox; PlatformErrorShowsBox).
 'Nothing here makes a String, so the message comes also with the memory full: the fixed texts are put together from
 'their character codes (ConsolePutCodes; a literal would be copied), the number's digits are made here, and the line
-'end is written by Platform. Only the description is a copy (Err's); without memory for it the line is "Run-time error
-'<number>" alone, except for error 7, whose own text "Out of memory" is made from its codes too. It never raises an
-'error and keeps Err (Resume Next is always on).
-Public Sub StreamUnhandledError(ByVal Title As LongPtr, ByVal Windowed As Boolean)
+'end is written by Platform. The program's own description is used where it is (Text borrows it, and lets go of it
+'before it ends); the standard text is a copy, and without memory for it the line is "Run-time error <number>" alone,
+'except for error 7, whose own text "Out of memory" is made from its codes too. It never raises an error and keeps Err
+'(Resume Next is always on).
+Public Sub StreamUnhandledError(ByVal Title As LongPtr, ByVal Windowed As Boolean, ByVal Number As Long, ByVal OwnText As LongPtr)
   On Error Resume Next
-  Dim Number As Long
   Dim Text As String
   Dim Digits(0 To 31) As Byte
   Dim DigitCount As Long
@@ -252,8 +254,11 @@ Public Sub StreamUnhandledError(ByVal Title As LongPtr, ByVal Windowed As Boolea
   Dim Value As LongLong
   Dim Boxed As Boolean
 
-  Number = Err.Number
-  Text = Err.Description
+  If (OwnText <> 0) Then
+    PokeLongLong VarPtr(Text), OwnText
+  Else
+    Text = StringErrorText(Number)
+  End If
   Value = Number
   If (Value < 0) Then
     Digits(DigitCount) = 45
@@ -292,6 +297,7 @@ Public Sub StreamUnhandledError(ByVal Title As LongPtr, ByVal Windowed As Boolea
     PlatformWriteErrorLineEnd
   End If
   LockLeave VarPtr(OutputLock)
+  If (OwnText <> 0) Then PokeLongLong VarPtr(Text), 0
 End Sub
 
 'Shows the message of an error that ends the program in a box, as VB6 does (StreamUnhandledError): the program's name
@@ -662,7 +668,6 @@ Public Sub StreamColor(ByVal Fore As Variant, ByVal Back As Variant, ByVal IsRGB
   Dim NewFore As Long
   Dim NewBack As Long
 
-  On Error GoTo Failed
   HasFore = Not IsMissing(Fore)
   HasBack = Not IsMissing(Back)
   If Not (HasFore Or HasBack) Then Err.Raise 449
@@ -680,16 +685,12 @@ Public Sub StreamColor(ByVal Fore As Variant, ByVal Back As Variant, ByVal IsRGB
     Call PlatformSetColors(ForeNow, BackNow)
   End If
   LockLeave VarPtr(OutputLock)
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Returns a color given to StreamColor as a Long: 0 to 15, or 0 to &HFFFFFF with IsRGB; another is error 5.
 Private Function ColorInRange(ByVal Color As Variant, ByVal IsRGB As Boolean) As Long
   Dim Value As Long
 
-  On Error GoTo Failed
   Value = Color
   If (Value < 0) Then Err.Raise 5
   If IsRGB Then
@@ -698,9 +699,6 @@ Private Function ColorInRange(ByVal Color As Variant, ByVal IsRGB As Boolean) As
     Err.Raise 5
   End If
   ColorInRange = Value
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Returns a color as PlatformSetColors takes it (ForeNow): QBasic's number as it is; an RGB value (IsRGB) as

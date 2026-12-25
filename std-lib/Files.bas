@@ -104,7 +104,6 @@ Private Function IsOpenAlready(ByRef FullPath As String, ByVal Mode As Long) As 
   Dim Other As String
   Dim Fold As Boolean
 
-  On Error GoTo Failed
   If (Len(FullPath) = 0) Then Exit Function
   Fold = PlatformNamesFoldCase()
   If Fold Then Folded = LCase$(FullPath) Else Folded = FullPath
@@ -119,9 +118,6 @@ Private Function IsOpenAlready(ByRef FullPath As String, ByVal Mode As Long) As 
       End If
     End If
   Next Number
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Close [#n, ...]: closes the numbers given, or every open one when none is given, after writing what waits in
@@ -131,11 +127,10 @@ End Function
 '(ParseClose), so each is closed as by a Close of its own, as in VB6; given several, it closes them in order up to
 'the first that fails, as those Close statements would. It has no error handler, so when it succeeds it leaves
 'Err as it was, as VB6 does. A number that cannot be converted fails its conversion, and that error (13, 94) goes
-'up from here (no handler); the second conversion and the check after it are from the rule before 0.0.300.
+'up from here (no handler).
 Public Sub FileClose(ParamArray Given() As Variant)
   Dim Index As Long
   Dim Number As Long
-  Dim Other As Long
   Dim Problem As Long
   Dim First As Long
 
@@ -150,11 +145,7 @@ Public Sub FileClose(ParamArray Given() As Variant)
     Exit Sub
   End If
   For Index = LBound(Given) To UBound(Given)
-    Number = -1
     Number = Given(Index)
-    Other = 0
-    Other = Given(Index)
-    If (Number <> Other) Then Err.Raise Err.Number
     If ((Number < 0) Or (Number > LAST_NUMBER)) Then Err.Raise 52
     If (Number > 0) Then
       If (Numbers(Number).Handle <> 0) Then
@@ -176,7 +167,6 @@ End Sub
 Public Sub Flush(ParamArray Given() As Variant)
   Dim Index As Long
   Dim Number As Long
-  Dim Other As Long
   Dim Problem As Long
   Dim First As Long
 
@@ -191,11 +181,7 @@ Public Sub Flush(ParamArray Given() As Variant)
     Exit Sub
   End If
   For Index = LBound(Given) To UBound(Given)
-    Number = -1
     Number = Given(Index)
-    Other = 0
-    Other = Given(Index)
-    If (Number <> Other) Then Err.Raise Err.Number
     If ((Number < 0) Or (Number > LAST_NUMBER)) Then Err.Raise 52
     If (Number > 0) Then
       If (Numbers(Number).Handle <> 0) Then
@@ -310,7 +296,6 @@ Public Sub FilePrint(ByVal Number As Long, ParamArray Items() As Variant)
   Dim Problem As Long
   Dim Failure As Long
 
-  On Error GoTo Failed
   If Not IsOpenNumber(Number) Then Err.Raise 52
   If (Numbers(Number).Mode = 1) Then Err.Raise 54
   Index = LBound(Items)
@@ -368,9 +353,6 @@ Public Sub FilePrint(ByVal Number As Long, ParamArray Items() As Variant)
   If (Problem <> 0) Then Err.Raise Problem
   Numbers(Number).Column = Column
   If (Failure <> 0) Then Err.Raise Failure
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Puts the text Print # writes for Value in Part (PrintText) and returns 0, or the error making it failed with.
@@ -385,7 +367,6 @@ End Function
 'Returns the text Print # writes for a value (FilePrint): an object's error as CStr gives it (Nothing 91, an
 'object 438).
 Private Function PrintText(ByRef Value As Variant) As String
-  On Error GoTo Failed
   Select Case VarType(Value)
     Case 0
       PrintText = ""
@@ -398,9 +379,6 @@ Private Function PrintText(ByRef Value As Variant) As String
     Case Else
       PrintText = CStr(Value)
   End Select
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Writes Text to an open number's file as UTF-8 (a surrogate without its other half as U+FFFD, the replacement
@@ -760,16 +738,11 @@ Public Function FreeFile(Optional ByVal Range As Variant) As Integer
   Dim Last As Long
   Dim Number As Long
   Dim Which As Double
-  Dim Other As Double
 
   First = 1
   Last = 255
   If Not IsMissing(Range) Then
-    Which = 0
     Which = Range
-    Other = 1
-    Other = Range
-    If (Which <> Other) Then Err.Raise Err.Number
     If (Which <> 0) Then
       First = 256
       Last = 511

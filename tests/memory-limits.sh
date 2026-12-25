@@ -13,10 +13,17 @@
 # 490 MB). Since 0.0.300 (VB6's error propagation; 0.0.299 hung or gave false errors in places up to -v 65 MB on Mint)
 # the list is every MB from 1 to 60, then every 10 MB up to 300 (success from 270 MB on Mint, measured 2026-12-23).
 # Each compile gets a TMPDIR of its own, which must be empty after it (the compile's temporary folder removed).
-# At NOSTART MB and less the compiler cannot be started at all, and what the system says is accepted, alone: the
-# loader's words (exit code 127, "error while loading shared libraries": timeout's or the compiler's libc cannot be
-# mapped, 1 to 5 MB), or exit code 139 with nothing written (1 to 3 MB: the compiler's execve fails with ENOMEM after
-# the old program is gone, and the kernel ends the process with SIGSEGV, si_code SI_KERNEL; seen with strace).
+# At the lowest limits the compiler cannot be started at all, and what the system says is accepted, alone, and said
+# in a line of its own ("not started"). Measured on Mint (kernel 7.0, 0.0.302, 2026-12-24) with strace -f outside the
+# limit, 8 runs at every MB from 1 to 15, the same every run: at 1 and 2 MB timeout's libc cannot be mapped (the
+# loader's words, "timeout: error while loading shared libraries: libc.so.6: failed to map segment from shared
+# object", exit code 127; the compiler is never started); at 3 MB the compiler's execve fails with ENOMEM after the
+# old program (timeout's child) is gone, the kernel ends that child with SIGSEGV (si_code SI_KERNEL), and timeout
+# ends itself with the same signal (exit code 139, nothing written); at 4 and 5 MB the compiler's execve succeeds but
+# its libc cannot be mapped (the loader's words with the compiler's path, exit code 127; no UBE code runs); from
+# 6 MB on the compiler runs and says it has not memory enough. So the loader's words are accepted at NOSTART MB and
+# less, and exit code 139 with nothing written only at the limits in NOSTART_SEGV. Bash's own report of that
+# signal ("Segmentation fault") is kept out of the output.
 #
 # Each compile may take 30 s, times UBE_TESTS_FACTOR when run-tests.sh runs it with -t; on its time limit the compiler
 # and everything it started are killed (timeout signals its process group).
@@ -28,6 +35,7 @@
 set -u
 LIMITS="$(seq 1 60 | tr "\n" " ")$(seq 70 10 300 | tr "\n" " ")"
 NOSTART=5
+NOSTART_SEGV=' 3 '
 compiler="${1:-}"
 limits="${2:-$LIMITS}"
 if [ -z "$compiler" ] || [ ! -f "$compiler" ]; then echo "usage: tests/memory-limits.sh <path to ube> [list of MB]" >&2; exit 3; fi
@@ -47,7 +55,9 @@ for mb in $limits; do
   # terminal). Everything the compiler starts is in that group too.
   ( export TMPDIR="$work/tmp"; ulimit -v $(( mb * 1024 )) || exit 125; exec timeout -s KILL "$seconds" "$compiler" "$work/Hello.bas" "$work/hello" ) > "$work/out" 2> "$work/err" &
   group=$!
-  wait "$group"
+  # Bash reports a job ended by a signal on its standard error while it waits ("line N: PID Segmentation fault ..."):
+  # kept out, since the line below says what happened.
+  wait "$group" 2>/dev/null
   code=$?
   # Nothing the compile started may be left running after it (an LLVM tool the compiler did not end and wait for): the
   # group must be empty within 2 s (a process just killed may still be on its way out).
@@ -63,6 +73,7 @@ for mb in $limits; do
   err=$(tr -d '\r' < "$work/err")
   lines=$(printf '%s\n' "$err" | grep -c .)
   why=''
+  nostart=''
   if [ "$code" -eq 125 ]; then
     why='ulimit -v could not be set'
   elif [ "$code" -eq 137 ]; then
@@ -70,9 +81,17 @@ for mb in $limits; do
   elif [ "$code" -eq 0 ]; then
     [ -f "$work/hello" ] || why='exit code 0, but no program was made'
     [ -n "$err" ] && why="exit code 0 with a message: $err"
-  elif [ "$mb" -le "$NOSTART" ] && { { [ "$code" -eq 127 ] && [ "$lines" -eq 1 ] && \
-         [[ "$err" == *': error while loading shared libraries: '* ]]; } || { [ "$code" -eq 139 ] && [ -z "$err" ]; }; }; then
-    : # Not started: what the system says (NOSTART).
+  elif [ "$mb" -le "$NOSTART" ] && [ "$code" -eq 127 ] && [ "$lines" -eq 1 ] && \
+       [[ "$err" == *': error while loading shared libraries: '* ]]; then
+    # Not started: the loader's words (NOSTART).
+    if [[ "$err" == 'timeout: '* ]]; then
+      nostart="the system cannot load timeout under $mb MB: its libc cannot be mapped, exit code 127"
+    else
+      nostart="the system cannot load the compiler under $mb MB: its libc cannot be mapped, exit code 127"
+    fi
+  elif [[ "$NOSTART_SEGV" == *" $mb "* ]] && [ "$code" -eq 139 ] && [ -z "$err" ]; then
+    # Not started: the compiler's execve failed and the kernel ended the process with SIGSEGV (NOSTART_SEGV).
+    nostart="the system cannot load the compiler under $mb MB: SIGSEGV from execve, exit code 139"
   elif ! { [ "$code" -eq 2 ] && [ "$lines" -eq 1 ] && [[ "$err" != *"File too large"* ]] && \
            { [[ "$err" == "Error: There is not memory enough "* ]] || \
              { [[ "$err" == 'Error: "'*'" could not be started: '* ]] && [[ "$err" == *'error while loading shared libraries: '* ]]; }; }; }; then
@@ -82,7 +101,10 @@ for mb in $limits; do
   [ -n "$left" ] && why="${why:+$why; }processes left running after the compile: $left"
   leftover=$(ls -A "$work/tmp" | tr '\n' ' ')
   [ -n "$leftover" ] && why="${why:+$why; }the compiler left in its TMPDIR: $leftover"
-  if [ -z "$why" ]; then
+  if [ -z "$why" ] && [ -n "$nostart" ]; then
+    passed=$(( passed + 1 ))
+    echo "PASS -v $mb MB: not started ($nostart), $ms ms"
+  elif [ -z "$why" ]; then
     passed=$(( passed + 1 ))
     echo "PASS -v $mb MB: exit code $code, $ms ms"
   else

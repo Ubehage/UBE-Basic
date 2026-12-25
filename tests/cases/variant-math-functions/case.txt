@@ -1,6 +1,6 @@
 # Fix, Int, Abs, Sgn, Round and Str of a Variant keep its type and give Null for Null, as VB6 (0.0.108; measured 2026-12-12).
-# A call of one clears Err, as a call of any library procedure that uses a handler does (0.0.219; owner,
-# 2026-12-16; VB6 keeps Err).
+# A call of one that succeeds keeps Err, as in VB6 (0.0.302: the library's relay handlers removed; owner, 2026-12-20:
+# "Keep Err, like VB6"; until 0.0.301 it cleared Err, owner's earlier rule of 2026-12-16).
 compiler-exit = 0
 program-exit = 0
 program-output = output.txt

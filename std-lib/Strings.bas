@@ -2535,7 +2535,6 @@ Public Function Split(ByVal Expression As String, Optional ByVal Delimiter As Va
     If (Fault <> 0) Then Err.Raise Fault
   End If
   If (Limit < -1) Then Err.Raise 5
-  On Error GoTo Failed
   If IsMissing(Delimiter) Then Separator = " " Else Separator = Delimiter
   Length = Len(Separator)
   If (Length = 0) Then
@@ -2556,9 +2555,6 @@ Public Function Split(ByVal Expression As String, Optional ByVal Delimiter As Va
   End If
   ReDim Split(0 To (Count - 1))
   If (Count > 0) Then Call StringSplitFill(Split, Expression, Separator, Count)
-  Exit Function
-Failed:
-  Err.Raise Err.Number
 End Function
 
 'Fills Parts (0 to Count - 1) with the pieces of Text between the first Count - 1 Separators, the last piece
@@ -2568,7 +2564,6 @@ Private Sub StringSplitFill(Parts() As String, ByVal Text As String, ByVal Separ
   Dim Start As LongLong
   Dim Found As LongLong
 
-  On Error GoTo Failed
   Start = 1
   For Index = 0 To (Count - 2)
     Found = InStr(Start, Text, Separator)
@@ -2576,9 +2571,6 @@ Private Sub StringSplitFill(Parts() As String, ByVal Text As String, ByVal Separ
     Start = (Found + Len(Separator))
   Next Index
   Parts(Count - 1) = Mid$(Text, Start)
-  Exit Sub
-Failed:
-  Err.Raise Err.Number
 End Sub
 
 'Returns the hex digits of a whole number (VB6: Hex$), upper case, without leading zeros ("0" for 0). A negative
@@ -2697,8 +2689,9 @@ End Function
 'Returns the standard text of an error number (VB6's texts, measured 2026-12-10 for 1 to 65535): "" for 0,
 '"Automation error" below 0, "Application-defined or object-defined error" for a number without a text of its
 'own (Err.Description; owner, 2026-12-10: the text matches the number). The texts are in the table the compiler
-'gives (ErrorTexts). Without memory: error 7.
-Private Function StringErrorText(ByVal Number As LongLong) As String
+'gives (ErrorTexts). Without memory: error 7. Public: StreamUnhandledError writes it for an error that ended the program
+'(since 0.0.302).
+Public Function StringErrorText(ByVal Number As LongLong) As String
   Dim Place As LongPtr
   Dim Entry As LongPtr
   Dim Code As Long

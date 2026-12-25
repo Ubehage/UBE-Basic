@@ -1,0 +1,6 @@
+# A built-in keeps the program's Err (0.0.302): a library procedure with On Error saves only Err's flags,
+# so in such a procedure Err.Raise may not give a source, description or help file: the compile stops with an
+# internal error. The library's Strings.bas has only the names the compiler asks for.
+compiler-exit = 2
+library = lib
+message = Calc.bas(9,7): error: Internal error in UBE: a library procedure with On Error cannot give Err.Raise a source, description or help file (a built-in keeps the program's Err).

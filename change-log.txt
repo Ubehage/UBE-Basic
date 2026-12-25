@@ -1,5 +1,60 @@
 UBE: list of changes, newest first.
 
+- **0.0.302** (2026-12-25): Err kept as in VB6, the command line, system functions bound at start and programs with
+  callbacks on Windows 7, speed, and size.
+  - A built-in function or statement that succeeds keeps Err (its number, Source and Description), as in VB6, on Windows
+    and Linux.
+  - Tested for: Environ, Command, IIf, Randomize, Split, Join, Format, CDec, IsNumeric, Fix, Round, MonthName, Open,
+    Print #, Close, Line Input #, EOF, LOF, Console.Color and Console.ReadLine, and Split, InStr, InStrRev, StrComp and
+    Replace with vbTextCompare.
+  - Fixed: a built-in that fails gives VB6's description of its error, also when Err held the same number with a
+    description of the program's own (after Err.Raise 5, "Mine", "custom", MonthName(13) gave "custom").
+  - Fixed: a Variant operation of Long128s whose result needs a Double set Err.LastDllError to 0.
+  - Fixed: a built-in that ran out of memory or stack in a step it can do without, and still succeeded, left that
+    error in Err.
+  - Inside the library, Err means what it means in a program: 0 after On Error, Resume, Resume Next and before the
+    procedure's own first error, its own error once one came; a library procedure called from the library keeps Err
+    too. The library reads Err only after an On Error that every way to the read passes. Every form of On Error in the
+    library, GoTo 0 and GoTo -1 too, keeps the caller's Err.
+  - The library passes its errors on with less code, and keeps Err itself instead of a save around each of its calls:
+    Variant work is faster. Case variant-speed, run alternately with 0.0.301 (medians of 9 rounds): on Windows 453 to
+    345 ms (24% less), on Linux (Mint VM) 374 to 359 ms (4% less). Where the code lands in memory alone moves such
+    speed cases by 15 to 29% between builds of the same code, so only differences larger than that say much.
+  - Fixed: under a small memory limit (5 MB) the Windows compiler sometimes printed its Usage text, or with a very
+    long command line crashed, instead of saying that memory ran out. It now reads its command line itself.
+  - Fixed: on Linux a failure to read the command line was taken as no arguments; it is now an error.
+  - A Variant compared with a typed Long or Double no longer brings the Currency text comparison into the program
+    (512 bytes smaller).
+  - A console program that only writes a line is 512 bytes larger (24064 bytes): the library's Err keeping, and the
+    error report getting the error from the program instead of reading Err.
+  - A Declare of a procedure of kernel32 (Windows) or libc.so.6 (Linux) that the program's start-up code uses and that
+    every system UBE's programs run on has, such as HeapAlloc, HeapFree, Sleep, calloc or free, is called directly: it
+    cannot fail with error 53 or 453. Made programs are marked for Windows Vista and run on Windows 7 and later (seen on
+    Windows 7; Vista was not at hand to test), and on Linux with glibc 2.34 and later; the procedures bound so are in
+    Vista by Microsoft's documentation, and in glibc 2.3. A Declare of any other procedure, such as
+    GetCurrentThreadStackLimits (Windows 8) or pthread_getattr_np, is found at its first call as before, so a Windows
+    program that declares a newer one still starts on Windows 7 (error 453 at that call).
+  - Fixed: a program that uses AddressOf did not start on Windows Vista and 7: its start-up code needed
+    GetCurrentThreadStackLimits, which came with Windows 8. It now looks it up when it needs it and reads the thread's
+    stack limits itself where there is none. A case runs that way on any Windows, with the lookup refused.
+  - Fixed: a callback on a thread other than the main one changed the system's last error that the code calling it
+    back had set (to 0, or 87 or 127 at the first callback on a thread); it now stays as that code left it.
+  - The four String routines the compiler calls for its own work (StringFree, StringCopy, StringTakeUnits and
+    StringFromUnits) are never inlined: StringFree inlined into the free routines of records, arrays and Variants made
+    variant-speed go from 351 to 434 ms; the other three are called from the same routines and are kept apart with it.
+  - tests/self-build-time.ps1 times the self-build against a fixed yardstick (0.0.301 building 0.0.301's source).
+  - The case import-floor-exists checks every function the programs bind as an import, and every Declare of the library
+    and of the compiler, against the export lists of Windows 7 and of glibc. It reads a Declare as the compiler does.
+  - A case can check that every function its made program imports is in those lists (program-imports-known); the case
+    import-floor-all-features does so for a program that pulls in as much of the library as it can.
+  - A case checks the last error a callback starts with (it must be what the calling code set), Err.LastDllError
+    inside the callback, and the last error the callback leaves to the code that called it.
+  - tests/windows7/run.sh runs a few made programs on Windows 7 in a virtual machine and takes screenshots of them.
+  - tests/run-tests.ps1 gives a case's program-arguments to the made program in every way it runs (on a console of its
+    own, under a memory limit, without standard error), as tests/run-tests.sh does.
+  - On Windows the cases environ-command-no-leak, library-system-out-of-memory and platform-process-out-of-memory now
+    get their program-arguments, as on Linux.
+
 - **0.0.301** (2026-12-24): the owner's #If decisions, and small fixes.
   - `VBA7` is True, and `Declare PtrSafe` is accepted, so code written for 64-bit Office takes its 64-bit branch.
   - Only the first taken `#If` branch counts: after it the later `#ElseIf` conditions are not worked out, nothing in a

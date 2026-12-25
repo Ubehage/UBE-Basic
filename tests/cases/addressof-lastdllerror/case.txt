@@ -1,0 +1,22 @@
+# Err.LastDllError inside a callback, and the last error the callback leaves to the code that called it (LANGUAGE.md,
+# Declare: the callback's own Declares set the last error as usual). Outside code (machine code of the program's own,
+# as the caller of a callback in a DLL would be) sets the thread's last error to 4711, calls back, reads the last error
+# at once when the callback returns, and does the same again with 4712. The callback's first statement reads the last
+# error through a Declare of GetLastError, before anything else: it must still be 4711 (4712), as nothing the program
+# makes may change it on the way into a callback. Then it calls a Declare that fails (GetModuleHandleW of a module that
+# is nowhere: 126) and reads Err.LastDllError, then calls SetLastError with 555 (the second time 556) and reads
+# Err.LastDllError again; the caller must read 555 and 556. Once on the main thread (the outside code called through
+# Asm) and once on a thread of its own (CreateThread: its first callback there makes the thread's context).
+# Measured 2026-12-25: 0.0.301's compiler fails it (on the thread of its own the callback starts with 87 and 0, as its
+# context lookup changed the last error; it also imports GetCurrentThreadStackLimits); 0.0.302's passes. With the
+# SetLastError replaced by a second failing call the caller reads 126, so the reading is the callback's.
+# Linux: ProgramLinux.bas, the same with errno, read first through __errno_location: close(-1) fails with EBADF (9),
+# errno is set by a memcpy into its own place, the thread is pthread_create's. There 0.0.301's compiler passes it too
+# (measured 2026-12-25): its context lookup left errno as it was.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+program-imports-known = import-floor-exists/windows7-{dll}.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt
+linux-program-imports-known = import-floor-exists/glibc-2.39-libc.txt libc.so.6 2.34

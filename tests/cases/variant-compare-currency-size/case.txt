@@ -1,0 +1,13 @@
+# The size of a comparison of a Variant with a typed Currency (0.0.302). A typed Currency is the one case that needs
+# the Currency text path: the compiler calls VariantCompareCurrency for it, which compares with VariantCompare
+# straight (a program with no other Variant operation then has no VariantArithmetic either).
+# Windows: 89600 bytes with 0.0.301, 87040 with 0.0.302's library before this (relays removed),
+# 84992 in the first 0.0.302 build, then 83968, then 84480 (the library keeps Err itself, without a save around each
+# library call), then 83968 (the library's memory procedures of kernel32 imported directly,
+# so the routines that only free memory cannot fail and keep no Err; StringFree is never inlined).
+# Linux (Mint's clang 18): 90960 bytes with 0.0.301, 86016 in the first 0.0.302 builds, then 84848, then 84440.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+program-size-max = 83968
+linux-program-size-max = 84480

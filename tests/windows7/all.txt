@@ -1,0 +1,14 @@
+start hidden
+windows True
+thread 7 1234,50
+file line one 20
+variant 3.5 Double
+decimal 24691357802469135780.246
+date 2026-12-25 marts True
+split 2 a+b+c 0 heLLo
+math True 2 FF True
+peek 9
+error 11 Division by zero
+error 13
+colour
+end

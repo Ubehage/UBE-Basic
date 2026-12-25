@@ -1,0 +1,6 @@
+# A built-in keeps the program's Err (0.0.302): Err's Strings are not saved, and a library procedure without On Error
+# would change its caller's Err for good, so library code may not set Err.HelpContext: the compile stops with an
+# internal error (the form of library-rule-err-number-set for the help context).
+compiler-exit = 2
+library = lib
+message = Calc.bas(5,7): error: Internal error in UBE: the library cannot set Err's number or help context (a built-in keeps the program's Err).

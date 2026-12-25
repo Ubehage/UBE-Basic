@@ -6,6 +6,9 @@
 # the program; fix round 7: the frame is real on the stack, as Class_Terminate reads the records' addresses, where
 # LLVM had left 56 bytes of it). Objects without a Class_Terminate whose fields hold Strings, a Variant array and
 # objects are emptied at the bottom of the deepest dives. "main" as the program's argument sweeps the main thread.
+# Linux: the program writes pthread_create's result after the thread ends (an earlier build of 0.0.302 wrote it before, and it came
+# further down now and then under load, when the thread wrote its first lines first; 305 of 137027 runs beside the
+# full suite).
 source = Program.UBE
 linux-source = ProgramLinux.UBE
 compiler-exit = 0

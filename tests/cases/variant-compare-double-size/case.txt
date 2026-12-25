@@ -1,0 +1,13 @@
+# The size of a comparison of a Variant with a typed Double (0.0.302). With no Currency anywhere the Currency text
+# path (CurrencyTextOrder, about 900 bytes) is no longer linked: the compiler sends only a typed Currency to
+# VariantCompareCurrency (0.0.302).
+# Windows: 89600 bytes with 0.0.301, 87040 with 0.0.302's library before this (relays removed),
+# 86016 in the first 0.0.302 build, then 85504 (the library keeps Err itself, without a save around each
+# library call), then 84480 (the library's memory procedures of kernel32 imported directly, so the
+# routines that only free memory cannot fail and keep no Err; StringFree is never inlined).
+# Linux (Mint's clang 18): 91024 bytes with 0.0.301, 88240 in the first 0.0.302 builds, then 87072, then 86664.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+program-size-max = 84480
+linux-program-size-max = 87040

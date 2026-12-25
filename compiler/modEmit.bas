@@ -28,6 +28,8 @@ Private Const ERROR_OUT_OF_STACK As Long = 28
 Private Const LATE_ENTRY_TYPE As String = "{ ptr, i64, i64, ptr, i64, i64, i64, i64 }"
 'Noted (DepthCalls) for a Declare of the program's: its DLL may run what AddressOf gave out (StackDepths).
 Private Const DLL_CALLS As String = " ? dll "
+'Ends the %kept.own line of an error of a procedure's own statement (EmitErrorJumpUp, DropUnreadErrors).
+Private Const OWN_ERROR_MARK As String = " ; own error"
 Private Const ERROR_WITH_NOT_SET As Long = 91         'a name with a dot in a With block that was entered by a jump
 Private Const ERROR_RESUME_WITHOUT_ERROR As Long = 20
 'A frame of this many bytes or more is never inlined into its callers (EmitProcedure).
@@ -225,6 +227,8 @@ Private Type EmitState
   'a handler's Resume Next) and the block that runs its statement again (SiteRetry, for Resume).
   HasHandler As Boolean
   HasResumeNext As Boolean 'the procedure has On Error Resume Next (not ResumeAlways): eh.rn is 1 while it is on
+  HasOnError As Boolean    'the procedure has an On Error statement of any form (StartHandling)
+  DeclareSure As Boolean   'the Declare just written calls an import that is always there and can fail no other way (BoundImport)
   RetryLabel As String   'the block that starts the statement (or condition, Case item, Next) being written
   SiteNext() As String
   SiteRetry() As String
@@ -240,6 +244,23 @@ Private Type EmitState
   ResumeAlways As Boolean
   PassCallees As String
   PassUnknown As Boolean
+  'KeptError: in a library procedure with On Error, the name of the caller's Err saved as it starts (EmitSaveError),
+  'else "" (since 0.0.302). Its local flag %kept.own says whether Err holds the procedure's own (1) or still the
+  'caller's (0, as it starts): an error that comes sets it (EmitErrorJumpUp, EmitErrRaise); what would clear Err
+  '(On Error, Resume) puts the caller's back when it is set and clears it (EmitClearError); a read of Err gives 0 or ""
+  'while it is clear (ErrReadOwn), as VB6 code reads after its own On Error; a return without an error puts the
+  'caller's back when it is set. So nothing is done when nothing failed. It rests on this: while the flag is clear, Err
+  'is exactly what was saved, because no library procedure changes Err when it succeeds (each one that could recover
+  'keeps Err so too; the library may not set Err, use Err.Clear or call the program's code, and a Class_Terminate
+  'runs inside @ube.obj.terminate's own save, so it keeps none itself: KeepsCallerError). Only Err's flags are saved:
+  'the library never gives Err a String while one of these runs (GivesText, CheckTextCarriers), so Err's Strings are
+  'still the caller's. ErrReadFrom: the token after which the library procedure being written may read Err (its first
+  'On Error that every way to a later statement passes, ErrReadStart; 0: nowhere; LibraryReadFault); ReadsErr: it does.
+  KeptError As String
+  ErrReadFrom As Long
+  ReadsErr As Boolean
+  'GivesText: the procedure being written gives Err.Raise a source, description or help file (CheckTextCarriers).
+  GivesText As Boolean
   'Temporary Strings (made by &): each lives in a slot of the procedure (an i64, 0 when empty), freed as soon
   'as its value is used, or by the error exits of its statement when the statement fails before that.
   TempSlots As String    'the slots of the expression being written, each with a space before it
@@ -321,6 +342,9 @@ Private Type EmitState
   'name of its i1 constant (true: the check is made).
   SetsRaising As Boolean
   DepthRaises() As Boolean
+  'DepthStackUp: its own errors that leave it come only from checks of the stack before calls (StackOnlyUp), so it
+  'may raise through them only when StackDepths makes one of those checks.
+  DepthStackUp() As Boolean
   DepthFrees() As String
   RaiseKeys As String
   RaiseCallees() As String
@@ -333,6 +357,15 @@ Private Type EmitState
   'unknown) and the IR name of its i1 constant (TouchNames; true: the lock is taken).
   DepthTouches() As Boolean
   DepthCalls() As String
+  'For CheckTextCarriers, each procedure noted: whether it gives Err a String of its own (DepthTexts), whether it
+  'keeps the caller's Err (DepthKeeps: KeptError), its node (DepthNodes) and the procedures it calls by name
+  '(DepthCallees, " @a.frame @b.frame ").
+  DepthTexts() As Boolean
+  DepthKeeps() As Boolean
+  DepthNodes() As Long
+  'Each procedure noted: the line of its define in Lines (EmitModuleProcedure; 0 until then), for KeepOwnRoutinesApart.
+  DepthFirst() As Long
+  DepthCallees() As String
   TouchCallees() As String
   TouchNames() As String
   TouchCount As Long
@@ -374,6 +407,13 @@ Private MainFrame As Long
 'The .frame names of the classes' Class_Terminates written (EmitClassRoutines), each with a space after it, for
 '@ube.terminate.raises (StackDepths): whether one may end with an error that ends the program.
 Private TerminateFrames As String
+'Whether any module's source names Class_Terminate anywhere but where a class declares it: a call of a class's
+'Class_Terminate by name, early bound (late binding never reaches one, modLate IsLateProcedure), in the program or the
+'library (TerminateNamedInSource; KeepsCallerError).
+Private TerminateNamed As Boolean
+'The IR names of the four String routines of the library the emitter calls for its own work (OwnRoutine), each with a
+'space after it (a space first), which are never inlined (KeepOwnRoutinesApart).
+Private OwnRoutineNames As String
 'The entries the system calls that a module writes already (CallbackEntry): their names, each with a space after it (a space
 'first), so each procedure has one entry and one address whichever modules name it.
 Private CallbackNames As String
@@ -475,6 +515,8 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
   UnhandledLooked = False
   MainFrame = 0
   TerminateFrames = " "
+  TerminateNamed = TerminateNamedInSource(Units, Count)
+  OwnRoutineNames = " "
   CallbackNames = " "
   ThreadEndStarted = False
   ThreadFreeName = ""
@@ -545,6 +587,10 @@ Public Function EmitProgram(Units() As SourceUnit, ByVal Count As Long, ByVal Fi
       If (FailedUnit <> 0) Then Exit Function
     End If
   Loop While Found
+  'No library procedure that keeps the program's Err calls one that may end with a String of its own in Err.
+  CheckTextCarriers Units, States, Count, FirstLibrary
+  If (FailedUnit <> 0) Then Exit Function
+  KeepOwnRoutinesApart States, Count
   StackDepths States, Count
   For Index = 1 To Count
     EmitProgram = EmitProgram & FinishModule(Units(Index), States(Index), UsesDivide, UsesMemory)
@@ -560,6 +606,143 @@ Failed:
   'fixed one.
   NoteEmitFault Err.Number, Err.Description, "write the program's IR"
   EmitProgram = ""
+End Function
+
+'Stops the compile (LibraryRuleFault) when a library procedure that keeps the caller's Err (KeptError) calls one that
+'may end with a String of its own in Err: one that gives Err.Raise a source, description or help file, or a library
+'procedure without On Error that calls such a one. Its error could replace (and free) the caller's Strings, which the
+'first could then not put back (seen in an earlier build of 0.0.302).
+Private Sub CheckTextCarriers(Units() As SourceUnit, States() As EmitState, ByVal Count As Long, ByVal FirstLibrary As Long)
+  Dim Names() As String
+  Dim Keys() As Long
+  Dim Carries() As Boolean
+  Dim Keeps() As Boolean
+  Dim Library() As Boolean
+  Dim Callees() As String
+  Dim Homes() As Long
+  Dim Nodes() As Long
+  Dim Total As Long
+  Dim Size As Long
+  Dim Index As Long
+  Dim Item As Long
+  Dim Start As Long
+  Dim Member As Long
+  Dim Changed As Boolean
+
+  For Index = 1 To Count
+    Total = (Total + States(Index).DepthCount)
+  Next Index
+  If (Total = 0) Then Exit Sub
+  ReDim Names(1 To Total) As String
+  ReDim Carries(1 To Total) As Boolean
+  ReDim Keeps(1 To Total) As Boolean
+  ReDim Library(1 To Total) As Boolean
+  ReDim Callees(1 To Total) As String
+  ReDim Homes(1 To Total) As Long
+  ReDim Nodes(1 To Total) As Long
+  Size = 64
+  Do While (Size < (Total * 2&))
+    Size = (Size * 2&)
+  Loop
+  ReDim Keys(0 To (Size - 1)) As Long
+  Member = 0
+  For Index = 1 To Count
+    For Item = 1 To States(Index).DepthCount
+      Member = (Member + 1)
+      Names(Member) = States(Index).DepthNames(Item)
+      Library(Member) = (Index >= FirstLibrary)
+      Carries(Member) = (Library(Member) And States(Index).DepthTexts(Item))
+      Keeps(Member) = (Library(Member) And States(Index).DepthKeeps(Item))
+      Callees(Member) = States(Index).DepthCallees(Item)
+      Homes(Member) = Index
+      Nodes(Member) = States(Index).DepthNodes(Item)
+      Start = (HashOf(Names(Member)) And (Size - 1))
+      Do While (Keys(Start) <> 0)
+        Start = ((Start + 1) And (Size - 1))
+      Loop
+      Keys(Start) = Member
+    Next Item
+  Next Index
+  Do
+    Changed = False
+    For Member = 1 To Total
+      If (Library(Member) And Not (Carries(Member) Or Keeps(Member))) Then
+        If (FirstNoted(Names, Keys, Size, Carries, Callees(Member)) <> 0) Then
+          Carries(Member) = True
+          Changed = True
+        End If
+      End If
+    Next Member
+  Loop While Changed
+  For Member = 1 To Total
+    If Keeps(Member) Then
+      Item = FirstNoted(Names, Keys, Size, Carries, Callees(Member))
+      If ((Item <> 0) And (Nodes(Member) <> 0)) Then
+        LibraryRuleFault Units(Homes(Member)), Units(Homes(Member)).Nodes(Nodes(Member)).Token, TokenText(Units(Homes(Member)), Units(Homes(Member)).Nodes(Nodes(Member)).Extra) & _
+          " has On Error and calls " & ProcedureNameOf(Units, Homes, Nodes, Names, Item) & ", which may end with a source, description or help file of the library's own in Err"
+        Exit Sub
+      End If
+    End If
+  Next Member
+End Sub
+
+'Returns the number of the first of the procedures in List (" @a.frame @b.frame ") that is noted in Flags (by StackDepths'
+'table: Names, Keys, Size), or 0; one not in the table is not.
+Private Function FirstNoted(Names() As String, Keys() As Long, ByVal Size As Long, Flags() As Boolean, ByVal List As String) As Long
+  Dim Start As Long
+  Dim Finish As Long
+  Dim Member As Long
+
+  Start = 2
+  Do While (Start <= Len(List))
+    Finish = InStr(Start, List, " ")
+    If (Finish = 0) Then Finish = (Len(List) + 1)
+    If (Finish > Start) Then
+      Member = DepthNumber(Names, Keys, Size, Mid$(List, Start, (Finish - Start)))
+      If (Member <> 0) Then
+        If Flags(Member) Then
+          FirstNoted = Member
+          Exit Function
+        End If
+      End If
+    End If
+    Start = (Finish + 1)
+  Loop
+End Function
+
+'Returns the name of procedure Member of CheckTextCarriers' table (its IR name when it has no node).
+Private Function ProcedureNameOf(Units() As SourceUnit, Homes() As Long, Nodes() As Long, Names() As String, ByVal Member As Long) As String
+  If (Nodes(Member) = 0) Then
+    ProcedureNameOf = Names(Member)
+  Else
+    ProcedureNameOf = TokenText(Units(Homes(Member)), Units(Homes(Member)).Nodes(Nodes(Member)).Extra)
+  End If
+End Function
+
+'Returns the procedures the IR lines from First up to before Finish call by name, as " @a.frame @b.frame " (for
+'CheckTextCarriers).
+Private Function CalledProcedures(State As EmitState, ByVal First As Long, ByVal Finish As Long) As String
+  Dim Line As Long
+  Dim Position As Long
+  Dim Paren As Long
+  Dim Callee As String
+  Dim Calls As String
+
+  Calls = " "
+  For Line = First To (Finish - 1)
+    Position = InStr(State.Lines(Line), "call ")
+    Do While (Position > 0)
+      Paren = InStr(Position, State.Lines(Line), "(")
+      If (Paren = 0) Then Exit Do
+      Callee = Mid$(State.Lines(Line), (Position + 5), (Paren - Position - 5))
+      Callee = Mid$(Callee, (InStrRev(Callee, " ") + 1))
+      If IsProcedureName(Callee) Then
+        If (InStr(Calls, " " & Callee & ".frame ") = 0) Then Calls = Calls & Callee & ".frame "
+      End If
+      Position = InStr(Paren, State.Lines(Line), "call ")
+    Loop
+  Next Line
+  CalledProcedures = Calls
 End Function
 
 'Stops EmitProgram on a run-time error of the compiler's own (Number, Description: Err's) while it did What, no error of
@@ -627,7 +810,16 @@ Private Function EmitUnhandledReport(Units() As SourceUnit, States() As EmitStat
       If (Len(ProgramName) > 0) Then Title = "ptrtoint (ptr getelementptr (i8, ptr @ube.program.name, i64 8) to i64)" Else Title = "0"
       'Its Windowed: a Boolean (-1 or 0) the compiler knows, so a console program carries no code for the box.
       If ProgramWindowed Then Windowed = "-1" Else Windowed = "0"
-      UnhandledCall = "  call void " & ProcedureName(Units(Index), Node, False) & "(ptr %ctx, i64 " & Title & ", i16 " & Windowed & ")" & vbLf
+      'Its Number and OwnText: Err's number and the address of the program's own description (0 when it has none), read
+      'here: inside a library procedure Err reads 0 after its own On Error, as in VB6 (since 0.0.302).
+      UnhandledCall = "  %report.number = load i32, ptr %ctx" & vbLf & _
+        "  %report.hasp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HAS_TEXT) & vbLf & _
+        "  %report.has = load i8, ptr %report.hasp" & vbLf & _
+        "  %report.own = icmp ne i8 %report.has, 0" & vbLf & _
+        "  %report.textp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_TEXT) & vbLf & _
+        "  %report.textnow = load i64, ptr %report.textp" & vbLf & _
+        "  %report.text = select i1 %report.own, i64 %report.textnow, i64 0" & vbLf & _
+        "  call void " & ProcedureName(Units(Index), Node, False) & "(ptr %ctx, i64 " & Title & ", i16 " & Windowed & ", i32 %report.number, i64 %report.text)" & vbLf
       EmitUnhandledReport = True
       Exit Function
     End If
@@ -648,7 +840,7 @@ Private Function EmitThreadEnds(Units() As SourceUnit, States() As EmitState, By
   If (CallbackNames = " ") Then Exit Function
   If Not ThreadEndStarted Then
     ThreadEndStarted = True
-    Node = FindLibraryProcedure(Units(1), "strings", "stringfree")
+    Node = OwnRoutine(Units(1), "stringfree")
     If (Node <> 0) Then ThreadFreeName = CalledName(Units(1), States(1), Node, False)
     EmitThreadEnds = True
   End If
@@ -843,11 +1035,17 @@ Private Sub StartModule(Unit As SourceUnit, State As EmitState)
   ReDim State.EdgeRooms(1 To 16) As Long
   ReDim State.EdgeNames(1 To 16) As String
   ReDim State.DepthRaises(1 To 16) As Boolean
+  ReDim State.DepthStackUp(1 To 16) As Boolean
   ReDim State.DepthFrees(1 To 16) As String
   ReDim State.RaiseCallees(1 To 16) As String
   ReDim State.RaiseNames(1 To 16) As String
   ReDim State.DepthTouches(1 To 16) As Boolean
   ReDim State.DepthCalls(1 To 16) As String
+  ReDim State.DepthTexts(1 To 16) As Boolean
+  ReDim State.DepthKeeps(1 To 16) As Boolean
+  ReDim State.DepthNodes(1 To 16) As Long
+  ReDim State.DepthFirst(1 To 16) As Long
+  ReDim State.DepthCallees(1 To 16) As String
   ReDim State.TouchCallees(1 To 16) As String
   ReDim State.TouchNames(1 To 16) As String
   State.RecordsErrors = ((Unit.FirstLibrary = 0) Or (Unit.Index < Unit.FirstLibrary))
@@ -928,8 +1126,10 @@ Private Sub EmitModuleProcedure(Unit As SourceUnit, State As EmitState, ByVal No
   Depths = State.DepthCount
   State.SetsRaising = False
   State.PassCallees = " "
+  State.GivesText = False
   State.PassUnknown = False
   EmitProcedure Unit, State, Node, TokenIs(Unit, Unit.Nodes(Node).Extra, "main")
+  DropUnreadErrors State, First
   DropUnusedExits State, First
   'The size of its IR as it was before an error exit called @ube.seterror (one line for five: SetErrorCalls)
   'and before LastError was recorded (Err.Raise's line of its own and the raised exit's one line for two:
@@ -940,12 +1140,30 @@ Private Sub EmitModuleProcedure(Unit As SourceUnit, State As EmitState, ByVal No
     Frees = " "
     State.DepthRaises(State.DepthCount) = (State.SetsRaising Or CallsMayRaise(State, First, State.Count, False, Frees))
     'An error of its own that goes up (eh.up kept), or one of a callee it passes on (StackDepths decides by the callees).
-    If (State.PassUnknown Or JumpsTo(State, First, "eh.up")) Then State.DepthRaises(State.DepthCount) = True
+    'One that comes only from checks of the stack counts only when StackDepths makes one of them (DepthStackUp).
+    If State.PassUnknown Then State.DepthRaises(State.DepthCount) = True
+    If JumpsTo(State, First, "eh.up") Then
+      If StackOnlyUp(State, First) Then
+        State.DepthStackUp(State.DepthCount) = True
+      Else
+        State.DepthRaises(State.DepthCount) = True
+      End If
+    End If
     If JumpsTo(State, First, "eh.pass") Then Frees = MergeFrames(Frees, State.PassCallees)
     State.DepthFrees(State.DepthCount) = Frees
     Frees = " "
     State.DepthTouches(State.DepthCount) = CallsMayTouch(State, First, State.Count, Frees)
     State.DepthCalls(State.DepthCount) = Frees
+    State.DepthTexts(State.DepthCount) = State.GivesText
+    State.DepthKeeps(State.DepthCount) = (Len(State.KeptError) > 0)
+    State.DepthNodes(State.DepthCount) = Node
+    'Only the library's callees count there (a procedure of the program never carries a String of its own into a kept
+    'Err, CheckTextCarriers); scanning the program's IR too took 110 ms of the compiler's 4.8 s on itself.
+    If State.RecordsErrors Then
+      State.DepthCallees(State.DepthCount) = " "
+    Else
+      State.DepthCallees(State.DepthCount) = CalledProcedures(State, First, State.Count)
+    End If
     'A DLL runs the program's code only through an entry AddressOf gave it (on its thread or another), so a
     'Declare's call may change an array's block only when the program has one (StackDepths: CallbackNames). The
     'library's own DLLs (HeapFree, WriteFile, memmove) take no callback and never see the program's arrays.
@@ -954,14 +1172,81 @@ Private Sub EmitModuleProcedure(Unit As SourceUnit, State As EmitState, ByVal No
         State.DepthTouches(State.DepthCount) = False
         State.DepthCalls(State.DepthCount) = " "
         If State.RecordsErrors Then State.DepthCalls(State.DepthCount) = DLL_CALLS
+        'The DLL's call itself never sets the raising flag (a callback ends the program on an error that leaves it).
+        If State.DeclareSure Then State.DepthRaises(State.DepthCount) = State.SetsRaising
       End If
     End If
   End If
-  If (Lines > LARGE_BODY) Then
-    If ((Left$(State.Lines(First), 16) = "define internal ") And (Right$(State.Lines(First), 2) = " {") And (InStr(State.Lines(First), " noinline {") = 0)) Then
-      State.Lines(First) = Left$(State.Lines(First), Len(State.Lines(First)) - 2) & " noinline {"
-    End If
+  'A large body is never inlined; nor are the four String routines the emitter calls for its own work (OwnRoutine), once
+  'every procedure is written (KeepOwnRoutinesApart), wherever their defines are.
+  If (Lines > LARGE_BODY) Then MarkNoInline State, First
+  If (State.DepthCount > Depths) Then State.DepthFirst(State.DepthCount) = First
+  'What is written after it (a class's routines) keeps no caller's Err of its own.
+  State.KeptError = ""
+End Sub
+
+'Marks the procedure whose define is State.Lines(First) never to be inlined (noinline), once.
+Private Sub MarkNoInline(State As EmitState, ByVal First As Long)
+  If ((Left$(State.Lines(First), 16) = "define internal ") And (Right$(State.Lines(First), 2) = " {") And (InStr(State.Lines(First), " noinline {") = 0)) Then
+    State.Lines(First) = Left$(State.Lines(First), (Len(State.Lines(First)) - 2)) & " noinline {"
   End If
+End Sub
+
+'Returns the node of one of the four String routines of the library that the emitter calls for its own work, not for a
+'call the program writes (Strings.<Name>, lower case: StringFree, StringCopy, StringTakeUnits, StringFromUnits): the frees
+'and copies of Strings, records, arrays and Variants, and the texts it hands to DLLs and takes from them (State.FreeName
+'and the like), or 0 when the library has none. It notes the routine (OwnRoutineNames), so it is never inlined
+'(KeepOwnRoutinesApart). The emitter's other calls of the library (Variant operations, conversions and the like) are not
+'marked: LLVM decides about those as about any procedure.
+Private Function OwnRoutine(Unit As SourceUnit, ByVal Name As String) As Long
+  Dim Key As String
+
+  OwnRoutine = FindLibraryProcedure(Unit, "strings", Name)
+  If (OwnRoutine = 0) Then Exit Function
+  Key = ProcedureName(Unit, OwnRoutine, False) & " "
+  If (InStr(OwnRoutineNames, " " & Key) = 0) Then OwnRoutineNames = OwnRoutineNames & Key
+End Function
+
+'Marks the four String routines the emitter calls for its own work (OwnRoutine) never to be inlined, once all procedures
+'are written. They are called from the emitter's routines of every module, the record, array and Variant free and copy
+'routines above all, which LLVM inlines where a value is replaced; a routine inlined into them made them too large for
+'that (in an earlier build of 0.0.302 StringFree, once it could not fail, went into the free routines, and variant-speed went from
+'351 to 434 ms, measured by profile). That was measured for StringFree only; StringCopy, StringTakeUnits and
+'StringFromUnits are called from the same routines and are marked with it, so that none of them can do the same (an
+'earlier build of 0.0.302 marked StringFree alone, by its name).
+Private Sub KeepOwnRoutinesApart(States() As EmitState, ByVal Count As Long)
+  Dim Index As Long
+  Dim Item As Long
+  Dim Name As String
+
+  For Index = 1 To Count
+    For Item = 1 To States(Index).DepthCount
+      Name = States(Index).DepthNames(Item)
+      If ((States(Index).DepthFirst(Item) > 0) And (Right$(Name, 6) = ".frame")) Then
+        If (InStr(OwnRoutineNames, " " & Left$(Name, (Len(Name) - 6)) & " ") > 0) Then MarkNoInline States(Index), States(Index).DepthFirst(Item)
+      End If
+    Next Item
+  Next Index
+End Sub
+
+'In a library procedure that keeps its caller's Err with Resume Next always on (KeptError, ResumeAlways) and reads no
+'Err (ReadsErr), takes out from the lines from First on what its own failing statements do to Err (@ube.seterror and
+'their %kept.own lines, marked OWN_ERROR_MARK): nothing can see that error, since the procedure goes on, nothing in it
+'reads Err, a library procedure it calls reads Err only after its own On Error (0 then), and the caller's Err comes
+'back as it returns. A callee's error stays noted (its %kept.own line), as the callee changed Err. Such procedures
+'(StringFree and its like) check the stack before each call; a call of @ube.seterror on each of those ways made them
+'about 300 bytes bigger (measured in an earlier build of 0.0.302).
+Private Sub DropUnreadErrors(State As EmitState, ByVal First As Long)
+  Dim Line As Long
+
+  If ((Len(State.KeptError) = 0) Or (Not State.ResumeAlways) Or State.ReadsErr) Then Exit Sub
+  For Line = First To (State.Count - 1)
+    If (Left$(State.Lines(Line), 26) = "  call void @ube.seterror(") Then
+      State.Lines(Line) = ""
+    ElseIf (Right$(State.Lines(Line), Len(OWN_ERROR_MARK)) = OWN_ERROR_MARK) Then
+      State.Lines(Line) = ""
+    End If
+  Next Line
 End Sub
 
 'Tells whether a line of IR from First on jumps to the block Label ("label %<Label>" with nothing after the name).
@@ -981,6 +1266,36 @@ Private Function JumpsTo(State As EmitState, ByVal First As Long, ByVal Label As
       Position = InStr((Position + 1), State.Lines(Line), "label %" & Label)
     Loop
   Next Line
+End Function
+
+'Tells whether every jump to eh.up in the lines from First on is in the block of a failed check of the stack before a
+'call ("<statement>.stack:", EmitExits), and every such check depends on its call's constant (StackEdge; a check
+'outside a procedure is always made). Then the procedure's own errors leave it only when StackDepths makes a check.
+Private Function StackOnlyUp(State As EmitState, ByVal First As Long) As Boolean
+  Dim Line As Long
+  Dim Block As String
+  Dim Text As String
+  Dim Position As Long
+  Dim After As String
+
+  For Line = First To (State.Count - 1)
+    Text = State.Lines(Line)
+    If (InStr(Text, vbLf) > 0) Then
+      If (InStr(Text, "label %eh.up") > 0) Then Exit Function
+    ElseIf (Len(Text) > 1) Then
+      If ((Left$(Text, 1) <> " ") And (Right$(Text, 1) = ":")) Then Block = Text
+      If (InStr(Text, ".deep, label %") > 0) Then Exit Function
+      Position = InStr(Text, "label %eh.up")
+      Do While (Position > 0)
+        After = Mid$(Text, (Position + 12), 1)
+        If ((After = "") Or (After = ",") Or (After = " ") Or (After = "]")) Then
+          If (Right$(Block, 7) <> ".stack:") Then Exit Function
+        End If
+        Position = InStr((Position + 1), Text, "label %eh.up")
+      Loop
+    End If
+  Next Line
+  StackOnlyUp = True
 End Function
 
 'Returns the list of .frame names Frames (" @a.frame ") with those of More that it lacks added.
@@ -5530,6 +5845,24 @@ Private Sub EmitProcedure(Unit As SourceUnit, State As EmitState, ByVal Procedur
     Statement = NextInSource(Unit, Statement, Procedure)
   Loop
   StartHandling Unit, State, Procedure
+  'A built-in that succeeds keeps Err, as in VB6 (owner, 2026-12-20: "Keep Err, like VB6"): a library procedure with
+  'On Error saves the caller's Err as it starts and puts it back as it returns, but only when Err became its own
+  'meanwhile (KeptError, %kept.own; 0.0.302: until then Open, Print #, Console.ReadLine and Split with vbTextCompare
+  'cleared it, on Linux also Environ, Command, Format, MonthName and the text comparisons). A store on
+  'every return (an earlier build of 0.0.302) made Variant array stores 7.7% slower; a later one let library code read the
+  'caller's Err where VB6 code reads 0. The flag is a local that LLVM keeps in a register (no frame bytes).
+  State.KeptError = ""
+  State.ErrReadFrom = 0
+  State.ReadsErr = False
+  If Not State.RecordsErrors Then
+    State.ErrReadFrom = ErrReadStart(Unit, Procedure)
+    'Every form of On Error, GoTo 0 and GoTo -1 too, would clear Err, so each makes it keep the caller's.
+    If (State.HasOnError And KeepsCallerError(Unit, Procedure)) Then
+      State.KeptError = EmitSaveError(State)
+      AddLine State, "  %kept.own = alloca i8"
+      AddLine State, "  store i8 0, ptr %kept.own"
+    End If
+  End If
   EmitLargeArrays Unit, State, Procedure, IsMain
   'A ByVal object parameter holds a reference of its own, given back as the procedure ends (EmitReleaseObjects).
   Statement = Unit.Nodes(Procedure).FirstChild
@@ -5546,7 +5879,11 @@ Private Sub EmitProcedure(Unit As SourceUnit, State As EmitState, ByVal Procedur
   State.Lines(State.EntryLine) = State.EntryAllocas
   AddLine State, "  br label %return"
   AddLine State, "return:"
-  If State.HasHandler Then
+  If (Len(State.KeptError) > 0) Then
+    'A library procedure that keeps its caller's Err: the caller's comes back when Err became its own (this also does
+    'what leaving while the handler runs does, which clears Err in VB6).
+    EmitKeptBack State, "return.kept"
+  ElseIf State.HasHandler Then
     'Leaving while the handler runs clears Err (VB6, measured 2026-12-09).
     AddLine State, "  %return.busy = load i8, ptr %eh.busy"
     AddLine State, "  %return.handling = icmp ne i8 %return.busy, 0"
@@ -5925,8 +6262,13 @@ End Sub
 'Writes a procedure in a DLL (Declare) as a procedure of the program that calls it, so its callers need
 'nothing else. The DLL is loaded and the procedure found at the first call, as in VB6, and its address is
 'kept (@<name>.address). When either is missing, the call fails like Err.Raise 53 or 453, so the caller's
-'statement fails; the next call tries again. Every whole number goes to the DLL widened to 64 bits
-'(Byte without a sign, True as -1, as VB6 does) but a Long128 (on Windows the address of a copy, as Windows passes
+'statement fails; the next call tries again. A procedure the program's start-up code imports itself from the same
+'library (BoundImport: on Windows from kernel32, on Linux from libc.so.6) is there before the program runs, so its
+'Declare calls it as that import does and can never fail to be found (so StringFree's PlatformFree,
+'HeapFree or free, raises nothing). Only a function every system a made program loads on has is bound (listed in
+'modTargetWindows KERNEL32_FLOOR, modTargetLinux LIBC_FLOOR): one that came later stays lazy, so a program that names it
+'still loads where it did, and its call fails with 453 where the system has none. Every whole number goes to the DLL
+'widened to 64 bits (Byte without a sign, True as -1, as VB6 does) but a Long128 (on Windows the address of a copy, as Windows passes
 'any value wider than 8 bytes; on Linux in two registers, and it may be the result there), a ByRef parameter as its
 'address. Afterwards the system's
 'last error is kept for Err.LastDllError (not after a Declare of the library), and the value is cut to the
@@ -5949,6 +6291,7 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   Dim Ordinal As Long
   Dim TypeCode As Long
   Dim VariantResult As Boolean
+  Dim Bound As String
   Dim Extra As Long
   Dim Registers As Long
 
@@ -5962,11 +6305,16 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   Else
     Failed = "  ret " & Returns & " 0"
   End If
-  AddLine State, Name & ".address = internal global ptr null"
-  Elements = StringElements(Unit, Unit.Nodes(Library).Token, True, "i16", Count)
-  AddLine State, Name & ".library = private constant [" & CStr(Count) & " x i16] " & Elements
   If (Unit.Nodes(Library).Extra <> 0) Then Ordinal = OrdinalOf(Unit, Unit.Nodes(Library).Extra)
-  If (Ordinal <> 0) Then
+  If (Ordinal = 0) Then Bound = BoundImport(Unit, Procedure)
+  If (Len(Bound) = 0) Then
+    AddLine State, Name & ".address = internal global ptr null"
+    Elements = StringElements(Unit, Unit.Nodes(Library).Token, True, "i16", Count)
+    AddLine State, Name & ".library = private constant [" & CStr(Count) & " x i16] " & Elements
+  End If
+  If (Len(Bound) > 0) Then
+    'Nothing to find.
+  ElseIf (Ordinal <> 0) Then
     Entry = "inttoptr (i64 " & CStr(Ordinal) & " to ptr)"
   Else
     Entry = Name & ".entry"
@@ -6055,40 +6403,50 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
     End If
     Node = Unit.Nodes(Node).NextSibling
   Loop
-  AddLine State, "  %known = load atomic ptr, ptr " & Name & ".address monotonic, align 8"
-  AddLine State, "  %isknown = icmp ne ptr %known, null"
-  AddLine State, "  br i1 %isknown, label %call, label %load"
-  AddLine State, "load:"
-  AddLine State, "  %module = call ptr @ube.library.load(ptr " & Name & ".library)"
-  AddLine State, "  %loaded = icmp ne ptr %module, null"
-  AddLine State, "  br i1 %loaded, label %find, label %nolibrary"
-  AddLine State, "find:"
-  AddLine State, "  %found = call ptr @ube.library.find(ptr %module, ptr " & Entry & ")"
-  AddLine State, "  %isfound = icmp ne ptr %found, null"
-  AddLine State, "  br i1 %isfound, label %keep, label %noentry"
-  AddLine State, "keep:"
-  AddLine State, "  store atomic ptr %found, ptr " & Name & ".address monotonic, align 8"
-  AddLine State, "  br label %call"
-  AddLine State, "nolibrary:"
-  EmitCallFailure State, ERROR_FILE_NOT_FOUND
-  AddLine State, Failed
-  AddLine State, "noentry:"
-  EmitCallFailure State, ERROR_NO_ENTRY
-  AddLine State, Failed
-  AddLine State, "call:"
-  AddLine State, "  %address = phi ptr [ %known, %entry ], [ %found, %keep ]"
+  If (Len(Bound) > 0) Then
+    'The start-up code's own import (BoundImport). nobuiltin: LLVM must not take a C library's call for its own idea of
+    'it (LinuxHeapIR).
+    AddLine State, "  br label %call"
+    AddLine State, "call:"
+    AddLine State, "  %address = getelementptr i8, ptr " & Bound & ", i64 0"
+    Value = " nobuiltin"
+  Else
+    AddLine State, "  %known = load atomic ptr, ptr " & Name & ".address monotonic, align 8"
+    AddLine State, "  %isknown = icmp ne ptr %known, null"
+    AddLine State, "  br i1 %isknown, label %call, label %load"
+    AddLine State, "load:"
+    AddLine State, "  %module = call ptr @ube.library.load(ptr " & Name & ".library)"
+    AddLine State, "  %loaded = icmp ne ptr %module, null"
+    AddLine State, "  br i1 %loaded, label %find, label %nolibrary"
+    AddLine State, "find:"
+    AddLine State, "  %found = call ptr @ube.library.find(ptr %module, ptr " & Entry & ")"
+    AddLine State, "  %isfound = icmp ne ptr %found, null"
+    AddLine State, "  br i1 %isfound, label %keep, label %noentry"
+    AddLine State, "keep:"
+    AddLine State, "  store atomic ptr %found, ptr " & Name & ".address monotonic, align 8"
+    AddLine State, "  br label %call"
+    AddLine State, "nolibrary:"
+    EmitCallFailure State, ERROR_FILE_NOT_FOUND
+    AddLine State, Failed
+    AddLine State, "noentry:"
+    EmitCallFailure State, ERROR_NO_ENTRY
+    AddLine State, Failed
+    AddLine State, "call:"
+    AddLine State, "  %address = phi ptr [ %known, %entry ], [ %found, %keep ]"
+    Value = ""
+  End If
   If (Extra <> 0) Then
     EmitDeclareParamArray State, Extra, Returns, Arguments, Failed
   ElseIf (Returns = "void") Then
-    AddLine State, "  call void %address(" & Mid$(Arguments, 3) & ")"
+    AddLine State, "  call void %address(" & Mid$(Arguments, 3) & ")" & Value
   ElseIf ((Returns = "double") Or (Returns = "float")) Then
     'A Single or Double comes back in a floating-point register, as itself.
-    AddLine State, "  %value = call " & Returns & " %address(" & Mid$(Arguments, 3) & ")"
+    AddLine State, "  %value = call " & Returns & " %address(" & Mid$(Arguments, 3) & ")" & Value
   ElseIf (Returns = "i128") Then
     'A Long128 (Linux only, modCheck) comes back in rax and rdx, as System V gives an __int128.
-    AddLine State, "  %value = call i128 %address(" & Mid$(Arguments, 3) & ")"
+    AddLine State, "  %value = call i128 %address(" & Mid$(Arguments, 3) & ")" & Value
   Else
-    AddLine State, "  %value = call i64 %address(" & Mid$(Arguments, 3) & ")"
+    AddLine State, "  %value = call i64 %address(" & Mid$(Arguments, 3) & ")" & Value
   End If
   If ((Unit.FirstLibrary = 0) Or (Unit.Index < Unit.FirstLibrary)) Then
     'The library's own DLL calls (such as a String's memory) leave Err.LastDllError as the program's left it.
@@ -6118,7 +6476,43 @@ Private Sub EmitLibraryProcedure(Unit As SourceUnit, State As EmitState, ByVal P
   If (Extra <> 0) Then Count = (64 + (16 * (DECLARE_EXTRA_MOST + 32)) + (16 * DECLARE_EXTRA_MOST)) Else Count = 64
   AddLine State, FrameName(Unit, Procedure) & " = internal constant i64 " & CStr(Count)
   AddDepth State, FrameName(Unit, Procedure), Count, 0
+  'An import that is always there, with no ParamArray or Variant to take, never fails (EmitModuleProcedure).
+  State.DeclareSure = ((Len(Bound) > 0) And (Extra = 0) And Not VariantResult)
 End Sub
+
+'Returns the IR name of the start-up code's own import (@<name>) that a Declare (Procedure) names, or "" when it names
+'another: the same library (Windows: kernel32 or kernel32.dll in any case, as Windows finds a DLL; Linux: libc.so.6
+'exactly, as Linux finds a file: LIBC.SO.6 is another library, lazy as any) and the same name, with the case, among the
+'functions the start-up code declares that every system a made program loads on has (WindowsBoundImport,
+'LinuxBoundImport). Such a procedure is in the program's imports, which the system resolves before the program runs,
+'so it is always there; one that a system may lack stays lazy, as the program would no longer load there.
+Private Function BoundImport(Unit As SourceUnit, ByVal Procedure As Long) As String
+  Dim Library As Long
+  Dim Text As String
+  Dim Entry As String
+
+  Library = Unit.Nodes(Procedure).LastChild
+  Text = TokenText(Unit, Unit.Nodes(Library).Token)
+  If (Len(Text) < 2) Then Exit Function
+  Text = Mid$(Text, 2, (Len(Text) - 2))
+  If (Unit.Nodes(Library).Extra <> 0) Then
+    Entry = TokenText(Unit, Unit.Nodes(Library).Extra)
+    If (Len(Entry) < 2) Then Exit Function
+    Entry = Mid$(Entry, 2, (Len(Entry) - 2))
+  Else
+    Entry = TokenText(Unit, Unit.Nodes(Procedure).Extra)
+  End If
+  If ((Len(Entry) = 0) Or (InStr(Entry, " ") > 0) Or (InStr(Entry, """") > 0)) Then Exit Function
+  If (EmitTarget = TARGET_LINUX) Then
+    If (Text <> "libc.so.6") Then Exit Function
+    If Not LinuxBoundImport(Entry) Then Exit Function
+  Else
+    Text = LCase$(Text)
+    If ((Text <> "kernel32") And (Text <> "kernel32.dll")) Then Exit Function
+    If Not WindowsBoundImport(Entry) Then Exit Function
+  End If
+  BoundImport = "@" & Entry
+End Function
 
 'Writes the call of a Declare with a ParamArray (Extra: its Dim; the owner's choice, 2026-12-19): each argument
 'given to it goes to the DLL as its value after the other arguments (Arguments, their IR), the way C functions with
@@ -6488,6 +6882,64 @@ Private Function OrdinalOf(Unit As SourceUnit, ByVal Token As Long) As Long
   If ((Value >= 1) And (Value <= 65535)) Then OrdinalOf = Value
 End Function
 
+'Returns the token of the On Error after which library code in Procedure may read Err (LibraryReadFault), or 0 when it
+'may nowhere: the procedure's first On Error among its own statements (not inside a block), when no label and no GoTo
+'come before it. Every way to a statement after it then passes it (nothing before it can jump past it or back to
+'before it; an If, loop or Select before it ends before it), so Err reads as in VB6 code after its own On Error: 0
+'until an error of its own (KeptError, ErrReadOwn).
+Private Function ErrReadStart(Unit As SourceUnit, ByVal Procedure As Long) As Long
+  Dim Node As Long
+
+  Node = Unit.Nodes(Procedure).FirstChild
+  Do While (Node <> 0)
+    If ((Unit.Nodes(Node).Kind = NODE_LABEL) Or (Unit.Nodes(Node).Kind = NODE_GOTO)) Then Exit Function
+    If ((Unit.Nodes(Node).Kind = NODE_ON_ERROR) And (Unit.Nodes(Node).Parent = Procedure)) Then
+      ErrReadStart = Unit.Nodes(Node).Token
+      Exit Function
+    End If
+    Node = NextInSource(Unit, Node, Procedure)
+  Loop
+End Function
+
+'Tells whether a library procedure with On Error must keep its caller's Err itself (KeptError): every one but a class's
+'Class_Terminate when no module names Class_Terminate but to declare it (TerminateNamed): then it runs only inside
+'@ube.obj.terminate, which saves all of Err before it and puts it back after it (an earlier build of 0.0.302 saved Console's
+'twice, 89 bytes). A call by name, from any module (an earlier build looked only for the class's own, and a program's
+'K.Class_Terminate lost the program's Err), makes every library Class_Terminate keep it.
+Private Function KeepsCallerError(Unit As SourceUnit, ByVal Procedure As Long) As Boolean
+  KeepsCallerError = True
+  If Not Unit.IsClass Then Exit Function
+  If Not TokenIs(Unit, Unit.Nodes(Procedure).Extra, "class_terminate") Then Exit Function
+  KeepsCallerError = TerminateNamed
+End Function
+
+'Tells whether the source of any of the modules (Units(1 To Count)) names Class_Terminate anywhere but as the name of a
+'procedure it declares (a call of it by name). It reads the tokens, not the statements: the library's statements are
+'read only when the program first needs a procedure (modParser ReadLibraryBody), and a procedure written before another
+'that calls it has not seen that call. Tokens the compiler made itself (after the source's text) are not counted.
+Private Function TerminateNamedInSource(Units() As SourceUnit, ByVal Count As Long) As Boolean
+  Dim Index As Long
+  Dim Token As Long
+  Dim Node As Long
+  Dim Named As Long
+
+  For Index = 1 To Count
+    For Token = 1 To Units(Index).TokenCount
+      If (Units(Index).Tokens(Token).Start < Units(Index).TextLength) Then
+        If TokenNameIs(Units(Index), Token, "class_terminate") Then Named = (Named + 1)
+      End If
+    Next Token
+    Node = Units(Index).Nodes(Units(Index).Root).FirstChild
+    Do While (Node <> 0)
+      If ((Units(Index).Nodes(Node).Kind = NODE_SUB) Or (Units(Index).Nodes(Node).Kind = NODE_FUNCTION)) Then
+        If TokenNameIs(Units(Index), Units(Index).Nodes(Node).Extra, "class_terminate") Then Named = (Named - 1)
+      End If
+      Node = Units(Index).Nodes(Node).NextSibling
+    Loop
+  Next Index
+  TerminateNamedInSource = (Named > 0)
+End Function
+
 'Gets a procedure ready for error handling: HasHandler when it has an On Error GoTo <label>, and then the
 'memory its call needs (eh.handler: the label's node number or 0; eh.busy: 1 while the handler runs;
 'eh.last: the site of the last error; eh.site: the site of the error being handled). HasResumeNext when it has
@@ -6542,6 +6994,7 @@ Private Sub StartHandling(Unit As SourceUnit, State As EmitState, ByVal Procedur
     End If
   End If
   State.HasResumeNext = (ResumesNext And Not State.ResumeAlways)
+  State.HasOnError = (ResumesNext Or OtherOnError)
   If State.HasResumeNext Then
     AddLine State, "  %eh.rn = alloca i8"
     AddLine State, "  store i8 0, ptr %eh.rn"
@@ -6652,6 +7105,11 @@ End Sub
 Private Sub EmitErrorJumpUp(State As EmitState, ByVal Site As Long, ByVal Target As String, ByVal Up As String)
   Dim Name As String
 
+  'Err now holds an error of the procedure's own (KeptError: the caller's comes back as it returns). For one of its
+  'own statements (Up eh.up) the line is marked for DropUnreadErrors.
+  If (Len(State.KeptError) > 0) Then
+    If (Up = "eh.up") Then AddLine State, "  store i8 1, ptr %kept.own" & OWN_ERROR_MARK Else AddLine State, "  store i8 1, ptr %kept.own"
+  End If
   If State.HasHandler Then
     AddLine State, "  store i32 " & CStr(Site) & ", ptr %eh.last"
     AddLine State, "  br label %eh.catch"
@@ -6672,10 +7130,8 @@ End Sub
 'GoTo -1 ends the handling of an error so a new one reaches the handler again. Resume Next turns eh.rn on, GoTo
 '<label> and GoTo 0 turn it off, GoTo -1 leaves it (VB6, measured 2026-12-20).
 Private Sub EmitOnError(State As EmitState, ByVal Kind As Long, ByVal Label As Long)
-  'A library procedure that has Resume Next always on (ResumeAlways) is one that is called with no check after it
-  '(StringFree and its like, 0.0.300): its On Error Resume Next keeps the program's Err, so freeing a String never
-  'changes it, and the procedure never leaves with an error.
-  If (State.ResumeAlways And Not State.RecordsErrors) Then Exit Sub
+  'In a library procedure that keeps its caller's Err this puts the caller's back only when Err is its own (KeptError):
+  'its first On Error does nothing (LLVM sees the flag is still clear).
   EmitClearError State
   If State.HasResumeNext Then
     Select Case Kind
@@ -6715,6 +7171,7 @@ Private Sub EmitErrRaise(Unit As SourceUnit, State As EmitState, ByVal Statement
   Dim HelpFile As Long
   Dim HelpContext As Long
   Dim Fits As String
+  Dim PassesOn As Boolean
 
   Source = Unit.Nodes(Statement).Record
   HelpFile = Unit.Nodes(Statement).Length
@@ -6740,12 +7197,34 @@ Private Sub EmitErrRaise(Unit As SourceUnit, State As EmitState, ByVal Statement
   AddLine State, "  " & Name & ".big = icmp sgt i32 " & Name & ".value, 65535"
   AddLine State, "  " & Name & ".bad = or i1 " & Name & ".zero, " & Name & ".big"
   AddLine State, "  " & Name & ".number = select i1 " & Name & ".bad, i32 5, i32 " & Name & ".value"
+  'In the library, Err.Raise Err.Number alone passes the error on whole, its Source and Description too (a handler
+  'that cleans up, then lets a callback's own error go on); any other is a run-time error of VB6's own, with its
+  'standard text: a description of the program's own is not kept even when the number is the same (0.0.302; until
+  'then Err.Raise 5, "Mine", "custom", then MonthName(13), gave the description "custom").
+  PassesOn = False
+  If Not State.RecordsErrors Then PassesOn = ((Unit.Nodes(Unit.Nodes(Statement).Extra).Kind = NODE_ERR) And (Source = 0) And (Unit.Nodes(Statement).Offset = 0) And (HelpFile = 0) And (HelpContext = 0))
+  'A String of the library's own replaces (and frees) the caller's, which a procedure keeping the caller's Err could
+  'then not put back: only a procedure without On Error may give one, and no procedure that keeps the caller's Err
+  'may call it (GivesText, CheckTextCarriers).
+  If ((Not State.RecordsErrors) And ((Source <> 0) Or (Unit.Nodes(Statement).Offset <> 0) Or (HelpFile <> 0))) Then
+    If (State.HasHandler Or State.HasResumeNext Or State.ResumeAlways) Then
+      LibraryRuleFault Unit, Unit.Nodes(Statement).Token, "a library procedure with On Error cannot give Err.Raise a source, description or help file"
+    Else
+      State.GivesText = True
+    End If
+  End If
   If (Unit.Nodes(Statement).Offset <> 0) Then
     EmitErrTextStore Unit, State, Unit.Nodes(Statement).Offset, Unit.Nodes(Unit.Nodes(Statement).Offset).FirstChild, Prefix
-  Else
+  ElseIf (State.RecordsErrors Or PassesOn) Then
     EmitKeepErrText State, Name & ".number"
+    'Err.Raise Err.Number while Err is still the caller's (KeptError) raises 0, so 5: a run-time error of VB6's own,
+    'with nothing of the caller's text, source or help (EmitPassOnFresh).
+    If (PassesOn And (Len(State.KeptError) > 0)) Then EmitPassOnFresh State, Name
+  Else
+    AddLine State, "  " & Name & ".ownp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HAS_TEXT)
+    AddLine State, "  store i8 0, ptr " & Name & ".ownp"
   End If
-  If Not State.RecordsErrors Then EmitRunTimeSource State, Name & "."
+  If Not (State.RecordsErrors Or PassesOn) Then EmitRunTimeSource State, Name & "."
   AddLine State, "  " & Name & ".kindp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_SOURCE_KIND)
   If (Source <> 0) Then
     EmitErrStringStore Unit, State, Source, Unit.Nodes(Source).FirstChild, CONTEXT_ERR_SOURCE, Prefix
@@ -6769,6 +7248,7 @@ Private Sub EmitErrRaise(Unit As SourceUnit, State As EmitState, ByVal Statement
   AddLine State, "  store i32 " & Name & ".number, ptr %ctx"
   AddLine State, "  " & Name & ".flag = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_WAS_ERROR)
   AddLine State, "  store i8 1, ptr " & Name & ".flag"
+  If (Len(State.KeptError) > 0) Then AddLine State, "  store i8 1, ptr %kept.own"
   'LastError takes it here, also when the procedure is left: a caller that is not the program's
   '(Class_Terminate's) never checks it.
   If State.RecordsErrors Then AddLine State, "  call void @ube.lasterror.record(ptr %ctx)"
@@ -6902,8 +7382,8 @@ End Sub
 'Notes the library's StringCopy and StringFree as used (Refer): the routines of records and arrays, written at
 'the end of the module (FinishModule), call them.
 Private Sub ReferStringRoutines(Unit As SourceUnit, State As EmitState)
-  Refer Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy")
-  Refer Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree")
+  Refer Unit, State, OwnRoutine(Unit, "stringcopy")
+  Refer Unit, State, OwnRoutine(Unit, "stringfree")
 End Sub
 
 'Returns the IR name of a procedure: Main's is fixed (the start-up code calls it), the others are named after
@@ -6980,11 +7460,11 @@ End Function
 'constant) does not fit above the stack limit, the call is not made and the statement fails with error 28 (VB6: Out of stack space), so a
 'program never crashes from calling too deep. The check reads the address of the caller's frame
 '(llvm.stacksave made LLVM's inlining very slow on long chains of calls; measured 2026-12-08), and calls are
-'notail, so LLVM cannot turn endless recursion into an endless loop. A call the program writes of a library
-'procedure does not keep the program's Err: one that uses a handler clears it, as the program's own procedures
-'do (owner, 2026-12-16: "If usercode calls a function while it still has not read the previous error, that is
-'their own problem"). Where the program writes no call (Variant operators, conversions), the library is
-'called elsewhere and Err is kept (EmitSaveError).
+'notail, so LLVM cannot turn endless recursion into an endless loop. A library procedure keeps its caller's Err
+'when it succeeds, whether the program writes the call or not (Variant operators, conversions): the procedure does
+'it itself (KeptError; owner, 2026-12-20: "Keep Err, like VB6"). Up to 0.0.301 the emitter also saved
+'and put back Err around each library call the program writes no call for (0.0.97, EmitSaveError), a load and store
+'of Err's fields at every Variant operation that the library's own keeping makes needless.
 Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode As Long, ByVal Procedure As Long, ByVal Prefix As String) As String
   Dim Name As String
   Dim IsMain As Boolean
@@ -7012,7 +7492,6 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
   Dim StagesValue As String
   Dim Loads As String
   Dim Staged As Boolean
-  Dim Saved As String
   Dim Unlocks As String
 
   FitsValue = "true"
@@ -7048,7 +7527,7 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
         'TypeName(MakeV()) ends it then): noted with a "v" (EmitReleaseObjectSlots).
         If IsVariantRecord(Unit, TypeNode) Then
           'Its array is given back too, with the library's StringFree (EmitReleaseVariantObject).
-          If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+          If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
           If (InStr(State.ObjectTemps & " ", " v" & Record & " ") = 0) Then State.ObjectTemps = State.ObjectTemps & " v" & Record
         End If
       End If
@@ -7079,14 +7558,12 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
   If TakesParamArray(Unit, Procedure) Then
     If (Unit.Nodes(Unit.Nodes(Procedure).LastChild).Kind = NODE_LIBRARY) Then
       'A Currency or a Decimal given to a Declare's ParamArray goes as a Double of its value (0.0.277): the library's
-      'VariantForDeclare makes the call's own copy of it one, once every argument is worked out. It uses On Error,
-      'which clears Err: the program's Err is kept, as by a conversion (it puts its own error there when it fails).
+      'VariantForDeclare makes the call's own copy of it one, once every argument is worked out. It keeps the program's
+      'Err, as a conversion does (KeptError; it puts its own error there when it fails).
       Argument = Unit.Nodes(CallNode).FirstChild
       Do While (Argument <> 0)
         If IsDeclareDoubleArgument(Unit, Argument) Then
-          Saved = EmitSaveError(State)
           Call EmitLibraryCall(Unit, State, "variants", "variantfordeclare", "ptr %v" & CStr(Argument), Prefix)
-          EmitRestoreError State, Saved
         End If
         Argument = Unit.Nodes(Argument).NextSibling
       Loop
@@ -7101,7 +7578,7 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
   IsMain = TokenIs(Unit, Unit.Nodes(Procedure).Extra, "main")
   If (IsNewString(Unit, CallNode) And (VariantReadType(Unit, CallNode) = 0)) Then
     'The String it returns is new: it goes into a temporary slot (%c<node>), freed where it is used.
-    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
     AddTempSlot State, "%c" & CStr(CallNode)
   End If
   'A Declare's String (ByRef, or ByVal from a variable, an element or a member), Variant (ByRef), record with Strings,
@@ -7139,10 +7616,10 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
           Loads = Loads & vbLf & "  %sg" & CStr(Argument) & ".a = add i64 %sg" & CStr(Argument) & ".v, 0"
         End If
         Takes = Takes & vbLf & "  call void @ube.merge.text(ptr %ctx, " & State.Values(Argument) & ", ptr " & Old & ".st, ptr " & Old & ".st, ptr %tx, ptr " & _
-          CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringtakeunits"), False) & ", ptr " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & ")"
+          CalledName(Unit, State, OwnRoutine(Unit, "stringtakeunits"), False) & ", ptr " & CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False) & ")"
       Else
         Takes = Takes & vbLf & "  call void @ube.merge.text(ptr %ctx, " & State.Values(Argument) & ", ptr %sg" & CStr(Argument) & ", ptr " & Old & ".st, ptr %tx, ptr " & _
-          CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringtakeunits"), False) & ", ptr " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & ")"
+          CalledName(Unit, State, OwnRoutine(Unit, "stringtakeunits"), False) & ", ptr " & CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False) & ")"
       End If
     ElseIf IsDeclareVariantByRef(Unit, Argument) Then
       'A Variant: the stage and the start copies of its 24 bytes, its String a copy of the call's own; merged whole.
@@ -7153,11 +7630,11 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
       AddLine State, "  call void @llvm.memmove.p0.p0.i64(ptr %sg" & CStr(Argument) & ", " & State.Values(Argument) & ", i64 24, i1 false)"
       AddLine State, "  call void @llvm.memmove.p0.p0.i64(ptr " & Old & ".rec, ptr %sg" & CStr(Argument) & ", i64 24, i1 false)"
       UsesVariantStage = True
-      Stages = Stages & vbLf & "  " & Old & ".stage = call i1 @ube.text.stagevariant(ptr %tx, ptr %sg" & CStr(Argument) & ", ptr " & Old & ".rec, ptr " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & ")" & vbLf & _
+      Stages = Stages & vbLf & "  " & Old & ".stage = call i1 @ube.text.stagevariant(ptr %tx, ptr %sg" & CStr(Argument) & ", ptr " & Old & ".rec, ptr " & CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False) & ")" & vbLf & _
         "  " & Old & ".staged = and i1 " & StagesValue & ", " & Old & ".stage"
       StagesValue = Old & ".staged"
       Takes = Takes & vbLf & "  call void @ube.stage.variant(ptr %ctx, " & State.Values(Argument) & ", ptr %sg" & CStr(Argument) & ", ptr " & Old & ".rec, ptr %tx, ptr " & _
-        CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & ", ptr " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringtakeunits"), False) & ")"
+        CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False) & ", ptr " & CalledName(Unit, State, OwnRoutine(Unit, "stringtakeunits"), False) & ")"
     ElseIf IsDeclareRecordTake(Unit, Argument) Then
       'A record with Strings, Variants or arrays: the stage and the start (%t<n>.rec) copies of its bytes, its Strings
       'and arrays then staged (the stage routine).
@@ -7315,18 +7792,15 @@ Private Function EmitCall(Unit As SourceUnit, State As EmitState, ByVal CallNode
     'the arguments' new Strings are freed: the address may be one of theirs. 0 (also after a failed call) gives
     '"". Its error 7 joins the call's flag (EmitKeptCall); the stack check before the call made room for it.
     EmitCall = NewTemp(State)
-    EmitKeptCall State, "  " & EmitCall & " = notail call i64 " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfromunits"), False) & "(ptr %ctx, i64 " & Name & ")", Kept & ".p", KeptValue
+    EmitKeptCall State, "  " & EmitCall & " = notail call i64 " & CalledName(Unit, State, OwnRoutine(Unit, "stringfromunits"), False) & "(ptr %ctx, i64 " & Name & ")", Kept & ".p", KeptValue
     AddLine State, "  store i64 " & EmitCall & ", ptr %c" & CStr(CallNode)
   End If
   If IsDeclareVariantValue(Unit, Procedure) Then
     'A String a DLL gives in its Variant (an OLE BSTR, 0.0.277) becomes the Variant's own String and the BSTR is freed
     '(the library's VariantFromDeclare; nothing for other kinds, or after a failed call, which leaves it Empty). Its
-    'error 7 joins the call's flag (EmitKeptCall); the stack check before the call made room for it. It uses On
-    'Error, which clears Err: unless it fails, Err is put back as the call left it (the DLL's call's own error, or
-    'the program's).
-    Saved = EmitSaveError(State)
+    'error 7 joins the call's flag (EmitKeptCall); the stack check before the call made room for it. Unless it fails
+    'it leaves Err as the call left it (the DLL's call's own error, or the program's: KeptError).
     AddLine State, "  notail call void " & CalledName(Unit, State, FindLibraryProcedure(Unit, "variants", "variantfromdeclare"), False) & "(ptr %ctx, ptr " & Record & ")"
-    EmitRestoreErrorUnless State, Saved, Kept & ".p"
     Old = NewTemp(State)
     AddLine State, "  " & Old & ".raised = load i8, ptr " & Kept & ".p"
     AddLine State, "  " & Old & " = or i8 " & KeptValue & ", " & Old & ".raised"
@@ -7429,7 +7903,6 @@ End Function
 'set); else the object gets one more reference for the call (EmitCall takes it away after), so it cannot end
 'while its procedure runs, even when that procedure lets go of the variable's object.
 Private Sub EmitHeldObject(Unit As SourceUnit, State As EmitState, ByVal Holder As Long, ByVal Offset As Long, ByVal InVariant As Boolean, ByVal Name As String, ByVal Prefix As String)
-  Dim Saved As String
   Dim Found As String
 
   If InVariant Then
@@ -7442,9 +7915,7 @@ Private Sub EmitHeldObject(Unit As SourceUnit, State As EmitState, ByVal Holder 
       AddLine State, "  br i1 " & Name & ".wset, label %" & Mid$(Name, 2) & ".with, label %" & Prefix & ".unset"
       AddLine State, Mid$(Name, 2) & ".with:"
     End If
-    Saved = EmitSaveError(State)
     Found = EmitLibraryCall(Unit, State, "variants", "varianttoobject", "ptr " & VariablePlace(Unit, State, Holder, Offset), Prefix)
-    EmitRestoreError State, Saved
     AddLine State, "  " & Name & " = add i64 " & Found & ", 0"
   ElseIf (Unit.Nodes(Holder).Kind = NODE_DIM) Then
     'As New makes the object of the variable (or record member) here.
@@ -7561,7 +8032,7 @@ Private Sub EmitTemporaryAddress(Unit As SourceUnit, State As EmitState, ByVal N
     If ((Unit.Nodes(Argument).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING)) Then
       Value = EmitNumberAsString(Unit, State, Top, (Unit.Nodes(Argument).Size = CONVERT_BOOLEAN_TO_STRING), Place, Prefix)
     Else
-      If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+      If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
       If IsNewString(Unit, Top) Then
         'A new String: kept in its own slot (TemporarySlot).
         Value = State.Values(Top)
@@ -7908,9 +8379,15 @@ Private Sub AddDepth(State As EmitState, ByVal Name As String, ByVal Own As Long
     ReDim Preserve State.DepthSlack(1 To (State.DepthCount * 2)) As Long
     ReDim Preserve State.DepthWrite(1 To (State.DepthCount * 2)) As Long
     ReDim Preserve State.DepthRaises(1 To (State.DepthCount * 2)) As Boolean
+    ReDim Preserve State.DepthStackUp(1 To (State.DepthCount * 2)) As Boolean
     ReDim Preserve State.DepthFrees(1 To (State.DepthCount * 2)) As String
     ReDim Preserve State.DepthTouches(1 To (State.DepthCount * 2)) As Boolean
     ReDim Preserve State.DepthCalls(1 To (State.DepthCount * 2)) As String
+    ReDim Preserve State.DepthTexts(1 To (State.DepthCount * 2)) As Boolean
+    ReDim Preserve State.DepthKeeps(1 To (State.DepthCount * 2)) As Boolean
+    ReDim Preserve State.DepthNodes(1 To (State.DepthCount * 2)) As Long
+    ReDim Preserve State.DepthFirst(1 To (State.DepthCount * 2)) As Long
+    ReDim Preserve State.DepthCallees(1 To (State.DepthCount * 2)) As String
   End If
   State.DepthCount = (State.DepthCount + 1)
   State.DepthNames(State.DepthCount) = Name
@@ -7919,10 +8396,16 @@ Private Sub AddDepth(State As EmitState, ByVal Name As String, ByVal Own As Long
   State.DepthWrite(State.DepthCount) = Writes
   'Until EmitModuleProcedure has looked at its IR, it may leave the flag set.
   State.DepthRaises(State.DepthCount) = True
+  State.DepthStackUp(State.DepthCount) = False
   State.DepthFrees(State.DepthCount) = " "
   'Until then (a DLL's procedure: always), it may change an array's block.
   State.DepthTouches(State.DepthCount) = True
   State.DepthCalls(State.DepthCount) = " "
+  State.DepthTexts(State.DepthCount) = False
+  State.DepthKeeps(State.DepthCount) = False
+  State.DepthNodes(State.DepthCount) = 0
+  State.DepthFirst(State.DepthCount) = 0
+  State.DepthCallees(State.DepthCount) = " "
 End Sub
 
 'Returns the IR name of a new i1 constant that says whether a lock of an array is taken (StackDepths writes it: true
@@ -8050,8 +8533,10 @@ End Sub
 'that never set the flag or put it back as it was (arrays, a Declare's call store, division, memory, DLLs, an
 'object's count, its release with its Class_Terminate, Err and LastError's: they were missing from this list in
 '0.0.220, which kept a check after every call and made the compiler 15% bigger), do not; every other call may (a
-'record's routines, New, a call through an address). @ube.errtext.drop frees with the StringFree it is given, as
-'@ube.string.free does.
+'record's routines, New, a call through an address). @ube.errtext.drop, @ube.vararray.drop, @ube.variant.clear and
+'@ube.variant.discard free with the StringFree they are given, as @ube.string.free does (0.0.302 for the last three),
+'and a lock's, a Currency's and a Long128's routines (@ube.lock., @ube.currency., @ube.long128.) take no context
+'and never set the flag (0.0.302; until then each such call kept a check after it).
 Private Function CallsMayRaise(State As EmitState, ByVal First As Long, ByVal Finish As Long, ByVal AfterCall As Boolean, ByRef Frees As String) As Boolean
   Dim Line As Long
   Dim Position As Long
@@ -8067,11 +8552,19 @@ Private Function CallsMayRaise(State As EmitState, ByVal First As Long, ByVal Fi
       Callee = Mid$(Callee, (InStrRev(Callee, " ") + 1))
       If (Left$(Callee, 6) = "@llvm.") Then
         'LLVM's own: never.
-      ElseIf ((Callee = "@ube.string.free") Or (Callee = "@ube.errtext.drop")) Then
-        Callee = Mid$(State.Lines(Line), (InStrRev(State.Lines(Line), "ptr @") + 4))
+      ElseIf ((Callee = "@ube.string.free") Or (Callee = "@ube.errtext.drop") Or (Callee = "@ube.vararray.drop") Or (Callee = "@ube.variant.clear") Or (Callee = "@ube.variant.discard")) Then
+        'They free with the StringFree they are given (the last argument), which goes into Frees; one given otherwise
+        'than by its name may raise.
+        Position = InStrRev(State.Lines(Line), "ptr @")
+        If (Position < Paren) Then
+          CallsMayRaise = True
+          Exit Function
+        End If
+        Callee = Mid$(State.Lines(Line), (Position + 4))
         Callee = Left$(Callee, (InStr(Callee & ")", ")") - 1))
         If (InStr(Frees, " " & Callee & ".frame ") = 0) Then Frees = Frees & Callee & ".frame "
-      ElseIf ((Left$(Callee, 11) = "@ube.array.") Or (Left$(Callee, 10) = "@ube.text.") Or (Callee = "@ube.divide") Or (Callee = "@ube.divide128") Or(Left$(Callee, 10) = "@ube.heap.") Or (Left$(Callee, 13) = "@ube.library.") Or (Callee = "@ube.obj.addref") Or (Callee = "@ube.obj.release") Or (Left$(Callee, 13) = "@ube.seterror") Or (Callee = "@ube.lasterror.record") Or (Callee = "@ube.raised.record")) Then
+      ElseIf ((Left$(Callee, 11) = "@ube.array.") Or (Left$(Callee, 10) = "@ube.text.") Or (Callee = "@ube.divide") Or (Callee = "@ube.divide128") Or(Left$(Callee, 10) = "@ube.heap.") Or (Left$(Callee, 13) = "@ube.library.") Or (Callee = "@ube.obj.addref") Or (Callee = "@ube.obj.release") Or (Left$(Callee, 13) = "@ube.seterror") Or (Callee = "@ube.lasterror.record") Or (Callee = "@ube.raised.record") Or _
+          (Left$(Callee, 13) = "@ube.long128.") Or (Left$(Callee, 14) = "@ube.currency.") Or (Left$(Callee, 10) = "@ube.lock.")) Then
         'Never sets it, or puts it back as it was (@ube.seterror and @ube.seterror.record set Err, not the
         'raising flag; @ube.lasterror.record copies Err; @ube.raised.record clears the flag).
       ElseIf IsProcedureName(Callee) Then
@@ -8165,6 +8658,7 @@ Private Sub StackDepths(States() As EmitState, ByVal Count As Long)
   Dim Raises() As Boolean
   Dim Frees() As String
   Dim Touches() As Boolean
+  Dim StackUp() As Boolean
   Dim Changed As Boolean
 
   For Index = 1 To Count
@@ -8330,6 +8824,7 @@ Private Sub StackDepths(States() As EmitState, ByVal Count As Long)
   'Which procedures may return with the raising flag set: those that may themselves, and those that call one
   'that may without a check after it (DepthFrees), until nothing changes; a procedure not noted may.
   ReDim Raises(1 To Total) As Boolean
+  ReDim StackUp(1 To Total) As Boolean
   ReDim Frees(1 To Total) As String
   Member = 0
   For Index = 1 To Count
@@ -8337,8 +8832,16 @@ Private Sub StackDepths(States() As EmitState, ByVal Count As Long)
       Member = (Member + 1)
       Raises(Member) = States(Index).DepthRaises(Item)
       Frees(Member) = States(Index).DepthFrees(Item)
+      StackUp(Member) = States(Index).DepthStackUp(Item)
     Next Item
   Next Index
+  'One whose own errors come only from checks of the stack (DepthStackUp) may raise through
+  'them only when one of its checks is made.
+  For Edge = 1 To Edges
+    If (Callers(Edge) <> 0) Then
+      If (Made(Edge) And StackUp(Callers(Edge))) Then Raises(Callers(Edge)) = True
+    End If
+  Next Edge
   Do
     Changed = False
     For Member = 1 To Total
@@ -8657,7 +9160,7 @@ Private Function EmitStringRead(Unit As SourceUnit, State As EmitState, ByVal No
     EmitStringRead = Loaded
     Exit Function
   End If
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Slot = "%c" & CStr(Node)
   AddTempSlot State, Slot
   EmitStringRead = EmitStringCall(Unit, State, "stringcopy", "i64 " & Loaded, Prefix)
@@ -8672,7 +9175,7 @@ End Function
 Private Function EmitStringAsNumber(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal TypeCode As Long, ByVal Prefix As String) As String
   Dim Value As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   If IsFloatType(TypeCode) Then
     If (TypeCode = TYPE_SINGLE) Then
       Value = EmitStringCall(Unit, State, "stringtosingle", "i64 " & State.Values(Node), Prefix)
@@ -8735,7 +9238,7 @@ Private Function EmitNumberAsString(Unit As SourceUnit, State As EmitState, ByVa
   Dim Name As String
   Dim Value As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Name = NewTemp(State)
   AddTempSlot State, Slot
   If IsBoolean Then
@@ -8796,7 +9299,6 @@ Private Sub EmitStringFunction(Unit As SourceUnit, State As EmitState, ByVal Nod
   Dim Slot As String
   Dim Result As String
   Dim Position As Long
-  Dim Saved As String
 
   If (Unit.Nodes(Node).Extra = STRING_FUNCTION_CLNG_NUMBER) Then
     State.Values(Node) = EmitLongCheck(Unit, State, Unit.Nodes(Unit.Nodes(Node).FirstChild).FirstChild, Prefix)
@@ -8808,7 +9310,7 @@ Private Sub EmitStringFunction(Unit As SourceUnit, State As EmitState, ByVal Nod
     EmitCharacterCode Unit, State, Node, Prefix
     Exit Sub
   End If
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   If (Unit.Nodes(Node).Extra = STRING_FUNCTION_ASCW) Then
     If IsCharacterRead(Unit, Unit.Nodes(Unit.Nodes(Node).FirstChild).FirstChild) Then
       EmitCharacterRead Unit, State, Node, Prefix
@@ -8887,12 +9389,10 @@ Private Sub EmitStringFunction(Unit As SourceUnit, State As EmitState, ByVal Nod
     Result = EmitStringCall(Unit, State, FoldName(StringFunctionRoutine(Unit.Nodes(Node).Extra)), Arguments, Prefix)
     State.Values(Node) = WidenedResult(State, Result, ReturnType(Unit, FindLibraryProcedure(Unit, "strings", FoldName(StringFunctionRoutine(Unit.Nodes(Node).Extra)))))
   ElseIf (StringFunctionModule(Unit.Nodes(Node).Extra) = "Variants") Then
-    'Join of a Variant array: the routine uses On Error, which clears Err; the program's Err is kept.
+    'Join of a Variant array: the routine keeps the program's Err (KeptError).
     Slot = "%c" & CStr(Node)
     AddTempSlot State, Slot
-    Saved = EmitSaveError(State)
     State.Values(Node) = EmitLibraryCall(Unit, State, "variants", FoldName(StringFunctionRoutine(Unit.Nodes(Node).Extra)), Arguments, Prefix)
-    EmitRestoreError State, Saved
     AddLine State, "  store i64 " & State.Values(Node) & ", ptr " & Slot
   Else
     Slot = "%c" & CStr(Node)
@@ -9066,14 +9566,13 @@ Private Sub EmitMidStatement(Unit As SourceUnit, State As EmitState, ByVal State
   Dim Element As Long
   Dim Place As String
   Dim Again As String
-  Dim Saved As String
   Dim Linked As Long
   Dim VariantPlace As String
   Dim Link As String
   Dim Done As String
   Dim Routine As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Target = Unit.Nodes(Statement).Index
   Value = Unit.Nodes(Statement).Extra
   EmitMidExpression Unit, State, Statement, Prefix
@@ -9116,7 +9615,6 @@ Private Sub EmitMidStatement(Unit As SourceUnit, State As EmitState, ByVal State
       Link = EmitParamArrayLink(Unit, State, ParamArrayTarget(Unit, Element), Mid$(Place, 5))
       Done = "variantmiddone"
     End If
-    Saved = EmitSaveError(State)
     If (Len(Link) > 0) Then
       AddLine State, "  " & Address & ".link = ptrtoint ptr " & Link & " to i64"
       If (Len(Done) > 0) Then Routine = "variantmidheld" Else Routine = "variantmidlinked"
@@ -9124,7 +9622,6 @@ Private Sub EmitMidStatement(Unit As SourceUnit, State As EmitState, ByVal State
     Else
       Call EmitLibraryCall(Unit, State, "variants", "variantmaketext", Place, Prefix)
     End If
-    EmitRestoreError State, Saved
     VariantPlace = Mid$(Place, 5)
     AddLine State, "  " & Address & ".text = getelementptr i8, " & Place & ", i64 16"
     Place = "ptr " & Address & ".text"
@@ -9158,12 +9655,11 @@ End Sub
 'the String's address.
 Private Function EmitVariantItemText(Unit As SourceUnit, State As EmitState, ByVal Element As Long, ByVal Prefix As String) As String
   Dim Base As String
-  Dim Saved As String
   Dim Name As String
   Dim Count As Long
   Dim Argument As Long
 
-  Base = EmitVariantItemHolder(Unit, State, Element, Saved, Prefix)
+  Base = EmitVariantItemHolder(Unit, State, Element, Prefix)
   Argument = Unit.Nodes(Element).FirstChild
   Do While (Argument <> 0)
     Count = (Count + 1)
@@ -9174,7 +9670,6 @@ Private Function EmitVariantItemText(Unit As SourceUnit, State As EmitState, ByV
   AddLine State, "  " & Name & ".text = notail call i64 " & CalledName(Unit, State, Unit.Nodes(Element).Link, False) & "(ptr %ctx, ptr " & Base & ", i64 " & _
     State.Values(Element) & ", " & IRType(TYPE_LONG) & " " & CStr(Count) & ")"
   EmitRaisedCheck State, Name, Prefix, ""
-  EmitRestoreError State, Saved
   AddLine State, "  " & Name & ".p = inttoptr i64 " & Name & ".text to ptr"
   EmitVariantItemText = Name & ".p"
 End Function
@@ -9233,7 +9728,7 @@ Private Sub EmitConcat(Unit As SourceUnit, State As EmitState, ByVal Node As Lon
   Dim Name As String
   Dim Slot As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   For Side = 0 To 1
     If (Side = 0) Then
       Child = Unit.Nodes(Node).FirstChild
@@ -9280,7 +9775,7 @@ End Sub
 Private Sub EmitStringCompare(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Prefix As String)
   Dim Order As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Order = EmitStringCall(Unit, State, "stringcompare", "i64 " & State.Values(Unit.Nodes(Node).FirstChild) & ", i64 " & _
     State.Values(Unit.Nodes(Node).LastChild), Prefix)
   ReleaseNodeTemp Unit, State, Unit.Nodes(Node).FirstChild
@@ -9396,7 +9891,7 @@ Private Function StartFreeing(Unit As SourceUnit, State As EmitState, ByVal Leav
   Dim Flag As String
 
   'A program without Strings has no StringFree (its records may hold only arrays of numbers).
-  If (FindLibraryProcedure(Unit, "strings", "stringfree") <> 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (OwnRoutine(Unit, "stringfree") <> 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Flag = NewTemp(State)
   If Leaving Then
     AddLine State, "  " & Flag & ".p = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_RAISING)
@@ -9488,8 +9983,8 @@ Private Function RecordRoutine(Unit As SourceUnit, State As EmitState, ByVal Typ
     If (InStr(State.TakeTypes, " " & CStr(TypeNode) & " ") = 0) Then
       State.TakeTypes = State.TakeTypes & CStr(TypeNode) & " "
       If RecordHasStrings(Unit, TypeNode) Then
-        Refer Unit, State, FindLibraryProcedure(Unit, "strings", "stringtakeunits")
-        Refer Unit, State, FindLibraryProcedure(Unit, "strings", "stringfromunits")
+        Refer Unit, State, OwnRoutine(Unit, "stringtakeunits")
+        Refer Unit, State, OwnRoutine(Unit, "stringfromunits")
       End If
     End If
   End If
@@ -9511,8 +10006,8 @@ Private Function ArrayParameterRoutine(Unit As SourceUnit, State As EmitState, B
       Strings = RecordHasStrings(Unit, Unit.Nodes(Parameter).Record)
     End If
     If Strings Then
-      Refer Unit, State, FindLibraryProcedure(Unit, "strings", "stringtakeunits")
-      Refer Unit, State, FindLibraryProcedure(Unit, "strings", "stringfromunits")
+      Refer Unit, State, OwnRoutine(Unit, "stringtakeunits")
+      Refer Unit, State, OwnRoutine(Unit, "stringfromunits")
     End If
   End If
   ArrayParameterRoutine = DeclareRoutineBase(Unit, Parameter) & "." & Which
@@ -9817,12 +10312,12 @@ Private Sub EmitVariantWork(Unit As SourceUnit, State As EmitState, ByVal Place 
       AddLine State, "  store [24 x i8] zeroinitializer, ptr " & Place
     Case "stage"
       UsesVariantStage = True
-      AddLine State, "  " & Name & ".ok = call i1 @ube.text.stagevariant(ptr %tx, ptr " & DPlace & ", ptr " & SPlace & ", ptr " & ProcedureName(Unit, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & ")"
+      AddLine State, "  " & Name & ".ok = call i1 @ube.text.stagevariant(ptr %tx, ptr " & DPlace & ", ptr " & SPlace & ", ptr " & ProcedureName(Unit, OwnRoutine(Unit, "stringfree"), False) & ")"
       EmitAndOk State, Name & ".ok"
     Case "merge"
       AddLine State, "  call void @ube.stage.variant(ptr %ctx, ptr " & Place & ", ptr " & DPlace & ", ptr " & SPlace & ", ptr %tx, ptr " & _
-        ProcedureName(Unit, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & ", ptr " & _
-        ProcedureName(Unit, FindLibraryProcedure(Unit, "strings", "stringtakeunits"), False) & ")"
+        ProcedureName(Unit, OwnRoutine(Unit, "stringfree"), False) & ", ptr " & _
+        ProcedureName(Unit, OwnRoutine(Unit, "stringtakeunits"), False) & ")"
       AddLine State, "  " & Name & ".raised = load i8, ptr %flagp"
       AddLine State, "  " & Name & ".kept = load i8, ptr %kept"
       AddLine State, "  " & Name & ".both = or i8 " & Name & ".kept, " & Name & ".raised"
@@ -10246,12 +10741,12 @@ Private Sub EmitElementWork(Unit As SourceUnit, State As EmitState, ByVal Member
         'The stage's text taken when the DLL changed it (its address, or the characters of the copy it got;
         '@ube.merge.text with the library's StringTakeUnits).
         AddLine State, "  call void @ube.merge.text(ptr %ctx, ptr " & Place & ", ptr " & DPlace & ", ptr " & SPlace & ", ptr %tx, ptr " & _
-          ProcedureName(Unit, FindLibraryProcedure(Unit, "strings", "stringtakeunits"), False) & ", ptr " & _
-          ProcedureName(Unit, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & ")"
+          ProcedureName(Unit, OwnRoutine(Unit, "stringtakeunits"), False) & ", ptr " & _
+          ProcedureName(Unit, OwnRoutine(Unit, "stringfree"), False) & ")"
       Case "adopt"
         'The DLL's text (0: none) copied: a String of UBE's own; 0 when the copy fails.
         AddLine State, "  " & Name & ".text = load i64, ptr " & Place
-        AddLine State, "  " & Name & ".own = call i64 " & ProcedureName(Unit, FindLibraryProcedure(Unit, "strings", "stringfromunits"), False) & "(ptr %ctx, i64 " & Name & ".text)"
+        AddLine State, "  " & Name & ".own = call i64 " & ProcedureName(Unit, OwnRoutine(Unit, "stringfromunits"), False) & "(ptr %ctx, i64 " & Name & ".text)"
         AddLine State, "  store i64 " & Name & ".own, ptr " & Place
       Case Else
         AddLine State, "  " & Name & ".s = load i64, ptr " & Place
@@ -10259,7 +10754,7 @@ Private Sub EmitElementWork(Unit As SourceUnit, State As EmitState, ByVal Member
         AddLine State, "  " & Name & ".set = icmp ne i64 " & Name & ".s, 0"
         AddLine State, "  br i1 " & Name & ".set, label %" & Label & ".free, label %" & Label & ".freed"
         AddLine State, Label & ".free:"
-        AddLine State, "  call void " & ProcedureName(Unit, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & "(ptr %ctx, i64 " & Name & ".s)"
+        AddLine State, "  call void " & ProcedureName(Unit, OwnRoutine(Unit, "stringfree"), False) & "(ptr %ctx, i64 " & Name & ".s)"
         AddLine State, "  br label %" & Label & ".freed"
         AddLine State, Label & ".freed:"
         Exit Sub
@@ -10423,11 +10918,11 @@ Private Sub EmitRecordWalk(Unit As SourceUnit, State As EmitState, ByVal TypeNod
     AddLine State, Mid$(Wide, 2) & ".array:"
     If IsCopy Then
       'Its own copy of the array (Text is 0), or Empty when a copy before it failed.
-      AddLine State, "  call void @ube.variant.dup(ptr %ctx, ptr " & Base & ", ptr " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy"), False) & ", ptr %failed)"
+      AddLine State, "  call void @ube.variant.dup(ptr %ctx, ptr " & Base & ", ptr " & CalledName(Unit, State, OwnRoutine(Unit, "stringcopy"), False) & ", ptr %failed)"
     Else
       'With the program's own stack limit meanwhile, for a Class_Terminate of an object in it.
       AddLine State, "  store i64 %limit, ptr %limitp"
-      AddLine State, "  call void @ube.variant.clear(ptr %ctx, ptr " & Base & ", ptr " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & ")"
+      AddLine State, "  call void @ube.variant.clear(ptr %ctx, ptr " & Base & ", ptr " & CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False) & ")"
       AddLine State, "  store i64 %lower, ptr %limitp"
     End If
     AddLine State, "  br label %" & Mid$(Wide, 2) & ".done"
@@ -10625,7 +11120,7 @@ Private Sub EmitStringOrRecord(Unit As SourceUnit, State As EmitState, ByVal Mem
     AddLine State, "  " & Name & ".set = icmp ne i64 " & Name & ".s, 0"
     AddLine State, "  br i1 " & Name & ".set, label %" & Label & ".copy, label %" & Label & ".done"
     AddLine State, Label & ".copy:"
-    AddLine State, "  " & Name & ".n = notail call i64 " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy"), False) & "(ptr %ctx, i64 " & Name & ".s)"
+    AddLine State, "  " & Name & ".n = notail call i64 " & CalledName(Unit, State, OwnRoutine(Unit, "stringcopy"), False) & "(ptr %ctx, i64 " & Name & ".s)"
     AddLine State, "  " & Name & ".rp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_RAISING)
     AddLine State, "  " & Name & ".r = load i8, ptr " & Name & ".rp"
     AddLine State, "  " & Name & ".bad = icmp ne i8 " & Name & ".r, 0"
@@ -10642,7 +11137,7 @@ Private Sub EmitStringOrRecord(Unit As SourceUnit, State As EmitState, ByVal Mem
     AddLine State, "  " & Name & ".set = icmp ne i64 " & Name & ".s, 0"
     AddLine State, "  br i1 " & Name & ".set, label %" & Label & ".free, label %" & Label & ".done"
     AddLine State, Label & ".free:"
-    AddLine State, "  notail call void " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False) & "(ptr %ctx, i64 " & Name & ".s)"
+    AddLine State, "  notail call void " & CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False) & "(ptr %ctx, i64 " & Name & ".s)"
     AddLine State, "  store i64 0, ptr " & Place
     AddLine State, "  br label %" & Label & ".done"
   End If
@@ -10665,7 +11160,7 @@ Private Sub EmitRecordCopy(Unit As SourceUnit, State As EmitState, ByVal TypeNod
   Name = NewTemp(State)
   Label = Mid$(Name, 2)
   'StringCopy is the deepest the copy calls; a record with only arrays of numbers calls no library.
-  If RecordHasStrings(Unit, TypeNode) Then EmitStackCheck Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy"), Name, Prefix, LIBRARY_STACK
+  If RecordHasStrings(Unit, TypeNode) Then EmitStackCheck Unit, State, OwnRoutine(Unit, "stringcopy"), Name, Prefix, LIBRARY_STACK
   AddLine State, "  " & Name & ".same = icmp eq ptr " & Target & ", " & Value
   AddLine State, "  br i1 " & Name & ".same, label %" & Label & ".kept, label %" & Label & ".copy"
   AddLine State, Label & ".copy:"
@@ -10987,12 +11482,14 @@ Private Sub EmitStatements(Unit As SourceUnit, State As EmitState, ByVal Procedu
           Container = Node
           Node = Unit.Nodes(Node).FirstChild
         Case NODE_ERR_SET
+          If Not State.RecordsErrors Then LibraryRuleFault Unit, Unit.Nodes(Node).Token, "the library cannot set Err's number or help context"
           EmitErrSet Unit, State, Node, Label
           Node = Unit.Nodes(Node).NextSibling
         Case NODE_ERR_RAISE
           EmitErrRaise Unit, State, Node, Label
           Node = Unit.Nodes(Node).NextSibling
         Case NODE_ERR_TEXT_SET
+          If Not State.RecordsErrors Then LibraryRuleFault Unit, Unit.Nodes(Node).Token, "the library cannot set Err's description, source or help file"
           EmitErrTextSet Unit, State, Node, Label
           Node = Unit.Nodes(Node).NextSibling
         Case NODE_REDIM
@@ -11011,6 +11508,8 @@ Private Sub EmitStatements(Unit As SourceUnit, State As EmitState, ByVal Procedu
           EmitArrayTake Unit, State, Node, Label
           Node = Unit.Nodes(Node).NextSibling
         Case NODE_ERR_CLEAR
+          'The library never uses it: an error it got over is forgotten where its handler ends (KeptError).
+          If Not State.RecordsErrors Then LibraryRuleFault Unit, Unit.Nodes(Node).Token, "the library cannot use Err.Clear"
           'Only Err.Clear clears LastDllError too (VB6, measured 2026-12-09).
           EmitClearError State
           Value = NewTemp(State)
@@ -11150,7 +11649,7 @@ Private Sub EmitSelectString(Unit As SourceUnit, State As EmitState, ByVal Node 
   Dim Value As String
   Dim Old As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   EmitExpression Unit, State, Unit.Nodes(Node).Flags, Unit.Nodes(Node).Extra, Prefix
   Top = Unit.Nodes(Node).Extra
   If IsNewString(Unit, Top) Then
@@ -11198,7 +11697,6 @@ Private Function EmitCaseVariant(Unit As SourceUnit, State As EmitState, ByVal I
   Dim Record As String
   Dim Place As String
   Dim Operation As Long
-  Dim Saved As String
   Dim Name As String
   Dim Truth As String
   Dim TypeNode As Long
@@ -11213,11 +11711,15 @@ Private Function EmitCaseVariant(Unit As SourceUnit, State As EmitState, ByVal I
     EmitVariantStoreKind Unit, State, Item, Unit.Nodes(Item).Length, Top, Place, True, Prefix
     Operation = (Operation + 20)
   End If
-  Procedure = FindLibraryProcedure(Unit, "variants", "variantarithmetic")
+  'A Currency item goes to VariantCompareCurrency (modCheck: MakeVariantOperation), checked by CheckSelectValue.
+  If ((Unit.Nodes(Item).Size <> 1) And (Unit.Nodes(Item).Length = 6)) Then
+    Procedure = FindLibraryProcedure(Unit, "variants", "variantcomparecurrency")
+  Else
+    Procedure = FindLibraryProcedure(Unit, "variants", "variantarithmetic")
+  End If
   Record = "%r" & CStr(Item)
   TypeNode = MakeVariantPlace(Unit, State, Record)
   AddLine State, "  notail call void " & RecordRoutine(Unit, State, TypeNode, "free") & "(ptr %ctx, ptr " & Record & ")"
-  Saved = EmitSaveError(State)
   Name = NewTemp(State)
   EmitStackCheck Unit, State, Procedure, Name, Prefix, LIBRARY_STACK
   AddLine State, "  notail call void " & CalledName(Unit, State, Procedure, False) & "(ptr %ctx, ptr " & Record & ", " & IRType(TYPE_LONG) & " " & _
@@ -11225,7 +11727,6 @@ Private Function EmitCaseVariant(Unit As SourceUnit, State As EmitState, ByVal I
   If (Unit.Nodes(Item).Size <> 1) Then EmitReleaseTemp State, Place & ".t"
   EmitRaisedCheck State, Name, Prefix, ""
   Truth = EmitLibraryCall(Unit, State, "variants", "variantistrue", "ptr " & Record, Prefix)
-  EmitRestoreError State, Saved
   Name = NewTemp(State)
   AddLine State, "  " & Name & " = icmp ne " & ReturnType(Unit, FindLibraryProcedure(Unit, "variants", "variantistrue")) & " " & Truth & ", 0"
   AddLine State, "  br label %" & Prefix & ".ok"
@@ -11270,7 +11771,7 @@ Private Function EmitCaseOrder(Unit As SourceUnit, State As EmitState, ByVal Ite
   Dim Top As Long
   Dim Text As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Top = Unit.Nodes(Item).Extra
   EmitExpression Unit, State, Unit.Nodes(Item).Flags, Top, Prefix
   If ((Unit.Nodes(Item).Size = CONVERT_TO_STRING) Or (Unit.Nodes(Item).Size = CONVERT_BOOLEAN_TO_STRING)) Then
@@ -11832,26 +12333,26 @@ Private Sub EmitRunTimeSource(State As EmitState, ByVal Name As String)
   AddLine State, "  store i32 0, ptr " & Name & "helpctxp"
 End Sub
 
-'Writes the save of the program's Err (its number, WasError's flag, whether it has a description of its own)
-'before a call of a library routine that uses On Error itself, which clears Err (the Variant routines,
-'std-lib\Variants.bas). Returns the name of the saved values, for EmitRestoreError after the call succeeded:
-'VB6's own conversions leave Err as it is. A failed call puts its own error in Err.
+'Writes the save of the caller's Err: its number, WasError's flag, whether it has a description of its own, the
+'source's kind, whether there is a help file, and the help context (the Strings stay where they are). Used by a
+'library procedure with On Error that keeps its caller's Err (KeptError), and around a late call's hidden procedure
+'(EmitLateStub). Returns the name of the saved values, for EmitRestoreError.
+'Three loads (six up to 0.0.301): the number and the flag are the context's first 8 bytes (the raising
+'flag and two unused bytes with them), and the help context, the source's kind and the help file's flag lie in 8 bytes
+'with two unused ones (CONTEXT_ERR_HELP_CONTEXT).
 Private Function EmitSaveError(State As EmitState) As String
   Dim Name As String
 
   Name = NewTemp(State)
-  AddLine State, "  " & Name & ".errnumber = load i32, ptr %ctx"
+  AddLine State, "  " & Name & ".head = load i64, ptr %ctx"
+  AddLine State, "  " & Name & ".errnumber = trunc i64 " & Name & ".head to i32"
+  AddLine State, "  " & Name & ".headwas = lshr i64 " & Name & ".head, " & CStr(CONTEXT_WAS_ERROR * 8)
+  AddLine State, "  " & Name & ".errwas = trunc i64 " & Name & ".headwas to i8"
   AddLine State, "  " & Name & ".errwasp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_WAS_ERROR)
-  AddLine State, "  " & Name & ".errwas = load i8, ptr " & Name & ".errwasp"
   AddLine State, "  " & Name & ".errtextp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HAS_TEXT)
   AddLine State, "  " & Name & ".errtext = load i8, ptr " & Name & ".errtextp"
-  'The source's kind, whether there is a help file, and the help context (the Strings stay where they are).
-  AddLine State, "  " & Name & ".srckindp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_SOURCE_KIND)
-  AddLine State, "  " & Name & ".srckind = load i8, ptr " & Name & ".srckindp"
-  AddLine State, "  " & Name & ".hashelpp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HAS_HELP_FILE)
-  AddLine State, "  " & Name & ".hashelp = load i8, ptr " & Name & ".hashelpp"
-  AddLine State, "  " & Name & ".helpctxp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HELP_CONTEXT)
-  AddLine State, "  " & Name & ".helpctx = load i32, ptr " & Name & ".helpctxp"
+  AddLine State, "  " & Name & ".helpp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HELP_CONTEXT)
+  AddLine State, "  " & Name & ".help = load i64, ptr " & Name & ".helpp"
   EmitSaveError = Name
 End Function
 
@@ -11860,39 +12361,20 @@ Private Sub EmitRestoreError(State As EmitState, ByVal Name As String)
   AddLine State, "  store i32 " & Name & ".errnumber, ptr %ctx"
   AddLine State, "  store i8 " & Name & ".errwas, ptr " & Name & ".errwasp"
   AddLine State, "  store i8 " & Name & ".errtext, ptr " & Name & ".errtextp"
-  AddLine State, "  store i8 " & Name & ".srckind, ptr " & Name & ".srckindp"
-  AddLine State, "  store i8 " & Name & ".hashelp, ptr " & Name & ".hashelpp"
-  AddLine State, "  store i32 " & Name & ".helpctx, ptr " & Name & ".helpctxp"
-End Sub
-
-'Writes the restore of the program's Err that EmitSaveError saved (Name) unless the call just made raised an
-'error (the raising flag at FlagPlace is set; its error stays in Err), without a branch: for the library calls
-'after a call while its flag is kept aside (EmitCall).
-Private Sub EmitRestoreErrorUnless(State As EmitState, ByVal Name As String, ByVal FlagPlace As String)
-  AddLine State, "  " & Name & ".raisedflag = load i8, ptr " & FlagPlace
-  AddLine State, "  " & Name & ".keep = icmp ne i8 " & Name & ".raisedflag, 0"
-  EmitRestoreField State, Name, "errnumber", "i32", "%ctx"
-  EmitRestoreField State, Name, "errwas", "i8", Name & ".errwasp"
-  EmitRestoreField State, Name, "errtext", "i8", Name & ".errtextp"
-  EmitRestoreField State, Name, "srckind", "i8", Name & ".srckindp"
-  EmitRestoreField State, Name, "hashelp", "i8", Name & ".hashelpp"
-  EmitRestoreField State, Name, "helpctx", "i32", Name & ".helpctxp"
-End Sub
-
-'Writes one field of EmitRestoreErrorUnless: its saved value (Name.Field, FieldType) goes back to Place unless
-'Name.keep says the call's own error stays.
-Private Sub EmitRestoreField(State As EmitState, ByVal Name As String, ByVal Field As String, ByVal FieldType As String, ByVal Place As String)
-  AddLine State, "  " & Name & "." & Field & ".now = load " & FieldType & ", ptr " & Place
-  AddLine State, "  " & Name & "." & Field & ".back = select i1 " & Name & ".keep, " & FieldType & " " & Name & "." & Field & ".now, " & FieldType & " " & Name & "." & Field
-  AddLine State, "  store " & FieldType & " " & Name & "." & Field & ".back, ptr " & Place
+  AddLine State, "  store i64 " & Name & ".help, ptr " & Name & ".helpp"
 End Sub
 
 'Clears Err, WasError's flag, a description of the program's own, the source and the help (Err.Clear, On
 'Error, Resume; VB6, measured 2026-12-18). The Strings of the source and help file stay until a new one replaces
-'them or the thread ends.
+'them or the thread ends. In a library procedure that keeps the caller's Err (KeptError) it puts the caller's back
+'instead when Err is the procedure's own, and nothing when it still is the caller's (EmitKeptBack).
 Private Sub EmitClearError(State As EmitState)
   Dim Flag As String
 
+  If (Len(State.KeptError) > 0) Then
+    EmitKeptBack State, Mid$(NewTemp(State), 2) & ".kept"
+    Exit Sub
+  End If
   Flag = NewTemp(State)
   AddLine State, "  store i32 0, ptr %ctx"
   AddLine State, "  " & Flag & " = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_WAS_ERROR)
@@ -11905,6 +12387,77 @@ Private Sub EmitClearError(State As EmitState)
   AddLine State, "  store i8 0, ptr " & Flag & ".hashelpp"
   AddLine State, "  " & Flag & ".helpctxp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HELP_CONTEXT)
   AddLine State, "  store i32 0, ptr " & Flag & ".helpctxp"
+End Sub
+
+'Writes, in a library procedure that keeps its caller's Err (KeptError), what puts the caller's Err back when Err is
+'the procedure's own (%kept.own set), and clears the flag; nothing else when it is clear. Prefix names its blocks.
+Private Sub EmitKeptBack(State As EmitState, ByVal Prefix As String)
+  AddLine State, "  %" & Prefix & ".v = load i8, ptr %kept.own"
+  AddLine State, "  %" & Prefix & ".on = icmp ne i8 %" & Prefix & ".v, 0"
+  AddLine State, "  br i1 %" & Prefix & ".on, label %" & Prefix & ".back, label %" & Prefix & ".done"
+  AddLine State, Prefix & ".back:"
+  EmitRestoreError State, State.KeptError
+  AddLine State, "  store i8 0, ptr %kept.own"
+  AddLine State, "  br label %" & Prefix & ".done"
+  AddLine State, Prefix & ".done:"
+End Sub
+
+'Returns the IR (a select, or "or <type> <value>, 0" outside such a procedure) that gives a read of Err the value Value
+'(of IR type IRKind) when Err is the procedure's own, and Cleared while it is still the caller's (KeptError,
+'%kept.own clear): in VB6 code Err reads so after the procedure's own On Error. Each call loads the flag anew.
+Private Function ErrReadOwn(State As EmitState, ByVal Value As String, ByVal IRKind As String, ByVal Cleared As String) As String
+  Dim Name As String
+
+  If (Len(State.KeptError) = 0) Then
+    ErrReadOwn = "or " & IRKind & " " & Value & ", 0"
+    Exit Function
+  End If
+  Name = NewTemp(State)
+  AddLine State, "  " & Name & ".v = load i8, ptr %kept.own"
+  AddLine State, "  " & Name & ".on = icmp ne i8 " & Name & ".v, 0"
+  ErrReadOwn = "select i1 " & Name & ".on, " & IRKind & " " & Value & ", " & IRKind & " " & Cleared
+End Function
+
+'Writes, for Err.Raise Err.Number in a library procedure that keeps its caller's Err (Name: the raise's names), what
+'makes it a run-time error of VB6's own while Err is still the caller's: no description, source or help of the
+'caller's stays (the number raised is then 5, as Err reads 0: ErrReadOwn).
+Private Sub EmitPassOnFresh(State As EmitState, ByVal Name As String)
+  AddLine State, "  " & Name & ".pf = load i8, ptr %kept.own"
+  AddLine State, "  " & Name & ".pfon = icmp ne i8 " & Name & ".pf, 0"
+  EmitPassOnField State, Name, "pftext", "i8", CONTEXT_ERR_HAS_TEXT, "0"
+  EmitPassOnField State, Name, "pfkind", "i8", CONTEXT_ERR_SOURCE_KIND, CStr(ERR_SOURCE_PROGRAM)
+  EmitPassOnField State, Name, "pfhelp", "i8", CONTEXT_ERR_HAS_HELP_FILE, "0"
+  EmitPassOnField State, Name, "pfctx", "i32", CONTEXT_ERR_HELP_CONTEXT, "0"
+End Sub
+
+'Writes one field of EmitPassOnFresh: the context's field at Place keeps its value when Err is the procedure's own,
+'else it becomes Fresh.
+Private Sub EmitPassOnField(State As EmitState, ByVal Name As String, ByVal Field As String, ByVal IRKind As String, ByVal Place As Long, ByVal Fresh As String)
+  AddLine State, "  " & Name & "." & Field & "p = getelementptr i8, ptr %ctx, i64 " & CStr(Place)
+  AddLine State, "  " & Name & "." & Field & " = load " & IRKind & ", ptr " & Name & "." & Field & "p"
+  AddLine State, "  " & Name & "." & Field & "v = select i1 " & Name & ".pfon, " & IRKind & " " & Name & "." & Field & ", " & IRKind & " " & Fresh
+  AddLine State, "  store " & IRKind & " " & Name & "." & Field & "v, ptr " & Name & "." & Field & "p"
+End Sub
+
+'Stops the compile with an internal error at Token when library code reads Err (Number, Description, Source,
+'HelpFile, HelpContext, WasError; not LastDllError) where no On Error of the procedure's own surely ran before
+'(ErrReadFrom, ErrReadStart). There Err would be what its caller left, and that is not what VB6 code reads: a library
+'caller that keeps the program's Err (KeptError) has 0 or its own error in VB6 code, while Err still holds the
+'program's; and a procedure that keeps its caller's Err reads 0 there (ErrReadOwn) where VB6 code reads its caller's.
+'An earlier build of 0.0.302 refused any read in a procedure whose first statement was no On Error.
+Private Sub LibraryReadFault(Unit As SourceUnit, State As EmitState, ByVal Token As Long)
+  State.ReadsErr = True
+  If State.RecordsErrors Then Exit Sub
+  If ((State.ErrReadFrom > 0) And (Token > State.ErrReadFrom)) Then Exit Sub
+  LibraryRuleFault Unit, Token, "the library can read Err only after an On Error that every way to the read passes"
+End Sub
+
+'Stops the compile with an internal error at Token when the library's own source breaks a rule that keeping the
+'program's Err rests on (KeptError): Rule says which. Only the first fault counts.
+Private Sub LibraryRuleFault(Unit As SourceUnit, ByVal Token As Long, ByVal Rule As String)
+  If (FailedUnit <> 0) Then Exit Sub
+  SetErrorAt Unit, Token, "Internal error in UBE: " & Rule & " (a built-in keeps the program's Err)."
+  FailedUnit = Unit.Index
 End Sub
 
 'Keeps a description of the program's own only while Err's number stays the same (owner, 2026-12-10: kept
@@ -11928,7 +12481,7 @@ Private Sub EmitErrTextStore(Unit As SourceUnit, State As EmitState, ByVal Holde
   Dim Text As String
   Dim Name As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Text = OwnedString(Unit, State, Holder, Value, Prefix)
   Name = NewTemp(State)
   AddLine State, "  " & Name & ".textp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_TEXT)
@@ -11947,7 +12500,7 @@ Private Sub EmitErrStringStore(Unit As SourceUnit, State As EmitState, ByVal Hol
   Dim Text As String
   Dim Name As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Text = OwnedString(Unit, State, Holder, Value, Prefix)
   Name = NewTemp(State)
   AddLine State, "  " & Name & ".textp = getelementptr i8, ptr %ctx, i64 " & CStr(Place)
@@ -12006,8 +12559,15 @@ Private Sub EmitErrText(Unit As SourceUnit, State As EmitState, ByVal Node As Lo
   Slot = "%c" & CStr(Node)
   AddTempSlot State, Slot
   Name = NewTemp(State)
+  If (NumberPlace = 0) Then LibraryReadFault Unit, State, Unit.Nodes(Node).Token
   AddLine State, "  " & Name & ".hasp = getelementptr i8, ptr %ctx, i64 " & CStr(HasPlace)
-  AddLine State, "  " & Name & ".has = load i8, ptr " & Name & ".hasp"
+  AddLine State, "  " & Name & ".hasnow = load i8, ptr " & Name & ".hasp"
+  'While Err is still the caller's (KeptError) the description is "", the standard text of 0.
+  If (NumberPlace = 0) Then
+    AddLine State, "  " & Name & ".has = " & ErrReadOwn(State, Name & ".hasnow", "i8", "0")
+  Else
+    AddLine State, "  " & Name & ".has = or i8 " & Name & ".hasnow, 0"
+  End If
   AddLine State, "  " & Name & ".own = icmp ne i8 " & Name & ".has, 0"
   AddLine State, "  br i1 " & Name & ".own, label %" & Mid$(Name, 2) & ".mine, label %" & Mid$(Name, 2) & ".standard"
   AddLine State, Mid$(Name, 2) & ".mine:"
@@ -12017,7 +12577,12 @@ Private Sub EmitErrText(Unit As SourceUnit, State As EmitState, ByVal Node As Lo
   AddLine State, "  br label %" & Mid$(Name, 2) & ".done"
   AddLine State, Mid$(Name, 2) & ".standard:"
   AddLine State, "  " & Name & ".numberp = getelementptr i8, ptr %ctx, i64 " & CStr(NumberPlace)
-  AddLine State, "  " & Name & ".number = load i32, ptr " & Name & ".numberp"
+  AddLine State, "  " & Name & ".numbernow = load i32, ptr " & Name & ".numberp"
+  If (NumberPlace = 0) Then
+    AddLine State, "  " & Name & ".number = " & ErrReadOwn(State, Name & ".numbernow", "i32", "0")
+  Else
+    AddLine State, "  " & Name & ".number = or i32 " & Name & ".numbernow, 0"
+  End If
   AddLine State, "  " & Name & ".wide = sext i32 " & Name & ".number to i64"
   Standard = EmitStringCall(Unit, State, "stringerrortext", "i64 " & Name & ".wide", Prefix)
   AddLine State, "  br label %" & Mid$(Name, 2) & ".done"
@@ -12039,9 +12604,12 @@ Private Sub EmitErrSourceText(Unit As SourceUnit, State As EmitState, ByVal Node
   Slot = "%c" & CStr(Node)
   AddTempSlot State, Slot
   Name = NewTemp(State)
+  LibraryReadFault Unit, State, Unit.Nodes(Node).Token
+  'While Err is still the caller's (KeptError) the source and help file are "", as after a clear.
   If (Unit.Nodes(Node).Extra = STRING_FUNCTION_ERR_SOURCE) Then
     AddLine State, "  " & Name & ".kindp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_SOURCE_KIND)
-    AddLine State, "  " & Name & ".kind = load i8, ptr " & Name & ".kindp"
+    AddLine State, "  " & Name & ".kindnow = load i8, ptr " & Name & ".kindp"
+    AddLine State, "  " & Name & ".kind = " & ErrReadOwn(State, Name & ".kindnow", "i8", CStr(ERR_SOURCE_NONE))
     AddLine State, "  " & Name & ".textp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_SOURCE)
     AddLine State, "  " & Name & ".text = load i64, ptr " & Name & ".textp"
     AddLine State, "  " & Name & ".own = icmp eq i8 " & Name & ".kind, " & CStr(ERR_SOURCE_OWN)
@@ -12056,7 +12624,8 @@ Private Sub EmitErrSourceText(Unit As SourceUnit, State As EmitState, ByVal Node
     End If
   Else
     AddLine State, "  " & Name & ".hasp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HAS_HELP_FILE)
-    AddLine State, "  " & Name & ".has = load i8, ptr " & Name & ".hasp"
+    AddLine State, "  " & Name & ".hasnow = load i8, ptr " & Name & ".hasp"
+    AddLine State, "  " & Name & ".has = " & ErrReadOwn(State, Name & ".hasnow", "i8", "0")
     AddLine State, "  " & Name & ".textp = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HELP_FILE)
     AddLine State, "  " & Name & ".text = load i64, ptr " & Name & ".textp"
     AddLine State, "  " & Name & ".own = icmp ne i8 " & Name & ".has, 0"
@@ -12244,7 +12813,7 @@ Private Sub EmitReDimVariant(Unit As SourceUnit, State As EmitState, ByVal State
   Else
     Place = VariablePlace(Unit, State, Unit.Nodes(Statement).Link, Unit.Nodes(Statement).Offset)
   End If
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   AddLine State, "  %" & Prefix & ".result = call i32 @ube.vararray.redim(ptr %ctx, ptr " & Place & ", ptr %" & Prefix & ".limits, i64 " & Count & _
     ", i1 " & Keeps & ", i16 " & CStr(Unit.Nodes(Statement).Size - VARIANT_ARRAY) & ", ptr " & State.FreeName & ")"
   AddLine State, "  switch i32 %" & Prefix & ".result, label %" & Prefix & ".end [i32 7, label %" & Prefix & ".nomemory i32 9, label %" & _
@@ -12352,7 +12921,7 @@ Private Sub EmitArraySet(Unit As SourceUnit, State As EmitState, ByVal Statement
   AddLine State, "  br i1 " & Name & ".isfixed, label %" & Prefix & ".mismatch, label %" & Label & ".copy"
   AddLine State, Label & ".copy:"
   'StringCopy is the deepest the copy calls (objects only get a reference more).
-  If (ElementsNeedRelease(Unit, Source) And (Unit.Nodes(Source).Flags <> TYPE_OBJECT)) Then EmitStackCheck Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy"), Name, Prefix, LIBRARY_STACK
+  If (ElementsNeedRelease(Unit, Source) And (Unit.Nodes(Source).Flags <> TYPE_OBJECT)) Then EmitStackCheck Unit, State, OwnRoutine(Unit, "stringcopy"), Name, Prefix, LIBRARY_STACK
   AddLine State, "  " & Name & ".from = load ptr, ptr " & From
   AddLine State, "  store ptr " & Name & ".from, ptr " & Slot
   AddLine State, "  notail call void " & ArrayCopyRoutine(Unit, State, Source) & "(ptr %ctx, ptr " & Slot & ")"
@@ -12632,7 +13201,7 @@ Private Sub EmitBytesSet(Unit As SourceUnit, State As EmitState, ByVal Statement
   Dim Place As String
   Dim Slots As String
 
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   EmitWithCheck Unit, State, Statement, Prefix
   EmitExpression Unit, State, Unit.Nodes(Statement).Flags, Unit.Nodes(Statement).Extra, Prefix
   Value = State.Values(Unit.Nodes(Statement).Extra)
@@ -12768,7 +13337,7 @@ Private Sub EmitEraseVariant(Unit As SourceUnit, State As EmitState, ByVal State
   Else
     Place = VariablePlace(Unit, State, Unit.Nodes(Statement).Link, Unit.Nodes(Statement).Offset)
   End If
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   Name = NewTemp(State)
   AddLine State, "  " & Name & ".kind = load i16, ptr " & Place
   AddLine State, "  " & Name & ".isarray = icmp uge i16 " & Name & ".kind, " & CStr(VARIANT_ARRAY)
@@ -12870,7 +13439,7 @@ Private Sub EmitReleaseElements(Unit As SourceUnit, State As EmitState, ByVal Di
 
   TypeNode = ElementRecord(Unit, DimNode)
   If (Unit.Nodes(DimNode).Flags = TYPE_STRING) Then
-    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   End If
   Name = NewTemp(State)
   Label = Mid$(Name, 2)
@@ -12970,7 +13539,7 @@ Private Sub EmitAssignment(Unit As SourceUnit, State As EmitState, ByVal Stateme
     AddLine State, "  " & Fits & ".old = load i64, ptr " & Target
     AddLine State, "  store i64 " & Fits & ", ptr " & Target
     'Freeing cannot fail, so the statement is done once the copy is stored (EmitFree).
-    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
     EmitFree State, Fits & ".old"
     AddLine State, "  br label %" & Prefix & ".end"
     EmitErrorExits State, Prefix, Prefix & ".end"
@@ -13116,7 +13685,7 @@ Private Sub EmitVariantArrayStore(Unit As SourceUnit, State As EmitState, ByVal 
     'A ParamArray's elements hold their variables' values again first (VB6: W = P reads the variables).
     If IsLinkedParamArray(Unit, ArrayOf(Unit, Value)) Then EmitParamArrayReadAll Unit, State, Place, Prefix
     'StringCopy is the deepest the copy calls (objects only get a reference more).
-    If ((Element = VARIANT_STRING) Or (Element = VARIANT_VARIANT)) Then EmitStackCheck Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy"), Name, Prefix, LIBRARY_STACK
+    If ((Element = VARIANT_STRING) Or (Element = VARIANT_VARIANT)) Then EmitStackCheck Unit, State, OwnRoutine(Unit, "stringcopy"), Name, Prefix, LIBRARY_STACK
     Copy = "%" & Mid$(Name, 2) & ".v"
     State.EntryAllocas = State.EntryAllocas & vbLf & "  " & Copy & " = alloca [3 x i64], align 8" & vbLf & "  " & Copy & ".failed = alloca i8"
     AddFrame State, 32
@@ -13129,13 +13698,13 @@ Private Sub EmitVariantArrayStore(Unit As SourceUnit, State As EmitState, ByVal 
     AddLine State, "  " & Name & ".vtextp = getelementptr i8, ptr " & Copy & ", i64 16"
     AddLine State, "  store i64 0, ptr " & Name & ".vtextp"
     AddLine State, "  store i8 0, ptr " & Copy & ".failed"
-    AddLine State, "  call void @ube.vararray.copy(ptr %ctx, ptr " & Copy & ", ptr " & CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy"), False) & _
+    AddLine State, "  call void @ube.vararray.copy(ptr %ctx, ptr " & Copy & ", ptr " & CalledName(Unit, State, OwnRoutine(Unit, "stringcopy"), False) & _
       ", ptr " & Copy & ".failed)"
     AddLine State, "  " & Name & ".copied = load i64, ptr " & Name & ".vnumberp"
     Number = Name & ".copied"
   End If
   If Not IsPlaced Then Target = StoreAddress(Unit, State, Holder, Target, Prefix)
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   EmitVariantPut Unit, State, Name, Target, CStr(Kind), Number, "0", Prefix
   If (Len(Copy) > 0) Then EmitRaisedCheck State, Name & "r", Prefix, ""
 End Sub
@@ -13150,7 +13719,7 @@ Private Sub EmitVariantPut(Unit As SourceUnit, State As EmitState, ByVal Name As
   AddLine State, "  " & Name & ".oldtext = load i64, ptr " & Name & ".textp"
   AddLine State, "  " & Name & ".numberp = getelementptr i8, ptr " & Target & ", i64 8"
   EmitVariantOldObject State, Name, Target
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   AddLine State, "  " & Name & ".heldarray = icmp uge i16 " & Name & ".oldkind, " & CStr(VARIANT_ARRAY)
   AddLine State, "  " & Name & ".ownarray = icmp ult i16 " & Name & ".oldkind, " & CStr(VARIANT_BYREF)
   AddLine State, "  " & Name & ".ownheld = and i1 " & Name & ".heldarray, " & Name & ".ownarray"
@@ -13174,7 +13743,7 @@ Private Sub EmitVariantPut(Unit As SourceUnit, State As EmitState, ByVal Name As
   AddLine State, "  store i16 " & KindValue & ", ptr " & Target
   AddLine State, "  store i64 " & Number & ", ptr " & Name & ".numberp"
   AddLine State, "  store i64 " & Text & ", ptr " & Name & ".textp"
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   EmitFree State, Name & ".old"
   EmitVariantOldObjectDone State, Name
   'The array it held (VARIANT_ARRAY) is given back with what its elements hold (nothing for none).
@@ -13528,7 +14097,7 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
       Case NODE_LEN
         If (Unit.Nodes(Node).Size = -1) Then
           'Len of a String: the number of its characters, read when the program runs (LenB: twice that).
-          If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+          If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
           Operation = EmitStringCall(Unit, State, "stringlength", "i64 " & State.Values(Unit.Nodes(Node).FirstChild), Prefix)
           ReleaseNodeTemp Unit, State, Unit.Nodes(Node).FirstChild
           If (Unit.Nodes(Node).Flags = 1) Then
@@ -13541,8 +14110,10 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
           State.Values(Node) = CStr(Unit.Nodes(Node).Size)
         End If
       Case NODE_ERR
+        LibraryReadFault Unit, State, Unit.Nodes(Node).Token
         Operation = NewTemp(State)
-        AddLine State, "  " & Operation & " = load i32, ptr %ctx"
+        AddLine State, "  " & Operation & ".now = load i32, ptr %ctx"
+        AddLine State, "  " & Operation & " = " & ErrReadOwn(State, Operation & ".now", "i32", "0")
         AddLine State, "  " & Operation & ".wide = sext i32 " & Operation & " to i64"
         State.Values(Node) = Operation & ".wide"
       Case NODE_LAST_ERROR
@@ -13555,19 +14126,27 @@ Private Sub EmitExpressionPart(Unit As SourceUnit, State As EmitState, ByVal Fir
         'Err.LastDllError, or Err.HelpContext (Extra: its place).
         Operation = NewTemp(State)
         If (Unit.Nodes(Node).Extra = CONTEXT_ERR_HELP_CONTEXT) Then
+          LibraryReadFault Unit, State, Unit.Nodes(Node).Token
           AddLine State, "  " & Operation & ".p = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_ERR_HELP_CONTEXT)
+          AddLine State, "  " & Operation & ".now = load i32, ptr " & Operation & ".p"
+          AddLine State, "  " & Operation & " = " & ErrReadOwn(State, Operation & ".now", "i32", "0")
         Else
+          'LastDllError: On Error does not clear it (VB6), and the library's own DLL calls leave it as it is.
           AddLine State, "  " & Operation & ".p = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_LAST_DLL_ERROR)
+          AddLine State, "  " & Operation & " = load i32, ptr " & Operation & ".p"
         End If
-        AddLine State, "  " & Operation & " = load i32, ptr " & Operation & ".p"
         AddLine State, "  " & Operation & ".wide = sext i32 " & Operation & " to i64"
         State.Values(Node) = Operation & ".wide"
       Case NODE_WAS_ERROR
         'True (-1) once per error: reading it clears the flag.
         Operation = NewTemp(State)
+        LibraryReadFault Unit, State, Unit.Nodes(Node).Token
         AddLine State, "  " & Operation & ".p = getelementptr i8, ptr %ctx, i64 " & CStr(CONTEXT_WAS_ERROR)
-        AddLine State, "  " & Operation & " = load i8, ptr " & Operation & ".p"
-        AddLine State, "  store i8 0, ptr " & Operation & ".p"
+        AddLine State, "  " & Operation & ".now = load i8, ptr " & Operation & ".p"
+        AddLine State, "  " & Operation & " = " & ErrReadOwn(State, Operation & ".now", "i8", "0")
+        'The caller's flag stays while Err is still the caller's (KeptError).
+        AddLine State, "  " & Operation & ".left = " & ErrReadOwn(State, "0", "i8", Operation & ".now")
+        AddLine State, "  store i8 " & Operation & ".left, ptr " & Operation & ".p"
         AddLine State, "  " & Operation & ".set = icmp ne i8 " & Operation & ", 0"
         AddLine State, "  " & Operation & ".value = select i1 " & Operation & ".set, i64 -1, i64 0"
         State.Values(Node) = Operation & ".value"
@@ -13609,7 +14188,7 @@ End Sub
 'statement fails). A String of its own is freed. Its user's conversion follows (EmitNodeConversion).
 Private Sub EmitTextRead(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Prefix As String)
   If (Unit.Nodes(Node).TextRead = -TYPE_DATE) Then
-    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
     State.Values(Node) = EmitLibraryCall(Unit, State, "dates", "stringtodateordays", "i64 " & State.Values(Node), Prefix)
     ReleaseNodeTemp Unit, State, Node
   Else
@@ -13630,7 +14209,7 @@ Private Sub EmitTextOperands(Unit As SourceUnit, State As EmitState, ByVal Node 
     If (Turn = 1) Then Operand = Unit.Nodes(Node).FirstChild Else Operand = Unit.Nodes(Node).LastChild
     If ((Operand <> 0) And (Operand < Node) And Not ((Turn = 2) And (Operand = Unit.Nodes(Node).FirstChild))) Then
       If (Unit.Nodes(Operand).TextRead = TYPE_DATE) Then
-        If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+        If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
         State.Values(Operand) = EmitLibraryCall(Unit, State, "dates", "stringtodateordays", "i64 " & State.Values(Operand), Prefix)
         ReleaseNodeTemp Unit, State, Operand
         EmitValueConversion Unit, State, Operand, Top, Prefix
@@ -13688,7 +14267,6 @@ Private Sub EmitVariantOperation(Unit As SourceUnit, State As EmitState, ByVal N
   Dim Name As String
   Dim LeftPlace As String
   Dim RightPlace As String
-  Dim Saved As String
   Dim Places As String
   Dim Argument As Long
   Dim Count As Long
@@ -13743,7 +14321,6 @@ Private Sub EmitVariantOperation(Unit As SourceUnit, State As EmitState, ByVal N
     Places = ", ptr " & LeftPlace & ", ptr " & RightPlace
     Operation = Unit.Nodes(Node).Extra
   End If
-  Saved = EmitSaveError(State)
   Name = NewTemp(State)
   EmitStackCheck Unit, State, Procedure, Name, Prefix, LIBRARY_STACK
   AddLine State, "  notail call void " & CalledName(Unit, State, Procedure, False) & "(ptr %ctx, ptr " & Record & ", " & IRType(TYPE_LONG) & " " & _
@@ -13759,7 +14336,6 @@ Private Sub EmitVariantOperation(Unit As SourceUnit, State As EmitState, ByVal N
     If (Unit.Nodes(Node).Index <> 0) Then EmitReleaseTemp State, "%v" & CStr(Unit.Nodes(Node).LastChild) & ".t"
   End If
   EmitRaisedCheck State, Name, Prefix, ""
-  EmitRestoreError State, Saved
   State.Values(Node) = Record
 End Sub
 
@@ -13774,7 +14350,6 @@ Private Sub EmitVariantItem(Unit As SourceUnit, State As EmitState, ByVal Node A
   Dim List As String
   Dim Count As Long
   Dim Name As String
-  Dim Saved As String
 
   Source = Unit.Nodes(Node).Holder
   If (Unit.Nodes(Node).Bounds <> 0) Then
@@ -13788,12 +14363,10 @@ Private Sub EmitVariantItem(Unit As SourceUnit, State As EmitState, ByVal Node A
   End If
   List = EmitVariantItemIndexes(Unit, State, Node, Count, Prefix)
   Name = NewTemp(State)
-  Saved = EmitSaveError(State)
   EmitStackCheck Unit, State, Unit.Nodes(Node).Link, Name, Prefix, LIBRARY_STACK
   AddLine State, "  notail call void " & CalledName(Unit, State, Unit.Nodes(Node).Link, False) & "(ptr %ctx, ptr " & Record & ", ptr " & Place & ", i64 " & _
     List & ", " & IRType(TYPE_LONG) & " " & CStr(Count) & ")"
   EmitRaisedCheck State, Name, Prefix, ""
-  EmitRestoreError State, Saved
 End Sub
 
 'Writes the place of the Variant field of an object whose array an element is in (Node: a NODE_VARIANT_OPERATION
@@ -13831,7 +14404,6 @@ Private Sub EmitVariantItemSet(Unit As SourceUnit, State As EmitState, ByVal Sta
   Dim Own As String
   Dim NewValue As String
   Dim Name As String
-  Dim Saved As String
   Dim SetFlag As Long
   Dim Owned As Boolean
 
@@ -13862,7 +14434,7 @@ Private Sub EmitVariantItemSet(Unit As SourceUnit, State As EmitState, ByVal Sta
     'A Variant: passed itself (the library copies it).
     Item = State.Values(Value)
   End If
-  Base = EmitVariantItemHolder(Unit, State, Target, Saved, Prefix)
+  Base = EmitVariantItemHolder(Unit, State, Target, Prefix)
   Count = 0
   Argument = Unit.Nodes(Target).FirstChild
   Do While (Argument <> 0)
@@ -13880,7 +14452,6 @@ Private Sub EmitVariantItemSet(Unit As SourceUnit, State As EmitState, ByVal Sta
     EmitReleaseTemp State, Own & ".t"
   End If
   EmitRaisedCheck State, Name, Prefix, ""
-  EmitRestoreError State, Saved
   AddLine State, "  br label %" & Prefix & ".end"
   EmitErrorExits State, Prefix, Prefix & ".end"
   AddLine State, Prefix & ".end:"
@@ -13890,9 +14461,8 @@ End Sub
 'a NODE_VARIANT_OPERATION, its indexes worked out), when the value is ready: its variable, a record's Variant
 'member, the Variant field of an object (EmitFieldVariantPlace), an element of a typed array found again
 '(RefindTarget) or the value of the node that gives it; then each element of a Variant on the way (V(1) in
-'V(1)(2) = 5) gives its own Variant (VariantItemPlace), innermost first. Saved gets the program's Err, saved
-'before the library is called (EmitSaveError; the caller restores it). Returns the Variant's address.
-Private Function EmitVariantItemHolder(Unit As SourceUnit, State As EmitState, ByVal Target As Long, Saved As String, ByVal Prefix As String) As String
+'V(1)(2) = 5) gives its own Variant (VariantItemPlace), innermost first. Returns the Variant's address.
+Private Function EmitVariantItemHolder(Unit As SourceUnit, State As EmitState, ByVal Target As Long, ByVal Prefix As String) As String
   Dim Source As Long
   Dim Chain As String
   Dim ChainStep As Long
@@ -13923,7 +14493,6 @@ Private Function EmitVariantItemHolder(Unit As SourceUnit, State As EmitState, B
     If ((Unit.Nodes(Source).Kind = NODE_INDEX) Or (Unit.Nodes(Source).Kind = NODE_MEMBER)) Then Base = RefindTarget(Unit, State, Source, Prefix)
     If (Len(Base) = 0) Then Base = State.Values(Source)
   End If
-  Saved = EmitSaveError(State)
   Start = 1
   Do While (Start <= Len(Chain))
     Finish = InStr(Start, Chain, " ")
@@ -14006,16 +14575,13 @@ End Function
 Private Sub EmitVariantRead(Unit As SourceUnit, State As EmitState, ByVal Node As Long, ByVal Prefix As String)
   Dim Procedure As Long
   Dim Name As String
-  Dim Saved As String
 
   Procedure = FindLibraryProcedure(Unit, "variants", VariantReadRoutine(VariantReadType(Unit, Node)))
   If IsNewString(Unit, Node) Then
-    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
     AddTempSlot State, "%c" & CStr(Node)
   End If
-  Saved = EmitSaveError(State)
   Name = EmitLibraryCall(Unit, State, "variants", VariantReadRoutine(VariantReadType(Unit, Node)), "ptr " & State.Values(Node), Prefix)
-  EmitRestoreError State, Saved
   If IsNewString(Unit, Node) Then
     AddLine State, "  store i64 " & Name & ", ptr %c" & CStr(Node)
     State.Values(Node) = Name
@@ -14374,7 +14940,7 @@ Private Sub EmitArgumentValue(Unit As SourceUnit, State As EmitState, ByVal Node
       ElseIf IsNewString(Unit, Unit.Nodes(Node).FirstChild) Then
         Value = State.Values(Unit.Nodes(Node).FirstChild)
       Else
-        If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+        If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
         AddTempSlot State, Copy
         Value = EmitStringCall(Unit, State, "stringcopy", "i64 " & State.Values(Unit.Nodes(Node).FirstChild), Prefix)
         AddLine State, "  store i64 " & Value & ", ptr " & Copy
@@ -14390,7 +14956,7 @@ Private Sub EmitArgumentValue(Unit As SourceUnit, State As EmitState, ByVal Node
     ElseIf IsNewString(Unit, Unit.Nodes(Node).FirstChild) Then
       Value = State.Values(Unit.Nodes(Node).FirstChild)
     Else
-      If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+      If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
       AddTempSlot State, Copy
       Value = EmitStringCall(Unit, State, "stringcopy", "i64 " & State.Values(Unit.Nodes(Node).FirstChild), Prefix)
       AddLine State, "  store i64 " & Value & ", ptr " & Copy
@@ -14463,7 +15029,7 @@ Private Function VariantArgumentPlace(Unit As SourceUnit, State As EmitState, By
       "  " & Place & ".t = getelementptr i8, ptr " & Place & ", i64 16"
     AddFrame State, 32
   End If
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   State.TempSlots = State.TempSlots & " " & Place & ".t"
   State.VariantTemps = State.VariantTemps & " " & Place
   VariantArgumentPlace = Place
@@ -14513,7 +15079,7 @@ Private Sub EmitLinkedArgument(Unit As SourceUnit, State As EmitState, ByVal Nod
       State.EntryAllocas = State.EntryAllocas & vbLf & "  " & Slot & " = alloca ptr" & vbLf & "  store ptr null, ptr " & Slot
       AddFrame State, 16
     End If
-    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+    If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
     State.LockSlots = State.LockSlots & " " & Slot
     Count = 0
     ClassNode = Unit.Nodes(Top).FirstChild
@@ -14526,10 +15092,8 @@ Private Sub EmitLinkedArgument(Unit As SourceUnit, State As EmitState, ByVal Nod
     'For a ParamArray its element is always Copy: a Variant element's value is copied in, linked to it
     '(VariantItemHeld).
     If IsParamArrayArgument(Unit, Node) Then Routine = "variantitemheld" Else Routine = "variantitemlink"
-    Saved = EmitSaveError(State)
     ClassTable = EmitLibraryCall(Unit, State, "variants", Routine, "ptr " & VariablePlace(Unit, State, Unit.Nodes(Top).Holder, Unit.Nodes(Top).Offset) & _
       ", i64 " & State.Values(Top) & ", " & IRType(TYPE_LONG) & " " & CStr(Count) & ", ptr " & Copy & ", i64 " & Name & ".link, i64 " & Name & ".slot", Prefix)
-    EmitRestoreError State, Saved
     AddLine State, "  " & Name & ".at = inttoptr i64 " & ClassTable & " to ptr"
     State.Values(Node) = "ptr " & Name & ".at"
     EmitLinkSlot Unit, State, Node, Link
@@ -14578,9 +15142,7 @@ Private Sub EmitLinkedArgument(Unit As SourceUnit, State As EmitState, ByVal Nod
     EmitLock State, "%lk" & CStr(Node), Name & ".block", True, IsPrivateArray(Unit, Top)
   End If
   AddLine State, "  " & Name & ".link = ptrtoint ptr " & Link & " to i64"
-  Saved = EmitSaveError(State)
   Call EmitLibraryCall(Unit, State, "variants", "variantloadlinked", "ptr " & Copy & ", i64 " & Name & ".link", Prefix)
-  EmitRestoreError State, Saved
   State.Values(Node) = "ptr " & Copy
   EmitLinkSlot Unit, State, Node, Link
 End Sub
@@ -14614,7 +15176,6 @@ Private Sub EmitLinkedVariantArgument(Unit As SourceUnit, State As EmitState, By
   Dim Top As Long
   Dim Address As String
   Dim Existing As String
-  Dim Saved As String
   Dim Chosen As String
 
   Top = Unit.Nodes(Node).FirstChild
@@ -14641,7 +15202,6 @@ Private Sub EmitLinkedVariantArgument(Unit As SourceUnit, State As EmitState, By
   ElseIf (ParamArrayTarget(Unit, Top) <> 0) Then
     Existing = EmitParamArrayLink(Unit, State, ParamArrayTarget(Unit, Top), Address)
   End If
-  Saved = EmitSaveError(State)
   AddLine State, "  " & Name & ".own = ptrtoint ptr " & Link & " to i64"
   If (Existing = "null") Then
     Chosen = Name & ".own"
@@ -14650,7 +15210,6 @@ Private Sub EmitLinkedVariantArgument(Unit As SourceUnit, State As EmitState, By
     Chosen = EmitLibraryCall(Unit, State, "variants", "variantpasslink", "i64 " & Name & ".existing, i64 " & Name & ".own", Prefix)
   End If
   Call EmitLibraryCall(Unit, State, "variants", "variantloadlinked", "ptr " & Copy & ", i64 " & Chosen, Prefix)
-  EmitRestoreError State, Saved
   AddLine State, "  " & Name & ".chosen = inttoptr i64 " & Chosen & " to ptr"
   State.Values(Node) = "ptr " & Copy
   EmitLinkSlot Unit, State, Node, Name & ".chosen"
@@ -14674,7 +15233,6 @@ End Function
 'its variable again (VariantReadLinked), before the whole array is read, keeping the program's Err.
 Private Sub EmitParamArrayReadAll(Unit As SourceUnit, State As EmitState, ByVal Place As String, ByVal Prefix As String)
   Dim Name As String
-  Dim Saved As String
 
   Name = NewTemp(State)
   State.EntryAllocas = State.EntryAllocas & vbLf & "  " & Name & ".i = alloca i64"
@@ -14703,9 +15261,7 @@ Private Sub EmitParamArrayReadAll(Unit As SourceUnit, State As EmitState, ByVal 
   AddLine State, "  " & Name & ".bytes = mul i64 " & Name & ".at, 24"
   AddLine State, "  " & Name & ".element = getelementptr i8, ptr " & Name & ".data, i64 " & Name & ".bytes"
   AddLine State, "  " & Name & ".linkbits = ptrtoint ptr " & Name & ".link to i64"
-  Saved = EmitSaveError(State)
   Call EmitLibraryCall(Unit, State, "variants", "variantreadlinked", "ptr " & Name & ".element, i64 " & Name & ".linkbits", Prefix)
-  EmitRestoreError State, Saved
   AddLine State, "  br label %" & Mid$(Name, 2) & ".loop"
   AddLine State, Mid$(Name, 2) & ".done:"
 End Sub
@@ -14781,16 +15337,13 @@ End Sub
 'ptr), when the link is not null, keeping the program's Err; the routine's error fails the statement.
 Private Sub EmitLinkedCall(Unit As SourceUnit, State As EmitState, ByVal Link As String, ByVal Target As String, ByVal Routine As String, ByVal Prefix As String)
   Dim Name As String
-  Dim Saved As String
 
   Name = NewTemp(State)
   AddLine State, "  " & Name & ".linked = icmp ne ptr " & Link & ", null"
   AddLine State, "  br i1 " & Name & ".linked, label %" & Mid$(Name, 2) & ".link, label %" & Mid$(Name, 2) & ".done"
   AddLine State, Mid$(Name, 2) & ".link:"
   AddLine State, "  " & Name & ".at = ptrtoint ptr " & Link & " to i64"
-  Saved = EmitSaveError(State)
   Call EmitLibraryCall(Unit, State, "variants", Routine, "ptr " & Target & ", i64 " & Name & ".at", Prefix)
-  EmitRestoreError State, Saved
   AddLine State, "  br label %" & Mid$(Name, 2) & ".done"
   AddLine State, Mid$(Name, 2) & ".done:"
 End Sub
@@ -14974,7 +15527,7 @@ Private Function ParamArrayElementPlace(Unit As SourceUnit, State As EmitState, 
     State.EntryAllocas = State.EntryAllocas & vbLf & "  " & Place & " = getelementptr i8, ptr " & Block & ".e, i64 " & CStr(24 * Unit.Nodes(Node).Offset) & vbLf & _
       "  " & Place & ".t = getelementptr i8, ptr " & Place & ", i64 16"
   End If
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   State.TempSlots = State.TempSlots & " " & Place & ".t"
   State.VariantTemps = State.VariantTemps & " " & Place
   ParamArrayElementPlace = Place
@@ -16906,7 +17459,7 @@ Private Sub EmitVariantSet(Unit As SourceUnit, State As EmitState, ByVal Stateme
   Target = StoreAddress(Unit, State, Statement, ReferenceAddress(Unit, State, Statement), Prefix)
   AddLine State, "  store i64 0, ptr " & Slot
   Name = NewTemp(State)
-  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+  If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
   EmitVariantPut Unit, State, Name, Target, CStr(VARIANT_OBJECT), NewValue, "0", Prefix
   EmitTargetStored Unit, State, Statement, Target, Prefix
   AddLine State, "  br label %" & Prefix & ".end"
@@ -17582,9 +18135,9 @@ Private Sub EmitClassRoutines(Unit As SourceUnit, State As EmitState)
         Terminate = ProcedureName(Unit, Node, False)
         TerminateFrame = FrameName(Unit, Node)
         TerminateFrames = TerminateFrames & TerminateFrame & " "
-        If ((FindLibraryProcedure(Unit, "strings", "stringfree") <> 0) And (FindLibraryProcedure(Unit, "strings", "stringcopy") <> 0)) Then
-          TerminateFree = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
-          TerminateCopy = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringcopy"), False)
+        If ((OwnRoutine(Unit, "stringfree") <> 0) And (OwnRoutine(Unit, "stringcopy") <> 0)) Then
+          TerminateFree = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
+          TerminateCopy = CalledName(Unit, State, OwnRoutine(Unit, "stringcopy"), False)
         End If
       End If
     End If
@@ -17684,7 +18237,7 @@ Private Sub EmitClassRoutines(Unit As SourceUnit, State As EmitState)
     ElseIf (Unit.Nodes(Node).Flags = TYPE_RECORD) Then
       If RecordNeedsRoutines(Unit, Unit.Nodes(Node).Record) Then EmitFreeRecords Unit, State, Unit.Nodes(Node).Record, "%f" & CStr(Node), 1
     ElseIf (Unit.Nodes(Node).Flags = TYPE_STRING) Then
-      If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, FindLibraryProcedure(Unit, "strings", "stringfree"), False)
+      If (Len(State.FreeName) = 0) Then State.FreeName = CalledName(Unit, State, OwnRoutine(Unit, "stringfree"), False)
       Temp = NewTemp(State)
       AddLine State, "  " & Temp & " = load i64, ptr %f" & CStr(Node)
       EmitFree State, Temp

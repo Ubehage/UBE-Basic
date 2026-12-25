@@ -1,0 +1,7 @@
+# An empty argument ("") on the compiler's command line is an argument (CommandLineToArgvW's rules; since 0.0.302
+# split by the host itself, SplitCommandLine): the message names it after -target. A pin: 0.0.301 passed it too.
+# Linux: an empty argument given by the shell.
+arguments = {source} {output} -target ""
+compiler-exit = 2
+message = Error: The system "" after -target is not one UBE makes programs for
+linux-arguments = {source} {output} -target ''

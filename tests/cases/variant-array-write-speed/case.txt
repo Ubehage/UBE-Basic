@@ -1,6 +1,10 @@
 # Stores into the elements of arrays Variants hold, and reads back, are as fast as VB6 (0.0.176): 3,000,000
 # rounds of a store into a Long() and a Variant() and two reads take under 0.45 s (VB6 0.27 to 0.28 s, UBE
-# 0.28 s, measured 2026-12-14). The time-limit of its own makes it run alone, with the speed tests.
+# 0.28 s, measured 2026-12-14). Limit kept in 0.0.302: Windows 328 ms (0.0.301 375).
+# In the Mint VM it runs 450 to 1240 ms, by the vCPU it gets (pinned: vCPU 0 about 1200, the others 450 to 640;
+# plain Long code there is 1.0 to 1.4 times the PC's): the VM's speed, not Linux code (the hot routines' IR is the same
+# as Windows'; 0.0.291 took 784 ms there, 0.0.302 712). Until 0.0.300 the Linux run declared kernel32's GetTickCount,
+# which failed without a word, so it timed nothing. The time-limit of its own makes it run alone, with the speed tests.
 source = Program.UBE
 compiler-exit = 0
 program-exit = 0

@@ -167,16 +167,22 @@ Public Sub HostStart()
 End Sub
 
 'Fills Arguments (from 0) with the command-line arguments after the program's name; returns their number. Read
-'from /proc/self/cmdline: each argument in UTF-8, ending in a 0.
+'from /proc/self/cmdline: each argument in UTF-8, ending in a 0. When it cannot be read the error goes up with "read the
+'command line" (without memory 7, else 75: the path cannot be read); until 0.0.302 it was taken as no arguments, and the compiler wrote its Usage text.
 Public Function HostGetArguments(Arguments() As String) As Long
   Dim Bytes() As Byte
   Dim Count As Long
   Dim Start As Long
   Dim Index As Long
   Dim Found As Long
+  Dim Failure As Long
 
   On Error GoTo Failed
-  If (HostReadFile("/proc/self/cmdline", Bytes, Count) <> 0) Then Exit Function
+  Failure = HostReadFile("/proc/self/cmdline", Bytes, Count)
+  If (Failure <> 0) Then
+    If HostIsMemoryError(Failure) Then Err.Raise 7
+    Err.Raise 75
+  End If
   'The first is the program's own name.
   For Index = 0 To (Count - 1)
     If (Bytes(Index) = 0) Then Found = (Found + 1)

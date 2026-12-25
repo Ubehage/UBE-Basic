@@ -1,0 +1,16 @@
+# A Declare of a function of kernel32 that every Windows a made program loads on has (modTargetWindows KERNEL32_FLOOR;
+# Linux: libc.so.6's LIBC_FLOOR) is called through the import the start-up code declares, and the program imports it:
+# Program.bas declares and calls each of them once (each gives its result; ExitProcess ends the program with 7), and
+# the made program imports exactly these, none of them found at its first call (0.0.302: the declarations,
+# kernel32.def and the bound names come from one list; until then AddVectoredExceptionHandler, declared only with Peek
+# or Poke, was found at its first call). GetLastError after GetProcAddress of an empty name: not 0. Linux:
+# ProgramLinux.bas (exit, getrlimit, setrlimit, newlocale, fcntl, open, calloc, realloc, free, __errno_location,
+# pthread_self, pthread_attr_destroy, sched_yield, usleep, sigaction, signal; exit 7); dlopen and dlsym are the
+# library's own, for Console's procedures.
+compiler-exit = 0
+program-exit = 7
+program-output = output.txt
+program-imports = kernel32.dll!AddVectoredExceptionHandler, kernel32.dll!ExitProcess, kernel32.dll!FlsAlloc, kernel32.dll!FlsFree, kernel32.dll!FlsGetValue, kernel32.dll!FlsSetValue, kernel32.dll!GetLastError, kernel32.dll!GetLocaleInfoW, kernel32.dll!GetProcAddress, kernel32.dll!GetProcessHeap, kernel32.dll!HeapAlloc, kernel32.dll!HeapFree, kernel32.dll!HeapReAlloc, kernel32.dll!HeapSize, kernel32.dll!LoadLibraryW, kernel32.dll!Sleep, kernel32.dll!SwitchToThread
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt
+linux-program-imports = libc.so.6: __errno_location, __libc_start_main, calloc, dlopen, dlsym, exit, fcntl, free, getrlimit, memmove, memset, newlocale, open, pthread_attr_destroy, pthread_self, realloc, sched_yield, setrlimit, sigaction, signal, usleep

@@ -11,6 +11,22 @@ Private Const STACK_SPARE As Long = 1048576     '1 MB
 'program may have used up by then (found 2026-12-12: objects that filled a job's 64 MB ended in a crash when
 'their release needed a new stack page).
 Private Const STACK_COMMIT As Long = 1048576    '1 MB
+'The functions of kernel32 that the start-up code and its routines call (WindowsStartupIR, LibraryIR, HeapIR, ThreadIR,
+'MemoryIR), as a list of modBuild's (ImportDeclarations): the IR declares them all at its start, and kernel32.def names
+'them all (LLVM drops those a program does not call, and the program imports only the others). Made programs are
+'marked for Windows Vista (lld-link writes 6.0 as their system version) and run on Windows 7 and later (seen on Windows 7
+'SP1; Vista is not tested: no Vista at hand), so only functions that Vista's kernel32 has by Microsoft's documentation go
+'here (the case import-floor-exists checks them against Windows 7's kernel32).
+'One that came later is looked up when it is needed instead (ThreadIR: GetCurrentThreadStackLimits, Windows 8). A Declare
+'of a function listed here is bound to the import (WindowsBoundImport, modEmit BoundImport); a Declare of any other stays
+'lazy, found at its first call (error 453 where the system has none).
+Private Const KERNEL32_FLOOR As String = "|void @ExitProcess(i32) noreturn|i32 @GetLocaleInfoW(i32, i32, ptr, i32)|ptr @LoadLibraryW(ptr)|ptr @GetModuleHandleW(ptr)|ptr @GetProcAddress(ptr, ptr)|i32 @GetLastError()|void @SetLastError(i32)|ptr @GetProcessHeap()|ptr @HeapAlloc(ptr, i32, i64)|i32 @HeapFree(ptr, i32, ptr)|ptr @HeapReAlloc(ptr, i32, ptr, i64)|i64 @HeapSize(ptr, i32, ptr)|i32 @FlsAlloc(ptr)|ptr @FlsGetValue(i32)|i32 @FlsSetValue(i32, ptr)|i32 @FlsFree(i32)|i32 @SwitchToThread()|void @Sleep(i32)|ptr @AddVectoredExceptionHandler(i32, ptr)|"
+
+'Tells whether a function of kernel32 (Name, with its case) is one every Windows a made program loads on has, which the
+'start-up code declares (KERNEL32_FLOOR): a Declare of it is bound to the import (modEmit BoundImport).
+Public Function WindowsBoundImport(ByVal Name As String) As Boolean
+  WindowsBoundImport = ImportListed(KERNEL32_FLOOR, Name)
+End Function
 
 'Returns the IR of the program's start: it makes the main thread's context (zeroed, with the stack limit
 'that calls check), calls Main with it and ends the process with Main's value (0 for Sub Main). The context
@@ -24,8 +40,8 @@ Private Const STACK_COMMIT As Long = 1048576    '1 MB
 Public Function WindowsStartupIR(ByVal MainIsFunction As Boolean, ByVal UsesMemory As Boolean, ByVal ContextSize As Long) As String
   Dim Text As String
 
-  Text = "declare dllimport void @ExitProcess(i32) noreturn nounwind" & vbLf
-  Text = Text & "declare dllimport i32 @GetLocaleInfoW(i32, i32, ptr, i32) nounwind" & vbLf
+  'Every function of kernel32 it and its routines call (KERNEL32_FLOOR).
+  Text = ImportDeclarations(KERNEL32_FLOOR, "dllimport ")
   Text = Text & "@ube.locale.text = internal global [80 x i16] zeroinitializer" & vbLf
   Text = Text & "@ube.main.ctx = internal global ptr null" & vbLf & vbLf
   Text = Text & "define void @ube_start() noreturn nounwind {" & vbLf & "entry:" & vbLf
@@ -79,20 +95,15 @@ End Function
 'of that stack) it is the main thread's. Another thread's is kept in a fiber-local slot of Windows (FlsAlloc,
 'taken the first time any thread needs it; two threads at once: one keeps its slot, the other frees its own): the
 'first callback on a thread makes it (ContextSize bytes, all 0), with the stack limit at the thread's lowest
-'stack address plus a quarter of its stack, at most STACK_SPARE (GetCurrentThreadStackLimits). Without memory or
-'a slot it gives null. When the thread ends, Windows calls @ube.thread.ended with it: what its PerThread
-'variables and Err hold goes back (@ube.thread.end, modEmit), then its memory. A program without AddressOf calls
+'stack address plus a quarter of its stack, at most STACK_SPARE (@ube.thread.stacklimits). Without memory or
+'a slot it gives null. On another thread it keeps the system's last error for the code that called back. When the
+'thread ends, Windows calls @ube.thread.ended with it: what its PerThread variables and Err hold goes back
+'(@ube.thread.end, modEmit), then its memory. A program without AddressOf calls
 'none of this, so LLVM leaves it and its imports out.
 Private Function ThreadIR(ByVal ContextSize As Long) As String
   Dim Text As String
 
-  Text = vbLf & "declare dllimport i32 @FlsAlloc(ptr) nounwind" & vbLf
-  Text = Text & "declare dllimport ptr @FlsGetValue(i32) nounwind" & vbLf
-  Text = Text & "declare dllimport i32 @FlsSetValue(i32, ptr) nounwind" & vbLf
-  Text = Text & "declare dllimport i32 @FlsFree(i32) nounwind" & vbLf
-  Text = Text & "declare dllimport void @GetCurrentThreadStackLimits(ptr, ptr) nounwind" & vbLf
-  Text = Text & "declare dllimport i32 @SwitchToThread() nounwind" & vbLf
-  Text = Text & "declare dllimport void @Sleep(i32) nounwind" & vbLf
+  Text = vbLf
   'FLS_OUT_OF_INDEXES (-1) until a slot is taken.
   Text = Text & "@ube.thread.slot = internal global i32 -1, align 4" & vbLf & vbLf
   Text = Text & "define internal ptr @ube.thread.context() noinline nounwind {" & vbLf & "entry:" & vbLf
@@ -100,6 +111,11 @@ Private Function ThreadIR(ByVal ContextSize As Long) As String
   Text = Text & "  %highp = alloca i64, align 8" & vbLf
   Text = Text & MainStackTest(STACK_SPARE)
   Text = Text & "other:" & vbLf
+  'The system's last error stays as the caller left it: FlsGetValue sets it (0, or 87 when the thread has no value yet;
+  'measured 2026-12-25), and so can the rest (FlsAlloc, HeapAlloc, the lookup in @ube.thread.stacklimits: 127 where it
+  'finds nothing). Outside code that calls back into the program reads what it set before the call (case
+  'addressof-thread-stack-fallback).
+  Text = Text & "  %lasterror = call i32 @GetLastError()" & vbLf
   Text = Text & "  %slot = load atomic i32, ptr @ube.thread.slot acquire, align 4" & vbLf
   Text = Text & "  %noslot = icmp eq i32 %slot, -1" & vbLf
   Text = Text & "  br i1 %noslot, label %makeslot, label %look" & vbLf
@@ -121,13 +137,14 @@ Private Function ThreadIR(ByVal ContextSize As Long) As String
   Text = Text & "  %has = icmp ne ptr %ctx, null" & vbLf
   Text = Text & "  br i1 %has, label %found, label %make" & vbLf
   Text = Text & "found:" & vbLf
+  Text = Text & "  call void @SetLastError(i32 %lasterror)" & vbLf
   Text = Text & "  ret ptr %ctx" & vbLf
   Text = Text & "make:" & vbLf
   Text = Text & "  %made = call ptr @ube.heap.allocate(i64 " & CStr(ContextSize) & ")" & vbLf
   Text = Text & "  %nomemory = icmp eq ptr %made, null" & vbLf
   Text = Text & "  br i1 %nomemory, label %none, label %limits" & vbLf
   Text = Text & "limits:" & vbLf
-  Text = Text & "  call void @GetCurrentThreadStackLimits(ptr %lowp, ptr %highp)" & vbLf
+  Text = Text & "  call void @ube.thread.stacklimits(ptr %lowp, ptr %highp)" & vbLf
   Text = Text & "  %low = load i64, ptr %lowp" & vbLf
   Text = Text & "  %high = load i64, ptr %highp" & vbLf
   Text = Text & ThreadLimit("%low", "%high", "%made", STACK_SPARE)
@@ -140,9 +157,28 @@ Private Function ThreadIR(ByVal ContextSize As Long) As String
   Text = Text & "  call void @ube.heap.free(ptr %made)" & vbLf
   Text = Text & "  br label %none" & vbLf
   Text = Text & "done:" & vbLf
+  Text = Text & "  call void @SetLastError(i32 %lasterror)" & vbLf
   Text = Text & "  ret ptr %made" & vbLf
   Text = Text & "none:" & vbLf
+  Text = Text & "  call void @SetLastError(i32 %lasterror)" & vbLf
   Text = Text & "  ret ptr null" & vbLf & "}" & vbLf & vbLf
+  'The lowest and the highest address of the thread's stack. Windows 8 and later have GetCurrentThreadStackLimits for
+  'it, found here when it is needed (in kernel32, which every process has loaded: GetModuleHandleW, no load to count),
+  'so that a program still loads on Windows Vista and 7, which have none. There they are read where that function reads
+  'them (disassembled in Windows 11's kernelbase.dll, 2026-12-25): the thread's environment block (at gs:0), the end of
+  'the stack's reserved memory at 0x1478 (DeallocationStack) and its top at 8 (StackBase), at the same places in every
+  'x64 Windows (seen on Windows 7; on Windows 8 and later the case addressof-thread-stack-fallback refuses the lookup).
+  Text = Text & "@ube.thread.kernel32 = private unnamed_addr constant [13 x i16] [i16 107, i16 101, i16 114, i16 110, i16 101, i16 108, i16 51, i16 50, i16 46, i16 100, i16 108, i16 108, i16 0]" & vbLf
+  Text = Text & "@ube.thread.limitsname = private unnamed_addr constant [28 x i8] c""GetCurrentThreadStackLimits\00""" & vbLf
+  Text = Text & "define internal void @ube.thread.stacklimits(ptr %lowp, ptr %highp) noinline nounwind {" & vbLf & "entry:" & vbLf
+  Text = Text & "  %library = call ptr @GetModuleHandleW(ptr @ube.thread.kernel32)" & vbLf
+  Text = Text & "  %loaded = icmp ne ptr %library, null" & vbLf & "  br i1 %loaded, label %find, label %block" & vbLf & "find:" & vbLf
+  Text = Text & "  %limits = call ptr @GetProcAddress(ptr %library, ptr @ube.thread.limitsname)" & vbLf
+  Text = Text & "  %found = icmp ne ptr %limits, null" & vbLf & "  br i1 %found, label %call, label %block" & vbLf & "call:" & vbLf
+  Text = Text & "  call void %limits(ptr %lowp, ptr %highp)" & vbLf & "  ret void" & vbLf & "block:" & vbLf
+  Text = Text & "  %low = load volatile i64, ptr addrspace(256) inttoptr (i64 5240 to ptr addrspace(256)), align 8" & vbLf
+  Text = Text & "  %high = load volatile i64, ptr addrspace(256) inttoptr (i64 8 to ptr addrspace(256)), align 8" & vbLf
+  Text = Text & "  store i64 %low, ptr %lowp" & vbLf & "  store i64 %high, ptr %highp" & vbLf & "  ret void" & vbLf & "}" & vbLf & vbLf
   Text = Text & "define internal void @ube.thread.ended(ptr %ctx) {" & vbLf & "entry:" & vbLf
   Text = Text & "  %none = icmp eq ptr %ctx, null" & vbLf
   Text = Text & "  br i1 %none, label %done, label %end" & vbLf
@@ -218,7 +254,7 @@ Private Function MemoryIR() As String
   Text = Text & "declare void @ube.memory.begin()" & vbLf
   Text = Text & "declare void @ube.memory.end()" & vbLf
   Text = Text & "declare void @ube.memory.fault()" & vbLf
-  Text = Text & "declare dllimport ptr @AddVectoredExceptionHandler(i32, ptr) nounwind" & vbLf & vbLf
+  Text = Text & vbLf
   'The handler gets EXCEPTION_POINTERS: the record (code at 0, address at 16) and the context (Rip at 248).
   'Caught: access violation (C0000005), in-page error (C0000006) and guard page (80000001).
   Text = Text & "define internal i32 @ube.memory.handler(ptr %info) nounwind {" & vbLf & "entry:" & vbLf
@@ -263,9 +299,7 @@ End Function
 Private Function LibraryIR() As String
   Dim Text As String
 
-  Text = vbLf & "declare dllimport ptr @LoadLibraryW(ptr) nounwind" & vbLf
-  Text = Text & "declare dllimport ptr @GetProcAddress(ptr, ptr) nounwind" & vbLf
-  Text = Text & "declare dllimport i32 @GetLastError() nounwind" & vbLf & vbLf
+  Text = vbLf
   Text = Text & "define internal ptr @ube.library.load(ptr %name) nounwind {" & vbLf & "entry:" & vbLf
   Text = Text & "  %library = call ptr @LoadLibraryW(ptr %name)" & vbLf & "  ret ptr %library" & vbLf & "}" & vbLf & vbLf
   Text = Text & "define internal ptr @ube.library.find(ptr %library, ptr %name) nounwind {" & vbLf & "entry:" & vbLf
@@ -294,11 +328,7 @@ End Function
 Private Function HeapIR() As String
   Dim Text As String
 
-  Text = vbLf & "declare dllimport ptr @GetProcessHeap() nounwind" & vbLf
-  Text = Text & "declare dllimport ptr @HeapAlloc(ptr, i32, i64) nounwind" & vbLf
-  Text = Text & "declare dllimport i32 @HeapFree(ptr, i32, ptr) nounwind" & vbLf
-  Text = Text & "declare dllimport ptr @HeapReAlloc(ptr, i32, ptr, i64) nounwind" & vbLf
-  Text = Text & "declare dllimport i64 @HeapSize(ptr, i32, ptr) nounwind" & vbLf & vbLf
+  Text = vbLf
   'HEAP_ZERO_MEMORY (8).
   Text = Text & "define internal ptr @ube.heap.allocate(i64 %bytes) nounwind {" & vbLf & "entry:" & vbLf
   Text = Text & "  %heap = call ptr @GetProcessHeap()" & vbLf
@@ -331,9 +361,8 @@ Public Function WindowsBuild(IRParts() As String, ByVal OutputPath As String, By
 
   WindowsBuild = WriteBuildFile(TempFolder, "program.ll", "", IRParts, Problem)
   If (WindowsBuild <> 0) Then Exit Function
-  WindowsBuild = WriteBuildFile(TempFolder, "kernel32.def", "LIBRARY kernel32.dll" & vbLf & "EXPORTS" & vbLf & "ExitProcess" & vbLf & "GetLocaleInfoW" & vbLf & _
-    "LoadLibraryW" & vbLf & "GetProcAddress" & vbLf & "GetLastError" & vbLf & "AddVectoredExceptionHandler" & vbLf & "GetProcessHeap" & vbLf & "HeapAlloc" & vbLf & "HeapFree" & vbLf & "HeapReAlloc" & vbLf & "HeapSize" & vbLf & _
-    "FlsAlloc" & vbLf & "FlsGetValue" & vbLf & "FlsSetValue" & vbLf & "FlsFree" & vbLf & "GetCurrentThreadStackLimits" & vbLf & "SwitchToThread" & vbLf & "Sleep" & vbLf, IRParts, Problem)
+  WindowsBuild = WriteBuildFile(TempFolder, "kernel32.def", "LIBRARY kernel32.dll" & vbLf & "EXPORTS" & vbLf & ImportNames(KERNEL32_FLOOR), _
+    IRParts, Problem)
   If (WindowsBuild <> 0) Then Exit Function
   'The tools run in TempFolder and are given their files' names alone (RunTool).
   WindowsBuild = RunTool(ToolFolder, "llvm-dlltool", "-m i386:x86-64 -d kernel32.def -l kernel32.lib", TempFolder, Problem)

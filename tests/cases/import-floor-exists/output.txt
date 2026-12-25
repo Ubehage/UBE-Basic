@@ -1,0 +1,8 @@
+Windows start-up code, bound (KERNEL32_FLOOR): 19 names checked
+modules read: 37
+Windows Declares of the library and the compiler: 72 names checked
+Linux start-up code, bound, glibc 2.3 (LIBC_FLOOR): 16 names checked
+Linux start-up code, glibc 2.34 (LIBC_NEWER): 8 names checked
+Linux start-up code, undeclared, glibc 2.34 (LIBC_UNDECLARED): 6 names checked
+Linux Declares of the library and the compiler, glibc 2.34: 55 names checked
+failures 0
