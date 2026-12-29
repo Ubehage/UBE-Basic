@@ -117,7 +117,7 @@ Begin VB.Form MainWindow
       Top             =   0
       Width           =   3000
    End
-   Begin UBEIde.ListPane PropertyList
+   Begin UBEIde.PropPane PropertyList
       Height          =   1500
       Left            =   0
       TabIndex        =   6
@@ -1112,6 +1112,7 @@ Private mForm(0 To 1) As Boolean         ' it is shown as the form that is drawn
 Private WithEvents mPlan As Designer     ' the form that the Properties window and the commands for forms are about
 Private mPlanDoc As ModuleDoc
 Private mPropsLate As Boolean
+Private mPicFolder As String              ' where the last picture came from
 Private mClipBin As FormBin              ' the pictures and lists of the controls that were copied last
 Private mClipText As String
 Private mToolsFor As String              ' what the toolbox was filled with
@@ -1141,7 +1142,6 @@ Private mUps As Long                     ' how many times Upper still looks
 Private mClosedRows As String            ' the closed rows of the Project window
 Private mRowDoc As Collection            ' its rows with a module
 Private mPropDoc As ModuleDoc
-Private mOpenProps As String
 Private mRunDoc As ModuleDoc, mRunLine As Long, mCallLine As Long
 Private mMistakes As Long, mMisPath() As String, mMisLine() As Long, mMisText() As String, mMisKind() As Long
 Private mTrail As Collection             ' where the cursor was before a jump: "path|line|column"
@@ -1200,7 +1200,7 @@ Private Sub Form_Load()
     LowTabs(0).Count = 2: LowTabs(0).SetTab 0, "Errors", False: LowTabs(0).SetTab 1, "Immediate", False
     LowTabs(1).Count = 3: LowTabs(1).SetTab 0, "Locals", False: LowTabs(1).SetTab 1, "Watches", False: LowTabs(1).SetTab 2, "Call Stack", False
     ProjectList.Title = "Project": ProjectList.CanClose = True: ProjectList.Empty1 = "No project is open"
-    PropertyList.Title = "Properties": PropertyList.CanClose = True: PropertyList.SetColumns "Property|Value", "45|55", False: PropertyList.EditColumn = 1
+    PropertyList.Categorized = (GetSetting("UBE", "Window", "Categorized", "0") = "1")
     ErrorList.SetColumns "Description|File|Line", "72|20|8", True: ErrorList.Empty1 = "No errors"
     LocalList.SetColumns "Expression|Value|Type", "34|40|26", True: LocalList.EditColumn = 1: LocalList.Empty1 = "Shown in break mode"
     WatchList.SetColumns "Expression|Value|Type|Context", "28|34|18|20", True: WatchList.EditColumn = 1: WatchList.Empty1 = "No watches"
@@ -1210,7 +1210,7 @@ Private Sub Form_Load()
     Immediate.ShowsHead = False: Immediate.ShowsNumbers = False: Immediate.ShowsMargin = False
     LowTabs(0).Chosen = 0: LowTabs(1).Chosen = 0
     mDockWide = Val(GetSetting("UBE", "Window", "Dock", CStr(Dp(260))))
-    mPropHigh = Val(GetSetting("UBE", "Window", "Properties", CStr(Dp(230))))
+    mPropHigh = Val(GetSetting("UBE", "Window", "Properties", CStr(Dp(330))))
     mLowHigh = Val(GetSetting("UBE", "Window", "Low", CStr(Dp(170))))
     mSplitPart = 0.5: mLowPart = 0.5
     s = GetSetting("UBE", "Window", "Seen", "1110")
@@ -1311,6 +1311,7 @@ Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
     Work.ForgetTextsKept
     SaveSetting "UBE", "Window", "Dock", CStr(mDockWide)
     SaveSetting "UBE", "Window", "Properties", CStr(mPropHigh)
+    SaveSetting "UBE", "Window", "Categorized", IIf(PropertyList.Categorized, "1", "0")
     SaveSetting "UBE", "Window", "Low", CStr(mLowHigh)
     SaveSetting "UBE", "Window", "Seen", IIf(mSeeProject, "1", "0") & IIf(mSeeProps, "1", "0") & IIf(mSeeLow(0), "1", "0") & IIf(mSeeLow(1), "1", "0") & IIf(mSeeTools, "1", "0")
 End Sub
@@ -2248,6 +2249,10 @@ Private Sub Stage_KeyAsked(Index As Integer, KeyCode As Integer, ByVal Shift As 
     Case 2000 + vbKeyV, 1000 + vbKeyInsert: s = "paste"
     Case 2000 + vbKeyA: s = "selectall"
     Case vbKeyDelete: s = "delete"
+    Case 3000 + vbKeyA To 3000 + vbKeyY
+        ' (VB6: Ctrl+Shift and a letter choose a property)
+        If mSeeProps Then PropertyList.JumpTo Chr$(KeyCode)
+        KeyCode = 0
     End Select
     If s <> "" Then KeyCode = 0: Do1 s
     Exit Sub
@@ -2894,59 +2899,34 @@ End Function
 ' ---------------------------------------------------------------- the Properties window
 
 Private Sub FillProperties()
-    Dim d As ModuleDoc, h() As String, k As Long, s As String, level As Long, nm As String, p As Long, w() As String, inner As Long, v As String, base As Long, shut As Boolean
+    Dim d As ModuleDoc, s As String, plan As Designer
     Set d = mPropDoc
     If d Is Nothing Or Not ActiveControl Is ProjectList Then Set d = mShown(mNow)
-    PropertyList.BeginRows
-    If d Is Nothing Then PropertyList.Title = "Properties": PropertyList.EndRows: Exit Sub
-    If d.OpenText() <> "" Then PropertyList.EndRows: Exit Sub
+    If d Is Nothing Then PropertyList.ShowPlan Nothing, "": Exit Sub
+    If d.OpenText() <> "" Then PropertyList.ShowPlan Nothing, "": Exit Sub
     Set mPropDoc = d
     LookAtPlan d
-    PropertyList.Title = "Properties - " & d.Name & " " & d.KindShown
-    PropertyList.AddRow "(Name)" & vbTab & d.Name, 0, 0, "", "(Name)"
-    If d.Kind = "class" Or d.Kind = "usercontrol" Then PropertyList.AddRow IIf(d.Kind = "class", "Instancing", "Public") & vbTab & InstancingOf(d), 0, 0, "", "(Instancing)"
-    If d.Kind <> "module" And d.Kind <> "class" Then
-        h = Split(Replace(d.Buffer.Head, vbCr, ""), vbLf)
-        For k = 0 To UBound(h)
-            s = Trim$(h(k))
-            If Left$(s, 6) = "Begin " Then
-                w = Split(s, " ")
-                level = level + 1
-                If level > 1 And inner = 0 Then
-                    nm = "c" & w(2) & k
-                    shut = InStr(mOpenProps, "|" & nm & "|") = 0
-                    PropertyList.AddRow w(2) & vbTab & Mid$(w(1), InStr(w(1), ".") + 1), 0, IIf(shut, 1, 2), "control", nm
-                    base = level
-                    If shut Then inner = level
-                End If
-            ElseIf s = "End" Then
-                If inner = level Then inner = 0
-                level = level - 1
-            ElseIf Left$(s, 13) = "BeginProperty" Or s = "EndProperty" Then
-            ElseIf level > 0 And inner = 0 Then
-                p = InStr(s, "=")
-                If p > 0 Then
-                    v = Trim$(Mid$(s, p + 1))
-                    If InStr(v, "'") > 0 And Left$(v, 1) <> """" Then v = Trim$(Left$(v, InStr(v, "'") - 1)) & " - " & Mid$(v, InStr(v, "'") + 1)
-                    If Left$(v, 1) = """" And Right$(v, 1) = """" And Len(v) > 1 Then v = Mid$(v, 2, Len(v) - 2)
-                    PropertyList.AddRow Trim$(Left$(s, p - 1)) & vbTab & v, IIf(level > 1, 1, 0), 0, "", "p" & k, cSoft
-                End If
-            End If
-        Next
+    If mPlanDoc Is d Then Set plan = mPlan
+    s = vbTab & d.KindShown & vbCrLf & "(Name)" & vbTab & d.Name
+    If d.Kind = "class" Then
+        s = s & vbCrLf & "Instancing" & vbTab & InstancingOf(d) & vbTab & InstancingFor(d)
+    ElseIf d.Kind = "usercontrol" Then
+        s = s & vbCrLf & "Public" & vbTab & InstancingOf(d) & vbTab & "True|False"
     End If
-    PropertyList.EndRows
+    PropertyList.ShowPlan plan, s
 End Sub
 
-Private Sub PropertyList_RowToggled(ByVal Index As Long)
-    Dim k As String
-    On Error GoTo Fault
-    k = "|" & PropertyList.RowKey(Index) & "|"
-    If PropertyList.RowState(Index) = 2 Then mOpenProps = Replace(mOpenProps, k, "") Else mOpenProps = mOpenProps & k
-    FillProperties
-    Exit Sub
-Fault:
-    Oops "PropertyList_RowToggled"
-End Sub
+' As VB6: what a class may be depends on the project's kind.
+Private Function InstancingFor(ByVal Doc As ModuleDoc) As String
+    Dim t As String
+    If Not Doc.Project Is Nothing Then t = LCase$(Doc.Project.Setting("Type"))
+    Select Case t
+    Case "oledll": InstancingFor = "1 - Private|2 - PublicNotCreatable|5 - MultiUse|6 - GlobalMultiUse"
+    Case "oleexe": InstancingFor = "1 - Private|2 - PublicNotCreatable|3 - SingleUse|4 - GlobalSingleUse|5 - MultiUse|6 - GlobalMultiUse"
+    Case "control": InstancingFor = "1 - Private|2 - PublicNotCreatable"
+    Case Else: InstancingFor = "1 - Private"
+    End Select
+End Function
 
 Private Function InstancingOf(ByVal Doc As ModuleDoc) As String
     Dim made As Boolean, seen As Boolean
@@ -2963,14 +2943,13 @@ Private Function InstancingOf(ByVal Doc As ModuleDoc) As String
     End If
 End Function
 
-Private Sub PropertyList_RowEdited(ByVal Index As Long, ByVal Text As String)
+Private Sub PropertyList_PlainEdited(ByVal Key As String, ByVal Text As String)
     Dim d As ModuleDoc, n As Long, h As String
     On Error GoTo Fault
     Set d = mPropDoc
     If d Is Nothing Then Exit Sub
-    If d.IsLibrary Then FillProperties: MayChangeLibrary d: Exit Sub
-    If mDesk.State <> dskDesign Then Say "Properties are changed in design mode.": FillProperties: Exit Sub
-    Select Case PropertyList.RowKey(Index)
+    If Not MayChange(d) Then FillProperties: Exit Sub
+    Select Case Key
     Case "(Name)"
         Text = Trim$(Text)
         If Not IsGoodName(Text) Then
@@ -2984,7 +2963,7 @@ Private Sub PropertyList_RowEdited(ByVal Index As Long, ByVal Text As String)
             ShowCaption
             mListLate = True
         End If
-    Case "(Instancing)"
+    Case "Instancing", "Public"
         h = d.Buffer.Head
         If d.Kind = "usercontrol" Then
             h = PutAttribute(PutAttribute(h, "VB_Exposed", Left$(LCase$(Text), 1) = "t"), "VB_Creatable", True)
@@ -3003,13 +2982,94 @@ Private Sub PropertyList_RowEdited(ByVal Index As Long, ByVal Text As String)
             End If
         End If
         If h <> d.Buffer.Head Then d.PutLines h: Edited1: mListLate = True
-    Case Else
-        Say "The properties of forms are changed in the designer, which comes in the IDE's next stage."
     End Select
     FillProperties
     Exit Sub
 Fault:
-    Oops "PropertyList_RowEdited"
+    Oops "PropertyList_PlainEdited"
+End Sub
+
+Private Sub PropertyList_Said(ByVal Text As String)
+    On Error GoTo Fault
+    MsgBox Text, vbExclamation, IDE_NAME
+    Exit Sub
+Fault:
+    Oops "PropertyList_Said"
+End Sub
+
+Private Sub PropertyList_BeforeChange(Cancel As Boolean)
+    On Error GoTo Fault
+    Cancel = Not MayChange(mPlanDoc)
+    Exit Sub
+Fault:
+    Oops "PropertyList_BeforeChange"
+End Sub
+
+' The form gets the name Text: "" or why it cannot.
+Private Sub PropertyList_FormNaming(ByVal Text As String, Problem As String)
+    Dim d As ModuleDoc
+    On Error GoTo Fault
+    If mPlanDoc.Project Is Nothing Then Exit Sub
+    Set d = Work.DocNamed(mPlanDoc.Project, Text)
+    If Not d Is Nothing Then If Not d Is mPlanDoc Then Problem = "Name conflicts with existing module, project, or object library"
+    If LCase$(Text) = LCase$(mPlanDoc.Project.Name) Then Problem = "Name conflicts with existing module, project, or object library"
+    Exit Sub
+Fault:
+    Oops "PropertyList_FormNaming"
+End Sub
+
+Private Sub PropertyList_FontAsked()
+    Dim it As FormItem, n As String, s As Double, w As Long, u As Boolean, i As Boolean, k As Boolean, c As Long
+    On Error GoTo Fault
+    Set it = mPlan.Lead
+    n = mPlan.Shown(it, "Font")
+    s = Val(it.Part("Font", "Size")): If s = 0 Then s = 8.25
+    w = Val(it.Part("Font", "Weight")): c = Val(it.Part("Font", "Charset"))
+    u = Val(it.Part("Font", "Underline")) <> 0: i = Val(it.Part("Font", "Italic")) <> 0: k = Val(it.Part("Font", "Strikethrough")) <> 0
+    If FontBox.Ask(n, s, w, u, i, k) Then mPlan.SetFont n, s, c, w, u, i, k
+    Unload FontBox
+    Exit Sub
+Fault:
+    Oops "PropertyList_FontAsked"
+End Sub
+
+Private Sub PropertyList_PictureAsked(ByVal Name As String)
+    Dim f As String, b() As Byte, n As Long, s As String, k As Long, isIcon As Boolean, p As StdPicture
+    On Error GoTo Fault
+    isIcon = (Name = "Icon" Or Name = "MouseIcon" Or Name = "DragIcon")
+    If isIcon Then s = "Icons and Cursors|*.ico;*.cur;*.png;*.bmp;*.icns" Else s = "Pictures|*.bmp;*.dib;*.gif;*.jpg;*.jpeg;*.png;*.wmf;*.emf;*.ico;*.cur"
+    If mPicFolder = "" Then mPicFolder = FolderForNew(mPlanDoc.Project)
+    f = AskFile("Load " & IIf(isIcon, "Icon", "Picture"), False, s & "|All Files|*.*", mPicFolder, "")
+    If f = "" Then Exit Sub
+    mPicFolder = FolderPart(f)
+    n = ReadBytesFile(f, b)
+    s = ""
+    If isIcon Then
+        s = MakeIcon(b, n)
+        If s <> "" Then s = FilePart(f) & " " & s
+    Else
+        On Error Resume Next
+        Set p = LoadPicture(f)
+        If Err.Number <> 0 Or n = 0 Then s = "Invalid picture"
+        On Error GoTo Fault
+    End If
+    If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: Exit Sub
+    s = String$(n, 32)
+    For k = 1 To n: Mid$(s, k, 1) = ChrW$(b(k - 1)): Next
+    mPlan.SetPicture Name, s
+    Exit Sub
+Fault:
+    Oops "PropertyList_PictureAsked"
+End Sub
+
+' Letters typed on the form go to the property that was chosen last.
+Private Sub Stage_LetterAsked(Index As Integer, ByVal Letter As String)
+    On Error GoTo Fault
+    If mPropsLate Then mPropsLate = False: FillProperties
+    If mSeeProps And mPlanDoc Is mShown(Index) Then PropertyList.TypeLetter Letter
+    Exit Sub
+Fault:
+    Oops "Stage_LetterAsked"
 End Sub
 
 Private Function PutAttribute(ByVal Head As String, ByVal Name As String, ByVal Yes As Boolean) As String
@@ -3712,7 +3772,7 @@ Private Sub Do1(ByVal Key As String)
     Case "calls": ToggleLow 1, 2, CallList
     Case "toolbox": mSeeTools = Not mSeeTools: Arrange: CheckMenu "View", "toolbox", mSeeTools
     Case "project": mSeeProject = True: Arrange: ProjectList.SetFocus
-    Case "properties": mSeeProps = True: Arrange: PropertyList.SetFocus: If PropertyList.Chosen < 0 And PropertyList.Count > 0 Then PropertyList.Chosen = 0
+    Case "properties": mSeeProps = True: Arrange: PropertyList.SetFocus
     Case "split", "splitw": SplitView Not mSplit
     Case "dark": OptDark = Not OptDark: SaveOptions: PickTheme OptDark: UseLooks
     ' ---- Project

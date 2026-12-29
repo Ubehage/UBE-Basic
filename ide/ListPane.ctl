@@ -36,10 +36,12 @@ Public Event ButtonAsked(ByVal Index As Long)         ' the button beside the va
 Public Event RowCleared(ByVal Index As Long)          ' Del on a row of RB_FIXED
 Public Event MenuAsked(ByVal Index As Long)
 Public Event CloseAsked()
+Public Event FocusGone()
 Public Event KeyAsked(ByRef KeyCode As Integer, ByVal Shift As Integer)
 
 Public EditColumn As Long              ' this column can be changed by a click on it or F2; -1: none
 Public Empty1 As String                ' what stands there when there is no row
+Public OneClick As Boolean             ' a list that drops down: the row under the mouse is the chosen one, and one click opens it
 
 ' What a row has beside its value
 Public Enum RowButtons
@@ -88,8 +90,10 @@ End Sub
 
 Public Sub BeginRows()
     If mChosen >= 0 And mChosen < mCount Then mChosenKey = mKey(mChosen)
-    mCount = 0
+    mFilling = True
     StopEdit False
+    mFilling = False
+    mCount = 0
 End Sub
 
 ' Text: the columns with a Tab between them. State: 0 a leaf, 1 closed, 2 open. Key: the row is known by it when the list is made again.
@@ -130,6 +134,10 @@ End Property
 
 Public Property Get RowState(ByVal Index As Long) As Long
     If Index >= 0 And Index < mCount Then RowState = mState(Index)
+End Property
+
+Public Property Get ColumnLeft(ByVal Column As Long) As Long
+    ColumnLeft = ColumnX(Column)
 End Property
 
 Public Property Get Editing() As Boolean
@@ -248,18 +256,25 @@ Public Sub Draw()
                 ElseIf HasBoxes() Then
                     x = x + Dp(15)
                 End If
-                If mIcon(k) <> "" Then DrawIcon mIcon(k), x - Dp(1), y + (mRowHigh - Dp(18)) \ 2, -1: x = x + Dp(20)
+                If mIcon(k) <> "" And Not HasSwatch(k) Then DrawIcon mIcon(k), x - Dp(1), y + (mRowHigh - Dp(18)) \ 2, -1: x = x + Dp(20)
             End If
+            If c = EditColumn Then If HasSwatch(k) Then DrawIcon mIcon(k), x - Dp(4), y + (mRowHigh - Dp(18)) \ 2, -1: x = x + Dp(16)
             If c <= UBound(w) Then Write1 x, y + Dp(2), Fitting(w(c), x2 - x - Dp(4) - IIf(k = mChosen And c = EditColumn, ButtonWide(k), 0)), ink
         Next
         If k = mChosen And ButtonWide(k) > 0 Then DrawButton ListWide - mRowHigh, y, (mButton(k) And RB_LIST) <> 0
     Next
+    If OneClick Then Line (0, 0)-(ScaleWidth - 1, ScaleHeight - 1), cSoft, B
     If mBar.Needed Then
         x = ScaleWidth - Dp(12)
         Fill x, HeadBottom, ScaleWidth, ScaleHeight, cFace
         Fill x + Dp(3), HeadBottom + mBar.ThumbAt, ScaleWidth - Dp(2), HeadBottom + mBar.ThumbAt + mBar.ThumbSize, IIf(mPress = 1, cSoft, cThumb)
     End If
 End Sub
+
+' A colour stands beside the value, any other icon before the name.
+Private Function HasSwatch(ByVal Index As Long) As Boolean
+    HasSwatch = EditColumn >= 0 And Left$(mIcon(Index), 1) = "="
+End Function
 
 Private Sub DrawButton(ByVal X As Long, ByVal Y As Long, ByVal Arrow As Boolean)
     Dim k As Long, m As Long
@@ -323,6 +338,7 @@ Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Sing
         x0 = Dp(6) + mLevel(k) * Dp(16)
         If X >= x0 - Dp(4) And X < x0 + Dp(12) Then RaiseEvent RowToggled(k): Exit Sub
     End If
+    If OneClick Then mPress = IIf(Button = 1, 2, 0): Chosen = k: Exit Sub
     Chosen = k
     RaiseEvent RowPicked(k)
     If k >= mCount Then Exit Sub
@@ -352,6 +368,11 @@ Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Sing
         Draw
         Exit Sub
     End If
+    If OneClick And X < ListWide Then
+        k = RowAt(Y)
+        If k >= 0 And k <> mChosen And k < mTop + mRows Then Chosen = k
+        Exit Sub
+    End If
     want = vbDefault
     If mShowsHeads And Y >= mTitleHigh And Y < HeadBottom Then
         For k = 1 To mColumns - 1
@@ -368,6 +389,7 @@ Private Sub UserControl_MouseUp(Button As Integer, Shift As Integer, X As Single
     On Error GoTo Fault
     mSizing = -1
     If mPress = 1 Then mPress = 0: mBar.Dragged = False: Draw
+    If mPress = 2 Then mPress = 0: If mChosen >= 0 And RowAt(Y) = mChosen Then RaiseEvent RowOpened(mChosen)
     Exit Sub
 Fault:
     Oops "UserControl_MouseUp"
@@ -375,7 +397,7 @@ End Sub
 
 Private Sub UserControl_DblClick()
     On Error GoTo Fault
-    If mChosen >= 0 And mEditing < 0 Then RaiseEvent RowOpened(mChosen)
+    If mChosen >= 0 And mEditing < 0 And Not OneClick Then RaiseEvent RowOpened(mChosen)
     Exit Sub
 Fault:
     Oops "UserControl_DblClick"
@@ -453,6 +475,7 @@ Private Sub UserControl_LostFocus()
     On Error GoTo Fault
     mFocused = False
     Draw
+    RaiseEvent FocusGone
     Exit Sub
 Fault:
     Oops "UserControl_LostFocus"
@@ -473,7 +496,7 @@ Public Sub StartEdit(ByVal Index As Long)
     Chosen = Index
     mFilling = True
     mEditing = Index
-    x1 = ColumnX(EditColumn)
+    x1 = ColumnX(EditColumn) + IIf(HasSwatch(Index), Dp(18), 0)
     Editor.Font.Name = UI_FACE: Editor.Font.Size = UI_POINTS
     Editor.BackColor = cPaper: Editor.ForeColor = cInk
     Editor.Text = RowText(Index, EditColumn)
@@ -490,6 +513,7 @@ Private Sub StopEdit(ByVal Take As Boolean)
     k = mEditing: t = Editor.Text
     mEditing = -1
     Editor.Visible = False
+    If Not Take And Not mFilling And k < mCount Then If (mButton(k) And RB_LIVE) <> 0 And t <> RowText(k, EditColumn) Then RaiseEvent RowTyped(k, RowText(k, EditColumn))
     If Take And k < mCount Then If t <> RowText(k, EditColumn) Then RaiseEvent RowEdited(k, t)
 End Sub
 

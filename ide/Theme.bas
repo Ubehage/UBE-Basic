@@ -55,6 +55,7 @@ End Sub
 ' The strokes of an icon on a field of 18 by 18: l line, b box, f filled box, c circle, d disc, t triangle to the right (x, y1, y2),
 ' # what follows in another colour (0 the text's, 1 green, 2 blue, 3 red, 4 yellow, 5 grey).
 Public Function IconOf(ByVal Name As String) As String
+    If Left$(Name, 1) = "=" Then IconOf = Name: Exit Function
     Select Case Name
     Case "new": IconOf = "l4,2,11,2 l11,2,14,5 l14,5,14,16 l14,16,4,16 l4,16,4,2 #1 l9,7,9,13 l6,10,12,10"
     Case "open": IconOf = "#4 f2,5,16,14 f2,3,8,5 #0 b2,5,16,14"
