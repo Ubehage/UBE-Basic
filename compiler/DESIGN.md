@@ -1796,6 +1796,10 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its
   name, so nothing that knows functions by name had to change. Callers and named arguments use the name as written. The Immediate window
   decides the same way (`DebugEval.Beside`). Tested in `tests/step7/paramnames` and `tests/step10/debugger/params.txt`.
+- **Variables with the name of a function that UBE added:** `VB_FUNCTIONS` lists VB6's functions; every other public function of the library is
+  UBE's, and `CheckNames` lets the program use its name. `Compilation.AddedNames` then marks (`STD_MARK` before the name) each use where only
+  the function can be meant, by the same test as for parameters. A function added to the library that VB6 does have goes into the
+  list. Tested in `tests/step7/addednames`.
 - **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
   type of what it names.
 - **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.

@@ -46,6 +46,7 @@ Private mHasCom As Boolean              ' it has classes and constants of type l
 
 Private mMod() As SourceModule
 Private mModInternal() As Boolean
+Private mAddedNames As String               ' "|lasterror|asca|": the functions that UBE added which the program has variables named after
 Private mMdiForm As Long                    ' the variable that is the project's MDI form, and 1; 0: there is none
 Private mModCount As Long
 
@@ -734,14 +735,30 @@ Private Function SelfSeen(ByVal M As Long, ByVal Name As String, ByVal FromModul
     SelfSeen = True
 End Function
 
-' No variable, constant or member of an Enum of the program has the name of a function it can call (01-language.md "Identifiers and type characters").
+' The functions of VB6. No variable, constant or member of an Enum of the program has the name of one (CheckNames); it may have that of a function that
+' UBE added (owner, 2026-12-29): the variable is the nearest then, and Information.LastError() the function.
+Private Const VB_FUNCTIONS As String = _
+    " abs array asc ascb ascw atn calendar callbyname cbool cbyte ccur cdate cdbl cdec choose chr chrb chrw cint clng command cos " & _
+    "createobject csng cstr curdir cvar cvdate cverr date dateadd datediff datepart dateserial datevalue day ddb dir doevents environ " & _
+    "eof erl err error exp fileattr filedatetime filelen filter fix format formatcurrency formatdatetime formatnumber formatpercent " & _
+    "forms freefile fv getallsettings getattr getobject getsetting hex hour iif imestatus input inputb instr instrb instrrev int ipmt " & _
+    "irr isarray isdate isempty iserror ismissing isnull isnumeric isobject join lbound lcase left leftb len lenb loadpicture " & _
+    "loadresdata loadrespicture loadresstring loc lof log ltrim macid macscript mid midb minute mirr month monthname now nper npv " & _
+    "objptr oct partition pmt ppmt printers pv qbcolor rate replace rgb right rightb rnd round rtrim second seek sgn shell sin sln " & _
+    "space split sqr str strcomp strconv string strptr strreverse switch syd tan time timer timeserial timevalue trim typename ubound " & _
+    "ucase val varptr vartype weekday weekdayname year "
+
+' No variable, constant or member of an Enum of the program has the name of a function of VB6 or of its own that it can call (01-language.md
+' "Identifiers and type characters").
 ' Free are the members of Types, and all parameters (PartNames).
 Private Sub CheckNames(ByVal Diag As Diagnostics)
     Dim head(0 To 255) As Long, after() As Long, nm() As String, owner() As Long, cnt As Long
-    Dim i As Long, n As Long, k As Long, mm As SourceModule, free() As Boolean, w As String, h As Long, what As String, own() As String
+    Dim i As Long, n As Long, k As Long, mm As SourceModule, free() As Boolean, w As String, h As Long, what As String, own() As String, added As String
+    added = "|atomicadd|atomicexchange|atomiccompareexchange|"
+    mAddedNames = "|"
     ReDim after(0 To mProcCount + 20): ReDim nm(0 To mProcCount + 20): ReDim owner(0 To mProcCount + 20)
     ' the functions, in chains by NameHash: owner -1 is one that every module sees
-    own = Split("lbound ubound varptr strptr objptr atomicadd atomicexchange atomiccompareexchange", " ")
+    own = Split("lbound ubound varptr strptr objptr", " ")
     For i = 0 To UBound(own)
         cnt = cnt + 1
         nm(cnt) = own(i): owner(cnt) = -1
@@ -752,6 +769,7 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
             If mMod(k).IsLibrary Then
                 h = 0
                 If mMod(k).IsClass Or mModInternal(k) Or Not mProcPublic(i) Or mMod(k).ComKind <> 0 Then h = 1
+                If h = 0 Then If InStr(VB_FUNCTIONS, " " & mProcName(i) & " ") = 0 Then h = 1: added = added & mProcName(i) & "|"
             ElseIf mProcKind(i) <> PK_PLAIN Then
                 h = 1               ' (a property of the program)
             Else
@@ -787,6 +805,7 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
             For n = 1 To mm.NodeCount - 1
                 If mm.Kind(n) = ND_DIM And Not free(n) And (mm.Flags(n) And DF_CONTROL) = 0 Then       ' (a control may, as VB6: BuildClass)
                     w = LCase$(mm.Text(n))
+                    If InStr(added, "|" & w & "|") > 0 And w <> "" Then If InStr(mAddedNames, "|" & w & "|") = 0 Then mAddedNames = mAddedNames & w & "|"
                     k = 0
                     If w <> "" Then k = head(NameHash(w))
                     Do While k <> 0
@@ -834,6 +853,70 @@ Public Sub PartNames()
             Loop
         End If
     Next
+    If Len(mAddedNames) > 1 Then AddedNames
+End Sub
+
+' A variable or constant may have the name of a function that UBE added (CheckNames). It is what the name means where it can be meant; where only the
+' function can, the name gets the mark of the library's own.
+Private Sub AddedNames()
+    Dim i As Long, p As Long, n As Long, a As Long, last As Long, mm As SourceModule, where As SourceModule, node As Long
+    For i = 0 To mModCount - 1
+        Set mm = mMod(i)
+        If Not mm.IsLibrary Then
+            p = mm.A(mm.RootNode)
+            Do While p <> 0
+                If mm.Kind(p) = ND_PROC Then
+                    last = mm.NodeCount - 1
+                    If mm.NextNode(p) > p Then last = mm.NextNode(p) - 1
+                    For n = p + 1 To last
+                        a = 0
+                        Select Case mm.Kind(n)
+                        Case ND_NAME: a = n
+                        Case ND_INDEX, ND_CALL, ND_CALLNEW, ND_MEMBER: a = mm.A(n)
+                        End Select
+                        If a <> 0 Then
+                            If mm.Kind(a) = ND_NAME Then
+                                If InStr(mAddedNames, "|" & LCase$(mm.Text(a)) & "|") > 0 Then
+                                    FindMeant mm, i, p, last, LCase$(mm.Text(a)), where, node
+                                    If node <> 0 Then
+                                        If a = n Then
+                                            If OtherType(mm, a, where, node) Then mm.Text(a) = STD_MARK & mm.Text(a)
+                                        ElseIf IsTheFunction(mm, n, where, node) Then
+                                            mm.Text(a) = STD_MARK & mm.Text(a)
+                                        End If
+                                    End If
+                                End If
+                            End If
+                        End If
+                    Next
+                End If
+                p = mm.NextNode(p)
+            Loop
+        End If
+    Next
+End Sub
+
+' The variable Name that the procedure at Proc (to node Last) of module M sees: node Node of Where, 0: none.
+Private Sub FindMeant(ByVal mm As SourceModule, ByVal M As Long, ByVal Proc As Long, ByVal Last As Long, ByVal Name As String, ByRef Where As SourceModule, ByRef Node As Long)
+    Dim n As Long, k As Long, amb As Boolean
+    Set Where = mm
+    Node = 0
+    For n = Proc + 1 To Last
+        If mm.Kind(n) = ND_DIM Then If LCase$(mm.Text(n)) = Name Then Node = n: Exit Sub
+    Next
+    ' (a parameter: PartNames)
+    n = mm.A(Proc)
+    Do While n <> 0
+        If LCase$(mm.Text(n)) = Name Then Exit Sub
+        n = mm.NextNode(n)
+    Loop
+    If mm.IsClass Then
+        k = FindFieldIn(M, Name)
+        If k >= 0 Then Node = FieldNode(M, k): Exit Sub
+    End If
+    If FindProcInModule(Name, M) >= 0 Then Exit Sub
+    k = FindVar(Name, M, amb)
+    If k >= 0 And Not amb Then If Not mMod(mVarModule(k)).IsLibrary Then Set Where = mMod(mVarModule(k)): Node = mVarNode(k)
 End Sub
 
 ' Code in module M can call something named Name. (What a form inherits: any name.)
@@ -857,7 +940,7 @@ Private Function PartIn(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As
                 Exit Do
             Case ND_NAME
                 If LCase$(mm.Text(n)) = Name Then
-                    If OtherType(mm, n, P) Then
+                    If OtherType(mm, n, mm, P) Then
                         found = True
                     ElseIf Mark Then
                         mm.Text(n) = mm.Text(n) & STD_MARK
@@ -869,7 +952,7 @@ Private Function PartIn(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As
                 If k <> 0 Then
                     If mm.Kind(k) = ND_NAME Then
                         If LCase$(mm.Text(k)) = Name Then
-                            If IsTheFunction(mm, n, P) Then
+                            If IsTheFunction(mm, n, mm, P) Then
                                 found = True
                                 If mm.Kind(n) <> ND_MEMBER Then If PartIn(mm, mm.B(n), P, Name, Mark) Then found = True
                                 Exit Do
@@ -890,22 +973,22 @@ Private Function PartIn(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As
     PartIn = found
 End Function
 
-' The type character of the name Node is not that of the parameter P (Left$ where Left is a Single or a Variant).
-Private Function OtherType(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As Long) As Boolean
+' The type character of the name Node is not that of the parameter P in Pm (Left$ where Left is a Single or a Variant).
+Private Function OtherType(ByVal mm As SourceModule, ByVal Node As Long, ByVal Pm As SourceModule, ByVal P As Long) As Boolean
     Dim ty As Long
     If mm.TypeId(Node) = TY_NONE Or mm.TypeId(Node) = TY_UNRESOLVED Then Exit Function
-    ty = mm.TypeId(P)
+    ty = Pm.TypeId(P)
     If IsArrayType(ty) Then ty = ElemType(ty)
     OtherType = (ty <> mm.TypeId(Node))
 End Function
 
 ' Node is Name(arguments), a call or Name.member, where Name is also that of the parameter P: only something else can be meant.
-Private Function IsTheFunction(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As Long) As Boolean
+Private Function IsTheFunction(ByVal mm As SourceModule, ByVal Node As Long, ByVal Pm As SourceModule, ByVal P As Long) As Boolean
     Dim ty As Long, a As Long
     IsTheFunction = True
     If mm.Kind(Node) = ND_CALL Or mm.Kind(Node) = ND_CALLNEW Then Exit Function          ' (a value is no statement)
-    If OtherType(mm, mm.A(Node), P) Then Exit Function
-    ty = mm.TypeId(P)
+    If OtherType(mm, mm.A(Node), Pm, P) Then Exit Function
+    ty = Pm.TypeId(P)
     If mm.Kind(Node) = ND_MEMBER Then
         If IsUdtType(ty) Or IsClassType(ty) Or ty = TY_VARIANT Or IsArrayType(ty) Then IsTheFunction = False
     ElseIf IsArrayType(ty) Or ty = TY_VARIANT Then
