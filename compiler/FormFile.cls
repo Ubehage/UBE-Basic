@@ -313,7 +313,7 @@ Private Sub ReadItems(ByVal Owner As String, ByVal IsForm As Boolean, ByVal Kept
     Do
         mAt = mAt + 1
         If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this Begin has no End": Exit Sub
-        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        ln = Spaced(mLines(mAt))
         w = LCase$(ln)
         If w = "end" Then
             If Not IsForm And Not built Then Make ".Built": Make "End With"
@@ -342,7 +342,7 @@ End Sub
 Private Function IndexLine() As String
     Dim k As Long, w As String, inside As Long
     For k = mAt + 1 To UBound(mLines)
-        w = LCase$(Trim$(Replace(mLines(k), vbTab, " ")))
+        w = LCase$(Spaced(mLines(k)))
         If Left$(w, 14) = "beginproperty " Then
             inside = inside + 1
         ElseIf w = "endproperty" Then
@@ -437,7 +437,7 @@ End Function
 Private Sub ReadBinds(ByVal First As Long)
     Dim i As Long, w As String, nm As String, n As Long, front As String, rest As String
     For i = mAt To UBound(mLines)
-        w = Trim$(Replace(mLines(i), vbTab, " "))
+        w = Spaced(mLines(i))
         If LCase$(w) Like "attribute *.vb_memberflags*=*""*""" Then
             nm = Trim$(Mid$(w, 11, InStr(w, ".") - 11))
             n = Val("&H" & Mid$(w, InStr(w, """") + 1))
@@ -456,7 +456,7 @@ Private Sub ReadBindings()
     Do
         mAt = mAt + 1
         If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
-        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        ln = Spaced(mLines(mAt))
         If LCase$(ln) = "endproperty" Then
             If had(0) <> """""" And had(2) <> """""" Then
                 Make ".AllBindings.FromFile " & had(0) & ", " & had(1) & ", " & had(2) & ", " & had(3)
@@ -488,7 +488,7 @@ Private Sub SkipFormat()
     mDiag.Warn mFile, mAt + 1, "DataFormat is not possible in 64-bit programs: the field is shown as CStr writes it"
     Do While mAt < UBound(mLines)
         mAt = mAt + 1
-        ln = LCase$(Trim$(Replace(mLines(mAt), vbTab, " ")))
+        ln = LCase$(Spaced(mLines(mAt)))
         If Left$(ln, 14) = "beginproperty " Then depth = depth + 1
         If ln = "endproperty" Then If depth = 0 Then Exit Sub Else depth = depth - 1
     Loop
@@ -543,7 +543,7 @@ Private Sub ReadKeptBlock(ByVal Name As String, ByVal Kept As Long)
         Do
             mAt = mAt + 1
             If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
-            ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+            ln = Spaced(mLines(mAt))
             If LCase$(ln) = "endproperty" Then Exit Do
             If LCase$(Left$(ln, 14)) = "beginproperty " Then ReadKeptBlock Trim$(Mid$(ln, 15)), 3 Else If ln <> "" Then ReadKept ln, 3
         Loop
@@ -555,7 +555,7 @@ Private Sub ReadKeptBlock(ByVal Name As String, ByVal Kept As Long)
         Do
             mAt = mAt + 1
             If mAt > UBound(mLines) Then mAt = UBound(mLines): Exit Sub
-            ln = LCase$(Trim$(Replace(mLines(mAt), vbTab, " ")))
+            ln = LCase$(Spaced(mLines(mAt)))
         Loop Until ln = "endproperty"
         Exit Sub
     End If
@@ -563,7 +563,7 @@ Private Sub ReadKeptBlock(ByVal Name As String, ByVal Kept As Long)
     Do
         mAt = mAt + 1
         If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
-        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        ln = Spaced(mLines(mAt))
         If LCase$(ln) = "endproperty" Then Exit Do
         If ln <> "" Then ReadProperty ln, False, True
     Loop
@@ -695,9 +695,20 @@ Private Function LooksOfCode() As String
     LooksOfCode = found
 End Function
 
+' A line of the header without the blanks around it, its tabs as spaces; those in a string stay (the caption of a menu may have one).
+Private Function Spaced(ByVal Line As String) As String
+    Dim i As Long, quoted As Boolean
+    If InStr(Line, vbTab) = 0 Then Spaced = Trim$(Line): Exit Function
+    For i = 1 To Len(Line)
+        If Mid$(Line, i, 1) = """" Then quoted = Not quoted
+        If Mid$(Line, i, 1) = vbTab And Not quoted Then Mid$(Line, i, 1) = " "
+    Next
+    Spaced = Trim$(Line)
+End Function
+
 ' A line of code in small letters, without a remark, and without Public and Static.
 Private Function PlainLine(ByVal Line As String) As String
-    PlainLine = LCase$(WithoutRemark(Trim$(Replace(Line, vbTab, " "))))
+    PlainLine = LCase$(WithoutRemark(Spaced(Line)))
     If Left$(PlainLine, 7) = "public " Then PlainLine = Trim$(Mid$(PlainLine, 8))
     If Left$(PlainLine, 7) = "static " Then PlainLine = Trim$(Mid$(PlainLine, 8))
     Do While InStr(PlainLine, "  ") > 0
@@ -715,7 +726,7 @@ Private Sub ReadPropertyBlock(ByVal Name As String, ByVal IsForm As Boolean)
     Do
         mAt = mAt + 1
         If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
-        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        ln = Spaced(mLines(mAt))
         If LCase$(ln) = "endproperty" Then Exit Do
         If LCase$(Left$(ln, 14)) = "beginproperty " Then
             ReadPropertyBlock Trim$(Mid$(ln, 15)), IsForm
