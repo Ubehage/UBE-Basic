@@ -22,22 +22,25 @@ Public Event ToolPut(ByVal Class As String)                                ' a d
 Public Event CloseAsked()
 
 Private mClass() As String, mIcons() As String, mCount As Long
+Private mColors() As String               ' of a control of the project: its ToolboxBitmap
+Private mOnForm As Boolean
 Private mChosen As Long, mHot As Long, mLast As Long
 Private mTop As Long                      ' rows above the first one that is seen
 
 Private Sub UserControl_Initialize()
     UserControl.Font.Name = UI_FACE: UserControl.Font.Size = UI_POINTS
     mHot = -1: mLast = -1
-    SetTools "", ""
+    SetTools "", "", False
 End Sub
 
-' Own: "Project1.Meter|..." the project's own controls; Foreign: those of libraries.
-Public Sub SetTools(ByVal Own As String, ByVal Foreign As String)
+' Own: "Project1.Meter|..." the project's own controls; Foreign: those of libraries; OnForm: for a form (the OLE control stands on nothing else).
+Public Sub SetTools(ByVal Own As String, ByVal Foreign As String, ByVal OnForm As Boolean)
     Dim w() As String, k As Long, was As String
     If mCount > 0 Then was = mClass(mChosen)
+    mOnForm = OnForm
     w = Split("|VB." & Replace(ToolClasses(), "|", "|VB.") & IIf(Own = "", "", "|" & Own) & IIf(Foreign = "", "", "|" & Foreign), "|")
     mCount = UBound(w) + 1
-    ReDim mClass(0 To mCount): ReDim mIcons(0 To mCount)
+    ReDim mClass(0 To mCount): ReDim mIcons(0 To mCount): ReDim mColors(0 To mCount)
     mChosen = 0
     For k = 0 To mCount - 1
         mClass(k) = w(k)
@@ -51,6 +54,27 @@ Public Sub SetTools(ByVal Own As String, ByVal Foreign As String)
         If w(k) = was Then mChosen = k
     Next
     Draw
+End Sub
+
+' The bitmap of a control of the project, as HostBook.ToolColors gives it.
+Public Sub SetColors(ByVal Class As String, ByVal Colors As String)
+    Dim k As Long
+    For k = 1 To mCount - 1
+        If mClass(k) = Class Then mColors(k) = Colors
+    Next
+    Draw
+End Sub
+
+Private Function IsOff(ByVal Index As Long) As Boolean
+    IsOff = Not mOnForm And mClass(Index) = "VB.OLE"
+End Function
+
+Private Sub DrawColors(ByVal Colors As String, ByVal X As Long, ByVal Y As Long)
+    Dim w() As String, k As Long, i As Long, j As Long
+    w = Split(Colors, ",")
+    For k = 0 To UBound(w)
+        If w(k) <> "-1" Then i = k Mod 16: j = k \ 16: Fill X + Dp(i), Y + Dp(j), X + Dp(i + 1), Y + Dp(j + 1), CLng(w(k))
+    Next
 End Sub
 
 Public Property Get Class() As String
@@ -95,7 +119,7 @@ Public Sub Draw()
             ElseIf k = mHot Then
                 Fill x, y, x + s - Dp(1), y + s - Dp(1), cHover
             End If
-            DrawIcon mIcons(k), x + Dp(6), y + Dp(6), -1
+            If mColors(k) <> "" Then DrawColors mColors(k), x + Dp(7), y + Dp(7) Else DrawIcon mIcons(k), x + Dp(6), y + Dp(6), IIf(IsOff(k), cEdge, -1)
         End If
     Next
     Fill 0, 0, ScaleWidth, TitleHigh(), cHeading
@@ -155,6 +179,7 @@ Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Sing
     End If
     k = ToolAt(X, Y)
     If k < 0 Then Exit Sub
+    If IsOff(k) Then mLast = -1: Exit Sub
     mChosen = k: mLast = k
     Draw
     RaiseEvent ToolPicked(mClass(k), (Shift And 2) <> 0)

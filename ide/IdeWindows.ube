@@ -8,6 +8,7 @@ Form=FontBox.frm
 Form=MenuBox.frm
 Class=MenuPlan; MenuPlan.cls
 Form=OptionsBox.frm
+Form=PagesBox.frm
 Form=ProcBox.frm
 Form=ProjectBox.frm
 Form=WatchBox.frm

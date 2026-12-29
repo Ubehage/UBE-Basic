@@ -538,6 +538,9 @@ Private Sub FormSize(ByVal W As Double, ByVal H As Double)
     If cw = W And ch = H Then Exit Sub
     PutRow r, "ClientHeight", SizeText(H)
     PutRow r, "ClientWidth", SizeText(W)
+    ' (what has no frame may have its outside in the file too)
+    If r.Has("Height") Then PutRow r, "Height", SizeText(H)
+    If r.Has("Width") Then PutRow r, "Width", SizeText(W)
     InnerChanged r
 End Sub
 
@@ -728,6 +731,8 @@ Public Function MayStandOn(ByVal Class As String, ByVal Box As FormItem) As Stri
     If LCase$(Box.OwnClass1) = "mdiform" And c <> "picturebox" And c <> "data" And c <> "timer" And c <> "" Then
         MayStandOn = "Controls without the align property cannot be placed directly on the MDI form"
     End If
+    ' (VB6 too: its OLE control works on forms only)
+    If c = "ole" And LCase$(Tree.Root.OwnClass1) <> "form" Then MayStandOn = "The OLE control can stand on a form only"
 End Function
 
 ' The size of a control that a double click puts on the form.
@@ -1003,6 +1008,9 @@ Public Function Shown(ByVal It As FormItem, ByVal Name As String) As String
         If Shown = "" Then Shown = "MS Sans Serif"
     Case PK_PICTURE: Shown = PictureName(v)
     Case PK_ITEMS, PK_DATA: Shown = "(List)"
+    Case PK_PAGES
+        Shown = Replace(Bin.PagesIn(v), "|", ", ")
+        If Shown = "" Then Shown = "(None)"
     Case PK_FORMAT: Shown = IIf(It.Part("DataFormat", "Type") = "", "", "(Custom)")
     Case PK_FLAG: Shown = IIf(Val(v) = 0, "False", "True")
     Case PK_CHOICE: Shown = CLng(Val(v)) & " - " & ValueName(info.Values, Val(v))
@@ -1190,6 +1198,17 @@ Private Function Follow(ByVal It As FormItem, ByVal Own As String, ByVal Name As
         Dock
     End Select
 End Function
+
+' The property pages of a UserControl in their order, with | between the names.
+Public Property Get Pages() As String
+    Pages = Bin.PagesIn(Tree.Root.Value("PropertyPages"))
+End Property
+
+Public Sub PutPages(ByVal Names As String)
+    If Names = Pages Then Exit Sub
+    PutRow Tree.Root, "PropertyPages", IIf(Names = "", "", Bin.Keep(Bin.PackPages(Names), BinName))
+    Commit "PropertyPages"
+End Sub
 
 ' ---------------------------------------------------------------- menus
 
@@ -1426,8 +1445,6 @@ Private Function SetPlace(ByVal It As FormItem, ByVal Name As String, ByVal Numb
         Case "top": PutRow It, "ClientTop", SizeText(Number + mFrameY(k))
         Case "clientwidth": FormSize Number, h
         Case "clientheight": FormSize w, Number
-        Case "minwidth": PutRow It, "MinWidth", SizeText(Number)
-        Case "minheight": PutRow It, "MinHeight", SizeText(Number)
         Case "hscrollsmallchange": PutRow It, "HScrollSmallChange", SizeText(Number)
         Case "vscrollsmallchange": PutRow It, "VScrollSmallChange", SizeText(Number)
         End Select

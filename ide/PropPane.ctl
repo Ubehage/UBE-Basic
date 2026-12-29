@@ -67,6 +67,7 @@ Public Event FormNaming(ByVal Text As String, ByRef Problem As String)
 Public Event UndoAsked(ByVal Again As Boolean)
 Public Event FontAsked()
 Public Event PictureAsked(ByVal Name As String)
+Public Event PagesAsked()
 Public Event CloseAsked()
 
 Private Const PK_PLAIN As Long = 100          ' a row that ShowPlan was given
@@ -244,7 +245,7 @@ Private Sub PutRow(ByVal Name As String, ByVal Kind As Long, ByVal Values As Str
         Case PK_COLOR: b = RB_LIST: If s <> "" Then ic = "=" & ColorNumber(s)
         Case PK_ITEMS, PK_DATA: b = RB_LIST Or RB_FIXED
         Case PK_LINES: b = RB_LIST Or RB_FIXED: s = Replace(s, vbCrLf, " ")
-        Case PK_FONT, PK_PICTURE: b = RB_DOTS Or RB_FIXED
+        Case PK_FONT, PK_PICTURE, PK_PAGES: b = RB_DOTS Or RB_FIXED
         Case PK_OTHER, PK_FORMAT: b = RB_FIXED
         Case PK_TEXT: If Name = "Caption" Or Name = "Text" Then b = RB_LIVE
         End Select
@@ -499,7 +500,7 @@ Private Sub Rows_RowOpened(ByVal Index As Long)
         k = k + 1
         If k > UBound(w) Then k = 0
         Take1 Index, w(k)
-    Case PK_COLOR, PK_LINES, PK_ITEMS, PK_DATA, PK_FONT, PK_PICTURE: OpenFor Index
+    Case PK_COLOR, PK_LINES, PK_ITEMS, PK_DATA, PK_FONT, PK_PICTURE, PK_PAGES: OpenFor Index
     Case Else: Rows.StartEdit Index
     End Select
     Exit Sub
@@ -569,6 +570,7 @@ Private Sub OpenFor(ByVal Index As Long)
     CloseDrop False
     mOpenRow = Index
     Select Case mRowKind(Index)
+    Case PK_PAGES: If MayChange() Then RaiseEvent PagesAsked: Refresh1
     Case PK_FONT: If MayChange() Then RaiseEvent FontAsked: Refresh1
     Case PK_PICTURE: If MayChange() Then RaiseEvent PictureAsked(mRowName(Index)): Refresh1
     Case PK_FLAG, PK_CHOICE, PK_SOURCE, PK_KEYS, PK_PLAIN

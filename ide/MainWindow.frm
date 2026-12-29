@@ -23,6 +23,23 @@ Begin VB.Form MainWindow
       Left            =   1200
       Top             =   3000
    End
+   Begin VB.PictureBox ToolPad 
+      Appearance      =   0  'Flat
+      AutoRedraw      =   -1  'True
+      BackColor       =   &H80000005&
+      BorderStyle     =   0  'None
+      ForeColor       =   &H80000008&
+      Height          =   225
+      Left            =   0
+      ScaleHeight     =   15
+      ScaleMode       =   3  'Pixel
+      ScaleWidth      =   16
+      TabIndex        =   90
+      TabStop         =   0   'False
+      Top             =   0
+      Visible         =   0   'False
+      Width           =   240
+   End
    Begin VB.PictureBox Status
       Align           =   0  'None
       AutoRedraw      =   -1  'True
@@ -2137,18 +2154,31 @@ End Function
 
 ' The tools for the forms of a project: VB's own controls, the project's, and those of the libraries that it names.
 Private Sub FillTools(ByVal Doc As ModuleDoc)
-    Dim d As ModuleDoc, own As String, s As String
+    Dim d As ModuleDoc, own As String, s As String, maps As String, n As Long
     If Not Doc.Project Is Nothing Then
-        For Each d In Doc.Project.Docs
-            If d.Kind = "usercontrol" And Not d Is Doc Then own = own & "|" & Doc.Project.Name & "." & d.Name
-        Next
+        own = OwnTools(Doc)
         s = HostTools(Doc.Project)
+        For Each d In Doc.Project.Docs
+            If d.Kind = "usercontrol" Then
+                n = n + 1
+                If d.OpenText() = "" Then maps = maps & "/" & BitmapLine(d.Buffer.Head) & n
+            End If
+        Next
     End If
-    own = Mid$(own, 2)
-    If own & "/" & s = mToolsFor Then Exit Sub
-    mToolsFor = own & "/" & s
-    Tools2.SetTools own, s
+    If own & "/" & s & maps & (Doc.Kind = "form") = mToolsFor Then Exit Sub
+    mToolsFor = own & "/" & s & maps & (Doc.Kind = "form")
+    Tools2.SetTools own, s, Doc.Kind = "form"
+    If Doc.Project Is Nothing Then Exit Sub
+    For Each d In Doc.Project.Docs
+        If d.Kind = "usercontrol" Then Tools2.SetColors Doc.Project.Name & "." & d.Name, ToolColors(d, ToolPad)
+    Next
 End Sub
+
+Private Function BitmapLine(ByVal Head As String) As String
+    Dim p As Long
+    p = InStr(Head, "   ToolboxBitmap ")
+    If p > 0 Then BitmapLine = Mid$(Head, p + 17, InStr(p, Head & vbLf, vbLf) - p - 17)
+End Function
 
 Private Sub Tools2_ToolPicked(ByVal Class As String, ByVal Keep As Boolean)
     On Error GoTo Fault
@@ -3103,6 +3133,22 @@ Fault:
     Oops "PropertyList_PictureAsked"
 End Sub
 
+Private Sub PropertyList_PagesAsked()
+    Dim s As String, d As ModuleDoc, own As String
+    On Error GoTo Fault
+    If Not mPlanDoc.Project Is Nothing Then
+        For Each d In mPlanDoc.Project.Docs
+            If d.Kind = "propertypage" Then own = own & "|" & d.Name
+        Next
+    End If
+    s = mPlan.Pages
+    If PagesBox.Ask(s, "StandardFont|StandardColor|StandardPicture|StandardDataFormat" & own) Then mPlan.PutPages s
+    Unload PagesBox
+    Exit Sub
+Fault:
+    Oops "PropertyList_PagesAsked"
+End Sub
+
 ' Letters typed on the form go to the property that was chosen last.
 Private Sub Stage_LetterAsked(Index As Integer, ByVal Letter As String)
     On Error GoTo Fault
@@ -3357,6 +3403,8 @@ Private Function AddNew(ByVal Project As ProjectDoc, ByVal Kind As String) As Mo
     If Not OptDeclare Then t = Replace(t, "Option Explicit" & vbCrLf & vbCrLf, "")
     d.TakeText t, ENC_ANSI
     d.IsNew = True
+    ' (VB6: a control of a control project is Public)
+    If Kind = "usercontrol" And LCase$(Project.Setting("Type")) = "control" Then d.Buffer.Head = PutAttribute(d.Buffer.Head, "VB_Exposed", True)
     Project.AddDoc d
     d.CaretL = d.Buffer.Count - 1
     Set AddNew = d

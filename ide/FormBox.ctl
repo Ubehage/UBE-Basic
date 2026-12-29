@@ -839,22 +839,14 @@ End Sub
 
 ' The picture that the line Name of It names; Nothing: there is none, or it cannot be read.
 Private Function PictureOf(ByVal It As FormItem, ByVal Name As String) As StdPicture
-    Dim v As String, s As String, b() As Byte, k As Long, f As String
+    Dim v As String, s As String
     v = It.Value(Name)
     If v = "" Then Exit Function
     If HasKeyObject(mPictures, v) Then Set PictureOf = mPictures(v): Exit Function
     s = mDesign.Bin.PictureIn(v)
     If s = "" Then Exit Function
-    ReDim b(0 To Len(s))
-    For k = 1 To Len(s): b(k - 1) = AscW(Mid$(s, k, 1)): Next
-    On Error GoTo None
-    f = JoinPath(StateFolder(), "picture-" & ProcessId() & ".tmp")
-    WriteBytesFile f, b, Len(s)
-    Set PictureOf = LoadPicture(f)
-    mPictures.Add PictureOf, v
-None:
-    On Error Resume Next
-    If f <> "" Then Kill f
+    Set PictureOf = PictureFrom(s)
+    If Not PictureOf Is Nothing Then mPictures.Add PictureOf, v
 End Function
 
 Private Function HasKeyObject(ByVal List As Collection, ByVal Key As String) As Boolean
