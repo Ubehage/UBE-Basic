@@ -38,6 +38,9 @@ ube Primes.bas Primes -target linux
 
 The result is a single file of about 110 KB on Windows and 115 KB on Linux. There is nothing to install with it.
 
+A project gets UBE's icon until it has one of its own. A single `.bas` file can name one with `#Set ICON="app.ico"`; a `.png`, `.bmp`, `.cur` or
+`.icns` file works too.
+
 ## Vision
 
 Visual Basic 6 made programming approachable: readable code, a form, a button, and a working program within minutes. But

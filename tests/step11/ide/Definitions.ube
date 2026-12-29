@@ -5,6 +5,7 @@ Module=DecimalText; ..\..\..\compiler\DecimalText.bas
 Module=SoftFloat; ..\..\..\compiler\SoftFloat.bas
 Module=DateText; ..\..\..\compiler\DateText.bas
 Module=ResFile; ..\..\..\compiler\ResFile.bas
+Module=IconFile; ..\..\..\compiler\IconFile.bas
 Class=ResourceList; ..\..\..\compiler\ResourceList.cls
 Module=AsmNames; ..\..\..\compiler\AsmNames.bas
 Module=ObjectCache; ..\..\..\compiler\ObjectCache.bas
