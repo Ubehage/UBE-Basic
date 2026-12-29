@@ -7,9 +7,9 @@ wait 15000
 == tip
 click 104 155
 wait 2500
-move 268 280
+move 275 285
 wait 200
-move 270 259
+move 277 259
 wait 1500
 == immediate
 click 97 543
@@ -21,7 +21,7 @@ wait 800
 type a = 7
 key ENTER
 wait 800
-click 270 259
+click 277 259
 key S-F9
 wait 1000
 == error
