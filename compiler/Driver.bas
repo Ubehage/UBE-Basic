@@ -131,10 +131,15 @@ Crashed:
         If mWork <> "" And Not mKeep Then RemoveFolder mWork
         EndProcess 2
     End If
-    If mLibFrom <> "" Then Say "ube: the standard library in " & mLibRoot & mLibFrom & " may not fit this compiler"
-    Say "ube: internal error " & Err.Number & ": " & Err.Description & " (please report it)"
+    Say InternalError(Err.Number, Err.Description)
     EndProcess 3
 End Sub
+
+Private Function InternalError(ByVal Number As Long, ByVal What As String) As String
+    InternalError = "ube: internal error " & Number & ": " & What & " (please report it"
+    If mLibFrom <> "" Then InternalError = InternalError & "; the standard library in " & mLibRoot & mLibFrom & " may not fit this compiler"
+    InternalError = InternalError & ")"
+End Function
 
 Private Function LibraryLacks(ByVal What As String) As String
     LibraryLacks = "ube: error: the standard library in " & mLibRoot & mLibFrom & " has no " & What & _
@@ -225,7 +230,7 @@ Crashed:
     If Err.Number = ERR_LIBRARY Then
         Analyse = mSaid & LibraryLacks(Err.Description) & vbLf
     Else
-        Analyse = mSaid & "ube: internal error " & Err.Number & ": " & Err.Description & " (please report it)" & vbLf
+        Analyse = mSaid & InternalError(Err.Number, Err.Description) & vbLf
     End If
     LetGo
 End Function
@@ -674,7 +679,7 @@ End Function
 Private Sub RunJobs(ByVal Kind As Long, ByVal Count As Long)
     Dim k As Long
 #If UBE Then
-    Dim w As Long, n As Long, ts() As Thread, ok As Boolean
+    Dim w As Long, n As Long, ts() As Thread, ok As Boolean, failed As Long, what As String
     n = ProcessorCount()
     If n > MAX_WORKERS Then n = MAX_WORKERS
     If mMostWorkers > 0 And n > mMostWorkers Then n = mMostWorkers
@@ -691,9 +696,14 @@ Private Sub RunJobs(ByVal Kind As Long, ByVal Count As Long)
     For w = 1 To n
         Set ts(w) = CallNew Worker(Kind)
     Next
+    ' Wait raises the error that ended a worker. It is kept until all have ended: the IDE goes on after it, and lets go what they work on.
     For w = 1 To n
-        ok = ts(w).Wait     ' an error that ended a worker is raised here
+        On Error Resume Next
+        ok = ts(w).Wait
+        If Err.Number <> 0 And failed = 0 Then failed = Err.Number: what = Err.Description
+        On Error GoTo 0
     Next
+    If failed <> 0 Then Err.Raise failed, , what
 #Else
     For k = 0 To Count - 1
         DoJob Kind, k
