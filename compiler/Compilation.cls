@@ -28,6 +28,7 @@ Public ComLevel As Long                ' LookForCom: 0 the program has nothing t
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
 Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of its own, not a library
 Public IsComponent As Boolean          ' a library is made, whose Public classes others use (ComServer)
+Public LooksAtStart As Boolean         ' LookForCom: a font or picture may go to an object of another program or come from one (FarLooks)
 Public CreatesByName As Boolean        ' LookForCom: the program calls CreateObject or GetObject
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks
 Public ConsoleProgram As Boolean
@@ -244,7 +245,24 @@ Private Function AtLevel(ByVal M As Long, ByVal Pass As Long, ByRef Library As S
     If mMod(M).ComKind = 0 Then
         If Pass < 3 Then AtLevel = (mMod(M).IsLibrary = (Pass = 2))
     ElseIf Pass = 3 Then
-        If Library = "" Then AtLevel = mMod(M).ComShown Else AtLevel = (mMod(M).ComLib = Library)
+        If Library = "" Then
+            AtLevel = mMod(M).ComShown
+        Else
+            AtLevel = (mMod(M).ComLib = Library)
+            If Not AtLevel And mMod(M).ComHosts Then AtLevel = (mMod(M).ComLib & "ctl" = Library)
+        End If
+    End If
+End Function
+
+' Code in FromModule means class M by a name with the library Library ("": without one): a control's name is that of what forms have; only with
+' the name of a library that a Reference= line names it is the object itself. (For what ComTypes writes it always is.)
+Private Function RightFace(ByVal M As Long, ByVal FromModule As Long, ByRef Library As String) As Boolean
+    RightFace = True
+    If mMod(FromModule).ComKind <> 0 Then RightFace = (mMod(M).ComKind <> 5): Exit Function
+    If mMod(M).ComHosted Then
+        RightFace = mMod(M).ComNamed And mMod(M).ComLib = Library
+    ElseIf mMod(M).ComKind = 5 Then
+        If mMod(M).ComNamed Then RightFace = (mMod(M).ComLib <> Library)
     End If
 End Function
 
@@ -386,7 +404,10 @@ Private Function QualifierKind(ByVal Name As String, ByVal M As Long, ByRef Own 
     Case Else
         If mHasCom Then
             For i = 0 To mModCount - 1
-                If mMod(i).ComShown Then If mMod(i).ComLib = Name Then QualifierKind = 4: Exit For
+                If mMod(i).ComShown Then
+                    If mMod(i).ComLib = Name Then QualifierKind = 4: Exit For
+                    If mMod(i).ComHosts Then If mMod(i).ComLib & "ctl" = Name Then QualifierKind = 4: Exit For
+                End If
             Next
         End If
         If QualifierKind = 0 Then Exit Function
@@ -1584,10 +1605,15 @@ End Property
 ' The program may lock an object: it has a SyncLock, or names Mutex.
 ' What the program has to do with COM (compiler/DESIGN.md "COM"); on Linux nothing.
 Public Sub LookForCom()
-    Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String
+    Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String, looks As Boolean
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
             For n = 1 To mMod(i).NodeCount - 1
+                If Not looks Then
+                    Select Case LCase$(mMod(i).Text(n))
+                    Case "font", "stdfont", "picture", "stdpicture", "ifontdisp", "ipicturedisp", "loadpicture", "image", "icon": looks = True
+                    End Select
+                End If
                 If mMod(i).Kind(n) = ND_NAME Or mMod(i).Kind(n) = ND_MEMBER Then
                     Select Case LCase$(mMod(i).Text(n))
                     Case "createobject", "getobject": level = 2: CreatesByName = True
@@ -1619,6 +1645,7 @@ Public Sub LookForCom()
     ' (on Linux a Declare gets no objects of others: only UBE's components have them)
     If TargetLinux And Not (mHasCom Or IsComponent Or CreatesByName) Then level = 0
     ComLevel = level
+    LooksAtStart = looks And (mHasCom Or CreatesByName) And level = 2
 End Sub
 
 Private Function MayGiveObject(ByVal Ty As Long) As Boolean
@@ -1705,6 +1732,13 @@ Public Function FindSlot(ByVal M As Long, ByVal Name As String, ByVal Kind As Lo
             FindSlot = j: Exit Function
         End If
     Next
+End Function
+
+' The same for code that std-lib or the compiler wrote (Made): of an ActiveX control what it inherits comes first, else its own members.
+Public Function FindSlotFor(ByVal M As Long, ByVal Name As String, ByVal Kind As Long, ByVal Made As Boolean) As Long
+    FindSlotFor = -1
+    If Made Then If mMod(M).ComKind = 5 Then FindSlotFor = FindSlot(mClassBase(M), Name, Kind)
+    If FindSlotFor < 0 Then FindSlotFor = FindSlot(M, Name, Kind)
 End Function
 
 ' ---- UserControls of the program (compiler/DESIGN.md "UserControls"): the class of the .ctl, and Name@, which forms see
@@ -2257,7 +2291,7 @@ Public Function FindClass(ByVal Name As String, ByVal FromModule As Long) As Lon
     For pass = first To last
         For i = 0 To mModCount - 1
             If pass = 3 Then
-                If mMod(i).ComKind >= 2 Then If mMod(i).ComName = Name Then If AtLevel(i, 3, tl) Then FindClass = i: Exit Function
+                If mMod(i).ComKind >= 2 Then If mMod(i).ComName = Name Then If AtLevel(i, 3, tl) Then If RightFace(i, FromModule, tl) Then FindClass = i: Exit Function
             ElseIf mMod(i).IsClass And AtLevel(i, pass, "") Then
                 If LCase$(mMod(i).ModuleName) = Name Then If made Or Visible(i, FromModule) Then FindClass = i: Exit Function
             End If
@@ -2424,8 +2458,8 @@ Private Sub AddEvent(ByVal M As Long, ByVal Node As Long, ByVal Diag As Diagnost
     Dim mm As SourceModule, p As Long, ty As Long
     Set mm = mMod(M)
     p = FindEvent(M, mm.Text(Node))
-    ' (a UserControl's own event may have the name of one that it gets)
-    If p >= 0 Then If IsControlClass(M) Then If Not EventIsOwn(M, p) Then p = -1
+    ' (a UserControl's own event may have the name of one that it gets, and that of an ActiveX control the name of one that it does not show)
+    If p >= 0 Then If IsControlClass(M) Or mm.ComKind = 5 Then If Not EventIsOwn(M, p) Then p = -1
     If p >= 0 Then
         Diag.Add mm.FileName, mm.NodeLine(Node), "the event " & mm.Text(Node) & " is declared twice"
         Exit Sub
@@ -2833,7 +2867,9 @@ End Function
 Private Sub AddMember(ByVal M As Long, ByVal Node As Long, ByVal Proc As Long, ByVal IsFriend As Boolean, ByVal Diag As Diagnostics)
     Dim mm As SourceModule, j As Long
     Set mm = mMod(M)
-    If (mm.IsLibrary Or IsFriend) And mClassBase(M) >= 0 Then
+    If mm.ComKind = 5 And Not IsFriend Then
+        ' (an ActiveX control's own member never replaces one of HostControl's)
+    ElseIf (mm.IsLibrary Or IsFriend) And mClassBase(M) >= 0 Then
         j = FindSlot(mClassBase(M), mm.Text(Node), mProcKind(Proc))
         If j >= 0 Then
             If IsFriend And Not SlotFriend(M, j) Then Diag.Add mm.FileName, mm.NodeLine(Node), mm.Text(Node) & " is Public in the class it extends"

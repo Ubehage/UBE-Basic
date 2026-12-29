@@ -19,6 +19,8 @@ Option Explicit
 Public BaseClass As String       ' what the form is: Form, MDIForm or UserControl
 Public IsControl As Boolean      ' it is a UserControl's file (.ctl)
 Public OwnControls As String     ' "|name|name|": the program's UserControls
+Public HostLines As String       ' the Object= lines of its header, a line each: the number of the line, a blank, what it says
+Public FarControls As String     ' "|Library.Class|...": the ActiveX controls on it
 Public Predeclared As Boolean    ' Attribute VB_PredeclaredId = True
 Public Exposed As Boolean        ' Attribute VB_Exposed = True
 Public NotCreatable As Boolean   ' Attribute VB_Creatable = False
@@ -90,7 +92,7 @@ Public Function Convert(ByVal Text As String, ByVal FileName As String, ByVal Di
             End If
         ElseIf Left$(w, 8) = "version " Or w = "" Then
         ElseIf Left$(w, 6) = "object" And InStr(w, "=") > 0 Then
-            ' (a component's file: its controls are reported where they are used)
+            HostLines = HostLines & CStr(mAt + 1) & " " & Trim$(Mid$(mLines(mAt), InStr(mLines(mAt), "=") + 1)) & vbLf
         Else
             Exit Do
         End If
@@ -200,7 +202,7 @@ Private Sub ReadForm()
     ' (its own members may have the names of those that it extends)
     Out "With " & IIf(IsControl, "UserControl", "Me"), first
     Out ".OwnName = """ & nm & """", first
-    ReadItems "Me", True, False
+    ReadItems "Me", True, 0
     Out "End With", first
     Out "End Sub", first
     Out "Friend Sub [@make]()", first
@@ -242,8 +244,8 @@ Private Sub BeginLine(ByRef Class As String, ByRef Name As String)
 End Sub
 
 ' The lines up to End: properties, and controls that stand in Owner (how the made code names it).
-' Kept: it is a UserControl of the program, which reads its own properties from a PropertyBag.
-Private Sub ReadItems(ByVal Owner As String, ByVal IsForm As Boolean, ByVal Kept As Boolean)
+' Kept: it is a UserControl of the program (1) or an ActiveX control (2), which reads its own properties from a PropertyBag.
+Private Sub ReadItems(ByVal Owner As String, ByVal IsForm As Boolean, ByVal Kept As Long)
     Dim ln As String, w As String, ownScale As Boolean, k As Long, built As Boolean, start As Long
     start = mAt + 1
     ' the size of the drawing area counts only when its scale is the user's own
@@ -265,9 +267,9 @@ Private Sub ReadItems(ByVal Owner As String, ByVal IsForm As Boolean, ByVal Kept
             built = True
             ReadControl Owner
         ElseIf Left$(w, 14) = "beginproperty " Then
-            If Kept Then ReadKeptBlock Trim$(Mid$(ln, 15)) Else ReadPropertyBlock Trim$(Mid$(ln, 15)), IsForm
+            If Kept <> 0 Then ReadKeptBlock Trim$(Mid$(ln, 15)), Kept Else ReadPropertyBlock Trim$(Mid$(ln, 15)), IsForm
         ElseIf w <> "" Then
-            If Kept Then ReadKept ln Else ReadProperty ln, IsForm, ownScale
+            If Kept <> 0 Then ReadKept ln, Kept Else ReadProperty ln, IsForm, ownScale
         End If
     Loop
 End Sub
@@ -323,7 +325,7 @@ Private Sub ReadElement(ByVal Class As String, ByVal Name As String, ByVal Index
     mElements = mElements & "|" & Name & "(" & Val(Index) & ")|"
     Make n & ".Attach " & Index & ", " & Owner & ", False"
     Make "With [" & Name & "@](" & Index & ")"
-    ReadItems "[" & Name & "@](" & Index & ")", False, IsOwn(Class)
+    ReadItems "[" & Name & "@](" & Index & ")", False, KindOf(Class)
 End Sub
 
 ' Begin VB.CommandButton Command1 ... End
@@ -347,7 +349,7 @@ Private Sub ReadControl(ByVal Owner As String)
     Make "If [" & nm & "] Is Nothing Then Set [" & nm & "] = New " & TypeOfClass(cls)
     Make "With [" & nm & "]"
     Make ".Attach " & Owner & ", """ & nm & """"
-    ReadItems "[" & nm & "]", False, IsOwn(cls)
+    ReadItems "[" & nm & "]", False, KindOf(cls)
 End Sub
 
 ' As it stands in the source: std-lib's own class, or Library.Class.
@@ -356,6 +358,7 @@ Private Function TypeOfClass(ByVal Class As String) As String
         TypeOfClass = "[" & Mid$(Class, InStrRev(Class, ".") + 1) & "@]"
     ElseIf InStr(Class, ".") > 0 Then
         TypeOfClass = Class
+        If InStr(1, FarControls, "|" & Class & "|", vbTextCompare) = 0 Then FarControls = FarControls & "|" & Class & "|"
     Else
         TypeOfClass = "[~" & Class & "]"
     End If
@@ -368,18 +371,24 @@ Private Function IsOwn(ByVal Class As String) As Boolean
     If p > 0 Then IsOwn = InStr(1, OwnControls, "|" & Mid$(Class, p + 1) & "|", vbTextCompare) > 0
 End Function
 
+' 1: a UserControl of the program, 2: an ActiveX control, 0: one of std-lib's.
+Private Function KindOf(ByVal Class As String) As Long
+    If IsOwn(Class) Then KindOf = 1 Else If InStr(Class, ".") > 0 Then KindOf = 2
+End Function
+
 ' A property of a UserControl: what every control has is set, all others go into the bag that its ReadProperties gets.
-Private Sub ReadKept(ByVal Line As String)
+' (An ActiveX control also gets what VB6 wrote about it: _ExtentX, _Version and such.)
+Private Sub ReadKept(ByVal Line As String, ByVal Kept As Long)
     Dim p As Long, nm As String, v As String
     p = InStr(Line, "=")
     If p < 2 Then Bad "expected Property = value": Exit Sub
     nm = Trim$(Left$(Line, p - 1))
-    If Left$(nm, 1) = "_" Then Exit Sub
-    If InStr(" left top width height tabindex tabstop tag tooltiptext visible helpcontextid whatsthishelpid causesvalidation dragicon dragmode index " & _
+    If Left$(nm, 1) = "_" And Kept = 1 Then Exit Sub
+    If Kept < 3 And InStr(" left top width height tabindex tabstop tag tooltiptext visible helpcontextid whatsthishelpid causesvalidation dragicon dragmode index " & _
         "align default cancel negotiate ", " " & LCase$(nm) & " ") > 0 Then ReadProperty Line, False, True: Exit Sub
     v = WithoutRemark(Trim$(Mid$(Line, p + 1)))
     If InStr(1, v, ".frx"":", vbTextCompare) > 0 Then
-        v = FrxValue("", v)
+        If Kept > 1 Then v = FrxBytes(nm, v) Else v = FrxValue("", v)
     ElseIf v = "" Then
         Bad nm & " has no value"
     ElseIf Left$(v, 1) <> """" Then
@@ -400,10 +409,22 @@ Private Function KeptNumber(ByVal Text As String) As String
     End If
 End Function
 
-' BeginProperty Font {...} of one: the bag gets the object.
-Private Sub ReadKeptBlock(ByVal Name As String)
+' BeginProperty Font {...} of one: the bag gets the object. (Kept 3: it is inside another object's.)
+Private Sub ReadKeptBlock(ByVal Name As String, ByVal Kept As Long)
     Dim start As Long, ln As String
     start = mAt + 1
+    If Kept > 1 And InStr(Name, "{") > 0 And InStr(1, Name, "{0BE35203-8F91-11CE-9DE3-00AA004BB851}", vbTextCompare) = 0 Then
+        Make "With .KeepObject(""" & Left$(Name, InStr(Name & " ", " ") - 1) & """, """ & Mid$(Name, InStr(Name, "{"), 38) & """)"
+        Do
+            mAt = mAt + 1
+            If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
+            ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+            If LCase$(ln) = "endproperty" Then Exit Do
+            If LCase$(Left$(ln, 14)) = "beginproperty " Then ReadKeptBlock Trim$(Mid$(ln, 15)), 3 Else If ln <> "" Then ReadKept ln, 3
+        Loop
+        Make "End With"
+        Exit Sub
+    End If
     If InStr(1, Name, "{0BE35203-8F91-11CE-9DE3-00AA004BB851}", vbTextCompare) = 0 Then
         Bad "only a font can be read as a property here, not " & Name
         Do
@@ -558,6 +579,12 @@ Private Function FrxValue(ByVal Name As String, ByVal Value As String) As String
     Case "list": FrxValue = FrxList(Name, f, at, ".FirstItems "): Exit Function
     Case "itemdata": FrxValue = FrxList(Name, f, at, ".FirstData "): Exit Function
     End Select
+    If Name = "{bytes}" Then
+        n = FrxNumber(at, 4)
+        If n < 0 Or n > mFrxSize - at - 4 Then Bad "the data are not in " & f: Exit Function
+        FrxValue = "[~Pictures].DataBytes([@Data](" & AddData(at + 4, n) & "))"
+        Exit Function
+    End If
     n = FrxNumber(at + 8, 4)
     If FrxNumber(at + 4, 4) <> &H746C& Or n < 0 Or FrxNumber(at, 4) <> n + 8 Then
         n = FrxNumber(at, 1)
@@ -568,6 +595,11 @@ Private Function FrxValue(ByVal Name As String, ByVal Value As String) As String
     If at + 12 + n > mFrxSize Then Bad "the picture of " & Name & " is not in " & f: Exit Function
     FrxValue = "[~Pictures].PictureData([@Data](" & AddData(at + 12, n) & "))"
     If mSetCount = 0 And LCase$(Name) = "icon" Then mIconData = mDataCount - 1
+End Function
+
+' A value of an ActiveX control in a .frx: a picture, a text ($), or for OleObjectBlob, all that such a control wrote itself, the bytes.
+Private Function FrxBytes(ByVal Name As String, ByVal Value As String) As String
+    FrxBytes = FrxValue(IIf(LCase$(Name) = "oleobjectblob", "{bytes}", ""), Value)
 End Function
 
 ' The items at At: how many (two bytes), two bytes more, and each with its length in two bytes.

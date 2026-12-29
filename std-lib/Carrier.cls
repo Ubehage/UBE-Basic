@@ -30,6 +30,7 @@ Private mDoc As LongLong          ' IOleInPlaceUIWindow
 Private mActing As Boolean        ' it is active: the one that gets the keys
 Private mDirty As Boolean
 Private mFrozen As Long
+Private mKeys As LongLong         ' the table of its letters
 Private mView As LongLong         ' the IAdviseSink of IViewObject, and what it wants
 Private mViewAspects As Long
 Private mViewFlags As Long
@@ -390,7 +391,7 @@ Friend Property Get InPlace() As Boolean
 End Property
 
 ' It gets a window in the container; Acts: and the keys. An error of COM, or 0.
-Friend Function GoPlace(ByVal Acts As Boolean) As Long
+Friend Function GoPlace(ByVal Acts As Boolean, Optional ByVal ByTab As Boolean) As Long
     Dim p As LongLong, h As LongLong, pos(0 To 3) As Long, clip(0 To 3) As Long, info(0 To 3) As LongLong, k As Long
     If mPlace = 0 Then
         Settle Nothing
@@ -414,7 +415,7 @@ Friend Function GoPlace(ByVal Acts As Boolean) As Long
     End If
     If Acts Then
         Act
-        If (mMisc And &H4400) = 0 And mPlace <> 0 Then If Not HasIt(Win32.GetFocus()) Then Win32.SetFocus Handle
+        If (mMisc And &H4400) = 0 And mPlace <> 0 Then If Not HasIt(Win32.GetFocus()) Then If ByTab Then mBox.Enter Win32.GetKeyState(16) < 0 Else Win32.SetFocus Handle
     End If
 End Function
 
@@ -484,6 +485,13 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
 End Function
 
 ' A key that the container asks about before the window gets it. 0: it is used up, 1: it is not.
+' The table of its letters, which a container has until it asks again.
+Friend Sub KeepKeys(ByVal Table As LongLong)
+    Dim k As Long
+    If mKeys <> 0 Then k = Win32.DestroyAcceleratorTable(mKeys)
+    mKeys = Table
+End Sub
+
 Friend Function TakesKey(ByVal Msg As LongLong) As Long
     Dim h As LongLong, key As LongLong, what As Long, v As Visual, code As LongLong
     TakesKey = 1

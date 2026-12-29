@@ -31,6 +31,7 @@ Public Bitmaps As String                             ' "|module|" of each contro
 
 Private c As Compilation
 Private mWriter As TypeLibWriter
+Private mLooks As Boolean                            ' one of their members has to do with a font or a picture
 Private mControls As Boolean                         ' others see the UserControls too
 Private mName As String                              ' the library's
 Private mFile As String
@@ -299,10 +300,10 @@ Private Function ValueDesc(ByVal Ty As Long, ByVal Mm As SourceModule, ByVal Nod
         ValueDesc = "9"
         k = NumberOf(Ty - TY_CLASS)
         If k >= 0 Then ValueDesc = "*<own:" & mFace(k) & ">"
-        If mControls And c.Module(Ty - TY_CLASS).IsLibrary Then
+        If c.Module(Ty - TY_CLASS).IsLibrary Then
             ' (IFontDisp and IPictureDisp of stdole: FarLooks gives them)
-            If c.Module(Ty - TY_CLASS).ModuleName = "StdFont" Then ValueDesc = "*<0:BEF6E003-A874-101A-8BBA-00AA00300CAB>"
-            If c.Module(Ty - TY_CLASS).ModuleName = "StdPicture" Then ValueDesc = "*<0:7BF80981-BF32-101A-8BBB-00AA00300CAB>"
+            If c.Module(Ty - TY_CLASS).ModuleName = "StdFont" Then ValueDesc = "*<0:BEF6E003-A874-101A-8BBA-00AA00300CAB>": mLooks = True
+            If c.Module(Ty - TY_CLASS).ModuleName = "StdPicture" Then ValueDesc = "*<0:7BF80981-BF32-101A-8BBB-00AA00300CAB>": mLooks = True
         End If
         If c.IsComClass(Ty - TY_CLASS) Then ValueDesc = OtherDesc(c.Module(Ty - TY_CLASS))
         Exit Function
@@ -667,6 +668,30 @@ Private Function DescribedEvents(ByVal K As Long) As Long
     Next
 End Function
 
+' The events of a control with their parameters, "1,Click/2,Changed,OldValue,NewValue": on Linux there is nothing that reads a type library for a form
+' that wants to know (ObjectEvent).
+Private Function EventNames(ByVal K As Long) As String
+    Dim e As Long, mm As SourceModule, node As Long, id As Long, count As Long, p As Long
+    If Not c.TargetLinux Or Not IsControl(K) Then Exit Function
+    Set mm = c.Module(mClass(K))
+    For e = 0 To c.EventCount(mClass(K)) - 1
+        node = c.EventNode(mClass(K), e)
+        If OwnEvent(mClass(K), e) Then
+            count = count + 1
+            id = StockId(mm, mm.Text(node))
+            If id = 0 Then id = count
+        End If
+        If EventFits(mClass(K), e) Then
+            EventNames = EventNames & IIf(EventNames = "", "", "/") & id & "," & mm.Text(node)
+            p = mm.A(node)
+            Do While p <> 0
+                EventNames = EventNames & "," & mm.Text(p)
+                p = mm.NextNode(p)
+            Loop
+        End If
+    Next
+End Function
+
 ' The flags that the attribute VB_MemberFlags of Member gives (hexadecimal: 40 is hidden).
 Private Function NoteFlags(ByVal Mm As SourceModule, ByVal Member As String) As Long
     Dim s As String
@@ -855,7 +880,7 @@ Private Sub WriteServer()
         If Not IsControl(k) Then real = real & "If TypeOf [@x] Is " & Made(nm & "~") & " Then" & vbLf & "Dim [@m" & k & "] As " & Made(nm & "~") & vbLf & "Set [@m" & k & "] = [@x]" & vbLf & _
             "MemLongLong([@out]) = ObjPtr([@m" & k & "].[@held]())" & vbLf & "Exit Function" & vbLf & "End If" & vbLf
         table = table & IIf(k = 0, "", ";") & nm & "|" & mClassId(k) & "|" & IIf(creatable, IIf(c.OutOfProcess And c.Module(mClass(k)).SingleUse, "2", "1"), "0") & "|" & mSourceId(k) & _
-            "|" & misc & "|" & IIf(InStr(Bitmaps, "|" & CStr(mClass(k)) & "|") > 0, CStr(30000 + mClass(k)), "")
+            "|" & misc & "|" & IIf(InStr(Bitmaps, "|" & CStr(mClass(k)) & "|") > 0, CStr(30000 + mClass(k)), "") & "|" & EventNames(k)
     Next
     t = t & "Public Function [@take](ByVal [@o] As LongPtr) As Object" & vbLf & "ComObject VarPtr([@take]), [@o]" & vbLf & "End Function" & vbLf
     ' what SysServe calls: a new object of class number i, a sender for the events of an object, and its end
@@ -871,7 +896,7 @@ Private Sub WriteServer()
         "On Error GoTo [@failed]" & vbLf & "If [@i] < 0 Then" & vbLf & "ObjAddRef [@o]" & vbLf & "MemLongLong(VarPtr([@x])) = [@o]" & vbLf & real & "Exit Function" & vbLf & "End If" & vbLf & _
         "Select Case [@i]" & vbLf & stand & "End Select" & vbLf & "MemLongLong([@out]) = ObjPtr([@x])" & vbLf & "MemLongLong(VarPtr([@x])) = 0" & vbLf & _
         "Exit Function" & vbLf & "[@failed]:" & vbLf & "[@stand] = ComTell(0, 0)" & vbLf & "End Function" & vbLf
-    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
+    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & IIf(mLooks, "LooksReady" & vbLf, "") & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
         IIf(c.OutOfProcess, "OfferStart" & vbLf & "Exit Sub" & vbLf & "[@failed]:" & vbLf, "") & "End Sub" & vbLf
     If c.OutOfProcess Then AddText "(server)", t, False: Exit Sub
     ' the functions of the DLL

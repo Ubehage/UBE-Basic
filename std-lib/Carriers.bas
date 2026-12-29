@@ -204,7 +204,9 @@ Public Function ObVerb(ByVal This As LongLong, ByVal Verb As Long, ByVal Msg As 
     Case -5: ObVerb = c.GoPlace(False)                                    ' OLEIVERB_INPLACEACTIVATE
     Case 0, -1                                                            ' OLEIVERB_PRIMARY, OLEIVERB_SHOW
         ObVerb = c.GoPlace(False)
-    Case -4: ObVerb = c.GoPlace(True)                                     ' OLEIVERB_UIACTIVATE
+    Case -4                                                               ' OLEIVERB_UIACTIVATE (Msg: Tab with Shift comes from behind)
+        If Msg <> 0 Then If MemLong(Msg + 8) = 256 And MemLongLong(Msg + 16) = 9 Then ObVerb = c.GoPlace(True, True): Exit Function
+        ObVerb = c.GoPlace(True)
     Case -3: c.LeavePlace                                                 ' OLEIVERB_HIDE
     Case -6                                                               ' OLEIVERB_DISCARDUNDOSTATE
     Case Else: ObVerb = E_NOTIMPL
@@ -301,6 +303,7 @@ Public Function CoInfo(ByVal This As LongLong, ByVal Out As LongLong) As Long
     MemLongLong(Out + 8) = 0: MemLongLong(Out + 16) = 0
     If (c.Misc And &H1000) <> 0 Then MemLong(Out + 20) = 3                ' CTRLINFO_EATS_RETURN, CTRLINFO_EATS_ESCAPE
     s = c.Letters()
+    c.KeepKeys 0
     If s = "" Then Exit Function
     ReDim a(0 To 3 * Len(s) - 1)                                          ' ACCEL: flags, key, number
     For i = 1 To Len(s)
@@ -309,6 +312,7 @@ Public Function CoInfo(ByVal This As LongLong, ByVal Out As LongLong) As Long
         a(3 * i - 1) = i
     Next
     MemLongLong(Out + 8) = Win32.CreateAcceleratorTableW(VarPtr(a(0)), Len(s))
+    c.KeepKeys MemLongLong(Out + 8)
     MemInteger(Out + 16) = Len(s)
 End Function
 

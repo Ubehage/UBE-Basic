@@ -250,6 +250,27 @@ Public Sub XClose(ByVal w As WinData)
     XLib.XDestroyWindow Dpy, w.Handle
 End Sub
 
+' W, which was a child, is going to be in a window of another module (Embeds), with a sheet of its own; or it comes back from there.
+Public Sub XGuest(ByVal w As WinData, ByVal IsIn As Boolean)
+    If IsIn Then
+        w.IsTop = True: w.Managed = False
+        w.Dpy = Dpy: w.Visual = mVisual
+        ' (all of a popup's events but keys and focus: the keys go on to the top window)
+        XLib.XSelectInput Dpy, w.Handle, &H42807C
+        TopsAdd w
+    Else
+        XLib.XSelectInput Dpy, w.Handle, &H8000&
+        DrawLock
+        DropSheet w
+        TopsDrop w
+        DrawUnlock
+        If w.Gc <> 0 Then XLib.XFreeGC Dpy, w.Gc: w.Gc = 0
+        w.SheetW = 0: w.SheetH = 0
+        Set w.Todo = Nothing
+        w.IsTop = False
+    End If
+End Sub
+
 ' X's window gets the place, size, order and visibility that w has now. Flags: SetWindowPos's, for what changed.
 Public Sub XPlace(ByVal w As WinData, ByVal Flags As Long, ByVal IsState As Boolean)
     Dim c(0 To 4) As LongLong, p As WinData, x As Long, y As Long, ww As Long, hh As Long, mask As Long, shows As Boolean, before As LongLong, at As LongLong
@@ -279,7 +300,7 @@ Public Sub XPlace(ByVal w As WinData, ByVal Flags As Long, ByVal IsState As Bool
         If (mask And 3) <> 0 Then mask = mask Or 3
     End If
     w.AtX = x: w.AtY = y: w.AtW = ww: w.AtH = hh
-    If w.IsTop Then x = x + OriginX: y = y + OriginY
+    If w.IsTop And w.Host = 0 Then x = x + OriginX: y = y + OriginY
     MemLong(at) = x: MemLong(at + 4) = y: MemLong(at + 8) = ww: MemLong(at + 12) = hh
     If (Flags And 4) = 0 Then
         If Not w.IsTop Then
@@ -294,7 +315,7 @@ Public Sub XPlace(ByVal w As WinData, ByVal Flags As Long, ByVal IsState As Bool
     If mask <> 0 Then XLib.XConfigureWindow Dpy, w.Handle, mask, at
     If shows <> w.AtMapped Then
         If shows Then
-            If w.IsTop Then AllHints w, (Flags And 16) <> 0
+            If w.IsTop And w.Host = 0 Then AllHints w, (Flags And 16) <> 0
             w.IsMapped = True
             XLib.XMapWindow Dpy, w.Handle
         Else
@@ -357,7 +378,11 @@ Private Sub AllHints(ByVal w As WinData, ByVal Quiet As Boolean)
     XLib.XSetWMProtocols Dpy, w.Handle, VarPtr(a(0)), IIf(TakesData(), 3, 2)
     Set o = WinOf(w.Owner)
     If Not o Is Nothing Then
-        If o.AtMapped Then XLib.XSetTransientForHint Dpy, w.Handle, o.Handle
+        If o.Host <> 0 Then
+            If AskOwner(AskTop, o.Host, 0, 0, 0, n) Then XLib.XSetTransientForHint Dpy, w.Handle, n
+        ElseIf o.AtMapped Then
+            XLib.XSetTransientForHint Dpy, w.Handle, o.Handle
+        End If
     ElseIf OwnerThere <> 0 Then
         ' over the window of the program that called this component
         XLib.XSetTransientForHint Dpy, w.Handle, OwnerThere
@@ -747,7 +772,7 @@ Private Function ShowBusy(ByVal Nothing_ As LongPtr) As LongPtr
             For i = 0 To mTopCount - 1
                 Dpy = mTops(i).Dpy: mVisual = mTops(i).Visual: mDepth = 24
                 If mTops(i).AtMapped And mTops(i).Sheet <> 0 Then
-                    If Gdi.GdiPeek(mTops(i).Sheet, r) Then PutPart mTops(i), r            ' (not forgotten: its own thread shows it once more)
+                    If Gdi.GdiPeek(mTops(i).Sheet, r) Then PutFree mTops(i), r            ' (not forgotten: its own thread shows it once more)
                 End If
                 XLib.XFlush Dpy
             Next
@@ -802,6 +827,8 @@ Public Sub ShowDrawn()
     Do Until w Is Nothing
         If w.AtMapped And w.Sheet <> 0 Then
             DirtyInto w
+            FindCovered w
+            If Not w.Covered Is Nothing And Not w.Todo Is Nothing Then w.Todo.RemoveList w.Covered
             If Not w.Todo Is Nothing Then If w.Todo.Count > 0 Then PutSheet w: sent = True
         End If
         Set w = w.NextKid
@@ -813,7 +840,7 @@ End Sub
 Private Sub PutSheet(ByVal w As WinData)
     Dim r(0 To 3) As Long, i As Long
     w.Todo.Keep 0, 0, w.AtW, w.AtH
-    If w.Todo.Count > 20 Then
+    If w.Todo.Count > 20 And w.Covered Is Nothing Then
         w.Todo.Bounds r
         w.Todo.Clear
         w.Todo.Add r(0), r(1), r(2), r(3)
@@ -823,6 +850,19 @@ Private Sub PutSheet(ByVal w As WinData)
         PutPart w, r
     Next
     w.Todo.Clear
+End Sub
+
+' R without what windows of other modules cover.
+Private Sub PutFree(ByVal w As WinData, R() As Long)
+    Dim a As RectList, i As Long, q(0 To 3) As Long
+    If w.Covered Is Nothing Then PutPart w, R: Exit Sub
+    Set a = New RectList
+    a.Add R(0), R(1), R(2), R(3)
+    a.RemoveList w.Covered
+    For i = 0 To a.Count - 1
+        a.Item i, q
+        PutPart w, q
+    Next
 End Sub
 
 Private Sub PutPart(ByVal w As WinData, R() As Long)

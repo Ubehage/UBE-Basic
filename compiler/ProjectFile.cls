@@ -45,6 +45,9 @@ Public Faults As String          ' errors in lines of the project file: "file(li
 Public RefCount As Long          ' the Reference= lines: what each says, and its place ("file(line): warning: ")
 Private mRef() As String
 Private mRefPlace() As String
+Public HostCount As Long         ' the same of the Object= lines: libraries of ActiveX controls
+Private mHost() As String
+Private mHostPlace() As String
 
 Private mModName() As String
 Private mModPath() As String
@@ -59,6 +62,7 @@ Private Sub Class_Initialize()
     ReDim mModName(0 To 15): ReDim mModPath(0 To 15): ReDim mModLibrary(0 To 15): ReDim mModInternal(0 To 15)
     ReDim mModClass(0 To 15): ReDim mModForm(0 To 15): ReDim mModOuter(0 To 15)
     ReDim mRef(0 To 15): ReDim mRefPlace(0 To 15)
+    ReDim mHost(0 To 15): ReDim mHostPlace(0 To 15)
     Major = 1
 End Sub
 
@@ -69,6 +73,30 @@ End Property
 Public Property Get Reference(ByVal i As Long) As String
     Reference = mRef(i)
 End Property
+
+Public Property Get HostLine(ByVal i As Long) As String
+    HostLine = mHost(i)
+End Property
+
+Public Property Get HostPlace(ByVal i As Long) As String
+    HostPlace = mHostPlace(i)
+End Property
+
+' Path has the line Object= Value as its line LineNo. (Forms name again what the project names.)
+Public Sub AddHost(ByVal Value As String, ByVal Path As String, ByVal LineNo As Long)
+    Dim i As Long, file As String
+    file = LCase$(Trim$(Mid$(Value, InStrRev(Value, ";") + 1)))
+    ' (that one is built in)
+    If Replace(file, """", "") = "sysinfo.ocx" Then Exit Sub
+    Value = Trim$(Replace(Value, """", ""))
+    For i = 0 To HostCount - 1
+        If LCase$(Left$(mHost(i), InStr(mHost(i) & "}", "}"))) = LCase$(Left$(Value, InStr(Value & "}", "}"))) Then Exit Sub
+    Next
+    If HostCount > UBound(mHost) Then ReDim Preserve mHost(0 To HostCount * 2): ReDim Preserve mHostPlace(0 To HostCount * 2)
+    mHost(HostCount) = Value
+    mHostPlace(HostCount) = Path & "(" & CStr(LineNo) & "): warning: "
+    HostCount = HostCount + 1
+End Sub
 
 Public Property Get ReferencePlace(ByVal i As Long) As String
     ReferencePlace = mRefPlace(i)
@@ -201,11 +229,7 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                     RefCount = RefCount + 1
                 End If
             Case "object"
-                If Not IsLibrary Then
-                    nm = Trim$(Mid$(value, InStrRev(value, ";") + 1))
-                    ' (that one is built in)
-                    If LCase$(nm) <> "sysinfo.ocx" Then Warning Path, i, "the controls of " & nm & " cannot be used yet"
-                End If
+                If Not IsLibrary Then AddHost value, Path, i + 1
             Case "name"
                 If Not IsLibrary Then Name = Unquote(value)
             Case "console"

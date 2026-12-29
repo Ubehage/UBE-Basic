@@ -191,6 +191,11 @@ Public Sub ClientPlace(ByVal w As WinData, ByRef X As Long, ByRef Y As Long)
         If w.Parent = 0 Then Exit Do
         Set w = WinOf(w.Parent)
     Loop
+    If w.Host <> 0 Then
+        Dim hx As Long, hy As Long
+        HostPlace w, hx, hy
+        X = X + hx: Y = Y + hy
+    End If
 End Sub
 
 ' What of it can be seen, on the sheet: nothing when it is hidden.
@@ -527,16 +532,25 @@ End Function
 
 ' The window of the program that is at a place on the screen: enabled, shown. Nothing when there is none.
 Public Function WindowAt(ByVal X As Long, ByVal Y As Long, ByVal Top As WinData) As WinData
-    Dim k As WinData
+    Dim k As WinData, hx As Long, hy As Long
     If Top Is Nothing Then
         Set k = Root.FirstKid
         Do Until k Is Nothing
-            If k.IsMapped And (k.ExStyle And 32) = 0 Then If IsOver(k, X, Y) Then Set Top = k: Exit Do       ' (WS_EX_TRANSPARENT)
+            If k.IsMapped And (k.ExStyle And 32) = 0 Then                 ' (WS_EX_TRANSPARENT)
+                hx = 0: hy = 0
+                If k.Host = 0 Then
+                    If IsOver(k, X, Y) Then Set Top = k: Exit Do
+                ElseIf HostPlace(k, hx, hy) Then
+                    If IsOver(k, X - hx, Y - hy) Then Set Top = k: Exit Do
+                End If
+            End If
             Set k = k.NextKid
         Loop
         If Top Is Nothing Then Exit Function
-    ElseIf Not IsOver(Top, X, Y) Then
-        Exit Function
+        X = X - hx: Y = Y - hy
+    Else
+        If Top.Host <> 0 Then HostPlace Top, hx, hy: X = X - hx: Y = Y - hy
+        If Not IsOver(Top, X, Y) Then Exit Function
     End If
     Set WindowAt = Top
     If (Top.Style And &H8000000) <> 0 Then Exit Function

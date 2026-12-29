@@ -249,7 +249,6 @@ Private Function TakeIn(ByVal P As LongLong) As LongLong
     If P = 0 Then Exit Function
     If ObjForeign(P) Then
         TakeIn = SysComInner(P)
-        If TakeIn = 0 And LooksIn <> 0 Then If ComCall(LooksIn, -1, P, VarPtr(TakeIn)) = 0 And TakeIn <> 0 Then Exit Function
     End If
     If TakeIn = 0 Then TakeIn = P
     ObjAddRef TakeIn
@@ -759,16 +758,52 @@ Public Function SysComQuery(ByVal P As LongLong, ByVal Iid As LongLong) As LongL
     If ComCall(P, 0, Iid, VarPtr(SysComQuery)) < 0 Then SysComQuery = 0
 End Function
 
+Private Function OleNew(ByVal Clsid As LongLong, ByVal File As String, ByRef Hr As Long) As LongLong
+    OleStart
+    Hr = &H80040154
+    If File <> "" Then Hr = Beside(File, "", Clsid, OleNew, True)
+    If Hr = &H80040154 Then Hr = OleCreate(Clsid, VarPtr(OleNew))
+    ' (one that UBE did not make goes without the registry too, when Windows does not know it)
+    If Hr = &H80040154 And File <> "" Then Hr = Beside(File, "", Clsid, OleNew, False)
+    If Hr < 0 Then OleNew = 0
+End Function
+
+' A new ActiveX control, counted, that is not told to start afresh: of the class Clsid and with the library File, or (Clsid 0) called Class.
+' 0: there is none, Hr says why.
+Public Function SysComRaw(ByVal Class As String, ByVal Clsid As LongLong, ByVal File As String, ByRef Hr As Long) As LongLong
+    Dim id As Guid
+    If Clsid <> 0 Then SysComRaw = OleNew(Clsid, File, Hr): Exit Function
+    OleStart
+    Hr = &H80040154
+    If InStr(Class, ".") > 1 Then Hr = Beside(Left$(Class, InStr(Class, ".") - 1) & ".ocx", Class, 0, SysComRaw, True)
+    If Hr <> &H80040154 Then Exit Function
+    Hr = OleClassId(Class, VarPtr(id))
+    If Hr >= 0 Then Hr = OleCreate(VarPtr(id), VarPtr(SysComRaw))
+    If Hr < 0 Then SysComRaw = 0
+End Function
+
+' There is a class called Class; Id gets its CLSID, or nothing when it is one of a file beside the program.
+Public Function SysComHas(ByVal Class As String, ByVal Id As LongLong) As Boolean
+    Dim h As LongLong, f As LongLong
+    OleStart
+    If InStr(Class, ".") > 1 Then
+        h = OleOpen(Left$(Class, InStr(Class, ".") - 1) & ".ocx")
+        If h <> 0 Then f = SysProcAddress(h, "UbeClassId", 0)
+        If f <> 0 Then If ComCall(f, -1, StrPtr(Class), Id) = 0 Then SysComHas = True: Exit Function
+    End If
+    SysComHas = OleClassId(Class, Id) >= 0
+End Function
+
+' UBE made the object Obj of another program or library.
+Public Function SysComIsOurs(ByVal Obj As LongLong) As Boolean
+    Dim s As String
+    SysComIsOurs = AskedName(Obj, s)
+End Function
+
 ' A new object of the class Clsid as interface Iid, counted. File (a String): the name of the class's library.
 Public Function SysComNew(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal File As LongLong) As LongLong
-    Dim p As LongLong, hr As Long, name As String
-    OleStart
-    name = StrTake(StrCopy(File))
-    hr = &H80040154
-    If name <> "" Then hr = Beside(name, "", Clsid, p, True)
-    If hr = &H80040154 Then hr = OleCreate(Clsid, VarPtr(p))
-    ' (one that UBE did not make goes without the registry too, when Windows does not know it)
-    If hr = &H80040154 And name <> "" Then hr = Beside(name, "", Clsid, p, False)
+    Dim p As LongLong, hr As Long
+    p = OleNew(Clsid, StrTake(StrCopy(File)), hr)
     If hr < 0 Then Fail hr, 0
     MakeReady p
     hr = ComCall(p, 0, Iid, VarPtr(SysComNew))
@@ -815,7 +850,7 @@ Private Function Beside(ByVal File As String, ByVal Class As String, ByVal Clsid
 End Function
 
 ' Entry I at F for an argument. Kind 1: the String P by value; 2: the String variable at P; 3: the Variant at P by value; 4: the Variant
-' variable at P; 6: the String P as text in the ANSI code page (Linux: UTF-8). 16 more: the object only writes it.
+' variable at P; 5: the object P by value, as others see it; 6: the String P as text in the ANSI code page (Linux: UTF-8). 16 more: the object only writes it.
 Public Sub ComArg(ByVal F As LongLong, ByVal I As Long, ByVal Kind As Long, ByVal P As LongLong)
     Dim e As LongLong, b As Box, n As LongLong, k As Long
     e = F + 80 * I
@@ -833,6 +868,11 @@ Public Sub ComArg(ByVal F As LongLong, ByVal I As Long, ByVal Kind As Long, ByVa
     Select Case k
     Case 1
         b.Word = VT_STRING
+        b.Value = P
+        Outward e + 24, VarPtr(b)
+    Case 5
+        If P = 0 Then Exit Sub
+        b.Word = VT_OBJECT
         b.Value = P
         Outward e + 24, VarPtr(b)
     Case 2, 4
@@ -1263,6 +1303,10 @@ Public Function ComQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Ou
         If lo = IID_UBENAME Then MemLongLong(Out) = NewText(MemLongLong(ci)): ComQuery = 0 Else If OleAnswer(lo, Out) Then ComQuery = 0
         Exit Function
     End If
+    If HostFace <> 0 And Not (MemLongLong(Iid + 8) = IID_TAIL And (lo = 0 Or lo = IID_DISPATCH)) Then
+        ComQuery = ComCall(HostFace, -1, at, Iid, Out)
+        If ComQuery = 0 Then Exit Function
+    End If
     If MemLongLong(Iid + 8) <> IID_TAIL Then Exit Function
     If lo = 0 Or lo = IID_DISPATCH Then
         This = StartOf(This)
@@ -1415,7 +1459,12 @@ Public Function ComInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid As
     ComInvoke = Serve(This, 0, Id, Flags, Params, Result, Trouble1)
 End Function
 
-' Handler (0: none): the record of the handler that is called instead of member Id. An error in it ends the program.
+' The event Id, for the one at This (Hosts.TeTell).
+Public Function ComEvent(ByVal This As LongLong, ByVal Id As Long, ByVal Params As LongLong) As Long
+    ComEvent = Serve(This, -1, Id, LK_METHOD, Params, 0, 0)
+End Function
+
+' Handler (0: none): the record of the handler that is called instead of member Id (-1: HostTells). An error in it ends the program.
 Private Function Serve(ByVal This As LongLong, ByVal Handler As LongLong, ByVal Id As Long, ByVal Flags As Long, ByVal Params As LongLong, _
     ByVal Result As LongLong, ByVal Trouble1 As LongLong) As Long
     Dim n As Long, named As Long, vars As LongLong, ids As LongLong, room As LongLong, sides As LongLong, places As LongLong
@@ -1472,7 +1521,9 @@ Private Function Serve(ByVal This As LongLong, ByVal Handler As LongLong, ByVal 
         End If
         MemLongLong(places + 8 * count) = value
     End If
-    If Handler <> 0 Then
+    If Handler = -1 Then
+        k = ComCall(HostTells, -1, This, Id, places, count)
+    ElseIf Handler <> 0 Then
         LateHandle This, Handler, places, count
     ElseIf Not LateServe(This, Id, kind, places, count, VarPtr(out)) Then
         Serve = DISP_E_MEMBERNOTFOUND
@@ -1509,8 +1560,12 @@ End Function
 ' ComTypes.WriteThunk), +8 its count, +16 the object's own pointer for the interface, which it holds, +24 the class info (0: of ISupportErrorInfo).
 
 Private ErrorTable(0 To 3) As LongLong
-Public LooksOut As LongLong                ' FarLooks.LookOut and LookIn, from the first ActiveX control on
-Public LooksIn As LongLong
+Public LooksOut As LongLong                ' FarLooks.LookOut, LookCast (for Runtime.ObjCast) and LookFollow (for StdFont), from LooksReady on
+Public LooksCast As LongLong
+Public FontFollows As LongLong
+Public HostInside As LongLong              ' Hosts.InsideOfHost, FaceOfHost and TeTell, from the first ActiveX control on a form on
+Public HostFace As LongLong
+Public HostTells As LongLong
 
 Public Function FaceNew(ByVal P As LongLong, ByVal Info As LongLong, ByVal Table As LongLong) As LongLong
     FaceNew = MemAlloc(32)

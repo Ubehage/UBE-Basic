@@ -599,7 +599,7 @@ End Sub
 ' The program's classes for CreateObject("Project.Class"): how many, then for each its name in lower case and its $new; also its
 ' UserControls, with "@" before the name, for Controls.Add.
 Private Sub WriteClassNames()
-    Dim i As Long, n As Long, list As String, nm As String
+    Dim i As Long, n As Long, list As String, nm As String, all() As String, k As Long
     Set mConsts = New TextBuilder
     For i = 0 To c.ModuleCount - 1
         nm = ""
@@ -607,11 +607,18 @@ Private Sub WriteClassNames()
             nm = "@" & LCase$(c.ProjectName & "." & c.Module(c.InnerOf(i)).ModuleName)
         ElseIf c.CreatesByName And c.Module(i).IsClass And Not c.Module(i).IsLibrary And Not c.Module(i).NotCreatable And Not c.IsControlClass(i) Then
             nm = LCase$(c.ProjectName & "." & c.Module(i).ModuleName)
+        ElseIf c.Module(i).ComKind = 5 Then
+            ' (an ActiveX control: by both names of its library, and by its CLSID)
+            nm = "@" & c.Module(i).ComLib & "." & c.Module(i).ComName
+            If c.Module(i).ComHosts Then nm = nm & "|@" & c.Module(i).ComLib & "ctl." & c.Module(i).ComName & "|@" & LCase$(c.Module(i).ComClsid)
         End If
         If nm <> "" Then
-            If n > 0 Then list = list & ", "
-            list = list & "{ ptr, ptr } { ptr " & StringConst(nm) & ", ptr " & NewSymbolOf(i) & " }"
-            n = n + 1
+            all = Split(nm, "|")
+            For k = 0 To UBound(all)
+                If n > 0 Then list = list & ", "
+                list = list & "{ ptr, ptr } { ptr " & StringConst(all(k)) & ", ptr " & NewSymbolOf(i) & " }"
+                n = n + 1
+            Next
         End If
     Next
     If n = 0 Then list = "zeroinitializer" Else list = "[" & list & "]"
@@ -677,6 +684,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine DeclareOf(c.FindRuntime("Runtime", "TlsStart"))
     If c.MemberNamed("previnstance") Then t.AppendLine DeclareOf(c.FindRuntime("AppData", "AppStart"))
     If c.ComAtStart Then t.AppendLine DeclareOf(c.FindRuntime("SysCom", "SysComStart"))
+    If c.LooksAtStart Then t.AppendLine DeclareOf(c.FindRuntime("FarLooks", "LooksReady"))
     t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ForeignEnd"))
     t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramEnd"))
     t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramWait"))
@@ -731,6 +739,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
         t.AppendLine "  %sp = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("AppData", "AppStart"))) & "(ptr %tb)"
     End If
     If c.ComAtStart Then t.AppendLine "  %sc = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("SysCom", "SysComStart"))) & "(ptr %tb)"
+    If c.LooksAtStart Then t.AppendLine "  %lk = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("FarLooks", "LooksReady"))) & "(ptr %tb)"
     If ready >= 0 Then t.AppendLine "  %so = call i32 " & SymRef(c.ProcSymbol(ready)) & "(ptr %tb)"
     If isFn Then
         t.AppendLine "  %s1 = call i32 " & SymRef(c.ProcSymbol(MainProc)) & "(ptr %tb, ptr %code)"
@@ -7446,8 +7455,13 @@ Private Function HeldObject(ByVal V As String, ByVal VTy As Long, ByVal TempSlot
     cv = NewTmp(): Emit cv & " = load i64, ptr " & cs & ", align 8"
     r = NewTmp(): Emit r & " = inttoptr i64 " & cv & " to ptr"
     HeldObject = r
-    If Not (c.HasControls Or c.HasFaces) Or c.Module(ToTy - TY_CLASS).IsLibrary Then Exit Function
-    ' (of what a form sees of a UserControl, or COM of an object, it is another object: that one is held)
+    ' (of what a form sees of a UserControl, or COM of an object, it is another object: that one is held; and so is the font or
+    ' picture made for one of another program, Runtime.ObjLooks)
+    If c.Module(ToTy - TY_CLASS).IsLibrary Then
+        If c.Module(ToTy - TY_CLASS).ModuleName <> "StdFont" And c.Module(ToTy - TY_CLASS).ModuleName <> "StdPicture" Then Exit Function
+    ElseIf Not (c.HasControls Or c.HasFaces) Then
+        Exit Function
+    End If
     AddRefValue r
     Hold = NewTempSlot(SK_OBJECT)
     Emit "store ptr " & r & ", ptr " & Hold & ", align 8"
@@ -7836,7 +7850,7 @@ End Function
 
 ' The slot of member Name of kind Kind in class K that the code being made sees, or -1.
 Private Function MemberSlot(ByVal K As Long, ByVal Name As String, ByVal Kind As Long) As Long
-    MemberSlot = c.FindSlot(K, Name, Kind)
+    MemberSlot = c.FindSlotFor(K, Name, Kind, Privileged())
     If MemberSlot < 0 Then Exit Function
     If c.SlotFriend(K, MemberSlot) Then If Not Privileged() Then MemberSlot = -1: Exit Function
     If Not c.SlotSeen(K, MemberSlot, mIdx) Then MemberSlot = -1
@@ -7845,6 +7859,7 @@ End Function
 ' Class K is std-lib's Form, MDIForm or Control: for a program its objects may have members of their own.
 Private Function IsOpen(ByVal K As Long) As Boolean
     If m.IsLibrary Or Not c.Module(K).IsLibrary Then Exit Function
+    If c.Module(K).ComUnknown Then IsOpen = True: Exit Function
     Select Case c.Module(K).ModuleName
     Case "Form", "MDIForm", "Control": IsOpen = Not Privileged()
     End Select
@@ -7858,9 +7873,10 @@ Private Function MemberTarget(ByVal Member As Long, ByVal P As String, ByVal K A
     Dim pi As Long, nm As String, vt As String
     MemberTarget = -1
     nm = m.Text(Member)
-    j = c.FindSlot(K, nm, Kind)
+    j = c.FindSlotFor(K, nm, Kind, Privileged())
+    If j >= 0 Then If c.SlotFriend(K, j) And Not Privileged() Then j = -1
     If j < 0 And Kind = PK_PLAIN And WantValue Then
-        j = c.FindSlot(K, nm, PK_GET)
+        j = c.FindSlotFor(K, nm, PK_GET, Privileged())
         If j >= 0 Then Kind = PK_GET
     End If
     If j >= 0 Then If c.SlotFriend(K, j) And Not Privileged() Then j = -1

@@ -46,8 +46,12 @@ Public IsPlacing As Boolean          ' SetWindowPos activates it
 Public NoDraw As Boolean          ' WM_SETREDRAW 0
 Public Going As Boolean           ' it is being destroyed
 
+Public HasGuest As Boolean        ' a window of another module is in it (Embeds)
+
 ' A top window:
 Public IsTop As Boolean
+Public Covered As RectList        ' where windows of other modules are in it, on the sheet; Nothing: there are none (Embeds)
+Public Host As LongLong           ' the window of another module that it is in (Embeds), 0 for a real top window
 Public Managed As Boolean         ' the window manager gives it a frame; else it is a popup (a menu, a list, a tip)
 Public Sheet As LongLong          ' the picture of all that is in it, a bitmap
 Public Bits As LongLong

@@ -3,7 +3,8 @@ Attribute VB_Name = "FormData"
 ' focus, and the events of focus and activation. Only std-lib sees these names.
 Option Explicit
 
-Private Const MARK As String = "UBE"      ' the property of a window that holds the address of its object
+Private MARK As String                    ' the property of a window that holds the address of its object. (An ActiveX control in this process may
+                                          ' be made with UBE too, and has windows with objects of its own: the name says whose they are)
 Public Const FORM_CLASS As String = "UBE.Form"
 Public Const PLAIN_CLASS As String = "UBE.FormNoDC"     ' HasDC False
 Private Const MAIN_CLASS As String = "UBE.Main"
@@ -27,6 +28,7 @@ Public DownloadProc As LongLong           ' Downloads.DownloadsHere, from the fi
 Public ControlProc As LongLong            ' Components.ControlMessage, from the first UserControl on
 Public CarryProc As LongLong              ' Carriers.CarryFocus, from the first ActiveX control on that others have
 Public Carried As Long                    ' how many of those there are
+Public HostProc As LongLong               ' Hosts.HostKey, from the first ActiveX control on a form on
 Public AccessNow As Long                  ' the letter of Control.AccessPressed
 Private mPath() As LongLong               ' the UserControls that mFocus is in (VBControlExtender), the outermost first
 Private mPathCount As Long
@@ -52,6 +54,7 @@ Public Sub GuiStart()
     ' (a component can show its forms on another thread once none is loaded)
     If GuiThread <> 0 Then If ServeObjects = 0 Then RaiseNumber 5 Else If GuiStop(0, 0) = 2 Then RaiseNumber 5
     GuiThread = t
+    MARK = "UBE" & Hex$(SysInstance())
     If Loaded Is Nothing Then Set Loaded = New Collection
     ReDim mMoves(0 To 15): ReDim mPath(0 To 7)
     MakeClass FORM_CLASS, 40, 32512       ' CS_DBLCLKS, CS_OWNDC
@@ -468,14 +471,17 @@ End Sub
 
 ' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first).
 Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
+    Dim k As Long
     If GuiThread = Win32.GetCurrentThreadId() Then
-        If Not KeyTaken(Msg, MemLongLong(Msg), MemLong(Msg + 8), MemLongLong(Msg + 16)) Then
+        If Not KeyDone(Msg) Then
             Win32.TranslateMessage Msg
             Win32.DispatchMessageW Msg
         End If
         ' (after keys and the mouse at once; else when its message comes: Show of a UserControl is before it)
         Select Case MemLong(Msg + 8)
-        Case 256 To 265, 512 To 526, 577 To 590: FocusMoves
+        Case 256 To 265, 512 To 526, 577 To 590
+            If HostProc <> 0 Then k = ComCall(HostProc, -1, 0, 0)
+            FocusMoves
         End Select
     Else
         Win32.TranslateMessage Msg
@@ -485,8 +491,23 @@ End Function
 
 ' The same key, which a container asks an ActiveX control about before its window gets it (Msg: its MSG).
 Public Function KeyGiven(ByVal Msg As LongLong) As Boolean
-    KeyGiven = KeyTaken(Msg, MemLongLong(Msg), MemLong(Msg + 8), MemLongLong(Msg + 16))
+    Dim k As Long
+    KeyGiven = KeyDone(Msg)
+    If HostProc <> 0 Then k = ComCall(HostProc, -1, 0, 0)
     FocusMoves
+End Function
+
+' (a key in an ActiveX control is that control's first)
+Private Function KeyDone(ByVal Msg As LongLong) As Boolean
+    Dim h As LongLong
+    h = MemLongLong(Msg)
+    If HostProc <> 0 Then If ComCall(HostProc, -1, Msg, VarPtr(h)) <> 0 Then KeyDone = True: Exit Function
+    KeyDone = KeyTaken(Msg, h, MemLong(Msg + 8), MemLongLong(Msg + 16))
+End Function
+
+' The address of the form or control that had GotFocus last.
+Public Function FocusHolder() As LongLong
+    FocusHolder = mFocus
 End Function
 
 ' The keys that a form uses itself: Tab, the arrows on a button, Enter and Esc for a default and a cancel button, Alt with an

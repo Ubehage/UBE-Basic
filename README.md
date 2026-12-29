@@ -75,7 +75,7 @@ under development: expect changes, and don't rely on it for important work yet.
 | ActiveX DLLs, on Linux as `.so` libraries | Works |
 | ActiveX EXEs (Windows) | Works |
 | Making ActiveX controls (OCX) | Works, without property pages |
-| Using existing ActiveX controls | In progress |
+| Using ActiveX controls on forms: 64-bit ones on Windows, UBE's own on both systems | Works, without property pages |
 | Property pages and user documents | Not yet |
 | IDE and debugger | Not yet |
 | macOS | Not yet |

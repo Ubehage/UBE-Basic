@@ -52,6 +52,12 @@ Private Declare Function UnregisterClassW Lib "user32" (ByVal lpClassName As Lon
 Private Declare Function FormatMessageW Lib "kernel32" (ByVal dwFlags As Long, ByVal lpSource As LongPtr, ByVal dwMessageId As Long, _
     ByVal dwLanguageId As Long, ByVal lpBuffer As LongPtr, ByVal nSize As Long, ByVal Arguments As LongPtr) As Long
 Private Declare Function LoadLibraryW Lib "kernel32" (ByVal lpLibFileName As LongPtr) As LongPtr
+Private Declare Function OleInitialize Lib "ole32" (ByVal pvReserved As LongPtr) As Long
+Private Declare Function CreateILockBytesOnHGlobal Lib "ole32" (ByVal hGlobal As LongPtr, ByVal fDeleteOnRelease As Long, ByVal pplkbyt As LongPtr) As Long
+Private Declare Function StgCreateDocfileOnILockBytes Lib "ole32" (ByVal plkbyt As LongPtr, ByVal grfMode As Long, ByVal reserved As Long, _
+    ByVal ppstgOpen As LongPtr) As Long
+Private Declare Function StgOpenStorageOnILockBytes Lib "ole32" (ByVal plkbyt As LongPtr, ByVal pstgPriority As LongPtr, ByVal grfMode As Long, _
+    ByVal snbExclude As LongPtr, ByVal reserved As Long, ByVal ppstgOpen As LongPtr) As Long
 Private Declare Function CreateStreamOnHGlobal Lib "ole32" (ByVal hGlobal As LongPtr, ByVal fDeleteOnRelease As Long, ByVal ppstm As LongPtr) As Long
 Private Declare Function OleCreatePictureIndirect Lib "oleaut32" (ByVal lpPictDesc As LongPtr, ByVal riid As LongPtr, ByVal fOwn As Long, _
     ByVal lplpvObj As LongPtr) As Long
@@ -80,6 +86,37 @@ Private Const IID_TAIL As LongLong = &H46000000000000C0^
 
 Private ThreadsUsed As Long        ' 1 once the free apartment is there (two threads at once may both make it: that does no harm)
 Private OwnLib As LongLong         ' the description of the component, once it was needed
+
+' ---------------------------------------------------------------- what an ActiveX control on a form needs
+
+' (its clipboard, and dragging)
+Public Sub OleWindows()
+    Dim k As Long
+    OleStart
+    k = OleInitialize(0)
+End Sub
+
+' A stream with the N bytes at P, and at its start; 0: there is none.
+Public Function OleStream(ByVal P As LongLong, ByVal N As LongLong) As LongLong
+    If CreateStreamOnHGlobal(0, 1, VarPtr(OleStream)) < 0 Then OleStream = 0: Exit Function
+    If ComCall(OleStream, 4, P, CLng(N), 0) >= 0 Then If ComCall(OleStream, 5, 0, 0, 0) >= 0 Then Exit Function
+    ObjRelease OleStream
+    OleStream = 0
+End Function
+
+' The storage that the N bytes at P are, or (N 0) a new one.
+Public Function OleStorage(ByVal P As LongLong, ByVal N As LongLong) As LongLong
+    Dim b As LongLong, hr As Long
+    If CreateILockBytesOnHGlobal(0, 1, VarPtr(b)) < 0 Then Exit Function
+    If N = 0 Then
+        hr = StgCreateDocfileOnILockBytes(b, &H1012, 0, VarPtr(OleStorage))       ' STGM_CREATE, STGM_SHARE_EXCLUSIVE, STGM_READWRITE
+    Else
+        hr = ComCall(b, 4, 0, P, CLng(N), 0)
+        If hr >= 0 Then hr = StgOpenStorageOnILockBytes(b, 0, &H12, 0, 0, VarPtr(OleStorage))
+    End If
+    ObjRelease b
+    If hr < 0 Then OleStorage = 0
+End Function
 
 ' ---------------------------------------------------------------- pictures
 
@@ -351,8 +388,8 @@ Public Function OleFaceInfo(ByVal Ci As LongLong) As LongLong
     ObjRelease tl
 End Function
 
-' The same of the component's class Clsid.
-Public Function OleClassInfo(ByVal Clsid As LongLong, ByVal Out As LongLong) As Long
+' The same of the component's class Clsid. (Events: lin-lib needs them.)
+Public Function OleClassInfo(ByVal Clsid As LongLong, ByVal Events As String, ByVal Out As LongLong) As Long
     Dim tl As LongLong
     tl = OwnLibrary()
     If tl = 0 Then OleClassInfo = &H80004001 Else OleClassInfo = ComCall(tl, 6, Clsid, Out)

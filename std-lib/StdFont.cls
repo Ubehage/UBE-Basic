@@ -21,6 +21,7 @@ Private mStrike As Boolean
 Private mCharset As Long
 Private mHandle As LongLong       ' Windows' font, made when it is needed; 0 after a change
 Private mReal As Double           ' its size, in points: whole pixels
+Private mFar As LongLong          ' the font of another program that this one is like, and changes with it (FarLooks.LookCast)
 Private mDpi As Long              ' of the printer it is for, 0: the screen's
 
 Private Sub Class_Initialize()
@@ -31,6 +32,12 @@ End Sub
 
 Private Sub Class_Terminate()
     Drop
+    If mFar <> 0 Then ObjRelease mFar
+End Sub
+
+' Far is counted already.
+Friend Sub Follow(ByVal Far As LongLong)
+    mFar = Far
 End Sub
 
 Private Sub Drop()
@@ -39,7 +46,8 @@ Private Sub Drop()
 End Sub
 
 Private Sub Changed(ByVal What As String)
-    Dim old As LongLong
+    Dim old As LongLong, k As Long
+    If mFar <> 0 Then k = ComCall(FontFollows, -1, ObjPtr(Me), mFar, StrPtr(What))
     old = mHandle                 ' in use until everybody has the new one
     mHandle = 0
     RaiseEvent FontChanged(What)

@@ -184,6 +184,7 @@ End Function
 ' What TypeName says: VB6's names for std-lib's pictures and fonts.
 Private Function TypeNameOf(ByVal M As Long) As String
     TypeNameOf = Replace(c.Module(M).ModuleName, "@", "")
+    If Left$(TypeNameOf, 1) = COM_MARK Then TypeNameOf = Mid$(TypeNameOf, InStrRev(TypeNameOf, COM_MARK) + 1)
     If c.Module(M).IsLibrary And (TypeNameOf = "StdPicture" Or TypeNameOf = "StdFont") Then TypeNameOf = Mid$(TypeNameOf, 4)
     If c.Module(M).IsLibrary And TypeNameOf = "ControlArray" Then TypeNameOf = "Object"
 End Function

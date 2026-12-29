@@ -37,6 +37,10 @@ Friend Function [@inner]() As UserControl
 End Function
 
 Friend Sub Reset()
+    ResetExtender
+End Sub
+
+Friend Sub ResetExtender()
     ResetShared vbButtonText, vbButtonFace
     Set mInside = Nothing
     Set mKept = New PropertyBag
@@ -321,11 +325,24 @@ Friend Sub NoCancel()
 End Sub
 
 Friend Sub ShowDefault(ByVal Thick As Boolean)
-    If mInside Is Nothing Or Thick = mThick Then Exit Sub
-    If Not mInside.DefaultCancel Then Exit Sub
+    If Thick = mThick Then Exit Sub
+    If Not ActsAsButton Then Exit Sub
     mThick = Thick
-    mInside.RaiseAmbient "DisplayAsDefault"
+    If Not FormObject(FormAddress).IsCarrier Then TellAmbient "DisplayAsDefault"          ' (else its container says that)
 End Sub
+
+Friend Sub TellAmbient(ByVal Name As String)
+    mInside.RaiseAmbient Name
+End Sub
+
+' DefaultCancel and Alignable.
+Friend Property Get ActsAsButton() As Boolean
+    If Not mInside Is Nothing Then ActsAsButton = mInside.DefaultCancel
+End Property
+
+Friend Property Get MayAlign() As Boolean
+    If Not mInside Is Nothing Then MayAlign = mInside.Alignable
+End Property
 
 Friend Property Get IsThick() As Boolean
     IsThick = mThick
@@ -359,14 +376,14 @@ End Property
 ' (Only a UserControl with DefaultCancel has these two, only one with Alignable the third.)
 Public Property Get Default() As Boolean
     Ready
-    If Not mInside.DefaultCancel Then RaiseNumber 438
+    If Not ActsAsButton Then RaiseNumber 438
     Default = mDefault
 End Property
 
 Public Property Let Default(ByVal NewDefault As Boolean)
     Dim old As Control
     Ready
-    If Not IsRaw Then If Not mInside.DefaultCancel Then RaiseNumber 438
+    If Not IsRaw Then If Not ActsAsButton Then RaiseNumber 438
     If NewDefault = mDefault Then Exit Property
     If NewDefault Then
         Set old = FormOf().DefaultButton
@@ -378,14 +395,14 @@ End Property
 
 Public Property Get Cancel() As Boolean
     Ready
-    If Not mInside.DefaultCancel Then RaiseNumber 438
+    If Not ActsAsButton Then RaiseNumber 438
     Cancel = mCancel
 End Property
 
 Public Property Let Cancel(ByVal NewCancel As Boolean)
     Dim old As Control
     Ready
-    If Not IsRaw Then If Not mInside.DefaultCancel Then RaiseNumber 438
+    If Not IsRaw Then If Not ActsAsButton Then RaiseNumber 438
     If NewCancel = mCancel Then Exit Property
     If NewCancel Then
         Set old = FormOf().CancelButton
@@ -396,13 +413,13 @@ End Property
 
 Public Property Get Align() As Integer
     Ready
-    If Not mInside.Alignable Then RaiseNumber 438
+    If Not MayAlign Then RaiseNumber 438
     Align = mAlign
 End Property
 
 Public Property Let Align(ByVal NewAlign As Integer)
     Ready
-    If Not IsRaw Then If Not mInside.Alignable Then RaiseNumber 438
+    If Not IsRaw Then If Not MayAlign Then RaiseNumber 438
     If NewAlign < 0 Or NewAlign > 4 Then RaiseNumber 380
     If NewAlign = 0 And BoxAddress = FormAddress Then If FormObject(FormAddress).AlignsAll Then Exit Property
     If NewAlign <> mAlign And NewAlign <> 0 Then mRank = FormObject(FormAddress).NextDock()

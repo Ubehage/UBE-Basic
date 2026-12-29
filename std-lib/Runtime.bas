@@ -2065,7 +2065,15 @@ Public Function ObjCast(ByVal P As LongLong, ByVal ClassInfo As LongLong) As Lon
         Exit Function
     End If
     ObjCast = ObjOwn(P, ClassInfo)
-    If ObjCast = 0 Then If ServeStand <> 0 Then ObjCast = ObjStand(P, ClassInfo, True)
+    If ObjCast <> 0 Then Exit Function
+    If ServeStand <> 0 Then ObjCast = ObjStand(P, ClassInfo, True)
+    If ObjCast = 0 Then ObjCast = ObjLooks(P, ClassInfo)
+End Function
+
+' The StdFont or StdPicture for the font or picture P of others, borrowed; 0: ClassInfo is none of these classes, or P is no such thing.
+Private Function ObjLooks(ByVal P As LongLong, ByVal ClassInfo As LongLong) As LongLong
+    Dim k As Long
+    If LooksCast <> 0 Then If ObjForeign(P) Then k = ComCall(LooksCast, -1, P, ClassInfo, VarPtr(ObjLooks))
 End Function
 
 Private Function ObjOwn(ByVal P As LongLong, ByVal ClassInfo As LongLong) As LongLong
@@ -2112,6 +2120,7 @@ Public Function ObjAsk(ByVal P As LongLong, ByVal ClassInfo As LongLong) As Long
     Else
         ObjAsk = ObjOwn(P, ClassInfo)
         If ObjAsk = 0 Then ObjAsk = ObjStand(P, ClassInfo, False) Else ObjAddRef ObjAsk
+        If ObjAsk = 0 Then ObjAsk = ObjLooks(P, ClassInfo): If ObjAsk <> 0 Then ObjAddRef ObjAsk
     End If
     If ObjAsk = 0 Then RaiseNumber 13
 End Function

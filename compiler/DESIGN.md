@@ -1041,8 +1041,7 @@ std-lib. `-keep` writes that source to `<output>.references.txt`; `-whole` makes
   IUnknown it gives the real one, so the identity is right. `ObjCast` finds the program's object behind it (`SysComInner`). Calls by number
   go through the registered library (DispInvoke).
 - **Linux:** everything compiles; New gives error 429.
-- **Not yet:** events of an interface that is called through its table; For Each over an object without IDispatch; `Lib.Module.Function`;
-  `Object=` lines.
+- **Not yet:** events of an interface that is called through its table; For Each over an object without IDispatch; `Lib.Module.Function`.
 - **Tested:** `tests/step8/reference` (its README). All 415 libraries registered on the owner's PC compile with `-whole`.
 
 ## COM
@@ -1174,7 +1173,7 @@ Type=Control: an ActiveX DLL named `.ocx` (`.so` on Linux) whose Public UserCont
   IViewObject2, IPersistStreamInit, IPersistStorage, IPersistPropertyBag, IQuickActivate; and IPropertyNotifySink as a connection point.
 - **What the container tells:** the ambient properties go through `Form.Told`, which a Carrier answers from the container's IDispatch. Colors and font
   become those of the carrier itself, where `Ambient` reads them.
-- **Fonts and pictures** (`FarLooks.bas`, hooks `LooksOut` and `LooksIn` in `SysCom`): a StdFont goes out as an object with IFontDisp and IFont over the StdFont,
+- **Fonts and pictures** (`FarLooks.bas`, hooks `LooksOut` and `LooksCast` in `SysCom`): a StdFont goes out as an object with IFontDisp and IFont over the StdFont,
   a picture as Windows' own. The type library names stdole's types.
 - **Saving:** a stream holds "UBE1", the size, and a PropertyBag's contents. `FarBag` is a PropertyBag over the container's IPropertyBag.
 - **The type library** has only what the `.ctl` declares, not the members of UserControl. No stand-in is made for a control. `ComServer.StockId` gives members and
@@ -1182,6 +1181,38 @@ Type=Control: an ActiveX DLL named `.ocx` (`.so` on Linux) whose Public UserCont
 - **Registering** adds Control, MiscStatus, ToolboxBitmap32 (bitmap 30000 + the module's number) and the category of controls. `ComServer.MiscOf` has the flags.
 - **Not yet:** property pages, licences, windowless activation, the clip rectangle of SetObjectRects, verbs beyond the standard ones.
 - **Tested** in `tests/step9/ocx`, with containers in C# (running and in the designer), on an HTA page, and with CreateObject on both systems.
+
+## Hosting ActiveX controls
+
+An `Object={GUID}#ver#lcid; name.ocx` line of a project, a form or a `.ctl` names a control library. `ComTypes` reads its type library when the
+program is compiled, from the registered file or the one beside the project (there also with another GUID, when the name is right).
+
+- **The class of a control** (`ComTypes.WriteHost`): for each control a class that extends `HostControl.cls`, which extends VBControlExtender. It has
+  the control's members, called through the table or IDispatch as for any reference, and its events. `Knob1.Left` is the extender's, `Knob1.Value` the
+  control's. `Lib.Class` as a type is that class, so `Dim`, `WithEvents`, control arrays and `Controls.Add` need nothing of their own.
+- **HostControl** is a window on the form with the control's window in it. `Build` makes the object (`SysComRaw`: the file beside the program first,
+  then the registry), gives it its site, its properties, its size and its events, and activates it. A control of UBE's own is active only while it is
+  seen, so Show and Hide come when they should.
+- **The site** (`Hosts.bas`): one block with IOleClientSite, IOleInPlaceSite, IOleInPlaceFrame, IOleControlSite and IDispatch (the ambient properties and
+  the extender). The hooks `HostInside`, `HostFace` and `HostTells` in `SysCom` are set by the first control, so programs without one do not hold this.
+- **Properties:** those in the `.frm` go through IPersistPropertyBag. `OleObjectBlob` in the `.frx` goes through IPersistStreamInit, or IPersistStorage when
+  it is a file of OLE's. A `BeginProperty` with a GUID becomes an object of its own in the bag.
+- **Keys:** the form's loop asks `HostKey` first; the control gets TranslateAccelerator. What it leaves (Tab, letters, Enter, Esc) the form handles as for
+  its own controls: `CONTROLINFO` tells which letters it wants.
+- **Fonts and pictures:** `Runtime.ObjLooks` makes a StdFont or StdPicture of one of another module when a variable of that type gets it
+  (`FarLooks.LookCast`). Changes to such a font go to the one it was made of (`StdFont.Follow`); later changes on the other side are not seen.
+  As this gives another object, `CodeGen.HeldObject` holds what a cast to these two classes gives.
+- **ObjectEvent:** `TellerNew` connects one sink for all events and takes the names from the type information.
+- **Libraries that cannot be used:** a 32-bit one, one that is not found and, for Linux, one that is for Windows only give a warning. The class is then a
+  stub (`SourceModule.ComUnknown`): its members are found when the program runs, its events are not connected, and making it gives error 339.
+- **Linux** (`Embeds.bas`): the control's window is a child of the form's for the X server. In its own module it is a top window with a sheet of its own
+  (`WinData.Host`), which the window manager does not know. The mouse goes straight to the module that has the window. The keys stay with the form's
+  window, so its loop sees them all; a window handle of another module goes to its owner through `Partners`. The form does not draw where a guest is
+  (`WinData.Covered`). There is no reader of type libraries in a program, so the `.so` holds the names of its controls' events
+  (`ComServer.EventNames`).
+- **Not yet:** property pages, licences, windowless activation (refused, so the control makes a window), IOleContainer and ISimpleFrameSite. On Linux the
+  text that an input method is still composing is not shown in a hosted control; the result is.
+- **Tested** in `tests/step9/hosting`.
 
 ## Inheritance
 
@@ -1328,7 +1359,8 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
      leave come with part 4).
   8. Components (`23`), type libraries. UserControls inside a program with AsyncRead, PropertyBag, Hyperlink and Licenses are done (see
      "UserControls"; `tests/step9/usercontrol`, m80 to m83 and m158 to m160), and so are using type libraries ("References") and the
-     ActiveX DLL on both systems ("Components"), ActiveX EXE, and making OCX ("ActiveX controls"). Next: hosting OCX, property pages, user documents.
+     ActiveX DLL on both systems ("Components"), ActiveX EXE, making OCX ("ActiveX controls") and
+     hosting them ("Hosting ActiveX controls"). Next: property pages, user documents.
 
 ### Waiting for another process
 

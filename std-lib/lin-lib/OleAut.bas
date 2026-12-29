@@ -17,6 +17,9 @@ Private Opened() As LongLong
 Private OpenCount As Long
 Private OpenLock As LongLong
 
+Private NamesTable(0 To 21) As LongLong
+Private StreamTable(0 To 13) As LongLong
+
 ' What this component's last failed call was about, for the thread that made it.
 Private PerThread ToldAny As Boolean
 Private PerThread ToldSource As String
@@ -322,8 +325,80 @@ End Function
 Public Function OleFaceInfo(ByVal Ci As LongLong) As LongLong
 End Function
 
-Public Function OleClassInfo(ByVal Clsid As LongLong, ByVal Out As LongLong) As Long
-    OleClassInfo = &H80004001
+' (what a form needs for ObjectEvent: the names of the class and its events in Events, "Knob/1,Click/2,Changed,OldValue,NewValue". An object with the count at +8 and the text at +16.)
+Public Function OleClassInfo(ByVal Clsid As LongLong, ByVal Events As String, ByVal Out As LongLong) As Long
+    Dim p As LongLong, k As Long
+    If Events = "" Then OleClassInfo = &H80004001: Exit Function
+    For k = 3 To 21: NamesTable(k) = AddressOf NoAnswer: Next
+    NamesTable(0) = AddressOf OwnQuery: NamesTable(1) = AddressOf OwnAddRef: NamesTable(2) = AddressOf NamesRelease
+    NamesTable(3) = AddressOf OnlyNames: NamesTable(7) = AddressOf NamesOf: NamesTable(12) = AddressOf NameOfClass
+    p = SysAlloc(24)
+    If p = 0 Then OleClassInfo = &H8007000E: Exit Function
+    MemLongLong(p) = VarPtr(NamesTable(0))
+    MemLongLong(p + 8) = 1
+    MemLongLong(p + 16) = SysAllocStringByteLen(StrPtr(Events), 2 * Len(Events))
+    MemLongLong(Out) = p
+End Function
+
+Public Function OwnQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    MemLongLong(Out) = This
+    AtomicAdd MemLongLong(This + 8), 1
+End Function
+
+Public Function OwnAddRef(ByVal This As LongLong) As Long
+    OwnAddRef = AtomicAdd(MemLongLong(This + 8), 1)
+End Function
+
+Public Function NoAnswer(ByVal This As LongLong) As Long
+    NoAnswer = &H80004001
+End Function
+
+Public Function NamesRelease(ByVal This As LongLong) As Long
+    NamesRelease = AtomicAdd(MemLongLong(This + 8), -1)
+    If NamesRelease <> 0 Then Exit Function
+    SysFreeString MemLongLong(This + 16)
+    SysFree This
+End Function
+
+' ITypeInfo.GetTypeAttr: 2, there are only the names of the events (Hosts.TellerNew).
+Public Function OnlyNames(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    OnlyNames = 2
+End Function
+
+Private Function TextIn(ByVal This As LongLong) As String
+    Dim p As LongLong
+    p = MemLongLong(This + 16)
+    TextIn = Space$(SysStringByteLen(p) \ 2)
+    MemCopy StrPtr(TextIn), p, 2 * CLngLng(Len(TextIn))
+End Function
+
+' ITypeInfo.GetDocumentation: only the name of the class.
+Public Function NameOfClass(ByVal This As LongLong, ByVal Id As Long, ByVal Out As LongLong, ByVal Help1 As LongLong, ByVal Help2 As LongLong, _
+    ByVal Help3 As LongLong) As Long
+    Dim s As String
+    If Id <> -1 Then NameOfClass = &H8002802B: Exit Function
+    s = TextIn(This)
+    s = Left$(s, InStr(s, "/") - 1)
+    MemLongLong(Out) = SysAllocStringByteLen(StrPtr(s), 2 * Len(s))
+End Function
+
+' ITypeInfo.GetNames: of the event Id, and of its parameters.
+Public Function NamesOf(ByVal This As LongLong, ByVal Id As Long, ByVal Names As LongLong, ByVal Most As Long, ByVal Count As LongLong) As Long
+    Dim all() As String, one() As String, i As Long, k As Long
+    MemLong(Count) = 0
+    all = Split(TextIn(This), "/")
+    For i = 1 To UBound(all)
+        one = Split(all(i), ",")
+        If CLng(one(0)) = Id Then
+            For k = 1 To UBound(one)
+                If k > Most Then Exit For
+                MemLongLong(Names + 8 * (k - 1)) = SysAllocStringByteLen(StrPtr(one(k)), 2 * Len(one(k)))
+                MemLong(Count) = k
+            Next
+            Exit Function
+        End If
+    Next
+    NamesOf = &H8002802B
 End Function
 
 Public Function OleIds(ByVal Info As LongLong, ByVal Names As LongLong, ByVal Count As Long, ByVal Ids As LongLong) As Long
@@ -353,6 +428,56 @@ End Sub
 Public Sub OleShare(ByVal Place As LongLong)
     MemLongLong(Place) = ShareWith(MemLongLong(Place))
 End Sub
+
+' ---------------------------------------------------------------- what an ActiveX control on a form needs: there are only those that UBE makes
+
+Public Sub OleWindows()
+End Sub
+
+' An IStream to read the N bytes at P: the object has the count at +8, how many there are at +16, the place at +24, then the bytes.
+Public Function OleStream(ByVal P As LongLong, ByVal N As LongLong) As LongLong
+    Dim k As Long
+    For k = 3 To 13: StreamTable(k) = AddressOf NoAnswer: Next
+    StreamTable(0) = AddressOf OwnQuery: StreamTable(1) = AddressOf OwnAddRef: StreamTable(2) = AddressOf StreamRelease
+    StreamTable(3) = AddressOf StreamRead: StreamTable(5) = AddressOf StreamSeek
+    OleStream = SysAlloc(32 + N)
+    If OleStream = 0 Then Exit Function
+    MemLongLong(OleStream) = VarPtr(StreamTable(0))
+    MemLongLong(OleStream + 8) = 1
+    MemLongLong(OleStream + 16) = N
+    MemLongLong(OleStream + 24) = 0
+    If N > 0 Then MemCopy OleStream + 32, P, N
+End Function
+
+Public Function StreamRelease(ByVal This As LongLong) As Long
+    StreamRelease = AtomicAdd(MemLongLong(This + 8), -1)
+    If StreamRelease = 0 Then SysFree This
+End Function
+
+Public Function StreamRead(ByVal This As LongLong, ByVal At As LongLong, ByVal Size As Long, ByVal Got As LongLong) As Long
+    Dim n As LongLong
+    n = MemLongLong(This + 16) - MemLongLong(This + 24)
+    If n > (Size And &HFFFFFFFF^) Then n = Size And &HFFFFFFFF^
+    If n < (Size And &HFFFFFFFF^) Then StreamRead = 1
+    If n > 0 Then MemCopy At, This + 32 + MemLongLong(This + 24), n
+    MemLongLong(This + 24) = MemLongLong(This + 24) + n
+    If Got <> 0 Then MemLong(Got) = n
+End Function
+
+Public Function StreamSeek(ByVal This As LongLong, ByVal Move As LongLong, ByVal From As Long, ByVal Place As LongLong) As Long
+    Dim at As LongLong
+    Select Case From
+    Case 0: at = Move
+    Case 1: at = MemLongLong(This + 24) + Move
+    Case 2: at = MemLongLong(This + 16) + Move
+    End Select
+    If at < 0 Or at > MemLongLong(This + 16) Then StreamSeek = &H80030019: Exit Function
+    MemLongLong(This + 24) = at
+    If Place <> 0 Then MemLongLong(Place) = at
+End Function
+
+Public Function OleStorage(ByVal P As LongLong, ByVal N As LongLong) As LongLong
+End Function
 
 ' ---------------------------------------------------------------- pictures: the system has no objects for them
 

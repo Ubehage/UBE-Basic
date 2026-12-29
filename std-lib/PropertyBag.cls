@@ -15,6 +15,7 @@ Private Const MAGIC As Long = &HB293&
 Private mNames() As String        ' in Lowered letters
 Private mValues() As Variant
 Private mCount As Long
+Private mFor As String            ' the CLSID of the object whose properties these are, in an ActiveX control's (KeepObject)
 
 ' As VB6 writes names: only A to Z become small.
 Private Function Lowered(ByVal Name As String) As String
@@ -46,6 +47,34 @@ Friend Sub Keep(ByVal Name As String, ByVal Value As Variant)
     If IsObject(Value) Then Set mValues(mCount) = Value Else mValues(mCount) = Value
     mCount = mCount + 1
 End Sub
+
+' ---- what a .frm says of an ActiveX control: a font and other objects among its properties, and the value of one (False: there is none)
+Friend Function KeepFont(ByVal Name As String) As StdFont
+    Set KeepFont = New StdFont
+    Keep Name, KeepFont
+End Function
+
+Friend Function KeepObject(ByVal Name As String, ByVal Clsid As String) As PropertyBag
+    Set KeepObject = New PropertyBag
+    KeepObject.IsFor = Clsid
+    Keep Name, KeepObject
+End Function
+
+Friend Property Get IsFor() As String
+    IsFor = mFor
+End Property
+
+Friend Property Let IsFor(ByVal NewFor As String)
+    mFor = NewFor
+End Property
+
+Friend Function Raw(ByVal Name As String, ByRef Value As Variant) As Boolean
+    Dim i As Long
+    i = Find(Name)
+    If i < 0 Then Exit Function
+    Raw = True
+    If IsObject(mValues(i)) Then Set Value = mValues(i) Else Value = mValues(i)
+End Function
 
 ' (An object comes back as another one with the same properties.)
 Public Function ReadProperty(ByVal Name As String, Optional ByVal DefaultValue As Variant) As Variant

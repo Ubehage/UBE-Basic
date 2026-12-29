@@ -98,7 +98,7 @@ End Sub
 
 ' What the other modules of the process ask of this one (Partners): 0 to do what waits; 1 how many milliseconds it can wait (-1: no limit), with
 ' the four descriptors for poll at Place; 2 its windows cannot be used for a while, 3 they can again; 4 its active window, to Place; 5 its window that can
-' be used gets the keys (1: it has one); 6 whether the program may end (1: yes), 7 it ends.
+' be used gets the keys (1: it has one); 6 whether the program may end (1: yes), 7 it ends; 8 one of Embeds' questions.
 Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
     Dim n As LongLong, w As WinData
     If Dpy = 0 Then Turn = -1: Exit Function
@@ -117,7 +117,7 @@ Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
         KeepHeld 0
         Set w = Root.FirstKid
         Do Until w Is Nothing
-            If w.IsShown Then If Win32.IsWindowEnabled(w.Handle) <> 0 Then KeepHeld w.Handle
+            If w.IsShown And w.Host = 0 Then If Win32.IsWindowEnabled(w.Handle) <> 0 Then KeepHeld w.Handle
             Set w = w.NextKid
         Loop
         For n = mHeldCount - 1 To 0 Step -1
@@ -142,6 +142,8 @@ Private Function Turn(ByVal What As Long, ByVal Place As LongLong) As Long
         If TellTops(17, 0, 0) Then Turn = 1
     Case 7
         TellTops 22, 1, 0
+    Case 8
+        Turn = Answer(Place)
     End Select
 End Function
 
@@ -211,8 +213,10 @@ Private Function TellTops(ByVal Msg As Long, ByVal A As LongLong, ByVal B As Lon
     Dim h() As LongLong, n As Long, i As Long, w As WinData
     Set w = Root.FirstKid
     Do Until w Is Nothing
-        ReDim Preserve h(0 To n)
-        h(n) = w.Handle: n = n + 1
+        If w.Host = 0 Then
+            ReDim Preserve h(0 To n)
+            h(n) = w.Handle: n = n + 1
+        End If
         Set w = w.NextKid
     Loop
     TellTops = True
@@ -247,12 +251,24 @@ Public Function Post(ByVal hWnd As LongLong, ByVal Msg As Long, ByVal W As LongL
     Dim e As Entry, one As LongLong
     e.hWnd = hWnd: e.Msg = Msg: e.W = W: e.L = L
     e.When = Clock()
-    If hWnd <> 0 Then If WinOf(hWnd) Is Nothing Then Post = PostAway(e): Exit Function
+    If hWnd <> 0 Then If Not IsKnown(hWnd) Then Post = PostAway(e): Exit Function
     Append mPosted, mPostFirst, mPostEnd, e
     one = 1
     CWrite mWakeFd, VarPtr(one), 8
     Post = True
 End Function
+
+' It is a window of this thread, here or in another module (Embeds).
+Private Function IsKnown(ByVal hWnd As LongLong) As Boolean
+    IsKnown = Not WinOf(hWnd) Is Nothing
+    If Not IsKnown Then IsKnown = AskOwner(AskIs, hWnd)
+End Function
+
+' The state of the keys as the module knows it that got the last one: 256 bytes at P. (The mouse is this module's own.)
+Public Sub KeysThere(ByVal P As LongLong, ByVal Number As Long, ByVal Text As LongLong)
+    MemCopy VarPtr(mKeys(8)), P + 8, 248
+    If Number > 0 And Number < 256 Then mTexts(Number) = Win32.Utf16At(Text)
+End Sub
 
 ' The window is none of this thread's: every other thread that has windows is woken, and the one that has this one takes the message.
 Private Function PostAway(E As Entry) As Boolean
@@ -407,7 +423,7 @@ Public Function Take(ByVal P As LongLong, ByVal hWnd As LongLong, ByVal First As
         i = i + 1
     Loop
     If found Then
-        If e.hWnd <> 0 Then If WinOf(e.hWnd) Is Nothing And Removes Then Take = Take(P, hWnd, First, Last, True): Exit Function
+        If e.hWnd <> 0 And Removes Then If Not IsKnown(e.hWnd) Then Take = Take(P, hWnd, First, Last, True): Exit Function
         Give P, e, Removes
         Take = True
         Exit Function
@@ -624,7 +640,7 @@ Public Sub ReadX()
                     MouseInput p, w, 512, 0
                 Case 7: mMouseIn = True: If MemLong(p + 80) = 0 Then MouseInput p, w, 512, 0
                 Case 8
-                    If MemLong(p + 80) = 0 And MemLong(p + 84) <> 2 Then mMouseIn = False: MouseInput p, w, 675, 0      ' LeaveNotify
+                    If MemLong(p + 80) = 0 And (MemLong(p + 84) <> 2 Or IntoGuest(w, p)) Then mMouseIn = False: MouseInput p, w, 675, 0      ' LeaveNotify
                 Case 9
                     If w.Input <> 0 Then XLib.XSetICFocus w.Input
                     mFocusMoved = True
@@ -900,6 +916,13 @@ Private Sub MouseInput(ByVal P As LongLong, ByVal w As WinData, ByVal Msg As Lon
     Append mInput, mInFirst, mInEnd, e
 End Sub
 
+' The mouse left the top window w for one of another module in it. (For its own children it stays in it.)
+Private Function IntoGuest(ByVal w As WinData, ByVal P As LongLong) As Boolean
+    Dim k As WinData
+    Set k = WindowAt(MemLong(P + 72) - OriginX, MemLong(P + 76) - OriginY, w)
+    If Not k Is Nothing Then IntoGuest = k.HasGuest
+End Function
+
 Private Sub ButtonEvent(ByVal P As LongLong, ByVal w As WinData)
     Dim down As Boolean
     down = (MemLong(P) = 4)
@@ -940,6 +963,12 @@ Private Function FindTarget(E As Entry, ByVal Removes As Boolean) As Boolean
         hit = 1
     Else
         If t Is Nothing Then Exit Function
+        If t.Host <> 0 Then
+            If Not HostPlace(t, x, y) Then
+                If Removes And (E.Msg = 513 Or E.Msg = 516 Or E.Msg = 519) Then AskOwner AskActivate, t.Host
+                Exit Function
+            End If
+        End If
         Set w = WindowAt(E.X, E.Y, t)
         If w Is Nothing Then Exit Function
         E.hWnd = w.Handle
@@ -1018,7 +1047,11 @@ Private Function MouseSeen(E As Entry, ByVal Removes As Boolean) As Boolean
     If Not Removes Then Exit Function
     If isDown And CaptureWnd = 0 Then
         Set t = TopOf(w)
-        If ActiveTop <> t.Handle Then
+        If t.Host <> 0 Then
+            r = SendTo(w, 33, t.Handle, TwoWords(E.State, raw))
+            If r <> 3 And r <> 4 And t.Host <> 0 Then AskOwner AskActivate, t.Host
+            If r = 2 Or r = 4 Then MouseSeen = False: Exit Function
+        ElseIf ActiveTop <> t.Handle Then
             r = SendTo(w, 33, t.Handle, TwoWords(E.State, raw))            ' WM_MOUSEACTIVATE
             If r <> 3 And r <> 4 And t.Managed And t.Handle <> 0 Then Activate t, True
             If r = 2 Or r = 4 Then MouseSeen = False: Exit Function
@@ -1223,6 +1256,7 @@ Private Sub KeySeen(E As Entry)
         If vk = 18 And Not isDown Then E.L = E.L And Not &H20000000^
         If vk = 121 And Not alt Then E.L = E.L And Not &H20000000^
     End If
+    If NextPartner(0) <> 0 Then TellOthers TellKeys, VarPtr(mKeys(0)), E.Text, StrPtr(mTexts(E.Text))
     If FocusWnd = 0 And E.Msg = 256 Then E.Msg = 260                        ' (nobody has the focus: it is for the window itself)
 End Sub
 

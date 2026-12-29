@@ -27,6 +27,7 @@ Private mProj As ProjectFile
 Private mLibConsts As CondTable
 Private mUserConsts As CondTable
 Private mUsed As ComTypes          ' the type libraries of the program
+Private mFar As String             ' "|Library.Class|...": the ActiveX controls on its forms
 Private mComp As Compilation
 Private mMods() As SourceModule
 Private mDiags() As Diagnostics
@@ -386,6 +387,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.IsComponent = Proj.Component
     comp.OutOfProcess = Proj.OutOfProcess
     Set mUsed = New ComTypes
+    mFar = ""
     n = Proj.Count
     ReDim mMods(0 To n - 1)
     ReDim mDiags(0 To n - 1)
@@ -409,7 +411,10 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     For i = 0 To n - 1
         comp.AddModule mods(i), Proj.ModInternal(i)
     Next
-    If (Proj.RefCount > 0 Or Not Server Is Nothing) And Diag.Count = 0 Then AddReferences Proj, mods, n, comp, Diag, Linux, Folder, ShowIn, Whole, Server
+    For i = 0 To n - 1
+        If Not mods(i).FormData Is Nothing Then TakeHosts Proj, mods(i)
+    Next
+    If (Proj.RefCount > 0 Or Proj.HostCount > 0 Or mFar <> "" Or Not Server Is Nothing) And Diag.Count = 0 Then AddReferences Proj, mods, n, comp, Diag, Linux, Folder, ShowIn, Whole, Server
     If Diag.Count = 0 Then comp.CheckModuleNames Diag
     If Diag.Count = 0 Then comp.CollectDeclarations Diag
     If Diag.Count = 0 Then comp.DropQualifiers
@@ -633,6 +638,11 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
     For i = 0 To Proj.RefCount - 1
         ct.AddReference Proj.Reference(i), Proj.ReferencePlace(i)
     Next
+    ct.ForLinux = Linux
+    For i = 0 To Proj.HostCount - 1
+        ct.AddHost Proj.HostLine(i), Proj.HostPlace(i)
+    Next
+    ct.AddControls mFar
     If Not Server Is Nothing Then
         ct.Problems = ""          ' (the first time showed them)
         ct.AddOwn Server
@@ -641,7 +651,10 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
     For i = 0 To Count - 1
         If Not Mods(i).IsLibrary Then
             For k = 0 To Mods(i).TokCount - 1
-                If Mods(i).TokKind(k) = TK_IDENT Then
+                If Mods(i).TokKind(k) = TK_STRING Then
+                    ' (Controls.Add("Library.Class", ...))
+                    If ct.HasHosts Then ct.AddText Mods(i).TokText(k)
+                ElseIf Mods(i).TokKind(k) = TK_IDENT Then
                     ct.AddName Mods(i).TokText(k)
                     If k + 3 < Mods(i).TokCount Then
                         If LCase$(Mods(i).TokText(k)) = "implements" Then ct.AddImplements Mods(i).TokText(IIf(Mods(i).TokText(k + 2) = ".", k + 3, k + 1))
@@ -662,6 +675,16 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
         Comp.AddModule sm, False
     Next
     If ShowIn <> "" Then WriteTextFile ShowIn, all
+End Sub
+
+' The Object= lines of the form Form, and the ActiveX controls on it.
+Private Sub TakeHosts(ByVal Proj As ProjectFile, ByVal Form As SourceModule)
+    Dim list() As String, i As Long
+    list = Split(Form.FormData.HostLines, vbLf)
+    For i = 0 To UBound(list) - 1
+        Proj.AddHost Mid$(list(i), InStr(list(i), " ") + 1), Form.FileName, Val(list(i))
+    Next
+    mFar = mFar & Form.FormData.FarControls
 End Sub
 
 Private Function ReportErrors(ByVal Diag As Diagnostics) As Boolean

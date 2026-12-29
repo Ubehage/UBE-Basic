@@ -35,7 +35,12 @@ Public FormKind As String         ' of a form: the class of std-lib that it exte
 Public FormData As FormFile       ' of a form: what its header has in .frx files
 Public CodeLines As Long          ' of a form: the lines of its file; those after them were made from its header (FormFile)
 Public ComKind As Long           ' written from a type library (ComTypes): 1 its constants, Types and functions, 2 one of its classes, 3 what a class of the program implements;
-                                 ' of the component that is made (ComServer): 4 stands for an object that others made, 5 hands events on
+                                 ' of the component that is made (ComServer): 4 stands for an object that others made;
+                                 ' 5 what forms and programs see of an ActiveX control (ComTypes.WriteHost)
+Public ComHosts As Boolean        ' an Object= line names the library: VB6 also calls it by its name with Ctl after it,
+Public ComNamed As Boolean        ' a Reference= line does
+Public ComHosted As Boolean       ' a class of the library that has another module of kind 5
+Public ComUnknown As Boolean      ' what forms see of a control whose library was not found: all of its members are looked for when the program runs
 Public ComLib As String           ' the library's name and the class's, small letters
 Public ComName As String
 Public ComShown As Boolean        ' the project names the library: the program may use the name

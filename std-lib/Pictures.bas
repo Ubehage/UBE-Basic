@@ -481,6 +481,15 @@ Public Function TextData(ByVal At As LongLong) As String
     TextData = StrConv(b, vbUnicode)
 End Function
 
+' The same bytes.
+Public Function DataBytes(ByVal At As LongLong) As Variant
+    Dim b() As Byte, n As LongLong
+    n = MemLongLong(At)
+    b = ""
+    If n > 0 Then ReDim b(0 To n - 1): MemCopy VarPtr(b(0)), At + 8, n
+    DataBytes = b
+End Function
+
 Public Function NoPicture() As StdPicture
     Set NoPicture = PictureOf(0, 0, 0, 0, 0)
 End Function

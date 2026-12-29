@@ -12,8 +12,11 @@ Private Const TAIL As LongLong = &H46000000000000C0^
 
 Private DispTable(0 To 6) As LongLong
 Private FontTable(0 To 26) As LongLong
+Private PerThread LastCast As Object
+Private PictureTable(0 To 7) As LongLong     ' a picture where the system has no objects for them: an IDispatch, and its bytes
+Private Const OWN_PICTURE As LongLong = &H7275746369500045^       ' the IID of that, twice
 
-' From now on: SysCom asks LookOut and LookIn about objects that go and come.
+' From now on fonts and pictures go out through LookOut, and one of others that becomes a StdFont or StdPicture comes in through LookCast.
 Public Sub LooksReady()
     Dim k As Long, a As LongLong
     If LooksOut <> 0 Then Exit Sub
@@ -28,9 +31,49 @@ Public Sub LooksReady()
     FontTable(15) = AddressOf FoWeight: FontTable(16) = AddressOf FoSetWeight: FontTable(17) = AddressOf FoCharset: FontTable(18) = AddressOf FoSetCharset
     FontTable(19) = AddressOf FoHandle: FontTable(20) = AddressOf FoClone: FontTable(21) = AddressOf FoEqual: FontTable(22) = AddressOf FoRatio
     FontTable(23) = AddressOf FoMetrics: FontTable(24) = AddressOf FoKeep: FontTable(25) = AddressOf FoKeep: FontTable(26) = AddressOf FoKeep
-    LooksIn = AddressOf LookIn
+    PictureTable(0) = AddressOf PiQuery: PictureTable(1) = AddressOf FaceAddRef: PictureTable(2) = AddressOf FaceRelease
+    PictureTable(3) = AddressOf ComInfoCount: PictureTable(4) = AddressOf ComInfo: PictureTable(5) = AddressOf PiIds: PictureTable(6) = AddressOf PiInvoke
+    PictureTable(7) = AddressOf PiBytes
+    FontFollows = AddressOf LookFollow
     LooksOut = AddressOf LookOut
+    LooksCast = AddressOf LookCast
 End Sub
+
+' Runtime.ObjCast: the object P of others is to be one of the class ClassInfo. Out gets the StdFont or StdPicture for it, which is held here
+' until the next one. What the program sets on such a font goes to the one of the others too.
+Public Function LookCast(ByVal P As LongLong, ByVal ClassInfo As LongLong, ByVal Out As LongLong) As Long
+    Dim o As LongLong, r As LongLong, f As StdFont, i As StdPicture, g As Guid, q As LongLong, x As Object
+    LookIn P, VarPtr(o)
+    If o = 0 Then Exit Function
+    MemLongLong(VarPtr(x)) = o
+    If ObjCast(o, ClassInfo) = 0 Then Exit Function
+    If TypeOf x Is StdFont Then
+        Set f = x
+        g.Lo = IID_FONT: g.Hi = LOOKS_TAIL
+        If ComCall(P, 0, VarPtr(g), VarPtr(q)) >= 0 Then f.Follow q
+    End If
+    Set LastCast = x
+    MemLongLong(Out) = ObjCast(o, ClassInfo)
+End Function
+
+' The property What of the StdFont F has changed, which is that of the font Far (IFont).
+Public Function LookFollow(ByVal F As LongLong, ByVal Far As LongLong, ByVal What As LongLong) As Long
+    Dim o As StdFont, k As Long, s As String, t As LongLong
+    Set o = ObjectAt(F)
+    Select Case StrTake(StrCopy(What))
+    Case "Name"
+        s = o.Name
+        t = NewText(StrPtr(s))
+        k = ComCall(Far, 4, t)
+        SysFreeString t
+    Case "Size": k = ComCall(Far, 6, CLngLng(o.Asked * 10000))
+    Case "Weight", "Bold": k = ComCall(Far, 16, o.Weight)
+    Case "Italic": k = ComCall(Far, 10, -CLng(o.Italic))
+    Case "Underline": k = ComCall(Far, 12, -CLng(o.Underline))
+    Case "Strikethrough": k = ComCall(Far, 14, -CLng(o.Strikethrough))
+    Case "Charset": k = ComCall(Far, 18, o.Charset)
+    End Select
+End Function
 
 Private Function ObjectAt(ByVal At As LongLong) As Object
     ObjAddRef At
@@ -49,6 +92,7 @@ Public Function LookOut(ByVal At As LongLong, ByVal Out As LongLong) As Long
         Set p = o
         If p.Type > 0 Then p.FileBytes b: k = UBound(b) + 1 Else ReDim b(0 To 0)
         MemLongLong(Out) = OlePictureOut(VarPtr(b(0)), k)
+        If MemLongLong(Out) = 0 Then MemLongLong(Out) = FaceNew(At, 0, VarPtr(PictureTable(0)))
     End If
     Exit Function
 Failed:
@@ -74,7 +118,7 @@ Public Function LookIn(ByVal P As LongLong, ByVal Out As LongLong) As Long
         q = MemLongLong(VarPtr(f))
         ObjAddRef q
         MemLongLong(Out) = q
-    ElseIf OlePictureIn(P, b) Then
+    ElseIf OlePictureIn(P, b) Or OwnPictureIn(P, b) Then
         Set i = New StdPicture
         If UBound(b) < 1 Then
             i.TakeNone
@@ -88,6 +132,76 @@ Public Function LookIn(ByVal P As LongLong, ByVal Out As LongLong) As Long
     Exit Function
 Failed:
     ErrClear
+End Function
+
+' The bytes of a picture that another library made with UBE has, where the system has no objects for them.
+Private Function OwnPictureIn(ByVal P As LongLong, B() As Byte) As Boolean
+    Dim g As Guid, q As LongLong, n As LongLong
+    g.Lo = OWN_PICTURE: g.Hi = OWN_PICTURE
+    If ComCall(P, 0, VarPtr(g), VarPtr(q)) < 0 Or q = 0 Then Exit Function
+    OwnPictureIn = True
+    ReDim B(0 To 0)
+    If ComCall(q, 7, 0, VarPtr(n)) >= 0 And n > 0 Then
+        ReDim B(0 To n - 1)
+        If ComCall(q, 7, VarPtr(B(0)), VarPtr(n)) < 0 Then ReDim B(0 To 0)
+    End If
+    ObjRelease q
+End Function
+
+Public Function PiQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    Dim lo As LongLong, hi As LongLong, k As Long
+    lo = MemLongLong(Iid): hi = MemLongLong(Iid + 8)
+    If (hi = TAIL And (lo = 0 Or lo = &H20400^)) Or (lo = OWN_PICTURE And hi = OWN_PICTURE) Then
+        MemLongLong(Out) = This
+        k = FaceAddRef(This)
+    Else
+        PiQuery = ComQuery(MemLongLong(This + 16), Iid, Out)
+    End If
+End Function
+
+Public Function PiIds(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Names As LongLong, ByVal Count As Long, ByVal Lcid As Long, _
+    ByVal Ids As LongLong) As Long
+    Dim k As Long, id As Long
+    For k = 1 To Count - 1: MemLong(Ids + 4 * k) = -1: Next
+    id = -1
+    Select Case LCase$(ComWide(MemLongLong(Names)))
+    Case "handle": id = 0
+    Case "hpal": id = 2
+    Case "type": id = 3
+    Case "width": id = 4
+    Case "height": id = 5
+    End Select
+    MemLong(Ids) = id
+    If id = -1 Or Count > 1 Then PiIds = &H80020006
+End Function
+
+Public Function PiInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid As LongLong, ByVal Lcid As Long, ByVal Flags As Long, _
+    ByVal Params As LongLong, ByVal Result As LongLong, ByVal Trouble1 As LongLong, ByVal WrongAt As LongLong) As Long
+    Dim p As StdPicture, v As Variant
+    If Id < 0 Or Id = 1 Or Id > 5 Or (Flags And 12) <> 0 Then PiInvoke = &H80020003: Exit Function
+    If MemLong(Params + 16) <> 0 Then PiInvoke = &H8002000E: Exit Function
+    If Result = 0 Then Exit Function
+    Set p = ObjectAt(MemLongLong(This + 16))
+    Select Case Id
+    Case 0: v = p.Handle
+    Case 2: v = p.hPal
+    Case 3: v = p.Type
+    Case 4: v = p.Width
+    Case 5: v = p.Height
+    End Select
+    MemZero Result, 24
+    ValueOut Result, VarPtr(v)
+End Function
+
+' At gets the bytes of the picture (0: nothing yet), Size how many there are.
+Public Function PiBytes(ByVal This As LongLong, ByVal At As LongLong, ByVal Size As LongLong) As Long
+    Dim p As StdPicture, b() As Byte
+    Set p = ObjectAt(MemLongLong(This + 16))
+    MemLongLong(Size) = 0
+    If p.Type = 0 Then Exit Function
+    p.FileBytes b
+    MemLongLong(Size) = UBound(b) + 1
+    If At <> 0 Then MemCopy At, VarPtr(b(0)), UBound(b) + 1
 End Function
 
 Private Function TextOf(ByVal B As LongLong) As String

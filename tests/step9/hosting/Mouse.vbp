@@ -1,0 +1,7 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeKnobs.ocx
+Module=Checks; Checks.bas
+Module=MouseMain; MouseMain.bas
+Form=MouseForm.frm
+Startup="Sub Main"
+Name="Mouse"

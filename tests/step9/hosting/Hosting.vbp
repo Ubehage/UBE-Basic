@@ -1,0 +1,9 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeKnobs.ocx
+Module=Checks; Checks.bas
+Module=HostMain; HostMain.bas
+Form=HostForm.frm
+Form=MoreForm.frm
+UserControl=Wrap.ctl
+Startup="Sub Main"
+Name="Hosting"

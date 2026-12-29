@@ -54,7 +54,7 @@ Public Function SetWindowLongPtrW(ByVal hWnd As LongPtr, ByVal nIndex As Long, B
     Case 0: w.Extra = dwNewLong
     Case -4: w.Proc = dwNewLong
     Case -8
-        If w.IsTop Then w.Owner = dwNewLong Else SetParent hWnd, dwNewLong
+        If w.IsTop And w.Host = 0 Then w.Owner = dwNewLong Else SetParent hWnd, dwNewLong
     Case -12: w.Id = dwNewLong
     Case -16, -20
         MemLong(VarPtr(s(0))) = MemLong(VarPtr(SetWindowLongPtrW)): s(1) = MemLong(VarPtr(dwNewLong))
@@ -73,11 +73,11 @@ End Function
 Public Function GetWindowLongPtrW(ByVal hWnd As LongPtr, ByVal nIndex As Long) As LongPtr
     Dim w As WinData
     Set w = WinOf(hWnd)
-    If w Is Nothing Then Exit Function
+    If w Is Nothing Then AskOwner AskLong, hWnd, nIndex, 0, 0, GetWindowLongPtrW: Exit Function
     Select Case nIndex
     Case 0: GetWindowLongPtrW = w.Extra
     Case -4: GetWindowLongPtrW = w.Proc
-    Case -8: GetWindowLongPtrW = IIf(w.IsTop, w.Owner, w.Parent)
+    Case -8: GetWindowLongPtrW = IIf(w.Host <> 0, w.Host, IIf(w.IsTop, w.Owner, w.Parent))
     Case -12: GetWindowLongPtrW = w.Id
     Case -16: GetWindowLongPtrW = w.Style
     Case -20: GetWindowLongPtrW = w.ExStyle
@@ -121,9 +121,9 @@ Public Function SetWindowPos(ByVal hWnd As LongPtr, ByVal hWndInsertAfter As Lon
 End Function
 
 Public Function GetWindowRect(ByVal hWnd As LongPtr, ByVal lpRect As LongPtr) As Long
-    Dim w As WinData, x As Long, y As Long
+    Dim w As WinData, x As Long, y As Long, r As LongLong
     Set w = WinOf(hWnd)
-    If w Is Nothing Then Exit Function
+    If w Is Nothing Then AskOwner AskRect, hWnd, lpRect, 0, 0, r: GetWindowRect = r: Exit Function
     ClientPlace w, x, y
     PutRect lpRect, x - w.InLeft, y - w.InTop, x - w.InLeft + w.W, y - w.InTop + w.H
     GetWindowRect = 1
@@ -175,12 +175,17 @@ End Function
 
 Public Function IsWindow(ByVal hWnd As LongPtr) As Long
     IsWindow = -Not WinOf(hWnd) Is Nothing
+    If IsWindow = 0 Then IsWindow = -AskOwner(AskIs, hWnd)
 End Function
 
 Public Function IsWindowVisible(ByVal hWnd As LongPtr) As Long
-    Dim w As WinData
+    Dim w As WinData, r As LongLong
     Set w = WinOf(hWnd)
-    If Not w Is Nothing Then IsWindowVisible = -IsSeen(w)
+    If w Is Nothing Then Exit Function
+    IsWindowVisible = -IsSeen(w)
+    If IsWindowVisible = 0 Then Exit Function
+    Set w = TopOf(w)
+    If w.Host <> 0 Then AskOwner AskSeen, w.Host, 0, 0, 0, r: IsWindowVisible = r
 End Function
 
 Public Function IsIconic(ByVal hWnd As LongPtr) As Long
@@ -194,25 +199,40 @@ End Function
 Public Function GetParent(ByVal hWnd As LongPtr) As LongPtr
     Dim w As WinData
     Set w = WinOf(hWnd)
-    If w Is Nothing Then Exit Function
+    If w Is Nothing Then AskOwner AskParent, hWnd, 0, 0, 0, GetParent: Exit Function
+    If w.Host <> 0 Then GetParent = w.Host: Exit Function
     If Not w.IsTop Then GetParent = w.Parent Else If (w.Style And &H80000000) <> 0 Then GetParent = w.Owner
 End Function
 
 Public Function SetParent(ByVal hWndChild As LongPtr, ByVal hWndNewParent As LongPtr) As LongPtr
     Dim w As WinData, p As WinData, seen As Boolean
     Set w = WinOf(hWndChild): Set p = WinOf(hWndNewParent)
-    If w Is Nothing Or p Is Nothing Then Exit Function
-    If w.Handle = 0 Or w.IsTop Or p Is w Or IsInside(w, p) Then Exit Function
-    SetParent = w.Parent
+    If w Is Nothing Then Exit Function
+    If w.Handle = 0 Or (w.IsTop And w.Host = 0) Then Exit Function
+    If p Is Nothing Then
+        If Not AskOwner(AskIs, hWndNewParent, 1) Then Exit Function
+    ElseIf p Is w Or IsInside(w, p) Then
+        Exit Function
+    End If
+    SetParent = GetParent(hWndChild)
     seen = w.IsShown
     If seen Then ShowAs w, 0
-    If w.Parent <> hWndNewParent Then
+    LeaveHost w
+    If SetParent <> hWndNewParent Then
         w.NewPlace = True
     End If
     TakeOut w
-    w.Parent = hWndNewParent
+    If w.Host <> 0 Then AskOwner AskIs, w.Host, 2: w.Host = 0: XGuest w, False
+    If p Is Nothing Then
+        w.Parent = 0: w.Host = hWndNewParent
+        XGuest w, True
+        w.AtX = w.X: w.AtY = w.Y
+    Else
+        w.Parent = hWndNewParent
+        w.AtX = w.X + p.InLeft - p.OutLeft: w.AtY = w.Y + p.InTop - p.OutTop
+    End If
     PutAfter w, 0
-    w.AtX = w.X + p.InLeft - p.OutLeft: w.AtY = w.Y + p.InTop - p.OutTop
+    FitDcs TopOf(w)
     XLib.XReparentWindow Dpy, hWndChild, hWndNewParent, w.AtX, w.AtY
     SetPos w, 0, w.X, w.Y, 0, 0, 5
     If seen Then ShowAs w, 5
@@ -221,14 +241,21 @@ End Function
 Public Function IsChild(ByVal hWndParent As LongPtr, ByVal hWnd As LongPtr) As Long
     Dim w As WinData, p As WinData
     Set w = WinOf(hWnd): Set p = WinOf(hWndParent)
-    If Not w Is Nothing And Not p Is Nothing Then IsChild = -IsInside(p, w)
+    If w Is Nothing Then
+        If Not p Is Nothing Then IsChild = -IsBelow(hWndParent, hWnd)
+    ElseIf Not p Is Nothing Then
+        IsChild = -IsInside(p, w)
+    End If
 End Function
 
 Public Function GetAncestor(ByVal hWnd As LongPtr, ByVal gaFlags As Long) As LongPtr
     Dim w As WinData
     Set w = WinOf(hWnd)
     If w Is Nothing Then Exit Function
-    If gaFlags = 1 Then GetAncestor = w.Parent Else GetAncestor = TopOf(w).Handle
+    If gaFlags = 1 Then GetAncestor = IIf(w.Host <> 0, w.Host, w.Parent): Exit Function
+    Set w = TopOf(w)
+    GetAncestor = w.Handle
+    If w.Host <> 0 Then AskOwner AskTop, w.Host, 0, 0, 0, GetAncestor
 End Function
 
 ' uCmd: 0 the first of its row, 1 the last, 2 the next, 3 the one before, 4 the owner, 5 the first child.
@@ -254,7 +281,7 @@ End Function
 Public Function SendMessageW(ByVal hWnd As LongPtr, ByVal uMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As LongPtr
     Dim w As WinData
     Set w = WinOf(hWnd)
-    If Not w Is Nothing Then SendMessageW = SendTo(w, uMsg, wParam, lParam)
+    If w Is Nothing Then AskOwner AskSend, hWnd, uMsg, wParam, lParam, SendMessageW Else SendMessageW = SendTo(w, uMsg, wParam, lParam)
 End Function
 
 Public Function PostMessageW(ByVal hWnd As LongPtr, ByVal uMsg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As Long
@@ -281,7 +308,10 @@ Public Function DispatchMessageW(ByVal lpMsg As LongPtr) As LongPtr
         Exit Function
     End If
     Set w = WinOf(MemLongLong(lpMsg))
-    If w Is Nothing Then Exit Function
+    If w Is Nothing Then
+        AskOwner AskSend, MemLongLong(lpMsg), MemLong(lpMsg + 8), MemLongLong(lpMsg + 16), MemLongLong(lpMsg + 24), DispatchMessageW
+        Exit Function
+    End If
     If MemLong(lpMsg + 8) = 15 Then PaintFrame w: If w.Handle = 0 Then Exit Function
     DispatchMessageW = SendTo(w, MemLong(lpMsg + 8), MemLongLong(lpMsg + 16), MemLongLong(lpMsg + 24))
 End Function
@@ -323,8 +353,22 @@ Public Function GetKeyState(ByVal nVirtKey As Long) As Integer
     GetKeyState = KeyState(nVirtKey)
 End Function
 
-' (only containers on Windows ask for one)
+' (the table is memory with its number of entries before them: a control in another library can read it)
 Public Function CreateAcceleratorTableW(ByVal paccel As LongPtr, ByVal cAccel As Long) As LongPtr
+    CreateAcceleratorTableW = MemAlloc(8 + 6 * CLngLng(cAccel))
+    MemLongLong(CreateAcceleratorTableW) = cAccel
+    MemCopy CreateAcceleratorTableW + 8, paccel, 6 * CLngLng(cAccel)
+End Function
+
+Public Function CopyAcceleratorTableW(ByVal hAccelSrc As LongPtr, ByVal lpAccelDst As LongPtr, ByVal cAccelEntries As Long) As Long
+    CopyAcceleratorTableW = MemLongLong(hAccelSrc)
+    If CopyAcceleratorTableW > cAccelEntries Then CopyAcceleratorTableW = cAccelEntries
+    MemCopy lpAccelDst, hAccelSrc + 8, 6 * CLngLng(CopyAcceleratorTableW)
+End Function
+
+Public Function DestroyAcceleratorTable(ByVal hAccel As LongPtr) As Long
+    MemFree hAccel
+    DestroyAcceleratorTable = 1
 End Function
 
 Public Function MapVirtualKeyW(ByVal uCode As Long, ByVal uMapType As Long) As Long

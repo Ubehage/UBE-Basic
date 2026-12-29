@@ -174,7 +174,7 @@ Public Sub TellComposition()
         StartClock mWindow, END_CLOCK, 50, AddressOf NothingCame         ' (what came of it may follow at once, or never)
         Exit Sub
     End If
-    If FocusWnd = 0 Then Exit Sub
+    If WinOf(FocusWnd) Is Nothing Then Exit Sub      ' (in a window of another module only what came of it appears: Embeds)
     If mWindow <> 0 Then StopClock mWindow, END_CLOCK
     mPart = TextNow(mCount): mCursor = Len(TextNow(mCaret))
     If mWindow = 0 Then

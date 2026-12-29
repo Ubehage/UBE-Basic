@@ -143,6 +143,7 @@ End Function
 Private Sub TellGone(ByVal w As WinData)
     Dim k As WinData, nx As WinData
     If CaptureWnd = w.Handle Then CaptureWnd = 0: XCapture False          ' (it hears nothing of it, as in Windows)
+    If w.Host <> 0 Then LeaveHost w
     If FocusWnd = w.Handle And w.Parent <> 0 Then FocusOn w.Parent, True
     SendTo w, 2, 0, 0
     Set k = w.FirstKid
@@ -168,6 +169,7 @@ Private Sub FreeWindow(ByVal w As WinData)
     SendTo w, 130, 0, 0
     ForgetWindow h
     DropDcs h
+    If w.Host <> 0 Then AskOwner AskIs, w.Host, 2
     TakeOut w
     XClose w
     Leave w
@@ -545,27 +547,42 @@ End Sub
 
 ' SetFocus: gives the window that had it. Anyway: also a disabled window.
 Public Function FocusOn(ByVal hWnd As LongLong, Optional ByVal Anyway As Boolean) As LongLong
-    Dim w As WinData, t As WinData, old As WinData
+    Dim w As WinData, t As WinData, old As WinData, was As LongLong
     FocusOn = FocusWnd
     If hWnd = FocusWnd Then Exit Function
     If hWnd <> 0 Then
         Set w = WinOf(hWnd)
-        If w Is Nothing Then FocusOn = 0: Exit Function
+        If w Is Nothing Then
+            FocusOn = 0
+            AskOwner AskFocus, hWnd, 0, 0, 0, FocusOn
+            Exit Function
+        End If
         Set t = w
         Do
             If (t.Style And IIf(Anyway, &H20000000, &H28000000)) <> 0 Then FocusOn = 0: Exit Function      ' minimized, disabled
             If t.Parent = 0 Then Exit Do
             Set t = WinOf(t.Parent)
         Loop
-        If t.Handle <> ActiveTop Then
+        If t.Host <> 0 Then
+            was = -1
+            AskOwner AskTake, t.Host, hWnd, 0, 0, was
+            If was = -1 Or w.Handle = 0 Then FocusOn = 0: Exit Function
+            If FocusOn = 0 Then FocusOn = was
+        ElseIf t.Handle <> ActiveTop Then
             Activate t, False
             If ActiveTop <> t.Handle Or w.Handle = 0 Then FocusOn = 0: Exit Function
             FocusOn = FocusWnd                                            ' (perhaps w already: it hears of it again, as in Windows)
         End If
     End If
     SettleComposition
-    Set old = WinOf(FocusWnd)
+    was = FocusWnd
+    Set old = WinOf(was)
     FocusWnd = hWnd
+    If old Is Nothing Then
+        If was <> 0 Then TellOthers TellLose, hWnd
+    ElseIf TopOf(old).Host <> 0 Then
+        If hWnd = 0 Then TellOthers TellLose, 0 Else If t.Host = 0 Then TellOthers TellLose, hWnd
+    End If
     If Not old Is Nothing Then SendTo old, 8, hWnd, 0                      ' WM_KILLFOCUS
     If hWnd <> 0 And FocusWnd = hWnd Then SendTo w, 7, FocusOn, 0           ' WM_SETFOCUS
 End Function

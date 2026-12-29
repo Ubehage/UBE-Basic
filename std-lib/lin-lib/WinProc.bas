@@ -90,7 +90,11 @@ Public Function PlainProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal A As L
     Case 581, 582, 583: If TouchProc <> 0 Then CallProc TouchProc, hWnd, Msg, A, B         ' WM_POINTER...: it becomes the mouse
     Case 83, 123, 281, 282, 522, 526, 793
         ' and WM_CONTEXTMENU, WM_GESTURE, WM_GESTURENOTIFY, WM_MOUSEWHEEL, WM_MOUSEHWHEEL, WM_APPCOMMAND
-        If Not w.IsTop Then PlainProc = SendTo(WinOf(w.Parent), Msg, A, B)
+        If Not w.IsTop Then
+            PlainProc = SendTo(WinOf(w.Parent), Msg, A, B)
+        ElseIf w.Host <> 0 Then
+            PlainProc = Win32.SendMessageW(w.Host, Msg, A, B)
+        End If
     Case 260, 261, 262                                                    ' WM_SYSKEYDOWN, WM_SYSKEYUP, WM_SYSCHAR
         SystemKey w, Msg, A, B
     Case 256: If A = 121 Then SystemKey w, 260, A, B
@@ -225,6 +229,7 @@ Private Sub SystemKey(ByVal w As WinData, ByVal Msg As Long, ByVal A As LongLong
         SendTo w, 123, w.Handle, -1
         Exit Sub
     End If
+    If t.Host <> 0 Then Win32.SendMessageW t.Host, Msg, A, B: Exit Sub
     If Msg = 260 And A = 115 And (B And &H20000000) <> 0 Then             ' Alt+F4
         If (t.Style And &H8080000) = &H80000 Then Win32.PostMessageW t.Handle, 274, &HF060&, 0
         Exit Sub

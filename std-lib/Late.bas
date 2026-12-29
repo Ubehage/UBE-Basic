@@ -174,6 +174,13 @@ Private Function Find(ByRef P As LongLong, ByVal Name As LongLong, ByVal Hash As
     If StrTake(StrCopy(MemLongLong(MemLongLong(q + CI_BASES + 32)))) = "UserControl" Then Find = Member(MemLongLong(MemLongLong(q + CI_BASES + 32) + CI_LATE), Name, Hash)
 End Function
 
+' The ActiveX control of the object that starts at P, which has no such member itself. Error 438: it is none.
+Private Function ControlOf(ByVal P As LongLong) As LongLong
+    Dim k As Long
+    If HostInside <> 0 Then k = ComCall(HostInside, -1, P, VarPtr(ControlOf))
+    If ControlOf = 0 Then RaiseNumber 438
+End Function
+
 ' Invoke for the object inside another one, which is held meanwhile.
 Private Sub InvokeInside(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal Count As Long, _
     ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong, ByVal Depth As Long)
@@ -208,7 +215,7 @@ Public Sub LateCall(ByVal Obj As LongLong, ByVal Site As LongLong, ByVal Kind As
     If r = 0 Then
         q = p
         r = Find(p, MemLongLong(Site), MemLongLong(Site + 8))
-        If r = 0 Then RaiseNumber 438
+        If r = 0 Then SysComCall ControlOf(q), MemLongLong(Site + 24), Kind, Args, Count, Names + 8 * NameCount, NameCount, Out: Exit Sub
         If p <> q Then InvokeInside p, r, Kind, Args, Count, Names, NameCount, Out, 0: Exit Sub
         MemLongLong(Site + 16) = r
     End If
@@ -364,15 +371,16 @@ End Sub
 ' The default member of the object Obj.
 Private Sub UseDefault(ByVal Obj As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal Count As Long, _
     ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong, ByVal Depth As Long)
-    Dim p As LongLong, r As LongLong
+    Dim p As LongLong, r As LongLong, q As LongLong
     If Obj = 0 Then RaiseNumber 91
     If ObjForeign(Obj) Then SysComDefault Obj, Kind, Args, Count, NameCount, Out: Exit Sub
     p = StartOf(Obj)
     r = MemLongLong(TableOf(p) + LT_DEFAULT)
     If r = 0 Then
+        q = p
         p = ObjInside(p)
         If p <> 0 Then r = MemLongLong(TableOf(p) + LT_DEFAULT)
-        If r = 0 Then RaiseNumber 438
+        If r = 0 Then SysComDefault ControlOf(q), Kind, Args, Count, NameCount, Out: Exit Sub
         InvokeInside p, r, Kind, Args, Count, Names, NameCount, Out, Depth
         Exit Sub
     End If
@@ -730,7 +738,11 @@ Public Function EachOver(ByVal Obj As LongLong) As CollectionEnum
     If r = 0 Then
         p = ObjInside(p)
         If p <> 0 Then r = MemLongLong(TableOf(p) + LT_ENUM)
-        If r = 0 Then RaiseNumber 438
+        If r = 0 Then
+            Set EachOver = New CollectionEnum
+            EachOver.AttachForeign SysComEach(ControlOf(StartOf(Obj)))
+            Exit Function
+        End If
     End If
     Invoke p, r, LK_READ, 0, 0, 0, 0, VarPtr(v), 0
     If Not IsObject(v) Then RaiseNumber 451
@@ -763,7 +775,7 @@ Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Writt
     If Not ObjForeign(Obj) Then
         p = StartOf(Obj)
         r = Find(p, Name, HashOf(Name))
-        If r = 0 Then RaiseNumber 438
+        If r = 0 Then Obj = ControlOf(StartOf(Obj)): p = 0
     End If
     If Kind <> LK_METHOD And Kind <> LK_GET And Kind <> LK_READ And Kind <> LK_LET And Kind <> LK_SET Then RaiseNumber 438
     at = VarPtr(s)

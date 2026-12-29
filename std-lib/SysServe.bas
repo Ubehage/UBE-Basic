@@ -26,6 +26,7 @@ Private Const NOTIFY_HI As LongLong = &H071D3400AA00ED84^
 Public ServeControl As LongLong            ' Carriers.CarryAsk, from the first ActiveX control on
 Private ClassMisc() As String              ' per class: of a control the OLEMISC_ flags as a number, else "",
 Private ClassImage() As String             ' and the number of its bitmap for a toolbox or ""
+Private ClassEvents() As String            ' on Linux the names of its events (ComServer.EventNames)
 Private Maker As LongLong
 Private Starter As LongLong
 Private Halter As LongLong
@@ -54,14 +55,14 @@ Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt 
     rows = Split(Mid$(Table, at + 38), ";")
     ClassCount = UBound(rows) + 1
     ReDim ClassName(0 To ClassCount): ReDim ClassText(0 To ClassCount): ReDim ClassMade(0 To ClassCount): ReDim ClassOnce(0 To ClassCount)
-    ReDim ClassMisc(0 To ClassCount): ReDim ClassImage(0 To ClassCount)
+    ReDim ClassMisc(0 To ClassCount): ReDim ClassImage(0 To ClassCount): ReDim ClassEvents(0 To ClassCount)
     ReDim ClassId(0 To 2 * ClassCount + 1): ReDim SourceId(0 To 2 * ClassCount + 1)
     For k = 0 To ClassCount - 1
         f = Split(rows(k), "|")
         ClassName(k) = f(0)
         ClassText(k) = f(1)
         ReadGuid f(1), VarPtr(ClassId(2 * k))
-        ClassMisc(k) = f(4): ClassImage(k) = f(5)
+        ClassMisc(k) = f(4): ClassImage(k) = f(5): ClassEvents(k) = f(6)
         ClassMade(k) = (f(2) <> "0"): ClassOnce(k) = (f(2) = "2")
         If f(3) <> "" Then ReadGuid f(3), VarPtr(SourceId(2 * k))
     Next
@@ -276,7 +277,9 @@ End Function
 
 Public Function TellClass(ByVal This As LongLong, ByVal Out As LongLong) As Long
     MemLongLong(Out) = 0
-    TellClass = OleClassInfo(VarPtr(ClassId(2 * (MemLongLong(MemLongLong(This + 24) + 112) - 1))), Out)
+    Dim k As Long
+    k = MemLongLong(MemLongLong(This + 24) + 112) - 1
+    TellClass = OleClassInfo(VarPtr(ClassId(2 * k)), IIf(ClassEvents(k) = "", "", ClassName(k) & "/" & ClassEvents(k)), Out)
 End Function
 
 Public Function TellSource(ByVal This As LongLong, ByVal Kind As Long, ByVal Out As LongLong) As Long

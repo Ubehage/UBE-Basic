@@ -16,7 +16,8 @@ Private mValue As Variant
 
 Friend Sub Start(ByVal Name As String, ByVal At As LongLong)
     mName = Name
-    mAt = At
+    ' (what an ActiveX control gives by value is no variable)
+    If (MemInteger(At) And 16384) = 0 Then VarCopy VarPtr(mValue), At Else mAt = At
 End Sub
 
 Friend Sub Finish()

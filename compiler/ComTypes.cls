@@ -20,6 +20,11 @@ Private Const FLAG_RESTRICTED As Long = 1          ' of a function
 Private Const FLAG_APPOBJECT As Long = 1           ' its members can be used without an object
 Private Const FLAG_PREDECLARED As Long = 8         ' its name is also an object
 Private Const FLAG_CREATE As Long = 2              ' of a class: New may make it
+Private Const FLAG_CONTROL As Long = 32            ' of a class: it is an ActiveX control
+' What a form adds to every control: a control's own members of these names are reached through its property Object (as VB6).
+Private Const EXTENDER_NAMES As String = "|object|parent|container|index|left|top|width|height|move|visible|tabindex|tabstop|causesvalidation" & _
+    "|tooltiptext|whatsthishelpid|showwhatsthis|helpcontextid|dragmode|dragicon|drag|setfocus|zorder|name|tag|"
+Private Const EXTENDER_EVENTS As String = "|gotfocus|lostfocus|validate|dragdrop|dragover|objectevent|"
 Private Const IN_PARAM As Long = 1
 Private Const OUT_PARAM As Long = 2
 Private Const LCID_PARAM As Long = 4
@@ -72,6 +77,8 @@ Private Type OneCurrency
     C As Currency
 End Type
 
+Public ForLinux As Boolean                         ' the program is one for Linux
+Public HasHosts As Boolean                         ' the program has ActiveX controls
 Public Whole As Boolean                            ' the option -whole: everything is written, named or not
 Public Folder As String                            ' where the project file is
 Public Problems As String                          ' libraries that were not found, one per line
@@ -79,6 +86,10 @@ Public Problems As String                          ' libraries that were not fou
 Private mLib() As TypeLibrary
 Private mLibGuid() As String
 Private mLibShown() As Boolean                     ' a Reference= line names it: its names are the program's to use
+Private mLibRef() As Boolean                       ' that line is a Reference= line,
+Private mLibHosts() As Boolean                     ' or an Object= line: its controls can stand on forms
+Private mLibKind() As Long                         ' the file it is in: 0 a mere description, 32 or 64: of Windows, made for so many bits, 1: of Linux
+Private mKind As Long                              ' that of the file read last
 Private mLibFirst() As Long                        ' where its types start in mType
 Private mLibText() As TextBuilder                  ' its standard module
 Private mLibCount As Long
@@ -113,6 +124,11 @@ Private mOwn As Long                               ' the library of the componen
 Private mServer As ComServer
 Private mFaceAt As Long                            ' where WriteFace put what it wrote
 Private mLibFile() As String                       ' the names of the libraries' files
+Private mFar As String                             ' "|library.class|...": the ActiveX controls on the program's forms
+Private mSkip As String                            ' IsNew: names that are not written
+Private mForward As TextBuilder                    ' WriteEvents: the procedures that hand the events of a control on
+Private mOutHost() As Boolean                      ' the class that forms and programs see of a control
+Private mStubs As New Collection                   ' controls whose library was not found: "library.class"
 Private mAll As Boolean                            ' every member is written
 Private mSlots As Long                             ' how many members the table has
 
@@ -120,6 +136,7 @@ Private Sub Class_Initialize()
     ReDim mRecord(0 To 15)
     mOwn = -1
     ReDim mLib(0 To 7): ReDim mLibGuid(0 To 7): ReDim mLibShown(0 To 7): ReDim mLibFirst(0 To 8): ReDim mLibText(0 To 7): ReDim mLibFile(0 To 7)
+    ReDim mLibRef(0 To 7): ReDim mLibHosts(0 To 7): ReDim mLibKind(0 To 7): ReDim mOutHost(0 To 15)
     ReDim mType(0 To 255): ReDim mTypeLib(0 To 255): ReDim mWanted(0 To 255): ReDim mQueue(0 To 255)
     ReDim mName(0 To 1023): ReDim mNext(0 To 1023)
     ReDim mOutName(0 To 15): ReDim mOutText(0 To 15): ReDim mOutType(0 To 15): ReDim mOutLib(0 To 15): ReDim mOutIds(0 To 15): ReDim mOutClass(0 To 15)
@@ -136,7 +153,31 @@ Private Function SlotOf(ByRef Name As String) As Long
 End Function
 
 Public Sub AddName(ByVal Name As String)
-    If PutName(LCase$(Name)) Then Exit Sub
+    Dim k As Long
+    Name = LCase$(Name)
+    If Not PutName(Name) Then Exit Sub
+    If Not HasHosts Then Exit Sub
+    ' (what may be an event's name in that of its handler)
+    k = InStr(Name, "_")
+    Do While k > 0
+        If PutName("_:" & Mid$(Name, k + 1)) Then
+        End If
+        k = InStr(k + 1, Name, "_")
+    Loop
+End Sub
+
+' A text of the program: "Library.Class" may be a control that Controls.Add makes.
+Public Sub AddText(ByVal Text As String)
+    Dim p() As String
+    If Len(Text) > 100 Or InStr(Text, ".") = 0 Or InStr(Text, " ") > 0 Then Exit Sub
+    p = Split(Text, ".")
+    If UBound(p) <= 2 And p(1) <> "" Then AddName p(1)
+End Sub
+
+' The controls on the program's forms: "|Library.Class|...".
+Public Sub AddControls(ByVal List As String)
+    mFar = LCase$(List)
+    If mFar <> "" Then HasHosts = True
 End Sub
 
 ' False: the name was there. (Name is in small letters.)
@@ -189,13 +230,93 @@ Public Sub AddReference(ByVal Value As String, ByVal Place As String)
     guid = UCase$(Mid$(p(0), k + 1, 36))
     If guid = STDOLE_ID Then Exit Sub           ' (every project has it; its classes are std-lib's)
     v = Split(p(1) & ".0", ".")
-    k = OpenLibrary(guid, HexNumber(v(0)), HexNumber(v(1)), HexNumber(p(2)), p(3))
+    k = OpenLibrary(guid, HexNumber(v(0)), HexNumber(v(1)), HexNumber(p(2)), p(3), False)
     If k < 0 Then
         Problems = Problems & Place & "the type library " & p(UBound(p)) & " (" & p(3) & ") was not found" & vbLf
     Else
         mLibShown(k) = True
+        mLibRef(k) = True
     End If
 End Sub
+
+' The value of an Object= line: {GUID}#major.minor#lcid; file. Its controls can stand on forms.
+Public Sub AddHost(ByVal Value As String, ByVal Place As String)
+    Dim p() As String, v() As String, file As String, k As Long, guid As String
+    HasHosts = True
+    file = Trim$(Mid$(Value, InStrRev(Value, ";") + 1))
+    p = Split(Value, "#")
+    k = InStr(p(0), "{")
+    If k = 0 Or UBound(p) < 2 Then
+        If Left$(Value, 3) = "*\A" Then
+            Problems = Problems & Place & "the controls of the project " & Mid$(Value, 4) & " can be used when that is compiled: name its .ocx here" & vbLf
+        Else
+            Problems = Problems & Place & "an Object line names a library of controls: {GUID}#1.0#0; file" & vbLf
+        End If
+        Exit Sub
+    End If
+    guid = UCase$(Mid$(p(0), k + 1, 36))
+    v = Split(p(1) & ".0", ".")
+    k = OpenLibrary(guid, HexNumber(v(0)), HexNumber(v(1)), Val(p(2)), file, True)
+    If k < 0 Then
+        Problems = Problems & Place & "the ActiveX controls of " & file & " were not found: the file is not registered and not beside the project" & vbLf
+        Exit Sub
+    End If
+    mLibShown(k) = True
+    mLibHosts(k) = True
+    If ForLinux Then
+        If mLibKind(k) >= 32 And Not HasLinuxFile(file) Then Problems = Problems & Place & file & _
+            " is for Windows only: on Linux its controls give error 339, unless a component that UBE made of the same source (" & BaseOf(file) & ".so) is beside the program" & vbLf
+    ElseIf mLibKind(k) = 32 And Not HasClass64(k) Then
+        Problems = Problems & Place & file & " is made for 32 bits: a 64-bit program cannot load it, and its controls give error 339" & vbLf
+    End If
+End Sub
+
+Private Function BaseOf(ByVal File As String) As String
+    BaseOf = File
+    If InStrRev(File, ".") > 0 Then BaseOf = Left$(File, InStrRev(File, ".") - 1)
+End Function
+
+Private Function HasLinuxFile(ByVal File As String) As Boolean
+    Dim p As String
+    p = BaseOf(File) & ".so"
+    If PathSeparator() = "/" Then p = Replace(p, "\", "/")
+    HasLinuxFile = FileExists(p) Or FileExists(Folder & PathSeparator() & p) Or FileExists(Folder & PathSeparator() & Mid$(p, InStrRev(p, PathSeparator()) + 1))
+End Function
+
+' Windows knows a file for 64 bits of a control in library K, whatever the library itself is in.
+Private Function HasClass64(ByVal K As Long) As Boolean
+    Dim i As Long, t As Long, p As String, b() As Byte
+    For i = 0 To mLib(K).TypeCount - 1
+        t = mLibFirst(K) + i
+        If mType(t).Kind = TKIND_COCLASS And (mType(t).Flags And FLAG_CONTROL) <> 0 Then
+            p = RegistryText("CLSID\{" & mType(t).Guid & "}\InprocServer32")
+            If p <> "" Then If FileExists(p) Then If ReadBytesFile(p, b) > 64 Then If KindOfFile(b) = 64 Then HasClass64 = True: Exit Function
+        End If
+    Next
+End Function
+
+' 32 or 64: a file of Windows, made for so many bits; 1: one of Linux; 0: neither.
+Private Function KindOfFile(ByRef B() As Byte) As Long
+    Dim pe As Long
+    On Error GoTo Bad                   ' (a place outside the file)
+    If B(0) = 127 And B(1) = 69 And B(2) = 76 And B(3) = 70 Then KindOfFile = 1: Exit Function
+    If B(0) <> 77 Or B(1) <> 90 Then Exit Function
+    pe = LongOf(B, 60)
+    If LongOf(B, pe) <> &H4550& Then Exit Function
+    KindOfFile = IIf(WordOf(B, pe + 4) = &H14C&, 32, 64)
+Bad:
+End Function
+
+' Type T is an ActiveX control that forms can have.
+Private Function IsHosted(ByVal T As Long) As Boolean
+    Dim L As Long
+    L = mTypeLib(T)
+    If mType(T).Kind <> TKIND_COCLASS Then Exit Function
+    If Not mLibHosts(L) Then Exit Function
+    IsHosted = (mType(T).Flags And FLAG_CONTROL) <> 0
+    If Not IsHosted Then IsHosted = InStr(mFar, "|" & LCase$(mLib(L).LibName & "." & mType(T).Name) & "|") > 0
+    If Not IsHosted Then IsHosted = InStr(mFar, "|" & LCase$(mLib(L).LibName & "ctl." & mType(T).Name) & "|") > 0
+End Function
 
 ' What others see of the component that is made: it gets the modules for it.
 Public Function AddOwn(ByVal Server As ComServer) As Boolean
@@ -218,7 +339,8 @@ Private Function HexNumber(ByVal Text As String) As Long
 End Function
 
 ' The number of the library, read now or before; -1: it was not found.
-Private Function OpenLibrary(ByVal Guid As String, ByVal Major As Long, ByVal Minor As Long, ByVal Lcid As Long, ByVal Path As String) As Long
+Private Function OpenLibrary(ByVal Guid As String, ByVal Major As Long, ByVal Minor As Long, ByVal Lcid As Long, ByVal Path As String, _
+    ByRef Other As Boolean) As Long
     Dim i As Long, p As String, tl As TypeLibrary
     For i = 0 To mLibCount - 1
         If mLibGuid(i) = Guid Then OpenLibrary = i: Exit Function
@@ -235,11 +357,22 @@ Private Function OpenLibrary(ByVal Guid As String, ByVal Major As Long, ByVal Mi
             i = InStrRev(Path, "\")
             If InStrRev(Path, "/") > i Then i = InStrRev(Path, "/")
             Set tl = ReadEither(Folder & PathSeparator() & Mid$(Path, i + 1), Guid)
+            ' (of ActiveX controls one that was made again and has another GUID now does as well)
+            If tl Is Nothing And Other Then
+                Set tl = ReadEither(Folder & PathSeparator() & Mid$(Path, i + 1), "")
+                If Not tl Is Nothing Then
+                    Guid = tl.LibGuid
+                    For i = 0 To mLibCount - 1
+                        If mLibGuid(i) = Guid Then OpenLibrary = i: Exit Function
+                    Next
+                End If
+            End If
         End If
     End If
     OpenLibrary = -1
     If tl Is Nothing Then Exit Function
     OpenLibrary = KeepLibrary(tl, Guid)
+    mLibKind(OpenLibrary) = mKind
     mLibFile(OpenLibrary) = tl.FileName
 End Function
 
@@ -281,6 +414,7 @@ Private Function KeepLibrary(ByVal Found As TypeLibrary, ByVal Guid As String) A
         n = k * 2
         ReDim Preserve mLib(0 To n): ReDim Preserve mLibGuid(0 To n): ReDim Preserve mLibShown(0 To n): ReDim Preserve mLibFirst(0 To n + 1)
         ReDim Preserve mLibText(0 To n): ReDim Preserve mLibFile(0 To n)
+        ReDim Preserve mLibRef(0 To n): ReDim Preserve mLibHosts(0 To n): ReDim Preserve mLibKind(0 To n)
     End If
     Set mLib(k) = Found
     mLibGuid(k) = Guid
@@ -303,16 +437,17 @@ End Function
 Private Function ReadEither(ByVal Path As String, ByVal Guid As String) As TypeLibrary
     Set ReadEither = ReadLibrary(Path, Guid)
     If Not ReadEither Is Nothing Then Exit Function
-    If LCase$(Right$(Path, 4)) = ".dll" Then
+    If LCase$(Right$(Path, 4)) = ".dll" Or LCase$(Right$(Path, 4)) = ".ocx" Then
         Set ReadEither = ReadLibrary(Left$(Path, Len(Path) - 4) & ".so", Guid)
     ElseIf LCase$(Right$(Path, 3)) = ".so" Then
         Set ReadEither = ReadLibrary(Left$(Path, Len(Path) - 3) & ".dll", Guid)
+        If ReadEither Is Nothing Then Set ReadEither = ReadLibrary(Left$(Path, Len(Path) - 3) & ".ocx", Guid)
     End If
 End Function
 
 ' The library in the file Path (a type library, or a program or DLL that holds one; "\2" after the name: its second), Nothing when it is not there.
 Private Function ReadLibrary(ByVal Path As String, ByVal Guid As String) As TypeLibrary
-    Dim b() As Byte, n As Long, tl As TypeLibrary, k As Long, number As Long
+    Dim b() As Byte, n As Long, tl As TypeLibrary, k As Long, number As Long, kind As Long, t As TlbType
     number = 0
     If Not FileExists(Path) Then
         k = InStrRev(Path, PathSeparator())
@@ -324,6 +459,7 @@ Private Function ReadLibrary(ByVal Path As String, ByVal Guid As String) As Type
     End If
     n = ReadBytesFile(Path, b)
     If n < 84 Then Exit Function
+    kind = KindOfFile(b)
     If b(0) = 77 And b(1) = 90 Then
         n = TakeResource(b, n, number)
         If n = 0 Then Exit Function
@@ -336,8 +472,16 @@ Private Function ReadLibrary(ByVal Path As String, ByVal Guid As String) As Type
     tl.FileName = Mid$(Path, InStrRev(Path, PathSeparator()) + 1)
     If InStr(tl.FileName, "\") > 0 Then tl.FileName = Mid$(tl.FileName, InStrRev(tl.FileName, "\") + 1)
     ' (programs know a component by the name it has on Windows: OleAut.OleOpen)
-    If LCase$(Right$(tl.FileName, 3)) = ".so" Then tl.FileName = Left$(tl.FileName, Len(tl.FileName) - 3) & ".dll"
-    If tl.LibGuid <> Guid Then Exit Function
+    If tl.LibGuid <> Guid And Guid <> "" Then Exit Function
+    If LCase$(Right$(tl.FileName, 3)) = ".so" Then
+        number = 0
+        For k = 0 To tl.TypeCount - 1
+            tl.ReadType k, t
+            If t.Kind = TKIND_COCLASS And (t.Flags And FLAG_CONTROL) <> 0 Then number = 1
+        Next
+        tl.FileName = Left$(tl.FileName, Len(tl.FileName) - 3) & IIf(number = 0, ".dll", ".ocx")
+    End If
+    mKind = kind
     Set ReadLibrary = tl
 End Function
 
@@ -449,7 +593,7 @@ Private Function Locate(ByVal L As Long, ByVal Ref As Long) As Long
     End If
     Locate = SOME_OBJECT
     mLib(L).RefLibrary Ref, guid, major, minor, file
-    k = OpenLibrary(guid, major, minor, 0, file)
+    k = OpenLibrary(guid, major, minor, 0, file, False)
     If k < 0 Then Exit Function
     i = mLib(L).RefIndex(Ref)
     If i >= 0 Then
@@ -504,6 +648,7 @@ Private Sub MapDesc(ByVal L As Long, ByVal Desc As Long, ByRef M As Mapped)
             Case TKIND_INTERFACE, TKIND_DISPATCH, TKIND_COCLASS
                 If mLibGuid(mTypeLib(t)) = STDOLE_ID Then
                     SetObject M, "Object"
+                    M.Size = 1                                       ' (it may be a font or a picture: see ComArg)
                 ElseIf mTypeLib(t) = mOwn Then
                     M.Own = mType(t).Name
                     If mType(t).Kind = TKIND_COCLASS Then M.Own = "_" & M.Own
@@ -702,6 +847,7 @@ End Sub
 Public Sub Generate()
     Dim i As Long, t As Long, k As Long, shown As Long
     shown = mLibCount
+    If HasHosts Then AddName "WithEvents"
     For k = 0 To shown - 1
         If mLibShown(k) Then
             ' (the Types have their names before any constant)
@@ -730,6 +876,7 @@ Public Sub Generate()
             Next
         End If
     Next
+    If HasHosts Then GenerateHosts shown
     If mOwn >= 0 Then GenerateOwn
     k = 0
     Do While k < mQueued
@@ -746,6 +893,76 @@ Public Sub Generate()
     For k = 1 To mApps.Count
         AddOut "@" & k, mApps(k), -1, mAppLib(k)
     Next
+End Sub
+
+' What forms and programs see of the ActiveX controls that the program names, in the first Shown libraries.
+Private Sub GenerateHosts(ByVal Shown As Long)
+    Dim k As Long, i As Long, t As Long, p() As String, found As Boolean
+    For k = 0 To Shown - 1
+        If mLibHosts(k) Then
+            For i = 0 To mLib(k).TypeCount - 1
+                t = mLibFirst(k) + i
+                If IsHosted(t) Then If IsNamed(mType(t).Name) Then WriteHost t
+            Next
+        End If
+    Next
+    ' (a form with a control that is not found can still be shown to compile: the control gives an error when the form is loaded)
+    p = Split(mFar, "|")
+    For i = 0 To UBound(p)
+        If InStr(p(i), ".") > 1 Then
+            found = False
+            For k = 0 To mOutCount - 1
+                If mOutHost(k) Then
+                    If mOutLib(k) < 0 Then
+                        If LCase$(mOutName(k)) = COM_MARK & Replace(p(i), ".", COM_MARK) & "@" Then found = True
+                    ElseIf LCase$(mLib(mOutLib(k)).LibName & "." & mType(mOutType(k)).Name) = p(i) Or _
+                        LCase$(mLib(mOutLib(k)).LibName & "ctl." & mType(mOutType(k)).Name) = p(i) Then
+                        found = True
+                    End If
+                End If
+            Next
+            If Not found Then WriteStub p(i)
+        End If
+    Next
+End Sub
+
+' The control "library.class", of which nothing is known.
+Private Sub WriteStub(ByVal Class As String)
+    Dim k As Long
+    k = InStr(Class, ".")
+    AddOut "", "Inherits [~HostControl]" & vbLf & "Friend Function [@about]() As String" & vbLf & "[@about] = ""||" & Class & """" & vbLf & "End Function" & vbLf, -1, -1
+    mOutName(mOutCount - 1) = COM_MARK & Left$(Class, k - 1) & COM_MARK & Mid$(Class, k + 1) & "@"
+    mOutHost(mOutCount - 1) = True
+End Sub
+
+' The class for the control T on a form: what every control there has (std-lib's HostControl), T's members, whose calls go to the object that
+' it holds, and T's events, of which it gets those that the program may have handlers for and hands them on.
+Private Sub WriteHost(ByVal T As Long)
+    Dim tb As TextBuilder, all As TextBuilder, s As String, w As Variant, d As Long
+    Set tb = New TextBuilder
+    Set all = New TextBuilder
+    Want T
+    d = DefaultOf(T, False)
+    mSkip = EXTENDER_NAMES
+    WriteAllMembers tb, T
+    mSkip = ""
+    s = tb.ToText()
+    If d >= 0 Then s = Replace(s, "ObjPtr(Me)", "[@face](" & IidText(mType(d).Guid) & ")")
+    all.Append "Inherits [~HostControl]" & vbLf
+    For Each w In Array("Default", "Cancel", "Align")
+        If InStr(1, s, " [" & w & "](", vbTextCompare) > 0 Then all.Append "Hides " & w & vbLf
+    Next
+    Set mForward = New TextBuilder
+    Set tb = New TextBuilder
+    If WriteEvents(tb, T) <> "" And mForward.Length > 0 Then
+        all.Append "Private WithEvents [@e] As " & Marked(T) & vbLf & tb.ToText() & mForward.ToText()
+        all.Append "Friend Sub [@join](ByVal [@o] As Object)" & vbLf & "Set [@e] = [@o]" & vbLf & "End Sub" & vbLf
+    End If
+    Set mForward = Nothing
+    all.Append "Friend Function [@about]() As String" & vbLf & "[@about] = """ & mType(T).Guid & "|" & mLibFile(mTypeLib(T)) & "|" & _
+        mLib(mTypeLib(T)).LibName & "." & mType(T).Name & """" & vbLf & "End Function" & vbLf & s
+    AddOut mType(T).Name & "@", all.ToText(), T, mTypeLib(T)
+    mOutHost(mOutCount - 1) = True
 End Sub
 
 ' The component's own library: of every class the functions for others and a class that calls an object of others, and what ComServer wrote.
@@ -777,8 +994,9 @@ Private Sub AddOut(ByVal Name As String, ByVal Text As String, ByVal T As Long, 
         ReDim Preserve mOutName(0 To mOutCount * 2): ReDim Preserve mOutText(0 To mOutCount * 2)
         ReDim Preserve mOutType(0 To mOutCount * 2): ReDim Preserve mOutLib(0 To mOutCount * 2)
         ReDim Preserve mOutIds(0 To mOutCount * 2): ReDim Preserve mOutClass(0 To mOutCount * 2)
+        ReDim Preserve mOutHost(0 To mOutCount * 2)
     End If
-    mOutName(mOutCount) = COM_MARK & MarkOf(L) & COM_MARK & Name
+    If L >= 0 Then mOutName(mOutCount) = COM_MARK & MarkOf(L) & COM_MARK & Name
     mOutText(mOutCount) = Text
     mOutType(mOutCount) = T
     mOutLib(mOutCount) = L
@@ -820,6 +1038,21 @@ Public Function NewModule(ByVal i As Long) As SourceModule
     Dim m As SourceModule, t As Long, d As Long, flags As Long
     Set m = New SourceModule
     m.ModuleName = mOutName(i)
+    If mOutLib(i) < 0 Then
+        m.FileName = "(control)"
+        m.SymbolName = "com~" & Mid$(mOutName(i), 2)
+        m.IsLibrary = True
+        m.IsClass = True
+        m.ComKind = 5
+        m.ComUnknown = True
+        m.ComShown = True
+        m.NotCreatable = True
+        d = InStr(2, mOutName(i), COM_MARK)
+        m.ComLib = LCase$(Mid$(mOutName(i), 2, d - 2))
+        m.ComName = LCase$(Mid$(mOutName(i), d + 1, Len(mOutName(i)) - d - 1))
+        Set NewModule = m
+        Exit Function
+    End If
     m.FileName = mLib(mOutLib(i)).LibName & " (type library)"
     m.SymbolName = "com~" & Mid$(mOutName(i), 2)
     m.IsLibrary = True
@@ -827,6 +1060,8 @@ Public Function NewModule(ByVal i As Long) As SourceModule
     m.ComLib = LCase$(MarkOf(mOutLib(i)))
     m.ComShown = mLibShown(mOutLib(i))
     m.ComOwn = (mOutLib(i) = mOwn)
+    m.ComHosts = mLibHosts(mOutLib(i))
+    m.ComNamed = mLibRef(mOutLib(i))
     m.ComFile = mLibFile(mOutLib(i))
     If m.ComOwn Then
         m.ComName = LCase$(Mid$(mOutName(i), 4))
@@ -838,6 +1073,14 @@ Public Function NewModule(ByVal i As Long) As SourceModule
         m.IsClass = True
         m.ComKind = 2
         m.ComName = LCase$(mType(t).Name)
+        If mOutHost(i) Then
+            m.ComKind = 5
+            m.ComClsid = mType(t).Guid
+            m.NotCreatable = True
+            Set NewModule = m
+            Exit Function
+        End If
+        m.ComHosted = IsHosted(t)
         d = DefaultOf(t, False)
         If d >= 0 Then m.ComIid = mType(d).Guid
         m.NotCreatable = True
@@ -979,7 +1222,7 @@ End Function
 ' The events of class T: of its default interface for them, when that is one an object calls by number. Gives their numbers.
 Private Function WriteEvents(ByVal Tb As TextBuilder, ByVal T As Long) As String
     Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, s As Long, L As Long, i As Long, k As Long, x As Long, list As String, one As String
-    Dim ids As String, M As Mapped, seen As String, fits As Boolean
+    Dim ids As String, M As Mapped, seen As String, fits As Boolean, args As String
     If mType(T).Kind <> TKIND_COCLASS Then Exit Function
     s = DefaultOf(T, True)
     If s < 0 Then Exit Function
@@ -988,7 +1231,7 @@ Private Function WriteEvents(ByVal Tb As TextBuilder, ByVal T As Long) As String
     mLib(L).ReadParts s - mLibFirst(L), mType(s), f, p, v
     seen = "|"
     For i = 0 To mType(s).FuncCount - 1
-        list = ""
+        list = "": args = ""
         fits = True
         For k = 0 To f(i).ParamCount - 1
             x = f(i).First + k
@@ -998,13 +1241,19 @@ Private Function WriteEvents(ByVal Tb As TextBuilder, ByVal T As Long) As String
             End Select
             one = "ByRef "
             If M.Level = 0 And M.Kind <> MK_ARRAY Then one = "ByVal "
-            If list <> "" Then list = list & ", "
+            If list <> "" Then list = list & ", ": args = args & ", "
             list = list & one & ParamName(p(x).Name, k, "") & IIf(M.Kind = MK_ARRAY, "()", "") & " As " & M.Text
+            args = args & ParamName(p(x).Name, k, "")
         Next
         If fits Then
             If IsNew(seen, f(i).Name, 1) Then
-                Tb.Append "Public Event [" & f(i).Name & "](" & list & ")" & vbLf
                 ids = ids & f(i).MemId & " "
+                If mForward Is Nothing Then
+                    Tb.Append "Public Event [" & f(i).Name & "](" & list & ")" & vbLf
+                ElseIf (Whole Or HasName("_:" & LCase$(f(i).Name))) And InStr(EXTENDER_EVENTS, "|" & LCase$(f(i).Name) & "|") = 0 Then
+                    Tb.Append "Public Event [" & f(i).Name & "](" & list & ")" & vbLf
+                    mForward.Append "Private Sub [@e_" & f(i).Name & "](" & list & ")" & vbLf & "RaiseEvent [" & f(i).Name & "](" & args & ")" & vbLf & "End Sub" & vbLf
+                End If
             End If
         End If
     Next
@@ -1284,6 +1533,7 @@ End Sub
 ' "|name kind|" is new in Seen.
 Private Function IsNew(ByRef Seen As String, ByVal Name As String, ByVal Kind As Long) As Boolean
     Name = LCase$(Name)
+    If mSkip <> "" Then If InStr(mSkip, "|" & Name & "|") > 0 Then Exit Function
     ' (a method and a property cannot share a name)
     If InStr(Seen, "|" & Name & " " & Kind & "|") > 0 Then Exit Function
     If Kind = 1 Then
@@ -1509,6 +1759,8 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
                         a = "VarPtr([@g" & k & "])"
                         after = after & "Set " & Names(k) & " = " & Taken(Ms(k), "ObjPtr([@g" & k & "])") & vbLf
                     End If
+                ElseIf Ms(k).Level = 0 And Ms(k).Size = 1 Then
+                    a = Cell(pre, made, "ComArg", 5, "ObjPtr(" & Names(k) & ")")
                 ElseIf Ms(k).Level = 0 Then
                     a = "ObjPtr(" & Names(k) & ")"
                 Else
