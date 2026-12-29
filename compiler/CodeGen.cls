@@ -241,6 +241,12 @@ Private Sub WantClass(ByVal K As Long)
 End Sub
 
 ' Hands what was noted over to the compilation (between the rounds, on one thread).
+' Its links to others: it is not needed any more (Finish does this too).
+Public Sub LetGo()
+    Set mClassGen = Nothing
+    Set c = Nothing
+End Sub
+
 Public Sub GiveWants()
     Dim k As Long
     For k = 0 To mWantCount - 1

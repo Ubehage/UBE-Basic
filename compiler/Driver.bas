@@ -111,7 +111,7 @@ Public Sub RunCommand(ByVal Line As String)
         End If
     Next
     If inputPath = "" Then Usage "": Exit Sub
-    If outputPath = "" And LCase$(Right$(inputPath, 4)) = ".bas" Then Usage "": Exit Sub
+    If outputPath = "" And LCase$(Right$(inputPath, 4)) = ".bas" And Not mCheck Then Usage "": Exit Sub
     code = Compile(inputPath, outputPath, linux, keep, defines, debugging, whole)
     If code = 0 And Not mCheck Then Say "ube: made " & outputPath & " in " & Seconds(Milliseconds() - started) & " s"
     EndProcess code
@@ -207,6 +207,12 @@ Crashed:
 End Function
 
 Private Sub LetGo()
+    Dim k As Long
+    On Error Resume Next                       ' (the array may have nothing yet)
+    For k = 0 To UBound(mGens)
+        If Not mGens(k) Is Nothing Then mGens(k).LetGo
+    Next
+    On Error GoTo 0
     Set mComp = Nothing
     Set mProj = Nothing
     Set mUsed = Nothing
@@ -216,6 +222,19 @@ Private Sub LetGo()
     Erase mGens
     Erase mDiags
 End Sub
+
+' A check looks at the program's own modules only: std-lib's are taken as done. What is left of Count.
+Private Function OwnJobs(ByVal Comp As Compilation, ByVal Count As Long) As Long
+    Dim k As Long
+    For k = 0 To Count - 1
+        If Comp.Module(mJobMods(k)).IsLibrary Then
+            Comp.PendingDone mJobMods(k)
+        Else
+            mJobMods(OwnJobs) = mJobMods(k)
+            OwnJobs = OwnJobs + 1
+        End If
+    Next
+End Function
 
 ' Splits a command line into arguments; "..." keeps spaces.
 Private Function SplitArgs(ByVal Text As String, ByRef Args() As String) As Long
@@ -390,6 +409,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     gen.GiveWants
     Do
         count = comp.PendingModules(mJobMods)
+        If mCheck Then count = OwnJobs(comp, count): If count = 0 Then Exit Do
         If count > 0 Then
             RunJobs JOB_WORK, count
             For k = 0 To count - 1
@@ -420,9 +440,9 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         End If
     Loop
     If mCheck Then
-        If late <> "" Then diag.AddAll lateDiag
         For i = 0 To n - 1
             diag.AddAll mDiags(i)
+            If Not mGens(i) Is Nothing Then mGens(i).LetGo
             Set mGens(i) = Nothing
         Next
         If ReportErrors(diag) Then Compile = 1
