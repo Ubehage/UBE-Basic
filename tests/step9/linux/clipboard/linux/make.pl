@@ -8,15 +8,15 @@ sub code { my $s=paths(get($_[0]));
   $s =~ s/^ *#If Win64 Then\n(?:(?!^ *#).*\n)*? *#End If\n//gm; $s =~ s/^ *#If Win64 Then\n(?:(?!^ *#).*\n)* *#Else\n(?:(?!^ *#).*\n)* *#End If\n//gm; $s =~ s/^Private Declare .*\n//gm;
   $s =~ s/RegisterClipboardFormatA\("UBE test"\)/513/g; $s =~ s/GetUserDefaultLCID\(\)/1033/g; $s =~ s/#If UBE = 5/#If False/g; $s =~ s/#If UBE <> 5/#If True/g;
   $s =~ s/ClientToScreen (\w+)\.hwnd, p\(0\)/InsideOf $1, p(0), p(1)/gi; $s }
+# expected output: the lengths of the paths counted again, and no part for VB6's program
+sub there { my $s=paths($_[0]); $s =~ s{"([^"\n]*)" \(len \d+\)}{my ($t,$k)=($1,$1); $k =~ s/\[[0-9A-F]{4}\]/x/g; "\"$t\" (len ".length($k).")"}ge; $s =~ s/^## ---- to VOle2.*?(?=^# end)//ms; $s =~ s/^(## ---- to \w+)\.exe/$1/gm; $s }
 for (qw(two m153 m154)) { mkdir "$o/$_" }
 for my $d (qw(two m153)) { put("$o/$d/Api.bas", get("$o/Api.bas")); put("$o/$d/Report.bas", code("$t/Report.bas")); }
 put("$o/two/$_", code("$t/$_")) for qw(Main.bas Source.frm Target.frm); my $k=get("$t/FKeep.frm"); put("$o/$_/FKeep.frm",$k) for qw(two m153);
 put("$o/m153/$_", code("$m/m153-ole-drag/$_")) for qw(Tests.bas FO.frm);
 put("$o/two/OleTwo.ube", "Type=Exe\nModule=Report; Report.bas\nModule=Tests; Main.bas\nForm=Source.frm\nForm=Target.frm\nModule=Api; Api.bas\nForm=FKeep.frm\nStartup=\"Sub Main\"\nName=\"OleTwo\"\n");
 put("$o/m153/M153.ube", "Type=Exe\nModule=Report; Report.bas\nModule=Tests; Tests.bas\nForm=FO.frm\nModule=Api; Api.bas\nForm=FKeep.frm\nStartup=\"Sub Main\"\nName=\"M153\"\n");
-put("$o/two/expected.txt", paths(get("$t/expected.txt"))); put("$o/m153/expected.txt", paths(get("$t/m153-expected.txt")));
-# (metafiles: not in Linux' drawing yet)
-{ my $s=get("$o/two/Main.bas"); $s =~ s/    For i = 1 To 11\n        Kind = i\n        Go1 (.*)\n/    For i = 1 To 11\n        Kind = i\n        If i <> 5 And i <> 6 Then Go1 $1\n/ or die; put("$o/two/Main.bas",$s) }
+put("$o/two/expected.txt", there(get("$t/expected.txt"))); put("$o/m153/expected.txt", there(get("$t/m153-expected.txt")));
 # (a form that ends with an error pending in Err aborts the program: a fault of the compiler, keep/errfree)
 for ("two/Main.bas","m153/Tests.bas") { my $s=get("$o/$_"); $s =~ s/^( +)(Unload \w+)$/$1Err.Clear: $2/gm; put("$o/$_",$s) }
 # (list box, combo box and file list: not in Linux' core yet)

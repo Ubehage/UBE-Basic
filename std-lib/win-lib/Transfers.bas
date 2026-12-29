@@ -91,6 +91,19 @@ Public Function HandleOf(ByVal Value As Variant, ByVal Code As Long) As LongLong
     End If
 End Function
 
+' A picture that nothing shows through, as a PNG file.
+Public Function SolidPng(ByVal P As StdPicture) As LongLong
+    Dim b() As Byte, w As LongLong, h As LongLong, i As LongLong, at As LongLong, made As LongLong, n As LongLong
+    p.SolidDib b
+    at = VarPtr(b(0))
+    w = MemLong(at + 4): h = MemLong(at + 8)
+    at = at + 40
+    For i = 0 To w * h - 1: MemLong(at + i * 3) = MemLong(at + i * 4): Next  ' (24 bits a pixel, in the same place)
+    made = EncodePng(at + (h - 1) * w * 3, w, h, 3, -w * 3, n)
+    SolidPng = GlobalOf(made, n)
+    MemFree made
+End Function
+
 ' The names of files as the system passes them on (DROPFILES).
 Public Function FilesHandle(Names() As String, ByVal Count As Long) As LongLong
     Dim h(0 To 4) As Long, s As String, i As Long, b() As Byte

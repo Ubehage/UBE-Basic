@@ -109,7 +109,7 @@ End Function
 Public Function Fetch(ByVal Data As LongLong, ByVal Code As Long) As Variant
     Dim m(0 To 2) As LongLong, n As Long, s As String
     If Code = 2 Or Code = 8 Then
-        ' with its opacity, when that is there (what is only promised is not listed as that, so it is simply asked for)
+        ' with its opacity, when that is there
         If Obtained(Data, PngCode(), m) Then
             On Error Resume Next
             Set Fetch = ValueOf(m(1), PngCode())
@@ -210,7 +210,7 @@ Public Function DataGet(ByVal This As LongLong, ByVal F As LongLong, ByVal M As 
     code = MemInteger(F) And 65535
     from = d.Origin(code)
     If code = PngCode() And from = 0 And (MemLong(F + 24) And 1) <> 0 Then
-        from = PngFrom(d)                                 ' (also from what is only promised)
+        from = PngFrom(d)
         If from = 0 Then Exit Function
     ElseIf Not Known(d, F) Then
         Exit Function
@@ -220,6 +220,7 @@ Public Function DataGet(ByVal This As LongLong, ByVal F As LongLong, ByVal M As 
         If k > 0 Then h = FilesHandle(n, k)
     Else
         h = HandleOf(d.Supplied(from), code)
+        If h = 0 And code = PngCode() Then If d.IsClear(from) Then h = SolidPng(d.Supplied(from))         ' (it was listed)
     End If
     If h = 0 Then Exit Function
     MemLong(M) = HolderOf(code)

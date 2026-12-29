@@ -68,7 +68,7 @@ Private Sub Against(ByVal Program As String)
     TX = TX - p(0): TY = TY - p(1)
     For i = 1 To 13
         Kind = i
-        If i <> 5 And i <> 6 Then Go1 Choose(i, "text", "RTF", "DIB", "bitmap", "metafile", "enhanced metafile", "files", "bytes", "promised text", "promised files", "clear GIF", "clear PNG", "promised PNG"), 30, 20, 30, 20
+        Go1 Choose(i, "text", "RTF", "DIB", "bitmap", "metafile", "enhanced metafile", "files", "bytes", "promised text", "promised files", "clear GIF", "clear PNG", "promised PNG"), 30, 20, 30, 20
     Next
     Source.Txt.Text = "some text": Source.Txt.SelStart = 0: Source.Txt.SelLength = 5
     Source.Txt.SetFocus
