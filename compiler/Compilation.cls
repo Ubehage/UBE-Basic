@@ -785,7 +785,7 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
                 End Select
             Next
             For n = 1 To mm.NodeCount - 1
-                If mm.Kind(n) = ND_DIM And Not free(n) Then
+                If mm.Kind(n) = ND_DIM And Not free(n) And (mm.Flags(n) And DF_CONTROL) = 0 Then       ' (a control may, as VB6: BuildClass)
                     w = LCase$(mm.Text(n))
                     k = 0
                     If w <> "" Then k = head(NameHash(w))
@@ -2750,7 +2750,9 @@ Private Sub BuildClass(ByVal M As Long, ByVal Diag As Diagnostics)
         Case ND_DECLARE
             If Not mm.IsLibrary And InheritedName(M, mm.Text(n)) Then Diag.Add mm.FileName, mm.NodeLine(n), TakenName(M, mm.Text(n))
         Case ND_DIM
-            If mm.Text2(n) <> "const" And (mm.Flags(n) And DF_PUBLIC) <> 0 And mClassExtended(M) Then
+            If (mm.Flags(n) And DF_CONTROL) <> 0 And MemberOfBase(M, mm.Text(n)) Then
+                ' A control named Caption or Font (as VB6): the name stays the form's member; Me!Caption, Controls("Caption") and its events reach the control.
+            ElseIf mm.Text2(n) <> "const" And (mm.Flags(n) And DF_PUBLIC) <> 0 And mClassExtended(M) Then
                 Diag.Add mm.FileName, mm.NodeLine(n), "a class that others extend cannot have Public variables: " & mm.Text(n)
             ElseIf (Not mm.IsLibrary Or (mm.Text2(n) <> "const" And (mm.Flags(n) And DF_PUBLIC) <> 0)) And InheritedName(M, mm.Text(n)) Then
                 Diag.Add mm.FileName, mm.NodeLine(n), TakenName(M, mm.Text(n))
@@ -3135,13 +3137,19 @@ End Function
 ' The controls of a form are Me.Name too: a reference to one loads the form. A name with arguments may be a function of std-lib
 ' (Left(s, 2) in a form).
 Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced As String)
-    Dim mm As SourceModule, p As Long, n As Long, last As Long, total As Long, known As String, w As String, x As Long, called() As Boolean
+    Dim mm As SourceModule, p As Long, n As Long, last As Long, total As Long, known As String, w As String, x As Long, called() As Boolean, kept As String
     Set mm = mMod(M)
+    kept = "|"
     total = mm.NodeCount - 1
-    If mm.FormKind = OWN_CONTROL Or mm.FormKind = OWN_PAGE Or mm.FormKind = OWN_DOC Then NamesOfControl mm, LCase$(mm.FormKind)
+    If mm.FormKind = OWN_CONTROL Or mm.FormKind = OWN_PAGE Or mm.FormKind = OWN_DOC Then NamesOfControl mm, LCase$(mm.FormKind), Inherited
     If mm.FormKind <> "" Then
         For n = mm.FirstMade To total
-            If mm.Kind(n) = ND_DIM Then If (mm.Flags(n) And DF_CONTROL) <> 0 Then Replaced = Replaced & LCase$(mm.Text(n)) & "|"
+            If mm.Kind(n) = ND_DIM Then
+                If (mm.Flags(n) And DF_CONTROL) <> 0 Then
+                    w = LCase$(mm.Text(n)) & "|"
+                    If InStr(Inherited, "|" & w) > 0 Then kept = kept & w Else Replaced = Replaced & w
+                End If
+            End If
         Next
         total = mm.FirstMade - 1
         ReDim called(0 To mm.NodeCount)
@@ -3168,8 +3176,15 @@ Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced
                         If InStr(Replaced, w) > 0 Then
                             x = 1
                         ElseIf InStr(Inherited, w) > 0 Then
-                            If Not NameUsed(mm.Text(n), M) Then x = 1
-                            If x = 1 And mm.FormKind <> "" Then If called(n) Then If IsStdFunction(mm.Text(n)) Then x = 0
+                            If InStr(kept, w) > 0 Then x = 1 Else If Not NameUsed(mm.Text(n), M) Then x = 1
+                            If x = 1 And mm.FormKind <> "" Then
+                                If called(n) Then
+                                    If IsStdFunction(mm.Text(n)) Then
+                                        x = 0
+                                        If InStr(kept, w) > 0 Then mm.Text(n) = STD_MARK & mm.Text(n)      ' (else it would be the control)
+                                    End If
+                                End If
+                            End If
                         End If
                         If x <> 0 Then
                             mm.MakeOfMe n
@@ -3182,12 +3197,13 @@ Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced
     Loop
 End Sub
 
-' In the module of a UserControl (and so for a PropertyPage and a UserDocument): UserControl.Name is Me.Name for a control that stands on it, else what its class gets from std-lib's.
-Private Sub NamesOfControl(ByVal mm As SourceModule, ByVal Kind As String)
+' In the module of a UserControl (and so for a PropertyPage and a UserDocument): UserControl.Name is Me.Name for a control that stands on it, else what its class gets from std-lib's
+' (also when a control has that name: NamesOfMe).
+Private Sub NamesOfControl(ByVal mm As SourceModule, ByVal Kind As String, ByVal Inherited As String)
     Dim n As Long, own As String
     own = "|"
     For n = mm.FirstMade To mm.NodeCount - 1
-        If mm.Kind(n) = ND_DIM Then If (mm.Flags(n) And DF_CONTROL) <> 0 Then own = own & LCase$(mm.Text(n)) & "|"
+        If mm.Kind(n) = ND_DIM Then If (mm.Flags(n) And DF_CONTROL) <> 0 Then If InStr(Inherited, "|" & LCase$(mm.Text(n)) & "|") = 0 Then own = own & LCase$(mm.Text(n)) & "|"
     Next
     For n = 1 To mm.NodeCount - 1
         If mm.Kind(n) = ND_MEMBER Then
@@ -3244,15 +3260,19 @@ Private Sub TakeInnerEvents(ByVal M As Long)
     Next
 End Sub
 
-' The class that M extends has a member Name (Friend members and hidden ones do not count).
+' Class M cannot have a procedure or variable Name of its own: what it extends has it. (Those of a UserControl may have any names.)
 Private Function InheritedName(ByVal M As Long, ByVal Name As String) As Boolean
+    If Not (IsControlClass(M) Or IsPageClass(M) Or IsDocClass(M)) Then InheritedName = MemberOfBase(M, Name)
+End Function
+
+' The class that M extends has a member Name (Friend members and hidden ones do not count).
+Private Function MemberOfBase(ByVal M As Long, ByVal Name As String) As Boolean
     Dim j As Long, b As Long
     b = mClassBase(M)
     If b < 0 Then Exit Function
-    If IsControlClass(M) Or IsPageClass(M) Or IsDocClass(M) Then Exit Function         ' (its own members may have any names)
     Name = LCase$(Name)
     For j = 0 To mClassSlotCount(b) - 1
-        If Not SlotFriend(b, j) Then If LCase$(SlotName(b, j)) = Name Then InheritedName = True: Exit Function
+        If Not SlotFriend(b, j) Then If LCase$(SlotName(b, j)) = Name Then MemberOfBase = True: Exit Function
     Next
 End Function
 

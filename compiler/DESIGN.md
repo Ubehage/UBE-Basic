@@ -1788,6 +1788,9 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   procedure (`Lexer.AtAsm`, `Parser.EndsLater`), else they are names; `CallNew` needs
   a name after it (`Parser.AtCallNew`), and a Public procedure CallNew in any standard module of the program makes it that procedure in all
   (`Driver.TakeOwnWords` reads the modules again that took the word for UBE's). Tested in `tests/step7/names`.
+- **Controls with the name of a form's member** (Caption, Font; as VB6): `BuildClass` gives such a control no slot, and `NamesOfMe` makes the
+  name Me.Name, so it is the form's member everywhere. The code made from the form's header uses the field, `Controls` the name that
+  `.Attach` gets, and handlers are found by the field's name. Tested in `tests/step9/forms/controlnames`.
 - **Parameters with the name of a function:** `Compilation.PartNames`, when the types are known. Where a use can only mean the function (a single
   value followed by arguments, a call statement, a type character of another type, named arguments, `.member` of a single value), the
   parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its
