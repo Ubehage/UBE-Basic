@@ -895,10 +895,20 @@ End Function
 
 ' ---------------------------------------------------------------- Windows
 
+' What a tool's exit code says; -1: there is no such tool (Windows), 127: the same from the Linux shell.
+Private Function Failure(ByVal Tool As String, ByVal Code As Long, Optional ByVal Doing As String) As String
+    If Code = -1 Or Code = 127 Then
+        Failure = Tool & " was not found. UBE needs LLVM (llvm.org)" & IIf(PathSeparator() = "\", ", in C:\Program Files\LLVM or on the PATH", ", on the PATH")
+    Else
+        Failure = Tool & " failed (" & Code & ")" & IIf(Doing = "", "", " on " & Doing)
+    End If
+End Function
+
+' (On the PATH with its ending: for Windows the ".lld" of ld.lld is one, and it adds none.)
 Private Function LlvmTool(ByVal Name As String) As String
     Dim p As String
     p = "C:\Program Files\LLVM\bin\" & Name & ".exe"
-    If FileExists(p) Then LlvmTool = Quote(p) Else LlvmTool = Name
+    If FileExists(p) Then LlvmTool = Quote(p) Else LlvmTool = Name & IIf(PathSeparator() = "\", ".exe", "")
 End Function
 
 Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, _
@@ -945,13 +955,13 @@ Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, B
         End If
     Next
     i = RunTools(tools)
-    If i >= 0 Then Say "ube: error: llvm-lib failed (" & mToolRc(i) & ")": BuildWindows = 2: Exit Function
+    If i >= 0 Then Say "ube: error: " & Failure("llvm-lib", mToolRc(i)): BuildWindows = 2: Exit Function
     ' compile each module
     For i = 0 To Count - 1
         objs = objs & " " & Quote(ObjectOf(LlFiles(i)))
     Next
     i = RunClang(" --target=x86_64-pc-windows-msvc -c -O2 -ffunction-sections -fdata-sections -Wno-override-module", LlFiles, Count)
-    If i >= 0 Then Say "ube: error: clang failed on " & LlFiles(i): BuildWindows = 2: Exit Function
+    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildWindows = 2: Exit Function
     ' link
     Dim subsystem As String
     If Console Then subsystem = "console" Else subsystem = "windows"
@@ -960,7 +970,7 @@ Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, B
     If IsDll Then cmd = cmd & " /dll /noimplib /base:0x11000000"
     If ResFile <> "" Then cmd = cmd & " " & Quote(ResFile)
     rc = RunTool(cmd)
-    If rc <> 0 Then Say "ube: error: lld-link failed": BuildWindows = 2: Exit Function
+    If rc <> 0 Then Say "ube: error: " & Failure("lld-link", rc): BuildWindows = 2: Exit Function
 End Function
 
 ' ---------------------------------------------------------------- Linux
@@ -1019,7 +1029,7 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
         End If
     Next
     i = RunClang(" --target=x86_64-pc-linux-gnu -c -fPIC -Wno-override-module", stubLl, stubs)
-    If i >= 0 Then Say "ube: error: clang failed on the stand-in for " & names(i): BuildLinux = 2: Exit Function
+    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
     StartTools stubs
     For k = 0 To stubs - 1
         stubSo = Work & PathSeparator() & "stub" & PathSeparator() & names(k)
@@ -1027,13 +1037,13 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
         libs = libs & " " & Quote(stubSo)
     Next
     i = RunTools(stubs)
-    If i >= 0 Then Say "ube: error: ld.lld failed on the stand-in for " & names(i): BuildLinux = 2: Exit Function
+    If i >= 0 Then Say "ube: error: " & Failure("ld.lld", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
     ' compile each module
     For i = 0 To Count - 1
         objs = objs & " " & Quote(ObjectOf(LlFiles(i)))
     Next
     i = RunClang(" --target=x86_64-pc-linux-gnu -c -O2 -fPIE -ffunction-sections -fdata-sections -Wno-override-module", LlFiles, Count)
-    If i >= 0 Then Say "ube: error: clang failed on " & LlFiles(i): BuildLinux = 2: Exit Function
+    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildLinux = 2: Exit Function
     ' link
     If IsLib Then
         ' (nodelete: it stays in memory once it was loaded, as its threads and the ends of the program's threads run code of it)
@@ -1046,5 +1056,5 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
     cmd = cmd & " --hash-style=gnu --eh-frame-hdr --gc-sections -z now -z relro -z noexecstack" & _
         " -o " & Quote(OutputPath) & " " & ListFile(Work, objs) & libs
     rc = RunTool(cmd)
-    If rc <> 0 Then Say "ube: error: ld.lld failed": BuildLinux = 2: Exit Function
+    If rc <> 0 Then Say "ube: error: " & Failure("ld.lld", rc): BuildLinux = 2: Exit Function
 End Function
