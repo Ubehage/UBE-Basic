@@ -734,6 +734,7 @@ Public Sub ShowPointerOn(ByVal w As WinData, ByVal Handle As LongLong)
     If w.Pointer = p Then Exit Sub
     w.Pointer = p
     XLib.XDefineCursor Dpy, w.Handle, p
+    XLib.XFlush Dpy                                ' (seen also when the program is busy from now on)
 End Sub
 
 ' ---------------------------------------------------------------- the pictures

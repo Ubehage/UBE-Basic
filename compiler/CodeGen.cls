@@ -6270,6 +6270,7 @@ Private Sub GenCallStatement(ByVal Node As Long)
             End If
         End If
         ' an atomic function as a statement: its result is not used
+        nm = MadeHere(nm)
         If nm = "atomicadd" Or nm = "atomicexchange" Or nm = "atomiccompareexchange" Then
             av = EvalAtomic(Node, nm, ty)
             Exit Sub
@@ -6304,7 +6305,14 @@ Private Function ResolveProc(ByVal Callee As Long) As Long
         i = c.FindProc(m.Text(Callee), mIdx, amb)
         If amb Then Err1 Callee, "the name " & m.Text(Callee) & " is in more than one module; give the module name": Exit Function
         If i < 0 And m.Text(Callee) = "@Print" Then Err1 Callee, "Print needs an object to print on (Form1.Print ...) or a file (Print #number, ...)": Exit Function
-        If i < 0 Then Err1 Callee, "unknown procedure " & m.Text(Callee): Exit Function
+        If i < 0 Then
+            ' (without its end the word is taken as the name of a procedure: Parser.EndsLater)
+            Select Case LCase$(m.Text(Callee))
+            Case "synclock", "asm": Err1 Callee, m.Text(Callee) & " without End " & m.Text(Callee)
+            Case Else: Err1 Callee, "unknown procedure " & m.Text(Callee)
+            End Select
+            Exit Function
+        End If
         ResolveProc = i
     ElseIf m.Kind(Callee) = ND_MEMBER Then
         mi = ModuleOfRef(m.A(Callee))
@@ -11885,7 +11893,7 @@ Private Function EvalName(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot A
             EvalName = GenCall(NamedProc(i, Node), 0, Node, Ty, TempSlot, True)
             Exit Function
         End If
-        If LCase$(m.Text(Node)) = "vbnullstring" Then
+        If LCase$(c.PlainName(m.Text(Node))) = "vbnullstring" Then
             Ty = TY_STRING
             EvalName = "null"
             Exit Function
@@ -12048,6 +12056,19 @@ Private Function PredefinedConst(ByVal Name As String, ByRef Value As String, By
     PredefinedConst = c.PredefinedConst(Name, Value, Ty)
 End Function
 
+' Name, called here, when it is a function that the compiler makes itself; "" when the program has a nearer one. (VBA.UBound is always this one.)
+Private Function MadeHere(ByVal Name As String) As String
+    Dim nm As String
+    nm = Name
+    If Left$(nm, 1) = STD_MARK Then nm = Mid$(nm, 2)
+    MadeHere = Name
+    Select Case nm
+    Case "lbound", "ubound", "varptr", "strptr", "objptr", "atomicadd", "atomicexchange", "atomiccompareexchange"
+        MadeHere = nm
+        If nm = Name Then If c.CallsOwn(nm, mIdx) Then MadeHere = ""
+    End Select
+End Function
+
 ' name(arguments): a Function call, or a built-in form.
 Private Function EvalIndex(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot As String) As String
     Dim callee As Long, nm As String, pi As Long, mt As Long
@@ -12063,6 +12084,7 @@ Private Function EvalIndex(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot 
                 Err1 Node, m.Text(callee) & " is not an array": Ty = TY_LONG: EvalIndex = "0": Exit Function
             End If
         End If
+        nm = MadeHere(nm)
         Select Case nm
         Case "atomicadd", "atomicexchange", "atomiccompareexchange"
             If HasNamedArg(m.B(Node)) Then Err1 Node, m.Text(callee) & " takes no named arguments": Ty = TY_LONG: EvalIndex = "0": Exit Function
@@ -12400,7 +12422,8 @@ Private Function NumberNode(ByVal Node As Long) As Boolean
         NumberNode = True
         If m.Kind(m.A(Node)) = ND_NAME And m.B(Node) <> 0 Then
             Select Case LCase$(m.Text(m.A(Node)))
-            Case "int", "fix", "abs", "sgn", "round", "sqr": NumberNode = NumberNode(m.A(m.B(Node)))
+            Case "int", "fix", "abs", "sgn", "round", "sqr"
+                If Not c.CallsOwn(m.Text(m.A(Node)), mIdx) Then NumberNode = NumberNode(m.A(m.B(Node)))
             End Select
         End If
     Case ND_UNARY

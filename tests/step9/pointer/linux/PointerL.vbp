@@ -1,0 +1,6 @@
+Type=Exe
+Form=PointerL.frm
+Module=Start; ..\Start.bas
+Startup="Sub Main"
+ExeName32="Pointer.exe"
+Name="PointerTest"

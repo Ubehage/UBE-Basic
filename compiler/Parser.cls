@@ -213,6 +213,49 @@ Private Function AtStatementEnd() As Boolean
     AtStatementEnd = (k = TK_NEWLINE Or k = TK_COLON Or k = TK_EOF)
 End Function
 
+' SyncLock at P starts a block: the procedure has an End SyncLock after it. Else it is the name of a procedure of the program.
+Private Function EndsLater(ByVal Word As String) As Boolean
+    Dim k As Long
+    If KindAt(1) = TK_OP Then If LowAt(1) = "=" Then Exit Function
+    For k = P + 1 To m.TokCount - 2
+        If m.TokKind(k) = TK_IDENT Then
+            If m.TokLow(k) = "end" Then
+                Select Case m.TokLow(k + 1)
+                Case Word: EndsLater = True: Exit Function
+                Case "sub", "function", "property": Exit Function
+                End Select
+            End If
+        End If
+    Next
+End Function
+
+' CallNew before the name of what the new thread runs. Else the word is a name of the program, as programs for VB6 may have it.
+Private Function AtCallNew() As Boolean
+    If Not IsWord("callnew") Then Exit Function
+    If KindAt(1) = TK_IDENT Then
+        If InStr(" and or xor eqv imp mod is like to step then else as ", " " & LowAt(1) & " ") > 0 Then Exit Function
+    ElseIf KindAt(1) = TK_OP And (LowAt(1) = "." Or LowAt(1) = "!") Then
+        If m.TokSuffix(P + 1) = "" Then Exit Function
+    Else
+        Exit Function
+    End If
+    AtCallNew = Not HasProcedure("callnew")
+End Function
+
+' This module has a procedure of its own named Word.
+Private Function HasProcedure(ByVal Word As String) As Boolean
+    Dim k As Long
+    For k = 1 To m.TokCount - 1
+        If m.TokKind(k) = TK_IDENT Then
+            If m.TokLow(k) = Word And m.TokKind(k - 1) = TK_IDENT Then
+                Select Case m.TokLow(k - 1)
+                Case "sub", "function", "get": HasProcedure = (LCase$(m.TokText(k)) = Word): If HasProcedure Then Exit Function
+                End Select
+            End If
+        End If
+    Next
+End Function
+
 ' A statement ends here: also at the Else of a one-line If (If a Then Foo Else Bar 1).
 Private Function AtCallEnd() As Boolean
     AtCallEnd = AtStatementEnd()
@@ -836,9 +879,9 @@ End Function
 ' The name of a new variable, constant or parameter: the words that statements are made of are none (as VB6).
 Private Function ReadNewName() As String
     If Kind() = TK_IDENT Then
-        If InStr(" addressof and as byref byval call callnew case const declare dim do each else elseif empty end enum eqv erase event exit false for friend " & _
+        If InStr(" addressof and as byref byval call case const declare dim do each else elseif empty end enum eqv erase event exit false for friend " & _
             "function global gosub goto if imp implements in is let like loop me mod new next not nothing null on option optional or paramarray preserve " & _
-            "private public raiseevent redim resume return select set static stop sub synclock then to true type typeof until wend while with withevents xor ", _
+            "private public raiseevent redim resume return select set static stop sub then to true type typeof until wend while with withevents xor ", _
             " " & Low() & " ") > 0 Then Fail "a variable, constant or parameter cannot be called " & m.TokText(P) & ", a word of the language": Exit Function
     End If
     ReadNewName = ReadName()
@@ -981,15 +1024,15 @@ Private Function ParseTypeName(ByVal AllowAny As Boolean, ByVal Node As Long, Op
     Advance
     Select Case w
     Case "variant": ParseTypeName = TY_VARIANT
-    Case "decimal": ParseTypeName = TY_DECIMAL
-    Case "long128": ParseTypeName = TY_LONG128
+    Case "decimal": ParseTypeName = TY_DECIMAL: NewTypeName Node
+    Case "long128": ParseTypeName = TY_LONG128: NewTypeName Node
     Case "date": ParseTypeName = TY_DATE
     Case "object": ParseTypeName = TY_OBJECT
     Case "boolean": ParseTypeName = TY_BOOLEAN
     Case "byte": ParseTypeName = TY_BYTE
     Case "integer": ParseTypeName = TY_INTEGER
     Case "long": ParseTypeName = TY_LONG
-    Case "longlong", "longptr": ParseTypeName = TY_LONGLONG
+    Case "longlong", "longptr": ParseTypeName = TY_LONGLONG: NewTypeName Node
     Case "string"
         ParseTypeName = TY_STRING
         If AcceptOp("*") Then
@@ -1031,6 +1074,11 @@ Private Function ParseTypeName(ByVal AllowAny As Boolean, ByVal Node As Long, Op
         ParseTypeName = TY_UNRESOLVED
     End Select
 End Function
+
+' The type just read is one that VB6 does not have, so a program may have a Type of its own with that name: Compilation.ResolveTypes looks.
+Private Sub NewTypeName(ByVal Node As Long)
+    If Not m.IsLibrary Then m.TypeText(Node) = m.TokText(P - 1)
+End Sub
 
 ' The class that New and TypeOf name, perhaps with the name of its library or project before it (VBA.Collection).
 Private Sub ClassName(ByVal Node As Long)
@@ -1440,6 +1488,7 @@ Private Function ParseStatement() As Long
         End If
         If bad Then mFailed = True Else ParseStatement = n
     Case "synclock"
+        If Not EndsLater("synclock") Then ParseStatement = ParseAssignOrCall(): Exit Function
         n = m.NewNode(ND_SYNCLOCK, TokLine())
         Advance
         If AtStatementEnd() Then Fail "SyncLock needs an object" Else m.A(n) = ParseExpr()
@@ -1455,7 +1504,7 @@ Private Function ParseStatement() As Long
         End If
         If bad Then mFailed = True Else ParseStatement = n
     Case "asm"
-        If KindAt(1) = TK_NEWLINE Or LowAt(1) = "uses" Or LowAt(1) = "saveall" Then
+        If (KindAt(1) = TK_NEWLINE And EndsLater("asm")) Or LowAt(1) = "uses" Or LowAt(1) = "saveall" Then
             ParseStatement = ParseAsm()
         Else
             ParseStatement = ParseAssignOrCall()
@@ -1578,6 +1627,7 @@ Private Function ParseStatement() As Long
         Advance
         ParseStatement = ParseCallTarget(ND_CALL, True)
     Case "callnew"
+        If Not AtCallNew() Then ParseStatement = ParseAssignOrCall(): Exit Function
         Advance
         ParseStatement = ParseCallTarget(ND_CALLNEW, True)
     Case "let"
@@ -2838,7 +2888,7 @@ Private Function ParsePrimary() As Long
             n = m.NewNode(ND_BOOL, TokLine())
             If IsWord("true") Then m.Flags(n) = 1
             Advance
-        ElseIf IsWord("callnew") Then
+        ElseIf AtCallNew() Then
             ' CallNew Target(arguments) as a value: the new thread's Thread object
             Advance
             n = ParseCallTarget(ND_CALLNEW, False)

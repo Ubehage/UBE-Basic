@@ -184,9 +184,13 @@ Public Function Message(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongL
     Case 32                                        ' WM_SETCURSOR
         Set v = VisualAt(mOwner)
         If W = v.Ground And (L And 65535) = 1 Then
-            Win32.GetCursorPos VarPtr(p(0))
-            Win32.ScreenToClient v.Ground, VarPtr(p(0))
-            Set c = BoxAt(p(0), p(1))
+            If mHeld <> 0 Then
+                Set c = ControlAt(mPressed)
+            Else
+                Win32.GetCursorPos VarPtr(p(0))
+                Win32.ScreenToClient v.Ground, VarPtr(p(0))
+                Set c = BoxAt(p(0), p(1))
+            End If
             If Not c Is Nothing Then Message = c.SharedMessage(Msg, W, L, Result): Exit Function
         End If
         Message = v.SharedMessage(Msg, W, L, Result)

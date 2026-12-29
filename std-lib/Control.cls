@@ -854,7 +854,7 @@ End Property
 ' Shows the topic WhatsThisHelpID of App.HelpFile.
 Public Sub ShowWhatsThis()
     Ready
-    If mHelpTopic <> 0 Then Desktop.ShowHelp FormObject(mForm).Handle, App.HelpFile, mHelpTopic, True
+    If mHelpTopic <> 0 Then OtherWindows.ShowHelp FormObject(mForm).Handle, App.HelpFile, mHelpTopic, True
 End Sub
 
 ' 1: the left mouse button drags it, and it gets no MouseDown for that button.

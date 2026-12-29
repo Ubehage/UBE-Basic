@@ -363,7 +363,10 @@ Public Sub DropQualifiers()
                                 If M >= 0 Then If mMod(M).IsClass Then M = -1
                                 If M >= 0 Then mm.Text(a) = mMod(M).ModuleName Else mm.MakeName n
                             ElseIf q = 3 Then
-                                If PredefinedConst(mm.Text(n), t, k) Then mm.MakeName n
+                                If PredefinedConst(mm.Text(n), t, k) Then
+                                    mm.MakeName n
+                                    If ProgramHas(mm.Text(n), i, own) Then mm.Text(n) = STD_MARK & mm.Text(n)
+                                End If
                             ElseIf q = 2 And LCase$(mm.Text(a)) = "vbrun" And InVbrunNamed(mm.Text(n)) Then
                                 ' the module of std-lib (VBRUN.vbCancel is another than VBA's)
                             ElseIf q = 4 Then
@@ -1282,9 +1285,33 @@ Private Function FindIn(ByVal Procs As Boolean, ByVal Name As String, ByVal From
             End If
             If Procs Then i = mProcChain(i) Else i = mVarChain(i)
         Loop
-        If found >= 0 Then FindIn = found: Exit Function
+        If found >= 0 Then
+            If pass > 1 And first = 1 And Not Procs Then If OwnCallable(Name, FromModule) Then found = -1
+            FindIn = found
+            Exit Function
+        End If
     Next
     FindIn = -1
+End Function
+
+' The program has a procedure or property of any kind named Name (in lower case) that code in module M sees: it is nearer than a library's variable
+' or constant.
+Private Function OwnCallable(ByVal Name As String, ByVal M As Long) As Boolean
+    Dim i As Long, k As Long
+    i = mProcHead(NameSlot(Name))
+    Do While i >= 0
+        If mProcName(i) = Name Then
+            k = mProcModule(i)
+            If k = M Then OwnCallable = True: Exit Function
+            If mProcPublic(i) And Not mMod(k).IsLibrary And Not mMod(k).IsClass Then OwnCallable = True: Exit Function
+        End If
+        i = mProcChain(i)
+    Loop
+End Function
+
+' Code in module M that calls Name, a function that the compiler makes itself, means a procedure of the program.
+Public Function CallsOwn(ByVal Name As String, ByVal M As Long) As Boolean
+    If Not mMod(M).IsLibrary Then CallsOwn = OwnCallable(LCase$(Name), M)
 End Function
 
 Private Function InVbrun(ByVal M As Long) As Boolean
@@ -2170,12 +2197,27 @@ Public Function ElemType(ByVal ArrayTy As Long) As Long
     ElemType = -ArrayTy - 1
 End Function
 
+' The program has a Type, Enum or class Name that code in module M sees (a LongLong or LongPtr of its own, as many programs for VB6 have).
+Private Function HasOwnType(ByVal Name As String, ByVal M As Long) As Boolean
+    Dim i As Long, amb As Boolean
+    If mMod(M).IsLibrary Then Exit Function
+    HasOwnType = True
+    i = FindUdt(Name, M, amb)
+    If i >= 0 Then If Not mMod(mUdtModule(i)).IsLibrary Then Exit Function
+    i = FindEnum(Name, M, amb)
+    If i >= 0 Then If Not mMod(mEnumModule(i)).IsLibrary Then Exit Function
+    i = FindClass(Name, M)
+    If i >= 0 Then If Not mMod(i).IsLibrary Then Exit Function
+    HasOwnType = False
+End Function
+
 ' Every type written as a name (As Class, New Class, TypeOf .. Is Class, Implements Class, As Type) becomes
 ' the class's or the user-defined type's type. Then the Types are laid out, and the slots, interfaces and
 ' fields of every class are made.
 Public Sub ResolveTypes(ByVal Diag As Diagnostics)
     Dim i As Long, n As Long, mm As SourceModule, ci As Long, ui As Long, amb As Boolean, ty As Long
-    Dim ei As Long, eamb As Boolean, el As Long
+    Dim ei As Long, eamb As Boolean, el As Long, cl As Long, ul As Long
+    Const FAR_LEVEL As Long = 9
     EnsureClassArrays
     ' As Object, and As IUnknown when the program has no class of that name
     mObjectClass = -1
@@ -2186,6 +2228,14 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
     For i = 0 To mModCount - 1
         Set mm = mMod(i)
         For n = 1 To mm.NodeCount - 1
+            If mm.TypeText(n) <> "" Then
+                Select Case mm.TypeId(n)
+                Case TY_LONGLONG, TY_LONG128, TY_DECIMAL
+                    If HasOwnType(mm.TypeText(n), i) Then mm.TypeId(n) = TY_UNRESOLVED Else mm.TypeText(n) = ""
+                Case ArrayOf(TY_LONGLONG), ArrayOf(TY_LONG128), ArrayOf(TY_DECIMAL)
+                    If HasOwnType(mm.TypeText(n), i) Then mm.TypeId(n) = ArrayOf(TY_UNRESOLVED) Else mm.TypeText(n) = ""
+                End Select
+            End If
             If mm.TypeId(n) = TY_UNRESOLVED Or mm.TypeId(n) = ArrayOf(TY_UNRESOLVED) Then
                 If LCase$(mm.TypeText(n)) = "iunknown" Then
                     If FindClass("iunknown", i) < 0 Then
@@ -2214,7 +2264,7 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
             ElseIf mm.TypeId(n) = TY_UNRESOLVED Or mm.TypeId(n) = ArrayOf(TY_UNRESOLVED) Or mm.Kind(n) = ND_IMPLEMENTS Then
                 ci = FindClass(mm.TypeText(n), i)
                 ui = FindUdt(mm.TypeText(n), i, amb)
-                ' an Enum and a class or Type of one name: the nearer one is meant (NameLevel)
+                ' a class, a Type and an Enum of one name: the nearest is meant (NameLevel)
                 ei = FindEnum(mm.TypeText(n), i, eamb)
                 If mm.Kind(n) = ND_IMPLEMENTS And ci >= 0 Then
                     ' of an interface of a type library: what a class of the program implements (ComTypes.WriteFace)
@@ -2223,19 +2273,15 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
                         If ci < 0 Then Diag.Add mm.FileName, mm.NodeLine(n), mm.TypeText(n) & " cannot be implemented: it has no table of members"
                     End If
                 End If
-                If ei >= 0 And Not eamb Then
-                    el = NameLevel(mEnumModule(ei), i)
-                    If ci >= 0 Then
-                        If NameLevel(ci, i) > el Then ci = -1 Else ei = -1
-                    End If
-                End If
-                If ei >= 0 And Not eamb And ui >= 0 And Not amb Then
-                    If NameLevel(mUdtModule(ui), i) > el Then
-                        ui = -1
-                    ElseIf NameLevel(mUdtModule(ui), i) < el Then
-                        ei = -1
-                    End If
-                End If
+                cl = FAR_LEVEL: ul = FAR_LEVEL: el = FAR_LEVEL
+                If ci >= 0 Then cl = NameLevel(ci, i)
+                If ui >= 0 Then ul = NameLevel(mUdtModule(ui), i)
+                If ei >= 0 Then el = NameLevel(mEnumModule(ei), i)
+                If cl > ul Or cl > el Then ci = -1
+                If ul > cl Or ul > el Then ui = -1: amb = False
+                If el > cl Or el > ul Then ei = -1: eamb = False
+                ' (a class and an Enum of the program with one name: CheckEnums has the message)
+                If ei >= 0 And ci >= 0 Then ei = -1: eamb = False
                 ty = TY_NONE
                 If eamb Then
                     Diag.Add mm.FileName, mm.NodeLine(n), "the Enum " & mm.TypeText(n) & " is in more than one module"
@@ -3998,6 +4044,7 @@ Public Function ConstValue(ByVal Cm As SourceModule, ByVal Node As Long, ByRef V
             End If
         ElseIf i < 0 Then
             ConstValue = PredefinedConst(Cm.Text(Node), Value, Ty)
+            If ConstValue Then If CallsOwn(Cm.Text(Node), cmi) Then ConstValue = False
         End If
     Case ND_MEMBER
         ' Enum.Member, Module.Enum.Member, Module.Const
@@ -4296,7 +4343,7 @@ End Function
 Public Function PredefinedConst(ByVal Name As String, ByRef Value As String, ByRef Ty As Long) As Boolean
     PredefinedConst = True
     Ty = TY_STRING
-    Select Case LCase$(Name)
+    Select Case LCase$(PlainName(Name))
     Case "vbcrlf", "vbnewline": Value = vbCrLf
     Case "vbcr": Value = vbCr
     Case "vblf": Value = vbLf

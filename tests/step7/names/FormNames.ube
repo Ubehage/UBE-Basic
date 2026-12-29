@@ -1,0 +1,8 @@
+Type=Exe
+Form=FormNames.frm
+Module=FormOther; FormOther.bas
+Class=TextBox; TextBox.cls
+Class=Font; Font.cls
+Startup="Sub Main"
+Name="FormNames"
+ExeName32="FormNames.exe"

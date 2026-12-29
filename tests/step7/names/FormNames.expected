@@ -1,0 +1,8 @@
+Shape: 3, 1575 Shape True
+changed: a text box 12
+TextBox: a text box 12, True False
+Font: own, True
+Label: 42, a label
+Own names beside the controls!!
+changed: changed
+5 controls, 1 form

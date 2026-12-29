@@ -1,0 +1,27 @@
+pointer 0 32512
+pointer 1 32512
+pointer 2 32515
+pointer 3 32513
+pointer 4 32512
+pointer 5 32646
+pointer 6 32643
+pointer 7 32645
+pointer 8 32642
+pointer 9 32644
+pointer 10 32516
+pointer 11 32514
+pointer 12 32648
+pointer 13 32650
+pointer 14 32651
+pointer 15 32646
+Pressed on PictureBox, over form: PictureBox pointer 2: changed at once, changed later
+the same: Form pointer 10: same at once, same later
+the same: PictureBox pointer 0: changed at once, changed later
+the same, over Button: Button pointer 3: same at once, same later
+the same, over Button: PictureBox pointer 7: changed at once, changed later
+the same, outside the form: PictureBox pointer 2: changed at once, changed later
+Pressed on Label, over form: Label pointer 2: changed at once, changed later
+the same: Form pointer 10: same at once, same later
+the same: Label pointer 0: changed at once, changed later
+Pressed on Button, over form: Button pointer 2: changed at once, changed later
+the same: Form pointer 10: same at once, same later
