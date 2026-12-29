@@ -55,6 +55,7 @@ Private mOutCount As Long
 Private mDecls As String            ' the made variables, a line each, with the header's lines in mDeclLine
 Private mDeclLine() As Long
 Private mDeclCount As Long
+Private Const MAKE_LINES As Long = 200        ' of a part of @make
 Private mSets As TextBuilder        ' @make so far, with its lines in mSetLine
 Private mSetLine() As Long
 Private mSetCount As Long
@@ -201,7 +202,7 @@ End Function
 
 ' Begin VB.Form Name ... End
 Private Sub ReadForm()
-    Dim cls As String, isChild As Boolean, nm As String, first As Long, made() As String, i As Long
+    Dim cls As String, isChild As Boolean, nm As String, first As Long, made() As String, i As Long, parts As Long, size As Long, depth As Long, w As String
     first = mAt + 1
     If BaseClass <> "" Then Bad "a form file holds one form": Exit Sub
     BeginLine cls, nm
@@ -229,10 +230,20 @@ Private Sub ReadForm()
     If IsControl Then ReadBinds first
     Out "End With", first
     Out "End Sub", first
-    Out "Friend Sub [@make]()", first
+    ' (in parts: LLVM takes very long over the one long procedure that a form with hundreds of controls and menus would have)
     made = Split(mSets.ToText(), vbLf)
     For i = 0 To mSetCount - 1
+        If size = 0 Then Out "Friend Sub [@make" & parts & "]()", first
         Out made(i), mSetLine(i)
+        size = size + 1
+        w = LCase$(Left$(LTrim$(made(i)), 8))
+        If Left$(w, 5) = "with " Then depth = depth + 1
+        If w = "end with" Then depth = depth - 1
+        If (size >= MAKE_LINES And depth = 0) Or i = mSetCount - 1 Then Out "End Sub", first: size = 0: parts = parts + 1
+    Next
+    Out "Friend Sub [@make]()", first
+    For i = 0 To parts - 1
+        Out "[@make" & i & "]", first
     Next
     Out "End Sub", first
     If isChild Then
