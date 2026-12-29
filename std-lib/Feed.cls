@@ -16,6 +16,7 @@ Private mList() As LongLong
 Private mCount As Long
 Private mSink As LongLong         ' of an ADO Recordset: what gets its events (Feeds.SinkNew)
 Private mBusy As Boolean          ' it is being written to
+Private mFailed As LongLong       ' the DataBinding whose value was refused
 Public IsDirect As Boolean        ' an object of the program's own, which tells of no moves: what a control changes goes into the field at once
 Private mKey As LongLong          ' the recordset's IUnknown, to find it again
 
@@ -108,9 +109,11 @@ Friend Sub WriteAll(Optional ByVal Into As Object)
     For i = 0 To n - 1
         If Kept(all(i)) Then
             Set b = BindingAt(all(i))
+            mFailed = all(i)
             If b.DataChanged Then b.WriteRecord
         End If
     Next
+    mFailed = 0
     Set mSet = was
     mBusy = False
     Exit Sub
@@ -169,13 +172,37 @@ Unknown:
     b = Feeds.NoField(Name)
 End Function
 
+' The type that values of the field have (vbDouble...), by what ADO or DAO says of it; 0: that is not known, or it is a text or something else.
+Friend Function KindOf(ByVal Name As String) As Long
+    Dim t As Long
+    On Error GoTo Unknown
+    t = mSet.Fields(Name).Type
+    If mKey <> 0 Then
+        Select Case t
+        Case 2 To 5, 14, 16 To 21, 131, 139: KindOf = vbDouble
+        Case 6: KindOf = vbCurrency
+        Case 7, 133, 135: KindOf = vbDate
+        Case 11: KindOf = vbBoolean
+        End Select
+    Else
+        Select Case t
+        Case 1: KindOf = vbBoolean
+        Case 2 To 4, 6, 7: KindOf = vbDouble
+        Case 5: KindOf = vbCurrency
+        Case 8: KindOf = vbDate
+        End Select
+    End If
+Unknown:
+End Function
+
 Friend Property Let Value(ByVal Name As String, ByVal NewValue As Variant)
     mSet.Fields(Name).Value = NewValue
 End Property
 
-' ---- what an ADO Recordset tells (Feeds.SinkInvoke). False: the move is not to be.
+' ---- what an ADO Recordset tells (Feeds.SinkInvoke). False: the move is not to be; the control whose value the field refused shows the field's again.
 
 Friend Function Leaving() As Boolean
+    Dim b As DataBinding
     Leaving = True
     If mBusy Then Exit Function
     If Not AnyChanged Then Exit Function
@@ -185,6 +212,9 @@ Friend Function Leaving() As Boolean
     Exit Function
 Failed:
     Leaving = False
+    If mFailed <> 0 Then If Kept(mFailed) Then Set b = BindingAt(mFailed)
+    mFailed = 0
+    If Not b Is Nothing Then b.ShowRecord True, True
 End Function
 
 Friend Sub Arrived(ByVal All As Boolean)

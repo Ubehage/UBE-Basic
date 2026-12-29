@@ -22,6 +22,8 @@ Private mFeed As Feed             ' its records
 Private mChanged As Boolean
 Private mShowing As Boolean       ' the record's value goes into it now
 Private mWas As Long              ' the type of the value shown last
+Private mKind As Long             ' the type of the field's values, 0: only Null was seen
+Private mFormat As StdDataFormat
 
 Friend Sub Start(ByVal Owner As LongLong, ByVal PropertyName As String)
     mOwner = Owner
@@ -44,11 +46,12 @@ Private Function Owner() As Visual
     Set Owner = VisualAt(mOwner)
 End Function
 
-' The same as Other's (Load of a control array's element).
+' The same as Other's (Load of a control array's element, or what a .frm says).
 Friend Sub CopyOf(ByVal Other As DataBinding)
     mField = Other.OwnField
     mMember = Other.OwnMember
     mSource = Other.OwnSource
+    If Not Other.OwnFormat Is Nothing Then Set mFormat = New StdDataFormat: mFormat.CopyOf Other.OwnFormat
     Set mGiven = Other.Given
     Set Feed = Other.Feed
     ShowNow
@@ -64,6 +67,10 @@ End Property
 
 Friend Property Get OwnSource() As String
     OwnSource = mSource
+End Property
+
+Friend Property Get OwnFormat() As StdDataFormat
+    Set OwnFormat = mFormat
 End Property
 
 Friend Property Get Given() As Object
@@ -109,17 +116,26 @@ End Sub
 
 Private Sub ShowNow()
     If mFeed Is Nothing Then Exit Sub
-    If mFeed.IsOpen Then ShowRecord mFeed.HasRecord
+    If mFeed.IsOpen Then ShowRecord mFeed.HasRecord, , True
 End Sub
 
-' The value of the current record, or none (Here False).
-Friend Sub ShowRecord(ByVal Here As Boolean, Optional ByVal Blank As Boolean)
+' The value of the current record, or none (Here False). One that cannot have the control's format is not shown; Binding: it is error 545.
+Friend Sub ShowRecord(ByVal Here As Boolean, Optional ByVal Blank As Boolean, Optional ByVal Binding As Boolean)
     Dim v As Variant, n As Long, from As String, what As String
     If mField = "" Or mOwner = 0 Then Exit Sub
     On Error GoTo Failed
-    If Here Then If Not mFeed.Take(mField, v) Then Exit Sub
+    If Here Then
+        If Not mFeed.Take(mField, v) Then Exit Sub
+        If Not (IsNull(v) Or IsEmpty(v)) Then mKind = VarType(v)
+    End If
 Known:
     mWas = VarType(v)
+    If Here And Not mFormat Is Nothing Then
+        If Not mFormat.Shown(v, Owner()) Then
+            If Not Binding Then Exit Sub
+            If Feeds.NoField(mField) Then Exit Sub
+        End If
+    End If
     mShowing = True
     If mName = "" Then Owner.BoundValue = v Else Feeds.PutInside mOwner, mName, v
     mShowing = False
@@ -132,12 +148,20 @@ Failed:
     Err.Raise n, from, what
 End Sub
 
+' (Of the .frm.)
+Friend Sub FromFile(ByVal Field As String, ByVal Source As String, ByVal Member As String)
+    mField = Field: mSource = Source: mMember = Member
+End Sub
+
 ' The control's value into the field.
 Friend Sub WriteRecord()
     Dim v As Variant
     If mField = "" Or mOwner = 0 Then Exit Sub
     If mName = "" Then v = Owner.BoundValue Else v = Feeds.InsideValue(mOwner, mName)
     If mWas = vbBoolean And VarType(v) = vbInteger Then v = (v = 1)          ' (a CheckBox)
+    If mFormat Is Nothing Then mFeed.Value(mField) = v: Exit Sub
+    If mKind = 0 Then mKind = mFeed.KindOf(mField)
+    v = mFormat.Unshown(v, Owner(), mKind)
     mFeed.Value(mField) = v
 End Sub
 
@@ -153,6 +177,7 @@ Public Property Get DataField() As String
 End Property
 
 Public Property Let DataField(ByVal NewField As String)
+    If StrComp(mField, NewField, vbTextCompare) <> 0 Then mKind = 0
     mField = NewField
     mChanged = False
     ShowNow
@@ -200,8 +225,15 @@ Public Property Let DataChanged(ByVal NewChanged As Boolean)
     mChanged = NewChanged
 End Property
 
-' (Microsoft's component for formats has no 64-bit version.)
-Public Property Get DataFormat() As Object
+' Every one has a format, a general one unless the program gives another.
+Public Property Get DataFormat() As StdDataFormat
+    If mFormat Is Nothing Then Set mFormat = New StdDataFormat
+    Set DataFormat = mFormat
+End Property
+
+Public Property Set DataFormat(ByVal NewFormat As StdDataFormat)
+    If NewFormat Is Nothing Then RaiseNumber 5
+    Set mFormat = NewFormat
 End Property
 
 Public Property Get IsBindable() As Boolean

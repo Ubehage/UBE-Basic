@@ -76,10 +76,11 @@ under development: expect changes, and don't rely on it for important work yet.
 | ActiveX EXEs (Windows) | Works |
 | Making ActiveX controls (OCX) | Works |
 | Using ActiveX controls on forms: 64-bit ones on Windows, UBE's own on both systems | Works |
-| Property pages, with a dialog for running programs (`ShowPropertyPages`) | Works, without the page for data formats |
+| Property pages, with a dialog for running programs (`ShowPropertyPages`) | Works |
 | User documents (ActiveX documents), each in a window of the program: `UserDocument1.Show` | Works |
-| Data binding: `DataSource`, `DataField`, classes and controls as data sources | Works, without `DataFormat` |
-| The Data control (Windows, with a database engine that has DAO; error 429 without one) | Works; not yet tried with the Access Database Engine |
+| Data binding: `DataSource`, `DataField`, `DataFormat`, classes and controls as data sources | Works |
+| The Data control, on Windows for databases of Access. Only it needs a database engine, [Microsoft's Access Database Engine](tests/step9/data/README.md) (64-bit), which is optional: without one, and on Linux, opening a database gives error 429 | Works |
+| A database engine of UBE's own, for all systems | Planned |
 | The OLE container (Windows) | Works |
 | The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads, also in DLLs, controls and ActiveX EXEs | Its engine works, driven by scripts; it gets its windows with the IDE |
 | IDE | Not yet |

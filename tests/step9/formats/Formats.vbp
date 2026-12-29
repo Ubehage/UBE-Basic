@@ -1,0 +1,13 @@
+Type=Exe
+Reference=*\G{00020430-0000-0000-C000-000000000046}#2.0#0#C:\Windows\SysWOW64\stdole2.tlb#OLE Automation
+Reference=*\G{6B263850-900B-11D0-9484-00A0C91110ED}#1.0#0#C:\Windows\SysWOW64\MSSTDFMT.DLL#Microsoft Data Formatting Object Library 6.0 (SP6)
+Class=Cell; ..\data\Cell.cls
+Class=Rows; ..\data\Rows.cls
+UserControl=..\data\Giver.ctl
+UserControl=Plate.ctl
+Form=FormatForm.frm
+Module=FormatMain; FormatMain.bas
+Startup="Sub Main"
+Name="Formats"
+Title="Formats"
+ExeName32="Formats.exe"

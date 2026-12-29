@@ -439,7 +439,7 @@ End Sub
 
 ' BeginProperty DataBindings ... of a UserControl or an ActiveX control: for each bound property a block with its name, field, source and member.
 Private Sub ReadBindings()
-    Dim ln As String, depth As Long, start As Long, p As Long, v As String, had(0 To 3) As String, k As Long
+    Dim ln As String, depth As Long, start As Long, p As Long, v As String, had(0 To 3) As String, k As Long, form As String
     start = mAt + 1
     For k = 0 To 3: had(k) = """""": Next
     Do
@@ -447,13 +447,19 @@ Private Sub ReadBindings()
         If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
         ln = Trim$(Replace(mLines(mAt), vbTab, " "))
         If LCase$(ln) = "endproperty" Then
-            If had(0) <> """""" And had(2) <> """""" Then
-                Make ".AllBindings.FromFile " & had(0) & ", " & had(1) & ", " & had(2) & ", " & had(3)
-                mJoins = True
+            If had(0) <> """""" And (had(2) <> """""" Or form <> "") Then
+                Make "With .FileBind(" & had(0) & ")"
+                Make ".FromFile " & had(1) & ", " & had(2) & ", " & had(3)
+                If form <> "" Then Make ".DataFormat.FromFile " & form
+                Make "End With"
+                If had(2) <> """""" Then mJoins = True
             End If
+            form = ""
             For k = 0 To 3: had(k) = """""": Next
             If depth = 0 Then Exit Sub
             depth = depth - 1
+        ElseIf LCase$(ln) Like "beginproperty dataformat*" Then
+            form = ReadFormat()
         ElseIf LCase$(Left$(ln, 14)) = "beginproperty " Then
             depth = depth + 1
         Else
@@ -471,17 +477,26 @@ Private Sub ReadBindings()
     Loop
 End Sub
 
-' BeginProperty DataFormat: Microsoft's component for it has no 64-bit version.
-Private Sub SkipFormat()
-    Dim ln As String, depth As Long
-    mDiag.Warn mFile, mAt + 1, "DataFormat is not possible in 64-bit programs: the field is shown as CStr writes it"
-    Do While mAt < UBound(mLines)
+' BeginProperty DataFormat: the arguments of StdDataFormat.FromFile. (LCID and SubFormatType are for VB6's own dialog.)
+Private Function ReadFormat() As String
+    Dim ln As String, p As Long, v As String, had(0 To 7) As String, k As Long, start As Long
+    had(0) = "0": had(1) = """""": had(2) = "0": had(3) = "True": had(4) = "False": had(5) = """""": had(6) = "0": had(7) = "0"
+    start = mAt + 1
+    Do
         mAt = mAt + 1
-        ln = LCase$(Trim$(Replace(mLines(mAt), vbTab, " ")))
-        If Left$(ln, 14) = "beginproperty " Then depth = depth + 1
-        If ln = "endproperty" Then If depth = 0 Then Exit Sub Else depth = depth - 1
+        If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Function
+        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        If LCase$(ln) = "endproperty" Then Exit Do
+        p = InStr(ln, "=")
+        If p > 1 Then
+            v = WithoutRemark(Trim$(Mid$(ln, p + 1)))
+            k = InStr("|type             |format           |havetruefalsenull|truevalue        |falsevalue       |nullvalue        |firstdayofweek   |firstweekofyear  |", _
+                "|" & Left$(LCase$(Trim$(Left$(ln, p - 1))) & Space$(17), 17) & "|")
+            If k > 0 And v <> "" Then had((k - 1) \ 18) = v
+        End If
     Loop
-End Sub
+    ReadFormat = Join(had, ", ")
+End Function
 
 ' A property of a UserControl: what every control has is set, all others go into the bag that its ReadProperties gets.
 ' (An ActiveX control also gets what VB6 wrote about it: _ExtentX, _Version and such.)
@@ -525,7 +540,7 @@ End Function
 Private Sub ReadKeptBlock(ByVal Name As String, ByVal Kept As Long)
     Dim start As Long, ln As String
     start = mAt + 1
-    If LCase$(Name) Like "dataformat*" Then SkipFormat: Exit Sub
+    If LCase$(Name) Like "dataformat*" Then Make ".FormatHere.FromFile " & ReadFormat(): Exit Sub
     If LCase$(Name) Like "databindings*" Then ReadBindings: Exit Sub
     If Kept > 1 And InStr(Name, "{") > 0 And InStr(1, Name, "{0BE35203-8F91-11CE-9DE3-00AA004BB851}", vbTextCompare) = 0 Then
         Make "With .KeepObject(""" & Left$(Name, InStr(Name & " ", " ") - 1) & """, """ & Mid$(Name, InStr(Name, "{"), 38) & """)"
@@ -619,8 +634,8 @@ Private Sub ReadPages(ByVal Value As String)
             ch = mFrxBytes(p + 2 + k)
             If ch <> 0 Then s = s & Chr$(ch)
         Next
-        If InStr("|standardfont|standardcolor|standardpicture|" & OwnPages, "|" & LCase$(s) & "|") = 0 And s <> "" Then
-            mDiag.Warn mFile, mAt + 1, IIf(LCase$(s) = "standarddataformat", "the property page StandardDataFormat is not possible yet", "PropertyPages names " & s & ", which is no property page of the project") & ": it is left out"
+        If InStr("|standardfont|standardcolor|standardpicture|standarddataformat|" & OwnPages, "|" & LCase$(s) & "|") = 0 And s <> "" Then
+            mDiag.Warn mFile, mAt + 1, "PropertyPages names " & s & ", which is no property page of the project" & ": it is left out"
         End If
         If s <> "" Then PageNames = PageNames & IIf(PageNames = "", "", "|") & s
         p = p + 2 + size
@@ -628,8 +643,8 @@ Private Sub ReadPages(ByVal Value As String)
     If PageNames <> "" Then Out ".PagesAre """ & PageNames & """, """ & LooksOfCode() & """, """ & mMaps & """", mAt + 1
 End Sub
 
-' "font:Name|color:Name|picture:Name...": the properties of the UserControl that the standard pages show. They are Public, without
-' arguments, can be written, and have the type of a font, a color or a picture.
+' "font:Name|color:Name|picture:Name|format:Name...": the properties of the UserControl that the standard pages show. They are Public, without
+' arguments, can be written, and have the type of a font, a color, a picture or a data format.
 Private Function LooksOfCode() As String
     Dim i As Long, k As Long, w As String, nm As String, kind As String, writes As String, found As String, all() As String, isVar As Boolean
     writes = "|"
@@ -670,6 +685,7 @@ Private Function LooksOfCode() As String
             Case "ole_color": kind = "color"
             Case "font", "stdfont", "ifontdisp": kind = "font"
             Case "picture", "stdpicture", "ipicturedisp": kind = "picture"
+            Case "stddataformat", "istddataformatdisp": kind = "format"
             End Select
             If kind <> "" And InStr(nm, "(") = 0 And InStr(nm, " ") = 0 And InStr(nm, ",") = 0 Then
                 If isVar Or InStr(writes, "|" & nm & "|") > 0 Then
@@ -697,7 +713,7 @@ End Function
 ' BeginProperty Font ... EndProperty: the properties of an object that the control has.
 Private Sub ReadPropertyBlock(ByVal Name As String, ByVal IsForm As Boolean)
     Dim ln As String, start As Long
-    If LCase$(Name) Like "dataformat*" Then SkipFormat: Exit Sub
+    If LCase$(Name) Like "dataformat*" Then Make ".FormatHere.FromFile " & ReadFormat(): Exit Sub
     start = mAt + 1
     If InStr(Name, " ") > 0 Then Name = Left$(Name, InStr(Name, " ") - 1)
     If IsForm Then Out "With ." & Name, start Else Make "With ." & Name

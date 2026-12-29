@@ -1228,7 +1228,7 @@ in `vb6-lang/23-components.md`.
   `VB_Invoke_Property` names for a property. The `.ctl`'s class gives them to `UserControl.PagesAre`. `PageMaker.cls` makes the
   pages by their names. It extends `PageOpener.cls`, which does nothing and is all that a program without pages has. `PageBox.cls` is what a page stands
   on, as VBControlExtender is for a UserControl.
-- **Standard pages:** `FontPage.pag`, `ColorPage.pag`, `PicturePage.pag` (with `PictureOpen.frm`). StandardDataFormat and names that are not in the project
+- **Standard pages:** `FontPage.pag`, `ColorPage.pag`, `PicturePage.pag` (with `PictureOpen.frm`) and `FormatPage.pag` (StandardDataFormat). Names that are not in the project
   are left out, with a warning.
 - **Late names:** the standard pages get and set the control's properties by name, so the compiler keeps those (`Compilation.LookNames`).
 - **Only what is used:** `Compilation.HasPages` is true when the program names ShowPropertyPages, or is a component with a control that has pages. Other
@@ -1238,7 +1238,7 @@ in `vb6-lang/23-components.md`.
   1 ("Properties..."). The hooks `CarryPages` and `ServePages` are set only with pages.
 - **Hosted controls** (`HostControl.ShowPropertyPages`): the control's own verb -7 first, then OleCreatePropertyFrame with the pages it names. On Linux the
   dialog of a control from an `.so` stands in the middle of the screen, as the other module does not know where the form is.
-- **Not yet:** the help of a page (HelpContextID, IPropertyPage.Help), StandardDataFormat.
+- **Not yet:** the help of a page (HelpContextID, IPropertyPage.Help).
 - **Tested** in `tests/step9/pages`: in a program, inside an ActiveX DLL and EXE, and from other containers.
 
 ## User documents
@@ -1280,8 +1280,27 @@ exists any more: each document runs in a window of the program, the same on both
 - **The program's classes:** the compiler lets a class with DataSourceBehavior or DataBindingBehavior extend `DataSourceClass`, `DataBoundClass` or
   `BoundClass`; `SourcePart` keeps the DataMembers and what GetDataMember gave. A UserControl has the same through `UserControl.cls`.
 - **ActiveX controls** (`HostBinds.bas`): the type information names the bindable properties, IPropertyNotifySink tells of changes.
-- **Not yet:** DataFormat (the compiler warns; the field is shown as CStr writes it), OLE DB providers.
+- **What Feed asks by name** of the records (`Fields`, `Value`, `BOF`, `EOF` ...) is kept in the program's own classes by `Compilation.BoundNames`.
+- **Not yet:** OLE DB providers.
 - **Tested** in `tests/step9/data`.
+
+### DataFormat
+
+`StdDataFormat.cls`, `StdDataValue.cls` and `StdDataFormats.cls` are the classes of VB6's library StdFormat, the same on both systems; the reference to
+MSSTDFMT.DLL in a project is accepted, and `StdFormat.` before a name taken away. What VB6 does was measured (m167) and is in
+`vb6-lang/23-components.md`.
+
+- **Where it is:** a DataBinding holds the format, made at the first question for it (General: the value as it is). `Shown` makes of a field's value
+  what the property gets, `Taken` the way back; both raise the event that may change the value. One format can serve many controls.
+- **From a `.frm`:** `FormFile.ReadFormat` turns the DataFormat block into `FromFile`, also one inside DataBindings.
+- **Back from a text:** `LocalTexts.bas` reads numbers and dates as the user's system writes them. CDbl and CDate are the same everywhere and do not
+  read those. The text that stands for Null gives Null. A text that does not fit stops the move, and the field's value is shown again.
+- **Error 545** when a value cannot have the format, at binding; on a move the control is left empty.
+- **The page** StandardDataFormat is `FormatPage.pag`.
+- **Not as VB6:** numbers and dates without a format are written as CStr writes them (UBE's CStr is the same on every system); a Boolean in a TextBox is
+  `True`, not `-1`; `Set DataFormat = Nothing` is error 5; `StdDataFormats.Add` without an Index appends; a Format event that gives Null leaves
+  the control empty (VB6 hangs).
+- **Tested** in `tests/step9/formats`, and with fields of the database engine in `tests/step9/data`.
 
 ## The Data control
 
@@ -1295,7 +1314,11 @@ m79 and m164.
   by the buttons give the same events. DAO's object must know that interface; one that does not is only used by names.
 - **Not as VB6:** a move that Validate changed to another one also gives Reposition; at BOF and EOF the controls are empty after a button too; DAO's own
   error number comes for a missing table.
-- **Tested** in `tests/step9/data`, with the DAO 3.6 that is part of Windows, in a process of its own. The Access Database Engine has not been tried.
+- **Tested** in `tests/step9/data`, with Microsoft's Access Database Engine 2016 (64-bit), with the DAO 3.6 that is part of Windows, in a process of its own, and with no
+  engine at all.
+- **The engine is optional** (owner, 2026-12-29): "UBE must work just as well without it. And for a future update, we should make our own version of
+  it." Nothing else asks for it: binding to the program's classes and controls, DataFormat and the OLE container work without. A type such as
+  `DAO.Recordset` needs the type library that the project refers to, as in VB6; `As Object` needs nothing.
 
 ## The OLE container
 

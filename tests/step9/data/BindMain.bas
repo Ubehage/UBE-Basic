@@ -41,7 +41,7 @@ Sub Main()
     Check "shown again", All(), "uno/77/0/uno/uno/-1/77"
     ' ---- members
     Check "source", TypeName(Binds.Text1.DataSource) & " " & Binds.Text1.DataField & " " & (Binds.Text1.DataSource Is Binds.Giver1), "Giver Name True"
-    Check "no DataFormat", TypeName(Binds.Text1.DataFormat), "Nothing"
+    Check "DataFormat", TypeName(Binds.Text1.DataFormat), "StdDataFormat"
     Load Binds.Text2(1)
     Check "an element made by Load", Binds.Text2(1).Text & " " & Binds.Text2(1).DataField, "77 Points"
     Binds.Giver1.MoveTo 2
