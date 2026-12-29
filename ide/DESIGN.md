@@ -13,7 +13,7 @@ debugger's engine are modules inside the IDE: no dll, nothing to install but LLV
   and stops before LLVM. It gives the errors and the `Compilation`, which knows what every name means. The windows (completion, parameter
   help, object and event lists) ask the last one that could be made (`CodeModel`).
 - **Compiling** happens in a process of its own: the IDE starts itself with `-ube` before a compiler's command line (`Driver.RunCommand`), with
-  `-texts` for what is not saved and `-log` for the messages. A failure in there cannot take the user's work with it.
+  `-texts` for what is not saved (also the bytes of a `.frx`) and `-log` for the messages. A failure in there cannot take the user's work with it.
 - **Starting** (F5, and Ctrl+F5 for VB6 users' fingers) always compiles the whole project first, shows any errors before anything runs, and then
   starts the program. Owner, 2026-12-29: "VB6 has a feature to "start with a full compile". That is the only option in the UBE IDE." So there
   is no "Compile On Demand", no "Background Compile", and nothing is compiled ahead of F5. Meanwhile the status line says that it is
@@ -105,6 +105,17 @@ in front of the box.
   needs nothing of its own.
 - What can only be set in the designer (`MultiLine`, `ScrollBars`, the `Style` of lists, `Sorted`, `IntegralHeight`) comes from a control of `FormBox` that has it already and is loaded once more.
 - A `Timer` is shown as its picture, as in VB6; controls that are not `Visible` are shown. Controls that are not known (the project's own, a library's that cannot be loaded) are a box with the name.
+
+- A control of a library (`Object=` in the project) is in the toolbox: `HostBook` asks the compiler's `ComTypes` what the library has. It is a box with its name on the form, and Properties shows what every
+  control has and the lines that the form's file has for it. A new one brings its `Object =` line into the form.
+
+### The Properties window
+
+`PropPane.ctl` shows the rows that `Designer` gives for what is selected, with the editor that each kind needs: a list, the colours, `FontBox`, a picture's file, several lines, the lines of a list. What is typed in a
+text such as `Caption` is seen on the form at once and is one change for Undo. The same pane shows the few properties of a module or project as plain rows. Its drop-down lists are part of the pane, not
+windows of their own.
+
+A change makes the head longer or shorter. `ModuleDoc.HeadMoved` tells by how much, and the lines of the errors move with it until the next check.
 
 ### What it does as VB6
 

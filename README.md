@@ -129,8 +129,8 @@ The full documentation and language reference is in [`help`](help/index.html); o
 
 ## The IDE
 
-UBE's own IDE follows VB6's layout, menus and keys, on Windows and on Linux, with a light and a dark theme. It is in its first stage: you
-can write, run and debug programs in it, but not yet draw forms.
+UBE's own IDE follows VB6's layout, menus and keys, on Windows and on Linux, with a light and a dark theme.
+You can write, run and debug programs in it, and draw their forms.
 
 **What works**
 
@@ -138,13 +138,16 @@ can write, run and debug programs in it, but not yet draw forms.
 - The code editor: colours, the list of members after a dot, the parameters of a call, bookmarks, find and replace, tabs, and two editors side by side.
 - Checking while you write. Mistakes are underlined and listed; VB6's message box at each mistake is an option.
 - "Definition" (Shift+F2) for every name, also into the source of the standard library.
+- The form designer: the toolbox with VB6's controls, drawing, moving and sizing on a grid, control arrays, the Format menu, and undo for every change.
+  The form looks as it will when the program runs. MDI forms too.
+- The Properties window, with lists, colors, fonts and pictures. Forms are saved as VB6 writes them, and VB6 opens them.
 - Running with F5, and making a program for either system.
 - Debugging: breakpoints, stepping, Set Next Statement, watches, the Locals, Immediate and Call Stack windows, and values at the mouse.
 - Text that was not saved comes back after a crash.
 
 **What is not there yet**
 
-- The form designer. The IDE shows the controls of a form and their properties, but they are changed only in the `.frm` file itself or in VB6.
+- Your own UserControls and the controls of ActiveX libraries stand in the designer as a box with their name.
 - The menu editor, and the designers for UserControls, property pages and user documents.
 - Changing code while the program is stopped: the IDE asks whether to restart the program.
 - Changing the standard library from inside a project. Its files open for reading.

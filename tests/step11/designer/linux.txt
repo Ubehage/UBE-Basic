@@ -1,0 +1,67 @@
+== move
+click 750 300
+drag 432 465 322 465
+wait 600
+== draw
+click 98 182
+drag 146 445 226 477
+wait 800
+== rubber
+click 750 300
+drag 140 444 587 483
+wait 500
+== format
+click 229 41
+wait 400
+click 260 88
+wait 600
+== question
+click 384 82
+wait 500
+click 750 300
+wait 600
+click 187 463
+key C-c
+click 372 441
+key C-v
+wait 1500
+== array
+key ENTER
+wait 1000
+== colour
+click 272 341
+wait 300
+click 1155 264
+wait 700
+== palette
+key ESC
+wait 300
+click 1090 339
+wait 300
+click 1150 339
+wait 800
+== caption
+key ESC
+click 750 300
+wait 600
+click 1090 393
+wait 300
+type Order now
+wait 800
+== back
+key ENTER
+key C-z
+key C-z
+key C-z
+key C-z
+key C-z
+key C-z
+key C-z
+key C-z
+wait 1000
+== event
+click 430 465 2
+wait 1500
+== run
+key F5
+wait 30000
