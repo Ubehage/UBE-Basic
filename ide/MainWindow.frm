@@ -1,0 +1,2886 @@
+VERSION 5.00
+Begin VB.Form MainWindow
+   Caption         =   "UBE"
+   ClientHeight    =   11400
+   ClientLeft      =   600
+   ClientTop       =   900
+   ClientWidth     =   16800
+   KeyPreview      =   -1  'True
+   LinkTopic       =   "Form1"
+   ScaleHeight     =   760
+   ScaleMode       =   3  'Pixel
+   ScaleWidth      =   1120
+   StartUpPosition =   3  'Windows Default
+   Begin VB.Timer Ticker
+      Interval        =   40
+      Left            =   600
+      Top             =   3000
+   End
+   Begin VB.PictureBox Status
+      Align           =   0  'None
+      AutoRedraw      =   -1  'True
+      BorderStyle     =   0  'None
+      Height          =   330
+      Left            =   0
+      ScaleHeight     =   22
+      ScaleMode       =   3  'Pixel
+      ScaleWidth      =   1120
+      TabStop         =   0   'False
+      Top             =   11000
+      Width           =   16800
+   End
+   Begin UBEIde.ToolStrip Tools1
+      Height          =   1500
+      Left            =   0
+      TabIndex        =   0
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.TabRow Tabs
+      Height          =   1500
+      Index           =   0
+      Left            =   0
+      TabIndex        =   1
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.TabRow Tabs
+      Height          =   1500
+      Index           =   1
+      Left            =   0
+      TabIndex        =   2
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.CodeBox Code
+      Height          =   1500
+      Index           =   0
+      Left            =   0
+      TabIndex        =   3
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.CodeBox Code
+      Height          =   1500
+      Index           =   1
+      Left            =   0
+      TabIndex        =   4
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.ListPane ProjectList
+      Height          =   1500
+      Left            =   0
+      TabIndex        =   5
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.ListPane PropertyList
+      Height          =   1500
+      Left            =   0
+      TabIndex        =   6
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.TabRow LowTabs
+      Height          =   1500
+      Index           =   0
+      Left            =   0
+      TabIndex        =   7
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.TabRow LowTabs
+      Height          =   1500
+      Index           =   1
+      Left            =   0
+      TabIndex        =   8
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.ListPane ErrorList
+      Height          =   1500
+      Left            =   0
+      TabIndex        =   9
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.CodeBox Immediate
+      Height          =   1500
+      Left            =   0
+      TabIndex        =   10
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.ListPane LocalList
+      Height          =   1500
+      Left            =   0
+      TabIndex        =   11
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.ListPane WatchList
+      Height          =   1500
+      Left            =   0
+      TabIndex        =   12
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin UBEIde.ListPane CallList
+      Height          =   1500
+      Left            =   0
+      TabIndex        =   13
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   3000
+   End
+   Begin VB.Menu MenuFile
+      Caption         =   "&File"
+      Begin VB.Menu FileDo
+         Caption         =   "&New Project..."
+         Index           =   0
+         Shortcut        =   ^N
+         Tag             =   "new"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "&Open Project..."
+         Index           =   1
+         Shortcut        =   ^O
+         Tag             =   "open"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "A&dd Project..."
+         Index           =   2
+         Tag             =   "addproject"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "&Remove Project"
+         Index           =   3
+         Tag             =   "removeproject"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "-"
+         Index           =   4
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "Sa&ve Project"
+         Index           =   5
+         Tag             =   "save"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "Sav&e Project As..."
+         Index           =   6
+         Tag             =   "saveas"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "&Save Module"
+         Index           =   7
+         Shortcut        =   ^S
+         Tag             =   "savemodule"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "Save Module &As..."
+         Index           =   8
+         Tag             =   "savemoduleas"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "-"
+         Index           =   9
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "Ma&ke Program..."
+         Index           =   10
+         Tag             =   "make"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "Make for the Other &System..."
+         Index           =   11
+         Tag             =   "makeother"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "-"
+         Index           =   12
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "1"
+         Index           =   13
+         Tag             =   "recent0"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "2"
+         Index           =   14
+         Tag             =   "recent1"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "3"
+         Index           =   15
+         Tag             =   "recent2"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "4"
+         Index           =   16
+         Tag             =   "recent3"
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "-"
+         Index           =   17
+      End
+      Begin VB.Menu FileDo
+         Caption         =   "E&xit	Alt+Q"
+         Index           =   18
+         Tag             =   "exit"
+      End
+   End
+   Begin VB.Menu MenuEdit
+      Caption         =   "&Edit"
+      Begin VB.Menu EditDo
+         Caption         =   "&Undo	Ctrl+Z"
+         Index           =   0
+         Tag             =   "undo"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Redo	Ctrl+Shift+Z"
+         Index           =   1
+         Tag             =   "redo"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "-"
+         Index           =   2
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Cu&t	Ctrl+X"
+         Index           =   3
+         Tag             =   "cut"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Copy	Ctrl+C"
+         Index           =   4
+         Tag             =   "copy"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Paste	Ctrl+V"
+         Index           =   5
+         Tag             =   "paste"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Delete	Del"
+         Index           =   6
+         Tag             =   "delete"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Select &All	Ctrl+A"
+         Index           =   7
+         Tag             =   "selectall"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "-"
+         Index           =   8
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Find..."
+         Index           =   9
+         Shortcut        =   ^F
+         Tag             =   "find"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Find &Next"
+         Index           =   10
+         Shortcut        =   {F3}
+         Tag             =   "findnext"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Find Pre&vious"
+         Index           =   11
+         Shortcut        =   +{F3}
+         Tag             =   "findback"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "R&eplace..."
+         Index           =   12
+         Shortcut        =   ^H
+         Tag             =   "replace"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Go To Line..."
+         Index           =   13
+         Tag             =   "goto"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "-"
+         Index           =   14
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Indent	Tab"
+         Index           =   15
+         Tag             =   "indent"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Outdent	Shift+Tab"
+         Index           =   16
+         Tag             =   "outdent"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Co&mment Lines"
+         Index           =   17
+         Tag             =   "comment"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Uncomment Line&s"
+         Index           =   18
+         Tag             =   "uncomment"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Insert Fi&le..."
+         Index           =   19
+         Tag             =   "insertfile"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "-"
+         Index           =   20
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "List Properties/Met&hods"
+         Index           =   21
+         Shortcut        =   ^J
+         Tag             =   "members"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "&Quick Info"
+         Index           =   22
+         Shortcut        =   ^I
+         Tag             =   "info"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Parameter Info	Ctrl+Shift+I"
+         Index           =   23
+         Tag             =   "params"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Complete &Word	Ctrl+Space"
+         Index           =   24
+         Tag             =   "complete"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "-"
+         Index           =   25
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Toggle &Bookmark"
+         Index           =   26
+         Tag             =   "mark"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Next Bookmark"
+         Index           =   27
+         Tag             =   "marknext"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Previous Bookmark"
+         Index           =   28
+         Tag             =   "markback"
+      End
+      Begin VB.Menu EditDo
+         Caption         =   "Clear All Bookmarks"
+         Index           =   29
+         Tag             =   "markclear"
+      End
+   End
+   Begin VB.Menu MenuView
+      Caption         =   "&View"
+      Begin VB.Menu ViewDo
+         Caption         =   "&Code"
+         Index           =   0
+         Shortcut        =   {F7}
+         Tag             =   "code"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "&Definition"
+         Index           =   1
+         Shortcut        =   +{F2}
+         Tag             =   "definition"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "Last Positio&n	Ctrl+Shift+F2"
+         Index           =   2
+         Tag             =   "lastplace"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "-"
+         Index           =   3
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "&Errors"
+         Index           =   4
+         Tag             =   "errors"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "&Immediate Window"
+         Index           =   5
+         Shortcut        =   ^G
+         Tag             =   "immediate"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "&Locals Window"
+         Index           =   6
+         Tag             =   "locals"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "Watc&h Window"
+         Index           =   7
+         Tag             =   "watches"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "Call Stac&k"
+         Index           =   8
+         Shortcut        =   ^L
+         Tag             =   "calls"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "-"
+         Index           =   9
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "&Project Explorer"
+         Index           =   10
+         Shortcut        =   ^R
+         Tag             =   "project"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "Properties &Window"
+         Index           =   11
+         Shortcut        =   {F4}
+         Tag             =   "properties"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "-"
+         Index           =   12
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "&Split"
+         Index           =   13
+         Tag             =   "split"
+      End
+      Begin VB.Menu ViewDo
+         Caption         =   "Dar&k Colours"
+         Index           =   14
+         Tag             =   "dark"
+      End
+   End
+   Begin VB.Menu MenuProject
+      Caption         =   "&Project"
+      Begin VB.Menu ProjectDo
+         Caption         =   "Add &Form"
+         Index           =   0
+         Tag             =   "addform"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "Add &Module"
+         Index           =   1
+         Tag             =   "addmodule"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "Add &Class Module"
+         Index           =   2
+         Tag             =   "addclass"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "Add &User Control"
+         Index           =   3
+         Tag             =   "addcontrol"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "Add Propert&y Page"
+         Index           =   4
+         Tag             =   "addpage"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "Add User &Document"
+         Index           =   5
+         Tag             =   "adddoc"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "&Add File..."
+         Index           =   6
+         Shortcut        =   ^D
+         Tag             =   "addfile"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "&Remove Module"
+         Index           =   7
+         Tag             =   "remove"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "-"
+         Index           =   8
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "Prop&erties..."
+         Index           =   9
+         Tag             =   "settings"
+      End
+   End
+   Begin VB.Menu MenuDebug
+      Caption         =   "&Debug"
+      Begin VB.Menu DebugDo
+         Caption         =   "Step &Into"
+         Index           =   0
+         Shortcut        =   {F8}
+         Tag             =   "into"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "Step &Over"
+         Index           =   1
+         Shortcut        =   +{F8}
+         Tag             =   "over"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "Step O&ut"
+         Index           =   2
+         Shortcut        =   ^+{F8}
+         Tag             =   "out"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "&Run To Cursor"
+         Index           =   3
+         Shortcut        =   ^{F8}
+         Tag             =   "runto"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "-"
+         Index           =   4
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "&Add Watch..."
+         Index           =   5
+         Tag             =   "addwatch"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "&Edit Watch..."
+         Index           =   6
+         Shortcut        =   ^W
+         Tag             =   "editwatch"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "&Quick Watch..."
+         Index           =   7
+         Shortcut        =   +{F9}
+         Tag             =   "quickwatch"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "-"
+         Index           =   8
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "&Toggle Breakpoint"
+         Index           =   9
+         Shortcut        =   {F9}
+         Tag             =   "breakpoint"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "&Clear All Breakpoints"
+         Index           =   10
+         Shortcut        =   ^+{F9}
+         Tag             =   "clearbreaks"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "-"
+         Index           =   11
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "Set &Next Statement"
+         Index           =   12
+         Shortcut        =   ^{F9}
+         Tag             =   "setnext"
+      End
+      Begin VB.Menu DebugDo
+         Caption         =   "Sho&w Next Statement"
+         Index           =   13
+         Tag             =   "shownext"
+      End
+   End
+   Begin VB.Menu MenuRun
+      Caption         =   "&Run"
+      Begin VB.Menu RunDo
+         Caption         =   "&Start"
+         Index           =   0
+         Shortcut        =   {F5}
+         Tag             =   "start"
+      End
+      Begin VB.Menu RunDo
+         Caption         =   "Brea&k	Ctrl+Break"
+         Index           =   1
+         Tag             =   "break"
+      End
+      Begin VB.Menu RunDo
+         Caption         =   "&End"
+         Index           =   2
+         Tag             =   "end"
+      End
+      Begin VB.Menu RunDo
+         Caption         =   "&Restart"
+         Index           =   3
+         Shortcut        =   +{F5}
+         Tag             =   "restart"
+      End
+   End
+   Begin VB.Menu MenuTools
+      Caption         =   "&Tools"
+      Begin VB.Menu ToolsDo
+         Caption         =   "Add &Procedure..."
+         Index           =   0
+         Tag             =   "addproc"
+      End
+      Begin VB.Menu ToolsDo
+         Caption         =   "&Options..."
+         Index           =   1
+         Tag             =   "options"
+      End
+   End
+   Begin VB.Menu MenuWindow
+      Caption         =   "&Window"
+      Begin VB.Menu WindowDo
+         Caption         =   "&Split"
+         Index           =   0
+         Tag             =   "splitw"
+      End
+      Begin VB.Menu WindowDo
+         Caption         =   "&Close	Ctrl+F4"
+         Index           =   1
+         Tag             =   "closetab"
+      End
+      Begin VB.Menu WindowDo
+         Caption         =   "Close &All"
+         Index           =   2
+         Tag             =   "closeall"
+      End
+      Begin VB.Menu WindowDo
+         Caption         =   "&Next	Ctrl+Tab"
+         Index           =   3
+         Tag             =   "nexttab"
+      End
+   End
+   Begin VB.Menu MenuHelp
+      Caption         =   "&Help"
+      Begin VB.Menu HelpDo
+         Caption         =   "&About UBE"
+         Index           =   0
+         Tag             =   "about"
+      End
+   End
+   Begin VB.Menu MenuPop
+      Caption         =   "Pop"
+      Visible         =   0   'False
+      Begin VB.Menu PopDo
+         Caption         =   "Cu&t"
+         Index           =   0
+         Tag             =   "cut"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "&Copy"
+         Index           =   1
+         Tag             =   "copy"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "&Paste"
+         Index           =   2
+         Tag             =   "paste"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "-"
+         Index           =   3
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "&Definition"
+         Index           =   4
+         Tag             =   "definition"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "Last Positio&n"
+         Index           =   5
+         Tag             =   "lastplace"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "-"
+         Index           =   6
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "&Toggle Breakpoint"
+         Index           =   7
+         Tag             =   "breakpoint"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "&Add Watch..."
+         Index           =   8
+         Tag             =   "addwatch"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "&Quick Watch..."
+         Index           =   9
+         Tag             =   "quickwatch"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "&Run To Cursor"
+         Index           =   10
+         Tag             =   "runto"
+      End
+      Begin VB.Menu PopDo
+         Caption         =   "Set &Next Statement"
+         Index           =   11
+         Tag             =   "setnext"
+      End
+   End
+   Begin VB.Menu MenuList
+      Caption         =   "List"
+      Visible         =   0   'False
+      Begin VB.Menu ListDo
+         Caption         =   "View &Code"
+         Index           =   0
+         Tag             =   "code"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "-"
+         Index           =   1
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "&Save"
+         Index           =   2
+         Tag             =   "savemodule"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "Save &As..."
+         Index           =   3
+         Tag             =   "savemoduleas"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "-"
+         Index           =   4
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "Add &Form"
+         Index           =   5
+         Tag             =   "addform"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "Add &Module"
+         Index           =   6
+         Tag             =   "addmodule"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "Add &Class Module"
+         Index           =   7
+         Tag             =   "addclass"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "&Add File..."
+         Index           =   8
+         Tag             =   "addfile"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "&Remove"
+         Index           =   9
+         Tag             =   "remove"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "-"
+         Index           =   10
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "Set as Start &Up"
+         Index           =   11
+         Tag             =   "startup"
+      End
+      Begin VB.Menu ListDo
+         Caption         =   "Propertie&s..."
+         Index           =   12
+         Tag             =   "settings"
+      End
+   End
+   Begin VB.Menu MenuWatch
+      Caption         =   "Watch"
+      Visible         =   0   'False
+      Begin VB.Menu WatchDo
+         Caption         =   "&Edit Watch..."
+         Index           =   0
+         Tag             =   "editwatch"
+      End
+      Begin VB.Menu WatchDo
+         Caption         =   "&Delete Watch"
+         Index           =   1
+         Tag             =   "dropwatch"
+      End
+      Begin VB.Menu WatchDo
+         Caption         =   "&Add Watch..."
+         Index           =   2
+         Tag             =   "addwatch"
+      End
+   End
+End
+Attribute VB_Name = "MainWindow"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+' The main window (ide/DESIGN.md "The windows"): places everything, opens and saves, and does what menus, keys and buttons ask for.
+Option Explicit
+
+Private mDocs(0 To 1) As Collection      ' the tabs of the two halves: ModuleDoc
+Private mShown(0 To 1) As ModuleDoc
+Private mNow As Long                     ' the half that is worked in
+Private mBlank As TextBuffer             ' what an editor without a module shows
+Private mSplit As Boolean
+
+' sizes in pixels, and shares of the width
+Private mDockWide As Long, mPropHigh As Long, mLowHigh As Long, mSplitPart As Single, mLowPart As Single
+Private mSeeProject As Boolean, mSeeProps As Boolean, mSeeLow(0 To 1) As Boolean
+Private mLowPick(0 To 1) As Long
+Private mDrag As Long                    ' the gap that the mouse pulls: 1 dock, 2 project and properties, 3 low dock, 4 halves of the editor, 5 halves below
+Private mGapX As Long, mGapY As Long     ' where the gaps are
+Private mReady As Boolean
+
+Private mHelp As Assist
+Private mDesk As RunDesk
+Private mSay As String
+Private mEditNo As Long, mEditAt As Double
+Private mChecked As Long, mCheckedFor As ProjectDoc
+Private mCheckNo As Long
+Private mHeadsLate As Boolean, mTabsLate As Boolean, mListLate As Boolean
+Private mKeepAt As Double
+Private mTicking As Boolean
+Private mClosedRows As String            ' the closed rows of the Project window
+Private mRowDoc As Collection            ' its rows with a module
+Private mPropDoc As ModuleDoc
+Private mOpenProps As String
+Private mRunDoc As ModuleDoc, mRunLine As Long, mCallLine As Long
+Private mMistakes As Long, mMisPath() As String, mMisLine() As Long, mMisText() As String, mMisKind() As Long
+Private mTrail As Collection             ' where the cursor was before a jump: "path|line|column"
+Private mAsked As Boolean                ' the question about a restart is on the screen
+Private mGoing As Boolean
+Private mRuns As Long                    ' looks since the program runs
+Private mLibrary As Collection           ' modules of std-lib that were looked at
+
+' ---------------------------------------------------------------- start and end
+
+Private Sub Form_Load()
+    Dim k As Long, s As String
+    Set mHelp = New Assist
+    Set mDesk = New RunDesk
+    Set mBlank = New TextBuffer
+    Set mTrail = New Collection
+    Set mRowDoc = New Collection
+    Set mLibrary = New Collection
+    mBlank.Take ""
+    For k = 0 To 1
+        Set mDocs(k) = New Collection
+        Set Code(k).Buffer = mBlank
+        Code(k).ReadOnly = True
+        Code(k).ShowsHead = True: Code(k).ShowsMargin = True
+        Tabs(k).CanClose = True
+    Next
+    With Tools1
+        .AddButton "new", "new", "New Project (Ctrl+N)"
+        .AddButton "open", "open", "Open Project (Ctrl+O)"
+        .AddButton "save", "save", "Save Project"
+        .AddButton ""
+        .AddButton "cut", "cut", "Cut (Ctrl+X)"
+        .AddButton "copy", "copy", "Copy (Ctrl+C)"
+        .AddButton "paste", "paste", "Paste (Ctrl+V)"
+        .AddButton "find", "find", "Find (Ctrl+F)"
+        .AddButton ""
+        .AddButton "undo", "undo", "Undo (Ctrl+Z)"
+        .AddButton "redo", "redo", "Redo (Ctrl+Shift+Z)"
+        .AddButton ""
+        .AddButton "start", "run", "Start (F5)"
+        .AddButton "break", "pause", "Break (Ctrl+Break)"
+        .AddButton "end", "stop", "End"
+        .AddButton ""
+        .AddButton "breakpoint", "break", "Toggle Breakpoint (F9)"
+        .AddButton "into", "into", "Step Into (F8)"
+        .AddButton "over", "over", "Step Over (Shift+F8)"
+        .AddButton "out", "out", "Step Out (Ctrl+Shift+F8)"
+        .AddButton ""
+        .AddButton "split", "split", "Two editors side by side"
+    End With
+    LowTabs(0).CanClose = False: LowTabs(1).CanClose = False
+    LowTabs(0).Count = 2: LowTabs(0).SetTab 0, "Errors", False: LowTabs(0).SetTab 1, "Immediate", False
+    LowTabs(1).Count = 3: LowTabs(1).SetTab 0, "Locals", False: LowTabs(1).SetTab 1, "Watches", False: LowTabs(1).SetTab 2, "Call Stack", False
+    ProjectList.Title = "Project": ProjectList.CanClose = True: ProjectList.Empty1 = "No project is open"
+    PropertyList.Title = "Properties": PropertyList.CanClose = True: PropertyList.SetColumns "Property|Value", "45|55", False: PropertyList.EditColumn = 1
+    ErrorList.SetColumns "Description|File|Line", "72|20|8", True: ErrorList.Empty1 = "No errors"
+    LocalList.SetColumns "Expression|Value|Type", "34|40|26", True: LocalList.EditColumn = 1: LocalList.Empty1 = "Shown in break mode"
+    WatchList.SetColumns "Expression|Value|Type|Context", "28|34|18|20", True: WatchList.EditColumn = 1: WatchList.Empty1 = "No watches"
+    CallList.SetColumns "Procedure|Line", "84|16", True: CallList.Empty1 = "Shown in break mode"
+    Set Immediate.Buffer = New TextBuffer
+    Immediate.Buffer.Take ""
+    Immediate.ShowsHead = False: Immediate.ShowsNumbers = False: Immediate.ShowsMargin = False
+    LowTabs(0).Chosen = 0: LowTabs(1).Chosen = 0
+    mDockWide = Val(GetSetting("UBE", "Window", "Dock", CStr(Dp(260))))
+    mPropHigh = Val(GetSetting("UBE", "Window", "Properties", CStr(Dp(230))))
+    mLowHigh = Val(GetSetting("UBE", "Window", "Low", CStr(Dp(170))))
+    mSplitPart = 0.5: mLowPart = 0.5
+    s = GetSetting("UBE", "Window", "Seen", "1110")
+    mSeeProject = Mid$(s, 1, 1) = "1": mSeeProps = Mid$(s, 2, 1) = "1": mSeeLow(0) = Mid$(s, 3, 1) = "1": mSeeLow(1) = Mid$(s, 4, 1) = "1"
+    UseLooks
+    ShowRecent
+    mReady = True
+    Arrange
+End Sub
+
+' After the options or the theme were changed.
+Public Sub UseLooks()
+    Dim k As Long
+    BackColor = cEdge
+    For k = 0 To 1
+        Code(k).UseFont OptFace, OptPoints
+        Code(k).TabSize = OptTab
+        Code(k).ShowsNumbers = OptNumbers
+        Code(k).Looks
+        Tabs(k).Draw
+        LowTabs(k).Draw
+    Next
+    Immediate.UseFont OptFace, OptPoints
+    Immediate.TabSize = OptTab
+    Immediate.Looks
+    ProjectList.Draw: PropertyList.Draw: ErrorList.Draw: LocalList.Draw: WatchList.Draw: CallList.Draw
+    Tools1.Draw
+    Status.Font.Name = UI_FACE: Status.Font.Size = UI_POINTS
+    DrawStatus
+    CheckMenu "View", "dark", OptDark
+End Sub
+
+' After Show: a project from the command line, or the texts of an IDE that is gone.
+Public Sub Begin1(ByVal Line As String)
+    Dim f As String, s As String
+    f = Work.LeftBehind()
+    If f <> "" Then
+        If MsgBox("The IDE ended the last time without saving everything. Open the texts that were not saved?" & vbCrLf & vbCrLf & "(Nothing is written over your files until you save.)", vbQuestion + vbYesNo, IDE_NAME) = vbYes Then
+            s = Work.Restore(f)
+            If s <> "" Then MsgBox s, vbExclamation, IDE_NAME
+            Work.PutAside f
+            Edited1
+            ProjectOpened
+        Else
+            Work.PutAside f
+        End If
+    End If
+    Line = Trim$(Line)
+    If Left$(Line, 1) = """" Then Line = Mid$(Line, 2): If InStr(Line, """") > 0 Then Line = Left$(Line, InStr(Line, """") - 1)
+    If Work.Projects.Count = 0 And Line <> "" Then OpenPath FullPath(CurDir$, Line)
+    FillProject
+    StateChanged
+    If Work.Projects.Count = 0 Then Say "Open a project (Ctrl+O) or begin a new one (Ctrl+N)."
+End Sub
+
+Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
+    If Not MayLoseTexts("") Then Cancel = True: Exit Sub
+    mGoing = True
+    Ticker.Enabled = False
+    mDesk.EndAndWait
+    CheckWait
+    Work.ForgetTextsKept
+    SaveSetting "UBE", "Window", "Dock", CStr(mDockWide)
+    SaveSetting "UBE", "Window", "Properties", CStr(mPropHigh)
+    SaveSetting "UBE", "Window", "Low", CStr(mLowHigh)
+    SaveSetting "UBE", "Window", "Seen", IIf(mSeeProject, "1", "0") & IIf(mSeeProps, "1", "0") & IIf(mSeeLow(0), "1", "0") & IIf(mSeeLow(1), "1", "0")
+End Sub
+
+Private Sub Form_Unload(Cancel As Integer)
+    Dim f As Form
+    For Each f In Forms
+        If Not f Is Me Then Unload f
+    Next
+    ' (the program's file for debugging can be deleted only when its process is gone)
+    PortSleep 50
+    mDesk.Tick
+    MakeTidy
+End Sub
+
+' ---------------------------------------------------------------- placing
+
+Private Sub Form_Resize()
+    Arrange
+End Sub
+
+Private Sub Place(ByVal What As Object, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
+    If W < 1 Or H < 1 Then
+        What.Visible = False
+    Else
+        What.Move X, Y, W, H
+        What.Visible = True
+    End If
+End Sub
+
+Private Sub Arrange()
+    Dim w As Long, h As Long, t As Long, b As Long, g As Long, x As Long, wide As Long, ph As Long, th As Long, lowTop As Long, k As Long, half As Long, y As Long
+    If Not mReady Or WindowState = vbMinimized Then Exit Sub
+    w = ScaleWidth: h = ScaleHeight: g = Dp(4)
+    t = Dp(31): th = Dp(27)
+    Place Tools1, 0, 0, w, t
+    b = h - Dp(22)
+    Place Status, 0, b, w, Dp(22)
+    ' below: two halves
+    mGapY = 0
+    If mSeeLow(0) Or mSeeLow(1) Then
+        If mLowHigh > b - t - Dp(120) Then k = b - t - Dp(120) Else k = mLowHigh
+        If k < Dp(60) Then k = Dp(60)
+        lowTop = b - k
+        mGapY = lowTop - g
+        If mSeeLow(0) And mSeeLow(1) Then half = CLng(w * mLowPart) Else half = IIf(mSeeLow(0), w + g, 0)
+    Else
+        lowTop = b + g
+        half = 0
+    End If
+    y = b - lowTop - th
+    If mSeeLow(0) Then
+        Place LowTabs(0), 0, lowTop, half - g, th
+        Place ErrorList, 0, lowTop + th, IIf(mLowPick(0) = 0, half - g, 0), y
+        Place Immediate, 0, lowTop + th, IIf(mLowPick(0) = 1, half - g, 0), y
+    Else
+        LowTabs(0).Visible = False: ErrorList.Visible = False: Immediate.Visible = False
+    End If
+    If mSeeLow(1) Then
+        Place LowTabs(1), half, lowTop, w - half, th
+        Place LocalList, half, lowTop + th, IIf(mLowPick(1) = 0, w - half, 0), y
+        Place WatchList, half, lowTop + th, IIf(mLowPick(1) = 1, w - half, 0), y
+        Place CallList, half, lowTop + th, IIf(mLowPick(1) = 2, w - half, 0), y
+    Else
+        LowTabs(1).Visible = False: LocalList.Visible = False: WatchList.Visible = False: CallList.Visible = False
+    End If
+    b = lowTop - g
+    ' on the right: the project over the properties
+    wide = 0
+    If mSeeProject Or mSeeProps Then
+        wide = mDockWide
+        If wide > w - Dp(200) Then wide = w - Dp(200)
+        If wide < Dp(100) Then wide = Dp(100)
+    End If
+    x = w - wide
+    If mSeeProject And mSeeProps Then
+        ph = mPropHigh
+        If ph > b - t - Dp(80) Then ph = b - t - Dp(80)
+        If ph < Dp(40) Then ph = Dp(40)
+        Place ProjectList, x, t, wide, b - t - ph - g
+        Place PropertyList, x, b - ph, wide, ph
+    Else
+        Place ProjectList, x, t, IIf(mSeeProject, wide, 0), b - t
+        Place PropertyList, x, t, IIf(mSeeProps, wide, 0), b - t
+    End If
+    If wide > 0 Then x = x - g
+    mGapX = x
+    ' the editors
+    If mSplit Then half = CLng((x - g) * mSplitPart) Else half = x
+    Place Tabs(0), 0, t, half, th
+    Place Code(0), 0, t + th, half, b - t - th
+    Place Tabs(1), half + g, t, IIf(mSplit, x - half - g, 0), th
+    Place Code(1), half + g, t + th, IIf(mSplit, x - half - g, 0), b - t - th
+End Sub
+
+' Which gap is at X, Y.
+Private Function GapAt(ByVal X As Long, ByVal Y As Long) As Long
+    If mGapY > 0 And Y >= mGapY - 1 And Y <= mGapY + Dp(5) Then GapAt = 3: Exit Function
+    If mGapY > 0 And Y > mGapY Then GapAt = 5: Exit Function
+    If X >= mGapX - 1 And X <= mGapX + Dp(5) And (mSeeProject Or mSeeProps) Then GapAt = 1: Exit Function
+    If X > mGapX Then GapAt = 2 Else If mSplit Then GapAt = 4
+End Function
+
+Private Sub Form_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Dim b As Long
+    If mDrag = 0 Then
+        Select Case GapAt(X, Y)
+        Case 1, 4, 5: MousePointer = vbSizeWE
+        Case 2, 3: MousePointer = vbSizeNS
+        Case Else: MousePointer = vbDefault
+        End Select
+        Exit Sub
+    End If
+    b = IIf(mGapY > 0, mGapY, ScaleHeight - Dp(22))
+    Select Case mDrag
+    Case 1: mDockWide = Largest(ScaleWidth - X, Dp(100))
+    Case 2: mPropHigh = Largest(b - Y, Dp(40))
+    Case 3: mLowHigh = Largest(ScaleHeight - Dp(22) - Y, Dp(60))
+    Case 4: mSplitPart = Between(X / mGapX)
+    Case 5: mLowPart = Between(X / ScaleWidth)
+    End Select
+    Arrange
+End Sub
+
+Private Function Largest(ByVal A As Long, ByVal B As Long) As Long
+    If A > B Then Largest = A Else Largest = B
+End Function
+
+Private Function Between(ByVal Part As Single) As Single
+    Between = Part
+    If Part < 0.1 Then Between = 0.1
+    If Part > 0.9 Then Between = 0.9
+End Function
+
+Private Sub Form_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    If Button = 1 Then mDrag = GapAt(X, Y)
+End Sub
+
+Private Sub Form_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    mDrag = 0
+End Sub
+
+' ---------------------------------------------------------------- the status line
+
+Public Sub Say(ByVal Text As String)
+    mSay = Text
+    DrawStatus
+End Sub
+
+Private Sub DrawStatus()
+    Dim s As String, t As String
+    With Status
+        .BackColor = cFace
+        .Cls
+        Status.Line (0, 0)-(.ScaleWidth, 0), cEdge
+        .ForeColor = cInk
+        .CurrentX = Dp(8): .CurrentY = (.ScaleHeight - .TextHeight("X")) \ 2
+        Select Case mDesk.State
+        Case dskCompiling: t = "[compile]"
+        Case dskRunning: t = "[run]"
+        Case dskBreak: t = "[break]"
+        Case Else: t = "[design]"
+        End Select
+        Status.Print mSay
+        If Not mShown(mNow) Is Nothing Then
+            s = "Ln " & Code(mNow).CaretL + 1 & "   Col " & Code(mNow).CaretC + 1 & IIf(Code(mNow).Overwrites, "   OVR", "   INS")
+            s = s & "   " & Split("ANSI|UTF-8|UTF-8 BOM", "|")(mShown(mNow).Buffer.Encoding)
+        End If
+        s = s & "   " & t
+        .CurrentX = .ScaleWidth - .TextWidth(s) - Dp(10): .CurrentY = (.ScaleHeight - .TextHeight("X")) \ 2
+        Status.Line (.CurrentX - Dp(10), 1)-(.ScaleWidth, .ScaleHeight), cFace, BF
+        .CurrentX = .ScaleWidth - .TextWidth(s) - Dp(10): .CurrentY = (.ScaleHeight - .TextHeight("X")) \ 2
+        Status.Print s
+    End With
+End Sub
+
+Private Sub Status_Resize()
+    If mReady Then DrawStatus
+End Sub
+
+Private Sub Status_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    If mDesk.State = dskCompiling Then mDesk.CancelMake
+End Sub
+
+' ---------------------------------------------------------------- the open modules
+
+' Shows Doc in the half that is worked in.
+Private Sub ShowDoc(ByVal Doc As ModuleDoc, Optional ByVal Half As Long = -1)
+    Dim s As String, k As Long, found As Boolean
+    If Doc Is Nothing Then Exit Sub
+    If Half < 0 Then Half = mNow
+    s = Doc.OpenText()
+    If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: Exit Sub
+    For k = 1 To mDocs(Half).Count
+        If mDocs(Half)(k) Is Doc Then found = True
+    Next
+    If Not found Then mDocs(Half).Add Doc
+    PutInto Half, Doc
+    ShowTabs
+End Sub
+
+Private Sub PutInto(ByVal Half As Long, ByVal Doc As ModuleDoc)
+    If mShown(Half) Is Doc Then
+        If Not Doc Is Nothing Then Exit Sub
+    End If
+    If Not mShown(Half) Is Nothing Then
+        Code(Half).Leave
+        mShown(Half).CaretL = Code(Half).CaretL: mShown(Half).CaretC = Code(Half).CaretC: mShown(Half).TopLine = Code(Half).TopLine
+    End If
+    Set mShown(Half) = Doc
+    Code(Half).Hold
+    If Doc Is Nothing Then
+        Set Code(Half).Buffer = mBlank
+        Code(Half).ReadOnly = True
+        Code(Half).SetHeads "", ""
+    Else
+        Set Code(Half).Buffer = Doc.Buffer
+        Code(Half).ReadOnly = False
+        SetAsking Half
+        Code(Half).GoToLine Doc.CaretL, Doc.CaretC
+        Code(Half).TopLine = Doc.TopLine
+    End If
+    ShowRunningIn Half
+    ShowWrongs Half
+    Code(Half).Release
+    mHeadsLate = True
+    ShowCaption
+    FillProperties
+    UpdateCommands
+End Sub
+
+Private Sub ShowTabs()
+    Dim h As Long, k As Long, d As ModuleDoc
+    For h = 0 To 1
+        Tabs(h).Count = mDocs(h).Count
+        For k = 1 To mDocs(h).Count
+            Set d = mDocs(h)(k)
+            Tabs(h).SetTab k - 1, d.Name & IIf(d.IsLibrary, " (library)", ""), d.Dirty And Not d.IsLibrary
+            If d Is mShown(h) Then Tabs(h).Chosen = k - 1
+        Next
+        Tabs(h).Active = (h = mNow)
+        Tabs(h).Draw
+    Next
+End Sub
+
+Private Sub Tabs_Picked(Index As Integer, ByVal Which As Long)
+    mNow = Index
+    PutInto Index, mDocs(Index)(Which + 1)
+    ShowTabs
+    Code(Index).SetFocus
+End Sub
+
+Private Sub Tabs_CloseAsked(Index As Integer, ByVal Which As Long)
+    CloseTab Index, Which + 1
+End Sub
+
+Private Sub Tabs_MenuAsked(Index As Integer, ByVal Which As Long)
+    PopupMenu MenuWindow
+End Sub
+
+' A closed tab keeps its text: nothing is lost by it.
+Private Sub CloseTab(ByVal Half As Long, ByVal K As Long)
+    Dim d As ModuleDoc
+    If K < 1 Or K > mDocs(Half).Count Then Exit Sub
+    Set d = mDocs(Half)(K)
+    If d Is mShown(Half) Then PutInto Half, Nothing
+    mDocs(Half).Remove K
+    If mShown(Half) Is Nothing And mDocs(Half).Count > 0 Then
+        If K > mDocs(Half).Count Then K = mDocs(Half).Count
+        PutInto Half, mDocs(Half)(K)
+    End If
+    ShowTabs
+End Sub
+
+Private Sub ForgetDoc(ByVal Doc As ModuleDoc)
+    Dim h As Long, k As Long
+    For h = 0 To 1
+        For k = mDocs(h).Count To 1 Step -1
+            If mDocs(h)(k) Is Doc Then CloseTab h, k
+        Next
+    Next
+    If mRunDoc Is Doc Then Set mRunDoc = Nothing
+End Sub
+
+Private Sub SplitView(ByVal Yes As Boolean)
+    mSplit = Yes
+    If Yes Then
+        If mDocs(1).Count = 0 And Not mShown(0) Is Nothing Then ShowDoc mShown(0), 1
+    Else
+        mNow = 0
+    End If
+    CheckMenu "View", "split", Yes
+    Arrange
+    ShowTabs
+    UpdateCommands
+End Sub
+
+' Goes to a line (from 0) of a module, and remembers where the cursor was.
+Private Sub GoTo1(ByVal Doc As ModuleDoc, ByVal L As Long, ByVal C As Long)
+    If Doc Is Nothing Then Exit Sub
+    Remember
+    ShowDoc Doc
+    If Not mShown(mNow) Is Doc Then Exit Sub
+    Code(mNow).GoToLine L, C
+    Code(mNow).SetFocus
+End Sub
+
+Private Sub Remember()
+    If mShown(mNow) Is Nothing Then Exit Sub
+    mTrail.Add mShown(mNow).Path & "|" & Code(mNow).CaretL & "|" & Code(mNow).CaretC
+    If mTrail.Count > 50 Then mTrail.Remove 1
+End Sub
+
+Private Sub GoBack()
+    Dim w() As String, d As ModuleDoc
+    If mTrail.Count = 0 Then Exit Sub
+    w = Split(mTrail(mTrail.Count), "|")
+    mTrail.Remove mTrail.Count
+    Set d = Work.DocAt(w(0))
+    If d Is Nothing Then Exit Sub
+    ShowDoc d
+    Code(mNow).GoToLine Val(w(1)), Val(w(2))
+End Sub
+
+Private Function ProjectNow() As ProjectDoc
+    Dim d As ModuleDoc, w() As String
+    If Not mPropDoc Is Nothing And ActiveControl Is ProjectList Then Set ProjectNow = mPropDoc.Project: Exit Function
+    w = Split(ProjectList.RowKey(ProjectList.Chosen) & ":", ":")
+    If Left$(w(0), 1) = "p" And w(1) = "" And ActiveControl Is ProjectList Then If Val(Mid$(w(0), 2)) <= Work.Projects.Count Then Set ProjectNow = Work.Projects(Val(Mid$(w(0), 2))): Exit Function
+    If Not mShown(mNow) Is Nothing Then
+        Set ProjectNow = mShown(mNow).Project
+    End If
+    If ProjectNow Is Nothing Then Set ProjectNow = Work.Startup
+End Function
+
+Private Sub ShowCaption()
+    Dim s As String, p As ProjectDoc
+    If Work Is Nothing Then Exit Sub
+    Set p = Work.Startup
+    s = IDE_NAME
+    If Not p Is Nothing Then
+        s = p.Name & " - " & IDE_NAME & " ["
+        Select Case mDesk.State
+        Case dskCompiling: s = s & "compiling]"
+        Case dskRunning: s = s & "run]"
+        Case dskBreak: s = s & "break]"
+        Case Else: s = s & "design]"
+        End Select
+    End If
+    If Not mShown(mNow) Is Nothing Then s = s & " - [" & mShown(mNow).Name & " (Code)]"
+    If Caption <> s Then Caption = s
+End Sub
+
+' Shift+F2: shows where a name is declared, in std-lib too.
+Private Sub GoToDefinition(ByVal Doc As ModuleDoc, ByVal L As Long, ByVal C As Long)
+    Dim chain As String, path As String, line As Long, note As String, d As ModuleDoc, s As String
+    chain = ChainAt(Doc.Buffer, L, C)
+    If chain = "" Then
+        chain = Code(mNow).NameAt(L, C, line, line)
+        Say IIf(chain = "", "There is no name at the cursor.", "'" & chain & "' is a part of the language itself: there is no source to show.")
+        Exit Sub
+    End If
+    mHelp.Model.Stand Doc, L
+    If mHelp.Model.DefinitionOf(chain, L, C, path, line, note) Then
+        Set d = Work.DocAt(path)
+        If d Is Nothing Then Set d = LibraryDoc(path)
+        s = d.OpenText()
+        If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: Exit Sub
+        line = line - d.Buffer.HeadLines - 1
+        If line < 0 Then line = 0
+        GoTo1 d, line, 0
+        If note = "" And d.IsLibrary Then note = d.Name & " belongs to the standard library: it can be read here, not changed."
+    End If
+    Say note
+End Sub
+
+' A module of std-lib, to look at.
+Private Function LibraryDoc(ByVal Path As String) As ModuleDoc
+    Dim d As ModuleDoc
+    For Each d In mLibrary
+        If LCase$(d.Path) = LCase$(Path) Then Set LibraryDoc = d: Exit Function
+    Next
+    Set d = New ModuleDoc
+    d.Path = Path
+    d.Kind = KindOfFile(Path)
+    d.Name = NameInFile(Path)
+    mLibrary.Add d
+    Set LibraryDoc = d
+End Function
+
+Private Function KindOfFile(ByVal Path As String) As String
+    Select Case Extension(Path)
+    Case "bas": KindOfFile = "module"
+    Case "cls": KindOfFile = "class"
+    Case "frm": KindOfFile = "form"
+    Case "ctl": KindOfFile = "usercontrol"
+    Case "pag": KindOfFile = "propertypage"
+    Case "dob": KindOfFile = "userdocument"
+    End Select
+End Function
+
+' The user begins to change a module of std-lib in another project: the one place that is called for it. True: the text may change.
+' (Later: the procedure is copied into the user's project; ide/DESIGN.md "The library".)
+Private Function MayChangeLibrary(ByVal Doc As ModuleDoc) As Boolean
+    Say Doc.Name & " belongs to the standard library and is not changed from here. Open std-lib's own project (UBECore.ube) to work on it."
+End Function
+
+' ---------------------------------------------------------------- the editors' events
+
+Private Sub Code_Entered(Index As Integer)
+    If mNow <> Index Then
+        mNow = Index
+        ShowTabs
+        ShowCaption
+        FillProperties
+        UpdateCommands
+    End If
+End Sub
+
+Private Sub Code_CaretMoved(Index As Integer)
+    mHeadsLate = True
+    If Index = mNow Then DrawStatus
+End Sub
+
+Private Sub Code_Edited(Index As Integer)
+    Edited1
+End Sub
+
+Private Sub Edited1()
+    mEditNo = mEditNo + 1
+    mEditAt = Timer
+    mTabsLate = True
+End Sub
+
+Private Sub Code_LinesDone(Index As Integer, ByVal First As Long, ByVal Last As Long)
+    Dim k As Long, s As String, b As TextBuffer, carried As Boolean, near As NameBook, wrong As String, t As String, j As Long, d As ModuleDoc
+    Set d = mShown(Index)
+    If d Is Nothing Then Exit Sub
+    Set b = d.Buffer
+    If Last >= b.Count Then Last = b.Count - 1
+    mHelp.Model.Stand d, First
+    Set near = mHelp.Model.NearNames
+    For k = First To Last
+        carried = False
+        If k > 0 Then carried = GoesOn(b.Item(k - 1))
+        s = TidyLine(b.Item(k), near, carried)
+        If s <> b.Item(k) Then b.Change k, 0, k, Len(b.Item(k)), s
+    Next
+    If OptSyntaxBox And First = Last And Not mTicking Then
+        ' (all lines of the statement)
+        k = First
+        Do While k > 0
+            If Not GoesOn(b.Item(k - 1)) Then Exit Do
+            k = k - 1
+        Loop
+        t = b.Item(k): j = k
+        If GoesOn(b.Item(Last)) Then Exit Sub
+        Do While GoesOn(b.Item(j)) And j < b.Count - 1
+            j = j + 1
+            t = t & vbCrLf & b.Item(j)
+        Loop
+        wrong = LineProblem(t, mHelp.Model.ProcTop(b, k) >= 0)
+        If wrong <> "" Then MsgBox "Compile error:" & vbCrLf & vbCrLf & wrong, vbExclamation, IDE_NAME
+    End If
+End Sub
+
+Private Sub Code_Typed(Index As Integer, ByVal Letter As String)
+    If Not mShown(Index) Is Nothing Then mHelp.Typed Code(Index), mShown(Index), Letter
+End Sub
+
+Private Sub Code_BeforeChange(Index As Integer, Cancel As Boolean)
+    If Not mShown(Index) Is Nothing Then If mShown(Index).IsLibrary Then Cancel = Not MayChangeLibrary(mShown(Index)): Exit Sub
+    If mDesk.State = dskDesign Then Exit Sub
+    Cancel = True
+    If mAsked Then Exit Sub
+    If mDesk.State = dskCompiling Then
+        mDesk.CancelMake
+        Cancel = False
+        Exit Sub
+    End If
+    mAsked = True
+    If MsgBox("This change needs a restart. Restart now?" & vbCrLf & vbCrLf & "Yes ends the program, and your change is made: F5 starts it again.", vbQuestion + vbYesNo, IDE_NAME) = vbYes Then
+        mDesk.EndAndWait
+        Cancel = False
+    End If
+    mAsked = False
+End Sub
+
+Private Sub Code_HeadAsked(Index As Integer, ByVal Which As Long)
+    If Not mShown(Index) Is Nothing Then mHelp.ListHead Code(Index), mShown(Index), Which
+End Sub
+
+Private Sub Code_ListTaken(Index As Integer, ByVal Purpose As Long, ByVal Which As Long, ByVal Text As String)
+    If Purpose > 1 And Not mShown(Index) Is Nothing Then mHelp.TakeHead Code(Index), mShown(Index), Purpose - 1, Text
+End Sub
+
+Private Sub Code_MarginClicked(Index As Integer, ByVal Line As Long)
+    If mShown(Index) Is Nothing Then Exit Sub
+    ToggleBreakpoint mShown(Index), Line
+End Sub
+
+Private Sub Code_Hovered(Index As Integer, ByVal L As Long, ByVal C As Long)
+    Dim s As String, chain As String, a As Long
+    If mShown(Index) Is Nothing Then Exit Sub
+    a = C
+    s = Code(Index).WrongAt(L, C)
+    If s = "" And OptTips And mDesk.State = dskBreak Then
+        If Code(Index).HasSelection And InStr(Code(Index).SelText, vbCr) = 0 And Code(Index).CaretL = L Then
+            chain = Code(Index).SelText
+        Else
+            chain = ChainAt(Code(Index).Buffer, L, a)
+        End If
+        If chain <> "" Then s = mDesk.ValueTip(chain)
+    End If
+    If s <> "" Then Code(Index).ShowTip s, L, a, True
+End Sub
+
+Private Sub Code_MenuAsked(Index As Integer)
+    UpdateCommands
+    PopupMenu MenuPop
+End Sub
+
+Private Sub Code_KeyAsked(Index As Integer, KeyCode As Integer, ByVal Shift As Integer)
+    If Shift = 2 And KeyCode = vbKeySpace Then
+        KeyCode = 0
+        Do1 "complete"
+    ElseIf Shift = 3 And KeyCode = vbKeyI Then
+        KeyCode = 0
+        Do1 "params"
+    ElseIf Shift = 3 And KeyCode = vbKeyF2 Then
+        KeyCode = 0
+        Do1 "lastplace"
+    End If
+End Sub
+
+Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
+    Dim s As String
+    If KeyCode = vbKeyCancel Or (KeyCode = vbKeyPause And Shift = 2) Then
+        s = "break"
+    ElseIf KeyCode = vbKeyF5 And Shift = 2 Then
+        s = "start"
+    ElseIf KeyCode = vbKeyF4 And Shift = 2 Then
+        s = "closetab"
+    ElseIf KeyCode = vbKeyTab And (Shift = 2 Or Shift = 3) Then
+        s = IIf(Shift = 2, "nexttab", "backtab")
+    ElseIf KeyCode = vbKeyQ And Shift = 4 Then
+        s = "exit"
+    End If
+    If s <> "" Then KeyCode = 0: Do1 s
+End Sub
+
+' ---------------------------------------------------------------- every now and then
+
+Private Sub Ticker_Timer()
+    Dim said As String, mark As Long, found As Compilation, h As Long, p As ProjectDoc
+    If mTicking Or mGoing Then Exit Sub
+    mTicking = True
+    If mDesk.Tick() Then UpdateCommands
+    ' (a step comes back at once: only a program that goes on running empties the panes)
+    If mDesk.State = dskRunning And LocalList.Count > 0 Then
+        mRuns = mRuns + 1
+        If mRuns > 10 Then LocalList.BeginRows: LocalList.EndRows: CallList.BeginRows: CallList.EndRows
+    Else
+        mRuns = 0
+    End If
+    If mGoing Then mTicking = False: Exit Sub
+    If mHeadsLate Then
+        mHeadsLate = False
+        For h = 0 To 1
+            If Not mShown(h) Is Nothing Then If Not Code(h).ListOpen Then mHelp.ShowHeads Code(h), mShown(h)
+        Next
+    End If
+    If mTabsLate Then mTabsLate = False: ShowTabs: UpdateCommands
+    If mListLate Then mListLate = False: FillProject
+    ' the check
+    If CheckDone(said, mark, found) Then
+        If Not found Is Nothing Then Set mHelp.Model.Compiled = found
+        If mark = mCheckNo Then
+            If mDesk.State <> dskCompiling Then TakeMessages said, False
+            mHeadsLate = True
+        End If
+    End If
+    Set p = ProjectNow()
+    If Not p Is Nothing And Not CheckRuns And mDesk.State <> dskCompiling Then
+        If Not p Is mCheckedFor Or mChecked <> mEditNo And Abs(Timer - mEditAt) > 0.7 Then
+            mChecked = mEditNo
+            Set mCheckedFor = p
+            mCheckNo = mCheckNo + 1
+            If Not CheckBegin(p, mCheckNo) Then mChecked = -1
+        End If
+    End If
+    ' the texts that are not saved
+    If Abs(Timer - mKeepAt) > 4 Then
+        mKeepAt = Timer
+        Work.KeepTexts mEditNo
+    End If
+    mTicking = False
+End Sub
+
+' ---------------------------------------------------------------- mistakes
+
+' Lists the messages of the compiler (a line for each); how many errors there are.
+Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Long
+    Dim rows() As String, k As Long, s As String, p As Long, q As Long, kind As Long, h As Long, d As ModuleDoc, w As String, line As String
+    rows = Split(Replace(Said, vbCr, ""), vbLf)
+    ReDim mMisPath(0 To UBound(rows) + 1): ReDim mMisLine(0 To UBound(rows) + 1): ReDim mMisText(0 To UBound(rows) + 1): ReDim mMisKind(0 To UBound(rows) + 1)
+    mMistakes = 0
+    For k = 0 To UBound(rows)
+        s = rows(k)
+        kind = 0
+        p = InStr(s, ": error: ")
+        If p > 0 Then kind = 1 Else p = InStr(s, ": warning: "): If p > 0 Then kind = 2
+        If kind = 0 And InStr(s, "internal error") > 0 Then kind = 1: p = 0
+        If kind > 0 Then
+            If p > 0 Then mMisText(mMistakes) = Mid$(s, p + IIf(kind = 1, 9, 11)) Else mMisText(mMistakes) = s
+            mMisKind(mMistakes) = kind
+            mMisPath(mMistakes) = "": mMisLine(mMistakes) = 0
+            If p > 1 Then
+                w = Left$(s, p - 1)
+                q = InStrRev(w, "(")
+                If q > 0 And Right$(w, 1) = ")" Then mMisLine(mMistakes) = Val(Mid$(w, q + 1)): w = Left$(w, q - 1)
+                If w <> "ube" Then mMisPath(mMistakes) = w
+            End If
+            mMistakes = mMistakes + 1
+            If kind = 1 Then TakeMessages = TakeMessages + 1
+        End If
+    Next
+    ErrorList.BeginRows
+    For k = 0 To mMistakes - 1
+        Set d = Nothing
+        If mMisPath(k) <> "" Then Set d = Work.DocAt(mMisPath(k))
+        line = ""
+        If Not d Is Nothing Then
+            If d.OpenText() = "" Then line = CStr(mMisLine(k) - d.Buffer.HeadLines): If Val(line) < 1 Then line = ""
+            ErrorList.AddRow mMisText(k) & vbTab & d.Name & vbTab & line, 0, 0, IIf(mMisKind(k) = 1, "wrong", ""), "e" & k
+        Else
+            ErrorList.AddRow mMisText(k) & vbTab & FilePart(mMisPath(k)) & vbTab & IIf(mMisLine(k) > 0, CStr(mMisLine(k)), ""), 0, 0, IIf(mMisKind(k) = 1, "wrong", ""), "e" & k
+        End If
+    Next
+    ErrorList.EndRows
+    LowTabs(0).SetTab 0, "Errors" & IIf(TakeMessages > 0, " (" & TakeMessages & ")", ""), False
+    LowTabs(0).Draw
+    For h = 0 To 1
+        ShowWrongs h
+    Next
+    If Show And TakeMessages > 0 Then SeeLow 0, 0
+End Function
+
+Private Sub ShowWrongs(ByVal Half As Long)
+    Dim k As Long, l As Long, at As Long, size As Long, d As ModuleDoc
+    Code(Half).Hold
+    Code(Half).ClearWrongs
+    If Not mShown(Half) Is Nothing Then
+        For k = 0 To mMistakes - 1
+            If mMisPath(k) <> "" And mMisKind(k) = 1 Then
+                Set d = Work.DocAt(mMisPath(k))
+                If d Is mShown(Half) Then
+                    l = mMisLine(k) - d.Buffer.HeadLines - 1
+                    If l >= 0 And l < d.Buffer.Count Then
+                        WrongPlace d.Buffer.Item(l), mMisText(k), at, size
+                        Code(Half).AddWrong l, at, size, mMisText(k)
+                    End If
+                End If
+            End If
+        Next
+    End If
+    Code(Half).Release
+End Sub
+
+' What is underlined: the name that the message names, else the line.
+Private Sub WrongPlace(ByVal Text As String, ByVal Message As String, ByRef At As Long, ByRef Size As Long)
+    Dim p() As Piece, n As Long, k As Long, w As String
+    n = Pieces(Text, p)
+    For k = 0 To n - 1
+        If p(k).Kind = PC_NAME Then
+            w = Mid$(Text, p(k).At, p(k).Size)
+            If InStr(1, " " & Replace(Replace(Replace(Replace(Message, "'", " "), """", " "), ":", " "), ".", " ") & " ", " " & w & " ", vbTextCompare) > 0 Then At = p(k).At - 1: Size = p(k).Size: Exit Sub
+        End If
+    Next
+    At = Len(Text) - Len(LTrim$(Text))
+    Size = Len(RTrim$(Text)) - At
+    If Size < 1 Then Size = 1
+End Sub
+
+Public Sub FirstMistake()
+    Dim k As Long
+    For k = 0 To mMistakes - 1
+        If mMisKind(k) = 1 Then ErrorList.Chosen = k: GoToMistake k: Exit Sub
+    Next
+End Sub
+
+Private Sub GoToMistake(ByVal K As Long)
+    Dim d As ModuleDoc, l As Long, at As Long, size As Long
+    If K < 0 Or K >= mMistakes Then Exit Sub
+    If mMisPath(K) = "" Then Exit Sub
+    Set d = Work.DocAt(mMisPath(K))
+    If d Is Nothing Then Exit Sub
+    If d.OpenText() <> "" Then Exit Sub
+    l = mMisLine(K) - d.Buffer.HeadLines - 1
+    If l < 0 Then l = 0
+    If l < d.Buffer.Count Then WrongPlace d.Buffer.Item(l), mMisText(K), at, size
+    GoTo1 d, l, at
+End Sub
+
+Private Sub ErrorList_RowOpened(ByVal Index As Long)
+    GoToMistake Index
+End Sub
+
+' ---------------------------------------------------------------- the low dock
+
+Private Sub SeeLow(ByVal Half As Long, ByVal Which As Long)
+    mSeeLow(Half) = True
+    mLowPick(Half) = Which
+    LowTabs(Half).Chosen = Which
+    LowTabs(Half).Draw
+    Arrange
+End Sub
+
+Private Sub LowTabs_Picked(Index As Integer, ByVal Which As Long)
+    SeeLow Index, Which
+    If Index = 0 And Which = 1 Then Immediate.SetFocus
+End Sub
+
+Private Sub LowTabs_MenuAsked(Index As Integer, ByVal Which As Long)
+    mSeeLow(Index) = False
+    Arrange
+End Sub
+
+' View, a window: shows it, or closes it when it is the one that is seen.
+Private Sub ToggleLow(ByVal Half As Long, ByVal Which As Long, ByVal What As Object)
+    If mSeeLow(Half) And mLowPick(Half) = Which And (ActiveControl Is What Or Half = 1 Or Which = 0) Then
+        mSeeLow(Half) = False
+        Arrange
+        If Not mShown(mNow) Is Nothing Then Code(mNow).SetFocus
+    Else
+        SeeLow Half, Which
+        What.SetFocus
+    End If
+End Sub
+
+Public Sub ClearImmediate()
+    ' (VB6 keeps what was printed; so does this. Only a very long text is cut)
+    If Immediate.Buffer.Count > 5000 Then Immediate.Buffer.Take ""
+End Sub
+
+' Text at the end of the Immediate window. WholeLine: it stands in lines of its own.
+Public Sub PrintImmediate(ByVal Text As String, ByVal WholeLine As Boolean)
+    Dim b As TextBuffer, n As Long, l As Long
+    Set b = Immediate.Buffer
+    If WholeLine And Right$(Text, 1) <> vbLf Then Text = Text & vbCrLf
+    Text = Replace(Replace(Text, vbCrLf, vbLf), vbLf, vbCrLf)
+    Immediate.Hold
+    If b.Count > 5000 Then b.Change 0, 0, 1000, 0, ""
+    n = b.Count - 1
+    b.Change n, Len(b.Item(n)), n, Len(b.Item(n)), Text
+    n = b.Count - 1
+    Immediate.GoToLine n, Len(b.Item(n))
+    Immediate.Release
+End Sub
+
+Private Sub Immediate_Typed(ByVal Letter As String)
+    Dim l As Long
+    If Letter <> vbCr Then Exit Sub
+    l = Immediate.CaretL - 1
+    If l >= 0 Then mDesk.Execute Immediate.Buffer.Item(l)
+End Sub
+
+Private Sub LocalList_RowToggled(ByVal Index As Long)
+    mDesk.Toggled LocalList.RowKey(Index)
+End Sub
+
+Private Sub LocalList_RowEdited(ByVal Index As Long, ByVal Text As String)
+    mDesk.PutValue LocalList.RowKey(Index), Text
+End Sub
+
+Private Sub WatchList_RowToggled(ByVal Index As Long)
+    mDesk.Toggled WatchList.RowKey(Index)
+End Sub
+
+Private Sub WatchList_RowEdited(ByVal Index As Long, ByVal Text As String)
+    Dim k As String
+    k = WatchList.RowKey(Index)
+    If Left$(k, 1) = "w" Then k = "v" & WatchList.RowText(Index, 0)
+    mDesk.PutValue k, Text
+End Sub
+
+Private Sub WatchList_MenuAsked(ByVal Index As Long)
+    PopupMenu MenuWatch
+End Sub
+
+Private Sub WatchList_KeyAsked(KeyCode As Integer, ByVal Shift As Integer)
+    If KeyCode = vbKeyDelete Then KeyCode = 0: Do1 "dropwatch"
+End Sub
+
+Private Sub CallList_RowOpened(ByVal Index As Long)
+    mDesk.PickFrame CallList.RowKey(Index)
+End Sub
+
+Private Sub CallList_RowToggled(ByVal Index As Long)
+    mDesk.Toggled CallList.RowKey(Index)
+End Sub
+
+' ---------------------------------------------------------------- break mode
+
+' The state of the program or the compiler is another one.
+Public Sub StateChanged()
+    Dim k As Long
+    For k = 0 To 1
+        SetAsking k
+    Next
+    ShowCaption
+    UpdateCommands
+    DrawStatus
+    If mDesk.State = dskDesign Then
+        LocalList.BeginRows: LocalList.EndRows
+        CallList.BeginRows: CallList.EndRows
+        mDesk.FillWatches
+    End If
+End Sub
+
+' Whether the first letter asks (Code_BeforeChange).
+Private Sub SetAsking(ByVal Half As Long)
+    Dim yes As Boolean
+    yes = (mDesk.State <> dskDesign)
+    If Not mShown(Half) Is Nothing Then If mShown(Half).IsLibrary Then yes = True
+    Code(Half).AsksFirst = yes
+End Sub
+
+Public Sub ComeUp()
+    If WindowState = vbMinimized Then WindowState = vbNormal
+    AppActivate Caption
+    SetFocus
+    If Not mSeeLow(1) Then SeeLow 1, 0
+End Sub
+
+' The statement (a line of the file) that runs next, or that waits for a call.
+Public Sub ShowRunning(ByVal Doc As ModuleDoc, ByVal FileLine As Long, ByVal IsNext As Boolean)
+    Dim k As Long
+    If Doc Is Nothing Then Exit Sub
+    If Doc.OpenText() <> "" Then Exit Sub
+    Set mRunDoc = Doc
+    k = FileLine - Doc.Buffer.HeadLines - 1
+    mRunLine = IIf(IsNext, k, -1)
+    mCallLine = IIf(IsNext, -1, k)
+    ShowDoc Doc
+    Code(mNow).GoToLine k, 0
+    ShowRunningIn 0: ShowRunningIn 1
+    Code(mNow).SetFocus
+End Sub
+
+Private Sub ShowRunningIn(ByVal Half As Long)
+    If Not mRunDoc Is Nothing And mShown(Half) Is mRunDoc Then Code(Half).SetRunning mRunLine, mCallLine Else Code(Half).SetRunning -1, -1
+End Sub
+
+Public Sub LeaveBreak()
+    Set mRunDoc = Nothing
+    ShowRunningIn 0: ShowRunningIn 1
+    Code(0).HideTip: Code(1).HideTip
+    Say "Running."
+End Sub
+
+' The box for a run-time error: 1 End, 2 Debug.
+Public Function AskError(ByVal Number As Long, ByVal Text As String) As Long
+    AskError = ErrorBox.Ask(Number, Text)
+    Unload ErrorBox
+End Function
+
+Private Sub ToggleBreakpoint(ByVal Doc As ModuleDoc, ByVal L As Long)
+    Dim b As TextBuffer, w As String, isOn As Boolean
+    Set b = Doc.Buffer
+    Do While L > 0
+        If Not GoesOn(b.Item(L - 1)) Then Exit Do
+        L = L - 1
+    Loop
+    isOn = (b.Mark(L) And 2) = 0
+    If isOn Then
+        w = StartWords(b.Item(L), 1)
+        If w = "" And InStr(Trim$(b.Item(L)), ".") <> 1 Or InStr(" dim const declare type enum option implements event deftype attribute withevents ", " " & w & " ") > 0 And w <> "" Or mHelp.Model.ProcTop(b, L) < 0 Then
+            Say "A breakpoint needs a line with a statement."
+            Exit Sub
+        End If
+    End If
+    If Not mDesk.Breakpoint(Doc, L, isOn) And isOn Then Say "A breakpoint needs a line with a statement.": Exit Sub
+    b.Mark(L) = b.Mark(L) Xor 2
+End Sub
+
+Private Sub ClearMarks(ByVal Bit As Long)
+    Dim p As ProjectDoc, d As ModuleDoc, k As Long
+    For Each p In Work.Projects
+        For Each d In p.Docs
+            If Not d.Buffer Is Nothing Then
+                For k = 0 To d.Buffer.Count - 1
+                    If (d.Buffer.Mark(k) And Bit) <> 0 Then d.Buffer.Mark(k) = d.Buffer.Mark(k) And Not Bit
+                Next
+            End If
+        Next
+    Next
+End Sub
+
+Private Sub NextMark(ByVal Back As Boolean)
+    Dim b As TextBuffer, k As Long, n As Long, l As Long
+    If mShown(mNow) Is Nothing Then Exit Sub
+    Set b = mShown(mNow).Buffer
+    l = Code(mNow).CaretL
+    For n = 1 To b.Count
+        k = (l + IIf(Back, b.Count - n, n)) Mod b.Count
+        If (b.Mark(k) And 1) <> 0 Then Code(mNow).GoToLine k, 0: Exit Sub
+    Next
+End Sub
+
+' The expression at the cursor, for the watches.
+Private Function ExpressionNow() As String
+    Dim c As Long
+    If mShown(mNow) Is Nothing Then Exit Function
+    If Code(mNow).HasSelection Then
+        ExpressionNow = Code(mNow).SelText
+        If InStr(ExpressionNow, vbCr) > 0 Then ExpressionNow = ""
+    Else
+        c = Code(mNow).CaretC
+        ExpressionNow = ChainAt(mShown(mNow).Buffer, Code(mNow).CaretL, c)
+    End If
+End Function
+
+Private Sub AskWatch(ByVal Key As String)
+    Dim w() As String, m As String, p As String, top As Long, s As String
+    If Key <> "" Then
+        s = mDesk.WatchAt(Key)
+        If s = "" Then Exit Sub
+        w = Split(s, vbTab)
+    Else
+        If Not mShown(mNow) Is Nothing Then
+            m = mShown(mNow).Name
+            top = mHelp.Model.ProcTop(mShown(mNow).Buffer, Code(mNow).CaretL)
+            If top >= 0 Then s = ProcStart(mShown(mNow).Buffer.Item(top), p)
+        End If
+        If m = "" Then m = "*"
+        If p = "" Then p = "*"
+        w = Split(ExpressionNow() & vbTab & "0" & vbTab & m & vbTab & p, vbTab)
+    End If
+    If WatchBox.Ask(w, Key <> "") Then
+        If Key <> "" Then mDesk.RemoveWatch Key
+        mDesk.AddWatch w(0), Val(w(1)), w(2), w(3)
+        SeeLow 1, 1
+    End If
+    Unload WatchBox
+End Sub
+
+' ---------------------------------------------------------------- the Project window
+
+Private Function GroupOf(ByVal Doc As ModuleDoc) As Long
+    Select Case Doc.Kind
+    Case "form": GroupOf = 0
+    Case "module": GroupOf = 1
+    Case "class": GroupOf = 2
+    Case "usercontrol": GroupOf = 3
+    Case "propertypage": GroupOf = 4
+    Case Else: GroupOf = 5
+    End Select
+End Function
+
+Private Sub FillProject()
+    Dim p As ProjectDoc, d As ModuleDoc, n As Long, g As Long, names() As String, icons() As String, key As String, has As Boolean, k As Long, shut As Boolean, list() As ModuleDoc, m As Long, j As Long
+    names = Split("Forms|Modules|Class Modules|User Controls|Property Pages|User Documents", "|")
+    icons = Split("form|module|class|control|page|page", "|")
+    Set mRowDoc = New Collection
+    ProjectList.BeginRows
+    For Each p In Work.Projects
+        n = n + 1
+        key = "p" & n
+        shut = InStr(mClosedRows, "|" & key & "|") > 0
+        ProjectList.AddRow p.Name & " (" & IIf(p.Path = "", "new", FilePart(p.Path)) & ")" & IIf(p.Dirty, " *", "") & IIf(Work.Projects.Count > 1 And p Is Work.Startup, "  - starts", ""), 0, IIf(shut, 1, 2), "project", key
+        If Not shut Then
+            For g = 0 To 5
+                m = 0
+                ReDim list(0 To p.Docs.Count)
+                For Each d In p.Docs
+                    If GroupOf(d) = g Then
+                        j = m
+                        Do While j > 0
+                            If LCase$(list(j - 1).Name) <= LCase$(d.Name) Then Exit Do
+                            Set list(j) = list(j - 1)
+                            j = j - 1
+                        Loop
+                        Set list(j) = d
+                        m = m + 1
+                    End If
+                Next
+                If m > 0 Then
+                    key = "p" & n & ":" & g
+                    shut = InStr(mClosedRows, "|" & key & "|") > 0
+                    ProjectList.AddRow names(g), 1, IIf(shut, 1, 2), "folder", key
+                    If Not shut Then
+                        For k = 0 To m - 1
+                            Set d = list(k)
+                            key = "d" & n & ":" & LCase$(d.Name)
+                            mRowDoc.Add d, key
+                            ProjectList.AddRow d.Name & " (" & FilePart(d.Path) & ")" & IIf(d.Dirty, " *", ""), 2, 0, icons(g), key
+                        Next
+                    End If
+                End If
+            Next
+        End If
+    Next
+    ProjectList.EndRows
+End Sub
+
+Private Function DocOfRow(ByVal Index As Long) As ModuleDoc
+    Dim k As String
+    k = ProjectList.RowKey(Index)
+    If Left$(k, 1) = "d" Then Set DocOfRow = mRowDoc(k)
+End Function
+
+Private Sub ProjectList_RowPicked(ByVal Index As Long)
+    Set mPropDoc = DocOfRow(Index)
+    FillProperties
+    UpdateCommands
+End Sub
+
+Private Sub ProjectList_RowOpened(ByVal Index As Long)
+    Dim d As ModuleDoc
+    Set d = DocOfRow(Index)
+    If d Is Nothing Then ProjectList_RowToggled Index: Exit Sub
+    ShowDoc d
+    If Not mShown(mNow) Is Nothing Then Code(mNow).SetFocus
+End Sub
+
+Private Sub ProjectList_RowToggled(ByVal Index As Long)
+    Dim k As String
+    k = "|" & ProjectList.RowKey(Index) & "|"
+    If ProjectList.RowState(Index) = 2 Then mClosedRows = mClosedRows & k Else mClosedRows = Replace(mClosedRows, k, "")
+    FillProject
+End Sub
+
+Private Sub ProjectList_MenuAsked(ByVal Index As Long)
+    UpdateCommands
+    PopupMenu MenuList
+End Sub
+
+Private Sub ProjectList_CloseAsked()
+    mSeeProject = False: Arrange
+End Sub
+
+Private Sub PropertyList_CloseAsked()
+    mSeeProps = False: Arrange
+End Sub
+
+' The module that commands of the Project menu are about.
+Private Function DocNow() As ModuleDoc
+    If ActiveControl Is ProjectList Or ActiveControl Is PropertyList Then Set DocNow = mPropDoc
+    If DocNow Is Nothing Then Set DocNow = mShown(mNow)
+End Function
+
+' ---------------------------------------------------------------- the Properties window
+
+Private Sub FillProperties()
+    Dim d As ModuleDoc, h() As String, k As Long, s As String, level As Long, nm As String, p As Long, w() As String, inner As Long, v As String, base As Long, shut As Boolean
+    Set d = mPropDoc
+    If d Is Nothing Or Not ActiveControl Is ProjectList Then Set d = mShown(mNow)
+    PropertyList.BeginRows
+    If d Is Nothing Then PropertyList.Title = "Properties": PropertyList.EndRows: Exit Sub
+    If d.OpenText() <> "" Then PropertyList.EndRows: Exit Sub
+    Set mPropDoc = d
+    PropertyList.Title = "Properties - " & d.Name & " " & d.KindShown
+    PropertyList.AddRow "(Name)" & vbTab & d.Name, 0, 0, "", "(Name)"
+    If d.Kind = "class" Or d.Kind = "usercontrol" Then PropertyList.AddRow IIf(d.Kind = "class", "Instancing", "Public") & vbTab & InstancingOf(d), 0, 0, "", "(Instancing)"
+    If d.Kind <> "module" And d.Kind <> "class" Then
+        h = Split(Replace(d.Buffer.Head, vbCr, ""), vbLf)
+        For k = 0 To UBound(h)
+            s = Trim$(h(k))
+            If Left$(s, 6) = "Begin " Then
+                w = Split(s, " ")
+                level = level + 1
+                If level > 1 And inner = 0 Then
+                    nm = "c" & w(2) & k
+                    shut = InStr(mOpenProps, "|" & nm & "|") = 0
+                    PropertyList.AddRow w(2) & vbTab & Mid$(w(1), InStr(w(1), ".") + 1), 0, IIf(shut, 1, 2), "control", nm
+                    base = level
+                    If shut Then inner = level
+                End If
+            ElseIf s = "End" Then
+                If inner = level Then inner = 0
+                level = level - 1
+            ElseIf Left$(s, 13) = "BeginProperty" Or s = "EndProperty" Then
+            ElseIf level > 0 And inner = 0 Then
+                p = InStr(s, "=")
+                If p > 0 Then
+                    v = Trim$(Mid$(s, p + 1))
+                    If InStr(v, "'") > 0 And Left$(v, 1) <> """" Then v = Trim$(Left$(v, InStr(v, "'") - 1)) & " - " & Mid$(v, InStr(v, "'") + 1)
+                    If Left$(v, 1) = """" And Right$(v, 1) = """" And Len(v) > 1 Then v = Mid$(v, 2, Len(v) - 2)
+                    PropertyList.AddRow Trim$(Left$(s, p - 1)) & vbTab & v, IIf(level > 1, 1, 0), 0, "", "p" & k, cSoft
+                End If
+            End If
+        Next
+    End If
+    PropertyList.EndRows
+End Sub
+
+Private Sub PropertyList_RowToggled(ByVal Index As Long)
+    Dim k As String
+    k = "|" & PropertyList.RowKey(Index) & "|"
+    If PropertyList.RowState(Index) = 2 Then mOpenProps = Replace(mOpenProps, k, "") Else mOpenProps = mOpenProps & k
+    FillProperties
+End Sub
+
+Private Function InstancingOf(ByVal Doc As ModuleDoc) As String
+    Dim made As Boolean, seen As Boolean
+    made = AttributeOf(Doc.Buffer.Head, "VB_Creatable") = "True": seen = AttributeOf(Doc.Buffer.Head, "VB_Exposed") = "True"
+    If Doc.Kind = "usercontrol" Then InstancingOf = IIf(seen, "True", "False"): Exit Function
+    If Not seen Then
+        InstancingOf = "1 - Private"
+    ElseIf Not made Then
+        InstancingOf = "2 - PublicNotCreatable"
+    ElseIf AttributeOf(Doc.Buffer.Head, "VB_GlobalNameSpace") = "True" Then
+        InstancingOf = IIf(InStr(1, Doc.Buffer.Head, "MultiUse = 0", vbTextCompare) > 0, "4 - GlobalSingleUse", "6 - GlobalMultiUse")
+    Else
+        InstancingOf = IIf(InStr(1, Doc.Buffer.Head, "MultiUse = 0", vbTextCompare) > 0, "3 - SingleUse", "5 - MultiUse")
+    End If
+End Function
+
+Private Sub PropertyList_RowEdited(ByVal Index As Long, ByVal Text As String)
+    Dim d As ModuleDoc, n As Long, h As String
+    Set d = mPropDoc
+    If d Is Nothing Then Exit Sub
+    If d.IsLibrary Then FillProperties: MayChangeLibrary d: Exit Sub
+    If mDesk.State <> dskDesign Then Say "Properties are changed in design mode.": FillProperties: Exit Sub
+    Select Case PropertyList.RowKey(Index)
+    Case "(Name)"
+        Text = Trim$(Text)
+        If Not IsGoodName(Text) Then
+            MsgBox "'" & Text & "' is not a name: a name begins with a letter and has only letters, digits and _.", vbExclamation, IDE_NAME
+        ElseIf LCase$(Text) <> LCase$(d.Name) And Not Work.DocNamed(d.Project, Text) Is Nothing Then
+            MsgBox "The project has a module with the name " & Text & " already.", vbExclamation, IDE_NAME
+        Else
+            d.Rename Text
+            d.Project.DocMoved d, Text, d.Path
+            Edited1
+            mListLate = True
+        End If
+    Case "(Instancing)"
+        h = d.Buffer.Head
+        If d.Kind = "usercontrol" Then
+            h = PutAttribute(PutAttribute(h, "VB_Exposed", Left$(LCase$(Text), 1) = "t"), "VB_Creatable", True)
+        Else
+            n = Val(Text)
+            If n < 1 Or n > 6 Then
+                MsgBox "Instancing is 1 Private, 2 PublicNotCreatable, 3 SingleUse, 4 GlobalSingleUse, 5 MultiUse or 6 GlobalMultiUse.", vbExclamation, IDE_NAME
+                FillProperties
+                Exit Sub
+            End If
+            h = PutAttribute(PutAttribute(PutAttribute(h, "VB_Exposed", n > 1), "VB_Creatable", n <> 2), "VB_GlobalNameSpace", n = 4 Or n = 6)
+            If n = 3 Or n = 4 Then
+                h = Replace(h, "MultiUse = -1  'True", "MultiUse = 0   'False")
+            Else
+                h = Replace(h, "MultiUse = 0   'False", "MultiUse = -1  'True")
+            End If
+        End If
+        If h <> d.Buffer.Head Then d.Buffer.Head = h: d.Buffer.NeverSaved: Edited1: mListLate = True
+    Case Else
+        Say "The properties of forms are changed in the designer, which comes in the IDE's next stage."
+    End Select
+    FillProperties
+End Sub
+
+Private Function PutAttribute(ByVal Head As String, ByVal Name As String, ByVal Yes As Boolean) As String
+    PutAttribute = Replace(Head, "Attribute " & Name & " = " & IIf(Yes, "False", "True"), "Attribute " & Name & " = " & IIf(Yes, "True", "False"))
+End Function
+
+Public Function IsGoodName(ByVal Text As String) As Boolean
+    Dim k As Long
+    If Text = "" Or Len(Text) > 255 Then Exit Function
+    If Not IsNameStart(AscW(Text)) Or Left$(Text, 1) = "_" Then Exit Function
+    For k = 1 To Len(Text)
+        If Not IsNameChar(AscW(Mid$(Text, k, 1))) Then Exit Function
+    Next
+    IsGoodName = InStr(1, LanguageWords(), " " & Text & " ", vbTextCompare) = 0
+End Function
+
+' ---------------------------------------------------------------- projects
+
+' Opens a project or a group in place of what is open.
+Private Sub OpenPath(ByVal Path As String)
+    Dim missing As String, s As String
+    s = Work.OpenFile(Path, missing)
+    If s <> "" Then MsgBox s, vbExclamation, IDE_NAME
+    If missing <> "" Then MsgBox "These files were not found:" & vbCrLf & vbCrLf & missing, vbExclamation, IDE_NAME
+    If Work.Projects.Count = 0 Then Exit Sub
+    KeepRecent Path
+    ProjectOpened
+End Sub
+
+Private Sub ProjectOpened()
+    Dim d As ModuleDoc, first As ModuleDoc
+    FillProject
+    Set mCheckedFor = Nothing
+    ' the module that has Sub Main, or the first one
+    If Not Work.Startup Is Nothing Then
+        For Each d In Work.Startup.Docs
+            If first Is Nothing Then Set first = d
+            If d.Dirty Then Set first = d: Exit For
+        Next
+    End If
+    If Not first Is Nothing Then ShowDoc first
+    StateChanged
+    Say ""
+    If Not mShown(mNow) Is Nothing Then Code(mNow).SetFocus
+End Sub
+
+Private Function CloseProjects() As Boolean
+    Dim h As Long
+    If Not MayLoseTexts("") Then Exit Function
+    mDesk.EndAndWait
+    CheckWait
+    For h = 0 To 1
+        PutInto h, Nothing
+        Set mDocs(h) = New Collection
+    Next
+    Set mPropDoc = Nothing: Set mRunDoc = Nothing: Set mCheckedFor = Nothing
+    Set mTrail = New Collection
+    mMistakes = 0
+    ErrorList.BeginRows: ErrorList.EndRows
+    Work.CloseAll
+    Edited1
+    ShowTabs
+    FillProject
+    FillProperties
+    CloseProjects = True
+End Function
+
+' Asks about what is not saved. False: the user wants to go on working.
+Private Function MayLoseTexts(ByVal Only As String) As Boolean
+    Dim s As String
+    LeaveEditors
+    s = Work.Unsaved()
+    If s = "" Then MayLoseTexts = True: Exit Function
+    Select Case MsgBox("Save changes to the following files?" & vbCrLf & vbCrLf & s, vbQuestion + vbYesNoCancel, IDE_NAME)
+    Case vbYes: MayLoseTexts = SaveAll()
+    Case vbNo: MayLoseTexts = True
+    End Select
+End Function
+
+Private Sub LeaveEditors()
+    Code(0).Leave: Code(1).Leave
+End Sub
+
+Private Function FilterOf(ByVal Doc As ModuleDoc) As String
+    FilterOf = Split("Form Files|Basic Files|Class Files|User Control Files|Property Page Files|User Document Files", "|")(GroupOf(Doc)) & "|*." & EndingOf(Doc.Kind) & "|All Files|*.*"
+End Function
+
+Private Function EndingOf(ByVal Kind As String) As String
+    Select Case Kind
+    Case "module": EndingOf = "bas"
+    Case "class": EndingOf = "cls"
+    Case "form": EndingOf = "frm"
+    Case "usercontrol": EndingOf = "ctl"
+    Case "propertypage": EndingOf = "pag"
+    Case Else: EndingOf = "dob"
+    End Select
+End Function
+
+Private Function SaveDoc(ByVal Doc As ModuleDoc, ByVal AsAnother As Boolean) As Boolean
+    Dim s As String, enc As Long, was As String
+    LeaveEditors
+    If Doc.OpenText() <> "" Then Exit Function
+    If Doc.IsLibrary Then Say Doc.Name & " belongs to the standard library: it is not saved from here.": Exit Function
+    If Doc.IsNew Or AsAnother Then
+        s = AskFile("Save " & Doc.Name & " As", True, FilterOf(Doc), IIf(Doc.IsNew, FolderForNew(Doc.Project), FolderPart(Doc.Path)), Doc.Name & "." & EndingOf(Doc.Kind))
+        If s = "" Then Exit Function
+        ' (the binary part of a form goes with it)
+        was = Left$(Doc.Path, Len(Doc.Path) - Len(Extension(Doc.Path))) & BinaryOf(Doc.Kind)
+        If s <> Doc.Path And FileExists(was) And BinaryOf(Doc.Kind) <> "" Then
+            FileCopy was, Left$(s, Len(s) - Len(Extension(s))) & BinaryOf(Doc.Kind)
+            Doc.Buffer.Head = Replace(Doc.Buffer.Head, """" & FilePart(was) & """", """" & FilePart(Left$(s, Len(s) - Len(Extension(s))) & BinaryOf(Doc.Kind)) & """", , , vbTextCompare)
+        End If
+        Doc.Project.DocMoved Doc, Doc.Name, s
+    End If
+    enc = Doc.Buffer.Encoding
+    s = Doc.Save()
+    If s <> "" Then MsgBox "Not saved: " & s, vbExclamation, IDE_NAME: Exit Function
+    If enc = ENC_ANSI And Doc.Buffer.Encoding <> ENC_ANSI Then Say Doc.Name & " has letters outside this system's ANSI code page and was saved as UTF-8 (VB6 does not read that)." Else Say Doc.Path & " was saved."
+    SaveDoc = True
+    mTabsLate = True: mListLate = True
+    Edited1
+End Function
+
+Private Function BinaryOf(ByVal Kind As String) As String
+    Select Case Kind
+    Case "form": BinaryOf = "frx"
+    Case "usercontrol": BinaryOf = "ctx"
+    Case "propertypage": BinaryOf = "pgx"
+    Case "userdocument": BinaryOf = "dox"
+    End Select
+End Function
+
+Private Function FolderForNew(ByVal Project As ProjectDoc) As String
+    If Project.Path <> "" Then FolderForNew = FolderPart(Project.Path) Else FolderForNew = GetSetting("UBE", "Window", "Folder", UserFolder())
+End Function
+
+Private Function UserFolder() As String
+    UserFolder = Environ$(IIf(PathSeparator() = "\", "USERPROFILE", "HOME"))
+    If FolderExists(JoinPath(UserFolder, "Documents")) Then UserFolder = JoinPath(UserFolder, "Documents")
+End Function
+
+Private Function SaveProject(ByVal Project As ProjectDoc, ByVal AsAnother As Boolean) As Boolean
+    Dim d As ModuleDoc, s As String
+    If Project Is Nothing Then Exit Function
+    LeaveEditors
+    For Each d In Project.Docs
+        If d.IsNew And Project.Path = "" Then
+            If Not SaveDoc(d, False) Then Exit Function
+            SaveSetting "UBE", "Window", "Folder", FolderPart(d.Path)
+        ElseIf d.Dirty Then
+            If Not SaveDoc(d, False) Then Exit Function
+        End If
+    Next
+    If Project.Path = "" Or AsAnother Then
+        s = AskFile("Save " & Project.Name & " As", True, "UBE Projects|*.ube|VB6 Projects|*.vbp|All Files|*.*", FolderForNew(Project), IIf(Project.Path = "", Project.Name & ".ube", FilePart(Project.Path)))
+        If s = "" Then Exit Function
+        Project.Move s
+        KeepRecent s
+    End If
+    If Project.Dirty Then
+        s = Project.Save()
+        If s <> "" Then MsgBox "Not saved: " & s, vbExclamation, IDE_NAME: Exit Function
+        Say Project.Path & " was saved."
+    End If
+    SaveProject = True
+    mListLate = True
+    Edited1
+    ShowCaption
+End Function
+
+Private Function SaveAll() As Boolean
+    Dim p As ProjectDoc, s As String
+    For Each p In Work.Projects
+        If Not SaveProject(p, False) Then Exit Function
+    Next
+    If Work.Projects.Count > 1 And Work.GroupDirty Then
+        If Work.GroupPath = "" Then Work.GroupPath = AskFile("Save Group As", True, "Project Groups|*.vbg|All Files|*.*", FolderPart(Work.Startup.Path), "Group1.vbg")
+        If Work.GroupPath = "" Then Exit Function
+        s = Work.SaveGroup()
+        If s <> "" Then MsgBox "Not saved: " & s, vbExclamation, IDE_NAME: Exit Function
+        KeepRecent Work.GroupPath
+    End If
+    SaveAll = True
+End Function
+
+Private Sub NewProject(ByVal Beside As Boolean)
+    Dim kind As Long, p As ProjectDoc, d As ModuleDoc, nm As String, n As Long, q As ProjectDoc, used As Boolean
+    kind = NewBox.Ask()
+    Unload NewBox
+    If kind = 0 Then Exit Sub
+    If Not Beside Then If Not CloseProjects() Then Exit Sub
+    Do
+        n = n + 1
+        nm = "Project" & n
+        used = False
+        For Each q In Work.Projects
+            If LCase$(q.Name) = LCase$(nm) Then used = True
+        Next
+    Loop While used
+    Set p = New ProjectDoc
+    p.Make Split("|Exe|Exe|OleDll|OleExe|Control", "|")(kind), nm, NewFolder(nm), kind = 2
+    Work.AddProject p
+    Select Case kind
+    Case 1: AddNew p, "form": AddNew p, "module": StartsForm p
+    Case 2: AddNew p, "module": StartsConsole p
+    Case 3, 4: AddNew p, "class": SeenOutside p
+    Case 5: AddNew p, "usercontrol": SeenOutside p
+    End Select
+    ProjectOpened
+End Sub
+
+Private Function NewFolder(ByVal Name As String) As String
+    NewFolder = JoinPath(StateFolder(), "new")
+    MakeFolder NewFolder
+End Function
+
+' A program starts in Sub Main: a new one shows its form there.
+Private Sub StartsForm(ByVal Project As ProjectDoc)
+    Dim b As TextBuffer
+    Set b = Project.Docs(2).Buffer
+    b.Take IIf(OptDeclare, "Option Explicit" & vbCrLf & vbCrLf, "") & "Public Sub Main()" & vbCrLf & "    " & Project.Docs(1).Name & ".Show" & vbCrLf & "End Sub" & vbCrLf
+End Sub
+
+Private Sub StartsConsole(ByVal Project As ProjectDoc)
+    Dim b As TextBuffer
+    Set b = Project.Docs(1).Buffer
+    b.Take IIf(OptDeclare, "Option Explicit" & vbCrLf & vbCrLf, "") & "Public Sub Main()" & vbCrLf & "    " & vbCrLf & "End Sub" & vbCrLf
+    Project.Docs(1).CaretL = IIf(OptDeclare, 3, 1): Project.Docs(1).CaretC = 4
+End Sub
+
+Private Sub SeenOutside(ByVal Project As ProjectDoc)
+    With Project.Docs(1).Buffer
+        .Head = PutAttribute(PutAttribute(.Head, "VB_Exposed", True), "VB_Creatable", True)
+    End With
+End Sub
+
+' Adds a new module with the next free name.
+Private Function AddNew(ByVal Project As ProjectDoc, ByVal Kind As String) As ModuleDoc
+    Dim d As ModuleDoc, n As Long, nm As String, t As String
+    Set d = New ModuleDoc
+    d.Kind = Kind
+    Do
+        n = n + 1
+        nm = d.KindShown & n
+    Loop Until Work.DocNamed(Project, nm) Is Nothing
+    d.Name = nm
+    d.Path = JoinPath(Project.Folder, nm & "." & EndingOf(Kind))
+    t = NewModuleText(Kind, nm)
+    If Not OptDeclare Then t = Replace(t, "Option Explicit" & vbCrLf & vbCrLf, "")
+    d.TakeText t, ENC_ANSI
+    d.IsNew = True
+    Project.AddDoc d
+    d.CaretL = d.Buffer.Count - 1
+    Set AddNew = d
+End Function
+
+Private Sub AddKind(ByVal Kind As String)
+    Dim p As ProjectDoc, d As ModuleDoc
+    Set p = ProjectNow()
+    If p Is Nothing Then Exit Sub
+    If mDesk.State <> dskDesign Then Say "Modules are added in design mode.": Exit Sub
+    Set d = AddNew(p, Kind)
+    FillProject
+    ShowDoc d
+    Edited1
+    Code(mNow).SetFocus
+End Sub
+
+Private Sub AddFile()
+    Dim p As ProjectDoc, d As ModuleDoc, f As String, s As String
+    Set p = ProjectNow()
+    If p Is Nothing Or mDesk.State <> dskDesign Then Exit Sub
+    f = AskFile("Add File", False, "Basic Files|*.frm;*.bas;*.cls;*.ctl;*.pag;*.dob|All Files|*.*", FolderForNew(p), "")
+    If f = "" Then Exit Sub
+    Set d = New ModuleDoc
+    d.Kind = KindOfFile(f)
+    If d.Kind = "" Then MsgBox FilePart(f) & " is no module of a project.", vbExclamation, IDE_NAME: Exit Sub
+    d.Path = f
+    s = d.OpenText()
+    If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: Exit Sub
+    d.Name = NameInFile(f)
+    If Not Work.DocNamed(p, d.Name) Is Nothing Then MsgBox "The project has a module with the name " & d.Name & " already.", vbExclamation, IDE_NAME: Exit Sub
+    p.AddDoc d
+    FillProject
+    ShowDoc d
+    Edited1
+End Sub
+
+Private Sub RemoveModule()
+    Dim d As ModuleDoc
+    Set d = DocNow()
+    If d Is Nothing Or mDesk.State <> dskDesign Then Exit Sub
+    If d.Project Is Nothing Then Exit Sub
+    If d.Dirty Then
+        Select Case MsgBox("Save changes to " & d.Name & " before it is removed?", vbQuestion + vbYesNoCancel, IDE_NAME)
+        Case vbYes: If Not SaveDoc(d, False) Then Exit Sub
+        Case vbCancel: Exit Sub
+        End Select
+    End If
+    ForgetDoc d
+    d.Project.RemoveDoc d
+    If mPropDoc Is d Then Set mPropDoc = Nothing
+    FillProject
+    FillProperties
+    Edited1
+End Sub
+
+Private Sub RemoveProject()
+    Dim p As ProjectDoc, d As ModuleDoc
+    Set p = ProjectNow()
+    If p Is Nothing Or mDesk.State <> dskDesign Then Exit Sub
+    If Work.Projects.Count = 1 Then If CloseProjects() Then Edited1: Exit Sub Else Exit Sub
+    If Not MayLoseTexts("") Then Exit Sub
+    For Each d In p.Docs
+        ForgetDoc d
+    Next
+    Set mPropDoc = Nothing
+    CheckWait
+    Work.RemoveProject p
+    FillProject
+    FillProperties
+    Set mCheckedFor = Nothing
+End Sub
+
+Private Sub KeepRecent(ByVal Path As String)
+    Dim k As Long, s As String, list As String, n As Long
+    list = Path & "|"
+    n = 1
+    For k = 0 To 3
+        s = GetSetting("UBE", "Recent", "File" & k, "")
+        If s <> "" And LCase$(s) <> LCase$(Path) And n < 4 Then list = list & s & "|": n = n + 1
+    Next
+    For k = 0 To 3
+        SaveSetting "UBE", "Recent", "File" & k, Split(list & "||||", "|")(k)
+    Next
+    ShowRecent
+End Sub
+
+Private Sub ShowRecent()
+    Dim k As Long, s As String, m As Menu
+    For Each m In FileDo
+        If Left$(m.Tag, 6) = "recent" Then
+            k = Val(Mid$(m.Tag, 7))
+            s = GetSetting("UBE", "Recent", "File" & k, "")
+            m.Visible = (s <> "") Or k = 0
+            m.Caption = IIf(s = "", "(no recent projects)", "&" & k + 1 & " " & Replace(s, "&", "&&"))
+            m.Enabled = (s <> "")
+        End If
+    Next
+End Sub
+
+' ---------------------------------------------------------------- Make
+
+Private Sub MakeProgram(ByVal Other As Boolean)
+    Dim p As ProjectDoc, linux As Boolean, nm As String, e As String, f As String, files As String, folder As String
+    Set p = ProjectNow()
+    If p Is Nothing Or mDesk.State <> dskDesign Then Exit Sub
+    LeaveEditors
+    linux = (PathSeparator() = "/") Xor Other
+    Select Case LCase$(p.Setting("Type"))
+    Case "oledll": e = "dll"
+    Case "control": e = "ocx"
+    Case Else: e = "exe"
+    End Select
+    nm = p.Setting("ExeName32")
+    If nm = "" Then nm = p.Name
+    If LCase$(Extension(nm)) = "exe" Or LCase$(Extension(nm)) = "dll" Or LCase$(Extension(nm)) = "ocx" Then nm = Left$(nm, Len(nm) - 4)
+    If linux Then
+        If e <> "exe" Then nm = nm & ".so"
+        files = "Linux Programs|*.*"
+    Else
+        nm = nm & "." & e
+        files = "Windows Programs|*." & e & "|All Files|*.*"
+    End If
+    folder = p.Setting("Path32")
+    If folder <> "" And p.Path <> "" Then folder = FullPath(p.Folder, folder) Else folder = FolderForNew(p)
+    f = AskFile("Make " & p.Name & IIf(linux, " for Linux", " for Windows"), True, files, folder, nm)
+    If f <> "" Then mDesk.Make p, f, linux
+End Sub
+
+' ---------------------------------------------------------------- looking for text
+
+' The lines that are searched: Scope 0 the procedure, 1 the module, 2 the project, 3 the selection.
+Public Sub FindNow(ByVal Back As Boolean, ByVal Scope As Long)
+    Dim box As CodeBox, l As Long, c As Long, n As Long, l1 As Long, c1 As Long, first As Long, last As Long, d As ModuleDoc, k As Long, at As Long, docs As Collection
+    If FindWhat = "" Or mShown(mNow) Is Nothing Then Exit Sub
+    Set box = Code(mNow)
+    Set d = mShown(mNow)
+    box.Range l, c, l1, c1
+    If Not Back Then l = l1: c = c1
+    ScopeLines Scope, first, last
+    If l < first Then l = first: c = 0
+    If l > last Then l = last: c = Len(d.Buffer.Item(last))
+    If FindFrom(d.Buffer, l, c, Back, first, last, n) Then ShowFound d, l, c, n: Exit Sub
+    If Scope = 2 Then
+        Set docs = ProjectNow().Docs
+        For at = 1 To docs.Count
+            If docs(at) Is d Then Exit For
+        Next
+        For k = 1 To docs.Count - 1
+            Set d = docs((at - 1 + IIf(Back, docs.Count - k, k)) Mod docs.Count + 1)
+            If d.OpenText() = "" Then
+                l = IIf(Back, d.Buffer.Count - 1, 0)
+                c = IIf(Back, Len(d.Buffer.Item(l)), 0)
+                If FindFrom(d.Buffer, l, c, Back, 0, d.Buffer.Count - 1, n) Then ShowFound d, l, c, n: Exit Sub
+            End If
+        Next
+        Set d = mShown(mNow)
+    End If
+    ' from the other end
+    l = IIf(Back, last, first)
+    c = IIf(Back, Len(d.Buffer.Item(l)), 0)
+    If FindFrom(d.Buffer, l, c, Back, first, last, n) Then
+        ShowFound d, l, c, n
+        Say "The search went on from the other end."
+    Else
+        MsgBox "'" & FindWhat & "' was not found.", vbInformation, IDE_NAME
+    End If
+End Sub
+
+Private Sub ShowFound(ByVal Doc As ModuleDoc, ByVal L As Long, ByVal C As Long, ByVal Size As Long)
+    ShowDoc Doc
+    Code(mNow).GoToLine L, C
+    Code(mNow).SelectRange L, C, L, C + Size
+    Say ""
+End Sub
+
+Private Sub ScopeLines(ByVal Scope As Long, ByRef First As Long, ByRef Last As Long)
+    Dim b As TextBuffer, c As Long, c1 As Long
+    Set b = mShown(mNow).Buffer
+    First = 0: Last = b.Count - 1
+    If Scope = 3 Then
+        Code(mNow).Range First, c, Last, c1
+    ElseIf Scope = 0 Then
+        c = mHelp.Model.ProcTop(b, Code(mNow).CaretL)
+        If c >= 0 Then
+            First = c
+            For Last = c To b.Count - 2
+                If IsProcEnd(b.Item(Last)) Then Exit For
+            Next
+        Else
+            For Last = 0 To b.Count - 2
+                If ProcStart(b.Item(Last)) <> "" Then Last = Last - 1: Exit For
+            Next
+        End If
+    End If
+End Sub
+
+' Replaces what is selected when it is what is looked for, and goes to the next one.
+Public Sub ReplaceNow(ByVal Text As String, ByVal Back As Boolean, ByVal Scope As Long)
+    Dim s As String, n As Long
+    If mShown(mNow) Is Nothing Then Exit Sub
+    s = Code(mNow).SelText
+    If s <> "" And InStr(s, vbCr) = 0 Then
+        If PlaceIn(s, 0, False, n) = 0 And n = Len(s) Then
+            If Not MayEdit() Then Exit Sub
+            Code(mNow).SelText = Text
+            Edited1
+        End If
+    End If
+    FindNow Back, Scope
+End Sub
+
+Public Sub ReplaceEverywhere(ByVal Text As String, ByVal Scope As Long)
+    Dim n As Long, first As Long, last As Long, d As ModuleDoc
+    If mShown(mNow) Is Nothing Or FindWhat = "" Then Exit Sub
+    If Not MayEdit() Then Exit Sub
+    If Scope = 2 Then
+        For Each d In ProjectNow().Docs
+            If d.OpenText() = "" And Not d.IsLibrary Then n = n + ReplaceAll(d.Buffer, 0, d.Buffer.Count - 1, Text)
+        Next
+    Else
+        ScopeLines Scope, first, last
+        n = ReplaceAll(mShown(mNow).Buffer, first, last, Text)
+    End If
+    Code(0).Draw: Code(1).Draw
+    Edited1
+    MsgBox n & IIf(n = 1, " place was changed.", " places were changed."), vbInformation, IDE_NAME
+End Sub
+
+Private Function MayEdit() As Boolean
+    Dim no As Boolean
+    Code_BeforeChange CInt(mNow), no
+    MayEdit = Not no
+End Function
+
+' ---------------------------------------------------------------- the commands
+
+Private Sub FileDo_Click(Index As Integer): Do1 FileDo(Index).Tag: End Sub
+Private Sub EditDo_Click(Index As Integer): Do1 EditDo(Index).Tag: End Sub
+Private Sub ViewDo_Click(Index As Integer): Do1 ViewDo(Index).Tag: End Sub
+Private Sub ProjectDo_Click(Index As Integer): Do1 ProjectDo(Index).Tag: End Sub
+Private Sub DebugDo_Click(Index As Integer): Do1 DebugDo(Index).Tag: End Sub
+Private Sub RunDo_Click(Index As Integer): Do1 RunDo(Index).Tag: End Sub
+Private Sub ToolsDo_Click(Index As Integer): Do1 ToolsDo(Index).Tag: End Sub
+Private Sub WindowDo_Click(Index As Integer): Do1 WindowDo(Index).Tag: End Sub
+Private Sub HelpDo_Click(Index As Integer): Do1 HelpDo(Index).Tag: End Sub
+Private Sub PopDo_Click(Index As Integer): Do1 PopDo(Index).Tag: End Sub
+Private Sub ListDo_Click(Index As Integer): Do1 ListDo(Index).Tag: End Sub
+Private Sub WatchDo_Click(Index As Integer): Do1 WatchDo(Index).Tag: End Sub
+
+Private Sub Tools1_Clicked(ByVal Key As String)
+    Do1 Key
+End Sub
+
+' The editor that Edit's commands are for.
+Private Function EditNow() As CodeBox
+    If ActiveControl Is Immediate Then Set EditNow = Immediate Else If Not mShown(mNow) Is Nothing Then Set EditNow = Code(mNow)
+End Function
+
+Private Sub CheckMenu(ByVal Name As String, ByVal Tag As String, ByVal Yes As Boolean)
+    Dim m As Menu
+    For Each m In ViewDo
+        If m.Tag = Tag Then m.Checked = Yes
+    Next
+End Sub
+
+Private Sub Enable(ByVal Items As Object)
+    Dim m As Menu
+    For Each m In Items
+        If m.Tag <> "" And Left$(m.Tag, 6) <> "recent" Then If m.Enabled <> CanDo(m.Tag) Then m.Enabled = CanDo(m.Tag)
+    Next
+End Sub
+
+Private Sub UpdateCommands()
+    Dim k As Variant
+    If Not mReady Or mGoing Then Exit Sub
+    Enable FileDo: Enable EditDo: Enable ViewDo: Enable ProjectDo: Enable DebugDo: Enable RunDo: Enable ToolsDo: Enable WindowDo: Enable PopDo: Enable ListDo: Enable WatchDo
+    For Each k In Array("save", "cut", "copy", "paste", "find", "undo", "redo", "start", "break", "end", "breakpoint", "into", "over", "out")
+        Tools1.SetButton CStr(k), CanDo(CStr(k))
+    Next
+    Tools1.SetButton "split", True, mSplit
+End Sub
+
+Private Function CanDo(ByVal Key As String) As Boolean
+    Dim s As DeskState, isDoc As Boolean, isProject As Boolean
+    s = mDesk.State
+    isDoc = Not mShown(mNow) Is Nothing
+    isProject = Work.Projects.Count > 0
+    Select Case Key
+    Case "new", "open", "addproject", "removeproject", "make", "makeother", "addform", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
+        CanDo = s = dskDesign And (isProject Or Key = "new" Or Key = "open")
+    Case "save", "saveas": CanDo = isProject
+    Case "savemodule", "savemoduleas", "code": CanDo = isDoc Or Not mPropDoc Is Nothing
+    Case "undo": CanDo = isDoc: If isDoc Then CanDo = mShown(mNow).Buffer.CanUndo
+    Case "redo": CanDo = isDoc: If isDoc Then CanDo = mShown(mNow).Buffer.CanRedo
+    Case "cut", "copy", "paste", "delete", "selectall": CanDo = isDoc Or Not EditNow() Is Nothing
+    Case "find", "findnext", "findback", "replace", "goto", "indent", "outdent", "comment", "uncomment", "insertfile", "members", "info", "params", "complete", "mark", "marknext", "markback", "markclear", _
+        "definition", "breakpoint", "closetab", "nexttab", "closeall", "addproc": CanDo = isDoc
+    Case "lastplace": CanDo = mTrail.Count > 0
+    Case "start": CanDo = isProject And (s = dskDesign Or s = dskBreak)
+    Case "break": CanDo = s = dskRunning Or s = dskCompiling
+    Case "end": CanDo = s <> dskDesign
+    Case "restart": CanDo = s = dskBreak Or s = dskRunning
+    Case "into", "over": CanDo = isProject And (s = dskDesign Or s = dskBreak)
+    Case "out", "runto", "setnext", "shownext", "quickwatch": CanDo = s = dskBreak
+    Case "addwatch", "editwatch", "dropwatch": CanDo = s <> dskRunning
+    Case Else: CanDo = True
+    End Select
+End Function
+
+Private Sub Do1(ByVal Key As String)
+    Dim box As CodeBox, d As ModuleDoc, s As String, c As Long, l As Long, k As Long
+    If Not CanDo(Key) Then Exit Sub
+    Set box = EditNow()
+    Set d = mShown(mNow)
+    Select Case Key
+    ' ---- File
+    Case "new": NewProject False
+    Case "open"
+        s = AskFile("Open Project", False, "Project Files|*.ube;*.vbp;*.vbg|All Files|*.*", GetSetting("UBE", "Window", "Folder", UserFolder()), "")
+        If s <> "" Then If CloseProjects() Then SaveSetting "UBE", "Window", "Folder", FolderPart(s): OpenPath s
+    Case "addproject"
+        s = AskFile("Add Project", False, "Project Files|*.ube;*.vbp|All Files|*.*", FolderForNew(Work.Startup), "")
+        If s <> "" Then OpenPath s
+    Case "removeproject": RemoveProject
+    Case "save": SaveAll
+    Case "saveas": SaveProject ProjectNow(), True
+    Case "savemodule": SaveDoc DocNow(), False
+    Case "savemoduleas": SaveDoc DocNow(), True
+    Case "make": MakeProgram False
+    Case "makeother": MakeProgram True
+    Case "recent0", "recent1", "recent2", "recent3"
+        If mDesk.State <> dskDesign Then Exit Sub
+        s = GetSetting("UBE", "Recent", "File" & Right$(Key, 1), "")
+        If s <> "" Then If CloseProjects() Then OpenPath s
+    Case "exit": Unload Me
+    ' ---- Edit
+    Case "undo": box.UndoLast
+    Case "redo": box.RedoNext
+    Case "cut": box.Cut
+    Case "copy": box.Copy
+    Case "paste": box.Paste
+    Case "delete": box.DeleteSelection
+    Case "selectall": box.SelectAll
+    Case "find", "replace"
+        If Code(mNow).HasSelection And InStr(Code(mNow).SelText, vbCr) = 0 Then
+            FindWhat = Code(mNow).SelText
+        Else
+            s = Code(mNow).NameAt(Code(mNow).CaretL, Code(mNow).CaretC, c, l)
+            If s <> "" Then FindWhat = s
+        End If
+        FindBox.Open1 Key = "replace"
+    Case "findnext": FindNow False, 1
+    Case "findback": FindNow True, 1
+    Case "goto"
+        s = InputBox("Line number (1 to " & d.Buffer.Count & "):", "Go To Line", CStr(Code(mNow).CaretL + 1))
+        If Val(s) > 0 Then GoTo1 d, Val(s) - 1, 0
+    Case "indent": box.ShiftLines False
+    Case "outdent": box.ShiftLines True
+    Case "comment": box.CommentLines False
+    Case "uncomment": box.CommentLines True
+    Case "insertfile"
+        s = AskFile("Insert File", False, "Basic Files|*.bas;*.cls;*.frm;*.txt|All Files|*.*", FolderForNew(ProjectNow()), "")
+        If s <> "" Then If MayEdit() Then InsertFile s
+    Case "members": mHelp.ShowMembers Code(mNow), d, False
+    Case "complete": mHelp.ShowMembers Code(mNow), d, True
+    Case "params": mHelp.ShowCall Code(mNow), d, True
+    Case "info"
+        c = Code(mNow).CaretC: l = Code(mNow).CaretL
+        s = ChainAt(d.Buffer, l, c)
+        If s <> "" Then
+             
+            mHelp.Model.Stand d, l
+            s = mHelp.Model.Declared(s)
+            If s <> "" Then Code(mNow).ShowTip s, l, c, True
+        End If
+    Case "mark": l = Code(mNow).CaretL: d.Buffer.Mark(l) = d.Buffer.Mark(l) Xor 1
+    Case "marknext": NextMark False
+    Case "markback": NextMark True
+    Case "markclear": ClearMarks 1
+    ' ---- View
+    Case "code": ShowDoc DocNow(): If Not mShown(mNow) Is Nothing Then Code(mNow).SetFocus
+    Case "definition"
+        c = Code(mNow).CaretC: l = Code(mNow).CaretL
+        GoToDefinition d, l, c
+    Case "lastplace": GoBack
+    Case "errors": ToggleLow 0, 0, ErrorList
+    Case "immediate": ToggleLow 0, 1, Immediate
+    Case "locals": ToggleLow 1, 0, LocalList
+    Case "watches": ToggleLow 1, 1, WatchList
+    Case "calls": ToggleLow 1, 2, CallList
+    Case "project": mSeeProject = True: Arrange: ProjectList.SetFocus
+    Case "properties": mSeeProps = True: Arrange: PropertyList.SetFocus: If PropertyList.Chosen < 0 And PropertyList.Count > 0 Then PropertyList.Chosen = 0
+    Case "split", "splitw": SplitView Not mSplit
+    Case "dark": OptDark = Not OptDark: SaveOptions: PickTheme OptDark: UseLooks
+    ' ---- Project
+    Case "addform": AddKind "form"
+    Case "addmodule": AddKind "module"
+    Case "addclass": AddKind "class"
+    Case "addcontrol": AddKind "usercontrol"
+    Case "addpage": AddKind "propertypage"
+    Case "adddoc": AddKind "userdocument"
+    Case "addfile": AddFile
+    Case "remove": RemoveModule
+    Case "settings"
+        If ProjectBox.Ask(ProjectNow()) Then mListLate = True: Edited1: ShowCaption
+        Unload ProjectBox
+    Case "startup"
+        Set Work.Startup = ProjectNow()
+        Work.GroupDirty = True
+        mListLate = True
+        ShowCaption
+    ' ---- Debug
+    Case "into", "over", "out"
+        If mDesk.State = dskDesign Then
+            If BeforeRun() Then mDesk.GoOn Key
+        Else
+            mDesk.GoOn Key
+        End If
+    Case "start"
+        If mDesk.State = dskDesign Then
+            If BeforeRun() Then mDesk.GoOn "go"
+        Else
+            mDesk.GoOn "go"
+        End If
+    Case "runto": mDesk.RunTo d, Code(mNow).CaretL
+    Case "addwatch": AskWatch ""
+    Case "editwatch": AskWatch WatchList.RowKey(WatchList.Chosen)
+    Case "dropwatch": mDesk.RemoveWatch WatchList.RowKey(WatchList.Chosen)
+    Case "quickwatch"
+        s = ExpressionNow()
+        If s = "" Then Exit Sub
+        If MsgBox(s & vbCrLf & vbCrLf & mDesk.ValueOf(s) & vbCrLf & vbCrLf & "Add it to the watches?", vbQuestion + vbYesNo + vbDefaultButton2, "Quick Watch") = vbYes Then mDesk.AddWatch s, 0, "*", "*": SeeLow 1, 1
+    Case "breakpoint": ToggleBreakpoint d, Code(mNow).CaretL
+    Case "clearbreaks": ClearMarks 2: mDesk.ForgetBreakpoints
+    Case "setnext": mDesk.SetNext d, Code(mNow).CaretL
+    Case "shownext": mDesk.PickFrame "f0"
+    ' ---- Run
+    Case "break": mDesk.BreakNow
+    Case "end": mDesk.EndRun
+    Case "restart": mDesk.Restart
+    ' ---- Tools, Window, Help
+    Case "addproc"
+        s = ProcBox.Ask()
+        Unload ProcBox
+        If s <> "" Then If MayEdit() Then mHelp.WriteProc Code(mNow), Split(s, vbLf)(0), Split(s, vbLf)(1): Edited1
+    Case "options"
+        If OptionsBox.Ask() Then SaveOptions: PickTheme OptDark: UseLooks
+        Unload OptionsBox
+    Case "closetab": CloseTab mNow, Tabs(mNow).Chosen + 1
+    Case "closeall"
+        Do While mDocs(mNow).Count > 0
+            CloseTab mNow, 1
+        Loop
+    Case "nexttab", "backtab"
+        k = mDocs(mNow).Count
+        If k > 1 Then PutInto mNow, mDocs(mNow)((Tabs(mNow).Chosen + IIf(Key = "nexttab", 1, k - 1)) Mod k + 1): ShowTabs
+    Case "about": MsgBox "UBE - Ube's Basic Experiment" & vbCrLf & vbCrLf & "The language of Visual Basic 6 for 64-bit Windows and Linux.", vbInformation, "About UBE"
+    End Select
+End Sub
+
+' Leaves the editors, and saves first if the user wants that. False: do not start.
+Private Function BeforeRun() As Boolean
+    LeaveEditors
+    BeforeRun = True
+    If OptSaveFirst = 0 Or Work.Unsaved() = "" Then Exit Function
+    If OptSaveFirst = 2 Then BeforeRun = SaveAll() Else BeforeRun = MayLoseTexts("")
+End Function
+
+Private Sub InsertFile(ByVal Path As String)
+    Dim enc As Long, t As String, n As Long
+    On Error GoTo Failed
+    t = LoadText(Path, enc)
+    t = Mid$(t, HeadSize(t, n) + 1)
+    Code(mNow).SelText = Replace(Replace(t, vbCrLf, vbLf), vbLf, vbCrLf)
+    Edited1
+    Exit Sub
+Failed:
+    MsgBox Path & ": " & Err.Description, vbExclamation, IDE_NAME
+End Sub

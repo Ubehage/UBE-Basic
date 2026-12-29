@@ -42,6 +42,31 @@ tips (all drawn by itself, so the keyboard stays where it is). `CodeText` splits
 cursor leaves it: keywords and known names get their case, operators their blanks. Tidying never touches texts, comments and the indentation,
 and keeps blanks that align `As` and comments.
 
+## Definitions, and the library
+
+Shift+F2 (VB6's "Definition", also in the editor's menu) goes to where the name at the cursor is declared, and Ctrl+Shift+F2 back ("Last Position").
+Owner, 2026-12-29: "One is that the code editor supports "Go to definition" on names in the code. Just like VB6 does. It also shows the UBECore core that
+way. Users can view everything easily. If the user changes the code in the library, then the IDE should copy the procedure into the local project
+and leave the original intact. The std-lib is only editable as its own project."
+
+- `CodeModel.DefinitionOf` asks the compiler's own functions (`FindVar`, `FindProc`, `FindSlot`, `FindUdt` ...) from the module that the text is in, so the IDE and the
+  compiler agree. Where a parameter has the name of a function, what `Compilation.PartNames` decided for that place counts. Variables of the procedure
+  and of the module are looked for in the text, which may be newer than the last check.
+- A name of std-lib opens its file in a tab marked "(library)": it can be searched, copied from and followed further. A name without a source (a word of
+  the language, a type library's) is answered in the status line.
+- `ModuleDoc.IsLibrary`: a file below std-lib while the open project is not std-lib's own. It is never written. The first letter typed in it calls
+  `MainWindow.MayChangeLibrary`, the one place for it, which says why nothing changes.
+
+**Later, not built yet:**
+
+- *Copying a changed procedure into the project.* `MayChangeLibrary` is where it will begin. Private helpers of the library's module, memory access that is
+  refused outside std-lib, and methods of classes need a design in the compiler first. Who uses the copy: "I will say only in the project's own code. If the user
+  wants to globally change something for one project, then they can make a copy of the library." (owner, 2026-12-29)
+- *A copy of the library for one project:* the line `Library=folder` in the project file (relative to it) and the compiler's option `-library folder`. In the IDE a
+  setting in the project's properties, and in the menu Project a command that copies std-lib into a folder of the user's choice, never over an existing one, and
+  writes the line. A library tab then opens from the copy, which can be edited as it is the user's own, and the user is told when it is older than the
+  original. Until then the line stays as it is when a project is saved, as every line that the IDE does not know.
+
 ## The windows
 
 `MainWindow.frm` places everything itself: `ToolStrip`, two `TabRow`s with a `CodeBox` each (the second one appears with View, Split), and

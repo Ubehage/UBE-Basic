@@ -1,0 +1,11 @@
+Type=Exe
+Form=FMain.frm
+Module=Start; Start.bas
+Module=Names; Names.bas
+Class=Counter; Counter.cls
+Startup="Sub Main"
+ExeName32="Demo.exe"
+Name="Demo"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

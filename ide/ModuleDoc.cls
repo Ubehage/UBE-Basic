@@ -33,6 +33,25 @@ Public Property Get KindShown() As String
     End Select
 End Property
 
+' A file of the standard library that is looked at from another project: it is never changed there (ide/DESIGN.md "The library").
+Public Property Get IsLibrary() As Boolean
+    Dim root As String
+    root = LCase$(LibraryFolder()) & PathSeparator()
+    If root = PathSeparator() Then Exit Property
+    If LCase$(Left$(Path, Len(root))) <> root Then Exit Property
+    IsLibrary = True
+    If Not Project Is Nothing Then IsLibrary = (LCase$(Left$(Project.Path, Len(root))) <> root)
+End Property
+
+' The path as the compiler makes it of the line in the project file.
+Public Property Get PlaceForCompiler() As String
+    Dim w As String
+    If Project Is Nothing Then PlaceForCompiler = Path: Exit Property
+    w = Written
+    If PathSeparator() = "/" Then w = Replace(w, "\", "/")
+    If Mid$(w, 2, 1) = ":" Or Left$(w, 1) = "\" Or Left$(w, 1) = "/" Then PlaceForCompiler = w Else PlaceForCompiler = FolderPart(Project.PlaceForCompiler) & PathSeparator() & w
+End Property
+
 ' "" or why it cannot be read.
 Public Function OpenText() As String
     Dim enc As Long, text As String

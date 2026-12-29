@@ -26,6 +26,11 @@ Public Property Get Docs() As Collection
     Set Docs = mDocs
 End Property
 
+' The project's file for the compiler: one that is not saved yet has a name all the same.
+Public Property Get PlaceForCompiler() As String
+    If Path <> "" Then PlaceForCompiler = Path Else PlaceForCompiler = JoinPath(Folder, Name & ".ube")
+End Property
+
 ' "" or what is wrong. Modules whose file is missing are listed in Missing.
 Public Function Load(ByVal File As String, ByRef Missing As String) As String
     Dim enc As Long, text As String
@@ -39,6 +44,16 @@ Public Function Load(ByVal File As String, ByRef Missing As String) As String
     Exit Function
 Failed:
     Load = File & ": " & Err.Description
+End Function
+
+' As Load, with the text that an IDE that is gone had (Text; "": what the file has).
+Public Function Recover(ByVal File As String, ByVal InFolder As String, ByVal Text As String, ByRef Missing As String) As String
+    If Text = "" Then Recover = Load(File, Missing): Exit Function
+    mLines.Take Text
+    Path = File
+    Folder = InFolder
+    ReadModules Missing
+    Dirty = True
 End Function
 
 ' A new project: Kind is the Type= of the project file.

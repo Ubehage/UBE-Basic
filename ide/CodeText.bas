@@ -182,6 +182,35 @@ Private Function IsValueStart(ByVal Text As String, ByVal I As Long) As Boolean
     IsValueStart = (CodeAt(Text, I) = 61)
 End Function
 
+' What ends with piece K and hangs together with dots: a.b(1).c when that is c.
+Public Function ChainTo(ByVal Text As String, ByRef List() As Piece, ByVal K As Long) As String
+    Dim a As Long, depth As Long, s As String
+    a = K
+    If Mid$(Text, List(a).At, List(a).Size) = ")" Then a = OpenBracket(Text, List, a)
+    Do While a > 0
+        s = Mid$(Text, List(a - 1).At, List(a - 1).Size)
+        If s <> "." And s <> "!" Then Exit Do
+        If a = 1 Then a = 0: Exit Do
+        If List(a - 2).At + List(a - 2).Size < List(a - 1).At Or List(a - 2).Kind = PC_SIGN And Mid$(Text, List(a - 2).At, 1) <> ")" Then a = a - 1: Exit Do        ' ( .Name of a With)
+        a = a - 2
+        If Mid$(Text, List(a).At, List(a).Size) = ")" Then a = OpenBracket(Text, List, a)
+    Loop
+    ChainTo = Mid$(Text, List(a).At, List(K).At + List(K).Size - List(a).At)
+End Function
+
+' The name before the bracket that the one at K closes.
+Private Function OpenBracket(ByVal Text As String, ByRef List() As Piece, ByVal K As Long) As Long
+    Dim depth As Long, s As String
+    depth = 1
+    Do While K > 0 And depth > 0
+        K = K - 1
+        s = Mid$(Text, List(K).At, List(K).Size)
+        If s = ")" Then depth = depth + 1 Else If s = "(" Then depth = depth - 1
+    Loop
+    If K > 0 Then If List(K - 1).Kind = PC_NAME Or List(K - 1).Kind = PC_WORD Then K = K - 1
+    OpenBracket = K
+End Function
+
 ' Such a word before a colon is a label.
 Private Function IsLabelWord(ByVal Low As String) As Boolean
     IsLabelWord = InStr(" else loop next wend return stop end resume beep ", " " & Low & " ") = 0
@@ -502,4 +531,68 @@ Public Function EndsInComment(ByVal Text As String) As Boolean
     If InStr(Text, "'") = 0 And InStr(1, Text, "rem", vbTextCompare) = 0 Then Exit Function
     n = Pieces(Text, p)
     If n > 0 Then EndsInComment = (p(n - 1).Kind = PC_COMMENT)
+End Function
+
+' The words of the language, for the list of all names.
+Public Function LanguageWords() As String
+    Ready
+    LanguageWords = mWords & "Error Input Line Name Open Close Print Write Get Put Seek Lock Unlock "
+End Function
+
+' Which call the cursor is in at the end of Text (a line up to the cursor): what is called, and in Which the number of the argument from 0. "" for none.
+Public Function CallAt(ByVal Text As String, ByRef Which As Long) As String
+    Dim p() As Piece, n As Long, k As Long, s As String, from As Long, top As Long, who(0 To 63) As String, args(0 To 63) As Long, low As String, e As Long
+    n = Pieces(Text, p)
+    If n = 0 Then Exit Function
+    If p(n - 1).Kind = PC_COMMENT Then Exit Function
+    ' the statement that the cursor is in
+    For k = 0 To n - 1
+        low = LCase$(Mid$(Text, p(k).At, p(k).Size))
+        If p(k).Kind = PC_SIGN And low = ":" Or p(k).Kind = PC_WORD And (low = "then" Or low = "else") Then from = k + 1
+    Next
+    If from >= n Then Exit Function
+    ' a call without brackets: names with dots, then a blank
+    k = from
+    If LCase$(Mid$(Text, p(k).At, p(k).Size)) = "call" Then k = k + 1
+    Do While k < n
+        If p(k).Kind <> PC_NAME And Not (p(k).Kind = PC_WORD And LCase$(Mid$(Text, p(k).At, p(k).Size)) = "me") Then Exit Do
+        e = k + 1
+        If k + 2 >= n Then Exit Do
+        If Mid$(Text, p(k + 1).At, p(k + 1).Size) <> "." Then Exit Do
+        k = k + 2
+    Loop
+    If e > from Then
+        s = ""
+        If e < n Then s = Mid$(Text, p(e).At, p(e).Size)
+        If s <> "=" And s <> "(" And s <> "." And Len(Text) >= p(e - 1).At + p(e - 1).Size Then who(0) = ChainTo(Text, p, e - 1)
+    End If
+    For k = IIf(e > from, e, from) To n - 1
+        s = Mid$(Text, p(k).At, p(k).Size)
+        If p(k).Kind = PC_SIGN Then
+            If s = "(" Then
+                If top < 63 Then top = top + 1
+                who(top) = "": args(top) = 0
+                If k > from Then If p(k - 1).Kind = PC_NAME Then who(top) = ChainTo(Text, p, k - 1)
+            ElseIf s = ")" Then
+                If top > 0 Then top = top - 1
+            ElseIf s = "," Then
+                args(top) = args(top) + 1
+            End If
+        End If
+    Next
+    CallAt = who(top)
+    Which = args(top)
+End Function
+
+' What the name at line L, column C belongs to, with the dots before it; "" for none. C comes back as the name's first column.
+Public Function ChainAt(ByVal Buffer As TextBuffer, ByVal L As Long, ByRef C As Long) As String
+    Dim p() As Piece, n As Long, k As Long, t As String
+    If L < 0 Or L >= Buffer.Count Then Exit Function
+    t = Buffer.Item(L)
+    n = Pieces(t, p)
+    For k = 0 To n - 1
+        If C + 1 >= p(k).At And C < p(k).At - 1 + p(k).Size Or (C = p(k).At - 1 + p(k).Size And p(k).Kind = PC_NAME) Then
+            If p(k).Kind = PC_NAME Or LCase$(Mid$(t, p(k).At, p(k).Size)) = "me" Then ChainAt = ChainTo(t, p, k): C = p(k).At - 1: Exit Function
+        End If
+    Next
 End Function

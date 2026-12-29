@@ -1,0 +1,5 @@
+Type=Exe
+Module=Drive; Drive.bas
+Startup="Sub Main"
+Name="Drive"
+Console=Yes

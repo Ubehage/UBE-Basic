@@ -1,0 +1,149 @@
+VERSION 5.00
+Begin VB.Form ProcBox
+   BorderStyle     =   3  'Fixed Dialog
+   Caption         =   "Add Procedure"
+   ClientHeight    =   2940
+   ClientLeft      =   45
+   ClientTop       =   435
+   ClientWidth     =   5100
+   MaxButton       =   0   'False
+   MinButton       =   0   'False
+   ScaleHeight     =   2940
+   ScaleWidth      =   5100
+   ShowInTaskbar   =   0   'False
+   StartUpPosition =   1  'CenterOwner
+   Begin VB.Label Label1
+      Caption         =   "&Name:"
+      Height          =   240
+      Left            =   180
+      TabIndex        =   0
+      Top             =   225
+      Width           =   900
+   End
+   Begin VB.TextBox NameText
+      Height          =   345
+      Left            =   1140
+      TabIndex        =   1
+      Top             =   180
+      Width           =   3780
+   End
+   Begin VB.Frame Frame1
+      Caption         =   "Type"
+      Height          =   690
+      Left            =   180
+      TabIndex        =   2
+      Top             =   660
+      Width           =   4740
+   End
+   Begin VB.OptionButton KindOf
+      Caption         =   "&Sub"
+      Height          =   270
+      Index           =   0
+      Left            =   360
+      TabIndex        =   3
+      Top             =   930
+      Value           =   -1  'True
+      Width           =   1350
+   End
+   Begin VB.OptionButton KindOf
+      Caption         =   "&Function"
+      Height          =   270
+      Index           =   1
+      Left            =   1830
+      TabIndex        =   4
+      Top             =   930
+      Width           =   1350
+   End
+   Begin VB.OptionButton KindOf
+      Caption         =   "&Property"
+      Height          =   270
+      Index           =   2
+      Left            =   3300
+      TabIndex        =   5
+      Top             =   930
+      Width           =   1350
+   End
+   Begin VB.Frame Frame2
+      Caption         =   "Scope"
+      Height          =   690
+      Left            =   180
+      TabIndex        =   6
+      Top             =   1470
+      Width           =   4740
+   End
+   Begin VB.OptionButton ScopeOf
+      Caption         =   "Pu&blic"
+      Height          =   270
+      Index           =   0
+      Left            =   360
+      TabIndex        =   7
+      Top             =   1740
+      Value           =   -1  'True
+      Width           =   1350
+   End
+   Begin VB.OptionButton ScopeOf
+      Caption         =   "Pri&vate"
+      Height          =   270
+      Index           =   1
+      Left            =   1830
+      TabIndex        =   8
+      Top             =   1740
+      Width           =   1350
+   End
+   Begin VB.CommandButton TakeIt
+      Caption         =   "OK"
+      Default         =   -1  'True
+      Height          =   390
+      Left            =   2040
+      TabIndex        =   9
+      Top             =   2340
+      Width           =   1380
+   End
+   Begin VB.CommandButton LeaveIt
+      Cancel          =   -1  'True
+      Caption         =   "Cancel"
+      Height          =   390
+      Left            =   3540
+      TabIndex        =   10
+      Top             =   2340
+      Width           =   1380
+   End
+End
+Attribute VB_Name = "ProcBox"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = True
+Attribute VB_Exposed = False
+Option Explicit
+
+Private mTaken As Boolean
+
+' The first line of the procedure and what ends it, with vbLf between them; "": cancelled. Of a property: its Get and its Let.
+Public Function Ask() As String
+    Dim v As String, n As String
+    Show vbModal, MainWindow
+    If Not mTaken Then Exit Function
+    v = IIf(ScopeOf(0).Value, "Public ", "Private ")
+    n = Trim$(NameText.Text)
+    If KindOf(0).Value Then
+        Ask = v & "Sub " & n & "()" & vbLf & "End Sub"
+    ElseIf KindOf(1).Value Then
+        Ask = v & "Function " & n & "() As Variant" & vbLf & "End Function"
+    Else
+        Ask = v & "Property Get " & n & "() As Variant" & vbCrLf & vbCrLf & "End Property" & vbCrLf & vbCrLf & v & "Property Let " & n & "(ByVal NewValue As Variant)" & vbLf & "End Property"
+    End If
+End Function
+
+Private Sub Form_Activate()
+    NameText.SetFocus
+End Sub
+
+Private Sub TakeIt_Click()
+    If Not MainWindow.IsGoodName(Trim$(NameText.Text)) Then MsgBox "'" & NameText.Text & "' cannot be the name of a procedure.", vbExclamation, IDE_NAME: Exit Sub
+    mTaken = True
+    Hide
+End Sub
+
+Private Sub LeaveIt_Click()
+    Hide
+End Sub

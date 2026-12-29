@@ -363,15 +363,20 @@ Private Function HeadTail(ByVal Name As String, ByVal Creatable As Boolean, ByVa
 End Function
 
 ' The name that a module's file gives it.
-
 Public Function NameInFile(ByVal Path As String) As String
-
     Dim enc As Long, text As String, n As Long
-
     text = LoadText(Path, enc)
-
     NameInFile = AttributeOf(Left$(text, HeadSize(text, n)), "VB_Name")
-
     If NameInFile = "" Then NameInFile = BaseName(Path)
+End Function
 
+' Where std-lib is, as the compiler looks for it: beside the program or one folder up. "": it is not there.
+Public Function LibraryFolder() As String
+    Static found As String
+    If found = "" Then
+        found = JoinPath(ExeFolder(), "std-lib")
+        If Not FolderExists(found) Then found = JoinPath(FolderPart(ExeFolder()), "std-lib")
+        If Not FolderExists(found) Then found = ""
+    End If
+    LibraryFolder = found
 End Function
