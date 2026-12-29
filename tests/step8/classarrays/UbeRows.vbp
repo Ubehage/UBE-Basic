@@ -1,0 +1,11 @@
+Type=OleDll
+Class=Cell; Cell.cls
+Class=Figure; Figure.cls
+Class=Rows; Rows.cls
+Module=Living; Living.bas
+Startup="(None)"
+Name="UbeRows"
+Description="Arrays of classes"
+ExeName32="UbeRows.dll"
+MajorVer=1
+MinorVer=0

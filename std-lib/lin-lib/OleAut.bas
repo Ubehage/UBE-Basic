@@ -141,6 +141,11 @@ Public Function SafeArrayCreate(ByVal T As Long, ByVal Dims As Long, ByVal Bound
     SafeArrayCreate = p
 End Function
 
+' (The IID at Extra is for other processes, which Linux does not have.)
+Public Function SafeArrayCreateEx(ByVal T As Long, ByVal Dims As Long, ByVal Bounds As LongLong, ByVal Extra As LongLong) As LongLong
+    SafeArrayCreateEx = SafeArrayCreate(T, Dims, Bounds)
+End Function
+
 Private Function CountOf(ByVal Array1 As LongLong) As LongLong
     Dim k As Long
     CountOf = 1

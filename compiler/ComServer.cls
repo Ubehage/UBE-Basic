@@ -101,6 +101,7 @@ Public Sub Describe(ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal 
         If IsControl(k) Then flags = flags Or &H20                    ' TYPEFLAG_FCONTROL
         mCo(k) = mWriter.AddType(TKIND_COCLASS, ClassName(k), mClassId(k), flags, c.Module(mClass(k)).NoteOf("", "vb_description"))
     Next
+    AddFields
     For k = 0 To mCount - 1
         AddMembers k
         If mSource(k) >= 0 Then AddEvents k
@@ -243,7 +244,7 @@ Private Sub AddEnums()
 End Sub
 
 Private Sub AddRecords()
-    Dim u As Long, k As Long, mm As SourceModule, n As Long, desc As String, dims As String, b As Long, lo As String, hi As String, ty As Long, el As Long
+    Dim u As Long, mm As SourceModule
     ReDim mTypeType(0 To c.UdtCount)
     For u = 0 To c.UdtCount - 1
         mTypeType(u) = -1
@@ -253,10 +254,14 @@ Private Sub AddRecords()
                 mTypeType(u) = mWriter.AddType(TKIND_RECORD, c.UdtName(u), KeptGuid("type " & c.UdtName(u), "type " & LCase$(mName & "." & c.UdtName(u)) & RecordText(u)), 0)
             Else
                 Problems = Problems & c.Module(c.UdtModule(u)).FileName & ": warning: programs that use the component do not see the Type " & c.UdtName(u) & _
-                    ": it has members of the component's own classes, texts of a fixed length, or arrays of Types without fixed bounds" & vbLf
+                    ": it has members of classes that they do not see, texts of a fixed length, or arrays of Types without fixed bounds" & vbLf
             End If
         End If
     Next
+End Sub
+
+Private Sub AddFields()
+    Dim u As Long, k As Long, mm As SourceModule, n As Long, desc As String, dims As String, b As Long, lo As String, hi As String, el As Long
     For u = 0 To c.UdtCount - 1
         If mTypeType(u) >= 0 Then
             Set mm = c.Module(c.UdtModule(u))
@@ -307,8 +312,10 @@ Private Function IsPlain(ByVal U As Long) As Boolean
             If Not IsPlain(ty - TY_UDT) Then Exit Function
         ElseIf c.IsClassType(ty) Then
             If ty - TY_CLASS <> c.ObjectClass Then
-                If Not c.IsComClass(ty - TY_CLASS) Then Exit Function
-                If OtherDesc(c.Module(ty - TY_CLASS)) = "9" Then Exit Function
+                If NumberOf(ty - TY_CLASS) < 0 Then
+                    If Not c.IsComClass(ty - TY_CLASS) Then Exit Function
+                    If OtherDesc(c.Module(ty - TY_CLASS)) = "9" Then Exit Function
+                End If
             End If
         Else
             Select Case ty
@@ -336,7 +343,8 @@ Private Function ValueDesc(ByVal Ty As Long, ByVal Mm As SourceModule, ByVal Nod
     Dim e As Long, amb As Boolean, k As Long
     If c.IsArrayType(Ty) Then
         Ty = c.ElemType(Ty)
-        If c.IsClassType(Ty) Then If Ty - TY_CLASS <> c.ObjectClass Then Exit Function
+        ' (of objects: As Object, the component's own classes that others see, those of other type libraries)
+        If c.IsClassType(Ty) Then If Ty - TY_CLASS <> c.ObjectClass Then If NumberOf(Ty - TY_CLASS) < 0 And Not c.IsComClass(Ty - TY_CLASS) Then Exit Function
         If c.IsUdtType(Ty) Then Exit Function
         ValueDesc = ValueDesc(Ty, Mm, 0)
         If ValueDesc <> "" Then ValueDesc = "SA(" & ValueDesc & ")"
@@ -965,6 +973,19 @@ Private Sub WriteSender(ByVal K As Long)
     AddText ClassName(K) & "*", t, True
 End Sub
 
+' [@atake_Class]: the array A gets the objects of the SAFEARRAY S, as [@take_Class] gives them. [@agive_Class]: the place P gets a new SAFEARRAY of the
+' objects in A, as others know them; F as Fresh in SysCom.ComArrayBack.
+Private Function ArrayTurners(ByVal Nm As String, ByVal Half As String) As String
+    ArrayTurners = "Public Sub [@atake_" & Nm & "]([@a]() As " & Own(Nm) & ", ByVal [@s] As LongPtr)" & vbLf & "Dim [@x] As " & Own(Nm) & ", [@d] As LongPtr, [@k] As LongLong" & vbLf & _
+        "[@d] = ComListNew([@a], [@s])" & vbLf & "On Error GoTo [@failed]" & vbLf & "For [@k] = 0 To ComListCount([@s]) - 1" & vbLf & _
+        "Set [@x] = [@take_" & Nm & "](ComListItem([@s], [@k]))" & vbLf & "ComListPut [@d], [@k], VarPtr([@x])" & vbLf & "Next" & vbLf & _
+        "ComListInto [@a], [@d]" & vbLf & "Exit Sub" & vbLf & "[@failed]:" & vbLf & "ComListDrop [@d]" & vbLf & "End Sub" & vbLf & _
+        "Public Sub [@agive_" & Nm & "](ByVal [@p] As LongPtr, [@a]() As " & Own(Nm) & ", ByVal [@f] As Long)" & vbLf & "Dim [@x] As " & Own(Nm) & ", [@g] As " & Made(Nm) & ", [@s] As LongPtr, [@k] As LongLong" & vbLf & _
+        "If [@f] <> 2 Then [@s] = ComListOut([@a], " & Half & ")" & vbLf & "For [@k] = 0 To ComListCount([@s]) - 1" & vbLf & "Set [@x] = Nothing" & vbLf & _
+        "ComListGet [@a], [@k], VarPtr([@x])" & vbLf & "Set [@g] = [@give_" & Nm & "]([@x])" & vbLf & "ComListSet [@s], [@k], VarPtr([@g])" & vbLf & "Next" & vbLf & _
+        "ComListBack [@p], [@s], [@f]" & vbLf & "End Sub" & vbLf
+End Function
+
 ' The standard module of the component.
 Private Sub WriteServer()
     Dim t As String, k As Long, nm As String, half As String, table As String, make As String, send As String, halt As String, stand As String, real As String, creatable As Boolean, misc As String
@@ -989,6 +1010,7 @@ Private Sub WriteServer()
             "Dim [@n] As " & Made(nm & "~") & vbLf & "If [@o] Is Nothing Then Exit Function" & vbLf & _
             "If TypeOf [@o] Is " & Made(nm & "~") & " Then Set [@n] = [@o]: Set [@give_" & nm & "] = [@n].[@held](): Exit Function" & vbLf & _
             "MemLongLong(VarPtr([@give_" & nm & "])) = ComOutside(ObjPtr([@o]), " & half & ")" & vbLf & "End Function" & vbLf
+        t = t & ArrayTurners(nm, half)
         If creatable Then make = make & "Case " & k & ": Set [@x] = " & IIf(IsControl(k), "CarryNew(New " & Own(nm & "@") & ", " & misc & ")", "New " & Own(nm)) & vbLf
         If mSource(k) >= 0 Then
             send = send & "Case " & k & vbLf & "Dim [@n" & k & "] As " & Made(nm & "*") & vbLf & "Set [@n" & k & "] = New " & Made(nm & "*") & vbLf & _

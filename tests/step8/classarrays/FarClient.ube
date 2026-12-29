@@ -1,0 +1,8 @@
+Type=Exe
+Reference=*\G{DB3DA618-7633-3C3D-B3C9-DDCE3FBFBEDB}#1.0#0#UbeRowsFar.exe#Arrays
+Module=ClientMain; ClientMain.bas
+Class=Disc; Disc.cls
+Class=Hearer; Hearer.cls
+Startup="Sub Main"
+Name="FarClient"
+Console=Yes

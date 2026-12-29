@@ -202,6 +202,8 @@ Public Sub LateCall(ByVal Obj As LongLong, ByVal Site As LongLong, ByVal Kind As
     ByVal Count As Long, ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong)
     Dim p As LongLong, ci As LongLong, r As LongLong, q As LongLong
     If Obj = 0 Then RaiseNumber 91
+    ' (an element of an array of a class may be what stands for an object of others)
+    If ServeStand <> 0 Then Obj = ObjReal(Obj)
     If ObjForeign(Obj) Then
         SysComCall Obj, MemLongLong(Site + 24), Kind, Args, Count, Names + 8 * NameCount, NameCount, Out
         Exit Sub

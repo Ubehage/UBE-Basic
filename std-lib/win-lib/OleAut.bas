@@ -8,6 +8,7 @@ Public Declare Sub SysFreeString Lib "oleaut32" (ByVal bstrString As LongPtr)
 Public Declare Function SysStringByteLen Lib "oleaut32" (ByVal bstr As LongPtr) As Long
 Public Declare Function VariantClear Lib "oleaut32" (ByVal pvarg As LongPtr) As Long
 Public Declare Function VariantCopyInd Lib "oleaut32" (ByVal pvarDest As LongPtr, ByVal pvargSrc As LongPtr) As Long
+Public Declare Function SafeArrayCreateEx Lib "oleaut32" (ByVal vt As Integer, ByVal cDims As Long, ByVal rgsabound As LongPtr, ByVal pvExtra As LongPtr) As LongPtr
 Public Declare Function SafeArrayCreate Lib "oleaut32" (ByVal vt As Integer, ByVal cDims As Long, ByVal rgsabound As LongPtr) As LongPtr
 Public Declare Function SafeArrayDestroy Lib "oleaut32" (ByVal psa As LongPtr) As Long
 

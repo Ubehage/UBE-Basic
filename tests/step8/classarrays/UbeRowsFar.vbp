@@ -1,0 +1,11 @@
+Type=OleExe
+Class=Cell; Cell.cls
+Class=Figure; Figure.cls
+Class=Rows; Rows.cls
+Module=Living; Living.bas
+Startup="(None)"
+Name="UbeRowsFar"
+Description="Arrays of classes in a program of its own"
+ExeName32="UbeRowsFar.exe"
+MajorVer=1
+MinorVer=0

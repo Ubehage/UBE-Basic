@@ -697,9 +697,9 @@ Private Sub MapDesc(ByVal L As Long, ByVal Desc As Long, ByRef M As Mapped)
             If inner.Level > 0 Then Exit Sub
             Select Case inner.Kind
             Case MK_NONE, MK_RECORD, MK_WIDE, MK_NARROW: Exit Sub
-            Case MK_OBJECT: inner.Text = "Object"
             End Select
-            M.Kind = MK_ARRAY: M.Text = inner.Text
+            M.Kind = MK_ARRAY: M.Text = inner.Text: M.Own = inner.Own
+            If inner.Kind = MK_OBJECT And M.Own = "" Then M.Text = ClassText(L, mLib(L).DescInner(Desc), M.Text)
             Exit Do
         Case Else
             MapSimple M
@@ -711,6 +711,27 @@ Private Sub MapDesc(ByVal L As Long, ByVal Desc As Long, ByRef M As Mapped)
     If M.Level > 1 Then M.Kind = MK_NUMBER: M.Text = "LongPtr": M.Vt = VT_I8: M.Level = 1
     If M.Level < 0 Then M.Kind = MK_NONE
 End Sub
+
+' The class whose main interface the description Desc of library L points to, or Text. (An array of the one is no array of the other, and programs
+' say Cell, not _Cell.)
+Private Function ClassText(ByVal L As Long, ByVal Desc As Long, ByVal Text As String) As String
+    Dim t As Long, k As Long
+    ClassText = Text
+    If mLib(L).DescVt(Desc) <> VT_PTR Then Exit Function
+    Desc = mLib(L).DescInner(Desc)
+    If mLib(L).DescVt(Desc) <> VT_USERDEFINED Then Exit Function
+    t = Locate(L, mLib(L).DescRef(Desc))
+    If t < 0 Then Exit Function
+    If mType(t).Kind <> TKIND_INTERFACE And mType(t).Kind <> TKIND_DISPATCH Then Exit Function
+    L = mTypeLib(t)
+    If mLibGuid(L) = STDOLE_ID Then Exit Function
+    For k = mLibFirst(L) To mTypeCount - 1
+        If mTypeLib(k) <> L Then Exit For
+        If mType(k).Kind = TKIND_COCLASS Then
+            If DefaultOf(k, False) = t Then Want k: ClassText = Marked(k): Exit Function
+        End If
+    Next
+End Function
 
 Private Sub SetObject(ByRef M As Mapped, ByVal Text As String)
     M.Kind = MK_OBJECT
@@ -760,9 +781,7 @@ Private Function RecordKind(ByVal T As Long) As Long
         Case MK_NUMBER, MK_FLOAT, MK_CURRENCY, MK_DECIMAL
         Case MK_RECORD: If M.Rich Then kind = RK_RICH
         Case MK_TEXT, MK_VARIANT, MK_ARRAY: kind = RK_RICH
-        Case MK_OBJECT
-            If M.Own <> "" Then Exit Function
-            kind = RK_RICH
+        Case MK_OBJECT: kind = RK_RICH
         Case Else: Exit Function
         End Select
     Next
@@ -810,12 +829,17 @@ Private Sub WriteTurners(ByVal T As Long)
             ins = ins & "ComVariant VarPtr(" & e & "), " & at & vbLf
             outs = outs & "ComVariantBack " & at & ", VarPtr(" & e & "), [@f]" & vbLf
         Case MK_OBJECT
-            ins = ins & Taker(M) & "VarPtr(" & e & "), MemLongLong(" & at & ")" & vbLf
-            outs = outs & "ComObjectBack " & at & ", VarPtr(" & e & "), [@f]" & vbLf
+            If M.Own <> "" Then
+                ins = ins & "Set " & e & " = " & Taken(M, "MemLongLong(" & at & ")") & vbLf
+                outs = outs & Given(M, "[@g" & i & "]", e) & "ComObjectBack " & at & ", VarPtr([@g" & i & "]), [@f]" & vbLf
+            Else
+                ins = ins & Taker(M) & "VarPtr(" & e & "), MemLongLong(" & at & ")" & vbLf
+                outs = outs & "ComObjectBack " & at & ", VarPtr(" & e & "), [@f]" & vbLf
+            End If
         Case MK_ARRAY
             ' (an array has no VarPtr)
-            ins = ins & "ComArrayIn " & e & ", MemLongLong([@p] + ComPlace(" & e & ") - VarPtr([@r])), " & WordOfType(M) & vbLf
-            outs = outs & "ComArrayBack [@p] + ComPlace(" & e & ") - VarPtr([@r]), " & e & ", " & WordOfType(M) & ", [@f]" & vbLf
+            ins = ins & ArrayIn(M, e, "MemLongLong([@p] + ComPlace(" & e & ") - VarPtr([@r]))")
+            outs = outs & ArrayBack(M, "[@p] + ComPlace(" & e & ") - VarPtr([@r])", e, "[@f]")
         Case Else
             If M.Kind = MK_RECORD And M.Rich Then
                 ins = ins & Turner("@in_", M) & " " & at & ", " & e & vbLf
@@ -847,7 +871,12 @@ Private Sub MapMember(ByVal L As Long, ByVal Desc As Long, ByRef M As Mapped)
         If tl.DescVt(Desc) = VT_CARRAY Then M.Kind = MK_NONE: Exit Sub
     Loop
     If tl.DescVt(Desc) = VT_PTR Then
-        M.Kind = MK_NUMBER: M.Text = "LongPtr"
+        MapDesc L, Desc, M
+        If M.Kind = MK_OBJECT And M.Level = 0 Then
+            If M.Own = "" Then M.Text = ClassText(L, Desc, M.Text)
+        Else
+            M.Kind = MK_NUMBER: M.Text = "LongPtr": M.Level = 0: M.Own = "": M.Rich = False
+        End If
     Else
         If tl.DescVt(Desc) = VT_USERDEFINED Then
             t = Locate(L, tl.DescRef(Desc))
@@ -1432,10 +1461,10 @@ Private Sub WriteThunk(ByVal T As Long, ByRef F As TlbFunc, ByRef P() As TlbPara
             Case MK_ARRAY
                 pre = pre & "Dim " & v & "() As " & Ms(k).Text & vbLf
                 If Ms(k).Level = 0 Then
-                    pre = pre & "ComArrayIn " & v & ", " & a & ", " & WordOfType(Ms(k)) & vbLf
+                    pre = pre & ArrayIn(Ms(k), v, a)
                 Else
-                    If fresh = "0" Then pre = pre & part & "ComArrayIn " & v & ", MemLongLong(" & a & "), " & WordOfType(Ms(k)) & vbLf
-                    If out Then back = back & part & "ComArrayBack " & a & ", " & v & ", " & WordOfType(Ms(k)) & ", " & fresh & vbLf
+                    If fresh = "0" Then pre = pre & part & ArrayIn(Ms(k), v, "MemLongLong(" & a & ")")
+                    If out Then back = back & part & ArrayBack(Ms(k), a, v, fresh)
                 End If
             End Select
             If Not (k = Pn(N) And (Invoke = 4 Or Invoke = 8)) Then
@@ -1468,7 +1497,7 @@ Private Sub WriteThunk(ByVal T As Long, ByRef F As TlbFunc, ByRef P() As TlbPara
                 call_ = call_ & Given(Res, "[@g]", "[@r]") & "ComObjectBack " & a & ", VarPtr([@g]), 1" & vbLf
             End If
         Case MK_TEXT: call_ = "Dim [@r] As String" & vbLf & "[@r] = " & call_ & vbLf & "ComTextBack " & a & ", StrPtr([@r]), 1" & vbLf
-        Case MK_ARRAY: call_ = "Dim [@r]() As " & Res.Text & vbLf & "[@r] = " & call_ & vbLf & "ComArrayBack " & a & ", [@r], " & WordOfType(Res) & ", 1" & vbLf
+        Case MK_ARRAY: call_ = "Dim [@r]() As " & Res.Text & vbLf & "[@r] = " & call_ & vbLf & ArrayBack(Res, a, "[@r]", "1")
         Case Else
             If Res.Rich Then
                 call_ = "Dim [@r] As " & Res.Text & vbLf & "[@r] = " & call_ & vbLf & Turner("@out_", Res) & " " & a & ", [@r], 1" & vbLf
@@ -1481,6 +1510,19 @@ Private Sub WriteThunk(ByVal T As Long, ByRef F As TlbFunc, ByRef P() As TlbPara
         "ComObject VarPtr([@o]), MemLongLong([@this] + 16)" & vbLf & pre & call_ & back & "Exit Function" & vbLf & "[@failed]:" & vbLf & _
         IIf(Status, own & " = ComTell(" & IdText & ")", "EventEnd 1") & vbLf & "End Function" & vbLf
 End Sub
+
+' The statement that puts the SAFEARRAY S into the array variable V, and the one that hands V out at the place P (SysCom.ComArrayBack).
+Private Function ArrayIn(ByRef M As Mapped, ByVal V As String, ByVal S As String) As String
+    If M.Own = "" Then ArrayIn = "ComArrayIn " & V & ", " & S & ", " & WordOfType(M) & vbLf Else ArrayIn = "[" & COM_MARK & MADE_LIB & COM_MARK & "@atake" & M.Own & "] " & V & ", " & S & vbLf
+End Function
+
+Private Function ArrayBack(ByRef M As Mapped, ByVal P As String, ByVal V As String, ByVal Fresh As String) As String
+    If M.Own = "" Then
+        ArrayBack = "ComArrayBack " & P & ", " & V & ", " & WordOfType(M) & ", " & Fresh & vbLf
+    Else
+        ArrayBack = "[" & COM_MARK & MADE_LIB & COM_MARK & "@agive" & M.Own & "] " & P & ", " & V & ", " & Fresh & vbLf
+    End If
+End Function
 
 ' What puts an object that comes in into a variable: one of a class of another library keeps the interface that came.
 Private Function Taker(ByRef M As Mapped) As String
@@ -1754,14 +1796,20 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
             Case MK_VARIANT: a = Cell(pre, made, "ComArg", 20, "VarPtr(" & own & ")")
             Case MK_ARRAY
                 pre = "Dim [@r]() As " & Res.Text & vbLf & pre
-                a = Cell(pre, made, "ComArray", 1, "[@r]")
+                If Res.Own <> "" Then
+                    pre = pre & "Dim [@g] As LongPtr, [@gn]() As " & Res.Text & vbLf
+                    a = "VarPtr([@g])"
+                    done = done & "If [@h] >= 0 Then " & ArrayIn(Res, "[@r]", "[@g]") & ArrayBack(Res, a, "[@gn]", "2")
+                Else
+                    a = Cell(pre, made, "ComArray", 1, "[@r]")
+                End If
                 after = own & " = [@r]" & vbLf
             Case Else
                 a = "VarPtr(" & own & ")"
                 If Res.Rich Then
                     pre = pre & "Dim [@b](0 To " & Res.Size \ 4 & ") As LongLong, [@n] As " & Res.Text & vbLf
                     a = "VarPtr([@b](0))"
-                    done = Turner("@in_", Res) & " " & a & ", " & own & vbLf & Turner("@out_", Res) & " " & a & ", [@n], 2" & vbLf
+                    done = done & Turner("@in_", Res) & " " & a & ", " & own & vbLf & Turner("@out_", Res) & " " & a & ", [@n], 2" & vbLf
                 ElseIf Res.Own <> "" Then
                     pre = pre & Given(Res, "[@g]", "Nothing")
                     a = "VarPtr([@g])"
@@ -1788,6 +1836,11 @@ Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFu
             Case MK_ARRAY
                 If Ms(k).Size = -1 Then
                     a = Cell(pre, made, "ComRest", Ms(k).Level, Names(k))
+                ElseIf Ms(k).Own <> "" Then
+                    pre = pre & "Dim [@g" & k & "] As LongPtr" & vbLf & ArrayBack(Ms(k), "VarPtr([@g" & k & "])", Names(k), "1")
+                    a = IIf(Ms(k).Level = 0, "[@g" & k & "]", "VarPtr([@g" & k & "])")
+                    If Ms(k).Level > 0 Then done = done & "If [@h] >= 0 Then " & ArrayIn(Ms(k), Names(k), "[@g" & k & "]")
+                    done = done & ArrayBack(Ms(k), "VarPtr([@g" & k & "])", Names(k), "2")
                 Else
                     a = Cell(pre, made, "ComArray", Ms(k).Level, Names(k))
                 End If
