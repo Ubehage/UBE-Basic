@@ -249,6 +249,45 @@ Friend Property Get HostIsOpen() As Boolean
     HostIsOpen = True
 End Property
 
+' ---- what the form that carries an ActiveX control does its own way (Carrier.cls)
+
+Friend Property Get IsCarrier() As Boolean
+End Property
+
+' The ambient property with the number Id: Otherwise, unless a container says something else.
+Friend Function Told(ByVal Id As Long, ByVal Otherwise As Variant) As Variant
+    If IsObject(Otherwise) Then Set Told = Otherwise Else Told = Otherwise
+End Function
+
+' The controls on it hear of other ambient properties; events are held back.
+Friend Property Get TellsAmbient() As Boolean
+    TellsAmbient = True
+End Property
+
+Friend Property Get IsFrozen() As Boolean
+End Property
+
+' The control wants to be so large, in twips; a property of it is about to change, or has; it has other access keys.
+Friend Sub InsideSized(ByVal Wide As Long, ByVal High As Long)
+End Sub
+
+Friend Function MayChange(ByVal Name As String) As Boolean
+    MayChange = True
+End Function
+
+Friend Sub HasChanged(ByVal Name As String)
+End Sub
+
+Friend Sub KeysChanged()
+End Sub
+
+' What the container adds to the control, and the container; Nothing when it has none.
+Friend Function FarExtender() As Object
+End Function
+
+Friend Function FarParent() As Object
+End Function
+
 ' The button that Enter presses when none has the focus.
 Friend Function EnterButton() As Control
     Set EnterButton = DefaultButton()
@@ -957,6 +996,7 @@ Private Function StopAfter(ByVal From As LongLong, ByVal Back As Boolean, ByRef 
         Set f = c.FormOf()
         If f Is Nothing Then Exit Function
     Loop
+    If f.IsCarrier Then Exit Function                             ' (what comes next is the container's)
     Set Where = Me
     Set StopAfter = NextStop(From, Back)
 End Function
@@ -1707,7 +1747,7 @@ Public Sub PrintForm()
 End Sub
 
 ' A picture of all that is in it.
-Private Function Looks() As StdPicture
+Friend Function Looks() As StdPicture
     Dim r(0 To 3) As Long, b() As Byte, n As LongLong, screenDc As LongLong, dc As LongLong, made As LongLong, bits As LongLong, old As LongLong
     Dim root As LongLong, hide As Boolean, hideChild As Boolean, cloak As Long
     Win32.GetClientRect Handle, VarPtr(r(0))

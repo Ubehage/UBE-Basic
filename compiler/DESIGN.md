@@ -1161,6 +1161,28 @@ from one program to another: there it is an ordinary program, with a warning.
 - **Not yet:** ThreadPerObject and MaxNumberOfThreads (a warning).
 - **Tested** in `tests/step8/server`: the classes of `tests/step8/component` with the same client, and `Life`, which looks at when processes start and end.
 
+## ActiveX controls
+
+Type=Control: an ActiveX DLL named `.ocx` (`.so` on Linux) whose Public UserControls others see too (`ProjectFile.OffersControls`).
+
+- **The carrier** (`Carrier.cls`): each control that others make stands on a hidden form of its own without a border. When the container activates it, that
+  form becomes a child of the container's window. So all that a UserControl does on a form (painting, focus, Tab, letters, timers) works unchanged.
+- **Who holds whom:** others hold the UserControl itself; it holds its carrier (`mCarrier`), and the extender on that does not count the UserControl
+  (`VBControlExtender.Loosen`). When the last reference goes, `UserControl.Class_Terminate` takes the rest down.
+- **OLE's interfaces** (`Carriers.bas`): `SysServe.AskMore` asks `CarryAsk` through the hook `ServeControl`, which the first control sets. Each interface is
+  a small object with a table of functions; the work is done in `Carrier`. There are IOleObject, IOleInPlaceObject, IOleInPlaceActiveObject, IOleControl,
+  IViewObject2, IPersistStreamInit, IPersistStorage, IPersistPropertyBag, IQuickActivate; and IPropertyNotifySink as a connection point.
+- **What the container tells:** the ambient properties go through `Form.Told`, which a Carrier answers from the container's IDispatch. Colors and font
+  become those of the carrier itself, where `Ambient` reads them.
+- **Fonts and pictures** (`FarLooks.bas`, hooks `LooksOut` and `LooksIn` in `SysCom`): a StdFont goes out as an object with IFontDisp and IFont over the StdFont,
+  a picture as Windows' own. The type library names stdole's types.
+- **Saving:** a stream holds "UBE1", the size, and a PropertyBag's contents. `FarBag` is a PropertyBag over the container's IPropertyBag.
+- **The type library** has only what the `.ctl` declares, not the members of UserControl. No stand-in is made for a control. `ComServer.StockId` gives members and
+  events the numbers of `VB_UserMemId`.
+- **Registering** adds Control, MiscStatus, ToolboxBitmap32 (bitmap 30000 + the module's number) and the category of controls. `ComServer.MiscOf` has the flags.
+- **Not yet:** property pages, licences, windowless activation, the clip rectangle of SetObjectRects, verbs beyond the standard ones.
+- **Tested** in `tests/step9/ocx`, with containers in C# (running and in the designer), on an HTA page, and with CreateObject on both systems.
+
 ## Inheritance
 
 VB6's forms and controls extend classes of its own. UBE's do the same, so the compiler knows inheritance. It is internal: a std-lib
@@ -1306,7 +1328,7 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
      leave come with part 4).
   8. Components (`23`), type libraries. UserControls inside a program with AsyncRead, PropertyBag, Hyperlink and Licenses are done (see
      "UserControls"; `tests/step9/usercontrol`, m80 to m83 and m158 to m160), and so are using type libraries ("References") and the
-     ActiveX DLL on both systems ("Components"), ActiveX EXE. Next: making OCX, hosting OCX, property pages, user documents.
+     ActiveX DLL on both systems ("Components"), ActiveX EXE, and making OCX ("ActiveX controls"). Next: hosting OCX, property pages, user documents.
 
 ### Waiting for another process
 

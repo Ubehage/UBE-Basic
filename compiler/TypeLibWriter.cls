@@ -155,6 +155,7 @@ Private mMinor As Long
 Private mHelpText As String
 Private mHelpFile As String
 Private mHelpContext As Long
+Public OfControls As Boolean      ' it describes ActiveX controls
 Private mLibs() As LibraryUse
 Private mLibCount As Long
 Private mTypes() As NewType
@@ -412,7 +413,7 @@ Public Function ToBytes(ByRef Bytes() As Byte) As Long
     AddLong SEG_IDS, 0                             ' the language: neutral
     AddLong SEG_IDS, &H40 Or SYS_WIN64 Or IIf(file >= 0, 16, 0)
     AddWords SEG_IDS, mMajor, mMinor
-    AddLong SEG_IDS, 0
+    AddLong SEG_IDS, IIf(OfControls, 2, 0)         ' LIBFLAG_FCONTROL
     AddLong SEG_IDS, mTypeCount
     AddLong SEG_IDS, help
     AddLong SEG_IDS, 0

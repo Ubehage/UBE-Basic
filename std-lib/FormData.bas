@@ -25,6 +25,8 @@ Public MenuKeyOver As Boolean             ' Shift+F10 asked for a menu, and the 
 Public SeeThroughs As Boolean             ' there is a UserControl with BackStyle 0
 Public DownloadProc As LongLong           ' Downloads.DownloadsHere, from the first AsyncRead on
 Public ControlProc As LongLong            ' Components.ControlMessage, from the first UserControl on
+Public CarryProc As LongLong              ' Carriers.CarryFocus, from the first ActiveX control on that others have
+Public Carried As Long                    ' how many of those there are
 Public AccessNow As Long                  ' the letter of Control.AccessPressed
 Private mPath() As LongLong               ' the UserControls that mFocus is in (VBControlExtender), the outermost first
 Private mPathCount As Long
@@ -66,7 +68,7 @@ Public Function GuiStop(ByVal A As LongLong, ByVal B As LongLong) As Long
     If mClosing <> 0 Then If Win32.IsWindow(mClosing) = 0 Then mClosing = 0
     If mClosing <> 0 Then GuiStop = 1
     If GuiThread = 0 Then Exit Function
-    If Loaded.Count > 0 Then GuiStop = 2: Exit Function
+    If Loaded.Count > 0 Or Carried > 0 Then GuiStop = 2: Exit Function
     If Win32.IsWindow(MainWindow) <> 0 Then
         If GuiThread = Win32.GetCurrentThreadId() Then
             Win32.DestroyWindow MainWindow
@@ -374,6 +376,7 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
         If MessageTold(hWnd, Msg, W, L, r) Then WindowProc = r: Exit Function
     End If
     If Msg = 32769 Then FocusMoves: Exit Function            ' WM_APP + 1: see FocusCame
+    If CarryProc <> 0 And (Msg = 7 Or Msg = 8) Then If Win32.CallWindowProcW(CarryProc, hWnd, Msg, W, L) <> 0 Then Exit Function
     If DragProc <> 0 Then
         If hWnd = MainWindow Or Msg = 513 Or Msg = 515 Then If Win32.CallWindowProcW(DragProc, hWnd, Msg, W, L) <> 0 Then Exit Function
     End If
@@ -480,6 +483,12 @@ Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As 
     End If
 End Function
 
+' The same key, which a container asks an ActiveX control about before its window gets it (Msg: its MSG).
+Public Function KeyGiven(ByVal Msg As LongLong) As Boolean
+    KeyGiven = KeyTaken(Msg, MemLongLong(Msg), MemLong(Msg + 8), MemLongLong(Msg + 16))
+    FocusMoves
+End Function
+
 ' The keys that a form uses itself: Tab, the arrows on a button, Enter and Esc for a default and a cancel button, Alt with an
 ' underlined letter. The control with the focus never hears of them.
 Private Function KeyTaken(ByVal Place As LongLong, ByVal hWnd As LongLong, ByVal Msg As Long, ByVal Key As LongLong) As Boolean
@@ -569,7 +578,20 @@ Public Sub FocusMoves()
         hWnd = mMoves(0)
         For i = 1 To mMoveCount - 1: mMoves(i - 1) = mMoves(i): Next
         mMoveCount = mMoveCount - 1
-        FocusEvents hWnd
+        If hWnd = -1 Then FocusGone Else FocusEvents hWnd
+    Loop
+End Sub
+
+' The focus went from an ActiveX control to a window of its container.
+Private Sub FocusGone()
+    Dim old As Visual, c As Control
+    Set old = VisualAt(mFocus)
+    mFocus = 0
+    If Not old Is Nothing Then old.RaiseLostFocus
+    Do While mPathCount > 0
+        mPathCount = mPathCount - 1
+        Set c = ControlAt(mPath(mPathCount))
+        If Not c Is Nothing Then c.RaiseExit: c.RaiseLostFocus
     Loop
 End Sub
 

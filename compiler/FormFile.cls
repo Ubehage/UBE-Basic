@@ -20,6 +20,9 @@ Public BaseClass As String       ' what the form is: Form, MDIForm or UserContro
 Public IsControl As Boolean      ' it is a UserControl's file (.ctl)
 Public OwnControls As String     ' "|name|name|": the program's UserControls
 Public Predeclared As Boolean    ' Attribute VB_PredeclaredId = True
+Public Exposed As Boolean        ' Attribute VB_Exposed = True
+Public NotCreatable As Boolean   ' Attribute VB_Creatable = False
+Public Description As String     ' Attribute VB_Description
 
 Private mDiag As Diagnostics
 Private mFile As String
@@ -32,6 +35,8 @@ Private mDataEnd As Long
 Private mDataStart() As Long
 Private mDataCount As Long
 Private mIconData As Long           ' the number of the form's own icon among them, or -1
+Private mToolData As Long           ' and that of a UserControl's ToolboxBitmap
+Private mOwn As String              ' a UserControl's own properties in the header that are True: |name| of each
 Private mLines() As String
 Private mAt As Long                 ' the line being read (from 0)
 Private mOut As TextBuilder
@@ -53,6 +58,7 @@ Private Sub Class_Initialize()
     ReDim mOutLine(0 To 255): ReDim mSetLine(0 To 255): ReDim mDeclLine(0 To 63)
     ReDim mData(0 To 1023): ReDim mDataStart(0 To 15)
     mIconData = -1
+    mToolData = -1
     Set mOut = New TextBuilder
     Set mSets = New TextBuilder
 End Sub
@@ -76,6 +82,12 @@ Public Function Convert(ByVal Text As String, ByVal FileName As String, ByVal Di
         ElseIf Left$(w, 10) = "attribute " Then
             w = Replace(w, " ", "")
             If w = "attributevb_predeclaredid=true" Then Predeclared = True
+            If w = "attributevb_exposed=true" Then Exposed = True
+            If w = "attributevb_creatable=false" Then NotCreatable = True
+            If Left$(w, 24) = "attributevb_description=" Then
+                w = Trim$(Mid$(mLines(mAt), InStr(mLines(mAt), "=") + 1))
+                If Len(w) > 2 Then Description = Replace(Mid$(w, 2, Len(w) - 2), """""", """")
+            End If
         ElseIf Left$(w, 8) = "version " Or w = "" Then
         ElseIf Left$(w, 6) = "object" And InStr(w, "=") > 0 Then
             ' (a component's file: its controls are reported where they are used)
@@ -125,6 +137,16 @@ End Property
 Public Property Get IconData() As Long
     IconData = mIconData
 End Property
+
+' The same for a UserControl's ToolboxBitmap.
+Public Property Get ToolData() As Long
+    ToolData = mToolData
+End Property
+
+' The header says that the UserControl's own property Name is Value ("True" or "False").
+Public Function Says(ByVal Name As String, ByVal Value As String) As Boolean
+    Says = InStr(mOwn, "|" & LCase$(Name & "=" & Value) & "|") > 0
+End Function
 
 Private Sub Bad(ByVal Message As String)
     mDiag.Add mFile, mAt + 1, Message
@@ -411,8 +433,10 @@ Private Sub ReadProperty(ByVal Line As String, ByVal IsForm As Boolean, ByVal Ow
     Select Case LCase$(nm)
     Case "index"
         If Not IsForm Then Exit Sub
-    Case "toolboxbitmap", "propertypages"
-        If IsControl And IsForm Then Exit Sub      ' (the picture for VB6's toolbox, and names that only its designer needs)
+    Case "toolboxbitmap"
+        If IsControl And IsForm Then ReadToolbox v: Exit Sub
+    Case "propertypages"
+        If IsControl And IsForm Then Exit Sub      ' (names that only a designer needs)
     Case "_extentx", "_extenty", "_version"
         Exit Sub                                   ' what a component writes about itself
     Case "scalewidth", "scaleheight", "scaleleft", "scaletop"
@@ -420,8 +444,22 @@ Private Sub ReadProperty(ByVal Line As String, ByVal IsForm As Boolean, ByVal Ow
     End Select
     v = ValueText(nm, v)
     If v = "" Then Exit Sub
+    If IsControl And IsForm Then mOwn = mOwn & "|" & LCase$(nm) & "=" & IIf(Val(v) = 0 And LCase$(v) <> "true", "false", "true") & "|"
     If Left$(v, 1) = "." Then Make v: Exit Sub
     If IsForm Then Out "." & nm & " = " & v, mAt + 1 Else Make "." & nm & " = " & v
+End Sub
+
+' The picture for the toolbox of a designer: only the description of an ActiveX control has it, so one that is missing does not matter.
+Private Sub ReadToolbox(ByVal Value As String)
+    Dim p As Long, f As String, made As String
+    p = InStrRev(Value, """")
+    If p < 2 Or Left$(Value, 1) <> """" Then Exit Sub
+    f = Mid$(Value, 2, p - 2)
+    If PathSeparator() = "/" Then f = Replace(f, "\", "/")
+    If Not FileExists(mFolder & f) Then Exit Sub
+    p = mDataCount
+    made = FrxValue("ToolboxBitmap", Value)
+    If mDataCount > p Then mToolData = p
 End Sub
 
 ' BeginProperty Font ... EndProperty: the properties of an object that the control has.

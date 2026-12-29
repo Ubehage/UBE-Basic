@@ -450,6 +450,7 @@ Private Sub ReadNote()
     If Kind() <> TK_IDENT Or LowAt(1) <> "." Or LowAt(3) <> "=" Then Exit Sub
     Select Case LowAt(2)
     Case "vb_description", "vb_vardescription": m.AddNote m.TokText(P), "vb_description", m.TokText(P + 4)
+    Case "vb_usermemid", "vb_varusermemid": If LowAt(4) = "-" And KindAt(5) = TK_INTEGER Then m.AddNote m.TokText(P), "vb_usermemid", "-" & m.TokText(P + 5)
     Case "vb_helpid", "vb_varhelpid": m.AddNote m.TokText(P), "vb_helpid", m.TokText(P + 4)
     Case "vb_memberflags", "vb_varmemberflags": m.AddNote m.TokText(P), "vb_memberflags", m.TokText(P + 4)
     End Select
@@ -1223,6 +1224,7 @@ Private Function ParseProc(ByVal isPublic As Boolean, ByVal isFriend As Boolean)
                 Case "vb_usermemid"
                     If KindAt(4) = TK_INTEGER And LowAt(4) = "0" Then m.Flags(n) = m.Flags(n) Or PF_DEFAULT
                     If LowAt(4) = "-" And LowAt(5) = "4" Then m.Flags(n) = m.Flags(n) Or PF_NEWENUM
+                    ReadNote
                 Case "vb_varusermemid": WarnAttribute mDiag, m, TokLine(), "VB_VarUserMemId of a procedure"
                 Case "ube_argnames"
                     ' an error here is reported, and the procedure is read on

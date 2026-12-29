@@ -51,6 +51,7 @@ Private mShape As SeeThrough      ' with BackStyle 0
 Private mPages() As String        ' PropertyPages
 Private mPageCount As Long
 Private mReads As Collection      ' its transfers (Downloads.bas)
+Private mCarrier As Form          ' of an ActiveX control that another program has: the form it is on (Carrier.cls)
 
 ' ---------------------------------------------------------------- for std-lib: its life
 
@@ -76,10 +77,20 @@ Friend Sub Part()
     mOuter = 0
 End Sub
 
+Friend Property Get CarriedBy() As Form
+    Set CarriedBy = mCarrier
+End Property
+
+Friend Property Set CarriedBy(ByVal NewCarrier As Form)
+    Set mCarrier = NewCarrier
+End Property
+
 Private Sub Class_Terminate()
+    If Not mCarrier Is Nothing Then Site.InsideGone
     If Not mAmbient Is Nothing Then mAmbient.Orphan
     HaltReads
     If IsLoaded Then TearDown
+    If Not mCarrier Is Nothing Then mCarrier.TearDown: Set mCarrier = Nothing
 End Sub
 
 Private Sub HaltReads()
@@ -122,6 +133,10 @@ End Sub
 
 Friend Sub RaiseRead(ByVal Bag As PropertyBag)
     RaiseEvent ReadProperties(Bag)
+End Sub
+
+Friend Sub RaiseWrite(ByVal Bag As PropertyBag)
+    RaiseEvent WriteProperties(Bag)
 End Sub
 
 Friend Sub RaiseShow()
@@ -388,6 +403,11 @@ Friend Property Get TipText() As String
     TipText = ControlAt(mSite).TipText
 End Property
 
+' (Of what it is told, what stands on it is told the same where that is no matter of looks: UserMode, UIDead, LocaleID.)
+Friend Function Told(ByVal Id As Long, ByVal Otherwise As Variant) As Variant
+    If Id = -709 Or Id = -710 Or Id = -705 Then Told = Outside().Told(Id, Otherwise) Else Told = Otherwise
+End Function
+
 Friend Property Get HostIsOpen() As Boolean
     HostIsOpen = ControlAt(mSite).IsOpen()
 End Property
@@ -515,7 +535,8 @@ End Property
 ' What its form sees of it, with the form's own properties of it. Error 398 in Initialize, and when it is gone.
 Public Property Get Extender() As Object
     If mOuter = 0 Then FormError 398
-    Set Extender = ControlAt(mOuter)
+    Set Extender = Outside().FarExtender()
+    If Extender Is Nothing Then Set Extender = ControlAt(mOuter)
 End Property
 
 Public Property Get Ambient() As AmbientProperties
@@ -535,7 +556,7 @@ End Function
 
 Public Property Get Parent() As Object
     If mOuter = 0 Then FormError 398
-    Set Parent = Outside()
+    If Outside().IsCarrier Then Set Parent = Outside().FarParent() Else Set Parent = Outside()
 End Property
 
 ' The controls that the form has put on it (ControlContainer).
@@ -573,6 +594,7 @@ Public Property Get hWnd() As LongPtr
 End Property
 
 Public Property Get EventsFrozen() As Boolean
+    If mSite <> 0 Then EventsFrozen = Outside().IsFrozen
 End Property
 
 Public Property Get Width() As Single
@@ -608,6 +630,7 @@ Public Sub Size(ByVal Width As Single, ByVal Height As Single)
     Else
         Set c = ControlAt(mSite)
         c.PutSize c.TwipsLeft, c.TwipsTop, ToTwips(ToPixels(Width)), ToTwips(ToPixels(Height))
+        If Outside().IsCarrier Then Outside().InsideSized c.TwipsWidth, c.TwipsHeight
     End If
 End Sub
 
@@ -638,6 +661,7 @@ End Property
 Public Property Let AccessKeys(ByVal NewKeys As String)
     Ready
     mKeys = NewKeys
+    If mOuter <> 0 Then Outside().KeysChanged
 End Property
 
 Public Property Get BackStyle() As Integer
@@ -730,8 +754,13 @@ End Property
 
 ' A property has another value: a designer would save it.
 Public Sub PropertyChanged(Optional ByVal PropertyName As Variant)
+    Dim name As String
+    If mOuter = 0 Then Exit Sub
+    If Not IsMissing(PropertyName) Then name = PropertyName
+    Outside().HasChanged name
 End Sub
 
 Public Function CanPropertyChange(ByVal PropertyName As String) As Boolean
     CanPropertyChange = True
+    If mOuter <> 0 Then CanPropertyChange = Outside().MayChange(PropertyName)
 End Function

@@ -35,6 +35,7 @@ Public Property Get DisplayName() As String
 Attribute DisplayName.VB_UserMemId = 0
     DisplayName = Site().Name
     If Site().ElementIndex >= 0 Then DisplayName = DisplayName & "(" & Site().ElementIndex & ")"
+    DisplayName = Around().Told(-702, DisplayName)
 End Property
 
 Public Property Get BackColor() As Long
@@ -54,43 +55,47 @@ Public Property Get Palette() As StdPicture
 End Property
 
 Public Property Get RightToLeft() As Boolean
-    RightToLeft = Around().RightToLeft
+    RightToLeft = Around().Told(-732, Around().RightToLeft)
 End Property
 
 ' The language of the user, as Windows numbers it.
 Public Property Get LocaleID() As Long
-    LocaleID = SysTextLcid()
+    LocaleID = Around().Told(-705, SysTextLcid())
 End Property
 
 Public Property Get MessageReflect() As Boolean
-    MessageReflect = True
+    MessageReflect = Around().Told(-706, True)
 End Property
 
 ' The units of what it stands on.
 Public Property Get ScaleUnits() As String
-    ScaleUnits = Choose(Site().Around().Mode + 1, "User", "Twip", "Point", "Pixel", "Character", "Inch", "Millimeter", "Centimeter")
+    ScaleUnits = Around().Told(-707, Choose(Site().Around().Mode + 1, "User", "Twip", "Point", "Pixel", "Character", "Inch", "Millimeter", "Centimeter"))
 End Property
 
 Public Property Get TextAlign() As Integer
+    TextAlign = Around().Told(-708, 0)
 End Property
 
 Public Property Get UserMode() As Boolean
-    UserMode = True
+    UserMode = Around().Told(-709, True)
 End Property
 
 Public Property Get UIDead() As Boolean
+    UIDead = Around().Told(-710, False)
 End Property
 
 Public Property Get ShowGrabHandles() As Boolean
+    ShowGrabHandles = Around().Told(-711, False)
 End Property
 
 Public Property Get ShowHatching() As Boolean
+    ShowHatching = Around().Told(-712, False)
 End Property
 
 Public Property Get DisplayAsDefault() As Boolean
-    DisplayAsDefault = Site().IsThick
+    DisplayAsDefault = Around().Told(-713, Site().IsThick)
 End Property
 
 Public Property Get SupportsMnemonics() As Boolean
-    SupportsMnemonics = True
+    SupportsMnemonics = Around().Told(-714, True)
 End Property

@@ -74,7 +74,8 @@ under development: expect changes, and don't rely on it for important work yet.
 | COM on Windows: `CreateObject`, references to type libraries, events | Works |
 | ActiveX DLLs, on Linux as `.so` libraries | Works |
 | ActiveX EXEs (Windows) | Works |
-| ActiveX controls (OCX): making them, and using existing ones | In progress |
+| Making ActiveX controls (OCX) | Works, without property pages |
+| Using existing ActiveX controls | In progress |
 | Property pages and user documents | Not yet |
 | IDE and debugger | Not yet |
 | macOS | Not yet |

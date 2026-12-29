@@ -194,6 +194,19 @@ Failed:
     RaisePending
 End Sub
 
+' The same for the modules of ActiveX controls (Carriers).
+Public Sub ValueIn(ByVal Dst As LongLong, ByVal Src As LongLong)
+    Homeward Dst, Src
+End Sub
+
+Public Sub ValueOut(ByVal Dst As LongLong, ByVal Src As LongLong)
+    Outward Dst, Src
+End Sub
+
+Public Sub ValueDrop(ByVal V As LongLong)
+    Clear V, 1
+End Sub
+
 ' Where the object at P starts (0: Nothing).
 Private Function StartOf(ByVal P As LongLong) As LongLong
     StartOf = P
@@ -208,6 +221,9 @@ Private Function HandOut(ByVal P As LongLong) As LongLong
     Dim ci As LongLong
     HandOut = StartOf(ObjReal(P))
     If HandOut = 0 Then Exit Function
+    If LooksOut <> 0 Then
+        If Not ObjForeign(P) Then If ComCall(LooksOut, -1, HandOut, VarPtr(ci)) = 0 And ci <> 0 Then HandOut = ci: Exit Function
+    End If
     If ServeObjects <> 0 Or ServeLoop <> 0 Then
         If Not ObjForeign(P) Then
             ci = SeenAs(HandOut)
@@ -231,7 +247,10 @@ End Function
 ' The object P that another program gave, counted: when it is one of this program, that itself.
 Private Function TakeIn(ByVal P As LongLong) As LongLong
     If P = 0 Then Exit Function
-    If ObjForeign(P) Then TakeIn = SysComInner(P)
+    If ObjForeign(P) Then
+        TakeIn = SysComInner(P)
+        If TakeIn = 0 And LooksIn <> 0 Then If ComCall(LooksIn, -1, P, VarPtr(TakeIn)) = 0 And TakeIn <> 0 Then Exit Function
+    End If
     If TakeIn = 0 Then TakeIn = P
     ObjAddRef TakeIn
 End Function
@@ -1114,6 +1133,7 @@ Public Function SysComCreate(ByVal Class As String, ByVal Server As String) As L
         If hr = &H80040154 Then hr = Beside(Left$(Class, InStr(Class, ".") - 1) & ".exe", Class, 0, p, True)
         If hr <> &H80040154 Then
             If hr < 0 Then Fail hr, 0
+            MakeReady p
             SysComCreate = Best(p)
             Exit Function
         End If
@@ -1489,8 +1509,10 @@ End Function
 ' ComTypes.WriteThunk), +8 its count, +16 the object's own pointer for the interface, which it holds, +24 the class info (0: of ISupportErrorInfo).
 
 Private ErrorTable(0 To 3) As LongLong
+Public LooksOut As LongLong                ' FarLooks.LookOut and LookIn, from the first ActiveX control on
+Public LooksIn As LongLong
 
-Private Function FaceNew(ByVal P As LongLong, ByVal Info As LongLong, ByVal Table As LongLong) As LongLong
+Public Function FaceNew(ByVal P As LongLong, ByVal Info As LongLong, ByVal Table As LongLong) As LongLong
     FaceNew = MemAlloc(32)
     MemLongLong(FaceNew) = Table
     MemLongLong(FaceNew + 8) = 1

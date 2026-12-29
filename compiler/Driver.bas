@@ -147,7 +147,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             OutputPath = proj.ExeName
             If OutputPath = "" Then WriteLine "ube: error: name the program to make, or give the project an ExeName32= line": Compile = 2: Exit Function
             If Linux And LCase$(Right$(OutputPath, 4)) = ".exe" Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4)
-            If Linux And LCase$(Right$(OutputPath, 4)) = ".dll" Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4) & ".so"
+            If Linux And (LCase$(Right$(OutputPath, 4)) = ".dll" Or LCase$(Right$(OutputPath, 4)) = ".ocx") Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4) & ".so"
         End If
     ElseIf ext = "bas" Then
         If Not FileExists(InputPath) Then WriteLine "ube: error: " & InputPath & " was not found": Compile = 2: Exit Function
@@ -206,7 +206,15 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         ' what others see of it, and the program again with the modules for that (compiler/DESIGN.md "Components")
         Set server = New ComServer
         server.HasMain = (mainProc >= 0)
+        Dim bitmaps As String
+        For i = 0 To comp.ModuleCount - 1
+            If proj.OffersControls And Not Linux And comp.IsControlClass(i) Then
+                If comp.Module(i).Exposed Then If AddToolBitmap(res, comp.Module(i).FormData, 30000 + i) Then bitmaps = bitmaps & "|" & CStr(i) & "|"
+            End If
+        Next
+        server.Bitmaps = bitmaps
         server.Describe comp, proj, FileNameOf(OutputPath)
+        If server.Count = 0 And proj.OffersControls Then WriteLine "ube: error: an ActiveX control project needs a UserControl that others see: one with Attribute VB_Exposed = True (Public)": Compile = 1: Exit Function
         If server.Count = 0 Then WriteLine "ube: error: an ActiveX " & IIf(proj.OutOfProcess, "EXE", "DLL") & " needs a class that others see: one with Attribute VB_Exposed = True (Instancing PublicNotCreatable or MultiUse)": Compile = 1: Exit Function
         If server.Problems <> "" Then WriteLine Left$(server.Problems, Len(server.Problems) - 1)
         Set diag = New Diagnostics
@@ -600,6 +608,11 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
         text = ff.Convert(text, sm.FileName, Diag)
         sm.FormKind = ff.BaseClass
         sm.Predeclared = ff.Predeclared
+        If ff.IsControl And Proj.OffersControls Then
+            sm.Exposed = ff.Exposed
+            sm.NotCreatable = ff.NotCreatable
+            If ff.Description <> "" Then sm.AddNote "", "vb_description", ff.Description
+        End If
         sm.TakeMadeLines ff
     End If
     Set lx = New Lexer

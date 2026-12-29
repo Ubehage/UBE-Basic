@@ -74,7 +74,7 @@ Public Sub WriteProperty(ByVal Name As String, ByVal Value As Variant, Optional 
     Keep Name, Value
 End Sub
 
-Private Function IsSame(ByRef A As Variant, ByRef B As Variant) As Boolean
+Friend Function IsSame(ByRef A As Variant, ByRef B As Variant) As Boolean
     If IsArray(A) Or IsArray(B) Or IsNull(A) Or IsNull(B) Then Exit Function
     If IsObject(A) Or IsObject(B) Then
         If IsObject(A) And IsObject(B) Then IsSame = (A Is B)

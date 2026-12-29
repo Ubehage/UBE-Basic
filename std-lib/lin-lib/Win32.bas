@@ -323,6 +323,10 @@ Public Function GetKeyState(ByVal nVirtKey As Long) As Integer
     GetKeyState = KeyState(nVirtKey)
 End Function
 
+' (only containers on Windows ask for one)
+Public Function CreateAcceleratorTableW(ByVal paccel As LongPtr, ByVal cAccel As Long) As LongPtr
+End Function
+
 Public Function MapVirtualKeyW(ByVal uCode As Long, ByVal uMapType As Long) As Long
     MapVirtualKeyW = MapKey(uCode, uMapType)
 End Function

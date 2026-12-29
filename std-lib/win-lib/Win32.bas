@@ -112,6 +112,7 @@ Public Declare Function GetCapture Lib "user32" () As LongPtr
 Public Declare Function SetCursorPos Lib "user32" (ByVal X As Long, ByVal Y As Long) As Long
 Public Declare Function SetLayeredWindowAttributes Lib "user32" (ByVal hWnd As LongPtr, ByVal crKey As Long, ByVal bAlpha As Byte, ByVal dwFlags As Long) As Long
 Public Declare Function GetKeyState Lib "user32" (ByVal nVirtKey As Long) As Integer
+Public Declare Function CreateAcceleratorTableW Lib "user32" (ByVal paccel As LongPtr, ByVal cAccel As Long) As LongPtr
 Public Declare Function MapVirtualKeyW Lib "user32" (ByVal uCode As Long, ByVal uMapType As Long) As Long
 Public Declare Function MessageBeep Lib "user32" (ByVal uType As Long) As Long
 Public Declare Function SetTimer Lib "user32" (ByVal hWnd As LongPtr, ByVal nIDEvent As LongPtr, ByVal uElapse As Long, ByVal lpTimerFunc As LongPtr) As LongPtr

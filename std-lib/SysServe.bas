@@ -20,6 +20,12 @@ Private Const IID_POINT As LongLong = &H101ABAB4B196B286^
 Private Const IID_POINTS As LongLong = &H101ABAB4B196B285^
 Private Const CI_TAIL As LongLong = &H51B84B00AA00E39D^
 
+Private Const NOTIFY_LO As LongLong = &H101AEFF19BFBBC02^     ' IPropertyNotifySink
+Private Const NOTIFY_HI As LongLong = &H071D3400AA00ED84^
+
+Public ServeControl As LongLong            ' Carriers.CarryAsk, from the first ActiveX control on
+Private ClassMisc() As String              ' per class: of a control the OLEMISC_ flags as a number, else "",
+Private ClassImage() As String             ' and the number of its bitmap for a toolbox or ""
 Private Maker As LongLong
 Private Starter As LongLong
 Private Halter As LongLong
@@ -37,7 +43,7 @@ Private Held As LongLong                   ' class factories alive, and their lo
 Private MainState As LongLong              ' of Sub Main: 0 not run, 1 running, 2 done
 Private MainThread As Long
 
-' Table: "library|GUID|class|GUID|1 when it can be made, 2 SingleUse|GUID of the events;class|...".
+' Table: "library|GUID|class|GUID|1 when it can be made, 2 SingleUse|GUID of the events|OLEMISC_ of a control|number of its bitmap;class|...".
 Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt As LongPtr, ByVal Stand As LongPtr, ByVal Table As String)
     Dim rows() As String, f() As String, k As Long, at As Long
     Maker = Make: Starter = Start: Halter = Halt
@@ -48,12 +54,14 @@ Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt 
     rows = Split(Mid$(Table, at + 38), ";")
     ClassCount = UBound(rows) + 1
     ReDim ClassName(0 To ClassCount): ReDim ClassText(0 To ClassCount): ReDim ClassMade(0 To ClassCount): ReDim ClassOnce(0 To ClassCount)
+    ReDim ClassMisc(0 To ClassCount): ReDim ClassImage(0 To ClassCount)
     ReDim ClassId(0 To 2 * ClassCount + 1): ReDim SourceId(0 To 2 * ClassCount + 1)
     For k = 0 To ClassCount - 1
         f = Split(rows(k), "|")
         ClassName(k) = f(0)
         ClassText(k) = f(1)
         ReadGuid f(1), VarPtr(ClassId(2 * k))
+        ClassMisc(k) = f(4): ClassImage(k) = f(5)
         ClassMade(k) = (f(2) <> "0"): ClassOnce(k) = (f(2) = "2")
         If f(3) <> "" Then ReadGuid f(3), VarPtr(SourceId(2 * k))
     Next
@@ -150,6 +158,8 @@ Public Function ServeRegister(ByVal Wanted As Long, ByVal OneUser As Long) As Lo
         If ClassMade(k) Then
             ServeRegister = OleRegisterClass(LibName & "." & ClassName(k), "{" & ClassText(k) & "}", LibText, Wanted, OneUser)
             If ServeRegister <> 0 Then Exit Function
+            If ClassMisc(k) <> "" And Wanted <> 0 Then ServeRegister = OleRegisterControl("{" & ClassText(k) & "}", ClassMisc(k), ClassImage(k), OneUser)
+            If ServeRegister <> 0 Then Exit Function
         End If
     Next
     ServeRegister = OleRegisterLibrary(VarPtr(LibId(0)), Wanted, OneUser)
@@ -211,7 +221,8 @@ End Function
 Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
     AskMore = E_NOINTERFACE
     If Info = 0 Then Exit Function
-    If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And MemLongLong(Info + 120) <> 0 Then
+    If ServeControl <> 0 Then AskMore = ComCall(ServeControl, -1, At, Info, Iid, Out): If AskMore = 0 Then Exit Function Else AskMore = E_NOINTERFACE
+    If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And (MemLongLong(Info + 120) <> 0 Or IsControl(At)) Then
         PlaceTable(0) = AddressOf SideQuery: PlaceTable(1) = AddressOf EnumAddRef: PlaceTable(2) = AddressOf EnumRelease
         PlaceTable(3) = AddressOf PlacesList: PlaceTable(4) = AddressOf PlaceFind
         MemLongLong(Out) = SideNew(VarPtr(PlaceTable(0)), At, Info)
@@ -224,6 +235,10 @@ Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid 
         MemLongLong(Out) = SideNew(VarPtr(TellTable(0)), At, Info)
         AskMore = 0
     End If
+End Function
+
+Private Function IsControl(ByVal At As LongLong) As Boolean
+    If ServeControl <> 0 Then IsControl = (ComCall(ServeControl, -1, At, -3, 0, 0) = 0)
 End Function
 
 ' Such an answer is a small object of its own. +0 its table, +8 its count, +16 the object, which it holds, +24 Info, +32 a place in a list.
@@ -277,6 +292,13 @@ Public Function PlaceFind(ByVal This As LongLong, ByVal Iid As LongLong, ByVal O
     MemLongLong(Out) = 0
     info = MemLongLong(This + 24)
     PlaceFind = CONNECT_E_NOCONNECTION
+    If MemLongLong(Iid) = NOTIFY_LO And MemLongLong(Iid + 8) = NOTIFY_HI And IsControl(MemLongLong(This + 16)) Then
+        MemLongLong(Out) = PointNew(This)
+        MemLongLong(MemLongLong(Out) + 32) = 1
+        PlaceFind = 0
+        Exit Function
+    End If
+    If MemLongLong(info + 120) = 0 Then Exit Function
     If MemLongLong(Iid) <> MemLongLong(info + 120) Or MemLongLong(Iid + 8) <> MemLongLong(info + 128) Then Exit Function
     MemLongLong(Out) = PointNew(This)
     PlaceFind = 0
@@ -298,7 +320,7 @@ End Function
 ' An object has one interface for events.
 Public Function ListNext(ByVal This As LongLong, ByVal Count As Long, ByVal Out As LongLong, ByVal Got As LongLong) As Long
     Dim n As Long
-    If Count > 0 And MemLongLong(This + 32) = 0 Then
+    If Count > 0 And MemLongLong(This + 32) = 0 And MemLongLong(MemLongLong(This + 24) + 120) <> 0 Then
         MemLongLong(Out) = PointNew(This)
         MemLongLong(This + 32) = 1
         n = 1
@@ -322,6 +344,7 @@ Public Function ListClone(ByVal This As LongLong, ByVal Out As LongLong) As Long
 End Function
 
 Public Function PointFace(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    If MemLongLong(This + 32) <> 0 Then MemLongLong(Out) = NOTIFY_LO: MemLongLong(Out + 8) = NOTIFY_HI: Exit Function
     MemCopy Out, MemLongLong(This + 24) + 120, 16
 End Function
 
@@ -347,6 +370,13 @@ Public Function PointAdvise(ByVal This As LongLong, ByVal Sink As LongLong, ByVa
     MemLong(Cookie) = 0
     If Sink = 0 Then PointAdvise = E_POINTER: Exit Function
     at = MemLongLong(This + 16)
+    If MemLongLong(This + 32) <> 0 Then
+        g.Lo = NOTIFY_LO: g.Hi = NOTIFY_HI
+        If ComCall(Sink, 0, VarPtr(g), VarPtr(p)) < 0 Then PointAdvise = CONNECT_E_CANNOTCONNECT: Exit Function
+        PointAdvise = ComCall(ServeControl, -1, at, -1, p, Cookie)
+        ObjRelease p
+        Exit Function
+    End If
     If ComCall(Sink, 0, MemLongLong(This + 24) + 120, VarPtr(p)) < 0 Then
         g.Lo = &H20400^: g.Hi = IID_TAIL
         If ComCall(Sink, 0, VarPtr(g), VarPtr(p)) < 0 Then PointAdvise = CONNECT_E_CANNOTCONNECT: Exit Function
@@ -369,6 +399,7 @@ Public Function PointAdvise(ByVal This As LongLong, ByVal Sink As LongLong, ByVa
 End Function
 
 Public Function PointUnadvise(ByVal This As LongLong, ByVal Cookie As Long) As Long
+    If MemLongLong(This + 32) <> 0 Then PointUnadvise = ComCall(ServeControl, -1, MemLongLong(This + 16), -2, CLngLng(Cookie), 0): Exit Function
     If Not Unlinked(MemLongLong(This + 16), Cookie, 1) Then PointUnadvise = CONNECT_E_NOCONNECTION
 End Function
 

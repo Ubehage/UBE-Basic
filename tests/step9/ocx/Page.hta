@@ -1,0 +1,82 @@
+<html><head><title>Page</title>
+<hta:application id="app" border="thin" singleinstance="no" />
+<script language="VBScript">
+Dim good, bad, text, changes, clicks, shell, turn, log
+good = 0: bad = 0: clicks = 0: turn = 0
+Set shell = CreateObject("WScript.Shell")
+Set log = CreateObject("UbeKnobs.KnobLog")
+Sub Check(what, got, want)
+    If CStr(got) = CStr(want) Then good = good + 1 Else bad = bad + 1: text = text & "WRONG " & what & ": [" & got & "] instead of [" & want & "]" & vbCrLf
+End Sub
+Sub window_onload
+    window.moveTo 60, 60: window.resizeTo 560, 420
+    window.setTimeout "Steps", 800, "VBScript"
+End Sub
+Sub Knob1_Changed(old, value)
+    changes = changes & old & ">" & value & " "
+End Sub
+Sub Knob1_Click()
+    clicks = clicks + 1
+End Sub
+Sub Steps
+    Dim fso, f
+    On Error Resume Next
+    Check "parameters", Knob1.Caption & " " & Knob1.Value & " " & Hex(Knob1.BackColor), "From the page 30 C0FFC0"
+    Check "size", Knob1.Size(), "300x130"
+    Knob1.Value = 55
+    Check "event", changes, "30>55 "
+    Check "value", Knob1.Value, 55
+    text = text & Knob1.Around() & vbCrLf
+    Check "mode", InStr(Knob1.Around(), "mode=True") > 0, True
+    Check "no parameters", Knob2.Value, 0
+    Check "quiet", Quiet1.Twice(4), 8
+    Knob2.style.width = "150px"
+    If Err.Number <> 0 Then Check "error", Err.Description, ""
+    document.getElementById("out").innerText = "waiting"
+    window.setTimeout "Keys", 3000, "VBScript"
+End Sub
+Function Active()
+    Active = document.activeElement.id
+End Function
+' The page is in front now: the test has clicked on it.
+Sub Keys
+    Dim s, x
+    On Error Resume Next
+    turn = turn + 1
+    x = log.Take()
+    If Not document.hasFocus() Then Check "in front", turn, 0: Finish: Exit Sub
+    Select Case turn
+    Case 1: before.focus: s = "{TAB}"
+    Case 2: Check "Tab", Active(), "Knob1": s = "xy"
+    Case 3: Check "typing", Knob1.Text, "xytext": s = "{TAB}"
+    Case 4: Check "Tab inside", x, "Text1- Command1+": s = "{TAB}"
+    Case 5: Check "Tab to the next", Active(), "Knob2": s = "+{TAB}"
+    Case 6: Check "back", Active(), "Knob1": s = " "
+    Case 7: Check "space", Knob1.Value, 56: s = "+{TAB}+{TAB}"
+    Case 8: Check "back out", Active(), "before": s = "%m"
+    Case 9: text = text & "letter: " & Active() & " " & x & vbCrLf
+    Case 10: Finish: Exit Sub
+    End Select
+    text = text & turn & " " & Active() & ": " & x & vbCrLf
+    If s <> "" Then shell.SendKeys s
+    window.setTimeout "Keys", 400, "VBScript"
+End Sub
+Sub Finish
+    On Error Resume Next
+    Check "smaller", Knob2.Size(), "150x90"
+    text = text & good & " good, " & bad & " wrong, clicks " & clicks & vbCrLf
+    document.getElementById("out").innerText = text
+    Dim fso, f: Set fso = CreateObject("Scripting.FileSystemObject")
+    Set f = fso.CreateTextFile(Trim(Replace(app.commandLine, """", "")) & ".txt", True)
+    f.Write text: f.Close
+    window.setTimeout "window.close", 2500, "VBScript"
+End Sub
+</script></head>
+<body style="background:#e0e8ff;font:10pt Verdana">
+<p>Controls of UBE on a page <input id="before" size="5"></p>
+<object id="Knob1" classid="clsid:48438645-DA80-3404-B1B0-7107C8402CBD" width="300" height="130">
+<param name="Caption" value="From the page"><param name="Value" value="30"><param name="BackColor" value="12648384"></object>
+<object id="Knob2" classid="clsid:48438645-DA80-3404-B1B0-7107C8402CBD" width="200" height="90"></object>
+<object id="Quiet1" classid="clsid:D4A7B373-C2AA-388B-8D84-ED0046E195A7" width="1" height="1"></object>
+<pre id="out">...</pre>
+</body></html>

@@ -354,9 +354,20 @@ Public Sub OleShare(ByVal Place As LongLong)
     MemLongLong(Place) = ShareWith(MemLongLong(Place))
 End Sub
 
+' ---------------------------------------------------------------- pictures: the system has no objects for them
+
+Public Function OlePictureOut(ByVal P As LongLong, ByVal N As LongLong) As LongLong
+End Function
+
+Public Function OlePictureIn(ByVal Obj As LongLong, B() As Byte) As Boolean
+End Function
+
 ' ---------------------------------------------------------------- the registry: there is none
 
 Public Function OleRegisterClass(ByVal Name As String, ByVal Id As String, ByVal Lib1 As String, ByVal Wanted As Long, ByVal OneUser As Long) As Long
+End Function
+
+Public Function OleRegisterControl(ByVal Id As String, ByVal Misc As String, ByVal Image As String, ByVal OneUser As Long) As Long
 End Function
 
 Public Function OleRegisterLibrary(ByVal Id As LongLong, ByVal Wanted As Long, ByVal OneUser As Long) As Long

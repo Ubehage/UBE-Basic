@@ -88,12 +88,45 @@ Friend Sub Build()
     PlaceChanged
     c.ReadArea
     If c.InvisibleAtRuntime Then FormObject(FormAddress).LessTabs
+    If FormObject(FormAddress).IsCarrier Then Exit Sub             ' (the container says when it goes on: Settle)
+    Settle
+End Sub
+
+' It gets its properties, its first Resize, and is seen.
+Friend Sub Settle()
+    Dim c As UserControl
+    Set c = mInside
     If mNew Then c.RaiseInit Else c.RaiseRead mKept
     If Handle = 0 Then Exit Sub
     c.SizeFirst
     If Handle = 0 Or Not OwnShown Or c.InvisibleAtRuntime Then Exit Sub
     Win32.ShowWindow Handle, 8
     If FormObject(FormAddress).WasShown Then Appear
+End Sub
+
+' ---- it is an ActiveX control: the UserControl is what the container holds, and has the form that this one is on (Carrier.cls)
+
+Friend Function Loosen() As UserControl
+    Set Loosen = mInside
+    ObjRelease MemLongLong(VarPtr(mInside))        ' (from now on it is known here, but not held)
+End Function
+
+Friend Sub TakeBag(ByVal Bag As PropertyBag)
+    mNew = (Bag Is Nothing)
+    If Not mNew Then Set mKept = Bag
+End Sub
+
+' It is not seen any more, but may be again.
+Friend Sub Disappear()
+    If mTold Then mTold = False: mInside.RaiseHide
+End Sub
+
+' The UserControl ends.
+Friend Sub InsideGone()
+    mTold = False
+    mInside.Part
+    DropWindow
+    MemLongLong(VarPtr(mInside)) = 0
 End Sub
 
 ' Its form's window is about to go: the UserControl ends, unless the program has it somewhere.
@@ -299,7 +332,8 @@ Friend Property Get IsThick() As Boolean
 End Property
 
 Friend Sub AmbientChanged(ByVal Name As String)
-    If Not mInside Is Nothing Then mInside.RaiseAmbient Name
+    If mInside Is Nothing Then Exit Sub
+    If FormObject(FormAddress).TellsAmbient Then mInside.RaiseAmbient Name
 End Sub
 
 Friend Property Get MayStandFree() As Boolean

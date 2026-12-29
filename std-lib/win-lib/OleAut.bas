@@ -52,6 +52,11 @@ Private Declare Function UnregisterClassW Lib "user32" (ByVal lpClassName As Lon
 Private Declare Function FormatMessageW Lib "kernel32" (ByVal dwFlags As Long, ByVal lpSource As LongPtr, ByVal dwMessageId As Long, _
     ByVal dwLanguageId As Long, ByVal lpBuffer As LongPtr, ByVal nSize As Long, ByVal Arguments As LongPtr) As Long
 Private Declare Function LoadLibraryW Lib "kernel32" (ByVal lpLibFileName As LongPtr) As LongPtr
+Private Declare Function CreateStreamOnHGlobal Lib "ole32" (ByVal hGlobal As LongPtr, ByVal fDeleteOnRelease As Long, ByVal ppstm As LongPtr) As Long
+Private Declare Function OleCreatePictureIndirect Lib "oleaut32" (ByVal lpPictDesc As LongPtr, ByVal riid As LongPtr, ByVal fOwn As Long, _
+    ByVal lplpvObj As LongPtr) As Long
+Private Declare Function OleLoadPicture Lib "oleaut32" (ByVal lpstream As LongPtr, ByVal lSize As Long, ByVal fRunmode As Long, _
+    ByVal riid As LongPtr, ByVal lplpvObj As LongPtr) As Long
 Private Declare Function GetFileAttributesW Lib "kernel32" (ByVal lpFileName As LongPtr) As Long
 Private Declare Function EnumThreadWindows Lib "user32" (ByVal dwThreadId As Long, ByVal lpfn As LongPtr, ByVal lParam As LongPtr) As Long
 Private Declare Function GetWindowLongPtrW Lib "user32" (ByVal hWnd As LongPtr, ByVal nIndex As Long) As LongPtr
@@ -75,6 +80,45 @@ Private Const IID_TAIL As LongLong = &H46000000000000C0^
 
 Private ThreadsUsed As Long        ' 1 once the free apartment is there (two threads at once may both make it: that does no harm)
 Private OwnLib As LongLong         ' the description of the component, once it was needed
+
+' ---------------------------------------------------------------- pictures
+
+Private Const PICTURE_TAIL As LongLong = &HAB0C3000AA00BB8B^
+
+' Windows' picture (its IPictureDisp, counted) of the N bytes of a picture file at P (0: one without an image), 0: there is none.
+Public Function OlePictureOut(ByVal P As LongLong, ByVal N As LongLong) As LongLong
+    Dim s As LongLong, id(0 To 1) As LongLong, d(0 To 5) As Long
+    id(0) = &H101ABF327BF80981^: id(1) = PICTURE_TAIL
+    If N = 0 Then
+        d(0) = 24                           ' PICTDESC: PICTYPE_NONE
+        If OleCreatePictureIndirect(VarPtr(d(0)), VarPtr(id(0)), 1, VarPtr(OlePictureOut)) < 0 Then OlePictureOut = 0
+        Exit Function
+    End If
+    If CreateStreamOnHGlobal(0, 1, VarPtr(s)) < 0 Then Exit Function
+    If ComCall(s, 4, P, N, 0) >= 0 Then
+        If ComCall(s, 5, 0, 0, 0) >= 0 Then If OleLoadPicture(s, N, 0, VarPtr(id(0)), VarPtr(OlePictureOut)) < 0 Then OlePictureOut = 0
+    End If
+    ObjRelease s
+End Function
+
+' The file of the picture Obj; B(0 To 0) for one without an image. False: it is no picture.
+Public Function OlePictureIn(ByVal Obj As LongLong, B() As Byte) As Boolean
+    Dim s As LongLong, id(0 To 1) As LongLong, i As LongLong, kind As Integer, n As Long, got As Long
+    id(0) = &H101ABF327BF80980^: id(1) = PICTURE_TAIL
+    If ComCall(Obj, 0, VarPtr(id(0)), VarPtr(i)) < 0 Then Exit Function
+    ReDim B(0 To 0)
+    OlePictureIn = True
+    If ComCall(i, 5, VarPtr(kind)) >= 0 And kind > 0 Then
+        If CreateStreamOnHGlobal(0, 1, VarPtr(s)) >= 0 Then
+            If ComCall(i, 15, s, 1, VarPtr(n)) >= 0 And n > 0 Then
+                ReDim B(0 To n - 1)
+                If ComCall(s, 5, 0, 0, 0) >= 0 Then If ComCall(s, 3, VarPtr(B(0)), n, VarPtr(got)) < 0 Then ReDim B(0 To 0)
+            End If
+            ObjRelease s
+        End If
+    End If
+    ObjRelease i
+End Function
 
 ' ---------------------------------------------------------------- the thread and COM
 
@@ -418,6 +462,19 @@ Public Function OleRegisterClass(ByVal Name As String, ByVal Id As String, ByVal
         PutKey root, Id & "\InprocServer32", "ThreadingModel", "Apartment", hr
     End If
     If hr <> 0 Then OleRegisterClass = SELFREG_E_CLASS
+End Function
+
+' More of a class that is an ActiveX control. Misc: its OLEMISC_ flags, Image: the number of its bitmap or "".
+Public Function OleRegisterControl(ByVal Id As String, ByVal Misc As String, ByVal Image As String, ByVal OneUser As Long) As Long
+    Dim hr As Long, root As LongLong
+    If OneUser <> 0 Then root = HKEY_CURRENT_USER Else root = HKEY_LOCAL_MACHINE
+    Id = "Software\Classes\CLSID\" & Id
+    PutKey root, Id & "\Control", "", "", hr
+    PutKey root, Id & "\Implemented Categories\" & "{40FC6ED4-2438-11CF-A3DB-080036F12502}", "", "", hr       ' CATID_Control
+    PutKey root, Id & "\MiscStatus", "", "0", hr
+    PutKey root, Id & "\MiscStatus\1", "", Misc, hr
+    If Image <> "" Then PutKey root, Id & "\ToolboxBitmap32", "", SysExePath() & ", " & Image, hr
+    If hr <> 0 Then OleRegisterControl = SELFREG_E_CLASS
 End Function
 
 ' The same for the library, whose GUID is at Id.

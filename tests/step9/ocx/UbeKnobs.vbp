@@ -1,0 +1,13 @@
+Type=Control
+UserControl=Knob.ctl
+UserControl=Quiet.ctl
+UserControl=Pair.ctl
+Class=KnobLog; KnobLog.cls
+Module=Notes; Notes.bas
+Startup="(None)"
+ExeName32="UbeKnobs.ocx"
+Name="UbeKnobs"
+Description="UBE test controls"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

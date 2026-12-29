@@ -10,6 +10,22 @@ End Type
 
 ' Adds to List the version data of project Proj, when it has any, and the icon of form IconOf, when that is given; ExeName is the
 ' program's file name.
+' The bitmap that a UserControl has for the toolbox of a designer becomes the bitmap Number: False when it has none.
+Public Function AddToolBitmap(ByVal List As ResourceList, ByVal Form As FormFile, ByVal Number As Long) As Boolean
+    Dim b() As Byte, i As Long, n As Long, start As Long
+    If Form.ToolData < 0 Then Exit Function
+    start = Form.DataStart(Form.ToolData)
+    n = Form.DataStart(Form.ToolData + 1) - start - 14              ' (without the header of a bitmap file)
+    If n < 40 Then Exit Function
+    If Form.DataByte(start) <> 66 Or Form.DataByte(start + 1) <> 77 Then Exit Function
+    ReDim b(0 To n - 1)
+    For i = 0 To n - 1
+        b(i) = Form.DataByte(start + 14 + i)
+    Next
+    List.Add 2, Number, 1033, b, n
+    AddToolBitmap = True
+End Function
+
 Public Sub AddOwnResources(ByVal List As ResourceList, ByVal Proj As ProjectFile, ByVal ExeName As String, ByVal IconOf As FormFile)
     Dim v As ByteList
     If Not IconOf Is Nothing Then AddIcon List, IconOf
