@@ -144,9 +144,9 @@ Private Function Sheet(ByVal Class As String) As String
         Sheet = "CausesValidation:b=1 DragIcon:p DragMode:DragMode=0 Enabled:b=1 Height:t! HelpContextID:n=0 Index:x LargeChange:n=1 Left:t! Max:n=32767 Min:n=0 MouseIcon:p MousePointer:Pointer=0 " & _
             "RightToLeft:b=0 SmallChange:n=1 TabIndex:n! TabStop:b=1 Tag:s Top:t! Value:n=0 Visible:b=1 WhatsThisHelpID:n=0 Width:t! "
     Case "timer": Sheet = "Enabled:b=1 Index:x Interval:n=0 Left:t! Tag:s Top:t! "
-    Case "drivelistbox": Sheet = WINDOWED & PAPER
-    Case "dirlistbox": Sheet = WINDOWED & PAPER & "OLEDragMode:DragOle=0 "
-    Case "filelistbox": Sheet = WINDOWED & PAPER & "Archive:b=1 Hidden:b=0 MultiSelect:Multi=0 Normal:b=1 OLEDragMode:DragOle=0 Pattern:s=""*.*"" ReadOnly:b=1 System:b=0 "
+    Case "drivelistbox": Sheet = Replace(WINDOWED, "RightToLeft:b=0 ", "") & PAPER
+    Case "dirlistbox": Sheet = Replace(WINDOWED, "RightToLeft:b=0 ", "") & PAPER & "OLEDragMode:DragOle=0 "
+    Case "filelistbox": Sheet = Replace(WINDOWED, "RightToLeft:b=0 ", "") & PAPER & "Archive:b=1 Hidden:b=0 MultiSelect:Multi=0 Normal:b=1 OLEDragMode:DragOle=0 Pattern:s=""*.*"" ReadOnly:b=1 System:b=0 "
     Case "data"
         Sheet = LIGHT & PAPER & "Align:Edge=0 Appearance:Flat3D=1 BOFAction:Bof=0 Caption:s Connect:s! DatabaseName:s! DefaultCursorType:Cursor=0! DefaultType:Engine=2! EOFAction:Eof=0 Exclusive:b=0! " & _
             "Font:f Options:n=0! ReadOnly:b=0! RecordsetType:Records=1! RecordSource:s! RightToLeft:b=0 "
@@ -156,15 +156,15 @@ Private Function Sheet(ByVal Class As String) As String
             "SizeMode:SizeMode=0 SourceDoc:s SourceItem:s TabIndex:n! TabStop:b=1 Tag:s Top:t! UpdateOptions:Update=0 Visible:b=1 WhatsThisHelpID:n=0 Width:t! OleObjectBlob:o "
     Case "menu": Sheet = "Caption:s! Checked:b=0 Enabled:b=1 HelpContextID:n=0 Index:x NegotiatePosition:Negotiate=0 Shortcut:k Tag:s Visible:b=1 WindowList:b=0 "
     Case "usercontrol"
-        Sheet = DRAWN & FACE & "AccessKeys:s Alignable:b=0 Appearance:Flat3D=1 BackStyle:Back3=1 BorderStyle:Single=0 CanGetFocus:b=1 ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! " & _
+        Sheet = DRAWN & FACE & "AccessKeys:s Alignable:b=0 Appearance:Flat3D=1 BackStyle:Back=1 BorderStyle:Single=0 CanGetFocus:b=1 ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! " & _
             "ClipBehavior:Clip=1 ControlContainer:b=0 DataBindingBehavior:Binding=0 DataSourceBehavior:Source=0 DefaultCancel:b=0 EditAtDesignTime:b=0 Enabled:b=1 Font:f ForwardFocus:b=0 Height:t " & _
             "HitBehavior:Hit=1 InvisibleAtRuntime:b=0 KeyPreview:b=0 LockControls:b=0 MaskColor:c=&H8000000F& MaskPicture:p MouseIcon:p MousePointer:Pointer=0 OLEDropMode:Drop2=0 Palette:p " & _
             "PaletteMode:PaletteOf=3 Picture:p PropertyPages:o RightToLeft:b=0 ToolboxBitmap:p Width:t Windowless:b=0 "
     Case "propertypage"
-        Sheet = DRAWN & FACE & "Appearance:Flat3D=1 Caption:s ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! Enabled:b=1 Font:f Height:t HelpContextID:n=0 KeyPreview:b=0 LockControls:b=0 " & _
-            "MouseIcon:p MousePointer:Pointer=0 OLEDropMode:Drop2=0 Palette:p PaletteMode:Palette=0 Picture:p RightToLeft:b=0 StandardSize:PageSize=0 Width:t "
+        Sheet = DRAWN & FACE & "Appearance:Flat3D=1 Caption:s ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! Font:f Height:t HelpContextID:n=0 KeyPreview:b=0 LockControls:b=0 " & _
+            "MouseIcon:p MousePointer:Pointer=0 OLEDropMode:Drop2=0 Palette:p PaletteMode:Palette=0 Picture:p RightToLeft:b=0 Width:t "
     Case "userdocument"
-        Sheet = DRAWN & FACE & "Appearance:Flat3D=1 ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! ContinuousScroll:b=1 Enabled:b=1 Font:f Height:t HScrollSmallChange:n! KeyPreview:b=0 " & _
+        Sheet = DRAWN & FACE & "Appearance:Flat3D=1 ClientHeight:t! ClientLeft:t! ClientTop:t! ClientWidth:t! ContinuousScroll:b=1 Font:f Height:t HScrollSmallChange:n! KeyPreview:b=0 " & _
             "LockControls:b=0 MinHeight:t MinWidth:t MouseIcon:p MousePointer:Pointer=0 OLEDropMode:Drop2=0 Palette:p PaletteMode:PaletteOf=3 Picture:p RightToLeft:b=0 ScrollBars:Bars=3 " & _
             "VScrollSmallChange:n! Width:t "
     Case "font": Sheet = "Name:s! Size:t! Charset:n! Weight:n! Underline:b=0! Italic:b=0! Strikethrough:b=0! "
@@ -210,7 +210,6 @@ Public Function ValuesOf(ByVal Name As String) As String
     Case "Multi": ValuesOf = "0 - None|1 - Simple|2 - Extended"
     Case "ListStyle": ValuesOf = "0 - Standard|1 - Checkbox"
     Case "Back": ValuesOf = "0 - Transparent|1 - Opaque"
-    Case "Back3": ValuesOf = "0 - Transparent|1 - Opaque|2 - Invisible"
     Case "Shape": ValuesOf = "0 - Rectangle|1 - Square|2 - Oval|3 - Circle|4 - Rounded Rectangle|5 - Rounded Square"
     Case "Edge": ValuesOf = "0 - None|1 - Align Top|2 - Align Bottom|3 - Align Left|4 - Align Right"
     Case "Bof": ValuesOf = "0 - Move First|1 - BOF"
