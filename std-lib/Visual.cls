@@ -824,6 +824,7 @@ Public Property Let MousePointer(ByVal NewPointer As Integer)
     Ready
     If (NewPointer < 0 Or NewPointer > 15) And NewPointer <> 99 Then RaiseNumber 380
     mPointer = NewPointer
+    ShowPointer
 End Property
 
 ' The pointer of MousePointer 99.
@@ -836,6 +837,7 @@ End Property
 Public Property Set MouseIcon(ByVal NewIcon As StdPicture)
     Ready
     Set mMouseIcon = IconOrNone(NewIcon)
+    ShowPointer
 End Property
 
 Public Property Let MouseIcon(ByVal NewIcon As StdPicture)

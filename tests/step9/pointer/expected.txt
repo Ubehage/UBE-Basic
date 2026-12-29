@@ -1,0 +1,25 @@
+PictureBox pointer 2: changed at once, changed later
+PictureBox icon, pointer still 2: same at once, same later
+PictureBox pointer 99: changed at once, changed later
+PictureBox other icon: changed at once, changed later
+PictureBox icon nothing: changed at once, changed later
+PictureBox pointer 0: same at once, same later
+Form pointer 10, mouse on PictureBox: changed at once, changed later
+Form pointer 0, mouse on PictureBox: changed at once, changed later
+Button pointer 2, mouse on PictureBox: same at once, same later
+Screen pointer 11: changed at once, changed later
+PictureBox pointer 5 below Screen's: same at once, same later
+Screen pointer 0: changed at once, changed later
+Label pointer 2: changed at once, changed later
+Label pointer 99: changed at once, changed later
+Label other icon: changed at once, changed later
+Label pointer 0: changed at once, changed later
+Form pointer 10, mouse on Label: changed at once, changed later
+Form pointer 2: changed at once, changed later
+Form icon: changed at once, changed later
+Form other icon: changed at once, changed later
+Form pointer 0: changed at once, changed later
+Button pointer 3: changed at once, changed later
+Button pointer 0: changed at once, changed later
+Button pointer 4, mouse captured by PictureBox: changed at once, changed later
+PictureBox pointer 7, captured: changed at once, changed later
