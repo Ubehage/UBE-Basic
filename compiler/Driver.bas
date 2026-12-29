@@ -47,6 +47,7 @@ Private mOverCount As Long
 Private mCheck As Boolean
 Private mQuiet As Boolean
 Private mSaid As String
+Private mLog As String                ' the file for the messages, "": the console
 Private mMostWorkers As Long          ' 0: MAX_WORKERS
 
 ' Exit codes: 0 made; 1 errors in the program compiled; 2 a bad command line or setup; 3 an error in the
@@ -81,6 +82,11 @@ Public Sub RunCommand(ByVal Line As String)
             i = i + 1
             If i >= argCount Then Usage "-texts needs a file": Exit Sub
             TakeTexts args(i)
+        ElseIf LCase$(a) = "-log" Then
+            ' (from the IDE: the messages go to this file, which is opened and closed for each)
+            i = i + 1
+            If i >= argCount Then Usage "-log needs a file": Exit Sub
+            mLog = args(i)
         ElseIf LCase$(a) = "-d" Then
             i = i + 1
             If i >= argCount Then Usage "-d needs compiler constants, for example -d DEBUG=1:TRACE=-1": Exit Sub
@@ -123,7 +129,17 @@ End Sub
 
 ' A message: to the output, or kept for Analyse.
 Private Sub Say(ByVal Text As String)
-    If mQuiet Then mSaid = mSaid & Text & vbLf Else WriteLine Text
+    Dim f As Integer
+    If mQuiet Then
+        mSaid = mSaid & Text & vbLf
+    ElseIf mLog = "" Then
+        WriteLine Text
+    Else
+        f = FreeFile
+        Open mLog For Append As #f
+        Print #f, Text
+        Close #f
+    End If
 End Sub
 
 Private Sub TakeTexts(ByVal Path As String)
@@ -151,7 +167,16 @@ Public Sub ForgetTexts()
     mOverCount = 0
 End Sub
 
-Private Function SourceText(ByVal Path As String) As String
+Public Function SourceThere(ByVal Path As String) As Boolean
+    Dim k As Long
+    For k = 0 To mOverCount - 1
+        If mOverPath(k) = Path Then SourceThere = True: Exit Function
+    Next
+    SourceThere = FileExists(Path)
+End Function
+
+' The text of a source file: the one that PutText gave, else what the file has.
+Public Function SourceText(ByVal Path As String) As String
     Dim k As Long
     For k = 0 To mOverCount - 1
         If mOverPath(k) = Path Then SourceText = mOverText(k): Exit Function
@@ -244,7 +269,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             If Linux And (LCase$(Right$(OutputPath, 4)) = ".dll" Or LCase$(Right$(OutputPath, 4)) = ".ocx") Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4) & ".so"
         End If
     ElseIf ext = "bas" Then
-        If Not FileExists(InputPath) Then Say "ube: error: " & InputPath & " was not found": Compile = 2: Exit Function
+        If Not SourceThere(InputPath) Then Say "ube: error: " & InputPath & " was not found": Compile = 2: Exit Function
         proj.Name = BaseName(InputPath)
         proj.AddModule ModuleNameOf(InputPath), InputPath, False, False, False
     Else
@@ -282,7 +307,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
 
     n = proj.Count
     For i = 0 To n - 1
-        If Not FileExists(proj.ModPath(i)) Then
+        If Not SourceThere(proj.ModPath(i)) Then
             Say "ube: error: the module file " & proj.ModPath(i) & " was not found"
             Compile = 2
             Exit Function
@@ -346,6 +371,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     If work = "" Then work = proj.FolderOf(OutputPath)
     work = work & PathSeparator() & "ube-" & CStr(ProcessId())
     If Not mCheck Then MakeFolder work
+    If mLog <> "" Then Say "work " & work        ' (the IDE removes it when it stops the compiler)
     ReDim llFiles(0 To n + 3)
     ReDim mLlFiles(0 To n - 1)
     ReDim mImports(0 To n - 1)

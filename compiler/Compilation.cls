@@ -508,7 +508,7 @@ Public Sub CheckModuleNames(ByVal Diag As Diagnostics)
 End Sub
 
 ' May code in module FromModule see the public names of module M?
-Private Function Visible(ByVal M As Long, ByVal FromModule As Long) As Boolean
+Public Function Visible(ByVal M As Long, ByVal FromModule As Long) As Boolean
     If M = FromModule Then Visible = True: Exit Function
     If mModInternal(M) Then
         Visible = mMod(FromModule).IsLibrary
@@ -3576,6 +3576,10 @@ End Property
 
 Public Property Get UdtModule(ByVal U As Long) As Long
     UdtModule = mUdtModule(U)
+End Property
+
+Public Property Get UdtNode(ByVal U As Long) As Long
+    UdtNode = mUdtNode(U)
 End Property
 
 Public Property Get UdtMemberCount(ByVal U As Long) As Long

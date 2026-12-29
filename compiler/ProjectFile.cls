@@ -196,8 +196,8 @@ End Sub
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
     Dim text As String, lines() As String, i As Long, ln As String, key As String, value As String
     Dim folder As String, p As Long, internalList As String, first As Long, outFolder As String, compatLine As Long
-    If Not FileExists(Path) Then Load = "the project file " & Path & " was not found": Exit Function
-    text = ReadTextFile(Path)
+    If Not SourceThere(Path) Then Load = "the project file " & Path & " was not found": Exit Function
+    text = SourceText(Path)
     text = Replace(text, vbCrLf, vbLf)
     text = Replace(text, vbCr, vbLf)
     lines = Split(text, vbLf)
@@ -226,7 +226,7 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                 If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
                 If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
                 nm = fp
-                If FileExists(fp) Then nm = ModuleNameOf(fp)
+                If SourceThere(fp) Then nm = ModuleNameOf(fp)
                 AddModule nm, fp, IsLibrary, False, True
                 mModForm(mCount - 1) = True
                 mModPage(mCount - 1) = (key = "propertypage")
