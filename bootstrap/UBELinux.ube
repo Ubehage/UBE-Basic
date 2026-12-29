@@ -27,6 +27,7 @@ Class=TypeLibrary; ..\compiler\TypeLibrary.cls
 Class=ComTypes; ..\compiler\ComTypes.cls
 Class=TypeLibWriter; ..\compiler\TypeLibWriter.cls
 Class=ComServer; ..\compiler\ComServer.cls
+Class=OldLibrary; ..\compiler\OldLibrary.cls
 Startup="Sub Main"
 Name="UBE"
 Console=Yes

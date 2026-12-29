@@ -1,0 +1,8 @@
+Type=Exe
+Reference=*\G{EBE1BE61-6636-350F-AFE0-D981F36E1F20}#1.0#0#v1\UbeKept.exe#UbeKept
+Module=ClientMain; ClientMain.bas
+Class=Listener; Listener.cls
+Startup="Sub Main"
+Name="FarClient"
+ExeName32="FarClient.exe"
+Console=Yes

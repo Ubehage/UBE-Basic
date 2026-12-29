@@ -45,6 +45,9 @@ Public CopyCount As Long         ' the LibraryCopy= lines: the library's file, t
 Private mCopyFrom() As String
 Private mCopyTo() As String
 Private mCopyPlace() As String
+Public OlderPath As String       ' CompatibleEXE32=: the older component whose numbers this one keeps, "": there is none,
+Public OlderPlace As String      ' the line that names it: "file(line)",
+Public OlderMode As Long         ' and CompatibleMode=: 1 its library's and classes', 2 so that programs made for it go on running
 Public Bare As Boolean           ' Bare=Yes: a program without an operating system, as the option -bare,
 Public Address As String         ' and Address=: the one it is made for, as the option -address
 Public Warnings As String        ' the same for warnings
@@ -238,12 +241,13 @@ End Sub
 ' Form=path, UserControl=path, PropertyPage=path, UserDocument=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
 ' Library=folder (UBE: the standard library for this project)
 ' LibraryCopy=Strings.bas; Strings.bas (UBE: the library's file, and the project's with changed procedures of it)
+' CompatibleEXE32="old.dll"   CompatibleMode="0", "1" or "2" (a component: compiler/DESIGN.md)
 ' Bare=Yes   Address=&H100000 (UBE: a program without an operating system)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
     Dim text As String, lines() As String, i As Long, ln As String, key As String, value As String
-    Dim folder As String, p As Long, internalList As String, first As Long, outFolder As String, compatLine As Long, section As String
+    Dim folder As String, p As Long, internalList As String, first As Long, outFolder As String, section As String
     If Not SourceThere(Path) Then Load = "the project file " & Path & " was not found": Exit Function
     text = SourceText(Path)
     text = Replace(text, vbCrLf, vbLf)
@@ -334,7 +338,12 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                     Fault Path, i, "a program starts in Sub Main, not in " & value & ": write Startup=""Sub Main"" and, in a module, " & _
                         "Sub Main with the lines " & value & ".Show and End Sub"
                 End If
-            Case "compatiblemode": If Not IsLibrary And Unquote(value) = "2" Then compatLine = i + 1
+            Case "compatiblemode": If Not IsLibrary Then OlderMode = Val(Unquote(value))
+            Case "compatibleexe32"
+                If Not IsLibrary Then
+                    OlderPath = PathFrom(Unquote(value), folder)
+                    OlderPlace = Path & "(" & CStr(i + 1) & ")"
+                End If
             Case "title": Title = Unquote(value)
             Case "description": If Not IsLibrary Then Description = Unquote(value)
             Case "resfile32"
@@ -373,8 +382,6 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
             End Select
         End If
     Next
-    If Component And compatLine > 0 Then Warning Path, compatLine - 1, "the component does not take over the numbers of the older one that CompatibleEXE32 names: " & _
-        "programs that were compiled for that one must be compiled again"
     If internalList <> "" Then
         For i = first To mCount - 1
             If InStr(internalList, "," & LCase$(mModName(i)) & ",") > 0 Then mModInternal(i) = True

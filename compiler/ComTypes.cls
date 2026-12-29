@@ -448,6 +448,11 @@ Private Function KeepLibrary(ByVal Found As TypeLibrary, ByVal Guid As String) A
     KeepLibrary = k
 End Function
 
+' The library of the older component that a project names.
+Public Function OlderLibrary(ByVal Path As String) As TypeLibrary
+    Set OlderLibrary = ReadEither(Path, "")
+End Function
+
 ' The library in the file Path; a component is there for the other system only, perhaps (name.dll, name.so).
 Private Function ReadEither(ByVal Path As String, ByVal Guid As String) As TypeLibrary
     Set ReadEither = ReadLibrary(Path, Guid)

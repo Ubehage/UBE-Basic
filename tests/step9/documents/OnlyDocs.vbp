@@ -1,0 +1,7 @@
+Type=OleDll
+UserDocument=PlainDoc.dob
+Module=DocLog; DocLog.bas
+Startup="(None)"
+Name="OnlyDocs"
+Title="OnlyDocs"
+ExeName32="OnlyDocs.dll"

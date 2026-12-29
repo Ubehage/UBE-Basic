@@ -2682,6 +2682,8 @@ Private Sub WriteLateTable(ByVal K As Long, ByVal Names As String)
         If others Then If Not c.SlotOfLibrary(K, j) Or m.ModuleName = "Collection" Then want = True
         If c.SlotFriend(K, j) Then want = False
         If Not c.SlotSeen(K, j, -1) Then want = False
+        ' (the controls on a component's document are its own, as its type library says)
+        If c.IsComponent And c.IsDocClass(K) And c.SlotField(K, j) >= 0 Then If (m.Flags(c.FieldNode(K, c.SlotField(K, j))) And DF_CONTROL) <> 0 Then want = False
         If want Then
             t = LateUseOnce(K, j)
             PutLate nm, hash, uses, n, w, c.SlotKind(K, j), t

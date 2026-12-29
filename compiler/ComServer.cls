@@ -27,6 +27,7 @@ Private Const FLAG_RESTRICTED As Long = 1
 Public Problems As String                            ' warnings, one per line
 Public LibGuid As String
 Public HasMain As Boolean
+Public Older As OldLibrary                           ' what it keeps of the component that CompatibleEXE32 names, Nothing: there is none
 Public Bitmaps As String                             ' "|module|" of each control that has a bitmap for a toolbox, resource 30000 + module
 
 Private c As Compilation
@@ -69,10 +70,15 @@ Public Sub Describe(ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal 
     mName = Proj.Name
     mFile = FileName
     LibGuid = NameGuid("library " & LCase$(mName))
+    If Not Older Is Nothing Then LibGuid = Older.LibGuid
     Set mWriter = New TypeLibWriter
     mControls = Proj.OffersControls
     mWriter.OfControls = mControls
-    mWriter.Start mName, LibGuid, 1, 0, IIf(Proj.Description = "", mName, Proj.Description), Proj.HelpFile
+    If Older Is Nothing Then
+        mWriter.Start mName, LibGuid, 1, 0, IIf(Proj.Description = "", mName, Proj.Description), Proj.HelpFile
+    Else
+        mWriter.Start mName, LibGuid, Older.Major, Older.Minor, IIf(Proj.Description = "", mName, Proj.Description), Proj.HelpFile
+    End If
     ReDim mClass(0 To c.ModuleCount): ReDim mFace(0 To c.ModuleCount): ReDim mSource(0 To c.ModuleCount): ReDim mCo(0 To c.ModuleCount)
     ReDim mFaceId(0 To c.ModuleCount): ReDim mSourceId(0 To c.ModuleCount): ReDim mClassId(0 To c.ModuleCount)
     For i = 0 To c.ModuleCount - 1
@@ -82,14 +88,14 @@ Public Sub Describe(ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal 
     AddRecords
     ' the types first: their members refer to each other
     For k = 0 To mCount - 1
-        mFaceId(k) = NameGuid(Signature(k, False))
+        mFaceId(k) = KeptGuid("face _" & ClassName(k), WholeSignature(k, False))
         mFace(k) = mWriter.AddType(TKIND_DISPATCH, "_" & ClassName(k), mFaceId(k), &H10D0)
         mSource(k) = -1
         If DescribedEvents(k) > 0 Then
-            mSourceId(k) = NameGuid(Signature(k, True))
+            mSourceId(k) = KeptGuid("face __" & ClassName(k), WholeSignature(k, True))
             mSource(k) = mWriter.AddType(TKIND_DISPATCH, "__" & ClassName(k), mSourceId(k), &H1090)
         End If
-        mClassId(k) = NameGuid("class " & LCase$(mName & "." & ClassName(k)))
+        mClassId(k) = KeptGuid("class " & ClassName(k), "class " & LCase$(mName & "." & ClassName(k)))
         flags = 0
         If Not c.Module(mClass(k)).NotCreatable Then flags = 2: If c.Module(mClass(k)).GlobalNames Then flags = 11
         If IsControl(k) Then flags = flags Or &H20                    ' TYPEFLAG_FCONTROL
@@ -106,12 +112,42 @@ Public Sub Describe(ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal 
             If other >= 0 And other <> k Then mWriter.AddImpl mCo(k), mFace(other), 0
         Next
     Next
+    ' the GUIDs that an interface had before it got more members (as VB6 names them)
     For k = 0 To mCount - 1
-        If Not IsControl(k) Then WriteStandIn k
+        AddFormer "_" & ClassName(k), mFace(k)
+        If mSource(k) >= 0 Then AddFormer "__" & ClassName(k), mSource(k)
+    Next
+    For k = 0 To mCount - 1
+        If Not OnlyOwn(k) Then WriteStandIn k
         If mSource(k) >= 0 Then WriteSender k
     Next
     WriteServer
 End Sub
+
+Private Sub AddFormer(ByVal Face As String, ByVal Meant As Long)
+    Dim w() As String, i As Long
+    w = Split(FormerOf(Face), ",")
+    For i = 0 To UBound(w)
+        mWriter.SetAlias mWriter.AddType(TKIND_ALIAS, Mid$(Face, 2) & "___v" & i, w(i), 0), "<own:" & Meant & ">"
+    Next
+End Sub
+
+Private Function FormerOf(ByVal Face As String) As String
+    If Not Older Is Nothing Then FormerOf = Older.FormerOf(Face)
+End Function
+
+' The GUID of a type: that of the older component as long as it fits, else one that follows from Text.
+Private Function KeptGuid(ByVal Name As String, ByVal Text As String) As String
+    If Older Is Nothing Then KeptGuid = NameGuid(Text): Exit Function
+    KeptGuid = Older.GuidOf(Name, "")
+    If KeptGuid <> "" Then Exit Function
+    ' (one that begins with the older interface has its members in another order than one made anew)
+    If Left$(Name, 5) = "face " Then
+        If Older.BaseOf(Mid$(Name, 6)) <> "" Then Text = Text & vbLf & "after " & Older.BaseOf(Mid$(Name, 6))
+        If Older.GuidOf("broken " & Mid$(Name, 6), "") <> "" Then Text = Text & vbLf & "instead of " & Older.GuidOf("broken " & Mid$(Name, 6), "")
+    End If
+    KeptGuid = NameGuid(Text)
+End Function
 
 Public Function ToBytes(ByRef Bytes() As Byte) As Long
     ToBytes = mWriter.ToBytes(Bytes)
@@ -134,8 +170,23 @@ End Property
 ' Others see class module M.
 Private Function IsSeen(ByVal M As Long) As Boolean
     With c.Module(M)
-        IsSeen = .IsClass And .Exposed And Not .IsLibrary And (.FormKind = "" Or .FormKind = "Class" Or (mControls And c.IsControlClass(M)))
+        IsSeen = .IsClass And .Exposed And Not .IsLibrary And (.FormKind = "" Or .FormKind = "Class" Or .FormKind = "UserDocument" Or (mControls And c.IsControlClass(M)))
     End With
+End Function
+
+' Of class K only the component's own objects exist here: a UserControl or a UserDocument has no class that stands for another program's.
+Private Function OnlyOwn(ByVal K As Long) As Boolean
+    OnlyOwn = IsControl(K) Or c.Module(mClass(K)).FormKind = "UserDocument"
+End Function
+
+' Others see slot J of class M: of a UserDocument, as of a UserControl, what its module declares.
+Private Function Offered(ByVal M As Long, ByVal J As Long) As Boolean
+    Dim k As Long
+    Offered = c.SlotSeen(M, J, -1)
+    If c.Module(M).FormKind <> "UserDocument" Then Exit Function
+    If J < c.ClassSlotCount(c.ClassBase(M)) Then Offered = False: Exit Function
+    k = c.SlotField(M, J)
+    If k >= 0 Then Offered = (c.Module(M).Flags(c.FieldNode(M, k)) And DF_CONTROL) = 0
 End Function
 
 ' Class K is a UserControl. Others see what its module declares, not what it has from std-lib's nor the controls on it.
@@ -180,7 +231,7 @@ Private Sub AddEnums()
         If c.EnumPublic(e) And IsSeen(c.EnumModule(e)) Then
             Set mm = c.Module(c.EnumModule(e))
             node = c.EnumNode(e)
-            t = mWriter.AddType(TKIND_ENUM, mm.Text(node), NameGuid("enum " & LCase$(mName & "." & mm.Text(node))), 0)
+            t = mWriter.AddType(TKIND_ENUM, mm.Text(node), KeptGuid("enum " & mm.Text(node), "enum " & LCase$(mName & "." & mm.Text(node))), 0)
             mEnumType(e) = t
             n = mm.A(node)
             Do While n <> 0
@@ -199,7 +250,7 @@ Private Sub AddRecords()
         If c.UdtPublic(u) And IsSeen(c.UdtModule(u)) Then
             If IsPlain(u) Then
                 Set mm = c.Module(c.UdtModule(u))
-                mTypeType(u) = mWriter.AddType(TKIND_RECORD, c.UdtName(u), NameGuid("type " & LCase$(mName & "." & c.UdtName(u)) & RecordText(u)), 0)
+                mTypeType(u) = mWriter.AddType(TKIND_RECORD, c.UdtName(u), KeptGuid("type " & c.UdtName(u), "type " & LCase$(mName & "." & c.UdtName(u)) & RecordText(u)), 0)
             Else
                 Problems = Problems & c.Module(c.UdtModule(u)).FileName & ": warning: programs that use the component do not see the Type " & c.UdtName(u) & _
                     ": it has members of the component's own classes, texts of a fixed length, or arrays of Types without fixed bounds" & vbLf
@@ -433,6 +484,28 @@ Private Function BadParam(ByVal Mm As SourceModule, ByVal P As Long) As String
     Loop
 End Function
 
+' The signature together with those of the component's classes and Types that the members hand over, and that these hand over: a caller uses
+' an object that it gets by the table it was compiled for.
+Private Function WholeSignature(ByVal K As Long, ByVal Events As Boolean) As String
+    Dim i As Long, again As Boolean, seen() As Boolean, known() As Boolean
+    WholeSignature = Signature(K, Events)
+    ReDim seen(0 To mCount): ReDim known(0 To c.UdtCount)
+    If Not Events Then seen(K) = True
+    Do
+        again = False
+        For i = 0 To mCount - 1
+            If Not seen(i) Then
+                If InStr(WholeSignature, LCase$(Own(ClassName(i)))) > 0 Then WholeSignature = WholeSignature & vbLf & Signature(i, False): seen(i) = True: again = True
+            End If
+        Next
+        For i = 0 To c.UdtCount - 1
+            If mTypeType(i) >= 0 And Not known(i) Then
+                If InStr(WholeSignature, LCase$(Own(c.UdtName(i)))) > 0 Then WholeSignature = WholeSignature & vbLf & LCase$(RecordText(i)): known(i) = True: again = True
+            End If
+        Next
+    Loop While again
+End Function
+
 ' The text that the GUID of the interface (Events: that of the events) of class K follows from: another one whenever a caller would have to
 ' be compiled again.
 Private Function Signature(ByVal K As Long, ByVal Events As Boolean) As String
@@ -450,8 +523,8 @@ Private Function Signature(ByVal K As Long, ByVal Events As Boolean) As String
         Exit Function
     End If
     For j = 0 To c.ClassSlotCount(M) - 1
-        If c.SlotSeen(M, j, -1) Then Signature = Signature & vbLf & LCase$(c.SlotName(M, j)) & " " & c.SlotKind(M, j)
-        If Not c.SlotSeen(M, j, -1) Then
+        If Offered(M, j) Then Signature = Signature & vbLf & LCase$(c.SlotName(M, j)) & " " & c.SlotKind(M, j)
+        If Not Offered(M, j) Then
         ElseIf c.SlotProc(M, j) >= 0 Then
             Set mm = c.Module(c.ProcModule(c.SlotProc(M, j)))
             n = c.ProcNode(c.SlotProc(M, j))
@@ -461,6 +534,7 @@ Private Function Signature(ByVal K As Long, ByVal Events As Boolean) As String
             Set mm = c.Module(M)
             Signature = Signature & " " & LCase$(Word(mm.TypeId(c.FieldNode(M, c.SlotField(M, j)))))
         End If
+        If StockId(c.Module(M), c.SlotName(M, j)) <> 0 And Offered(M, j) Then Signature = Signature & " " & StockId(c.Module(M), c.SlotName(M, j))
     Next
     Signature = Signature & vbLf & LCase$(c.ClassDefault(M))
 End Function
@@ -477,13 +551,41 @@ Private Function ParamText(ByVal Mm As SourceModule, ByVal P As Long) As String
     ParamText = ParamText & ")"
 End Function
 
+' The slots of class K in the order that its interface gets: those of the older component as they were there, then the others. Ids: the numbers
+' that they had. Methods and Properties: how many numbers of each kind are taken.
+Private Sub OrderMembers(ByVal K As Long, ByRef Order() As Long, ByRef Ids() As Long, ByRef Methods As Long, ByRef Properties As Long)
+    Dim M As Long, n As Long, j As Long, i As Long, at As Long, id As Long, place() As Long
+    M = mClass(K)
+    n = c.ClassSlotCount(M)
+    ReDim Order(0 To n): ReDim Ids(0 To n): ReDim place(0 To n)
+    For j = 0 To n - 1
+        place(j) = &H7FFFFFFF
+        If Not Older Is Nothing Then
+            If Older.FindMember("_" & ClassName(K), c.SlotName(M, j), InvokeOf(c.SlotKind(M, j)), id, at) Then
+                place(j) = at
+                If id > 0 Then Ids(j) = id
+                If id >= FIRST_METHOD And id < FIRST_METHOD + 65536 And id - FIRST_METHOD >= Methods Then Methods = id - FIRST_METHOD + 1
+                If id >= FIRST_PROPERTY And id < FIRST_PROPERTY + 65536 And id - FIRST_PROPERTY >= Properties Then Properties = id - FIRST_PROPERTY + 1
+            End If
+        End If
+        i = j
+        Do While i > 0
+            If place(Order(i - 1)) <= place(j) Then Exit Do
+            Order(i) = Order(i - 1)
+            i = i - 1
+        Loop
+        Order(i) = j
+    Next
+End Sub
+
 Private Sub AddMembers(ByVal K As Long)
     Dim M As Long, j As Long, i As Long, id As Long, methods As Long, properties As Long, mm As SourceModule, n As Long, f As Long, why As String, nm As String
-    Dim ids() As Long, inv As Long, flags As Long, ty As Long
+    Dim ids() As Long, inv As Long, flags As Long, ty As Long, order() As Long, turn As Long
     M = mClass(K)
-    ReDim ids(0 To c.ClassSlotCount(M))
-    For j = 0 To c.ClassSlotCount(M) - 1
-        If Not c.SlotFriend(M, j) And c.SlotSeen(M, j, -1) Then
+    OrderMembers K, order, ids, methods, properties
+    For turn = 0 To c.ClassSlotCount(M) - 1
+        j = order(turn)
+        If Not c.SlotFriend(M, j) And Offered(M, j) Then
             nm = c.SlotName(M, j)
             why = Hinders(K, j)
             If why <> "" Then
@@ -491,9 +593,10 @@ Private Sub AddMembers(ByVal K As Long)
                     ": COM has no form for " & why & vbLf
             Else
                 ' (the functions of one property share a number)
-                id = 0
-                For i = 0 To j - 1
-                    If ids(i) <> 0 And LCase$(c.SlotName(M, i)) = LCase$(nm) Then id = ids(i): Exit For
+                id = ids(j)
+                For i = 0 To c.ClassSlotCount(M) - 1
+                    If id <> 0 Then Exit For
+                    If ids(i) <> 0 Then If LCase$(c.SlotName(M, i)) = LCase$(nm) Then id = ids(i)
                 Next
                 If id = 0 Then
                     If c.SlotKind(M, j) = PK_PLAIN Then
@@ -655,7 +758,7 @@ End Function
 ' Event E of class M is its own: a UserControl has those of std-lib's class too.
 Private Function OwnEvent(ByVal M As Long, ByVal E As Long) As Boolean
     OwnEvent = True
-    If c.IsControlClass(M) Then OwnEvent = c.EventIsOwn(M, E)
+    If c.IsControlClass(M) Or c.Module(M).FormKind = "UserDocument" Then OwnEvent = c.EventIsOwn(M, E)
 End Function
 
 Private Function EventFits(ByVal M As Long, ByVal E As Long) As Boolean
@@ -670,21 +773,39 @@ Private Function DescribedEvents(ByVal K As Long) As Long
     Next
 End Function
 
+' The numbers of the events of class K: COM's own, those of the older component, or the next ones from 1 on.
+Private Sub EventIds(ByVal K As Long, ByRef Ids() As Long)
+    Dim M As Long, e As Long, id As Long, at As Long, count As Long, mm As SourceModule
+    M = mClass(K)
+    Set mm = c.Module(M)
+    ReDim Ids(0 To c.EventCount(M))
+    If Not Older Is Nothing Then
+        For e = 0 To c.EventCount(M) - 1
+            If Older.FindMember("__" & ClassName(K), mm.Text(c.EventNode(M, e)), 1, id, at) Then
+                Ids(e) = id
+                If id > count And id < 65536 Then count = id
+            End If
+        Next
+    End If
+    For e = 0 To c.EventCount(M) - 1
+        If OwnEvent(M, e) Then
+            If Ids(e) = 0 Then count = count + 1: Ids(e) = count
+            If StockId(mm, mm.Text(c.EventNode(M, e))) <> 0 Then Ids(e) = StockId(mm, mm.Text(c.EventNode(M, e)))
+        End If
+    Next
+End Sub
+
 ' The events of a control with their parameters, "1,Click/2,Changed,OldValue,NewValue": on Linux there is nothing that reads a type library for a form
 ' that wants to know (ObjectEvent).
 Private Function EventNames(ByVal K As Long) As String
-    Dim e As Long, mm As SourceModule, node As Long, id As Long, count As Long, p As Long
+    Dim e As Long, mm As SourceModule, node As Long, ids() As Long, p As Long
     If Not c.TargetLinux Or Not IsControl(K) Then Exit Function
     Set mm = c.Module(mClass(K))
+    EventIds K, ids
     For e = 0 To c.EventCount(mClass(K)) - 1
         node = c.EventNode(mClass(K), e)
-        If OwnEvent(mClass(K), e) Then
-            count = count + 1
-            id = StockId(mm, mm.Text(node))
-            If id = 0 Then id = count
-        End If
         If EventFits(mClass(K), e) Then
-            EventNames = EventNames & IIf(EventNames = "", "", "/") & id & "," & mm.Text(node)
+            EventNames = EventNames & IIf(EventNames = "", "", "/") & ids(e) & "," & mm.Text(node)
             p = mm.A(node)
             Do While p <> 0
                 EventNames = EventNames & "," & mm.Text(p)
@@ -702,17 +823,13 @@ Private Function NoteFlags(ByVal Mm As SourceModule, ByVal Member As String) As 
 End Function
 
 Private Sub AddEvents(ByVal K As Long)
-    Dim e As Long, f As Long, mm As SourceModule, node As Long, id As Long, count As Long
+    Dim e As Long, f As Long, mm As SourceModule, node As Long, ids() As Long
     Set mm = c.Module(mClass(K))
+    EventIds K, ids
     For e = 0 To c.EventCount(mClass(K)) - 1
         node = c.EventNode(mClass(K), e)
-        If OwnEvent(mClass(K), e) Then
-            count = count + 1
-            id = StockId(mm, mm.Text(node))
-            If id = 0 Then id = count
-        End If
         If EventFits(mClass(K), e) Then
-            f = mWriter.AddMember(mSource(K), mm.Text(node), id, 1, NoteFlags(mm, mm.Text(node)), CStr(VT_VOID), mm.NoteOf(mm.Text(node), "vb_description"), _
+            f = mWriter.AddMember(mSource(K), mm.Text(node), ids(e), 1, NoteFlags(mm, mm.Text(node)), CStr(VT_VOID), mm.NoteOf(mm.Text(node), "vb_description"), _
                 Val(mm.NoteOf(mm.Text(node), "vb_helpid")))
             AddParams f, mm, mm.A(node), "__" & ClassName(K) & "." & mm.Text(node) & ".1", False
         ElseIf OwnEvent(mClass(K), e) Then
@@ -859,16 +976,16 @@ Private Sub WriteServer()
         If IsControl(k) Then misc = CStr(MiscOf(k))
         ' an object that comes in: this program's own, or one that stands for it; and one that goes out
         ' (a control that comes in is always one of its own)
-        If IsControl(k) Then t = t & "Public Function [@take_" & nm & "](ByVal [@o] As LongPtr) As " & Own(nm) & vbLf & _
+        If OnlyOwn(k) Then t = t & "Public Function [@take_" & nm & "](ByVal [@o] As LongPtr) As " & Own(nm) & vbLf & _
             "Dim [@x] As Object" & vbLf & "If [@o] = 0 Then Exit Function" & vbLf & "If Not ComInside([@o], VarPtr([@x])) Then RaiseNumber 13" & vbLf & _
             "Set [@take_" & nm & "] = [@x]" & vbLf & "End Function" & vbLf & _
             "Public Function [@give_" & nm & "](ByVal [@o] As " & Own(nm) & ") As " & Made(nm) & vbLf & "If [@o] Is Nothing Then Exit Function" & vbLf & _
             "MemLongLong(VarPtr([@give_" & nm & "])) = ComOutside(ObjPtr([@o]), " & half & ")" & vbLf & "End Function" & vbLf
-        If Not IsControl(k) Then t = t & "Public Function [@take_" & nm & "](ByVal [@o] As LongPtr) As " & Own(nm) & vbLf & _
+        If Not OnlyOwn(k) Then t = t & "Public Function [@take_" & nm & "](ByVal [@o] As LongPtr) As " & Own(nm) & vbLf & _
             "Dim [@x] As Object, [@n] As " & Made(nm & "~") & vbLf & "If [@o] = 0 Then Exit Function" & vbLf & _
             "If ComInside([@o], VarPtr([@x])) Then Set [@take_" & nm & "] = [@x]: Exit Function" & vbLf & _
             "Set [@n] = New " & Made(nm & "~") & vbLf & "[@n].[@start] [@o]" & vbLf & "Set [@take_" & nm & "] = [@n]" & vbLf & "End Function" & vbLf
-        If Not IsControl(k) Then t = t & "Public Function [@give_" & nm & "](ByVal [@o] As " & Own(nm) & ") As " & Made(nm) & vbLf & _
+        If Not OnlyOwn(k) Then t = t & "Public Function [@give_" & nm & "](ByVal [@o] As " & Own(nm) & ") As " & Made(nm) & vbLf & _
             "Dim [@n] As " & Made(nm & "~") & vbLf & "If [@o] Is Nothing Then Exit Function" & vbLf & _
             "If TypeOf [@o] Is " & Made(nm & "~") & " Then Set [@n] = [@o]: Set [@give_" & nm & "] = [@n].[@held](): Exit Function" & vbLf & _
             "MemLongLong(VarPtr([@give_" & nm & "])) = ComOutside(ObjPtr([@o]), " & half & ")" & vbLf & "End Function" & vbLf
@@ -878,11 +995,13 @@ Private Sub WriteServer()
                 "[@n" & k & "].[@start] [@source], [@sink]" & vbLf & "Set [@x] = [@n" & k & "]" & vbLf
             halt = halt & "Case " & k & vbLf & "Dim [@n" & k & "] As " & Made(nm & "*") & vbLf & "Set [@n" & k & "] = [@x]" & vbLf & "[@n" & k & "].[@stop] [@alive]" & vbLf
         End If
-        If Not IsControl(k) Then stand = stand & "Case " & k & ": Dim [@n" & k & "] As " & Made(nm & "~") & ": Set [@n" & k & "] = New " & Made(nm & "~") & ": [@n" & k & "].[@start] [@o]: Set [@x] = [@n" & k & "]" & vbLf
-        If Not IsControl(k) Then real = real & "If TypeOf [@x] Is " & Made(nm & "~") & " Then" & vbLf & "Dim [@m" & k & "] As " & Made(nm & "~") & vbLf & "Set [@m" & k & "] = [@x]" & vbLf & _
+        If Not OnlyOwn(k) Then stand = stand & "Case " & k & ": Dim [@n" & k & "] As " & Made(nm & "~") & ": Set [@n" & k & "] = New " & Made(nm & "~") & ": [@n" & k & "].[@start] [@o]: Set [@x] = [@n" & k & "]" & vbLf
+        If Not OnlyOwn(k) Then real = real & "If TypeOf [@x] Is " & Made(nm & "~") & " Then" & vbLf & "Dim [@m" & k & "] As " & Made(nm & "~") & vbLf & "Set [@m" & k & "] = [@x]" & vbLf & _
             "MemLongLong([@out]) = ObjPtr([@m" & k & "].[@held]())" & vbLf & "Exit Function" & vbLf & "End If" & vbLf
         table = table & IIf(k = 0, "", ";") & nm & "|" & mClassId(k) & "|" & IIf(creatable, IIf(c.OutOfProcess And c.Module(mClass(k)).SingleUse, "2", "1"), "0") & "|" & mSourceId(k) & _
             "|" & misc & "|" & IIf(InStr(Bitmaps, "|" & CStr(mClass(k)) & "|") > 0, CStr(30000 + mClass(k)), "") & "|" & EventNames(k)
+        ' the GUIDs that its interfaces had before, for those who ask by them
+        If FormerOf("_" & nm) & FormerOf("__" & nm) <> "" Then table = table & "|" & mFaceId(k) & "|" & FormerOf("_" & nm) & "|" & FormerOf("__" & nm)
     Next
     t = t & "Public Function [@take](ByVal [@o] As LongPtr) As Object" & vbLf & "ComObject VarPtr([@take]), [@o]" & vbLf & "End Function" & vbLf
     ' what SysServe calls: a new object of class number i, a sender for the events of an object, and its end
