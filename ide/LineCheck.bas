@@ -24,6 +24,7 @@ Public Function LineProblem(ByVal Text As String, ByVal InProcedure As Boolean) 
     If ProcStart(Text) <> "" Then
         p = InStr(w2, " ")
         after = "End " & IIf(first = "sub", "Sub", IIf(first = "function", "Function", "Property"))
+        If EndsProc(Text) Then after = ""
         InProcedure = False
     ElseIf InProcedure Then
         before = "Sub ChecksOneLine()": after = "End Sub"
@@ -79,6 +80,18 @@ Public Function LineProblem(ByVal Text As String, ByVal InProcedure As Boolean) 
         If InStr(LineProblem, " without ") > 0 Then LineProblem = ""
     End If
 Quiet:
+End Function
+
+' "... End Sub" at the end of the line: the whole procedure stands on it.
+Public Function EndsProc(ByVal Text As String) As Boolean
+    Dim p() As Piece, k As Long
+    k = Pieces(Text, p) - 1
+    If k < 1 Then Exit Function
+    If p(k).Kind = PC_COMMENT Then k = k - 1
+    If k < 1 Then Exit Function
+    Select Case LCase$(Mid$(Text, p(k).At, p(k).Size))
+    Case "sub", "function", "property": EndsProc = (LCase$(Mid$(Text, p(k - 1).At, p(k - 1).Size)) = "end")
+    End Select
 End Function
 
 Private Function LastWord(ByVal Text As String) As String

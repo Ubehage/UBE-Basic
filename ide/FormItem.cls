@@ -108,7 +108,7 @@ End Function
 
 ' The same for a whole block, whose lines have no indentation of the item.
 Public Sub PutRaw(ByVal Name As String, ByVal Text As String)
-    Dim k As Long, i As Long, isOwn As Boolean
+    Dim k As Long, i As Long, isOwn As Boolean, isCommon As Boolean
     k = Find(Name)
     If Text = "" Then
         If k < 0 Then Exit Sub
@@ -121,9 +121,15 @@ Public Sub PutRaw(ByVal Name As String, ByVal Text As String)
     If k >= 0 Then mRaw(k) = Text: Exit Sub
     ' where the alphabet puts it. What a control of a library writes itself comes after what every control has.
     isOwn = (OwnClass(Class) <> "")
+    If Not isOwn Then isCommon = IsShared(LCase$(Name))
     For k = 0 To mCount - 1
-        If mKey(k) > LCase$(Name) Then Exit For
-        If Not isOwn Then If Not IsShared(mKey(k)) Then Exit For
+        If isOwn Then
+            If mKey(k) > LCase$(Name) Then Exit For
+        ElseIf IsShared(mKey(k)) Then
+            If isCommon And mKey(k) > LCase$(Name) Then Exit For
+        Else
+            If isCommon Or mKey(k) > LCase$(Name) Then Exit For
+        End If
     Next
     AddRaw "", ""
     For i = mCount - 1 To k + 1 Step -1

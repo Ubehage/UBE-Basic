@@ -255,6 +255,12 @@ Public Sub Main()
         d.Redo
     Loop
     Same "done again", IIf(d.Head = h2, "yes", "no"), "yes"
+
+    ' ---- a control of a library: first what every control has, then its own lines
+    d.AddControl "UbeKnobs.Knob", d.Root, 360, 720, 4200, 1560
+    d.SetProp "Tag", "a"
+    Same "of a library", Lines("Knob1"), "Height = 1560|Left = 360|TabIndex = 11|Tag = ""a""|Top = 720|Width = 4200|_ExtentX = 7408|_ExtentY = 2752"
+    d.Undo: d.Undo
     Console.WriteLine steps & " steps, " & mGood & " good, " & mWrong & " wrong"
     folder = Trim$(Replace(Command$, """", ""))
     If folder <> "" Then WriteIt folder

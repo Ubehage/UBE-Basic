@@ -142,6 +142,7 @@ Private Sub EndProc(ByVal Box As CodeBox)
     kind = ProcStart(b.Item(l - 1))
     If kind = "" Or Trim$(b.Item(l)) <> "" Then Exit Sub
     If Left$(StartWords(b.Item(l - 1), 1), 7) = "declare" Then Exit Sub
+    If EndsProc(b.Item(l - 1)) Then Exit Sub          ' (all of it stands on one line)
     For k = l To b.Count - 1
         If IsProcEnd(b.Item(k)) Then Exit Sub
         If ProcStart(b.Item(k)) <> "" Then Exit For

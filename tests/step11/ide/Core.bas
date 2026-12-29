@@ -127,6 +127,7 @@ Private Sub Tidying()
     Check "a mistake is told", LineProblem("x = = 2", True) <> ""
     Check "and one in a call", LineProblem("If a Then b = (1", True) <> ""
     Check "none in a right line", LineProblem("If a Then", True) = "" And LineProblem("Next i", True) = ""
+    Check "none in a procedure on one line", LineProblem("Private Sub A(): b = 1: End Sub", False) = ""
 End Sub
 
 Private Sub Walk(ByVal Folder As String)
