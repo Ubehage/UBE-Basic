@@ -1,0 +1,377 @@
+Attribute VB_Name = "IdeFiles"
+' Files as the IDE needs them: their encoding is kept, and saving cannot lose what was there (ide/DESIGN.md "Texts").
+Option Explicit
+
+Public Const ENC_ANSI As Long = 0
+Public Const ENC_UTF8 As Long = 1
+Public Const ENC_MARKED As Long = 2           ' UTF-8 with its mark at the start
+
+#If Linux Then
+Private Declare Function CRename Lib "libc.so.6" Alias "rename" (ByVal OldPath As LongPtr, ByVal NewPath As LongPtr) As Long
+Private Declare Function CStat Lib "libc.so.6" Alias "stat" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As Long
+Private Declare Function CChmod Lib "libc.so.6" Alias "chmod" (ByVal Path As LongPtr, ByVal Mode As Long) As Long
+Private Declare Function CRealpath Lib "libc.so.6" Alias "realpath" (ByVal Path As LongPtr, ByVal Buffer As LongPtr) As LongPtr
+Private Declare Function CKill Lib "libc.so.6" Alias "kill" (ByVal Pid As Long, ByVal Signal As Long) As Long
+#Else
+Private Declare Function ReplaceFileW Lib "kernel32" (ByVal Replaced As LongPtr, ByVal Replacement As LongPtr, ByVal Backup As LongPtr, _
+    ByVal Flags As Long, ByVal Exclude As LongPtr, ByVal Reserved As LongPtr) As Long
+Private Declare Function MoveFileExW Lib "kernel32" (ByVal OldPath As LongPtr, ByVal NewPath As LongPtr, ByVal Flags As Long) As Long
+Private Declare Function OpenProcess Lib "kernel32" (ByVal Access As Long, ByVal Inherit As Long, ByVal Id As Long) As LongPtr
+Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal Handle As LongPtr, ByVal Milliseconds As Long) As Long
+Private Declare Function CloseHandle Lib "kernel32" (ByVal Handle As LongPtr) As Long
+#End If
+
+' ---------------------------------------------------------------- text and bytes
+
+' The text of Bytes(0 to Count - 1), and its encoding.
+Public Function DecodeText(ByRef Bytes() As Byte, ByVal Count As Long, ByRef Encoding As Long) As String
+    Dim wide() As Byte, i As Long, n As Long, c As Long, first As Long, plain As Boolean, raw() As Byte, k As Long
+    Encoding = ENC_ANSI
+    If Count = 0 Then Exit Function
+    If Count >= 3 Then If Bytes(0) = &HEF And Bytes(1) = &HBB And Bytes(2) = &HBF Then first = 3
+    ReDim wide(0 To 2 * Count + 1)
+    plain = True
+    i = first
+    Do While i < Count
+        c = Bytes(i)
+        If c < &H80 Then
+            i = i + 1
+        Else
+            plain = False
+            If c >= &HC2 And c <= &HDF Then
+                k = 1: c = c And &H1F
+            ElseIf c >= &HE0 And c <= &HEF Then
+                k = 2: c = c And &HF
+            ElseIf c >= &HF0 And c <= &HF4 Then
+                k = 3: c = c And 7
+            Else
+                GoTo Ansi
+            End If
+            If i + k >= Count + 0 And i + k > Count - 1 Then GoTo Ansi
+            i = i + 1
+            Do While k > 0
+                If (Bytes(i) And &HC0) <> &H80 Then GoTo Ansi
+                c = c * 64 + (Bytes(i) And &H3F)
+                i = i + 1
+                k = k - 1
+            Loop
+            If c >= &H10000 Then
+                c = c - &H10000
+                k = &HD800& + c \ 1024
+                wide(n) = k And 255: wide(n + 1) = k \ 256
+                n = n + 2
+                c = &HDC00& + (c And 1023)
+                k = 0
+            End If
+        End If
+        wide(n) = c And 255: wide(n + 1) = c \ 256
+        n = n + 2
+    Loop
+    If first > 0 Then Encoding = ENC_MARKED Else If Not plain Then Encoding = ENC_UTF8
+    If n = 0 Then Exit Function
+    ReDim Preserve wide(0 To n - 1)
+    DecodeText = wide
+    Exit Function
+Ansi:
+    Encoding = ENC_ANSI
+    ReDim raw(0 To Count - 1)
+    For i = 0 To Count - 1
+        raw(i) = Bytes(i)
+    Next
+    DecodeText = StrConv(raw, vbUnicode)
+End Function
+
+' The bytes of a text. A text that ENC_ANSI cannot hold becomes ENC_UTF8. Returns their number.
+Public Function EncodeText(ByVal Text As String, ByRef Encoding As Long, ByRef Bytes() As Byte) As Long
+    Dim wide() As Byte, i As Long, n As Long, c As Long, k As Long, plain As Boolean, size As Long
+    size = Len(Text)
+    If size = 0 And Encoding <> ENC_MARKED Then ReDim Bytes(0 To 0): Exit Function
+    If Encoding = ENC_ANSI Then
+        Bytes = StrConv(Text, vbFromUnicode)
+        If StrConv(Bytes, vbUnicode) = Text Then
+            ' (what can be read as UTF-8 by accident must be written as that)
+            EncodeText = UBound(Bytes) + 1
+            DecodeText Bytes, EncodeText, k
+            If k = ENC_ANSI Then Exit Function
+        End If
+        Encoding = ENC_UTF8
+    End If
+    ReDim Bytes(0 To 3 * size + 3)
+    If Encoding = ENC_MARKED Then Bytes(0) = &HEF: Bytes(1) = &HBB: Bytes(2) = &HBF: n = 3
+    wide = Text
+    Do While i < size
+        c = wide(2 * i) + 256& * wide(2 * i + 1)
+        i = i + 1
+        If c < &H80 Then
+            Bytes(n) = c: n = n + 1
+        ElseIf c < &H800 Then
+            Bytes(n) = &HC0 Or (c \ 64): Bytes(n + 1) = &H80 Or (c And 63): n = n + 2
+        Else
+            If c >= &HD800& And c < &HDC00& And i < size Then
+                k = wide(2 * i) + 256& * wide(2 * i + 1)
+                If k >= &HDC00& And k <= &HDFFF& Then
+                    c = &H10000 + (c - &HD800&) * 1024 + (k - &HDC00&)
+                    i = i + 1
+                    Bytes(n) = &HF0 Or (c \ 262144): Bytes(n + 1) = &H80 Or ((c \ 4096) And 63): Bytes(n + 2) = &H80 Or ((c \ 64) And 63): Bytes(n + 3) = &H80 Or (c And 63)
+                    n = n + 4
+                    c = -1
+                End If
+            End If
+            If c >= 0 Then Bytes(n) = &HE0 Or (c \ 4096): Bytes(n + 1) = &H80 Or ((c \ 64) And 63): Bytes(n + 2) = &H80 Or (c And 63): n = n + 3
+        End If
+    Loop
+    EncodeText = n
+End Function
+
+Public Function LoadText(ByVal Path As String, ByRef Encoding As Long) As String
+    Dim b() As Byte, n As Long
+    n = ReadBytesFile(Path, b)
+    LoadText = DecodeText(b, n, Encoding)
+End Function
+
+' ---------------------------------------------------------------- saving
+
+' Writes the text as the file Path: a new file beside it, read back, takes its place. "" or why it could not be.
+Public Function SaveText(ByVal Path As String, ByVal Text As String, ByRef Encoding As Long) As String
+    Dim b() As Byte, n As Long, was() As Byte, k As Long, beside As String, target As String
+    On Error GoTo Failed
+    target = RealPath(Path)
+    n = EncodeText(Text, Encoding, b)
+    beside = target & ".ube-new"
+    WriteBytesFile beside, b, n
+    If ReadBytesFile(beside, was) <> n Then Err.Raise 57
+    For k = 0 To n - 1
+        If was(k) <> b(k) Then Err.Raise 57
+    Next
+    If Not PutInPlace(beside, target) Then Err.Raise 75
+    Exit Function
+Failed:
+    SaveText = Path & " could not be saved: " & Err.Description
+    On Error Resume Next
+    If beside <> "" Then If FileExists(beside) Then Kill beside
+End Function
+
+#If Linux Then
+Private Function CText(ByVal Text As String) As Byte()
+    Dim b() As Byte, enc As Long, n As Long
+    enc = ENC_UTF8
+    n = EncodeText(Text, enc, b)
+    ReDim Preserve b(0 To n)
+    b(n) = 0
+    CText = b
+End Function
+
+Private Function PutInPlace(ByVal Beside As String, ByVal Path As String) As Boolean
+    Dim a() As Byte, b() As Byte, st(0 To 63) As Long, rc As Long
+    a = CText(Beside): b = CText(Path)
+    If CStat(VarPtr(b(0)), VarPtr(st(0))) = 0 Then rc = CChmod(VarPtr(a(0)), st(6) And &HFFF)
+    PutInPlace = (CRename(VarPtr(a(0)), VarPtr(b(0))) = 0)
+End Function
+
+' (a link stays one: the file it leads to is written)
+Private Function RealPath(ByVal Path As String) As String
+    Dim a() As Byte, r(0 To 4096) As Byte, n As Long, enc As Long
+    RealPath = Path
+    a = CText(Path)
+    If CRealpath(VarPtr(a(0)), VarPtr(r(0))) = 0 Then Exit Function
+    Do While r(n) <> 0
+        n = n + 1
+    Loop
+    RealPath = DecodeText(r, n, enc)
+End Function
+
+Public Function IsProcessThere(ByVal Id As Long) As Boolean
+    IsProcessThere = (CKill(Id, 0) = 0)
+End Function
+#Else
+Private Function PutInPlace(ByVal Beside As String, ByVal Path As String) As Boolean
+    If FileExists(Path) Then If ReplaceFileW(StrPtr(Path), StrPtr(Beside), 0, 3, 0, 0) <> 0 Then PutInPlace = True: Exit Function
+    PutInPlace = (MoveFileExW(StrPtr(Beside), StrPtr(Path), 11) <> 0)          ' replace, copy allowed, write through
+End Function
+
+Private Function RealPath(ByVal Path As String) As String
+    RealPath = Path
+End Function
+
+Public Function IsProcessThere(ByVal Id As Long) As Boolean
+    Dim h As LongPtr, rc As Long
+    h = OpenProcess(&H100000, 0, Id)            ' SYNCHRONIZE
+    If h = 0 Then Exit Function
+    IsProcessThere = (WaitForSingleObject(h, 0) = 258)
+    rc = CloseHandle(h)
+End Function
+#End If
+
+' ---------------------------------------------------------------- paths
+
+Public Function FolderPart(ByVal Path As String) As String
+    Dim p As Long
+    p = SlashIn(Path)
+    If p > 1 Then FolderPart = Left$(Path, p - 1) Else If p = 1 Then FolderPart = Left$(Path, 1)
+    If Len(FolderPart) = 2 And Right$(FolderPart, 1) = ":" Then FolderPart = FolderPart & "\"
+End Function
+
+Public Function FilePart(ByVal Path As String) As String
+    FilePart = Mid$(Path, SlashIn(Path) + 1)
+End Function
+
+Private Function SlashIn(ByVal Path As String) As Long
+    SlashIn = InStrRev(Path, "\")
+    If InStrRev(Path, "/") > SlashIn Then SlashIn = InStrRev(Path, "/")
+End Function
+
+Public Function Extension(ByVal Path As String) As String
+    Dim p As Long
+    Path = FilePart(Path)
+    p = InStrRev(Path, ".")
+    If p > 0 Then Extension = LCase$(Mid$(Path, p + 1))
+End Function
+
+Public Function JoinPath(ByVal Folder As String, ByVal File As String) As String
+    If Right$(Folder, 1) = PathSeparator() Then JoinPath = Folder & File Else JoinPath = Folder & PathSeparator() & File
+End Function
+
+' A path as a project file has it (with "\", from Folder), as one of this system, without ".." and ".".
+Public Function FullPath(ByVal Folder As String, ByVal Written As String) As String
+    Dim w() As String, k As Long, out As String, sep As String
+    sep = PathSeparator()
+    If sep = "/" Then Written = Replace(Written, "\", "/")
+    If Not (Mid$(Written, 2, 1) = ":" Or Left$(Written, 1) = "\" Or Left$(Written, 1) = "/") Then Written = JoinPath(Folder, Written)
+    If Left$(Written, 2) = "\\" Then FullPath = Written: Exit Function
+    If sep = "\" Then Written = Replace(Written, "/", "\")
+    w = Split(Written, sep)
+    For k = 0 To UBound(w)
+        If w(k) = ".." And InStr(out, sep) > 0 Then
+            out = Left$(out, InStrRev(out, sep) - 1)
+        ElseIf w(k) <> "." And (w(k) <> "" Or k = 0) Then
+            out = out & IIf(k = 0, "", sep) & w(k)
+        End If
+    Next
+    FullPath = out
+End Function
+
+' Path as a project file in Folder writes it.
+Public Function WrittenPath(ByVal Folder As String, ByVal Path As String) As String
+    Dim a() As String, b() As String, k As Long, j As Long, sep As String
+    sep = PathSeparator()
+    a = Split(Folder, sep): b = Split(Path, sep)
+    Do While k <= UBound(a) And k < UBound(b)
+        If sep = "\" Then
+            If LCase$(a(k)) <> LCase$(b(k)) Then Exit Do
+        ElseIf a(k) <> b(k) Then
+            Exit Do
+        End If
+        k = k + 1
+    Loop
+    If k = 0 Or (k = 1 And sep = "/") Then WrittenPath = Path: Exit Function
+    For j = k To UBound(a)
+        If a(j) <> "" Then WrittenPath = WrittenPath & "..\"
+    Next
+    For j = k To UBound(b)
+        WrittenPath = WrittenPath & b(j) & IIf(j < UBound(b), "\", "")
+    Next
+End Function
+
+' The IDE's own folder for the user: recovery and settings files.
+Public Function StateFolder() As String
+    Dim base As String
+#If Linux Then
+    base = EnvVar("XDG_STATE_HOME")
+    If base = "" Then
+        base = JoinPath(EnvVar("HOME"), ".local")
+        MakeFolder base
+        base = JoinPath(base, "state")
+    End If
+    MakeFolder base
+    StateFolder = JoinPath(base, "ube")
+#Else
+    base = EnvVar("LOCALAPPDATA")
+    If base = "" Then base = EnvVar("TEMP")
+    StateFolder = JoinPath(base, "UBE")
+#End If
+    MakeFolder StateFolder
+End Function
+
+' ---------------------------------------------------------------- the head of a module's file
+
+' How many letters of Text belong to the head that the editor does not show, and how many lines.
+Public Function HeadSize(ByVal Text As String, ByRef Lines As Long) As Long
+    Dim a As Long, e As Long, s As String, depth As Long, n As Long
+    Lines = 0
+    a = 1
+    n = Len(Text)
+    Do While a <= n
+        e = InStr(a, Text, vbLf)
+        If e = 0 Then e = n
+        s = LCase$(Trim$(Replace(Replace(Replace(Mid$(Text, a, e - a + 1), vbCr, ""), vbLf, ""), vbTab, " ")))
+        If depth > 0 Then
+            If s = "end" Or s = "endproperty" Then depth = depth - 1
+            If Left$(s, 6) = "begin " Or Left$(s, 13) = "beginproperty" Then depth = depth + 1
+        ElseIf s = "begin" Or Left$(s, 6) = "begin " Then
+            depth = 1
+        ElseIf Left$(s, 8) = "version " Or Left$(s, 13) = "attribute vb_" Or (Lines > 0 And (Left$(s, 7) = "object " Or Left$(s, 7) = "object=")) Then
+        Else
+            Exit Do
+        End If
+        Lines = Lines + 1
+        a = e + 1
+    Loop
+    HeadSize = a - 1
+End Function
+
+' The value of the line Attribute Name = value in a head.
+Public Function AttributeOf(ByVal Head As String, ByVal Name As String) As String
+    Dim p As Long, e As Long
+    p = InStr(1, Head, "Attribute " & Name & " = ", vbTextCompare)
+    If p = 0 Then Exit Function
+    p = p + Len(Name) + 13
+    e = InStr(p, Head, vbLf)
+    If e = 0 Then e = Len(Head) + 1
+    AttributeOf = Trim$(Replace(Mid$(Head, p, e - p), vbCr, ""))
+    If Left$(AttributeOf, 1) = """" Then AttributeOf = Replace(Mid$(AttributeOf, 2, Len(AttributeOf) - 2), """""", """")
+End Function
+
+' The file of a new module of the kind Kind (a key of a project file) named Name.
+Public Function NewModuleText(ByVal Kind As String, ByVal Name As String) As String
+    Select Case LCase$(Kind)
+    Case "module"
+        NewModuleText = "Attribute VB_Name = """ & Name & """" & vbCrLf & "Option Explicit" & vbCrLf & vbCrLf
+    Case "class"
+        NewModuleText = "VERSION 1.0 CLASS" & vbCrLf & "BEGIN" & vbCrLf & "  MultiUse = -1  'True" & vbCrLf & "  Persistable = 0  'NotPersistable" & vbCrLf & _
+            "  DataBindingBehavior = 0  'vbNone" & vbCrLf & "  DataSourceBehavior  = 0  'vbNone" & vbCrLf & "  MTSTransactionMode  = 0  'NotAnMTSObject" & vbCrLf & "END" & vbCrLf & _
+            HeadTail(Name, True, False) & "Option Explicit" & vbCrLf & vbCrLf
+    Case Else
+        Dim cls As String
+        Select Case LCase$(Kind)
+        Case "form": cls = "Form"
+        Case "usercontrol": cls = "UserControl"
+        Case "propertypage": cls = "PropertyPage"
+        Case Else: cls = "UserDocument"
+        End Select
+        NewModuleText = "VERSION 5.00" & vbCrLf & "Begin VB." & cls & " " & Name & " " & vbCrLf
+        If cls = "Form" Then NewModuleText = NewModuleText & "   Caption         =   """ & Name & """" & vbCrLf
+        NewModuleText = NewModuleText & "   ClientHeight    =   3195" & vbCrLf & "   ClientLeft      =   60" & vbCrLf & "   ClientTop       =   345" & vbCrLf & "   ClientWidth     =   4680" & vbCrLf & _
+            "   ScaleHeight     =   3195" & vbCrLf & "   ScaleWidth      =   4680" & vbCrLf
+        If cls = "Form" Then NewModuleText = NewModuleText & "   StartUpPosition =   3  'Windows Default" & vbCrLf
+        NewModuleText = NewModuleText & "End" & vbCrLf & HeadTail(Name, cls <> "Form", cls = "Form") & "Option Explicit" & vbCrLf & vbCrLf
+    End Select
+End Function
+
+Private Function HeadTail(ByVal Name As String, ByVal Creatable As Boolean, ByVal Predeclared As Boolean) As String
+    HeadTail = "Attribute VB_Name = """ & Name & """" & vbCrLf & "Attribute VB_GlobalNameSpace = False" & vbCrLf & "Attribute VB_Creatable = " & IIf(Creatable, "True", "False") & vbCrLf & _
+        "Attribute VB_PredeclaredId = " & IIf(Predeclared, "True", "False") & vbCrLf & "Attribute VB_Exposed = False" & vbCrLf
+End Function
+
+' The name that a module's file gives it.
+
+Public Function NameInFile(ByVal Path As String) As String
+
+    Dim enc As Long, text As String, n As Long
+
+    text = LoadText(Path, enc)
+
+    NameInFile = AttributeOf(Left$(text, HeadSize(text, n)), "VB_Name")
+
+    If NameInFile = "" Then NameInFile = BaseName(Path)
+
+End Function
