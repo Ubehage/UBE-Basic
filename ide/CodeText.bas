@@ -429,6 +429,7 @@ Private Function DirectiveWord(ByVal Low As String) As String
     Case "end": DirectiveWord = "End"
     Case "const": DirectiveWord = "Const"
     Case "endif": DirectiveWord = "EndIf"
+    Case "set": DirectiveWord = "Set"
     Case Else: DirectiveWord = Low
     End Select
 End Function

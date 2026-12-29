@@ -8,8 +8,6 @@ Private Type ByteList
     Count As Long
 End Type
 
-' Adds to List the version data of project Proj, when it has any, and the icon of form IconOf, when that is given; ExeName is the
-' program's file name.
 ' The bitmap that a UserControl has for the toolbox of a designer becomes the bitmap Number: False when it has none.
 Public Function AddToolBitmap(ByVal List As ResourceList, ByVal Form As FormFile, ByVal Number As Long) As Boolean
     Dim b() As Byte, i As Long, n As Long, start As Long
@@ -26,51 +24,64 @@ Public Function AddToolBitmap(ByVal List As ResourceList, ByVal Form As FormFile
     AddToolBitmap = True
 End Function
 
-Public Sub AddOwnResources(ByVal List As ResourceList, ByVal Proj As ProjectFile, ByVal ExeName As String, ByVal IconOf As FormFile)
-    Dim v As ByteList
-    If Not IconOf Is Nothing Then AddIcon List, IconOf
+' Adds to List the version data of project Proj, when it has any, and the program's icon: the SetSize bytes of the icon file SetIcon, else
+' that of form IconOf, or else, when IconPath is not "", the one in that file; ExeName is the program's file name.
+Public Sub AddOwnResources(ByVal List As ResourceList, ByVal Proj As ProjectFile, ByVal ExeName As String, ByVal IconOf As FormFile, ByVal IconPath As String, _
+    ByRef SetIcon() As Byte, ByVal SetSize As Long)
+    Dim v As ByteList, b() As Byte, i As Long, n As Long, start As Long
+    If SetSize > 0 Then
+        AddIcon List, SetIcon, SetSize
+    ElseIf Not IconOf Is Nothing Then
+        start = IconOf.DataStart(IconOf.IconData)
+        n = IconOf.DataStart(IconOf.IconData + 1) - start
+        ReDim b(0 To n)
+        For i = 0 To n - 1
+            b(i) = IconOf.DataByte(start + i)
+        Next
+    ElseIf IconPath <> "" Then
+        n = ReadBytesFile(IconPath, b)
+    End If
+    If n > 0 Then AddIcon List, b, n
     If Proj.HasVersion Then
         MakeVersion v, Proj, ExeName
         List.Add 16, 1, 1033, v.B, v.Count
     End If
 End Sub
 
-' The images of the icon file that is the form's icon (type 3, names 30001, 30002 ...), and the list of them (type 14, name 1), with the
+' The images of the icon file File, of K bytes (type 3, names 30001, 30002 ...), and the list of them (type 14, name 1), with the
 ' numbers and the language that VB6 gives them: files of resources number their own images from 1.
-Private Sub AddIcon(ByVal Res As ResourceList, ByVal Form As FormFile)
-    Dim start As Long, count As Long, i As Long, k As Long, e As Long, size As Long, at As Long, list As ByteList, one As ByteList
-    start = Form.DataStart(Form.IconData)
-    k = Form.DataStart(Form.IconData + 1) - start
+Private Sub AddIcon(ByVal Res As ResourceList, ByRef File() As Byte, ByVal K As Long)
+    Dim count As Long, i As Long, e As Long, size As Long, at As Long, list As ByteList, one As ByteList
     If k < 22 Then Exit Sub
-    If Form.DataByte(start + 2) <> 1 Then Exit Sub
-    count = Form.DataByte(start + 4)
+    If File(2) <> 1 Then Exit Sub
+    count = File(4)
     ReDim list.B(0 To 1023)
     AddWord list, 0
     AddWord list, 1
     AddWord list, count
     For i = 0 To count - 1
-        e = start + 6 + i * 16
+        e = 6 + i * 16
         If 22 + i * 16 > k Then Exit Sub
-        size = NumberAt(Form, e + 8)
-        at = NumberAt(Form, e + 12)
+        size = NumberAt(File, e + 8)
+        at = NumberAt(File, e + 12)
         If size < 1 Or at < 1 Or size > k Or at > k - size Then Exit Sub
         ReDim one.B(0 To size)
         one.Count = 0
-        For at = start + at To start + at + size - 1
-            AddByte one, Form.DataByte(at)
+        For at = at To at + size - 1
+            AddByte one, File(at)
         Next
         Res.Add 3, 30001 + i, 0, one.B, one.Count
         For at = e To e + 11
-            AddByte list, Form.DataByte(at)
+            AddByte list, File(at)
         Next
         AddWord list, 30001 + i
     Next
     Res.Add 14, 1, 0, list.B, list.Count
 End Sub
 
-Private Function NumberAt(ByVal Form As FormFile, ByVal At As Long) As Long
-    If Form.DataByte(At + 3) > 127 Then Exit Function
-    NumberAt = Form.DataByte(At) + Form.DataByte(At + 1) * 256& + Form.DataByte(At + 2) * 65536 + Form.DataByte(At + 3) * 16777216
+Private Function NumberAt(ByRef File() As Byte, ByVal At As Long) As Long
+    If File(At + 3) > 127 Then Exit Function
+    NumberAt = File(At) + File(At + 1) * 256& + File(At + 2) * 65536 + File(At + 3) * 16777216
 End Function
 
 Private Sub MakeVersion(ByRef V As ByteList, ByVal Proj As ProjectFile, ByVal ExeName As String)

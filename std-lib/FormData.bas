@@ -93,13 +93,19 @@ Public Function GuiStop(ByVal A As LongLong, ByVal B As LongLong) As Long
     GuiThread = 0
 End Function
 
+' What a window without an icon of its own shows: the program's icon, else the system's.
+Public Function ProgramIcon() As LongLong
+    ProgramIcon = Win32.LoadIconW(SysInstance(), 1)
+    If ProgramIcon = 0 Then ProgramIcon = Win32.LoadIconW(0, 32512)
+End Function
+
 Private Sub MakeClass(ByVal Name As String, ByVal Style As Long, ByVal Cursor As LongLong)
     Dim wc(0 To 9) As LongLong            ' WNDCLASSEXW
     MemLong(VarPtr(wc(0))) = 80
     MemLong(VarPtr(wc(0)) + 4) = Style
     wc(1) = AddressOf WindowProc
     wc(3) = SysInstance()
-    wc(4) = Win32.LoadIconW(0, 32512)
+    wc(4) = ProgramIcon()
     wc(5) = Win32.LoadCursorW(0, Cursor)
     wc(8) = StrPtr(Name)
     Win32.RegisterClassExW VarPtr(wc(0))

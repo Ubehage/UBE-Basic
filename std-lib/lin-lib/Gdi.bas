@@ -756,9 +756,13 @@ Public Function DrawIconEx(ByVal hDC As LongPtr, ByVal xLeft As Long, ByVal yTop
     DrawIconEx = 1
 End Function
 
-' The system's icon for a window without one of its own, whatever name is asked: a small window.
+' The icon for a window without one of its own, whatever name is asked: the program's, or a small window.
 Public Function LoadIconW(ByVal hInstance As LongPtr, ByVal lpIconName As LongPtr) As LongPtr
     Dim i As GdiIcon, p(0 To 1023) As Long, x As Long, y As Long, c As Long
+    If mAppIcon = 0 Then
+        Set i = FromResources()
+        If Not i Is Nothing Then KeepOne mAppIcon, i
+    End If
     If mAppIcon = 0 Then
         For y = 4 To 27
             For x = 2 To 29
@@ -774,6 +778,29 @@ Public Function LoadIconW(ByVal hInstance As LongPtr, ByVal lpIconName As LongPt
         KeepOne mAppIcon, i
     End If
     LoadIconW = mAppIcon
+End Function
+
+' The program's icon (number 1 of its resources), the image nearest to the usual size; Nothing when it has none.
+Private Function FromResources() As GdiIcon
+    Dim kind As ResourceKey, id As ResourceKey, p As LongLong, size As LongLong, k As Long, n As Long, want As Long, wide As Long, best As Long, far As Long
+    NumberKey 14, kind                                                       ' RT_GROUP_ICON
+    NumberKey 1, id
+    p = ResourceAt(kind, id, size)
+    If p = 0 Or size < 20 Then Exit Function
+    want = Win32.GetSystemMetrics(11)
+    n = MemInteger(p + 4)
+    If 6 + n * 14 > size Then Exit Function
+    far = 1000
+    For k = 0 To n - 1
+        wide = MemByte(p + 6 + k * 14)
+        If wide = 0 Then wide = 256
+        If Abs(wide - want) < far Then far = Abs(wide - want): best = MemInteger(p + 6 + k * 14 + 12) And 65535
+    Next
+    NumberKey 3, kind                                                        ' RT_ICON
+    NumberKey best, id
+    p = ResourceAt(kind, id, size)
+    Set FromResources = New GdiIcon
+    If Not FromResources.Take(p, size, False, want, want) Then Set FromResources = Nothing
 End Function
 
 ' The place of an icon or cursor that points, when it is drawn Size pixels wide and high (0: its own size); without one the middle.

@@ -21,6 +21,8 @@ Public SymbolName As String       ' the start of its symbols: the name, with "st
 Public IsLibrary As Boolean       ' a std-lib module: may use the low-level forms
 Public RootNode As Long
 Public OptionConsole As Long      ' the line of the module's Option Console, or 0
+Public IconPath As String         ' the file of the module's #Set ICON, as written, and its line
+Public IconLine As Long
 Public CompareText As Boolean     ' Option Compare Text
 Public Explicit As Boolean        ' Option Explicit
 Public OptionBase As Long         ' Option Base 0 or 1: the lower bound when Dim/ReDim gives none
