@@ -57,10 +57,18 @@ Public Function Ask(ByVal Number As Long, ByVal Text As String) As Long
 End Function
 
 Private Sub EndIt_Click()
+    On Error GoTo Fault
     mAnswer = 1
     Hide
+    Exit Sub
+Fault:
+    Oops "EndIt_Click"
 End Sub
 
 Private Sub DebugIt_Click()
+    On Error GoTo Fault
     Hide
+    Exit Sub
+Fault:
+    Oops "DebugIt_Click"
 End Sub

@@ -348,7 +348,7 @@ Private Sub FillCalls()
     rows = Split(mBug.CallStack, vbLf)
     For k = 0 To UBound(rows)
         w = Split(rows(k) & vbTab & vbTab, vbTab)
-        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2))), 0, 0, IIf(k = mFrame, "arrow", ""), "f" & k
+        If w(1) <> "" Then p.AddRow w(0) & "." & w(1) & vbTab & LineShown(w(0), Val(w(2))), 0, 0, IIf(k = mFrame, "arrow", " "), "f" & k
     Next
     ' the other threads
     t = Split(mBug.Threads, vbLf)

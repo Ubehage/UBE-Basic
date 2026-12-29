@@ -1,0 +1,8 @@
+Type=Exe
+Module=Busy; Busy.bas
+Startup="Sub Main"
+ExeName32="Busy.exe"
+Name="Busy1"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

@@ -133,16 +133,28 @@ Public Function Ask(ByRef W() As String, ByVal IsEdit As Boolean) As Boolean
 End Function
 
 Private Sub Form_Activate()
+    On Error GoTo Fault
     Expression.SetFocus
     Expression.SelStart = 0
     Expression.SelLength = Len(Expression.Text)
+    Exit Sub
+Fault:
+    Oops "Form_Activate"
 End Sub
 
 Private Sub TakeIt_Click()
+    On Error GoTo Fault
     mTaken = True
     Hide
+    Exit Sub
+Fault:
+    Oops "TakeIt_Click"
 End Sub
 
 Private Sub LeaveIt_Click()
+    On Error GoTo Fault
     Hide
+    Exit Sub
+Fault:
+    Oops "LeaveIt_Click"
 End Sub

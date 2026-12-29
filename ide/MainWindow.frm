@@ -206,7 +206,7 @@ Begin VB.Form MainWindow
          Tag             =   "make"
       End
       Begin VB.Menu FileDo
-         Caption         =   "Make for the Other &System..."
+         Caption         =   "Make for the Other S&ystem..."
          Index           =   11
          Tag             =   "makeother"
       End
@@ -1010,7 +1010,11 @@ End Sub
 ' ---------------------------------------------------------------- placing
 
 Private Sub Form_Resize()
+    On Error GoTo Fault
     Arrange
+    Exit Sub
+Fault:
+    Oops "Form_Resize"
 End Sub
 
 Private Sub Place(ByVal What As Object, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
@@ -1097,6 +1101,7 @@ End Function
 
 Private Sub Form_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim b As Long
+    On Error GoTo Fault
     If mDrag = 0 Then
         Select Case GapAt(X, Y)
         Case 1, 4, 5: MousePointer = vbSizeWE
@@ -1114,6 +1119,9 @@ Private Sub Form_MouseMove(Button As Integer, Shift As Integer, X As Single, Y A
     Case 5: mLowPart = Between(X / ScaleWidth)
     End Select
     Arrange
+    Exit Sub
+Fault:
+    Oops "Form_MouseMove"
 End Sub
 
 Private Function Largest(ByVal A As Long, ByVal B As Long) As Long
@@ -1127,11 +1135,19 @@ Private Function Between(ByVal Part As Single) As Single
 End Function
 
 Private Sub Form_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    On Error GoTo Fault
     If Button = 1 Then mDrag = GapAt(X, Y)
+    Exit Sub
+Fault:
+    Oops "Form_MouseDown"
 End Sub
 
 Private Sub Form_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    On Error GoTo Fault
     mDrag = 0
+    Exit Sub
+Fault:
+    Oops "Form_MouseUp"
 End Sub
 
 ' ---------------------------------------------------------------- the status line
@@ -1169,11 +1185,19 @@ Private Sub DrawStatus()
 End Sub
 
 Private Sub Status_Resize()
+    On Error GoTo Fault
     If mReady Then DrawStatus
+    Exit Sub
+Fault:
+    Oops "Status_Resize"
 End Sub
 
 Private Sub Status_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    On Error GoTo Fault
     If mDesk.State = dskCompiling Then mDesk.CancelMake
+    Exit Sub
+Fault:
+    Oops "Status_MouseDown"
 End Sub
 
 ' ---------------------------------------------------------------- the open modules
@@ -1238,18 +1262,30 @@ Private Sub ShowTabs()
 End Sub
 
 Private Sub Tabs_Picked(Index As Integer, ByVal Which As Long)
+    On Error GoTo Fault
     mNow = Index
     PutInto Index, mDocs(Index)(Which + 1)
     ShowTabs
     Code(Index).SetFocus
+    Exit Sub
+Fault:
+    Oops "Tabs_Picked"
 End Sub
 
 Private Sub Tabs_CloseAsked(Index As Integer, ByVal Which As Long)
+    On Error GoTo Fault
     CloseTab Index, Which + 1
+    Exit Sub
+Fault:
+    Oops "Tabs_CloseAsked"
 End Sub
 
 Private Sub Tabs_MenuAsked(Index As Integer, ByVal Which As Long)
+    On Error GoTo Fault
     PopupMenu MenuWindow
+    Exit Sub
+Fault:
+    Oops "Tabs_MenuAsked"
 End Sub
 
 ' A closed tab keeps its text: nothing is lost by it.
@@ -1402,6 +1438,7 @@ End Function
 ' ---------------------------------------------------------------- the editors' events
 
 Private Sub Code_Entered(Index As Integer)
+    On Error GoTo Fault
     If mNow <> Index Then
         mNow = Index
         ShowTabs
@@ -1409,15 +1446,26 @@ Private Sub Code_Entered(Index As Integer)
         FillProperties
         UpdateCommands
     End If
+    Exit Sub
+Fault:
+    Oops "Code_Entered"
 End Sub
 
 Private Sub Code_CaretMoved(Index As Integer)
+    On Error GoTo Fault
     mHeadsLate = True
     If Index = mNow Then DrawStatus
+    Exit Sub
+Fault:
+    Oops "Code_CaretMoved"
 End Sub
 
 Private Sub Code_Edited(Index As Integer)
+    On Error GoTo Fault
     Edited1
+    Exit Sub
+Fault:
+    Oops "Code_Edited"
 End Sub
 
 Private Sub Edited1()
@@ -1428,6 +1476,7 @@ End Sub
 
 Private Sub Code_LinesDone(Index As Integer, ByVal First As Long, ByVal Last As Long)
     Dim k As Long, s As String, b As TextBuffer, carried As Boolean, near As NameBook, wrong As String, t As String, j As Long, d As ModuleDoc
+    On Error GoTo Fault
     Set d = mShown(Index)
     If d Is Nothing Then Exit Sub
     Set b = d.Buffer
@@ -1456,13 +1505,21 @@ Private Sub Code_LinesDone(Index As Integer, ByVal First As Long, ByVal Last As 
         wrong = LineProblem(t, mHelp.Model.ProcTop(b, k) >= 0)
         If wrong <> "" Then MsgBox "Compile error:" & vbCrLf & vbCrLf & wrong, vbExclamation, IDE_NAME
     End If
+    Exit Sub
+Fault:
+    Oops "Code_LinesDone"
 End Sub
 
 Private Sub Code_Typed(Index As Integer, ByVal Letter As String)
+    On Error GoTo Fault
     If Not mShown(Index) Is Nothing Then mHelp.Typed Code(Index), mShown(Index), Letter
+    Exit Sub
+Fault:
+    Oops "Code_Typed"
 End Sub
 
 Private Sub Code_BeforeChange(Index As Integer, Cancel As Boolean)
+    On Error GoTo Fault
     If Not mShown(Index) Is Nothing Then If mShown(Index).IsLibrary Then Cancel = Not MayChangeLibrary(mShown(Index)): Exit Sub
     If mDesk.State = dskDesign Then Exit Sub
     Cancel = True
@@ -1478,23 +1535,39 @@ Private Sub Code_BeforeChange(Index As Integer, Cancel As Boolean)
         Cancel = False
     End If
     mAsked = False
+    Exit Sub
+Fault:
+    Oops "Code_BeforeChange"
 End Sub
 
 Private Sub Code_HeadAsked(Index As Integer, ByVal Which As Long)
+    On Error GoTo Fault
     If Not mShown(Index) Is Nothing Then mHelp.ListHead Code(Index), mShown(Index), Which
+    Exit Sub
+Fault:
+    Oops "Code_HeadAsked"
 End Sub
 
 Private Sub Code_ListTaken(Index As Integer, ByVal Purpose As Long, ByVal Which As Long, ByVal Text As String)
+    On Error GoTo Fault
     If Purpose > 1 And Not mShown(Index) Is Nothing Then mHelp.TakeHead Code(Index), mShown(Index), Purpose - 1, Text
+    Exit Sub
+Fault:
+    Oops "Code_ListTaken"
 End Sub
 
 Private Sub Code_MarginClicked(Index As Integer, ByVal Line As Long)
+    On Error GoTo Fault
     If mShown(Index) Is Nothing Then Exit Sub
     ToggleBreakpoint mShown(Index), Line
+    Exit Sub
+Fault:
+    Oops "Code_MarginClicked"
 End Sub
 
 Private Sub Code_Hovered(Index As Integer, ByVal L As Long, ByVal C As Long)
     Dim s As String, chain As String, a As Long
+    On Error GoTo Fault
     If mShown(Index) Is Nothing Then Exit Sub
     a = C
     s = Code(Index).WrongAt(L, C)
@@ -1507,14 +1580,22 @@ Private Sub Code_Hovered(Index As Integer, ByVal L As Long, ByVal C As Long)
         If chain <> "" Then s = mDesk.ValueTip(chain)
     End If
     If s <> "" Then Code(Index).ShowTip s, L, a, True
+    Exit Sub
+Fault:
+    Oops "Code_Hovered"
 End Sub
 
 Private Sub Code_MenuAsked(Index As Integer)
+    On Error GoTo Fault
     UpdateCommands
     PopupMenu MenuPop
+    Exit Sub
+Fault:
+    Oops "Code_MenuAsked"
 End Sub
 
 Private Sub Code_KeyAsked(Index As Integer, KeyCode As Integer, ByVal Shift As Integer)
+    On Error GoTo Fault
     If Shift = 2 And KeyCode = vbKeySpace Then
         KeyCode = 0
         Do1 "complete"
@@ -1525,10 +1606,14 @@ Private Sub Code_KeyAsked(Index As Integer, KeyCode As Integer, ByVal Shift As I
         KeyCode = 0
         Do1 "lastplace"
     End If
+    Exit Sub
+Fault:
+    Oops "Code_KeyAsked"
 End Sub
 
 Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
     Dim s As String
+    On Error GoTo Fault
     If KeyCode = vbKeyCancel Or (KeyCode = vbKeyPause And Shift = 2) Then
         s = "break"
     ElseIf KeyCode = vbKeyF5 And Shift = 2 Then
@@ -1541,12 +1626,21 @@ Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
         s = "exit"
     End If
     If s <> "" Then KeyCode = 0: Do1 s
+    Exit Sub
+Fault:
+    Oops "Form_KeyDown"
 End Sub
 
 ' ---------------------------------------------------------------- every now and then
 
+' The texts that are not saved go into the folder for recovery now.
+Public Sub KeepNow()
+    Work.KeepTexts mEditNo
+End Sub
+
 Private Sub Ticker_Timer()
     Dim said As String, mark As Long, found As Compilation, h As Long, p As ProjectDoc
+    On Error GoTo Fault
     If mTicking Or mGoing Then Exit Sub
     mTicking = True
     If mDesk.Tick() Then UpdateCommands
@@ -1589,6 +1683,10 @@ Private Sub Ticker_Timer()
         Work.KeepTexts mEditNo
     End If
     mTicking = False
+    Exit Sub
+Fault:
+    mTicking = False
+    Oops "Ticker_Timer"
 End Sub
 
 ' ---------------------------------------------------------------- mistakes
@@ -1697,7 +1795,11 @@ Private Sub GoToMistake(ByVal K As Long)
 End Sub
 
 Private Sub ErrorList_RowOpened(ByVal Index As Long)
+    On Error GoTo Fault
     GoToMistake Index
+    Exit Sub
+Fault:
+    Oops "ErrorList_RowOpened"
 End Sub
 
 ' ---------------------------------------------------------------- the low dock
@@ -1711,13 +1813,21 @@ Private Sub SeeLow(ByVal Half As Long, ByVal Which As Long)
 End Sub
 
 Private Sub LowTabs_Picked(Index As Integer, ByVal Which As Long)
+    On Error GoTo Fault
     SeeLow Index, Which
     If Index = 0 And Which = 1 Then Immediate.SetFocus
+    Exit Sub
+Fault:
+    Oops "LowTabs_Picked"
 End Sub
 
 Private Sub LowTabs_MenuAsked(Index As Integer, ByVal Which As Long)
+    On Error GoTo Fault
     mSeeLow(Index) = False
     Arrange
+    Exit Sub
+Fault:
+    Oops "LowTabs_MenuAsked"
 End Sub
 
 ' View, a window: shows it, or closes it when it is the one that is seen.
@@ -1754,44 +1864,80 @@ End Sub
 
 Private Sub Immediate_Typed(ByVal Letter As String)
     Dim l As Long
+    On Error GoTo Fault
     If Letter <> vbCr Then Exit Sub
     l = Immediate.CaretL - 1
     If l >= 0 Then mDesk.Execute Immediate.Buffer.Item(l)
+    Exit Sub
+Fault:
+    Oops "Immediate_Typed"
 End Sub
 
 Private Sub LocalList_RowToggled(ByVal Index As Long)
+    On Error GoTo Fault
     mDesk.Toggled LocalList.RowKey(Index)
+    Exit Sub
+Fault:
+    Oops "LocalList_RowToggled"
 End Sub
 
 Private Sub LocalList_RowEdited(ByVal Index As Long, ByVal Text As String)
+    On Error GoTo Fault
     mDesk.PutValue LocalList.RowKey(Index), Text
+    Exit Sub
+Fault:
+    Oops "LocalList_RowEdited"
 End Sub
 
 Private Sub WatchList_RowToggled(ByVal Index As Long)
+    On Error GoTo Fault
     mDesk.Toggled WatchList.RowKey(Index)
+    Exit Sub
+Fault:
+    Oops "WatchList_RowToggled"
 End Sub
 
 Private Sub WatchList_RowEdited(ByVal Index As Long, ByVal Text As String)
     Dim k As String
+    On Error GoTo Fault
     k = WatchList.RowKey(Index)
     If Left$(k, 1) = "w" Then k = "v" & WatchList.RowText(Index, 0)
     mDesk.PutValue k, Text
+    Exit Sub
+Fault:
+    Oops "WatchList_RowEdited"
 End Sub
 
 Private Sub WatchList_MenuAsked(ByVal Index As Long)
+    On Error GoTo Fault
     PopupMenu MenuWatch
+    Exit Sub
+Fault:
+    Oops "WatchList_MenuAsked"
 End Sub
 
 Private Sub WatchList_KeyAsked(KeyCode As Integer, ByVal Shift As Integer)
+    On Error GoTo Fault
     If KeyCode = vbKeyDelete Then KeyCode = 0: Do1 "dropwatch"
+    Exit Sub
+Fault:
+    Oops "WatchList_KeyAsked"
 End Sub
 
 Private Sub CallList_RowOpened(ByVal Index As Long)
+    On Error GoTo Fault
     mDesk.PickFrame CallList.RowKey(Index)
+    Exit Sub
+Fault:
+    Oops "CallList_RowOpened"
 End Sub
 
 Private Sub CallList_RowToggled(ByVal Index As Long)
+    On Error GoTo Fault
     mDesk.Toggled CallList.RowKey(Index)
+    Exit Sub
+Fault:
+    Oops "CallList_RowToggled"
 End Sub
 
 ' ---------------------------------------------------------------- break mode
@@ -2005,37 +2151,61 @@ Private Function DocOfRow(ByVal Index As Long) As ModuleDoc
 End Function
 
 Private Sub ProjectList_RowPicked(ByVal Index As Long)
+    On Error GoTo Fault
     Set mPropDoc = DocOfRow(Index)
     FillProperties
     UpdateCommands
+    Exit Sub
+Fault:
+    Oops "ProjectList_RowPicked"
 End Sub
 
 Private Sub ProjectList_RowOpened(ByVal Index As Long)
     Dim d As ModuleDoc
+    On Error GoTo Fault
     Set d = DocOfRow(Index)
     If d Is Nothing Then ProjectList_RowToggled Index: Exit Sub
     ShowDoc d
     If Not mShown(mNow) Is Nothing Then Code(mNow).SetFocus
+    Exit Sub
+Fault:
+    Oops "ProjectList_RowOpened"
 End Sub
 
 Private Sub ProjectList_RowToggled(ByVal Index As Long)
     Dim k As String
+    On Error GoTo Fault
     k = "|" & ProjectList.RowKey(Index) & "|"
     If ProjectList.RowState(Index) = 2 Then mClosedRows = mClosedRows & k Else mClosedRows = Replace(mClosedRows, k, "")
     FillProject
+    Exit Sub
+Fault:
+    Oops "ProjectList_RowToggled"
 End Sub
 
 Private Sub ProjectList_MenuAsked(ByVal Index As Long)
+    On Error GoTo Fault
     UpdateCommands
     PopupMenu MenuList
+    Exit Sub
+Fault:
+    Oops "ProjectList_MenuAsked"
 End Sub
 
 Private Sub ProjectList_CloseAsked()
+    On Error GoTo Fault
     mSeeProject = False: Arrange
+    Exit Sub
+Fault:
+    Oops "ProjectList_CloseAsked"
 End Sub
 
 Private Sub PropertyList_CloseAsked()
+    On Error GoTo Fault
     mSeeProps = False: Arrange
+    Exit Sub
+Fault:
+    Oops "PropertyList_CloseAsked"
 End Sub
 
 ' The module that commands of the Project menu are about.
@@ -2091,9 +2261,13 @@ End Sub
 
 Private Sub PropertyList_RowToggled(ByVal Index As Long)
     Dim k As String
+    On Error GoTo Fault
     k = "|" & PropertyList.RowKey(Index) & "|"
     If PropertyList.RowState(Index) = 2 Then mOpenProps = Replace(mOpenProps, k, "") Else mOpenProps = mOpenProps & k
     FillProperties
+    Exit Sub
+Fault:
+    Oops "PropertyList_RowToggled"
 End Sub
 
 Private Function InstancingOf(ByVal Doc As ModuleDoc) As String
@@ -2113,6 +2287,7 @@ End Function
 
 Private Sub PropertyList_RowEdited(ByVal Index As Long, ByVal Text As String)
     Dim d As ModuleDoc, n As Long, h As String
+    On Error GoTo Fault
     Set d = mPropDoc
     If d Is Nothing Then Exit Sub
     If d.IsLibrary Then FillProperties: MayChangeLibrary d: Exit Sub
@@ -2128,6 +2303,7 @@ Private Sub PropertyList_RowEdited(ByVal Index As Long, ByVal Text As String)
             d.Rename Text
             d.Project.DocMoved d, Text, d.Path
             Edited1
+            ShowCaption
             mListLate = True
         End If
     Case "(Instancing)"
@@ -2153,6 +2329,9 @@ Private Sub PropertyList_RowEdited(ByVal Index As Long, ByVal Text As String)
         Say "The properties of forms are changed in the designer, which comes in the IDE's next stage."
     End Select
     FillProperties
+    Exit Sub
+Fault:
+    Oops "PropertyList_RowEdited"
 End Sub
 
 Private Function PutAttribute(ByVal Head As String, ByVal Name As String, ByVal Yes As Boolean) As String
@@ -2661,7 +2840,11 @@ Private Sub ListDo_Click(Index As Integer): Do1 ListDo(Index).Tag: End Sub
 Private Sub WatchDo_Click(Index As Integer): Do1 WatchDo(Index).Tag: End Sub
 
 Private Sub Tools1_Clicked(ByVal Key As String)
+    On Error GoTo Fault
     Do1 Key
+    Exit Sub
+Fault:
+    Oops "Tools1_Clicked"
 End Sub
 
 ' The editor that Edit's commands are for.
@@ -2691,6 +2874,15 @@ Private Sub UpdateCommands()
         Tools1.SetButton CStr(k), CanDo(CStr(k))
     Next
     Tools1.SetButton "split", True, mSplit
+    ' (as VB6: Save Form1, Remove Form1)
+    Dim d As ModuleDoc, nm As String
+    Set d = DocNow()
+    If d Is Nothing Then nm = "Module" Else nm = d.Name
+    If FileDo(7).Caption = "&Save " & nm Then Exit Sub
+    FileDo(7).Caption = "&Save " & nm
+    FileDo(8).Caption = "Save " & nm & " &As..."
+    ProjectDo(7).Caption = "&Remove " & nm
+    ListDo(9).Caption = "&Remove " & nm
 End Sub
 
 Private Function CanDo(ByVal Key As String) As Boolean

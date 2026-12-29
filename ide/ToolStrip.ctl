@@ -80,38 +80,62 @@ End Function
 
 Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim k As Long
+    On Error GoTo Fault
     k = ButtonAt(X, Y)
     If k = mHot Then Exit Sub
     mHot = k
     If k >= 0 Then Extender.ToolTipText = mHint(k) Else Extender.ToolTipText = ""
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseMove"
 End Sub
 
 Private Sub UserControl_MouseLeave()
+    On Error GoTo Fault
     mHot = -1
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseLeave"
 End Sub
 
 Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    On Error GoTo Fault
     If Button <> 1 Then Exit Sub
     mPressed = ButtonAt(X, Y)
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseDown"
 End Sub
 
 Private Sub UserControl_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim k As Long
+    On Error GoTo Fault
     k = mPressed
     mPressed = -1
     Draw
     If k >= 0 Then If k = ButtonAt(X, Y) And mOn(k) Then RaiseEvent Clicked(mKey(k))
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseUp"
 End Sub
 
 Private Sub UserControl_DblClick()
+    On Error GoTo Fault
     If mHot >= 0 Then mPressed = mHot
+    Exit Sub
+Fault:
+    Oops "UserControl_DblClick"
 End Sub
 
 Private Sub UserControl_Resize()
+    On Error GoTo Fault
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_Resize"
 End Sub
 
 ' ---------------------------------------------------------------- strokes (the same in every control that draws itself)

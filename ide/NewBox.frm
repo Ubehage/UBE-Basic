@@ -61,14 +61,26 @@ Public Function Ask() As Long
 End Function
 
 Private Sub TakeIt_Click()
+    On Error GoTo Fault
     mAnswer = Kinds.ListIndex + 1
     Hide
+    Exit Sub
+Fault:
+    Oops "TakeIt_Click"
 End Sub
 
 Private Sub Kinds_DblClick()
+    On Error GoTo Fault
     TakeIt_Click
+    Exit Sub
+Fault:
+    Oops "Kinds_DblClick"
 End Sub
 
 Private Sub LeaveIt_Click()
+    On Error GoTo Fault
     Hide
+    Exit Sub
+Fault:
+    Oops "LeaveIt_Click"
 End Sub

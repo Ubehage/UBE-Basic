@@ -60,3 +60,15 @@ End Sub
 Private Sub Keep(ByVal Key As String, ByVal Value As Long)
     SaveSetting "UBE", "Options", Key, CStr(Value)
 End Sub
+
+' Every event of the IDE's windows ends here when there is an error in the IDE itself: it says so once and goes on, so that no text is lost.
+Public Sub Oops(ByVal Where As String)
+    Static said As String
+    Dim what As String
+    what = Where & ": " & Err.Number & " " & Err.Description
+    On Error Resume Next
+    MainWindow.KeepNow
+    If InStr(said, "|" & what & "|") > 0 Then MainWindow.Say "Error in the IDE (" & what & ")": Exit Sub
+    said = said & "|" & what & "|"
+    MsgBox "There was an error in the IDE itself (" & what & ")." & vbCrLf & vbCrLf & "Your texts are still here. Please report it.", vbExclamation, IDE_NAME
+End Sub

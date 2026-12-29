@@ -159,22 +159,38 @@ Failed:
 End Sub
 
 Private Sub FilterList_Click()
+    On Error GoTo Fault
     Fill
+    Exit Sub
+Fault:
+    Oops "FilterList_Click"
 End Sub
 
 Private Sub UpIt_Click()
+    On Error GoTo Fault
     mFolder = FolderPart(mFolder)
     If mFolder = "" Then mFolder = "/"
     Fill
+    Exit Sub
+Fault:
+    Oops "UpIt_Click"
 End Sub
 
 Private Sub Items_Click()
+    On Error GoTo Fault
     If Items.ListIndex >= 0 Then If Right$(Items.Text, 1) <> "/" Then NameText.Text = Items.Text
+    Exit Sub
+Fault:
+    Oops "Items_Click"
 End Sub
 
 Private Sub Items_DblClick()
+    On Error GoTo Fault
     If Items.ListIndex < 0 Then Exit Sub
     If Right$(Items.Text, 1) = "/" Then GoInto Left$(Items.Text, Len(Items.Text) - 1) Else NameText.Text = Items.Text: TakeIt_Click
+    Exit Sub
+Fault:
+    Oops "Items_DblClick"
 End Sub
 
 Private Sub GoInto(ByVal Name As String)
@@ -184,6 +200,7 @@ End Sub
 
 Private Sub TakeIt_Click()
     Dim f As String, e As String
+    On Error GoTo Fault
     If ActiveControl Is FolderText Then
         If FolderExists(FolderText.Text) Then mFolder = FolderText.Text: Fill Else MsgBox FolderText.Text & " was not found.", vbExclamation, IDE_NAME
         Exit Sub
@@ -205,6 +222,9 @@ Private Sub TakeIt_Click()
     End If
     mAnswer = f
     Hide
+    Exit Sub
+Fault:
+    Oops "TakeIt_Click"
 End Sub
 
 Private Function MadeFolder(ByVal Path As String) As Boolean
@@ -218,5 +238,9 @@ Failed:
 End Function
 
 Private Sub LeaveIt_Click()
+    On Error GoTo Fault
     Hide
+    Exit Sub
+Fault:
+    Oops "LeaveIt_Click"
 End Sub

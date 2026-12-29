@@ -252,6 +252,7 @@ End Function
 
 Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim k As Long, x0 As Long
+    On Error GoTo Fault
     StopEdit True
     If Y < mTitleHigh Then
         If mCanClose And X > ScaleWidth - Dp(20) Then RaiseEvent CloseAsked
@@ -280,10 +281,14 @@ Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Sing
     ElseIf EditColumn >= 0 Then
         If X >= ColumnX(EditColumn) And (EditColumn = mColumns - 1 Or X < ColumnX(EditColumn + 1)) Then StartEdit k
     End If
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseDown"
 End Sub
 
 Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim k As Long, want As Long, p As Long
+    On Error GoTo Fault
     If mPress = 1 Then mBar.Drag Y - HeadBottom: mTop = mBar.Value: Draw: Exit Sub
     If mSizing > 0 Then
         p = X * 100 \ ListWide
@@ -302,26 +307,42 @@ Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Sing
         Next
     End If
     If MousePointer <> want Then MousePointer = want
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseMove"
 End Sub
 
 Private Sub UserControl_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    On Error GoTo Fault
     mSizing = -1
     If mPress = 1 Then mPress = 0: mBar.Dragged = False: Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseUp"
 End Sub
 
 Private Sub UserControl_DblClick()
+    On Error GoTo Fault
     If mChosen >= 0 And mEditing < 0 Then RaiseEvent RowOpened(mChosen)
+    Exit Sub
+Fault:
+    Oops "UserControl_DblClick"
 End Sub
 
 Private Sub UserControl_MouseWheel(Button As Integer, Shift As Integer, X As Single, Y As Single, Delta As Single)
+    On Error GoTo Fault
     StopEdit True
     mTop = mTop - Delta * 3
     If mTop < 0 Then mTop = 0
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseWheel"
 End Sub
 
 Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
     Dim k As Long
+    On Error GoTo Fault
     RaiseEvent KeyAsked(KeyCode, Shift)
     If KeyCode = 0 Or mCount = 0 Then Exit Sub
     k = mChosen
@@ -346,16 +367,27 @@ Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
     If k >= mCount Then k = mCount - 1
     Chosen = k
     RaiseEvent RowPicked(k)
+    Exit Sub
+Fault:
+    Oops "UserControl_KeyDown"
 End Sub
 
 Private Sub UserControl_GotFocus()
+    On Error GoTo Fault
     mFocused = True
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_GotFocus"
 End Sub
 
 Private Sub UserControl_LostFocus()
+    On Error GoTo Fault
     mFocused = False
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_LostFocus"
 End Sub
 
 ' ---------------------------------------------------------------- a value is changed in its place
@@ -384,21 +416,37 @@ Private Sub StopEdit(ByVal Take As Boolean)
 End Sub
 
 Private Sub Editor_KeyDown(KeyCode As Integer, Shift As Integer)
+    On Error GoTo Fault
     If KeyCode = vbKeyReturn Then StopEdit True: UserControl.SetFocus
     If KeyCode = vbKeyEscape Then StopEdit False: UserControl.SetFocus
+    Exit Sub
+Fault:
+    Oops "Editor_KeyDown"
 End Sub
 
 Private Sub Editor_KeyPress(KeyAscii As Integer)
+    On Error GoTo Fault
     If KeyAscii = 13 Or KeyAscii = 27 Then KeyAscii = 0
+    Exit Sub
+Fault:
+    Oops "Editor_KeyPress"
 End Sub
 
 Private Sub Editor_LostFocus()
+    On Error GoTo Fault
     StopEdit True
+    Exit Sub
+Fault:
+    Oops "Editor_LostFocus"
 End Sub
 
 Private Sub UserControl_Resize()
+    On Error GoTo Fault
     StopEdit True
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_Resize"
 End Sub
 
 ' ---------------------------------------------------------------- strokes (the same in every control that draws itself)

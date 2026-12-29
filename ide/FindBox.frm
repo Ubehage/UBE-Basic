@@ -198,23 +198,39 @@ Private Sub Take()
 End Sub
 
 Private Sub FindIt_Click()
+    On Error GoTo Fault
     Take
     MainWindow.FindNow Direction.ListIndex = 1, ScopeNow()
+    Exit Sub
+Fault:
+    Oops "FindIt_Click"
 End Sub
 
 Private Sub ReplaceIt_Click()
+    On Error GoTo Fault
     If Not mReplaces Then Take: Open1 True: Exit Sub
     Take
     MainWindow.ReplaceNow WithText.Text, Direction.ListIndex = 1, ScopeNow()
+    Exit Sub
+Fault:
+    Oops "ReplaceIt_Click"
 End Sub
 
 Private Sub ReplaceAllIt_Click()
+    On Error GoTo Fault
     Take
     MainWindow.ReplaceEverywhere WithText.Text, ScopeNow()
+    Exit Sub
+Fault:
+    Oops "ReplaceAllIt_Click"
 End Sub
 
 Private Sub CloseIt_Click()
+    On Error GoTo Fault
     Hide
+    Exit Sub
+Fault:
+    Oops "CloseIt_Click"
 End Sub
 
 Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)

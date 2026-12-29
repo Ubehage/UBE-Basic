@@ -119,43 +119,67 @@ End Function
 
 Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim k As Long, c As Boolean
+    On Error GoTo Fault
     k = TabAt(X, Y)
     If k >= 0 And mCloses Then c = X >= mAt(k) + mWidth(k) - Dp(19)
     If k = mHot And c = mHotClose Then Exit Sub
     mHot = k: mHotClose = c
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseMove"
 End Sub
 
 Private Sub UserControl_MouseLeave()
+    On Error GoTo Fault
     mHot = -1: mHotClose = False
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseLeave"
 End Sub
 
 Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim k As Long
+    On Error GoTo Fault
     k = TabAt(X, Y)
     If k < 0 Then Exit Sub
     If Button = 4 Then RaiseEvent CloseAsked(k): Exit Sub
     If Button = 1 And mCloses Then If X >= mAt(k) + mWidth(k) - Dp(19) Then Exit Sub
     RaiseEvent Picked(k)
     If Button = 2 Then RaiseEvent MenuAsked(k)
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseDown"
 End Sub
 
 Private Sub UserControl_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim k As Long
+    On Error GoTo Fault
     k = TabAt(X, Y)
     If k >= 0 And Button = 1 And mCloses Then If X >= mAt(k) + mWidth(k) - Dp(19) Then RaiseEvent CloseAsked(k)
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseUp"
 End Sub
 
 Private Sub UserControl_MouseWheel(Button As Integer, Shift As Integer, X As Single, Y As Single, Delta As Single)
+    On Error GoTo Fault
     If Delta > 0 And mFirst > 0 Then mFirst = mFirst - 1
     If Delta < 0 And mFirst < mCount - 1 Then mFirst = mFirst + 1
     Places
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseWheel"
 End Sub
 
 Private Sub UserControl_Resize()
+    On Error GoTo Fault
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_Resize"
 End Sub
 
 ' ---------------------------------------------------------------- strokes (the same in every control that draws itself)

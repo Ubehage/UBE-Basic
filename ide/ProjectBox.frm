@@ -299,11 +299,19 @@ Private Sub PickIn(ByVal List As ComboBox, ByVal Text As String)
 End Sub
 
 Private Sub TakeIt_Click()
+    On Error GoTo Fault
     If Not MainWindow.IsGoodName(Trim$(NameText.Text)) Then MsgBox "'" & NameText.Text & "' cannot be the name of a project.", vbExclamation, IDE_NAME: Exit Sub
     mTaken = True
     Hide
+    Exit Sub
+Fault:
+    Oops "TakeIt_Click"
 End Sub
 
 Private Sub LeaveIt_Click()
+    On Error GoTo Fault
     Hide
+    Exit Sub
+Fault:
+    Oops "LeaveIt_Click"
 End Sub

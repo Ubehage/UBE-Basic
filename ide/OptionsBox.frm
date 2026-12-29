@@ -252,10 +252,18 @@ Private Function IsFixed(ByVal Face As String) As Boolean
 End Function
 
 Private Sub TakeIt_Click()
+    On Error GoTo Fault
     mTaken = True
     Hide
+    Exit Sub
+Fault:
+    Oops "TakeIt_Click"
 End Sub
 
 Private Sub LeaveIt_Click()
+    On Error GoTo Fault
     Hide
+    Exit Sub
+Fault:
+    Oops "LeaveIt_Click"
 End Sub

@@ -40,6 +40,7 @@ Public Event BeforeChange(ByRef Cancel As Boolean)
 ' A choice was made in the list that ShowList opened.
 Public Event ListTaken(ByVal Purpose As Long, ByVal Index As Long, ByVal Text As String)
 ' One of the two fields over the text was clicked: the list for it is wanted.
+' Which: 1 the left list (objects), 2 the right one
 Public Event HeadAsked(ByVal Which As Long)
 Public Event MarginClicked(ByVal Index As Long)
 ' The mouse rests on the text.
@@ -1174,6 +1175,7 @@ End Function
 
 Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
     Dim ctrl As Boolean, ext As Boolean, t As String, c As Long, l1 As Long, c1 As Long, l2 As Long, c2 As Long
+    On Error GoTo Fault
     RaiseEvent KeyAsked(KeyCode, Shift)
     If KeyCode = 0 Then Exit Sub
     ctrl = (Shift And 2) <> 0: ext = (Shift And 1) <> 0
@@ -1275,6 +1277,9 @@ Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
     Case vbKeyEscape
         HideTip
     End Select
+    Exit Sub
+Fault:
+    Oops "UserControl_KeyDown"
 End Sub
 
 Public Property Get Overwrites() As Boolean
@@ -1282,9 +1287,13 @@ Public Property Get Overwrites() As Boolean
 End Property
 
 Private Sub UserControl_KeyPress(KeyAscii As Integer)
+    On Error GoTo Fault
     If mSkip > 0 Then mSkip = mSkip - 1: Exit Sub
     If (KeyAscii >= 0 And KeyAscii < 32) Or KeyAscii = 127 Then Exit Sub
     TypeLetter ChrW$(KeyAscii)
+    Exit Sub
+Fault:
+    Oops "UserControl_KeyPress"
 End Sub
 
 Private Sub TypeLetter(ByVal Text As String)
@@ -1319,17 +1328,26 @@ Private Sub PenToCaret()
 End Sub
 
 Private Sub UserControl_CompositionBegin(Handled As Boolean)
+    On Error GoTo Fault
     Handled = True
     PenToCaret
+    Exit Sub
+Fault:
+    Oops "UserControl_CompositionBegin"
 End Sub
 
 Private Sub UserControl_CompositionChange(Text As String, Cursor As Long)
+    On Error GoTo Fault
     mMaking = Text: mMakingAt = Cursor
     DrawLine1 mL
     PenToCaret
+    Exit Sub
+Fault:
+    Oops "UserControl_CompositionChange"
 End Sub
 
 Private Sub UserControl_CompositionEnd(Text As String)
+    On Error GoTo Fault
     mMaking = ""
     If Text = "" Then DrawLine1 mL: Exit Sub
     mSkip = Len(Text)                ' (it comes as keys, too)
@@ -1337,29 +1355,44 @@ Private Sub UserControl_CompositionEnd(Text As String)
     Settle
     PenToCaret
     RaiseEvent Typed(Right$(Text, 1))
+    Exit Sub
+Fault:
+    Oops "UserControl_CompositionEnd"
 End Sub
 
 ' ---------------------------------------------------------------- focus
 
 Private Sub UserControl_GotFocus()
+    On Error GoTo Fault
     mHasFocus = True: mCaretOn = True
     mSkip = 0
     Blink.Enabled = True
     Draw
     RaiseEvent Entered
+    Exit Sub
+Fault:
+    Oops "UserControl_GotFocus"
 End Sub
 
 Private Sub UserControl_LostFocus()
+    On Error GoTo Fault
     mHasFocus = False
     Blink.Enabled = False
     mPurpose = 0
     mTip = ""
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_LostFocus"
 End Sub
 
 Private Sub Blink_Timer()
+    On Error GoTo Fault
     mCaretOn = Not mCaretOn
     DrawLine1 mL
+    Exit Sub
+Fault:
+    Oops "Blink_Timer"
 End Sub
 
 ' ---------------------------------------------------------------- the mouse
@@ -1370,6 +1403,7 @@ End Function
 
 Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim l1 As Long, c1 As Long, k As Long, a As Long, b As Long, c As Long, d As Long
+    On Error GoTo Fault
     mPressX = X: mPressY = Y
     If Not mHasFocus Then UserControl.SetFocus
     If OverList(X, Y) Then
@@ -1389,7 +1423,7 @@ Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Sing
     HideTip
     If Y < mHeadHigh Then
         c = IIf(X < mWide \ 2, 0, 1)
-        If Button = 1 And k <> LIST_HEAD0 + c Then RaiseEvent HeadAsked(c)
+        If Button = 1 And k <> LIST_HEAD0 + c Then RaiseEvent HeadAsked(c + 1)
         Exit Sub
     End If
     If X >= mWide - BarWide Then
@@ -1417,10 +1451,14 @@ Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Sing
     End If
     mPress = 1
     MoveTo l1, c1, (Shift And 1) <> 0
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseDown"
 End Sub
 
 Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim want As Long
+    On Error GoTo Fault
     mMouseX = X: mMouseY = Y
     If mPress = 0 Then
         want = vbIbeam
@@ -1431,6 +1469,9 @@ Private Sub UserControl_MouseMove(Button As Integer, Shift As Integer, X As Sing
     End If
     Pulled
     Pull.Enabled = (mPress = 1 Or mPress = 5 Or mPress = 6) And (Y < mHeadHigh Or Y > mHigh - BarWide Or X > mWide - BarWide Or X < mGutter)
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseMove"
 End Sub
 
 ' The mouse moves with a button down, or stays outside so that the text rolls on.
@@ -1473,11 +1514,16 @@ Private Sub Pulled()
 End Sub
 
 Private Sub Pull_Timer()
+    On Error GoTo Fault
     If mPress = 0 Then Pull.Enabled = False Else Pulled
+    Exit Sub
+Fault:
+    Oops "Pull_Timer"
 End Sub
 
 Private Sub UserControl_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim l1 As Long, c1 As Long, l2 As Long, c2 As Long, was As Long
+    On Error GoTo Fault
     was = mPress
     mPress = 0
     Pull.Enabled = False
@@ -1493,13 +1539,20 @@ Private Sub UserControl_MouseUp(Button As Integer, Shift As Integer, X As Single
             Draw
         End If
     End Select
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseUp"
 End Sub
 
 Private Sub UserControl_MouseCancel()
+    On Error GoTo Fault
     mPress = 0
     Pull.Enabled = False
     mUpright.Dragged = False: mFlat.Dragged = False: mListBar.Dragged = False
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseCancel"
 End Sub
 
 ' Moves (or copies) the selected text to where the mouse let go of it.
@@ -1525,6 +1578,7 @@ End Sub
 
 Private Sub UserControl_DblClick()
     Dim t As String, here As Long, before As Long
+    On Error GoTo Fault
     If mPressY < mHeadHigh Or mPressX < mGutter - Dp(6) Or mPressX >= mWide - BarWide Or mPressY >= mHigh - BarWide Or mPurpose <> 0 Then Exit Sub
     t = mBuffer.Item(mL)
     mWordL = mL
@@ -1537,9 +1591,13 @@ Private Sub UserControl_DblClick()
     mAL = mL: mAC = mWordA: mC = mWordB
     Draw
     RaiseEvent CaretMoved
+    Exit Sub
+Fault:
+    Oops "UserControl_DblClick"
 End Sub
 
 Private Sub UserControl_MouseWheel(Button As Integer, Shift As Integer, X As Single, Y As Single, Delta As Single)
+    On Error GoTo Fault
     If mPurpose <> 0 Then
         mListBar.Value = mListTop - Delta * 3
         mListTop = mListBar.Value
@@ -1551,16 +1609,24 @@ Private Sub UserControl_MouseWheel(Button As Integer, Shift As Integer, X As Sin
     End If
     Measure
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseWheel"
 End Sub
 
 Private Sub UserControl_MouseTilt(Button As Integer, Shift As Integer, X As Single, Y As Single, Delta As Single)
+    On Error GoTo Fault
     mLeft = Most(mLeft + Delta * 6 * mCw, 0)
     Measure
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseTilt"
 End Sub
 
 Private Sub UserControl_MouseHover(Button As Integer, Shift As Integer, X As Single, Y As Single)
     Dim l1 As Long, x1 As Long, t As String
+    On Error GoTo Fault
     If Button <> 0 Or mPurpose <> 0 Or X < mGutter Or X >= mWide - BarWide Or Y < mHeadHigh Or Y >= mHigh - BarWide Then Exit Sub
     l1 = mTop + (Y - mHeadHigh) \ mRowHigh
     If l1 >= mBuffer.Count Then Exit Sub
@@ -1568,19 +1634,34 @@ Private Sub UserControl_MouseHover(Button As Integer, Shift As Integer, X As Sin
     x1 = X - mGutter + mLeft
     If x1 > XOf(t, Len(t)) Then Exit Sub
     RaiseEvent Hovered(l1, ColumnAt(t, Most(x1 - mCw \ 2, 0)))
+    Exit Sub
+Fault:
+    Oops "UserControl_MouseHover"
 End Sub
 
 Private Sub UserControl_ContextMenu(X As Single, Y As Single, Cancel As Boolean)
+    On Error GoTo Fault
     RaiseEvent MenuAsked
+    Exit Sub
+Fault:
+    Oops "UserControl_ContextMenu"
 End Sub
 
 Private Sub UserControl_Resize()
+    On Error GoTo Fault
     mPurpose = 0
     Measure
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_Resize"
 End Sub
 
 Private Sub UserControl_Show()
+    On Error GoTo Fault
     Measure
     Draw
+    Exit Sub
+Fault:
+    Oops "UserControl_Show"
 End Sub
