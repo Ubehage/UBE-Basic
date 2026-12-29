@@ -22,6 +22,9 @@ Public Function PlainProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal A As L
         End If
     Case 130                                                              ' WM_NCDESTROY
         Frames.FrameGone hWnd
+    Case 134                                                              ' WM_NCACTIVATE: the menu bar is pale while another window is active
+        If HasBar(w) Then FrameAgain w
+        PlainProc = 1
     Case 12                                                               ' WM_SETTEXT
         w.Text = Win32.Utf16At(B)
         If w.IsTop Then XTitle w Else If (w.Style And &HC00000) = &HC00000 Then FrameAgain w
