@@ -1,3 +1,4 @@
+// (compiled with -d:FAR it uses UbeFar.exe, the same classes in an ActiveX EXE)
 // Uses UbeParts.dll through its type library (early bound) and by name. Written for tlbimp-less use: the interfaces are declared here.
 using System;
 using System.Reflection;
@@ -18,7 +19,7 @@ static class Use
     // What the type library tells about Type: its own text, that of Member with its help number, whether Member is hidden, and how many interfaces.
     static string Described(string type, string member)
     {
-        ITypeLib lib; LoadTypeLibEx("UbeParts.dll", 2, out lib);
+        ITypeLib lib; LoadTypeLibEx(File, 2, out lib);
         string name, text, file, about = ""; int number; IntPtr p;
         for (int i = 0; i < lib.GetTypeInfoCount(); i++)
         {
@@ -40,7 +41,12 @@ static class Use
         return about;
     }
 
-    [ComImport, Guid("AECD91AF-7772-3151-8F32-38877A56DAAB"), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
+#if FAR
+    const string Part = "UbeFar", File = "UbeFar.exe", EventsId = "19A28874-8251-3FAD-B7CA-18EC9C5729FD";
+#else
+    const string Part = "UbeParts", File = "UbeParts.dll", EventsId = "AECD91AF-7772-3151-8F32-38877A56DAAB";
+#endif
+    [ComImport, Guid(EventsId), InterfaceType(ComInterfaceType.InterfaceIsIDispatch)]
     public interface IEvents
     {
         [DispId(1)] void Changed(int oldValue, int newValue);
@@ -62,7 +68,7 @@ static class Use
         Check("Greet described", Described("Gauge", "Greet"), "(Greets, several times when wanted. 77 0)[A gauge with a \"needle\" 2]");
         Check("Label described", Described("Gauge", "Label"), "(What stands on it. 0 64)[A gauge with a \"needle\" 2]");
         Check("Box described", Described("Box", ""), "[ 2]");
-        Type t = Type.GetTypeFromProgID("UbeParts.Gauge");
+        Type t = Type.GetTypeFromProgID(Part + ".Gauge");
         dynamic g = Activator.CreateInstance(t);
         g.Label = "Oil"; Check("Label", g.Label, "Oil");
         g.Value = 12; Check("Value", g.Value, 12);

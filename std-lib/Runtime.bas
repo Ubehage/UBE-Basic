@@ -239,6 +239,8 @@ Public VisibleForms As Long
 Public ComAtEnd As LongLong      ' as FilesAtEnd: the program leaves COM, once it used it
 Public ServeInstance As LongLong ' of a component (SysServe): where it is in memory, else 0,
 Public ServeObjects As LongLong  ' where the number of its objects is,
+Public ServeLoop As LongLong     ' of an ActiveX EXE, as FormLoop: runs the program after Main (SysOffer),
+Public StartedMode As Long       ' and App.StartMode: 1 when it was started to give an object
 Public ServeAsk As LongLong      ' as FilesAtEnd: what others ask its objects,
 Public ServeGone As LongLong     ' and that an object with events is gone,
 Public ServeStand As LongLong    ' and what makes a stand-in for an object of others (ObjStand)
@@ -1686,7 +1688,11 @@ Public Sub ProgramWait(ByVal Status As Long)
         EndProgram 1
     End If
     If Status = 0 Then
-        If FormLoop <> 0 Then ObjDefault FormLoop, 0, 0
+        If ServeLoop <> 0 Then
+            ObjDefault ServeLoop, 0, 0
+        ElseIf FormLoop <> 0 Then
+            ObjDefault FormLoop, 0, 0
+        End If
         ThreadsWaitAll
     End If
 End Sub

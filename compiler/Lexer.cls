@@ -244,6 +244,7 @@ Private Sub SkipHeader()
             SkipWholeLine
         ElseIf depth > 0 Then
             If UCase$(Trim$(lineText)) = "END" Then depth = depth - 1
+            If UCase$(Left$(Replace(lineText, " ", ""), 10)) = "MULTIUSE=0" Then mModule.SingleUse = True
             SkipWholeLine
         ElseIf UCase$(Left$(lineText, 10)) = "ATTRIBUTE " Then
             Select Case UCase$(Replace(lineText, " ", ""))

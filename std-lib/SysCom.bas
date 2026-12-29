@@ -39,6 +39,7 @@ Private Const DISP_E_BADPARAMCOUNT As Long = &H8002000E
 Private Const DISPID_PROPERTYPUT As Long = -3
 
 Private Const IID_TAIL As LongLong = &H46000000000000C0^    ' the second half of every IID that ends in C000-000000000046
+Private Const ID_NAME As Long = &H8E554245                           ' the same as a member's number: questions of one's own don't go to other processes
 Private Const IID_UBENAME As LongLong = &H4E616D6500554245^        ' SysComTypeName's own question, twice
 Private Const IID_DISPATCH As LongLong = &H20400^
 Private Const IID_ENUMVARIANT As LongLong = &H20404^
@@ -207,7 +208,7 @@ Private Function HandOut(ByVal P As LongLong) As LongLong
     Dim ci As LongLong
     HandOut = StartOf(ObjReal(P))
     If HandOut = 0 Then Exit Function
-    If ServeObjects <> 0 Then
+    If ServeObjects <> 0 Or ServeLoop <> 0 Then
         If Not ObjForeign(P) Then
             ci = SeenAs(HandOut)
             If ci <> 0 Then HandOut = FaceNew(HandOut, ci, MemLongLong(ci + 80)): Exit Function
@@ -756,11 +757,25 @@ Public Function SysComNew(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal 
     If hr < 0 Then Fail hr, 0
 End Function
 
+' The same of an ActiveX EXE whose file is beside the program.
+Private Function BesideProgram(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Obj As LongLong) As Long
+    Dim g As Guid, fac As LongLong
+    BesideProgram = OleServer(File, Class, Clsid, fac)
+    If BesideProgram < 0 Then Exit Function
+    g.Hi = IID_TAIL
+    BesideProgram = ComCall(fac, 3, 0, VarPtr(g), VarPtr(Obj))
+    ObjRelease fac
+End Function
+
 ' A new object of a component whose file File is beside the program: of the class Clsid, or (OnlyOwn) of that called Class. The HRESULT; that of
 ' a class which is not registered when there is no such file. OnlyOwn: only a component that UBE made.
 Private Function Beside(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Obj As LongLong, ByVal OnlyOwn As Boolean) As Long
     Dim h As LongLong, f As LongLong, id As Guid, g As Guid, fac As LongLong
     Beside = &H80040154
+    If LCase$(Right$(File, 4)) = ".exe" Then
+        If OnlyOwn Then Beside = BesideProgram(File, Class, Clsid, Obj)
+        Exit Function
+    End If
     h = OleOpen(File)
     If h = 0 Then Exit Function
     If OnlyOwn Then
@@ -991,6 +1006,11 @@ Public Function SysComTypeName(ByVal Obj As LongLong) As String
             SysFreeString b
             Exit Function
         End If
+        g.Lo = &H13D^: g.Hi = IID_TAIL                    ' IClientSecurity: an object of another process, or apartment
+        If ComCall(Obj, 0, VarPtr(g), VarPtr(p)) >= 0 Then
+            ObjRelease p
+            If AskedName(Obj, SysComTypeName) Then Exit Function
+        End If
     End If
     SysComTypeName = "Unknown"
     If info = 0 Then
@@ -1007,6 +1027,16 @@ Public Function SysComTypeName(ByVal Obj As LongLong) As String
         If Left$(SysComTypeName, 1) = "_" Then SysComTypeName = Mid$(SysComTypeName, 2)
     End If
     ObjRelease info
+End Function
+
+Private Function AskedName(ByVal Obj As LongLong, ByRef Name As String) As Boolean
+    Dim g As Guid, none As Guid, p As LongLong, c As Call1, r As Box, hr As Long
+    g.Lo = IID_DISPATCH: g.Hi = IID_TAIL
+    If ComCall(Obj, 0, VarPtr(g), VarPtr(p)) < 0 Then Exit Function
+    hr = ComCall(p, 6, ID_NAME, VarPtr(none), 0, 1, VarPtr(c), VarPtr(r), 0, 0)
+    ObjRelease p
+    If hr >= 0 And (MemInteger(VarPtr(r)) And &HFFFF&) = VT_STRING Then Name = StrTake(OwnText(MemLongLong(VarPtr(r) + 8))): AskedName = True
+    Clear VarPtr(r), 1
 End Function
 
 ' A and B (not 0, at least one of another program) are the same object: COM tells by their IUnknown.
@@ -1081,6 +1111,7 @@ Public Function SysComCreate(ByVal Class As String, ByVal Server As String) As L
     End If
     If InStr(Class, ".") > 1 Then
         hr = Beside(Left$(Class, InStr(Class, ".") - 1) & ".dll", Class, 0, p, True)
+        If hr = &H80040154 Then hr = Beside(Left$(Class, InStr(Class, ".") - 1) & ".exe", Class, 0, p, True)
         If hr <> &H80040154 Then
             If hr < 0 Then Fail hr, 0
             SysComCreate = Best(p)
@@ -1202,6 +1233,9 @@ Public Function ComQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Ou
             If lo = IID_DISPATCH And MemLongLong(Iid + 8) = IID_TAIL Then MemLongLong(Out) = HandOut(at): ComQuery = 0: Exit Function
             ComQuery = ComCall(ServeAsk, -1, at, p, Iid, Out)
             If ComQuery = 0 Then Exit Function
+        ElseIf lo = 25 And ServeLoop <> 0 Then
+            ' (IExternalConnection: an ActiveX EXE lives as long as others hold any object of it)
+            ComQuery = ComCall(ServeAsk, -1, at, 0, Iid, Out): Exit Function
         End If
     End If
     If lo = MemLongLong(Iid + 8) Then
@@ -1353,6 +1387,11 @@ End Sub
 
 Public Function ComInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid As LongLong, ByVal Lcid As Long, ByVal Flags As Long, _
     ByVal Params As LongLong, ByVal Result As LongLong, ByVal Trouble1 As LongLong, ByVal WrongAt As LongLong) As Long
+    If Id = ID_NAME And Result <> 0 Then
+        MemLongLong(Result) = VT_STRING
+        MemLongLong(Result + 8) = NewText(MemLongLong(MemLongLong(MemLongLong(StartOf(This)) - 16)))
+        Exit Function
+    End If
     ComInvoke = Serve(This, 0, Id, Flags, Params, Result, Trouble1)
 End Function
 
@@ -1528,7 +1567,7 @@ End Function
 Public Function FaceInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid As LongLong, ByVal Lcid As Long, ByVal Flags As Long, _
     ByVal Params As LongLong, ByVal Result As LongLong, ByVal Trouble1 As LongLong, ByVal WrongAt As LongLong) As Long
     Dim info As LongLong
-    info = FaceInfo(This)
+    If Id <> ID_NAME Then info = FaceInfo(This)
     If info = 0 Then FaceInvoke = ComInvoke(MemLongLong(This + 16), Id, Iid, Lcid, Flags, Params, Result, Trouble1, WrongAt): Exit Function
     FaceInvoke = OleInvoke(This, info, Id, Flags, Params, Result, Trouble1, WrongAt)
     ObjRelease info

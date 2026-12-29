@@ -653,7 +653,7 @@ End Function
 
 ' The program's start: calls Main and ends the program through std-lib.
 Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long, ByVal Diag As Diagnostics, ByVal Late As Boolean) As String
-    Dim t As TextBuilder, mainMod As SourceModule, isFn As Boolean
+    Dim t As TextBuilder, mainMod As SourceModule, isFn As Boolean, ready As Long
     Set c = Comp
     Set d = Diag
     Set t = New TextBuilder
@@ -669,7 +669,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine FunctionAttributes()
     ' clang asks for this name in every Windows object that has floating-point code (the C runtime has it)
     If Not c.TargetLinux Then t.AppendLine "@_fltused = constant i32 39029, align 4"
-    If c.IsComponent Then GenerateEntry = ComponentEntry(t, Late): Exit Function
+    If c.IsComponent And Not c.OutOfProcess Then GenerateEntry = ComponentEntry(t, Late): Exit Function
     Set mainMod = c.Module(c.ProcModule(MainProc))
     isFn = (mainMod.Flags(c.ProcNode(MainProc)) And PF_FUNCTION) <> 0
     t.AppendLine DeclareOf(MainProc)
@@ -681,6 +681,18 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramEnd"))
     t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramWait"))
     t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ObjTakeNewest"))
+    If c.OutOfProcess Then
+        ' (the count is a DLL's: SysServe.ServeIdle)
+        t.AppendLine "@ube.objects = global i64 0, align 8"
+        For ready = 0 To c.ModuleCount - 1
+            If c.Module(ready).ComRoot Then Exit For
+        Next
+        ready = c.FindProcQualified(ready, "@ready", ready)
+        ' (without a Main it is started in Main's place)
+        If ready = MainProc Then ready = -1 Else t.AppendLine DeclareOf(ready)
+    Else
+        ready = -1
+    End If
     If c.TargetLinux Then
         ' The process starts at _start, as glibc's own start code: the C library is set up by
         ' __libc_start_main, which then calls main with argc and argv.
@@ -719,6 +731,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
         t.AppendLine "  %sp = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("AppData", "AppStart"))) & "(ptr %tb)"
     End If
     If c.ComAtStart Then t.AppendLine "  %sc = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("SysCom", "SysComStart"))) & "(ptr %tb)"
+    If ready >= 0 Then t.AppendLine "  %so = call i32 " & SymRef(c.ProcSymbol(ready)) & "(ptr %tb)"
     If isFn Then
         t.AppendLine "  %s1 = call i32 " & SymRef(c.ProcSymbol(MainProc)) & "(ptr %tb, ptr %code)"
     Else
@@ -3732,7 +3745,7 @@ Private Sub GenStatement(ByVal Node As Long)
         FreeTemps
         EndStatement
     Case ND_END
-        If c.IsComponent And Not m.IsLibrary And m.Flags(Node) = 0 Then Err1 Node, "End cannot be used in an ActiveX DLL: it would end the program that uses it (as VB6)": Exit Sub
+        If c.IsComponent And Not c.OutOfProcess And Not m.IsLibrary And m.Flags(Node) = 0 Then Err1 Node, "End cannot be used in an ActiveX DLL: it would end the program that uses it (as VB6)": Exit Sub
         BeginStatement
         If m.Flags(Node) = 1 Then RuntimeCallNoCheck "StopMessage", ""     ' Stop: the message first
         Emit "store i32 2, ptr %status, align 4"

@@ -26,6 +26,7 @@ Private Const OWN_CONTROL As String = "UserControl"      ' the FormKind of their
 Public ComLevel As Long                ' LookForCom: 0 the program has nothing to do with COM; 1 a variable may hold an object of another
                                        ' program; 2 other programs may call its objects too
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
+Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of its own, not a library
 Public IsComponent As Boolean          ' a library is made, whose Public classes others use (ComServer)
 Public CreatesByName As Boolean        ' LookForCom: the program calls CreateObject or GetObject
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks

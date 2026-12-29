@@ -267,6 +267,11 @@ Public Function OleEnd(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As 
     Next
 End Function
 
+' (an ActiveX EXE is a program like others here)
+Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Factory As LongLong) As Long
+    OleServer = &H80040154
+End Function
+
 Public Function OleComputer() As String
     Dim b(0 To 32) As LongLong
     If gethostname(VarPtr(b(0)), 255) = 0 Then OleComputer = Utf16Of(VarPtr(b(0)))

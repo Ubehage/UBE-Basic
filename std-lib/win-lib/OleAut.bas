@@ -61,6 +61,12 @@ Private Declare Function IsWindowEnabled Lib "user32" (ByVal hWnd As LongPtr) As
 Private Declare Function EnableWindow Lib "user32" (ByVal hWnd As LongPtr, ByVal bEnable As Long) As Long
 Private Declare Function GetComputerNameW Lib "kernel32" (ByVal lpBuffer As LongPtr, ByVal nSize As LongPtr) As Long
 
+Private Declare Function CreateProcessW Lib "kernel32" (ByVal lpApplicationName As LongPtr, ByVal lpCommandLine As LongPtr, _
+    ByVal lpProcessAttributes As LongPtr, ByVal lpThreadAttributes As LongPtr, ByVal bInheritHandles As Long, ByVal dwCreationFlags As Long, _
+    ByVal lpEnvironment As LongPtr, ByVal lpCurrentDirectory As LongPtr, ByVal lpStartupInfo As LongPtr, ByVal lpProcessInformation As LongPtr) As Long
+Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal hHandle As LongPtr, ByVal dwMilliseconds As Long) As Long
+Private Declare Function CloseHandle Lib "kernel32" (ByVal hObject As LongPtr) As Long
+
 Private Const HKEY_LOCAL_MACHINE As LongLong = -2147483646^
 Private Const HKEY_CURRENT_USER As LongLong = -2147483647^
 Private Const SELFREG_E_CLASS As Long = &H80040201
@@ -83,8 +89,10 @@ Public Sub OleStart()
     If (w And 2) <> 0 Then
         hr = CoInitializeEx(0, 2)
         ComAtEnd = AddressOf ComEnd
+        If ServeObjects = 0 Then WaitsReady                               ' (a DLL leaves that to its host)
     End If
     If ThreadsUsed = 0 Then ThreadsUsed = 1: hr = CoIncrementMTAUsage(VarPtr(cookie))
+    ProxiesReady False
 End Sub
 
 ' At the end of the program (Runtime.ComAtEnd holds its address): the first thread leaves COM, which lets go what the program still
@@ -145,6 +153,69 @@ Public Function OleOpen(ByVal File As String) As LongLong
     path = SysExePath()
     path = Left$(path, InStrRev(path, "\")) & File
     If GetFileAttributesW(StrPtr(path)) <> -1 Then OleOpen = LoadLibraryW(StrPtr(path))
+End Function
+
+' The ActiveX EXE File beside the program, whose class Clsid, or the one called Class, is wanted: started when it does not run yet, gives its
+' class factory. &H80040154: there is no such program or class.
+Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Factory As LongLong) As Long
+    Dim path As String, id As Guid, g As Guid, h(0 To 2) As LongLong, si(0 To 12) As LongLong, line As String, since As LongLong, code As Long, hr As Long
+    OleServer = &H80040154
+    path = SysExePath()
+    If StrComp(Mid$(path, InStrRev(path, "\") + 1), File, vbTextCompare) = 0 Then Exit Function      ' (itself)
+    path = Left$(path, InStrRev(path, "\")) & File
+    If GetFileAttributesW(StrPtr(path)) = -1 Then Exit Function
+    If Class <> "" Then
+        If Not ClassIn(path, Class, VarPtr(id)) Then Exit Function
+        Clsid = VarPtr(id)
+    End If
+    g.Lo = 1: g.Hi = IID_TAIL
+    hr = CoGetClassObject(Clsid, 4, 0, VarPtr(g), VarPtr(Factory))        ' (it runs already, or is registered)
+    If hr >= 0 Then OleServer = hr: Exit Function
+    line = """" & path & """ -Embedding"
+    si(0) = 104
+    If CreateProcessW(StrPtr(path), StrPtr(line), 0, 0, 0, 0, 0, 0, VarPtr(si(0)), VarPtr(h(0))) = 0 Then Exit Function
+    code = CloseHandle(h(1))
+    since = SysMilliseconds()
+    Do
+        hr = CoGetClassObject(Clsid, 4, 0, VarPtr(g), VarPtr(Factory))
+        If hr <> &H80040154 Then Exit Do
+        ' (its Main must be done first)
+        If WaitForSingleObject(h(0), 10) = 0 Then hr = &H80080005: Exit Do                           ' CO_E_SERVER_EXEC_FAILURE
+    Loop Until SysMilliseconds() - since > 120000
+    code = CloseHandle(h(0))
+    If hr = &H80040154 Then hr = &H80080005
+    OleServer = hr
+End Function
+
+' The type library in the file Path has the class called Class ("library.class"), whose CLSID goes to Id.
+Private Function ClassIn(ByVal Path As String, ByVal Class As String, ByVal Id As LongLong) As Boolean
+    Dim lib As LongLong, i As Long, kind As Long, info As LongLong, attr As LongLong, b As LongLong, s As String, hr As Long
+    If LoadTypeLibEx(StrPtr(Path), 2, VarPtr(lib)) < 0 Then Exit Function
+    If ComCall(lib, 9, -1, VarPtr(b), 0, 0, 0) >= 0 Then
+        s = StrTake(OwnText(b)): SysFreeString b
+        If StrComp(s, Left$(Class, InStr(Class, ".") - 1), vbTextCompare) = 0 Then
+            For i = 0 To ComCall(lib, 3) - 1
+                hr = ComCall(lib, 5, i, VarPtr(kind))
+                If kind = 5 Then                                          ' TKIND_COCLASS
+                    hr = ComCall(lib, 9, i, VarPtr(b), 0, 0, 0)
+                    s = StrTake(OwnText(b)): SysFreeString b
+                    If StrComp(s, Mid$(Class, InStr(Class, ".") + 1), vbTextCompare) = 0 Then
+                        If ComCall(lib, 4, i, VarPtr(info)) >= 0 Then
+                            If ComCall(info, 3, VarPtr(attr)) >= 0 Then
+                                MemCopy Id, attr, 16
+                                ' (TYPEFLAG_FCANCREATE)
+                                ClassIn = (MemInteger(attr + 58) And 2) <> 0
+                                hr = ComCall(info, 19, attr)
+                            End If
+                            ObjRelease info
+                        End If
+                        Exit For
+                    End If
+                End If
+            Next
+        End If
+    End If
+    ObjRelease lib
 End Function
 
 Public Function OleComputer() As String
@@ -340,8 +411,12 @@ Public Function OleRegisterClass(ByVal Name As String, ByVal Id As String, ByVal
     PutKey root, Id & "\Programmable", "", "", hr
     PutKey root, Id & "\TypeLib", "", Lib1, hr
     PutKey root, Id & "\VERSION", "", "1.0", hr
-    PutKey root, Id & "\InprocServer32", "", SysExePath(), hr
-    PutKey root, Id & "\InprocServer32", "ThreadingModel", "Apartment", hr
+    If ServeInstance = 0 Then
+        PutKey root, Id & "\LocalServer32", "", """" & SysExePath() & """", hr
+    Else
+        PutKey root, Id & "\InprocServer32", "", SysExePath(), hr
+        PutKey root, Id & "\InprocServer32", "ThreadingModel", "Apartment", hr
+    End If
     If hr <> 0 Then OleRegisterClass = SELFREG_E_CLASS
 End Function
 

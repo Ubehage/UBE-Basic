@@ -45,9 +45,9 @@ Public Property Get PrevInstance() As Boolean
     PrevInstance = AppPrevInstance()
 End Property
 
-' A program started by COM to give an object comes with the COM side.
+' 1: the program (an ActiveX EXE) was started because another one wants an object of it.
 Public Property Get StartMode() As Integer
-    StartMode = 0
+    StartMode = StartedMode
 End Property
 
 Public Property Get Major() As Integer

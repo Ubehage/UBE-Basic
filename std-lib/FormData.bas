@@ -444,8 +444,9 @@ End Sub
 
 ' ---------------------------------------------------------------- messages
 
-' After Main, while a form is loaded (Runtime.FormLoop).
-Public Function FormsRun(ByVal A As LongLong, ByVal B As LongLong) As Long
+' After Main, while a form is loaded (Runtime.FormLoop). Block -1 only asks how many there are.
+Public Function FormsRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
+    If Block = -1 Then FormsRun = Loaded.Count: Exit Function
     If GuiThread <> Win32.GetCurrentThreadId() Then Exit Function
     Do While Loaded.Count > 0
         NextMessage

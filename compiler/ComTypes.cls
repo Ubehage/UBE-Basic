@@ -785,6 +785,28 @@ Private Sub AddOut(ByVal Name As String, ByVal Text As String, ByVal T As Long, 
     mOutCount = mOutCount + 1
 End Sub
 
+' The libraries of ActiveX EXEs that the program uses.
+Public Property Get UsedPrograms() As Long
+    Dim k As Long
+    For k = 0 To mLibCount - 1
+        If IsProgram(k) Then UsedPrograms = UsedPrograms + 1
+    Next
+End Property
+
+Public Function UsedProgram(ByVal I As Long, ByRef Bytes() As Byte) As Long
+    Dim k As Long, n As Long
+    For k = 0 To mLibCount - 1
+        If IsProgram(k) Then
+            If n = I Then UsedProgram = mLib(k).ToBytes(Bytes): Exit Function
+            n = n + 1
+        End If
+    Next
+End Function
+
+Private Function IsProgram(ByVal K As Long) As Boolean
+    If k <> mOwn Then IsProgram = (LCase$(Right$(mLibFile(k), 4)) = ".exe")
+End Function
+
 Public Property Get Count() As Long
     Count = mOutCount
 End Property

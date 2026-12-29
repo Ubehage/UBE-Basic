@@ -1,0 +1,10 @@
+Type=Exe
+Reference=*\G{4B75763F-4A2F-30A4-A51B-8C7F730D41BD}#1.0#0#UbeFar.exe#Parts for UBE's own tests
+Module=ClientMain; ..\component\ClientMain.bas
+Class=Listener; ..\component\Listener.cls
+Class=Circle; ..\component\Circle.cls
+Startup="Sub Main"
+Name="FarUse"
+ExeName32="FarUse.exe"
+Console=Yes
+CondComp="Far=1"

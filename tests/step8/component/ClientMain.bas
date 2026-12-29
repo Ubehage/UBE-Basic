@@ -1,5 +1,10 @@
 Attribute VB_Name = "ClientMain"
 Option Explicit
+#If Far Then
+Private Const PARTS As String = "UbeFar"             ' (tests/step8/server: the same as an ActiveX EXE)
+#Else
+Private Const PARTS As String = "UbeParts"
+#End If
 
 ' Uses the classes of UbeParts.dll as a VB6 program uses an ActiveX DLL.
 Private mBad As Long, mCount As Long
@@ -256,7 +261,7 @@ End Sub
 
 Private Sub Late()
     Dim o As Object, a As Variant
-    Set o = CreateObject("UbeParts.Gauge")
+    Set o = CreateObject(PARTS & ".Gauge")
     o.Label = "late"
     o.Value = 3
     Check "late", o.Label & o.Value, "late3"

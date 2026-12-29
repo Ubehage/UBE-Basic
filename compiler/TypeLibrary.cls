@@ -61,6 +61,12 @@ Public Function Load(ByRef Bytes() As Byte, ByVal Size As Long) As Boolean
     If mFault Then mTypeCount = 0
 End Function
 
+' Its bytes; gives how many.
+Public Function ToBytes(ByRef Bytes() As Byte) As Long
+    Bytes = mB
+    ToBytes = mSize
+End Function
+
 ' True: the file is damaged, something asked for was not where the file says it is.
 Public Property Get Damaged() As Boolean
     Damaged = mFault

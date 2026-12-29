@@ -30,13 +30,14 @@ Private ClassName() As String              ' per class: its name,
 Private ClassText() As String              ' its GUID as text,
 Private ClassId() As LongLong              ' and as two halves (2 * i, 2 * i + 1),
 Private ClassMade() As Boolean             ' whether others may make objects of it,
+Private ClassOnce() As Boolean             ' whether each object gets a process of its own (an ActiveX EXE; Instancing SingleUse),
 Private SourceId() As LongLong             ' and the GUID of the interface of its events, 0: it has none
 Private ClassCount As Long
 Private Held As LongLong                   ' class factories alive, and their locks
 Private MainState As LongLong              ' of Sub Main: 0 not run, 1 running, 2 done
 Private MainThread As Long
 
-' Table: "library|GUID|class|GUID|1 when it can be made|GUID of the events;class|...".
+' Table: "library|GUID|class|GUID|1 when it can be made, 2 SingleUse|GUID of the events;class|...".
 Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt As LongPtr, ByVal Stand As LongPtr, ByVal Table As String)
     Dim rows() As String, f() As String, k As Long, at As Long
     Maker = Make: Starter = Start: Halter = Halt
@@ -46,14 +47,14 @@ Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt 
     ReadGuid Mid$(Table, at + 1, 36), VarPtr(LibId(0))
     rows = Split(Mid$(Table, at + 38), ";")
     ClassCount = UBound(rows) + 1
-    ReDim ClassName(0 To ClassCount): ReDim ClassText(0 To ClassCount): ReDim ClassMade(0 To ClassCount)
+    ReDim ClassName(0 To ClassCount): ReDim ClassText(0 To ClassCount): ReDim ClassMade(0 To ClassCount): ReDim ClassOnce(0 To ClassCount)
     ReDim ClassId(0 To 2 * ClassCount + 1): ReDim SourceId(0 To 2 * ClassCount + 1)
     For k = 0 To ClassCount - 1
         f = Split(rows(k), "|")
         ClassName(k) = f(0)
         ClassText(k) = f(1)
         ReadGuid f(1), VarPtr(ClassId(2 * k))
-        ClassMade(k) = (f(2) = "1")
+        ClassMade(k) = (f(2) <> "0"): ClassOnce(k) = (f(2) = "2")
         If f(3) <> "" Then ReadGuid f(3), VarPtr(SourceId(2 * k))
     Next
     ServeAsk = AddressOf AskMore
@@ -94,6 +95,16 @@ Public Function ServeClass(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal
             End If
         End If
     Next
+End Function
+
+' How many classes there are, and where the CLSID of class number K is, 0: others cannot make objects of it.
+Public Function ServeCount() As Long
+    ServeCount = ClassCount
+End Function
+
+Public Function ServeClassAt(ByVal K As Long, ByRef Once As Boolean) As LongLong
+    Once = ClassOnce(K)
+    If ClassMade(K) Then ServeClassAt = VarPtr(ClassId(2 * K))
 End Function
 
 ' 0: nobody uses the DLL any more, it can be unloaded.
@@ -199,6 +210,7 @@ End Function
 
 Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
     AskMore = E_NOINTERFACE
+    If Info = 0 Then Exit Function
     If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And MemLongLong(Info + 120) <> 0 Then
         PlaceTable(0) = AddressOf SideQuery: PlaceTable(1) = AddressOf EnumAddRef: PlaceTable(2) = AddressOf EnumRelease
         PlaceTable(3) = AddressOf PlacesList: PlaceTable(4) = AddressOf PlaceFind
@@ -220,7 +232,7 @@ Private PointTable(0 To 7) As LongLong
 Private ListTable(0 To 6) As LongLong
 Private TellTable(0 To 4) As LongLong
 
-Private Function SideNew(ByVal Table As LongLong, ByVal At As LongLong, ByVal Info As LongLong) As LongLong
+Public Function SideNew(ByVal Table As LongLong, ByVal At As LongLong, ByVal Info As LongLong) As LongLong
     SideNew = MemAlloc(40)
     MemLongLong(SideNew) = Table
     MemLongLong(SideNew + 8) = 1

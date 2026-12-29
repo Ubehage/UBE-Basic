@@ -1,0 +1,8 @@
+Type=Exe
+Reference=*\G{4B75763F-4A2F-30A4-A51B-8C7F730D41BD}#1.0#0#UbeFar.exe#Parts for UBE's own tests
+Form=FarForm.frm
+Module=FarMain; FarMain.bas
+Startup="Sub Main"
+Name="FarForms"
+ExeName32="FarForms.exe"
+Console=Yes

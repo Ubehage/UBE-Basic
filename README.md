@@ -73,8 +73,8 @@ under development: expect changes, and don't rely on it for important work yet.
 | UserControls inside a program | Works |
 | COM on Windows: `CreateObject`, references to type libraries, events | Works |
 | ActiveX DLLs, on Linux as `.so` libraries | Works |
-| ActiveX EXEs (Windows) | In progress |
-| ActiveX controls (OCX): making them, and using existing ones | Not yet |
+| ActiveX EXEs (Windows) | Works |
+| ActiveX controls (OCX): making them, and using existing ones | In progress |
 | Property pages and user documents | Not yet |
 | IDE and debugger | Not yet |
 | macOS | Not yet |

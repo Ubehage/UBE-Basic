@@ -793,12 +793,12 @@ Private Sub WriteServer()
         stand = stand & "Case " & k & ": Dim [@n" & k & "] As " & Made(nm & "~") & ": Set [@n" & k & "] = New " & Made(nm & "~") & ": [@n" & k & "].[@start] [@o]: Set [@x] = [@n" & k & "]" & vbLf
         real = real & "If TypeOf [@x] Is " & Made(nm & "~") & " Then" & vbLf & "Dim [@m" & k & "] As " & Made(nm & "~") & vbLf & "Set [@m" & k & "] = [@x]" & vbLf & _
             "MemLongLong([@out]) = ObjPtr([@m" & k & "].[@held]())" & vbLf & "Exit Function" & vbLf & "End If" & vbLf
-        table = table & IIf(k = 0, "", ";") & nm & "|" & mClassId(k) & "|" & IIf(creatable, "1", "0") & "|" & mSourceId(k)
+        table = table & IIf(k = 0, "", ";") & nm & "|" & mClassId(k) & "|" & IIf(creatable, IIf(c.OutOfProcess And c.Module(mClass(k)).SingleUse, "2", "1"), "0") & "|" & mSourceId(k)
     Next
     t = t & "Public Function [@take](ByVal [@o] As LongPtr) As Object" & vbLf & "ComObject VarPtr([@take]), [@o]" & vbLf & "End Function" & vbLf
     ' what SysServe calls: a new object of class number i, a sender for the events of an object, and its end
     t = t & "Public Function [@make](ByVal [@i] As Long, ByVal [@out] As LongPtr) As Long" & vbLf & "Dim [@x] As Object" & vbLf & "On Error GoTo [@failed]" & vbLf & _
-        "Select Case [@i]" & vbLf & "Case -1" & vbLf & IIf(HasMain, Own("Main") & vbLf, "") & make & "End Select" & vbLf & _
+        "Select Case [@i]" & vbLf & "Case -1" & vbLf & IIf(HasMain And Not c.OutOfProcess, Own("Main") & vbLf, "") & make & "End Select" & vbLf & _
         "If [@out] <> 0 Then ComObjectBack [@out], VarPtr([@x]), 1" & vbLf & "Exit Function" & vbLf & "[@failed]:" & vbLf & "[@make] = ComTell(0, 0)" & vbLf & "End Function" & vbLf
     t = t & "Public Function [@send](ByVal [@i] As Long, ByVal [@source] As LongPtr, ByVal [@sink] As LongPtr, ByVal [@out] As LongPtr) As Long" & vbLf & _
         "Dim [@x] As Object" & vbLf & "On Error GoTo [@failed]" & vbLf & "Select Case [@i]" & vbLf & send & "Case Else: Exit Function" & vbLf & "End Select" & vbLf & _
@@ -809,7 +809,9 @@ Private Sub WriteServer()
         "On Error GoTo [@failed]" & vbLf & "If [@i] < 0 Then" & vbLf & "ObjAddRef [@o]" & vbLf & "MemLongLong(VarPtr([@x])) = [@o]" & vbLf & real & "Exit Function" & vbLf & "End If" & vbLf & _
         "Select Case [@i]" & vbLf & stand & "End Select" & vbLf & "MemLongLong([@out]) = ObjPtr([@x])" & vbLf & "MemLongLong(VarPtr([@x])) = 0" & vbLf & _
         "Exit Function" & vbLf & "[@failed]:" & vbLf & "[@stand] = ComTell(0, 0)" & vbLf & "End Function" & vbLf
-    t = t & "Public Sub [@ready]()" & vbLf & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & "End Sub" & vbLf
+    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
+        IIf(c.OutOfProcess, "OfferStart" & vbLf & "Exit Sub" & vbLf & "[@failed]:" & vbLf, "") & "End Sub" & vbLf
+    If c.OutOfProcess Then AddText "(server)", t, False: Exit Sub
     ' the functions of the DLL
     t = t & "Public Function DllGetClassObject(ByVal [@class] As LongPtr, ByVal [@iid] As LongPtr, ByVal [@out] As LongPtr) As Long" & vbLf & _
         "DllGetClassObject = ServeClass([@class], [@iid], [@out])" & vbLf & "End Function" & vbLf & _

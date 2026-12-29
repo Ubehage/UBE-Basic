@@ -26,6 +26,7 @@ Private Const MAX_WORKERS As Long = 16
 Private mProj As ProjectFile
 Private mLibConsts As CondTable
 Private mUserConsts As CondTable
+Private mUsed As ComTypes          ' the type libraries of the program
 Private mComp As Compilation
 Private mMods() As SourceModule
 Private mDiags() As Diagnostics
@@ -156,6 +157,11 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         WriteLine "ube: error: give a .ube, .vbp or .bas file": Compile = 2: Exit Function
     End If
     If proj.Title = "" Then proj.Title = proj.Name
+    If Linux And proj.OutOfProcess Then
+        ' (nothing on Linux carries calls to objects from one program to another)
+        WriteLine InputPath & ": warning: on Linux this makes an ordinary program: other programs cannot use the classes of an ActiveX EXE there"
+        proj.Component = False: proj.OutOfProcess = False
+    End If
     ' std-lib: next to the compiler, or one folder up
     libRoot = ExeFolder() & PathSeparator() & "std-lib"
     If Not FolderExists(libRoot) Then libRoot = proj.FolderOf(ExeFolder()) & PathSeparator() & "std-lib"
@@ -201,7 +207,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         Set server = New ComServer
         server.HasMain = (mainProc >= 0)
         server.Describe comp, proj, FileNameOf(OutputPath)
-        If server.Count = 0 Then WriteLine "ube: error: an ActiveX DLL needs a class that others see: one with Attribute VB_Exposed = True (Instancing PublicNotCreatable or MultiUse)": Compile = 1: Exit Function
+        If server.Count = 0 Then WriteLine "ube: error: an ActiveX " & IIf(proj.OutOfProcess, "EXE", "DLL") & " needs a class that others see: one with Attribute VB_Exposed = True (Instancing PublicNotCreatable or MultiUse)": Compile = 1: Exit Function
         If server.Problems <> "" Then WriteLine Left$(server.Problems, Len(server.Problems) - 1)
         Set diag = New Diagnostics
         Set comp = ReadProgram(proj, diag, Linux, Debugging, Whole, False, proj.FolderOf(InputPath), IIf(Keep, OutputPath & ".references.txt", ""), server)
@@ -210,6 +216,20 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         Dim lib() As Byte, libSize As Long
         libSize = server.ToBytes(lib)
         If Not Linux Then res.AddNamed "TYPELIB", 1, 1033, lib, libSize
+        If proj.OutOfProcess Then
+            mainProc = FindMain(comp, diag)
+            For i = 0 To comp.ModuleCount - 1
+                If mainProc < 0 And comp.Module(i).ComRoot Then mainProc = comp.FindProcQualified(i, "@ready", i)
+            Next
+        End If
+    End If
+    If Not Linux Then
+        ' the descriptions of the ActiveX EXEs that it uses (win-lib/SysProxy.bas)
+        Dim used() As Byte, usedSize As Long
+        For i = 0 To mUsed.UsedPrograms - 1
+            usedSize = mUsed.UsedProgram(i, used)
+            res.AddNamed "TYPELIB", 2 + i, 1033, used, usedSize
+        Next
     End If
     n = comp.ModuleCount
 
@@ -333,7 +353,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             resFile = work & PathSeparator() & "program.res"
             res.WriteRes resFile
         End If
-        Compile = BuildWindows(work, llFiles, files, imports, OutputPath, comp.ConsoleProgram, resFile, comp.IsComponent)
+        Compile = BuildWindows(work, llFiles, files, imports, OutputPath, comp.ConsoleProgram, resFile, comp.IsComponent And Not comp.OutOfProcess)
     End If
     If Not Keep Then
         RemoveFolder work & PathSeparator() & "stub"     ' the Linux stand-ins (RemoveFolder takes no subfolders)
@@ -356,6 +376,8 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.ConsoleProgram = Proj.Console
     comp.DebugBuild = Debugging
     comp.IsComponent = Proj.Component
+    comp.OutOfProcess = Proj.OutOfProcess
+    Set mUsed = New ComTypes
     n = Proj.Count
     ReDim mMods(0 To n - 1)
     ReDim mDiags(0 To n - 1)
@@ -616,6 +638,7 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
         End If
     Next
     ct.Generate
+    Set mUsed = ct
     For i = 0 To ct.Count - 1
         Set sm = ct.NewModule(i)
         If ShowIn <> "" Then all = all & "' ---- " & sm.ModuleName & vbCrLf & Replace(ct.ModuleText(i), vbLf, vbCrLf)

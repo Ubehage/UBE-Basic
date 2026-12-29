@@ -1142,6 +1142,25 @@ only small additions.
   unloads it many times and uses it on eight threads, `Loader.c`, which does the latter on Linux, `more`, a second component that uses the first, and
   `host`, a program whose forms and boxes are open together with the component's.
 
+## ActiveX EXE
+
+Type=OleExe on Windows: a program like any other that is a component too (`Compilation.OutOfProcess`). On Linux nothing carries calls to objects
+from one program to another: there it is an ordinary program, with a warning.
+
+- **The start:** the entry calls `@ready` of the server module before Main: `ServeReady`, then `SysOffer.OfferStart`, which reads the command line:
+  `/regserver`, `/unregserver`, `/regserverperuser`, `/unregserverperuser` register and end (exit code 5: it could not), `-Embedding` makes App.StartMode 1.
+- **After Main** (`Runtime.ProgramWait`, `ServeLoop`) `OfferRun` tells Windows of the classes and runs the messages. So an object is made only when Main is
+  done, as in VB6. A class with `MultiUse = 0` in its header (SingleUse): each object that others make gets a process.
+- **The end**, by VB6's four rules: no form is loaded, no other process holds an object, no code runs, nobody is being served. Who holds what comes from
+  COM itself, which asks an object for IExternalConnection and then tells of every connection. Before it ends it withdraws the classes and answers what came
+  until then. The program's own references to its objects do not count. A program that was started for an object nobody fetches ends after two minutes.
+- **Without the registry:** `OleAut.OleServer` finds `Project.exe` beside the program, takes the CLSID from its type library, starts it with `-Embedding`
+  and waits for its class. IDispatch goes between processes by itself; for the other interfaces `SysProxy` makes proxies and stubs from the type library
+  (`CreateProxyFromTypeInfo`, `CoRegisterPSClsid`), which each program holds as a resource: number 1 is its own, from 2 on those of the EXEs that it uses.
+- **TypeName** of an object in another process: the question of `SysComTypeName` for an interface is no use there, so it is asked as member `ID_NAME`.
+- **Not yet:** ThreadPerObject and MaxNumberOfThreads (a warning).
+- **Tested** in `tests/step8/server`: the classes of `tests/step8/component` with the same client, and `Life`, which looks at when processes start and end.
+
 ## Inheritance
 
 VB6's forms and controls extend classes of its own. UBE's do the same, so the compiler knows inheritance. It is internal: a std-lib
@@ -1287,7 +1306,13 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
      leave come with part 4).
   8. Components (`23`), type libraries. UserControls inside a program with AsyncRead, PropertyBag, Hyperlink and Licenses are done (see
      "UserControls"; `tests/step9/usercontrol`, m80 to m83 and m158 to m160), and so are using type libraries ("References") and the
-     ActiveX DLL on both systems ("Components"). Next: ActiveX EXE, making OCX, hosting OCX, property pages, user documents.
+     ActiveX DLL on both systems ("Components"), ActiveX EXE. Next: making OCX, hosting OCX, property pages, user documents.
+
+### Waiting for another process
+
+`std-lib/win-lib/SysWaits.bas` is the thread's IMessageFilter (`OleStart` sets it, not in a DLL: there it is the host's matter). It does what VB6's does
+with `App.OleServerBusy...` and `App.OleRequestPending...` (vb6-lang `24`, measured in m163). The box is `OleUIBusy` of Windows' oledlg.dll, loaded when it is needed.
+Tested with `vb6-lang/measure/m163-far-calls` and `tests/step8/server/FarForms.ube`.
 
 ### System events (SysInfo)
 

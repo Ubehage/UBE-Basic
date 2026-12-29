@@ -17,6 +17,7 @@ Option Explicit
 
 Public Name As String            ' the project's Name= (the program's name for Err.Source)
 Public Console As Boolean        ' Console=Yes
+Public OutOfProcess As Boolean   ' Type=OleExe: a program whose Public classes other programs use (Component too, where that is possible)
 Public Component As Boolean      ' Type=OleDll: a library whose Public classes others use
 Public Description As String      ' what others see of it
 Public CondComp As String        ' CondComp="A = 1 : B = 2": the project's compiler constants
@@ -182,11 +183,15 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                     Select Case LCase$(Unquote(value))
                     Case "exe"
                     Case "oledll": Component = True
-                    Case "oleexe": Warning Path, i, "an ActiveX EXE cannot be made yet: this makes an ordinary program, whose classes other programs cannot use"
+                    Case "oleexe": Component = True: OutOfProcess = True
                     Case "control": Warning Path, i, "an ActiveX control cannot be made yet: this makes an ordinary program"
                     Case Else: Warning Path, i, "unknown Type " & Unquote(value) & ": this makes an ordinary program"
                     End Select
                 End If
+            Case "threadperobject"
+                If Not IsLibrary Then If Val(value) <> 0 Then Warning Path, i, "ThreadPerObject is not possible yet: all objects are made on the program's first thread"
+            Case "maxnumberofthreads"
+                If Not IsLibrary Then If Val(value) > 1 Then Warning Path, i, "MaxNumberOfThreads is not possible yet: all objects are made on the program's first thread"
             Case "reference"
                 If Not IsLibrary Then
                     If RefCount > UBound(mRef) Then ReDim Preserve mRef(0 To RefCount * 2): ReDim Preserve mRefPlace(0 To RefCount * 2)

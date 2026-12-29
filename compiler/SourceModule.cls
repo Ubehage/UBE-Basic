@@ -27,6 +27,7 @@ Public OptionBase As Long         ' Option Base 0 or 1: the lower bound when Dim
 Public IsClass As Boolean         ' a class module (.cls)
 Public NotCreatable As Boolean    ' a class with Attribute VB_Creatable = False (honoured for std-lib's)
 Public Predeclared As Boolean     ' a class with Attribute VB_PredeclaredId = True: its name is also an object
+Public SingleUse As Boolean       ' a class with MultiUse = 0 in its header: in an ActiveX EXE each object gets a process of its own
 Public Exposed As Boolean         ' a class with Attribute VB_Exposed = True: users of the component see it
 Public GlobalNames As Boolean     ' a class with Attribute VB_GlobalNameSpace = True: they need no object for its members
 Public DefaultField As String     ' a class's variable marked as its default member (VB_UserMemId = 0)
