@@ -13,7 +13,8 @@ Option Explicit
 
 Public Names As NameBook                 ' how the known names are written
 Private c As Compilation
-Private mLibrary As NameBook             ' those of std-lib
+Private mLibrary As NameBook             ' those of the standard library
+Private mLibraryAt As String             ' and the file of its first module: a project may name a library of its own
 
 Private mText As TextBuffer              ' where the cursor is
 Private mAt As Long
@@ -45,8 +46,14 @@ End Property
 
 Public Property Set Compiled(ByVal NewOne As Compilation)
     Dim i As Long, k As Long, first As Boolean, b As NameBook, n As Long, m As SourceModule
-    first = c Is Nothing
     Set c = NewOne
+    For i = 0 To c.ModuleCount - 1
+        If c.Module(i).IsLibrary Then
+            first = (c.Module(i).FileName <> mLibraryAt)
+            If first Then mLibraryAt = c.Module(i).FileName: Set mLibrary = New NameBook
+            Exit For
+        End If
+    Next
     mFor = ""
     Set Names = New NameBook
     Set Names.Under = mLibrary

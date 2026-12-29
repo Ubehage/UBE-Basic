@@ -134,6 +134,14 @@ Private Function Hex4(ByVal Value As Long) As String
     Hex4 = Right$("000" & Hex$(Value), 4)
 End Function
 
+' Whether one of the resources is an icon.
+Public Property Get HasIcon() As Boolean
+    Dim k As Long
+    For k = 0 To mCount - 1
+        If Left$(mKey(k), 5) = "1000E" Then HasIcon = True
+    Next
+End Property
+
 ' ---------------------------------------------------------------- order
 
 ' Puts the resources in the order of their keys. Gives "" or a message about two that are the same.

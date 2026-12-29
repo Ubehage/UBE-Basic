@@ -326,7 +326,7 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                 If Not IsLibrary Then ResPath = fp: ResLine = i + 1
             Case "library"
                 If Not IsLibrary Then
-                    LibraryPath = LibraryFolder(Unquote(value), folder)
+                    LibraryPath = PathFrom(Unquote(value), folder)
                     LibraryPlace = Path & "(" & CStr(i + 1) & ")"
                 End If
             Case "iconform": IconForm = Unquote(value)
@@ -369,7 +369,7 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
 End Function
 
 ' The folder of a standard library as it is written, / or \ on every system; one without a whole path starts from Base. "" stays "".
-Public Function LibraryFolder(ByVal Written As String, ByVal Base As String) As String
+Public Function PathFrom(ByVal Written As String, ByVal Base As String) As String
     Written = Trim$(Written)
     If Written = "" Then Exit Function
     If PathSeparator() = "/" Then Written = Replace(Written, "\", "/") Else Written = Replace(Written, "/", "\")
@@ -377,7 +377,7 @@ Public Function LibraryFolder(ByVal Written As String, ByVal Base As String) As 
         Written = Left$(Written, Len(Written) - 1)
     Loop
     If Base <> "" And Not IsAbsolute(Written) Then Written = Base & PathSeparator() & Written
-    LibraryFolder = Written
+    PathFrom = Written
 End Function
 
 Private Sub Warning(ByVal Path As String, ByVal Index As Long, ByVal Text As String)

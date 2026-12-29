@@ -38,6 +38,9 @@ ube Primes.bas Primes -target linux
 
 The result is a single file of about 110 KB on Windows and 115 KB on Linux. There is nothing to install with it.
 
+A project gets UBE's icon until it has one of its own. A single `.bas` file can name one with `#Set ICON="app.ico"`; a `.png`, `.bmp`, `.cur` or
+`.icns` file works too.
+
 ## Vision
 
 Visual Basic 6 made programming approachable: readable code, a form, a button, and a working program within minutes. But
@@ -82,8 +85,8 @@ under development: expect changes, and don't rely on it for important work yet.
 | The Data control, on Windows for databases of Access. Only it needs a database engine, [Microsoft's Access Database Engine](tests/step9/data/README.md) (64-bit), which is optional: without one, and on Linux, opening a database gives error 429 | Works |
 | A database engine of UBE's own, for all systems | Planned |
 | The OLE container (Windows) | Works |
-| The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads, also in DLLs, controls and ActiveX EXEs | Its engine works, driven by scripts; in the IDE it has its windows |
-| IDE (`ide/`): projects, code editor, checking while you write, running and debugging, on Windows and Linux | Works; the form designer is next |
+| The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads, also in DLLs, controls and ActiveX EXEs | Works, in the IDE and driven by scripts |
+| IDE (`ide/`): projects, code editor, checking while you write, running and debugging, on Windows and Linux | The first stage works; there is no form designer yet ([more](#the-ide)) |
 | macOS | Not yet |
 
 Some things only exist on one system. Linux has no COM, so a program there can use components made with UBE, but not
@@ -123,6 +126,37 @@ The programs run on 64-bit Windows, and on 64-bit Linux (x86-64) with glibc 2.34
 fontconfig and FreeType.
 
 The full documentation and language reference is in [`help`](help/index.html); open `index.html` in a browser.
+
+## The IDE
+
+UBE's own IDE follows VB6's layout, menus and keys, on Windows and on Linux, with a light and a dark theme. It is in its first stage: you
+can write, run and debug programs in it, but not yet draw forms.
+
+**What works**
+
+- Projects and project groups, `.ube` and `.vbp`. A file that you did not change is saved byte for byte as it was.
+- The code editor: colours, the list of members after a dot, the parameters of a call, bookmarks, find and replace, tabs, and two editors side by side.
+- Checking while you write. Mistakes are underlined and listed; VB6's message box at each mistake is an option.
+- "Definition" (Shift+F2) for every name, also into the source of the standard library.
+- Running with F5, and making a program for either system.
+- Debugging: breakpoints, stepping, Set Next Statement, watches, the Locals, Immediate and Call Stack windows, and values at the mouse.
+- Text that was not saved comes back after a crash.
+
+**What is not there yet**
+
+- The form designer. The IDE shows the controls of a form and their properties, but they are changed only in the `.frm` file itself or in VB6.
+- The menu editor, and the designers for UserControls, property pages and user documents.
+- Changing code while the program is stopped: the IDE asks whether to restart the program.
+- Changing the standard library from inside a project. Its files open for reading.
+
+The IDE is not in `builds` yet. Make it yourself:
+
+```
+builds\ube.com ide\IdeWindows.ube builds\ube-ide.exe
+builds\ube.com ide\IdeLinux.ube builds/ube-ide -target linux
+```
+
+Like the compiler, it needs LLVM and the `std-lib` folder beside it or one folder up. Its design is in [`ide/DESIGN.md`](ide/DESIGN.md).
 
 ## Programs without an operating system
 
@@ -171,6 +205,8 @@ VB6 is needed only for the first step. Run the commands in the root folder of th
 |---|---|
 | `bootstrap` | The projects that build the compiler |
 | `compiler` | The compiler; `DESIGN.md` explains how it works |
+| `debugger` | The debugger's engine, and a console program that drives it from a script |
+| `ide` | The IDE, written in UBE; `DESIGN.md` explains it |
 | `host` | The small parts of the compiler that differ between systems |
 | `std-lib` | The standard library, written in UBE |
 | `tests` | The tests |

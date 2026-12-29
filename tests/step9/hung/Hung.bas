@@ -5,7 +5,7 @@ Option Explicit
 #If Win32 Then
 Private Declare Sub Pause Lib "kernel32" Alias "Sleep" (ByVal ms As Long)
 #Else
-Private Declare Function usleep Lib "libc" (ByVal us As Long) As Long
+Private Declare Function usleep Lib "libc.so.6" (ByVal us As Long) As Long
 Private Sub Pause(ByVal ms As Long)
     usleep ms * 1000
 End Sub

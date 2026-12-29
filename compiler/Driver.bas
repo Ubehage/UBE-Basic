@@ -143,10 +143,15 @@ Crashed:
         If mWork <> "" And Not mKeep Then RemoveFolder mWork
         EndProcess 2
     End If
-    If mLibFrom <> "" Then Say "ube: the standard library in " & mLibRoot & mLibFrom & " may not fit this compiler"
-    Say "ube: internal error " & Err.Number & ": " & Err.Description & " (please report it)"
+    Say InternalError(Err.Number, Err.Description)
     EndProcess 3
 End Sub
+
+Private Function InternalError(ByVal Number As Long, ByVal What As String) As String
+    InternalError = "ube: internal error " & Number & ": " & What & " (please report it"
+    If mLibFrom <> "" Then InternalError = InternalError & "; the standard library in " & mLibRoot & mLibFrom & " may not fit this compiler"
+    InternalError = InternalError & ")"
+End Function
 
 Private Function LibraryLacks(ByVal What As String) As String
     LibraryLacks = "ube: error: the standard library in " & mLibRoot & mLibFrom & " has no " & What & _
@@ -238,7 +243,7 @@ Crashed:
     If Err.Number = ERR_LIBRARY Then
         Analyse = mSaid & LibraryLacks(Err.Description) & vbLf
     Else
-        Analyse = mSaid & "ube: internal error " & Err.Number & ": " & Err.Description & " (please report it)" & vbLf
+        Analyse = mSaid & InternalError(Err.Number, Err.Description) & vbLf
     End If
     LetGo
 End Function
@@ -354,7 +359,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ' std-lib: the option -library, the project's Library=, or next to the compiler, or one folder up
     mLibFrom = ""                              ' (the IDE compiles many times in one process)
     If Library <> "" Then
-        libRoot = proj.LibraryFolder(Library, "")
+        libRoot = proj.PathFrom(Library, "")
         mLibFrom = " (named by the option -library)"
     ElseIf proj.LibraryPath <> "" Then
         libRoot = proj.LibraryPath
@@ -401,6 +406,12 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Set diag = New Diagnostics
     Set comp = ReadProgram(proj, diag, Linux, Debugging, Whole, ext = "bas", proj.FolderOf(InputPath), IIf(Keep, OutputPath & ".references.txt", ""), Nothing)
     If ReportErrors(diag) Then Compile = 1: Exit Function
+    Dim setIcon() As Byte, setSize As Long
+    If ext = "bas" And Not Linux And Not mBare Then
+        ' (a Linux program has no icon in its file, and one of a single .bas file no windows)
+        setSize = ReadSetIcon(comp, proj, diag, setIcon)
+        If ReportErrors(diag) Then Compile = 1: Exit Function
+    End If
     Dim mainProc As Long, server As ComServer
     mainProc = FindMain(comp, diag)
     If ReportErrors(diag) Then Compile = 1: Exit Function
@@ -544,13 +555,19 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     End If
 
     ' ---- resources
-    Dim icon As FormFile, resFile As String, reads As Boolean
+    Dim icon As FormFile, iconPath As String, resFile As String, reads As Boolean, shown As Boolean
     For i = 0 To comp.ModuleCount - 1
         If comp.Module(i).FormKind <> "" And LCase$(comp.Module(i).ModuleName) = LCase$(proj.IconForm) Then Set icon = comp.Module(i).FormData
         If comp.Module(i).IsLibrary And comp.Module(i).ModuleName = "SysRes" Then reads = comp.ModuleWanted(i)
+        If comp.Module(i).IsLibrary And comp.Module(i).ModuleName = "FormData" Then shown = comp.ModuleWanted(i)
     Next
     If Not icon Is Nothing Then If icon.IconData < 0 Then Set icon = Nothing
-    If Not mBare Then AddOwnResources res, proj, FileNameOf(OutputPath), icon
+    ' UBE's icon for the program of a project that names no other; on Linux only windows show it
+    If icon Is Nothing And ext <> "bas" And (proj.OutOfProcess Or Not comp.IsComponent) And (shown Or Not Linux) And Not res.HasIcon Then
+        iconPath = libRoot & PathSeparator() & "icon_Ube.ico"
+        If Not FileExists(iconPath) Then iconPath = ""        ' (a copy of the library from before it had one)
+    End If
+    If Not mBare Then AddOwnResources res, proj, FileNameOf(OutputPath), icon, iconPath, setIcon, setSize
     msg = res.Sort()
     If msg <> "" Then
         Say ResFault(InputPath, proj, msg)
@@ -630,6 +647,9 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
         End If
     Next
     For i = 0 To n - 1
+        If mods(i).IconLine > 0 And Not OneFile And Not mods(i).IsLibrary Then
+            Diag.Warn mods(i).FileName, mods(i).IconLine, "#Set ICON is for a program of a single .bas file, and is left out here: a project's icon is that of its IconForm, or in its ResFile32"
+        End If
         comp.AddModule mods(i), Proj.ModInternal(i)
     Next
     For i = 0 To n - 1
@@ -736,7 +756,7 @@ End Function
 Private Sub RunJobs(ByVal Kind As Long, ByVal Count As Long)
     Dim k As Long
 #If UBE Then
-    Dim w As Long, n As Long, ts() As Thread, ok As Boolean
+    Dim w As Long, n As Long, ts() As Thread, ok As Boolean, failed As Long, what As String
     n = ProcessorCount()
     If n > MAX_WORKERS Then n = MAX_WORKERS
     If mMostWorkers > 0 And n > mMostWorkers Then n = mMostWorkers
@@ -753,9 +773,14 @@ Private Sub RunJobs(ByVal Kind As Long, ByVal Count As Long)
     For w = 1 To n
         Set ts(w) = CallNew Worker(Kind)
     Next
+    ' Wait raises the error that ended a worker. It is kept until all have ended: the IDE goes on after it, and lets go what they work on.
     For w = 1 To n
-        ok = ts(w).Wait     ' an error that ended a worker is raised here
+        On Error Resume Next
+        ok = ts(w).Wait
+        If Err.Number <> 0 And failed = 0 Then failed = Err.Number: what = Err.Description
+        On Error GoTo 0
     Next
+    If failed <> 0 Then Err.Raise failed, , what
 #Else
     For k = 0 To Count - 1
         DoJob Kind, k
@@ -960,6 +985,26 @@ Private Function ReportErrors(ByVal Diag As Diagnostics) As Boolean
         Say Diag.Item(i)
     Next
     ReportErrors = (Diag.Count > 0)
+End Function
+
+' The icon that the program's #Set ICON names, as the bytes of an icon file, and how many they are; 0 when it has none.
+Private Function ReadSetIcon(ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal Diag As Diagnostics, ByRef B() As Byte) As Long
+    Dim i As Long, n As Long, p As String, why As String
+    For i = 0 To Comp.ModuleCount - 1
+        If Comp.Module(i).IconLine > 0 And Not Comp.Module(i).IsLibrary Then
+            p = Proj.PathFrom(Comp.Module(i).IconPath, Proj.FolderOf(Comp.Module(i).FileName))
+            If p = "" Then
+                why = "#Set ICON names no file"
+            ElseIf Not FileExists(p) Then
+                why = "the icon file " & p & " was not found"
+            Else
+                n = ReadBytesFile(p, B)
+                why = MakeIcon(B, n)
+                If why <> "" Then why = "the icon file " & p & " " & why
+            End If
+            If why <> "" Then Diag.Add Comp.Module(i).FileName, Comp.Module(i).IconLine, why Else ReadSetIcon = n
+        End If
+    Next
 End Function
 
 ' The program starts in Sub Main() or Function Main() As Long, which must be in one module of the

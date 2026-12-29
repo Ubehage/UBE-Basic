@@ -1430,7 +1430,7 @@ Private Sub GoToDefinition(ByVal Doc As ModuleDoc, ByVal L As Long, ByVal C As L
         line = line - d.Buffer.HeadLines - 1
         If line < 0 Then line = 0
         GoTo1 d, line, 0
-        If note = "" And d.IsLibrary Then note = d.Name & " belongs to the standard library: it can be read here, not changed."
+        If note = "" And d.IsLibrary Then note = d.Name & " belongs to the standard library (" & d.Path & "): it can be read here, not changed."
     End If
     Say note
 End Sub
@@ -1438,10 +1438,12 @@ End Sub
 ' A module of std-lib, to look at.
 Private Function LibraryDoc(ByVal Path As String) As ModuleDoc
     Dim d As ModuleDoc
+    Path = FullPath("", Path)
     For Each d In mLibrary
         If LCase$(d.Path) = LCase$(Path) Then Set LibraryDoc = d: Exit Function
     Next
     Set d = New ModuleDoc
+    d.FromLibrary = True
     d.Path = Path
     d.Kind = KindOfFile(Path)
     d.Name = NameInFile(Path)
@@ -1751,7 +1753,7 @@ Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Lon
     ErrorList.BeginRows
     For k = 0 To mMistakes - 1
         Set d = Nothing
-        If mMisPath(k) <> "" Then Set d = Work.DocAt(mMisPath(k))
+        If mMisPath(k) <> "" Then Set d = MistakeDoc(k)
         line = ""
         If Not d Is Nothing Then
             If d.OpenText() = "" Then line = CStr(mMisLine(k) - d.Buffer.HeadLines): If Val(line) < 1 Then line = ""
@@ -1781,7 +1783,7 @@ Private Sub ShowWrongs(ByVal Half As Long)
     If Not mShown(Half) Is Nothing Then
         For k = 0 To mMistakes - 1
             If mMisPath(k) <> "" And mMisKind(k) = 1 Then
-                Set d = Work.DocAt(mMisPath(k))
+                Set d = MistakeDoc(k)
                 If d Is mShown(Half) Then
                     l = mMisLine(k) - d.Buffer.HeadLines - 1
                     If l >= 0 And l < d.Buffer.Count Then
@@ -1817,11 +1819,18 @@ Public Sub FirstMistake()
     Next
 End Sub
 
+' The module that the mistake K is in: one of a project, or of a copy of std-lib (Library=). Nothing: not in a module's file.
+Private Function MistakeDoc(ByVal K As Long) As ModuleDoc
+    Set MistakeDoc = Work.DocAt(mMisPath(K))
+    If Not MistakeDoc Is Nothing Then Exit Function
+    If mMisLine(K) > 0 And KindOfFile(mMisPath(K)) <> "" And FileExists(mMisPath(K)) Then Set MistakeDoc = LibraryDoc(mMisPath(K))
+End Function
+
 Private Sub GoToMistake(ByVal K As Long)
     Dim d As ModuleDoc, l As Long, at As Long, size As Long
     If K < 0 Or K >= mMistakes Then Exit Sub
-    If mMisPath(K) = "" Then Exit Sub
-    Set d = Work.DocAt(mMisPath(K))
+    If mMisPath(K) = "" Then MsgBox mMisText(K), vbExclamation, IDE_NAME: Exit Sub        ' (not in a file: a missing tool or library)
+    Set d = MistakeDoc(K)
     If d Is Nothing Then Exit Sub
     If d.OpenText() <> "" Then Exit Sub
     l = mMisLine(K) - d.Buffer.HeadLines - 1

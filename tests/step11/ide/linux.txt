@@ -3,7 +3,7 @@ click 200 247
 key F9
 wait 500
 key F5
-wait 25000
+wait 45000
 == tip
 click 103 156
 wait 2000

@@ -12,6 +12,7 @@ Option Explicit
 
 Public Kind As String               ' the key of its line in the project file, in small letters
 Public Name As String
+Public FromLibrary As Boolean        ' opened from the library that a project uses: std-lib, or the copy that its Library= names
 Public Path As String
 Public Written As String            ' the path as the project file has it
 Public Project As ProjectDoc
@@ -36,6 +37,7 @@ End Property
 ' A file of the standard library that is looked at from another project: it is never changed there (ide/DESIGN.md "The library").
 Public Property Get IsLibrary() As Boolean
     Dim root As String
+    If FromLibrary Then IsLibrary = True: Exit Property
     root = LCase$(LibraryFolder()) & PathSeparator()
     If root = PathSeparator() Then Exit Property
     If LCase$(Left$(Path, Len(root))) <> root Then Exit Property

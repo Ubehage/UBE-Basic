@@ -1440,7 +1440,7 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   The readers are UBE code, so Linux gets the same pixels.
 - **Data of a `.frx`:** each value becomes a constant of the program (its length, then its bytes), and the made code sets the property from
   it (`Pictures.PictureData`, `TextData`). The bytes never go through the source text: `[@Data](n)` is the address of the n-th.
-- **The program's icon** is that of the form named by `IconForm`: `ResFile.bas` puts it among the program's resources (see "Resources").
+- **The program's icon** is that of the form named by `IconForm`, or UBE's own: `ResFile.bas` puts it among the program's resources (see "Resources").
 - **A graphical button** is an owner-drawn button of Windows; `CommandButton.DrawFace` draws it (sizes: `21`, "Style, pictures, MaskColor").
 - **Buttons:** `Button.cls` is what CommandButton, CheckBox and OptionButton share; `Frame.cls` is Windows' group box with a `Board`, as a
   PictureBox. `Shape.cls` and `Line.cls` have no window (`StrokeData.cls` has their pens and brushes). `ScrollBar.cls` counts for Windows from 0.
@@ -1727,6 +1727,14 @@ VM. `Dialogs` is VB6's measuring program m46 in 64 bits.
 ## Resources
 `vb6-lang/24-app-and-globals.md` "Resources". `ResourceList.cls` holds the resources of a program: it reads the `.res` file of `ResFile32=`, and
 `ResFile.bas` adds the program's icon (number 1, its images from 30001, as VB6) and the version.
+
+- **The icon** is, in this order: that of `#Set ICON="file"` in a program of a single `.bas` file, that of the form named by `IconForm`, none of these when
+  the `.res` file has an icon, and else UBE's own, `std-lib/icon_Ube.ico` (only for projects, not for components in a DLL; on Linux only when the program
+  has windows). A window without an icon shows the program's (`ProgramIcon` in `FormData.bas`; on Linux `LoadIconW` in `Gdi.bas`).
+- `IconFile.bas` makes an icon file of a PNG, bitmap, cursor or Mac icon file: 16, 24, 32, 48 and the largest, at most 256 pixels, as PNG. It reads and
+  writes PNG itself, as the seed has no library for it. Tests: `tests/step7/icons`.
+- The compilers' own icon is in `bootstrap/UBE.res`: up to 256 pixels, and named `UBE`, because Windows shows the first icon and names come before the
+  number 1 of VB6's own.
 
 - **Windows:** all of them go to `lld-link` as one `.res` file. **Linux:** `TreeText` writes the same tree of types, names and languages as a
   constant, `@ube.resources` in the section `.ube.rsrc`, and only when the program reads resources (when std-lib's `SysRes` is wanted).

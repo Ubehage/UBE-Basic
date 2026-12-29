@@ -1412,7 +1412,7 @@ Public Property Get Icon() As StdPicture
     Ready
     If mIcon Is Nothing Then
         Set mIcon = New StdPicture
-        mIcon.TakeIcon Win32.LoadIconW(0, 32512), Win32.GetSystemMetrics(11)
+        mIcon.TakeIcon ProgramIcon(), Win32.GetSystemMetrics(11)
     End If
     Set Icon = mIcon
 End Property

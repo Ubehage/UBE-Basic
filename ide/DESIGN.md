@@ -54,7 +54,10 @@ and leave the original intact. The std-lib is only editable as its own project."
   and of the module are looked for in the text, which may be newer than the last check.
 - A name of std-lib opens its file in a tab marked "(library)": it can be searched, copied from and followed further. A name without a source (a word of
   the language, a type library's) is answered in the status line.
-- `ModuleDoc.IsLibrary`: a file below std-lib while the open project is not std-lib's own. It is never written. The first letter typed in it calls
+- A project that names a library of its own (`Library=`, or `-library` in its options) is checked with that library, and its names, tabs and mistakes are
+  those of that library too: `CodeModel` reads the names again when the folder changes, and `ModuleDoc.FromLibrary` is the folder that a tab belongs to.
+  A folder that is missing, too old or incomplete gives the compiler's message, which has no line, in a box and in the list of errors.
+- `ModuleDoc.IsLibrary`: a file below std-lib (or below the project's own library) while the open project is not std-lib's own. It is never written. The first letter typed in it calls
   `MainWindow.MayChangeLibrary`, the one place for it, which says why nothing changes.
 
 **Later, not built yet:**
@@ -62,10 +65,10 @@ and leave the original intact. The std-lib is only editable as its own project."
 - *Copying a changed procedure into the project.* `MayChangeLibrary` is where it will begin. Private helpers of the library's module, memory access that is
   refused outside std-lib, and methods of classes need a design in the compiler first. Who uses the copy: "I will say only in the project's own code. If the user
   wants to globally change something for one project, then they can make a copy of the library." (owner, 2026-12-29)
-- *A copy of the library for one project:* the line `Library=folder` in the project file (relative to it) and the compiler's option `-library folder`. In the IDE a
-  setting in the project's properties, and in the menu Project a command that copies std-lib into a folder of the user's choice, never over an existing one, and
-  writes the line. A library tab then opens from the copy, which can be edited as it is the user's own, and the user is told when it is older than the
-  original. Until then the line stays as it is when a project is saved, as every line that the IDE does not know.
+- *Making and choosing a copy of the library for one project:* a
+  setting for `Library=` in the project's properties, and in the menu Project a command that copies std-lib into a folder of the user's choice, never over an existing one, and
+  writes the line. The copy can then be edited in its tabs, as it is the user's own. Until then the line is written by hand, and it stays as it is when a
+  project is saved, as every line that the IDE does not know.
 
 ## The windows
 

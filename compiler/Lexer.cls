@@ -385,7 +385,7 @@ End Sub
 
 ' ---------------------------------------------------------------- conditional compilation
 
-' A line that starts with #: #If, #ElseIf, #Else, #End If (#EndIf) or #Const. The line itself gives
+' A line that starts with #: #If, #ElseIf, #Else, #End If (#EndIf), #Const or #Set. The line itself gives
 ' the parser nothing; it ends like an empty line.
 Private Sub Directive()
     Dim w As String, v As Boolean
@@ -444,8 +444,10 @@ Private Sub Directive()
         DirEnd
     Case "const"
         If Not mSkip Then DirConst
+    Case "set"
+        If Not mSkip Then DirSet
     Case Else
-        If Not mSkip Then DirError "a # line must be #If, #ElseIf, #Else, #End If or #Const"
+        If Not mSkip Then DirError "a # line must be #If, #ElseIf, #Else, #End If, #Const or #Set"
     End Select
     mSkip = False
     If mIfDepth > 0 Then mSkip = (mIfState(mIfDepth - 1) <> IF_TAKING)
@@ -527,6 +529,18 @@ Private Sub DirConst()
     DirEnd
     If mDirFailed Then Exit Sub
     mLocal.SetConst nm, k, n, s
+End Sub
+
+' #Set ICON = "file": the icon of a program of a single .bas file. The last one counts.
+Private Sub DirSet()
+    If Not DirWord("icon") Then DirError "expected ICON after #Set: #Set ICON=""file.ico""": Exit Sub
+    If Not DirOp("=") Then DirError "expected = after #Set ICON": Exit Sub
+    If mCp >= mCapCount Then DirError "expected the name of an icon file in quotation marks after #Set ICON=": Exit Sub
+    If mCapKind(mCp) <> TK_STRING Then DirError "expected the name of an icon file in quotation marks after #Set ICON=": Exit Sub
+    mModule.IconPath = mCapText(mCp)
+    mModule.IconLine = mDirLine
+    mCp = mCp + 1
+    DirEnd
 End Sub
 
 ' An expression of compiler constants, literals and operators, from precedence level Lv up (1 Imp,
