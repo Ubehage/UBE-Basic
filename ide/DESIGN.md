@@ -72,3 +72,25 @@ and leave the original intact. The std-lib is only editable as its own project."
 `MainWindow.frm` places everything itself: `ToolStrip`, two `TabRow`s with a `CodeBox` each (the second one appears with View, Split), and
 `ListPane`s for the project, the properties, errors, locals, watches and the call stack. The Immediate window is a `CodeBox` too. Colours come
 from `Theme`.
+
+Behind the window:
+
+- `Session` holds the open projects (`ProjectDoc`) with their modules (`ModuleDoc`, whose text is a `TextBuffer`), and the group. A project or module
+  remembers the bytes it was read from; when nothing was changed the same bytes are written.
+- `RunDesk` stands between the window and the debugger's engine (`debugger/Debugger.cls`): design, compiling, running and break mode, and what each
+  command does in them. The window's timer lets it look at the compiler's process and at the engine; nothing waits.
+- `Making` starts the IDE's own program a second time as the compiler (`-ube ...`) and reads what it says from a file. `Checker` checks on a thread.
+- `Assist` helps while writing: the list after a dot, the parameters of a call, the ends of blocks, the object and event lists. It asks `CodeModel` and
+  `NameBook`, which read the last good check.
+
+## Nothing is lost
+
+- A file is saved to a new file beside it first, which then takes its place.
+- Every four seconds the texts that are not saved are written to a folder of the user's settings. When the IDE starts and finds some there, it asks
+  whether to open them. Saving or a normal end removes them.
+- Every event of the windows has a guard: an error in the IDE itself goes to `Oops`, which keeps the texts, says once what happened, and goes on.
+
+## The stopped program and the focus
+
+A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
+come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.

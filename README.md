@@ -81,8 +81,8 @@ under development: expect changes, and don't rely on it for important work yet.
 | Data binding: `DataSource`, `DataField`, classes and controls as data sources | Works, without `DataFormat` |
 | The Data control (Windows, with a database engine that has DAO; error 429 without one) | Works; not yet tried with the Access Database Engine |
 | The OLE container (Windows) | Works |
-| The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads, also in DLLs, controls and ActiveX EXEs | Its engine works, driven by scripts; it gets its windows with the IDE |
-| IDE | Not yet |
+| The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads, also in DLLs, controls and ActiveX EXEs | Its engine works, driven by scripts; in the IDE it has its windows |
+| IDE (`ide/`): projects, code editor, checking while you write, running and debugging, on Windows and Linux | Works; the form designer is next |
 | macOS | Not yet |
 
 Some things only exist on one system. Linux has no COM, so a program there can use components made with UBE, but not

@@ -1,0 +1,76 @@
+== stop
+click 200 259
+key F9
+wait 500
+key F5
+wait 15000
+== tip
+click 104 155
+wait 2500
+move 268 280
+wait 200
+move 270 259
+wait 1500
+== immediate
+click 97 543
+wait 300
+click 200 640
+type ? a * 3, Label1.Caption
+key ENTER
+wait 800
+type a = 7
+key ENTER
+wait 800
+click 270 259
+key S-F9
+wait 1000
+== error
+key ENTER
+wait 800
+key F8
+wait 2500
+== restart
+key ENTER
+wait 800
+click 200 239
+key END
+type  
+wait 1500
+== list
+key ENTER
+wait 1500
+key C-END
+type sub helper(byval n as long, s as string)
+key ENTER
+wait 1500
+type label1.
+wait 1500
+== params
+type cap
+key TAB
+type ="[]{}@"
+wait 200
+key ENTER
+type msgbox 
+wait 1500
+== noend
+type "hi"
+key DOWN
+wait 300
+key C-END S-UP DEL
+wait 6000
+== split
+key C-z
+wait 200
+click 463 66
+wait 2500
+== make
+key A-f
+wait 700
+click 100 279
+wait 2500
+key ENTER
+wait 25000
+== leave
+key A-q
+wait 2000
