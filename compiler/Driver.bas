@@ -2,7 +2,7 @@ Attribute VB_Name = "Driver"
 ' The compiler's start: reads the command line and the project, compiles every module, and runs LLVM's
 ' tools to make the program.
 '
-'   ube <project.ube | project.vbp | module.bas> <output> [-target windows|linux] [-d A=1:B=2] [-keep]
+'   ube <project.ube | project.vbp | module.bas> <output> [-target windows|linux] [-d A=1:B=2] [-library folder] [-keep]
 '
 ' A project's own ExeName32= names the output when it is left out.
 ' Without -target the program is made for the system the compiler runs on.
@@ -23,6 +23,10 @@ Private Const MAX_WORKERS As Long = 16
 
 ' What the jobs of a stage work on (set before the stage, read by the jobs; each job writes only its own
 ' elements).
+Private mLibRoot As String         ' the folder of the standard library,
+Private mLibFrom As String         ' who named it: " (named by ...)", "" for the compiler's own
+Private mWork As String            ' the folder for the intermediate files, once it is made,
+Private mKeep As Boolean           ' and whether it stays
 Private mProj As ProjectFile
 Private mLibConsts As CondTable
 Private mUserConsts As CondTable
@@ -46,7 +50,7 @@ Private mJobCount As Long
 Public Sub Main()
     Dim args() As String, argCount As Long, i As Long, a As String
     Dim inputPath As String, outputPath As String, keep As Boolean, linux As Boolean, defines As String
-    Dim started As Long, code As Long, debugging As Boolean, whole As Boolean
+    Dim started As Long, code As Long, debugging As Boolean, whole As Boolean, library As String
     On Error GoTo Crashed
     started = Milliseconds()
     linux = (PathSeparator() = "/")      ' the system the compiler runs on, unless -target says otherwise
@@ -64,6 +68,11 @@ Public Sub Main()
             If i >= argCount Then Usage "-d needs compiler constants, for example -d DEBUG=1:TRACE=-1": Exit Sub
             If defines <> "" Then defines = defines & ":"
             defines = defines & args(i)
+        ElseIf LCase$(a) = "-library" Then
+            i = i + 1
+            If i >= argCount Then Usage "-library needs the folder of a standard library": Exit Sub
+            library = args(i)
+            If Trim$(library) = "" Then Usage "-library needs the folder of a standard library": Exit Sub
         ElseIf LCase$(a) = "-target" Then
             i = i + 1
             If i >= argCount Then Usage "-target needs windows or linux": Exit Sub
@@ -84,18 +93,25 @@ Public Sub Main()
     Next
     If inputPath = "" Then Usage "": Exit Sub
     If outputPath = "" And LCase$(Right$(inputPath, 4)) = ".bas" Then Usage "": Exit Sub
-    code = Compile(inputPath, outputPath, linux, keep, defines, debugging, whole)
+    code = Compile(inputPath, outputPath, linux, keep, defines, debugging, whole, library)
     If code = 0 Then WriteLine "ube: made " & outputPath & " in " & Seconds(Milliseconds() - started) & " s"
     EndProcess code
     Exit Sub
 Crashed:
+    If Err.Number = ERR_LIBRARY Then
+        WriteLine "ube: error: the standard library in " & mLibRoot & mLibFrom & " has no " & Err.Description & _
+            ", which this compiler needs: it may be the library of another version of UBE"
+        If mWork <> "" And Not mKeep Then RemoveFolder mWork
+        EndProcess 2
+    End If
+    If mLibFrom <> "" Then WriteLine "ube: the standard library in " & mLibRoot & mLibFrom & " may not fit this compiler"
     WriteLine "ube: internal error " & Err.Number & ": " & Err.Description & " (please report it)"
     EndProcess 3
 End Sub
 
 Private Sub Usage(ByVal Problem As String)
     If Problem <> "" Then WriteLine "ube: error: " & Problem
-    WriteLine "usage: ube <project.ube | project.vbp | module.bas> [output] [-target windows|linux] [-d A=1:B=2] [-debug] [-keep]"
+    WriteLine "usage: ube <project.ube | project.vbp | module.bas> [output] [-target windows|linux] [-d A=1:B=2] [-library folder] [-debug] [-keep]"
     EndProcess 2
 End Sub
 
@@ -127,7 +143,7 @@ End Function
 ' ---------------------------------------------------------------- the compilation
 
 Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, ByVal Linux As Boolean, _
-    ByVal Keep As Boolean, ByVal Defines As String, ByVal Debugging As Boolean, ByVal Whole As Boolean) As Long
+    ByVal Keep As Boolean, ByVal Defines As String, ByVal Debugging As Boolean, ByVal Whole As Boolean, ByVal Library As String) As Long
     Dim proj As ProjectFile, libRoot As String, msg As String, i As Long, ext As String
     Dim comp As Compilation, diag As Diagnostics, n As Long, res As ResourceList
     Set proj = New ProjectFile
@@ -163,18 +179,29 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         WriteLine InputPath & ": warning: on Linux this makes an ordinary program: other programs cannot use the classes of an ActiveX EXE there"
         proj.Component = False: proj.OutOfProcess = False
     End If
-    ' std-lib: next to the compiler, or one folder up
-    libRoot = ExeFolder() & PathSeparator() & "std-lib"
-    If Not FolderExists(libRoot) Then libRoot = proj.FolderOf(ExeFolder()) & PathSeparator() & "std-lib"
-    If Not FolderExists(libRoot) Then WriteLine "ube: error: std-lib was not found next to the compiler or one folder up": Compile = 2: Exit Function
+    ' std-lib: the option -library, the project's Library=, or next to the compiler, or one folder up
+    If Library <> "" Then
+        libRoot = proj.LibraryFolder(Library, "")
+        mLibFrom = " (named by the option -library)"
+    ElseIf proj.LibraryPath <> "" Then
+        libRoot = proj.LibraryPath
+        mLibFrom = " (named by Library= in " & proj.LibraryPlace & ")"
+    Else
+        libRoot = ExeFolder() & PathSeparator() & "std-lib"
+        If Not FolderExists(libRoot) Then libRoot = proj.FolderOf(ExeFolder()) & PathSeparator() & "std-lib"
+        If Not FolderExists(libRoot) Then WriteLine "ube: error: std-lib was not found next to the compiler or one folder up": Compile = 2: Exit Function
+    End If
+    If mLibFrom <> "" And Not FolderExists(libRoot) Then WriteLine "ube: error: the folder of the standard library " & libRoot & " was not found" & mLibFrom: Compile = 2: Exit Function
+    mLibRoot = libRoot
+    mKeep = Keep
     msg = proj.Load(libRoot & PathSeparator() & "UBECore.ube", True)
-    If msg <> "" Then WriteLine "ube: error: " & msg: Compile = 2: Exit Function
+    If msg <> "" Then WriteLine "ube: error: " & msg & mLibFrom: Compile = 2: Exit Function
     If Linux Then
         msg = proj.Load(libRoot & PathSeparator() & "lin-lib" & PathSeparator() & "LinLib.ube", True)
     Else
         msg = proj.Load(libRoot & PathSeparator() & "win-lib" & PathSeparator() & "WinLib.ube", True)
     End If
-    If msg <> "" Then WriteLine "ube: error: " & msg: Compile = 2: Exit Function
+    If msg <> "" Then WriteLine "ube: error: " & msg & mLibFrom: Compile = 2: Exit Function
 
     ' ---- compiler constants: std-lib sees the predefined ones; the program also its CondComp and -d
     ' (-d goes over CondComp)
@@ -190,7 +217,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     n = proj.Count
     For i = 0 To n - 1
         If Not FileExists(proj.ModPath(i)) Then
-            WriteLine "ube: error: the module file " & proj.ModPath(i) & " was not found"
+            WriteLine "ube: error: the module file " & proj.ModPath(i) & " was not found" & IIf(proj.ModLibrary(i), mLibFrom, "")
             Compile = 2
             Exit Function
         End If
@@ -252,6 +279,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     If work = "" Then work = proj.FolderOf(OutputPath)
     work = work & PathSeparator() & "ube-" & CStr(ProcessId())
     MakeFolder work
+    mWork = work
     ReDim llFiles(0 To n + 3)
     ReDim mLlFiles(0 To n - 1)
     ReDim mImports(0 To n - 1)

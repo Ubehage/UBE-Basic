@@ -1426,6 +1426,17 @@ Public Sub CheckDeclarations(ByVal Diag As Diagnostics)
 End Sub
 
 ' A procedure std-lib provides for the code the compiler makes (Runtime.StrConcat and the like).
+' The same for one that the compiler cannot do without.
+Public Function NeedRuntime(ByVal ModuleName As String, ByVal Name As String) As Long
+    NeedRuntime = FindRuntime(ModuleName, Name)
+    If NeedRuntime < 0 Then Lacks ModuleName & "." & Name
+End Function
+
+' The standard library is not one for this compiler (a copy of an older one, Library=): Driver.Main says it and ends.
+Public Sub Lacks(ByVal What As String)
+    Err.Raise ERR_LIBRARY, , What
+End Sub
+
 Public Function FindRuntime(ByVal ModuleName As String, ByVal Name As String) As Long
     Dim M As Long
     M = FindModule(ModuleName, -1)
@@ -2168,7 +2179,7 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
     For i = 0 To mModCount - 1
         If mMod(i).IsClass And mMod(i).IsLibrary And mMod(i).ModuleName = "Object" Then mObjectClass = i
     Next
-    If mObjectClass < 0 Then Diag.Add "std-lib", 0, "the class Object is missing": Exit Sub
+    If mObjectClass < 0 Then Lacks "the class Object"
     For i = 0 To mModCount - 1
         Set mm = mMod(i)
         For n = 1 To mm.NodeCount - 1

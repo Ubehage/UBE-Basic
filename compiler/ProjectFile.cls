@@ -39,6 +39,8 @@ Public IconForm As String         ' the form whose icon the program file gets
 Public HasVersion As Boolean     ' the file has a line about the version: the program gets a version resource
 Public ResPath As String         ' ResFile32=: the .res file with the program's resources, and the line that names it
 Public ResLine As Long
+Public LibraryPath As String     ' Library=: the folder of the standard library for this project, "" for the compiler's own,
+Public LibraryPlace As String    ' and the line that names it: "file(line)"
 Public Warnings As String        ' the same for warnings
 Public Faults As String          ' errors in lines of the project file: "file(line): error: text", one per line
 
@@ -191,6 +193,7 @@ End Sub
 ' Lines used: Module=Name; path   Class=Name; path   Name="..."   Console=Yes   CondComp="A = 1 : B = 2"
 ' Title= HelpFile= Startup= ExeName32= Path32= Unattended= MajorVer= MinorVer= RevisionVer= Version...=
 ' Form=path, UserControl=path, PropertyPage=path, UserDocument=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
+' Library=folder (UBE: the standard library for this project)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
@@ -284,6 +287,11 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                 If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
                 If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
                 If Not IsLibrary Then ResPath = fp: ResLine = i + 1
+            Case "library"
+                If Not IsLibrary Then
+                    LibraryPath = LibraryFolder(Unquote(value), folder)
+                    LibraryPlace = Path & "(" & CStr(i + 1) & ")"
+                End If
             Case "iconform": IconForm = Unquote(value)
             Case "helpfile": HelpFile = Unquote(value)
             Case "exename32": ExeName = Unquote(value)
@@ -321,6 +329,18 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
         End If
         ExeName = outFolder & PathSeparator() & ExeName
     End If
+End Function
+
+' The folder of a standard library as it is written, / or \ on every system; one without a whole path starts from Base. "" stays "".
+Public Function LibraryFolder(ByVal Written As String, ByVal Base As String) As String
+    Written = Trim$(Written)
+    If Written = "" Then Exit Function
+    If PathSeparator() = "/" Then Written = Replace(Written, "\", "/") Else Written = Replace(Written, "/", "\")
+    Do While Len(Written) > 1 And Right$(Written, 1) = PathSeparator() And Mid$(Written, Len(Written) - 1, 1) <> ":"
+        Written = Left$(Written, Len(Written) - 1)
+    Loop
+    If Base <> "" And Not IsAbsolute(Written) Then Written = Base & PathSeparator() & Written
+    LibraryFolder = Written
 End Function
 
 Private Sub Warning(ByVal Path As String, ByVal Index As Long, ByVal Text As String)

@@ -2085,6 +2085,20 @@ program are a compile error, as in VB6 (`tests/step3/shadow`). Code in `std-lib`
 and writing memory at an address); they are refused outside `std-lib`. `win-lib` and `lin-lib` hold the
 system calls, through `Declare`.
 
+### Another library for one program (`Library=`, `-library`; owner, 2026-12-29)
+
+- **Which one:** the option `-library folder` (from the current folder), else the project's line `Library=folder` (from the project file's
+  folder), else `std-lib` beside the compiler, else one folder up. `/` and `\` mean the same on every system, a whole path is taken as it is.
+  The line is read in `.vbp` files too, and by the seed. An empty line counts as none.
+- **What it is:** a whole std-lib, usually a changed copy, with `UBECore.ube`, `win-lib` and `lin-lib`. All of it is taken from there, so the library's
+  own calls use what was changed. Errors and the debugger show the copy's files, because they are its module files.
+- **Never a quiet return** to the normal library: a missing folder, project file or module file is an error that says who named the folder.
+- **A library that does not fit:** what the compiler itself calls is found with `Compilation.NeedRuntime`; when it is missing, `Lacks` raises
+  `ERR_LIBRARY`, on any thread, and `Driver.Main` names the procedure and the folder and ends with exit code 2. A procedure that is there with other
+  arguments than this compiler gives is not noticed.
+- Every project is compiled by itself, so each uses its own library. The kept object files go by the LLVM text, so two libraries never mix.
+- **Tested:** `tests/step10/library`.
+
 ## The compiler program
 
 - Written in the VB6 subset UBE compiles: modules, classes, UDTs, arrays, Long, String, Boolean. No

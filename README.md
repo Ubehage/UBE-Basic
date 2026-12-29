@@ -110,6 +110,7 @@ ube <project.ube | project.vbp | module.bas> [output] [options]
 |---|---|
 | `-target windows` or `-target linux` | The system to make the program for, whichever system you are on |
 | `-d A=1:B=2` | Constants for conditional compilation |
+| `-library folder` | Another standard library for this program: a copy of the `std-lib` folder with your changes. `Library=folder` in the project file does the same |
 | `-debug` | A debug build: `Debug.Print` and `Debug.Assert` take effect, and the debugger can follow the program |
 | `-keep` | Keep the intermediate files |
 

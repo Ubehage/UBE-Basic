@@ -407,10 +407,7 @@ Friend Function RuntimeSymbol(ByVal Name As String) As String
     pi = c.FindRuntime("Runtime", Name)
     If pi < 0 Then pi = c.FindRuntime("Variants", Name)
     If pi < 0 Then pi = c.FindRuntime("ObjectLocks", Name)
-    If pi < 0 Then
-        d.Add m.FileName, 0, "std-lib has no Runtime." & Name
-        Exit Function
-    End If
+    If pi < 0 Then c.Lacks "Runtime." & Name
     NeedDeclare pi
     RuntimeSymbol = SymRef(c.ProcSymbol(pi))
 End Function
@@ -424,10 +421,10 @@ End Function
 ' The function the vtables have for a member of IUnknown or IDispatch: the thunk (see AddressOf) of SysCom.Name.
 Friend Function ComSymbol(ByVal Name As String) As String
     Dim pi As Long, sym As String
-    pi = c.FindRuntime("SysCom", Name)
+    pi = c.NeedRuntime("SysCom", Name)
     sym = c.ProcSymbol(pi) & ".$cb"
     ComSymbol = SymRef(sym)
-    WantProc c.FindRuntime("SysCom", "ComFaces")
+    WantProc c.NeedRuntime("SysCom", "ComFaces")
     If c.ProcModule(pi) = mIdx Then
         NeedThunk pi, sym
     ElseIf InStr(mDeclared, "|" & sym & "|") = 0 Then
@@ -723,15 +720,15 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     Set mainMod = c.Module(c.ProcModule(MainProc))
     isFn = (mainMod.Flags(c.ProcNode(MainProc)) And PF_FUNCTION) <> 0
     t.AppendLine DeclareOf(MainProc)
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramStart"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "TlsStart"))
-    If c.MemberNamed("previnstance") Then t.AppendLine DeclareOf(c.FindRuntime("AppData", "AppStart"))
-    If c.ComAtStart Then t.AppendLine DeclareOf(c.FindRuntime("SysCom", "SysComStart"))
-    If c.LooksAtStart Then t.AppendLine DeclareOf(c.FindRuntime("FarLooks", "LooksReady"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ForeignEnd"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramEnd"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramWait"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ObjTakeNewest"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ProgramStart"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "TlsStart"))
+    If c.MemberNamed("previnstance") Then t.AppendLine DeclareOf(c.NeedRuntime("AppData", "AppStart"))
+    If c.ComAtStart Then t.AppendLine DeclareOf(c.NeedRuntime("SysCom", "SysComStart"))
+    If c.LooksAtStart Then t.AppendLine DeclareOf(c.NeedRuntime("FarLooks", "LooksReady"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ForeignEnd"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ProgramEnd"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ProgramWait"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ObjTakeNewest"))
     If c.OutOfProcess Then
         ' (the count is a DLL's: SysServe.ServeIdle)
         t.AppendLine "@ube.objects = global i64 0, align 8"
@@ -774,15 +771,15 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     End If
     t.AppendLine "  %code = alloca i32, align 4"
     t.AppendLine "  store i32 0, ptr %code, align 4"
-    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ProgramStart"))) & "(ptr null, " & StartArgs & ", ptr %tbslot)"
+    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ProgramStart"))) & "(ptr null, " & StartArgs & ", ptr %tbslot)"
     t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
     t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
-    t.AppendLine "  %sl = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "TlsStart"))) & "(ptr %tb, i64 ptrtoint (ptr @ube.threadgone to i64))"
+    t.AppendLine "  %sl = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "TlsStart"))) & "(ptr %tb, i64 ptrtoint (ptr @ube.threadgone to i64))"
     If c.MemberNamed("previnstance") Then
-        t.AppendLine "  %sp = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("AppData", "AppStart"))) & "(ptr %tb)"
+        t.AppendLine "  %sp = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("AppData", "AppStart"))) & "(ptr %tb)"
     End If
-    If c.ComAtStart Then t.AppendLine "  %sc = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("SysCom", "SysComStart"))) & "(ptr %tb)"
-    If c.LooksAtStart Then t.AppendLine "  %lk = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("FarLooks", "LooksReady"))) & "(ptr %tb)"
+    If c.ComAtStart Then t.AppendLine "  %sc = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("SysCom", "SysComStart"))) & "(ptr %tb)"
+    If c.LooksAtStart Then t.AppendLine "  %lk = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("FarLooks", "LooksReady"))) & "(ptr %tb)"
     If ready >= 0 Then t.AppendLine "  %so = call i32 " & SymRef(c.ProcSymbol(ready)) & "(ptr %tb)"
     If isFn Then
         t.AppendLine "  %s1 = call i32 " & SymRef(c.ProcSymbol(MainProc)) & "(ptr %tb, ptr %code)"
@@ -792,13 +789,13 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine "  %cv = load i32, ptr %code, align 4"
     ' after a normal end: wait for the threads, then Class_Terminate of every object still alive, newest
     ' first (an error or End in one ends the program there). After End or an error, none runs (as VB6).
-    t.AppendLine "  %sw = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ProgramWait"))) & "(ptr %tb, i32 %s1)"
+    t.AppendLine "  %sw = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ProgramWait"))) & "(ptr %tb, i32 %s1)"
     t.AppendLine "  %objslot = alloca i64, align 8"
     t.AppendLine "  %normal = icmp eq i32 %s1, 0"
     t.AppendLine "  br i1 %normal, label %live, label %finish"
     t.AppendLine "live:"
     t.AppendLine "  store i64 0, ptr %objslot, align 8"
-    t.AppendLine "  %st = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ObjTakeNewest"))) & "(ptr %tb, ptr %objslot)"
+    t.AppendLine "  %st = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ObjTakeNewest"))) & "(ptr %tb, ptr %objslot)"
     t.AppendLine "  %oi = load i64, ptr %objslot, align 8"
     t.AppendLine "  %none = icmp eq i64 %oi, 0"
     t.AppendLine "  br i1 %none, label %finish, label %term"
@@ -816,7 +813,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine "  call void @ube.release(ptr %tb, ptr %o)"
     t.AppendLine "  br label %live"
     t.AppendLine "finish:"
-    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ProgramEnd"))) & _
+    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ProgramEnd"))) & _
         "(ptr %tb, i32 %s1, i32 %cv, i32 " & IIfL(isFn, 1, 0) & ")"
     t.AppendLine "  ret i32 0"
     t.AppendLine "}"
@@ -831,12 +828,12 @@ Private Function ComponentEntry(ByVal t As TextBuilder, ByVal Late As Boolean) A
     For mi = 0 To c.ModuleCount - 1
         If c.Module(mi).ComRoot Then Exit For
     Next
-    startSym = SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ServerStart")))
-    blockSym = SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "CallbackBlock")))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ServerStart"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "CallbackBlock"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ForeignEnd"))
-    If Not c.TargetLinux Then t.AppendLine DeclareOf(c.FindRuntime("SysWin", "SysHeapGone"))
+    startSym = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ServerStart")))
+    blockSym = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "CallbackBlock")))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ServerStart"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "CallbackBlock"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ForeignEnd"))
+    If Not c.TargetLinux Then t.AppendLine DeclareOf(c.NeedRuntime("SysWin", "SysHeapGone"))
     t.AppendLine DeclareOf(c.FindProcQualified(mi, "@ready", mi))
     t.AppendLine "@ube.inst = internal global i64 0, align 8"
     t.AppendLine "@ube.state = internal global i32 0, align 4"
@@ -950,7 +947,7 @@ Private Function ComponentEntry(ByVal t As TextBuilder, ByVal Late As Boolean) A
     t.AppendLine "  %u = icmp eq i64 %ending, 0"
     t.AppendLine "  br i1 %u, label %unload, label %none"
     t.AppendLine "unload:"
-    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("SysWin", "SysHeapGone"))) & "(ptr null)"
+    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("SysWin", "SysHeapGone"))) & "(ptr null)"
     t.AppendLine "  ret i32 1"
     t.AppendLine "none:"
     t.AppendLine "  ret i32 1"
@@ -976,7 +973,7 @@ Private Sub EntryRest(ByVal t As TextBuilder, ByVal Late As Boolean)
     t.Append threadDecls
     ' the thread slot's destructor (Runtime.TlsStart): a thread ends whose slot holds Block
     t.AppendLine "define internal void @ube.threadgone(ptr %tb) #0 {"
-    t.AppendLine "  %s = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ForeignEnd"))) & "(ptr %tb)"
+    t.AppendLine "  %s = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ForeignEnd"))) & "(ptr %tb)"
     t.AppendLine "  ret void"
     t.AppendLine "}"
     t.Append ObjHelpers()
@@ -2525,10 +2522,10 @@ End Function
 Private Function HeapStart() As String
     Dim t As TextBuilder, k As Long, j As Long, ma As String, mf As String
     Set t = New TextBuilder
-    NeedDeclare c.FindRuntime("Runtime", "MemAlloc")
-    NeedDeclare c.FindRuntime("Runtime", "MemFree")
-    ma = SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "MemAlloc")))
-    mf = SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "MemFree")))
+    NeedDeclare c.NeedRuntime("Runtime", "MemAlloc")
+    NeedDeclare c.NeedRuntime("Runtime", "MemFree")
+    ma = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "MemAlloc")))
+    mf = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "MemFree")))
     For k = 0 To mHeapCount - 1
         t.AppendLine "  %heap." & k & " = alloca i64, align 8"
     Next
@@ -5834,7 +5831,7 @@ Private Sub GenCallStatement(ByVal Node As Long)
     If m.B(Node) = 0 And c.Module(c.ProcModule(pi)).IsLibrary Then
         ' Randomize without a number: the time of day
         If c.Module(c.ProcModule(pi)).ModuleName = "Math" And c.Module(c.ProcModule(pi)).Text(c.ProcNode(pi)) = "Randomize" Then
-            pi = c.FindRuntime("Runtime", "RndSeedTimer")
+            pi = c.NeedRuntime("Runtime", "RndSeedTimer")
         End If
     End If
     GenCall pi, m.B(Node), Node, ty, ts, False
@@ -6644,12 +6641,12 @@ Private Sub GenMidStatement(ByVal Node As Long)
         ok = IsElementRef(x, True) Or IsVariantIndex(x)
     End Select
     If ok And TypeOfNode(x) = TY_VARIANT Then
-        v = GenCall(c.FindRuntime("VariantFns", "Var" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
+        v = GenCall(c.NeedRuntime("VariantFns", "Var" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
         Exit Sub
     End If
     If ok Then ok = (TypeOfNode(x) = TY_STRING Or c.IsFixStr(TypeOfNode(x)))
     If Not ok Then Err1 Node, "the Mid statement needs a String or Variant variable": Exit Sub
-    v = GenCall(c.FindRuntime("Runtime", "Str" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
+    v = GenCall(c.NeedRuntime("Runtime", "Str" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
 End Sub
 
 Private Function IsPlainVariable(ByVal Expr As Long) As Boolean
@@ -6745,7 +6742,7 @@ Private Function GenCallNew(ByVal Node As Long, ByRef ResTy As Long, ByRef ResTe
     Dim box() As String, tys() As Long, ex() As Long, seq() As Long, pnode() As Long, x As Long, word As Long, info As String
     ResTy = TY_LONG: GenCallNew = "0"
     tk = c.FindModule("Thread", -1)
-    If tk < 0 Then Err1 Node, "std-lib has no Thread class": Exit Function
+    If tk < 0 Then c.Lacks "the class Thread"
     callee = m.A(Node)
     If m.Kind(callee) = ND_MEMBER Then isMember = (ModuleOfRef(m.A(callee)) < 0)
     If isMember Then
@@ -6871,18 +6868,18 @@ Private Function GenCallNewLate(ByVal Obj As String, ByVal InVariant As Boolean,
     sym = "@" & Mid$(SymRef(m.SymbolName & ".callnew.late"), 2)
     If InStr(mDeclared, "|callnew.late|") = 0 Then
         mDeclared = mDeclared & "callnew.late|"
-        NeedDeclare c.FindRuntime("Runtime", "ThreadEnter")
-        NeedDeclare c.FindRuntime("Runtime", "ThreadExit")
-        NeedDeclare c.FindRuntime("Late", "LateRun")
+        NeedDeclare c.NeedRuntime("Runtime", "ThreadEnter")
+        NeedDeclare c.NeedRuntime("Runtime", "ThreadExit")
+        NeedDeclare c.NeedRuntime("Late", "LateRun")
         Set t = New TextBuilder
         t.AppendLine "define internal " & IIfS(c.TargetLinux, "ptr ", "i32 ") & sym & "(ptr %blk) #0 {"
         t.AppendLine "  %tbslot = alloca i64, align 8"
         t.AppendLine "  %bi = ptrtoint ptr %blk to i64"
-        t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
+        t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
         t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
         t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
-        t.AppendLine "  %s1 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Late", "LateRun"))) & "(ptr %tb, i64 %bi)"
-        t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 %s1, i64 %bi)"
+        t.AppendLine "  %s1 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Late", "LateRun"))) & "(ptr %tb, i64 %bi)"
+        t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 %s1, i64 %bi)"
         t.AppendLine "  ret " & IIfS(c.TargetLinux, "ptr null", "i32 0")
         t.AppendLine "}"
         mFuncs.Append t.ToText()
@@ -6942,12 +6939,12 @@ Private Sub WriteThunk(ByVal Sym As String, ByVal Pi As Long, ByVal pm As Source
     ByRef Tys() As Long, ByVal N As Long, ByVal ByAddress As Boolean, ByVal WithMe As Boolean)
     Dim t As TextBuilder, i As Long, args As String, a As String, rty As Long, callee As String
     Set t = New TextBuilder
-    NeedDeclare c.FindRuntime("Runtime", "ThreadEnter")
-    NeedDeclare c.FindRuntime("Runtime", "ThreadExit")
+    NeedDeclare c.NeedRuntime("Runtime", "ThreadEnter")
+    NeedDeclare c.NeedRuntime("Runtime", "ThreadExit")
     t.AppendLine "define internal " & IIfS(c.TargetLinux, "ptr ", "i32 ") & SymRef(Sym) & "(ptr %blk) #0 {"
     t.AppendLine "  %tbslot = alloca i64, align 8"
     t.AppendLine "  %bi = ptrtoint ptr %blk to i64"
-    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
+    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
     t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
     t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
     args = "ptr %tb"
@@ -7005,7 +7002,7 @@ Private Sub WriteThunk(ByVal Sym As String, ByVal Pi As Long, ByVal pm As Source
     Else
         t.AppendLine "  %s1 = call i32 " & callee & "(" & args & ")"
     End If
-    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 %s1, i64 %bi)"
+    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 %s1, i64 %bi)"
     t.AppendLine "  ret " & IIfS(c.TargetLinux, "ptr null", "i32 0")
     t.AppendLine "}"
     mFuncs.Append t.ToText()
@@ -7769,9 +7766,9 @@ Private Sub WriteDeclThunk(ByVal Sym As String, ByVal pm As SourceModule, ByVal 
     StartBlock "failed"
     RuntimeCallNoCheck "DeclFree", "i64 " & PtrToInt(LoadPtr("%frame"))
     r = NewTmp(): Emit r & " = load i32, ptr %status, align 4"
-    Emit NewTmp() & " = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 " & r & ", i64 %bi)"
-    NeedDeclare c.FindRuntime("Runtime", "ThreadEnter")
-    NeedDeclare c.FindRuntime("Runtime", "ThreadExit")
+    Emit NewTmp() & " = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 " & r & ", i64 %bi)"
+    NeedDeclare c.NeedRuntime("Runtime", "ThreadEnter")
+    NeedDeclare c.NeedRuntime("Runtime", "ThreadExit")
     Set t = New TextBuilder
     t.AppendLine "define internal " & IIfS(c.TargetLinux, "ptr ", "i32 ") & SymRef(Sym) & "(ptr %blk) #0 {"
     t.Append mAlloca.ToText()
@@ -7781,7 +7778,7 @@ Private Sub WriteDeclThunk(ByVal Sym As String, ByVal pm As SourceModule, ByVal 
     t.AppendLine "  %frame = alloca ptr, align 8"
     t.AppendLine "  store ptr null, ptr %frame, align 8"
     t.AppendLine "  %bi = ptrtoint ptr %blk to i64"
-    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
+    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
     t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
     t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
     t.Append mBody.ToText()
@@ -9193,12 +9190,7 @@ Private Function RuntimeCallRaw(ByVal Name As String, ByVal Args As String, ByVa
     If pi < 0 Then pi = c.FindRuntime("Records", Name)
     If pi < 0 Then pi = c.FindRuntime("Components", Name)
     If pi < 0 Then pi = c.FindRuntime("DebugTalk", Name)
-    If pi < 0 Then
-        d.Add m.FileName, 0, "std-lib has no Runtime." & Name
-        mProcFailed = True
-        RuntimeCallRaw = "0"
-        Exit Function
-    End If
+    If pi < 0 Then c.Lacks "Runtime." & Name
     NeedDeclare pi
     a = "ptr %tb"
     If Args <> "" Then a = a & ", " & Args
@@ -11702,7 +11694,7 @@ Private Function StringsForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As L
         Result = GenCall(InStr2Proc(), a, Node, Ty, TempSlot, True)
     Case "instrb"
         If cnt <> 2 Then Exit Function
-        Result = GenCall(c.FindRuntime("Runtime", "StrInStrB2"), a, Node, Ty, TempSlot, True)
+        Result = GenCall(c.NeedRuntime("Runtime", "StrInStrB2"), a, Node, Ty, TempSlot, True)
     Case "string"
         If cnt <> 2 Then Exit Function
         Result = GenRepeat(m.A(a), m.A(m.NextNode(a)), Ty, TempSlot, Node)
@@ -11715,7 +11707,7 @@ End Function
 
 ' InStr with two arguments.
 Private Function InStr2Proc() As Long
-    If m.CompareText Then InStr2Proc = c.FindRuntime("Searches", "InStrText2") Else InStr2Proc = c.FindRuntime("Runtime", "StrInStr2")
+    If m.CompareText Then InStr2Proc = c.NeedRuntime("Searches", "InStrText2") Else InStr2Proc = c.NeedRuntime("Runtime", "StrInStr2")
 End Function
 
 ' The function that a call of std-lib's Pi with these arguments goes to: for one of Strings with a Compare argument that is left
@@ -11751,7 +11743,7 @@ Private Function SearchTwin(ByVal Pi As Long, ByVal Args As Long) As Long
         If m.Kind(x) = ND_MISSING Then x = 0
     End If
     If last = "localeid" Then
-        If x = 0 Then SearchTwin = c.FindRuntime("TextForms", "StrConvUser")
+        If x = 0 Then SearchTwin = c.NeedRuntime("TextForms", "StrConvUser")
         Exit Function
     End If
     If x = 0 Then
@@ -12057,7 +12049,7 @@ Private Function VariantForm(ByVal Pi As Long, ByVal Nm As String, ByVal Module 
         Loop
         If TypeOfNode(x) = c.ArrayOf(TY_STRING) Then Exit Function
         VariantForm = True
-        Result = GenCall(c.FindRuntime("VariantFns", IIf(Nm = "join", "JoinAny", "FilterAny")), m.B(Node), Node, Ty, TempSlot, True)
+        Result = GenCall(c.NeedRuntime("VariantFns", IIf(Nm = "join", "JoinAny", "FilterAny")), m.B(Node), Node, Ty, TempSlot, True)
         Exit Function
     End If
     If Nm = "string" Or m.TypeId(m.A(Node)) = TY_STRING Then Exit Function
@@ -12068,7 +12060,7 @@ Private Function VariantForm(ByVal Pi As Long, ByVal Nm As String, ByVal Module 
     VariantForm = True
     If cnt = 2 Then
         If Nm = "instr" Then Pi = InStr2Proc()
-        If Nm = "instrb" Then Pi = c.FindRuntime("Runtime", "StrInStrB2")
+        If Nm = "instrb" Then Pi = c.NeedRuntime("Runtime", "StrInStrB2")
     End If
     If (Nm = "len" Or Nm = "lenb") And cnt = 1 And m.Kind(m.A(m.B(Node))) <> ND_NAMEDARG Then
         ' (of a Type in it: its size)

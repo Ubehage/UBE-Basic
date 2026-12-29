@@ -16,6 +16,8 @@ Public Const TK_ASM As Long = 10        ' a line between Asm and End Asm, as wri
 Public Const TK_DATE As Long = 9        ' a date literal. Text: its Double's bits (SoftFloat)
 
 ' Node kinds
+Public Const ERR_LIBRARY As Long = 20001      ' the standard library lacks what Err.Description names (Compilation.Lacks)
+
 Public Const ND_MODULE As Long = 1
 ' The first character of a name that means std-lib's, whatever the program has of that name (Compilation.DropQualifiers).
 Public Const STD_MARK As String = "~"
