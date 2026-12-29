@@ -21,6 +21,10 @@ own SyncLock one
 own CallNew 1 2
 own CallNew 3 4
 8
+the program's CallNew 5
+the program's CallNew 10
+the program's CallNew 5
+given 105
 own RaisePending
 own MemCopy two
 -5 own text 3

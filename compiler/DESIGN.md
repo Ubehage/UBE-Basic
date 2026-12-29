@@ -1786,7 +1786,8 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   (`CodeGen.MadeHere`) and its own text constants (`ConstValue`). The parser knows `LongLong`, `LongPtr`, `Long128` and `Decimal` but keeps
   their names in `TypeText`, so that `ResolveTypes` can give them to a Type of the program. `Asm` and `SyncLock` need their `End` in the
   procedure (`Lexer.AtAsm`, `Parser.EndsLater`), else they are names; `CallNew` needs
-  a name after it (`Parser.AtCallNew`). Tested in `tests/step7/names`.
+  a name after it (`Parser.AtCallNew`), and a Public procedure CallNew in any standard module of the program makes it that procedure in all
+  (`Driver.TakeOwnWords` reads the modules again that took the word for UBE's). Tested in `tests/step7/names`.
 - **Parameters with the name of a function:** `Compilation.PartNames`, when the types are known. Where a use can only mean the function (a single
   value followed by arguments, a call statement, a type character of another type, named arguments, `.member` of a single value), the
   parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its

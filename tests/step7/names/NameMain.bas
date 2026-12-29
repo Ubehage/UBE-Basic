@@ -52,6 +52,11 @@ Sub Main()
     Console.WriteLine AsmCalls()
     SyncLock "one"
     UseCallNew
+    Dim job As Long
+    job = 5
+    CallNew job
+    CallNew Double(job)
+    Console.WriteLine "given " & CallNew(job)
     RaisePending
     MemCopy "two"
     Console.WriteLine MemLong(5) & " " & StrToDouble("text") & " " & CDbl("1.5") * 2
@@ -60,15 +65,19 @@ Sub Main()
     WithRealWords
 End Sub
 
+Private Function Double(ByVal X As Long) As Long
+    Double = X * 2
+End Function
+
 ' In a procedure that has the ends of the blocks, the words are UBE's.
 Private Sub WithRealWords()
-    Dim o As New VBA.Collection, n As Long, CallNew As Long
+    Dim o As New VBA.Collection, n As Long, After As Long
     SyncLock o
         n = 1
     End SyncLock
     Asm
         mov n, 77
     End Asm
-    CallNew = n + 1
-    Console.WriteLine "block " & n & " " & CallNew
+    After = n + 1
+    Console.WriteLine "block " & n & " " & After
 End Sub

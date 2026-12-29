@@ -62,6 +62,9 @@ Public ComRoot As Boolean         ' of it the module that others call: all of it
 Public ComFile As String          ' the name of the library's file: the program finds a component beside itself without the registry
 Public MadeToken As Long          ' and the first token and the first node of what was made
 Public FirstMade As Long
+Public GivesCallNew As Boolean    ' a module with a Public procedure of its own named CallNew,
+Public SaysCallNew As Boolean     ' a module that uses the word as UBE's,
+Public OwnCallNew As Boolean      ' and one where it is the program's, because another module gives it (Driver.TakeOwnWords)
 Public StartCol As Long           ' the column of the statement that is parsed
 Private mCol() As Long
 Private mTokCol() As Long

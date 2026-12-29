@@ -35,6 +35,7 @@ Private mUsed As ComTypes          ' the type libraries of the program
 Private mFar As String             ' "|Library.Class|...": the ActiveX controls on its forms
 Private mComp As Compilation
 Private mMods() As SourceModule
+Private mOwnCallNew As Boolean     ' CallNew is a procedure of the program in the modules that ParseOne reads now
 Private mDiags() As Diagnostics
 Private mLlFiles() As String
 Private mImports() As String
@@ -632,7 +633,9 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     For i = 0 To n - 1
         Set mDiags(i) = New Diagnostics
     Next
+    mOwnCallNew = False
     RunJobs JOB_PARSE, n
+    TakeOwnWords Proj, n
     ReDim mods(0 To n - 1)
     For i = 0 To n - 1
         Set mods(i) = mMods(i)
@@ -671,6 +674,22 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     If Diag.Count = 0 Then comp.LookForLocks
     If Diag.Count = 0 Then comp.LookForCom
 End Function
+
+' A Public procedure CallNew of one module is what the word means in all of the program's (the nearest definition), but only the parser tells
+' the word from a name: the modules that took it for UBE's are read again.
+Private Sub TakeOwnWords(ByVal Proj As ProjectFile, ByVal Count As Long)
+    Dim i As Long
+    For i = 0 To Count - 1
+        If mMods(i).GivesCallNew And Not Proj.ModLibrary(i) Then mOwnCallNew = True
+    Next
+    If Not mOwnCallNew Then Exit Sub
+    For i = 0 To Count - 1
+        If mMods(i).SaysCallNew And Not Proj.ModLibrary(i) Then
+            Set mDiags(i) = New Diagnostics
+            Set mMods(i) = ParseOne(Proj, i, mDiags(i), mUserConsts)
+        End If
+    Next
+End Sub
 
 Private Function ResFault(ByVal Path As String, ByVal Proj As ProjectFile, ByVal Text As String) As String
     ResFault = Path & "(" & Proj.ResLine & "): error: " & Text
@@ -885,6 +904,7 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
     ' with VBA's): "~" cannot be in a name, so their symbols stay apart.
     If sm.IsLibrary Then sm.SymbolName = "std~" & sm.ModuleName Else sm.SymbolName = sm.ModuleName
     sm.IsClass = Proj.ModClass(i)
+    sm.OwnCallNew = mOwnCallNew
     If Proj.ModOuter(i) Then text = sm.TakeOuter(Proj.ModName(i - 1)) Else text = SourceText(Proj.ModPath(i))
     If Proj.ModForm(i) Then
         Set ff = New FormFile
