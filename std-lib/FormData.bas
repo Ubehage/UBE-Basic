@@ -759,11 +759,15 @@ Public Function CursorOf(ByVal Pointer As Long) As LongLong
     CursorOf = Win32.LoadCursorW(0, 32500 + n)
 End Function
 
-' Screen.MousePointer changed: at once when the mouse is over a window of the program.
+' A MousePointer or MouseIcon changed: seen at once when the mouse is over a window of the program, also while it rests.
+' While a button is held down it is the pointer of the control that has the mouse, wherever the mouse is.
 Public Sub ShowPointer()
     Dim p As LongLong, h As LongLong
-    Win32.GetCursorPos VarPtr(p)
-    h = Win32.WindowFromPoint(p)
+    h = Win32.GetCapture()
+    If h = 0 Then
+        Win32.GetCursorPos VarPtr(p)
+        h = Win32.WindowFromPoint(p)
+    End If
     If Not VisualOf(h) Is Nothing Then Win32.SendMessageW h, 32, h, 33554433        ' WM_SETCURSOR: HTCLIENT, WM_MOUSEMOVE
 End Sub
 
