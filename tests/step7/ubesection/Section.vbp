@@ -1,0 +1,22 @@
+Type=Exe
+Module=Start; Start.bas
+Startup="Sub Main"
+ExeName32="Section.exe"
+Name="Section"
+Title="Section"
+MajorVer=2
+MinorVer=5
+CompilationType=0
+
+[MS Transaction Server]
+AutoRefresh=1
+MajorVer=9
+Console=No
+
+[UBE]
+Console=Yes
+MinorVer=6
+Consoles=Yes
+
+[Other]
+MinorVer=7

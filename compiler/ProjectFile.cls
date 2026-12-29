@@ -225,7 +225,7 @@ End Sub
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
     Dim text As String, lines() As String, i As Long, ln As String, key As String, value As String
-    Dim folder As String, p As Long, internalList As String, first As Long, outFolder As String, compatLine As Long
+    Dim folder As String, p As Long, internalList As String, first As Long, outFolder As String, compatLine As Long, section As String
     If Not SourceThere(Path) Then Load = "the project file " & Path & " was not found": Exit Function
     text = SourceText(Path)
     text = Replace(text, vbCrLf, vbLf)
@@ -235,9 +235,10 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
     first = mCount
     For i = 0 To UBound(lines)
         ln = Trim$(lines(i))
-        If Left$(ln, 1) = "[" Then Exit For      ' VB6's own sections ([VBCompiler] ...) end the list
+        ' of the sections only [UBE] is read: the place for lines that VB6 does not know, which it refuses among its own
+        If Left$(ln, 1) = "[" Then section = LCase$(ln)
         p = InStr(ln, "=")
-        If p > 1 Then
+        If p > 1 And (section = "" Or section = "[ube]") Then
             key = LCase$(Trim$(Left$(ln, p - 1)))
             value = Trim$(Mid$(ln, p + 1))
             Select Case key
@@ -347,6 +348,8 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                 If Not IsLibrary Then CondComp = Unquote(value)
             Case "internal"
                 internalList = internalList & "," & LCase$(Replace(Unquote(value), " ", "")) & ","
+            Case Else
+                If section <> "" And Not IsLibrary Then Warning Path, i, "UBE has no line " & Trim$(Left$(ln, InStr(ln, "=") - 1)) & "= in a project file"
             End Select
         End If
     Next
