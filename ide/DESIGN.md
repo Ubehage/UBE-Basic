@@ -117,6 +117,17 @@ windows of their own.
 
 A change makes the head longer or shorter. `ModuleDoc.HeadMoved` tells by how much, and the lines of the errors move with it until the next check.
 
+### The menu editor
+
+`MenuBox.frm` is VB6's dialog, and `MenuPlan` its lines without a window: which item stands where and how deep, what may move, and what VB6 refuses, with VB6's messages. The dialog changes the plan
+only; OK gives the whole plan to `Designer.PutMenus`, which is one change for Undo. An item that stays keeps its lines, so what the dialog does not show is not lost.
+
+More than VB6 has: a shortcut can be pressed as well as chosen from the list, a new item gets a name that is made from its caption and the menu it is in (`mnuFileOpen`), Alt and the arrow keys
+move an item, and deleting an item that has a submenu keeps the submenu.
+
+On the form a menu opens with a click as in the running program, and a click on an item goes to its `Click` procedure. The title, the menu bar and the menus have the system's colours, not the IDE's:
+they are part of the form.
+
 ### What it does as VB6
 
 Selecting (click, Shift or Ctrl and click, a frame drawn around them, Tab), the last one chosen being the one the others follow; moving and sizing by the mouse on a grid of 120 twips (Tools, Options: Align to Grid,

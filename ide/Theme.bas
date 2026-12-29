@@ -73,6 +73,7 @@ Public Function IconOf(ByVal Name As String) As String
     Case "over": IconOf = "#2 l3,11,3,7 l3,7,6,4 l6,4,11,4 l11,4,14,7 l14,7,14,11 l11,8,14,11 l17,8,14,11 #0 l6,15,11,15"
     Case "out": IconOf = "#2 l9,14,9,5 l6,8,9,5 l12,8,9,5 #0 l3,16,15,16"
     Case "break": IconOf = "#3 d9,9,5"
+    Case "menus": IconOf = "b2,3,16,15 l2,6,16,6 l4,9,10,9 l4,12,12,12"
     Case "split": IconOf = "b2,3,16,15 l9,3,9,15"
     Case "project": IconOf = "#2 b2,4,16,15 f2,4,16,7"
     Case "folder": IconOf = "#4 f2,5,16,14 f2,3,8,5"

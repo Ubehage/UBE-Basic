@@ -240,12 +240,12 @@ Private Sub PutRow(ByVal Name As String, ByVal Kind As Long, ByVal Values As Str
             isFirst = False
         Next
         Select Case Kind
-        Case PK_FLAG, PK_CHOICE, PK_SOURCE: b = RB_LIST
+        Case PK_FLAG, PK_CHOICE, PK_SOURCE, PK_KEYS: b = RB_LIST
         Case PK_COLOR: b = RB_LIST: If s <> "" Then ic = "=" & ColorNumber(s)
         Case PK_ITEMS, PK_DATA: b = RB_LIST Or RB_FIXED
         Case PK_LINES: b = RB_LIST Or RB_FIXED: s = Replace(s, vbCrLf, " ")
         Case PK_FONT, PK_PICTURE: b = RB_DOTS Or RB_FIXED
-        Case PK_OTHER, PK_FORMAT, PK_KEYS: b = RB_FIXED
+        Case PK_OTHER, PK_FORMAT: b = RB_FIXED
         Case PK_TEXT: If Name = "Caption" Or Name = "Text" Then b = RB_LIVE
         End Select
     End If
@@ -489,7 +489,7 @@ Private Sub Rows_RowOpened(ByVal Index As Long)
     On Error GoTo Fault
     Select Case mRowKind(Index)
     Case 0: Toggle Index
-    Case PK_FLAG, PK_CHOICE, PK_SOURCE, PK_PLAIN
+    Case PK_FLAG, PK_CHOICE, PK_SOURCE, PK_KEYS, PK_PLAIN
         w = Split(ValuesFor(Index), "|")
         If UBound(w) < 0 Then Rows.StartEdit Index: Exit Sub
         s = Rows.RowText(Index, 1)
@@ -554,6 +554,7 @@ Private Function ValuesFor(ByVal Index As Long) As String
     Dim it As FormItem
     Select Case mRowKind(Index)
     Case PK_FLAG: ValuesFor = "True|False"
+    Case PK_KEYS: ValuesFor = AllKeys()
     Case PK_SOURCE
         For Each it In mDesign.Tree.All()
             If LCase$(it.OwnClass1) = "data" Then ValuesFor = ValuesFor & "|" & it.Name
@@ -570,7 +571,7 @@ Private Sub OpenFor(ByVal Index As Long)
     Select Case mRowKind(Index)
     Case PK_FONT: If MayChange() Then RaiseEvent FontAsked: Refresh1
     Case PK_PICTURE: If MayChange() Then RaiseEvent PictureAsked(mRowName(Index)): Refresh1
-    Case PK_FLAG, PK_CHOICE, PK_SOURCE, PK_PLAIN
+    Case PK_FLAG, PK_CHOICE, PK_SOURCE, PK_KEYS, PK_PLAIN
         w = Split(ValuesFor(Index), "|")
         If UBound(w) < 0 Then Exit Sub
         Drop.SetColumns "Value", "100", False

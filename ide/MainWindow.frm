@@ -853,8 +853,14 @@ Begin VB.Form MainWindow
          Tag             =   "addproc"
       End
       Begin VB.Menu ToolsDo
-         Caption         =   "&Options..."
+         Caption         =   "&Menu Editor..."
          Index           =   1
+         Shortcut        =   ^E
+         Tag             =   "menus"
+      End
+      Begin VB.Menu ToolsDo
+         Caption         =   "&Options..."
+         Index           =   2
          Tag             =   "options"
       End
    End
@@ -960,55 +966,60 @@ Begin VB.Form MainWindow
          Tag             =   "code"
       End
       Begin VB.Menu StageDo
-         Caption         =   "-"
+         Caption         =   "&Menu Editor..."
          Index           =   1
+         Tag             =   "menus"
+      End
+      Begin VB.Menu StageDo
+         Caption         =   "-"
+         Index           =   2
       End
       Begin VB.Menu StageDo
          Caption         =   "&Lock Controls"
-         Index           =   2
+         Index           =   3
          Tag             =   "lock"
       End
       Begin VB.Menu StageDo
          Caption         =   "&Bring to Front"
-         Index           =   3
+         Index           =   4
          Tag             =   "tofront"
       End
       Begin VB.Menu StageDo
          Caption         =   "&Send to Back"
-         Index           =   4
+         Index           =   5
          Tag             =   "toback"
       End
       Begin VB.Menu StageDo
          Caption         =   "-"
-         Index           =   5
+         Index           =   6
       End
       Begin VB.Menu StageDo
          Caption         =   "Cu&t"
-         Index           =   6
+         Index           =   7
          Tag             =   "cut"
       End
       Begin VB.Menu StageDo
          Caption         =   "&Copy"
-         Index           =   7
+         Index           =   8
          Tag             =   "copy"
       End
       Begin VB.Menu StageDo
          Caption         =   "&Paste"
-         Index           =   8
+         Index           =   9
          Tag             =   "paste"
       End
       Begin VB.Menu StageDo
          Caption         =   "&Delete"
-         Index           =   9
+         Index           =   10
          Tag             =   "delete"
       End
       Begin VB.Menu StageDo
          Caption         =   "-"
-         Index           =   10
+         Index           =   11
       End
       Begin VB.Menu StageDo
          Caption         =   "Propertie&s"
-         Index           =   11
+         Index           =   12
          Tag             =   "properties"
       End
    End
@@ -1199,6 +1210,7 @@ Private Sub Form_Load()
         .AddButton "over", "over", "Step Over (Shift+F8)"
         .AddButton "out", "out", "Step Out (Ctrl+Shift+F8)"
         .AddButton ""
+        .AddButton "menus", "menus", "Menu Editor (Ctrl+E)"
         .AddButton "split", "split", "Two editors side by side"
     End With
     LowTabs(0).CanClose = False: LowTabs(1).CanClose = False
@@ -3656,9 +3668,9 @@ Private Sub UpdateCommands()
     Enable FileDo: Enable EditDo: Enable ViewDo: Enable ProjectDo: Enable DebugDo: Enable RunDo: Enable ToolsDo: Enable WindowDo: Enable PopDo: Enable ListDo: Enable WatchDo
     Enable AlignDo: Enable SizeDo: Enable AcrossDo: Enable DownDo: Enable CenterDo: Enable OrderDo: Enable StageDo
     FormatGrid.Enabled = CanDo("size grid"): FormatLock.Enabled = CanDo("lock")
-    If Not PlanNow() Is Nothing Then FormatLock.Checked = PlanNow().Locked: StageDo(2).Checked = PlanNow().Locked
+    If Not PlanNow() Is Nothing Then FormatLock.Checked = PlanNow().Locked: StageDo(3).Checked = PlanNow().Locked
     If PlanNow() Is Nothing Then Tools1.Note = ""
-    For Each k In Array("save", "cut", "copy", "paste", "find", "undo", "redo", "start", "break", "end", "breakpoint", "into", "over", "out")
+    For Each k In Array("save", "cut", "copy", "paste", "find", "undo", "redo", "start", "break", "end", "breakpoint", "into", "over", "out", "menus")
         Tools1.SetButton CStr(k), CanDo(CStr(k))
     Next
     Tools1.SetButton "split", True, mSplit
@@ -3679,7 +3691,7 @@ Private Function CanDo(ByVal Key As String) As Boolean
     isDoc = Not mShown(mNow) Is Nothing
     isCode = Not CodeNow() Is Nothing
     If Not ActiveControl Is Immediate Then Set d = PlanNow()
-    If Not d Is Nothing Then n = d.PickedCount
+    If Not d Is Nothing Then If Not d.MenuPicked Then n = d.PickedCount
     isProject = Work.Projects.Count > 0
     Select Case Key
     Case "new", "open", "addproject", "removeproject", "make", "makeother", "addform", "addmdi", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
@@ -3702,6 +3714,7 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "align grid", "size grid", "center across", "center down": If n > 0 Then CanDo = Not d.Locked
     Case "tofront", "toback": CanDo = n > 0
     Case "lock": CanDo = Not d Is Nothing
+    Case "menus": If isDoc Then If s = dskDesign Then If mShown(mNow).HasForm Then CanDo = (mShown(mNow).Kind <> "propertypage")
     Case "find", "findnext", "findback", "replace", "goto", "indent", "outdent", "comment", "uncomment", "insertfile", "members", "info", "params", "complete", "mark", "marknext", "markback", "markclear", _
         "definition", "breakpoint", "addproc": CanDo = isCode
     Case "closetab", "nexttab", "closeall": CanDo = isDoc
@@ -3863,6 +3876,9 @@ Private Sub Do1(ByVal Key As String)
         s = ProcBox.Ask()
         Unload ProcBox
         If s <> "" Then If MayEdit() Then mHelp.WriteProc Code(mNow), Split(s, vbLf)(0), Split(s, vbLf)(1): Edited1
+    Case "menus"
+        If mShown(mNow).Design Is Nothing Then ShowDoc mShown(mNow), , True
+        If Not mShown(mNow).Design Is Nothing Then If MayChange(mShown(mNow)) Then MenuBox.Edit mShown(mNow).Design: Unload MenuBox
     Case "options"
         If OptionsBox.Ask() Then SaveOptions: PickTheme OptDark: UseLooks
         Unload OptionsBox

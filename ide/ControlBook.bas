@@ -487,3 +487,55 @@ Public Function SystemColors() As String
     SystemColors = "Scroll Bars|Desktop|Active Title Bar|Inactive Title Bar|Menu Bar|Window Background|Window Frame|Menu Text|Window Text|Active Title Bar Text|Active Border|Inactive Border|" & _
         "Application Workspace|Highlight|Highlight Text|Button Face|Button Shadow|Disabled Text|Button Text|Inactive Title Bar Text|Button Highlight|Button Dark Shadow|Button Light Shadow|ToolTip Text|ToolTip"
 End Function
+
+' ---------------------------------------------------------------- the keys of menus
+
+' All that a menu can have, as VB6's list shows them, "|" between them.
+Public Function AllKeys() As String
+    Dim k As Long, s As String, h As Variant
+    s = "(None)"
+    For k = 0 To 25: s = s & "|Ctrl+" & Chr$(65 + k): Next
+    For Each h In Array("", "Ctrl+", "Shift+", "Shift+Ctrl+")
+        For k = 1 To 12
+            If k <> 10 Then s = s & "|" & h & "F" & k
+        Next
+    Next
+    AllKeys = s & "|Ctrl+Ins|Shift+Ins|Del|Shift+Del|Alt+Bksp"
+End Function
+
+' "Shift+Ctrl+F2" of "+^{F2}", as a form's file has it.
+Public Function KeysShown(ByVal Keys As String) As String
+    Dim h As Long
+    If Keys = "" Then KeysShown = "(None)": Exit Function
+    Do While Len(Keys) > 1 And InStr("+^%", Left$(Keys, 1)) > 0
+        h = h Or Choose(InStr("+^%", Left$(Keys, 1)), 1, 2, 4)
+        Keys = Mid$(Keys, 2)
+    Loop
+    KeysShown = IIf((h And 4) <> 0, "Alt+", "") & IIf((h And 1) <> 0, "Shift+", "") & IIf((h And 2) <> 0, "Ctrl+", "")
+    Select Case UCase$(Left$(Keys, 4))
+    Case "{INS": KeysShown = KeysShown & "Ins"
+    Case "{DEL": KeysShown = KeysShown & "Del"
+    Case "{BKS", "{BS}", "{BAC": KeysShown = KeysShown & "Bksp"
+    Case Else: KeysShown = KeysShown & UCase$(Replace(Replace(Keys, "{", ""), "}", ""))
+    End Select
+End Function
+
+' And back; "" for "(None)" and for keys that a menu cannot have.
+Public Function KeysFile(ByVal Shown As String) As String
+    Dim w() As String, k As Long, s As String
+    w = Split(AllKeys(), "|")
+    For k = 1 To UBound(w)
+        If StrComp(w(k), Replace(Shown, " ", ""), vbTextCompare) = 0 Then s = w(k): Exit For
+    Next
+    If s = "" Then Exit Function
+    If InStr(s, "Alt+") > 0 Then KeysFile = "%"
+    If InStr(s, "Shift+") > 0 Then KeysFile = KeysFile & "+"
+    If InStr(s, "Ctrl+") > 0 Then KeysFile = KeysFile & "^"
+    s = Mid$(s, InStrRev(s, "+") + 1)
+    Select Case s
+    Case "Ins": s = "{INSERT}"
+    Case "Del", "Bksp": s = "{" & UCase$(s) & "}"
+    Case Else: If Len(s) > 1 Then s = "{" & s & "}"
+    End Select
+    KeysFile = KeysFile & s
+End Function

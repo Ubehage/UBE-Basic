@@ -184,6 +184,11 @@ Public Property Get Lead() As FormItem
     If mPicked.Count = 0 Then Set Lead = Tree.Root Else Set Lead = mPicked(mPicked.Count)
 End Property
 
+' A menu is selected: it has no place, and only the menu editor takes it away.
+Public Property Get MenuPicked() As Boolean
+    If mPicked.Count > 0 Then MenuPicked = (Tree.LayerOf(Lead) = 2)
+End Property
+
 Public Function IsPicked(ByVal It As FormItem) As Boolean
     Dim c As FormItem
     For Each c In mPicked
@@ -1002,7 +1007,7 @@ Public Function Shown(ByVal It As FormItem, ByVal Name As String) As String
     Case PK_FLAG: Shown = IIf(Val(v) = 0, "False", "True")
     Case PK_CHOICE: Shown = CLng(Val(v)) & " - " & ValueName(info.Values, Val(v))
     Case PK_SIZE, PK_NUMBER: Shown = CStr(Val(v))
-    Case PK_KEYS: Shown = IIf(v = "", "(None)", v)
+    Case PK_KEYS: Shown = KeysShown(v)
     Case PK_INDEX, PK_COLOR: Shown = v
     Case Else: Shown = Plain(v)
     End Select
@@ -1118,9 +1123,13 @@ Private Function SetOne(ByVal It As FormItem, ByVal Name As String, ByVal Text A
     Case PK_DATA
         If It.Has("List") Then PutData It, Text
         Exit Function
+    Case PK_KEYS
+        v = KeysFile(Text)
+        If v = "" And Text <> "" And Text <> "(None)" Then SetOne = BAD_VALUE: Exit Function
     Case Else
         SetOne = BAD_VALUE: Exit Function
     End Select
+    If own = "menu" Then SetOne = MenuProblem(It, key1, v): If SetOne <> "" Then Exit Function
     If own = "listbox" Then
         If (key1 = "style" And v = "1" And It.Num("MultiSelect", 0) <> 0) Or (key1 = "multiselect" And v <> "0" And It.Num("Style", 0) = 1) Then
             SetOne = "MultiSelect must be 0 - None when Style is 1 - Checkbox"
@@ -1181,6 +1190,96 @@ Private Function Follow(ByVal It As FormItem, ByVal Own As String, ByVal Name As
         Dock
     End Select
 End Function
+
+' ---------------------------------------------------------------- menus
+
+' A menu that stands in the form gets a value: what VB6 does not let through.
+Private Function MenuProblem(ByVal It As FormItem, ByVal Name As String, ByVal Value As String) As String
+    Dim c As FormItem, isTop As Boolean, isBar As Boolean
+    If It.Parent Is Nothing Then Exit Function          ' (a line of the menu editor, which looks at all of them itself)
+    isTop = (It.Parent Is Tree.Root)
+    If Name = "caption" Then
+        If Value = """-""" And (isTop Or It.Kids.Count > 0) Then MenuProblem = "Cannot use separator bar as menu name for this control"
+        Exit Function
+    End If
+    isBar = (Shown(It, "Caption") = "-")
+    Select Case Name
+    Case "shortcut"
+        If Value = "" Then Exit Function
+        If isTop Then MenuProblem = "Can't assign shortcut key to a top level menu": Exit Function
+        If isBar Then MenuProblem = "Separator may not be checked or disabled, or have a shortcut key": Exit Function
+        For Each c In Tree.All()
+            If Not c Is It And KeysShown(c.Value("Shortcut")) = KeysShown(Value) Then MenuProblem = "Shortcut key already assigned": Exit Function
+        Next
+    Case "checked"
+        If Value <> "0" And (isTop Or It.Kids.Count > 0) Then MenuProblem = "Can't put check mark here": Exit Function
+        If Value <> "0" And isBar Then MenuProblem = "Separator may not be checked or disabled, or have a shortcut key"
+    Case "enabled"
+        If Value = "0" And isBar Then MenuProblem = "Separator may not be checked or disabled, or have a shortcut key"
+    Case "windowlist"
+        If Value = "0" Then Exit Function
+        If isBar Then MenuProblem = "Separator may not be the Window List menu": Exit Function
+        For Each c In Tree.All()
+            If Not c Is It And c.Num("WindowList", 0) <> 0 Then MenuProblem = "Can't have more than one Window List menu": Exit Function
+        Next
+    Case "negotiateposition"
+        If Value <> "0" And Not isTop Then MenuProblem = "Only Top Level Menus can have non-zero NegotiatePosition"
+    Case "visible"
+        If Value <> "0" Or isTop Then Exit Function
+        For Each c In It.Parent.Kids
+            If Not c Is It And c.Num("Visible", -1) <> 0 Then Exit Function
+        Next
+        MenuProblem = "At least one submenu item must be visible"
+    End Select
+End Function
+
+' For the menu editor: a value of a line that does not stand in the form yet.
+Public Function PutMenuValue(ByVal It As FormItem, ByVal Name As String, ByVal Text As String) As String
+    Dim d As Double
+    If Name = "Index" Then
+        Text = Trim$(Text)
+        If Text <> "" Then
+            If Not ReadNumber(Text, d) Then PutMenuValue = BAD_VALUE: Exit Function
+            If d <> Fix(d) Or d < 0 Or d > 32767 Then PutMenuValue = "Invalid control array index": Exit Function
+            Text = CStr(CLng(d))
+        End If
+        PutRow It, "Index", Text
+    Else
+        PutMenuValue = SetOne(It, Name, Text)
+    End If
+End Function
+
+' Why a menu cannot have the name: it is none, or something else on the form has it.
+Public Function NameProblem(ByVal Name As String) As String
+    Dim c As FormItem
+    If Not IsLegalName(Name) Then NameProblem = "Not a legal object name: '" & Name & "'": Exit Function
+    For Each c In Tree.All()
+        If Tree.LayerOf(c) < 2 And LCase$(c.Name) = LCase$(Name) Then
+            If c Is Tree.Root Then NameProblem = "Name '" & Name & "' conflicts with existing module, project, or object library" Else NameProblem = "'" & Name & "' is a control name"
+            Exit Function
+        End If
+    Next
+End Function
+
+' The menus of the form are these now: List has them line by line, the Tag of each says how deep it stands.
+Public Sub PutMenus(ByVal List As Collection)
+    Dim k As Long, it As FormItem, above(0 To 20) As FormItem
+    For k = Tree.Root.Kids.Count To 1 Step -1
+        If Tree.LayerOf(Tree.Root.Kids(k)) = 2 Then Tree.Root.Kids.Remove k
+    Next
+    Set above(0) = Tree.Root
+    For Each it In List
+        Set it.Parent = above(it.Tag)
+        above(it.Tag).Kids.Add it
+        Set above(it.Tag + 1) = it
+        it.Tag = 0
+    Next
+    Set mPicked = New Collection
+    Commit "Menus"
+    RaiseEvent Picked
+End Sub
+
+' ---------------------------------------------------------------- what only the file knows
 
 ' A property of a library's control that only the file knows.
 Private Function SetForeign(ByVal It As FormItem, ByVal Name As String, ByVal Text As String) As String

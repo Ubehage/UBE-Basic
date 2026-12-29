@@ -86,7 +86,7 @@ under development: expect changes, and don't rely on it for important work yet.
 | A database engine of UBE's own, for all systems | Planned |
 | The OLE container (Windows) | Works |
 | The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads, also in DLLs, controls and ActiveX EXEs | Works, in the IDE and driven by scripts |
-| IDE (`ide/`): projects, code editor, form designer, checking while you write, running and debugging, on Windows and Linux | Works; the menu editor and the designers for UserControls are not made yet ([more](#the-ide)) |
+| IDE (`ide/`): projects, code editor, form designer, checking while you write, running and debugging, on Windows and Linux | Works; the designers for UserControls are not made yet ([more](#the-ide)) |
 | macOS | Not yet |
 
 Some things only exist on one system. Linux has no COM, so a program there can use components made with UBE, but not
@@ -140,6 +140,7 @@ You can write, run and debug programs in it, and draw their forms.
 - "Definition" (Shift+F2) for every name, also into the source of the standard library.
 - The form designer: the toolbox with VB6's controls, drawing, moving and sizing on a grid, control arrays, the Format menu, and undo for every change.
   The form looks as it will when the program runs. MDI forms too.
+- The menu editor. The menus open on the form as they do in the program.
 - The Properties window, with lists, colors, fonts and pictures. Forms are saved as VB6 writes them, and VB6 opens them.
 - Running with F5, and making a program for either system.
 - Debugging: breakpoints, stepping, Set Next Statement, watches, the Locals, Immediate and Call Stack windows, and values at the mouse.
@@ -148,7 +149,7 @@ You can write, run and debug programs in it, and draw their forms.
 **What is not there yet**
 
 - Your own UserControls and the controls of ActiveX libraries stand in the designer as a box with their name.
-- The menu editor, and the designers for UserControls, property pages and user documents.
+- The designers for UserControls, property pages and user documents.
 - Changing code while the program is stopped: the IDE asks whether to restart the program.
 - Changing the standard library from inside a project. Its files open for reading.
 
