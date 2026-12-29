@@ -117,6 +117,7 @@ Public Function SetWindowPos(ByVal hWnd As LongPtr, ByVal hWndInsertAfter As Lon
     Dim w As WinData
     Set w = WinOf(hWnd)
     If w Is Nothing Then Exit Function
+    If (uFlags And 2) = 0 Then If X <> w.X Or Y <> w.Y Then w.IsPlaced = True          ' moved by the program: the window manager keeps it there
     SetWindowPos = -SetPos(w, hWndInsertAfter, X, Y, cx, cy, uFlags)
 End Function
 
