@@ -90,20 +90,36 @@ Public Function Offers(ByVal Data As LongLong, ByVal Code As Long) As Boolean
     Dim f(0 To 3) As LongLong
     Describe f, Code
     Offers = (ComCall(Data, 5, VarPtr(f(0))) = 0)
+    If Not Offers And (Code = 2 Or Code = 8) Then Offers = Offers(Data, PngCode())
 End Function
 
 ' Gets it, as a STGMEDIUM: the kind of thing, its handle. Error 461 when that fails.
 Private Sub Obtain(ByVal Data As LongLong, ByVal Code As Long, M() As LongLong)
+    If Not Obtained(Data, Code, M) Then FormError 461
+End Sub
+
+Private Function Obtained(ByVal Data As LongLong, ByVal Code As Long, M() As LongLong) As Boolean
     Dim f(0 To 3) As LongLong
     Describe f, Code
-    If ComCall(Data, 3, VarPtr(f(0)), VarPtr(M(0))) <> 0 Then FormError 461
-    If (M(0) And 255) = f(3) And M(1) <> 0 Then Exit Sub
-    ReleaseStgMedium VarPtr(M(0))
-    FormError 461
-End Sub
+    If ComCall(Data, 3, VarPtr(f(0)), VarPtr(M(0))) <> 0 Then Exit Function
+    Obtained = (M(0) And 255) = f(3) And M(1) <> 0
+    If Not Obtained Then ReleaseStgMedium VarPtr(M(0))
+End Function
 
 Public Function Fetch(ByVal Data As LongLong, ByVal Code As Long) As Variant
     Dim m(0 To 2) As LongLong, n As Long, s As String
+    If Code = 2 Or Code = 8 Then
+        ' with its opacity, when that is there (what is only promised is not listed as that, so it is simply asked for)
+        If Obtained(Data, PngCode(), m) Then
+            On Error Resume Next
+            Set Fetch = ValueOf(m(1), PngCode())
+            n = Err.Number
+            On Error GoTo 0
+            ReleaseStgMedium VarPtr(m(0))
+            If n = 0 Then Exit Function
+            ErrClear
+        End If
+    End If
     Obtain Data, Code, m
     On Error Resume Next
     If IsPictureFormat(Code) Then Set Fetch = ValueOf(m(1), Code) Else Fetch = ValueOf(m(1), Code)
@@ -170,6 +186,11 @@ Public Function DataRelease(ByVal This As LongLong) As Long
     MemFree This
 End Function
 
+' The format of the picture that is there to give as PNG as well; 0 for none. (A program may have given bytes in that format itself.)
+Private Function PngFrom(ByVal D As DataObject) As Long
+    If Not D.Has(PngCode()) Then PngFrom = D.Origin(8)
+End Function
+
 ' Whether there is something for a FORMATETC.
 Private Function Known(ByVal D As DataObject, ByVal F As LongLong) As Boolean
     Dim code As Long
@@ -177,21 +198,28 @@ Private Function Known(ByVal D As DataObject, ByVal F As LongLong) As Boolean
     If (MemLong(F + 16) And 1) = 0 Then Exit Function
     If (MemLong(F + 24) And HolderOf(code)) = 0 Then Exit Function
     Known = D.Has(code)
+    If Not Known And code = PngCode() Then Known = D.IsClear(PngFrom(D))
 End Function
 
 Public Function DataGet(ByVal This As LongLong, ByVal F As LongLong, ByVal M As LongLong) As Long
-    Dim d As DataObject, code As Long, h As LongLong, n() As String, k As Long
+    Dim d As DataObject, code As Long, from As Long, h As LongLong, n() As String, k As Long
     On Error GoTo Failed
     MemZero M, 24
     Set d = DataAt(This)
     DataGet = NO_FORMAT
-    If Not Known(d, F) Then Exit Function
     code = MemInteger(F) And 65535
+    from = d.Origin(code)
+    If code = PngCode() And from = 0 And (MemLong(F + 24) And 1) <> 0 Then
+        from = PngFrom(d)                                 ' (also from what is only promised)
+        If from = 0 Then Exit Function
+    ElseIf Not Known(d, F) Then
+        Exit Function
+    End If
     If code = 15 Then
         k = d.SuppliedFiles(n)
         If k > 0 Then h = FilesHandle(n, k)
     Else
-        h = HandleOf(d.Supplied(d.Origin(code)), code)
+        h = HandleOf(d.Supplied(from), code)
     End If
     If h = 0 Then Exit Function
     MemLong(M) = HolderOf(code)
@@ -226,9 +254,10 @@ Public Function DataList(ByVal This As LongLong, ByVal Direction As Long, ByVal 
     DataList = E_NOTIMPL
     If Direction <> 1 Then Exit Function                  ' DATADIR_GET
     Set d = DataAt(This)
-    ReDim f(0 To d.FormatCount * 8 + 3)
+    ReDim f(0 To d.FormatCount * 8 + 7)
     For i = 0 To d.FormatCount - 1
         code = d.FormatAt(i)
+        If code = PngFrom(d) Then If d.IsClear(code) Then AddFormat f, k, PngCode()       ' (first, as on the clipboard)
         AddFormat f, k, code
         If code = 1 Then If d.Origin(13) = 1 Then AddFormat f, k, 13
         If code = 2 Then If d.Origin(8) = 2 Then AddFormat f, k, 8

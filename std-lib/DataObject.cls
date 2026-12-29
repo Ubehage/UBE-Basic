@@ -97,6 +97,16 @@ Friend Sub Keep(ByVal Code As Long, ByVal Value As Variant)
     If IsObject(Value) Then Set mValues(i) = Value Else mValues(i) = Value
 End Sub
 
+' Whether there is a picture in a format, not only the promise of one, that something shows through.
+Friend Function IsClear(ByVal Code As Long) As Boolean
+    Dim i As Long, p As StdPicture
+    i = Find(Code)
+    If i < 0 Then Exit Function
+    If Not IsObject(mValues(i)) Then Exit Function
+    Set p = mValues(i)
+    IsClear = Not p.FillsAll
+End Function
+
 ' What the source has in a format, that it has: what is only promised it gives now. Error 676 when it does not.
 Friend Function Supplied(ByVal Code As Long) As Variant
     Dim i As Long

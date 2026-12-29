@@ -22,6 +22,7 @@ Private mWide As Long             ' and in hundredths of a millimeter
 Private mHigh As Long
 Private mFile() As Byte           ' the file it came from
 Private mFileSize As LongLong
+Private mEntry As LongLong        ' an icon's: where its part of that file is told of
 Private mInDc As LongLong         ' the context it is selected into, 0 for none
 Private mKeep As Boolean
 
@@ -154,7 +155,8 @@ End Property
 ' The icon of its file nearest to a size, for the corner of a window or the like: the caller gives it back with DestroyIcon.
 Friend Function IconOf(ByVal Size As Long) As LongLong
     Dim s As Long
-    If mKind = 3 And mFileSize > 0 Then IconOf = IconIn(VarPtr(mFile(0)), mFileSize, Size, Size, 0, s, True)
+    If mKind <> 3 Or mFileSize = 0 Then Exit Function
+    IconOf = IconAt(VarPtr(mFile(0)), Nearest(VarPtr(mFile(0)), mFileSize, Size, Size, 0, s), Size, Size)
 End Function
 
 Private Function ToMetric(ByVal Pixels As Long) As Long
@@ -199,22 +201,22 @@ End Sub
 
 Private Function MakeIcon(ByVal P As LongLong, ByVal N As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Depth As Long, _
     ByVal Scaled As Boolean) As Boolean
-    mHandle = IconIn(P, N, X, Y, Depth, mPixW, Scaled)
+    Dim size As Long
+    mEntry = Nearest(P, N, X, Y, Depth, size)
+    If Not Scaled Then X = size And 65535: Y = size \ 65536
+    mHandle = IconAt(P, mEntry, X, Y)
     If mHandle = 0 Then Exit Function
-    mKind = 3: mPixH = mPixW \ 65536: mPixW = mPixW And 65535
-    If Scaled Then mPixW = X: mPixH = Y
+    mKind = 3: mPixW = X: mPixH = Y
     MakeIcon = True
 End Function
 
-' The icon in the file at P that is nearest to a size, and of those the one with the most colors (Depth 1: two, 2: sixteen).
-' Size: its own size, width + 65536 * height. Scaled: it is made as large as was asked.
-Private Function IconIn(ByVal P As LongLong, ByVal N As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Depth As Long, ByRef Size As Long, _
-    ByVal Scaled As Boolean) As LongLong
-    Dim i As Long, count As Long, e As LongLong, w As Long, h As Long, b As Long, far As Long, best As Long, bestBits As Long, pick As LongLong
-    Dim at As LongLong, room As LongLong, data() As Byte, cursor As Boolean
+' The icon in the file at P that is nearest to a size, and of those the one with the most colors (Depth 1: two, 2: sixteen): where in the file
+' it is told of, 0 for none. Size: its own size, width + 65536 * height.
+Private Function Nearest(ByVal P As LongLong, ByVal N As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Depth As Long, ByRef Size As Long) As LongLong
+    Dim i As Long, count As Long, e As LongLong, w As Long, h As Long, b As Long, far As Long, best As Long, bestBits As Long
+    Dim at As LongLong, room As LongLong
     count = MemInteger(P + 4) And 65535
     If N < 6 + count * 16^ Then Exit Function
-    cursor = (MemInteger(P + 2) = 2)
     best = 2147483647
     For i = 0 To count - 1
         e = P + 6 + i * 16
@@ -229,22 +231,26 @@ Private Function IconIn(ByVal P As LongLong, ByVal N As LongLong, ByVal X As Lon
             If Depth = 2 And b <> 4 Then far = far + 1000
             far = far * 2 - (w < X)
             If far < best Or far = best And b > bestBits Then
-                best = far: bestBits = b: pick = e
+                best = far: bestBits = b: Nearest = e - P
                 Size = w + h * 65536
             End If
         End If
     Next
-    If pick = 0 Then Exit Function
-    If Not Scaled Then X = Size And 65535: Y = Size \ 65536
-    at = P + MemLong(pick + 12): room = MemLong(pick + 8)
-    If cursor Then
+End Function
+
+' That icon, X pixels wide and Y high.
+Private Function IconAt(ByVal P As LongLong, ByVal Entry As LongLong, ByVal X As Long, ByVal Y As Long) As LongLong
+    Dim at As LongLong, room As LongLong, data() As Byte
+    If Entry = 0 Then Exit Function
+    at = P + MemLong(P + Entry + 12): room = MemLong(P + Entry + 8)
+    If MemInteger(P + 2) = 2 Then                                 ' a cursor
         ReDim data(0 To room + 3)                                 ' the place that points comes first
-        MemInteger(VarPtr(data(0))) = MemInteger(pick + 4)
-        MemInteger(VarPtr(data(0)) + 2) = MemInteger(pick + 6)
+        MemInteger(VarPtr(data(0))) = MemInteger(P + Entry + 4)
+        MemInteger(VarPtr(data(0)) + 2) = MemInteger(P + Entry + 6)
         MemCopy VarPtr(data(0)) + 4, at, room
-        IconIn = Win32.CreateIconFromResourceEx(VarPtr(data(0)), room + 4, 0, &H30000, X, Y, 0)
+        IconAt = Win32.CreateIconFromResourceEx(VarPtr(data(0)), room + 4, 0, &H30000, X, Y, 0)
     Else
-        IconIn = Win32.CreateIconFromResourceEx(at, room, 1, &H30000, X, Y, 0)
+        IconAt = Win32.CreateIconFromResourceEx(at, room, 1, &H30000, X, Y, 0)
     End If
 End Function
 
@@ -449,6 +455,105 @@ Friend Sub SolidDib(Bytes() As Byte)
     Win32.DeleteObject made
 End Sub
 
+' And the picture with its opacity: a PNG file in a new block of N bytes, 0 when nothing shows through it. A PNG file that it came from stays as it is.
+Friend Function ClearPng(ByRef N As LongLong) As LongLong
+    Dim r As Raster, p As LongLong, size As LongLong, ok As Boolean
+    If mKind <> 3 And Not (mKind = 1 And mClear) Then Exit Function
+    If mFileSize > 0 Then
+        p = VarPtr(mFile(0)): size = mFileSize
+        If mKind = 3 Then
+            size = MemLong(p + mEntry + 8): p = p + MemLong(p + mEntry + 12)
+            ok = IconPart(p, size, r)
+        ElseIf PictureKind(p, size) = 3 Then
+            ok = True: r.Clear = True
+        Else
+            ok = Decode(p, size, r)
+        End If
+    End If
+    If Not ok Then size = 0: FromShown r
+    If r.Clear Then
+        If PictureKind(p, size) = 3 Then
+            N = size
+            ClearPng = MemAlloc(N)
+            MemCopy ClearPng, p, N
+        Else
+            ClearPng = EncodePng(r.Bits, r.Wide, r.High, 4, r.Wide * 4^, N)
+        End If
+    End If
+    RasterFree r
+End Function
+
+' The pixels of the icon that the N bytes at P of its file are, as they stand there. False when it is shown in another size.
+Private Function IconPart(ByVal P As LongLong, ByVal N As LongLong, R As Raster) As Boolean
+    Dim b() As Byte, f As LongLong, at As LongLong, mask As LongLong, x As Long, y As Long, w As Long, bits As Long, soft As Boolean, d As LongLong
+    If PictureKind(P, N) = 3 Then
+        If Decode(P, N, R) Then IconPart = R.Wide = mPixW And R.High = mPixH
+        If Not IconPart Then RasterFree R: R.Clear = False
+        Exit Function
+    End If
+    If MemLong(P + 4) <> mPixW Or MemLong(P + 8) <> mPixH * 2 Then Exit Function
+    If Not DibFile(P, N, b) Then Exit Function
+    f = VarPtr(b(0))
+    MemLong(f + 22) = mPixH                                       ' (it counts the mask too)
+    If Not Decode(f, N + 14, R) Then Exit Function
+    w = mPixW: bits = MemInteger(f + 28)
+    at = f + MemLong(f + 10)
+    mask = at + ((w * CLngLng(bits) + 31) \ 32) * 4 * mPixH
+    If bits = 32 Then
+        For d = at + 3 To mask - 1 Step 4
+            If MemByte(d) <> 0 Then soft = True: Exit For
+        Next
+    End If
+    If Not soft And mask + ((w + 31) \ 32) * 4^ * mPixH > f + N + 14 Then IconPart = True: Exit Function      ' (some files have no mask)
+    For y = 0 To mPixH - 1
+        d = R.Bits + (mPixH - 1 - y) * 4^ * w
+        For x = 0 To w - 1
+            If soft Then
+                MemByte(d + 3) = MemByte(at + 3)
+                If MemByte(d + 3) < 255 Then R.Clear = True
+            ElseIf (MemByte(mask + x \ 8) And ShiftLeft(1, 7 - (x And 7))) <> 0 Then
+                ' the ground, or what is behind turned round: then as on white
+                If (MemLong(d) And &HFFFFFF) = 0 Then MemLong(d) = 0: R.Clear = True Else MemLong(d) = MemLong(d) Xor &HFFFFFF
+            End If
+            d = d + 4: at = at + 4
+        Next
+        mask = mask + ((w + 31) \ 32) * 4
+    Next
+    IconPart = True
+End Function
+
+' The pixels as they are drawn, when there is no file of them.
+Private Sub FromShown(R As Raster)
+    Dim bits As LongLong, bmp As LongLong, x As Long, y As Long, s As LongLong, d As LongLong
+    Win32.GdiFlush
+    If mKind = 3 Then bmp = IconPixels(bits) Else bits = mBits
+    If Not RasterMake(R, mPixW, mPixH, False) Then FormError 481
+    d = R.Bits
+    For y = mPixH - 1 To 0 Step -1
+        s = bits + y * 4^ * mPixW
+        For x = 1 To mPixW
+            MemLong(d) = Unmixed(MemLong(s))
+            If MemByte(d + 3) < 255 Then R.Clear = True
+            s = s + 4: d = d + 4
+        Next
+    Next
+    If bmp <> 0 Then Win32.DeleteObject bmp
+End Sub
+
+' A pixel whose colors are times alpha, with its own ones.
+Private Function Unmixed(ByVal Pixel As Long) As Long
+    Dim a As Long, c As Long, k As LongLong
+    a = MemByte(VarPtr(Pixel) + 3)
+    If a = 0 Then Exit Function
+    Unmixed = Pixel
+    If a = 255 Then Exit Function
+    For k = 0 To 2
+        c = (MemByte(VarPtr(Pixel) + k) * 255& + a \ 2) \ a
+        If c > 255 Then c = 255
+        MemByte(VarPtr(Unmixed) + k) = c
+    Next
+End Function
+
 ' The icon as a bitmap of its own size, color times alpha: what it draws on black and on white tells its colors and how clear they are.
 Private Function IconPixels(ByRef Pixels As LongLong) As LongLong
     Dim b(0 To 9) As Long, bits(0 To 1) As LongLong, made(0 To 1) As LongLong, dc As LongLong, old As LongLong, i As LongLong, k As Long, n As LongLong, a As Long
@@ -478,7 +583,7 @@ End Function
 
 ' The file of an icon that came without one.
 Private Sub IconBytes(Bytes() As Byte)
-    Dim bits As LongLong, bmp As LongLong, i As LongLong, k As Long, n As LongLong, p As LongLong, a As Long, c As Long
+    Dim bits As LongLong, bmp As LongLong, i As LongLong, n As LongLong, p As LongLong, c As Long
     n = mPixW * CLngLng(mPixH)
     bmp = IconPixels(bits)
     c = ((mPixW + 31) \ 32) * 4 * mPixH                           ' the mask: all 0
@@ -491,17 +596,7 @@ Private Sub IconBytes(Bytes() As Byte)
     p = p + 22
     MemLong(p) = 40: MemLong(p + 4) = mPixW: MemLong(p + 8) = mPixH * 2: MemLong(p + 12) = &H200001
     p = p + 40
-    For i = 0 To n - 1
-        a = MemByte(bits + i * 4 + 3)
-        If a > 0 Then
-            For k = 0 To 2
-                c = MemByte(bits + i * 4 + k) * 255 \ a
-                If c > 255 Then c = 255
-                MemByte(p + i * 4 + k) = c
-            Next
-            MemByte(p + i * 4 + 3) = a
-        End If
-    Next
+    For i = 0 To n - 1: MemLong(p + i * 4) = Unmixed(MemLong(bits + i * 4)): Next
     Win32.DeleteObject bmp
 End Sub
 

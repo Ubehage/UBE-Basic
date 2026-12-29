@@ -51,6 +51,16 @@
 ##    has 2 8
 ##    picture 2: Type 1, 635 x 423 FF FF 0 33D5CC C0C0C0 C0C0C0 C0C0C0 C0C0C0
 ##    picture 8: Type 1, 635 x 423 FF FF 0 33D5CC C0C0C0 C0C0C0 C0C0C0 C0C0C0
+## clear PNG | complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 2117 x 1693 C0C0C0 C9A1A1 CC918F CD8482 CB7B78 C67772 BF7670 B67B73
+##    picture 8: Type 1, 2117 x 1693 C0C0C0 C9A1A1 CC918F CD8482 CB7B78 C67772 BF7670 B67B73
+## promised PNG | asked for 8 complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 2117 x 1693 C0C0C0 C9A1A1 CC918F CD8482 CB7B78 C67772 BF7670 B67B73
+##    picture 8: Type 1, 2117 x 1693 C0C0C0 C9A1A1 CC918F CD8482 CB7B78 C67772 BF7670 B67B73
 ## text box to text box | Txt.change complete(2)
 ##    Txt ["absome c" (len 8)]
 ##    Source.Txt [text]
@@ -109,6 +119,16 @@
 ##    has 2 8
 ##    picture 2: Type 1, 635 x 423 FF FF 0 33D5CC C0C0C0 C0C0C0 C0C0C0 C0C0C0
 ##    picture 8: Type 1, 635 x 423 FF FF 0 33D5CC C0C0C0 C0C0C0 C0C0C0 C0C0C0
+## clear PNG | complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 2117 x 1693 FFFFFF FCD4D4 F7BCBA F0A7A5 E69693 D98A85 CA817B B87D75
+##    picture 8: Type 1, 2117 x 1693 FFFFFF FCD4D4 F7BCBA F0A7A5 E69693 D98A85 CA817B B87D75
+## promised PNG | asked for 8 complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 2117 x 1693 FFFFFF FCD4D4 F7BCBA F0A7A5 E69693 D98A85 CA817B B87D75
+##    picture 8: Type 1, 2117 x 1693 FFFFFF FCD4D4 F7BCBA F0A7A5 E69693 D98A85 CA817B B87D75
 ## text box to text box | Txt.change complete(2)
 ##    Txt ["absome c" (len 8)]
 ##    Source.Txt [text]

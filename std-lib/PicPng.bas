@@ -1,5 +1,6 @@
 Attribute VB_Name = "PicPng"
 ' PNG files: every kind of color and depth, clear pixels, interlaced ones (for Pictures.bas). The data is unpacked as RFC 1950 and 1951 say.
+' And the writing of them, for the clipboard and drag and drop.
 Option Explicit
 
 Private Type Codes                ' a table of codes: Look has for the next 10 bits length + 16 * value, longer ones are searched
@@ -343,3 +344,79 @@ Private Sub PutRow(R As Raster, ByVal S As LongLong, ByVal D As LongLong, ByVal 
         MemByte(p) = blue: MemByte(p + 1) = green: MemByte(p + 2) = red: MemByte(p + 3) = a
     Next
 End Sub
+
+' ---------------------------------------------------------------- a PNG file to write, whose data is not compressed
+
+Private Sub PutBig(ByVal At As LongLong, ByVal Value As LongLong)
+    MemByte(At) = Value \ 16777216
+    MemByte(At + 1) = (Value \ 65536) And 255
+    MemByte(At + 2) = (Value \ 256) And 255
+    MemByte(At + 3) = Value And 255
+End Sub
+
+' A part of the file: its length, its kind (4 letters), N bytes that stand at At + 8 already, their check sum. Gives where the next begins.
+Private Function Part(Crc() As Long, ByVal At As LongLong, ByVal Kind As Long, ByVal N As LongLong) As LongLong
+    Dim c As LongLong, i As LongLong
+    PutBig At, N
+    MemLong(At + 4) = Kind
+    c = &HFFFFFFFF^
+    For i = At + 4 To At + 7 + N
+        c = (c \ 256) Xor (Crc((c Xor MemByte(i)) And 255) And &HFFFFFFFF^)
+    Next
+    PutBig At + 8 + N, c Xor &HFFFFFFFF^
+    Part = At + 12 + N
+End Function
+
+' Of W x H pixels: blue, green, red and, when Parts is 4, alpha. P: the pixels of the row on top, those of the next one are Apart bytes on. Gives a
+' new block, Size bytes. The rows (a zero and the pixels) are cut into pieces of at most 65535 bytes.
+Public Function EncodePng(ByVal P As LongLong, ByVal W As LongLong, ByVal H As LongLong, ByVal Parts As Long, ByVal Apart As LongLong, _
+    ByRef Size As LongLong) As LongLong
+    Dim crc(0 To 255) As Long, row As LongLong, raw As LongLong, rows As LongLong, x As LongLong, y As LongLong, s As LongLong, d As LongLong
+    Dim at As LongLong, k As LongLong, n As LongLong, a As LongLong, b As LongLong, i As LongLong, c As LongLong
+    For i = 0 To 255
+        c = i
+        For k = 1 To 8: c = (c \ 2) Xor (&HEDB88320^ * (c And 1)): Next
+        MemLong(VarPtr(crc(i))) = MemLong(VarPtr(c))
+    Next
+    row = W * Parts + 1
+    raw = row * H
+    rows = MemAlloc(raw)
+    d = rows
+    For y = 0 To H - 1
+        s = P + y * Apart
+        d = d + 1
+        For x = 1 To W
+            MemByte(d) = MemByte(s + 2): MemByte(d + 1) = MemByte(s + 1): MemByte(d + 2) = MemByte(s)
+            If Parts = 4 Then MemByte(d + 3) = MemByte(s + 3)
+            d = d + Parts: s = s + Parts
+        Next
+    Next
+    EncodePng = MemAlloc(100 + raw + (raw \ 65535 + 1) * 5)
+    MemLongLong(EncodePng) = &HA1A0A0D474E5089^                              ' what every PNG file begins with
+    PutBig EncodePng + 16, W: PutBig EncodePng + 20, H
+    MemByte(EncodePng + 24) = 8                                              ' 8 bits a color; red, green and blue, 6: and alpha
+    If Parts = 4 Then MemByte(EncodePng + 25) = 6 Else MemByte(EncodePng + 25) = 2
+    at = Part(crc, EncodePng + 8, &H52444849, 13)                            ' IHDR
+    d = at + 8
+    MemInteger(d) = &H178: d = d + 2
+    a = 1
+    k = 0
+    Do While k < raw
+        n = raw - k
+        If n > 65535 Then n = 65535 Else MemByte(d) = 1                      ' (the last piece)
+        MemByte(d + 1) = n And 255: MemByte(d + 2) = n \ 256
+        MemByte(d + 3) = 255 - (n And 255): MemByte(d + 4) = 255 - n \ 256
+        MemCopy d + 5, rows + k, n
+        For i = rows + k To rows + k + n - 1                                 ' Adler's check sum
+            a = a + MemByte(i): b = b + a
+            If (i And 4095) = 0 Then a = a Mod 65521: b = b Mod 65521
+        Next
+        a = a Mod 65521: b = b Mod 65521
+        d = d + 5 + n
+        k = k + n
+    Loop
+    MemFree rows
+    PutBig d, b * 65536 + a
+    at = Part(crc, at, &H54414449, d + 4 - at - 8)                           ' IDAT
+    Size = Part(crc, at, &H444E4549, 0) - EncodePng                          ' IEND
+End Function

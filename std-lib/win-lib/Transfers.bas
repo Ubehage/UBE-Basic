@@ -19,6 +19,8 @@ Private Declare Function GetMetaFileBitsEx Lib "gdi32" (ByVal hMF As LongPtr, By
 Private Declare Function GetEnhMetaFileBits Lib "gdi32" (ByVal hEMF As LongPtr, ByVal nSize As Long, ByVal lpData As LongPtr) As Long
 Private Declare Function DragQueryFileW Lib "shell32" (ByVal hDrop As LongPtr, ByVal iFile As Long, ByVal lpszFile As LongPtr, ByVal cch As Long) As Long
 
+Private mPng As Long                      ' the number of the format "PNG"
+
 ' ---------------------------------------------------------------- formats with a name
 
 Public Function FormatNamed(ByVal Name As String) As Long
@@ -29,6 +31,13 @@ End Function
 Public Function HasName(ByVal Code As Long) As Boolean
     Dim s(0 To 255) As Integer
     HasName = GetClipboardFormatNameW(Code, VarPtr(s(0)), 256) > 0
+End Function
+
+' "PNG": a PNG file. Browsers, Office and programs for pictures pass on one with opacity this way, beside a plain bitmap (vb6-lang/
+' 24-app-and-globals.md "Clipboard.GetData, Clipboard.SetData"). It is no format of its own for the program: it belongs to the bitmap.
+Public Function PngCode() As Long
+    If mPng = 0 Then mPng = FormatNamed("PNG")
+    PngCode = mPng
 End Function
 
 ' ---------------------------------------------------------------- for the system
@@ -43,9 +52,10 @@ Public Function HolderOf(ByVal Code As Long) As Long
     End Select
 End Function
 
-' A new handle with Value (as Fitting gives it) in a format; whoever gets it gives it back. 0 when there is no memory.
+' A new handle with Value (as Fitting gives it) in a format; whoever gets it gives it back. 0 when there is no memory,
+' and for a picture as PNG when nothing shows through it.
 Public Function HandleOf(ByVal Value As Variant, ByVal Code As Long) As LongLong
-    Dim b() As Byte, p As StdPicture, dc As LongLong, h(0 To 2) As LongLong, t As String
+    Dim b() As Byte, p As StdPicture, dc As LongLong, h(0 To 2) As LongLong, t As String, n As LongLong
     If IsObject(Value) Then
         Set p = Value
         Select Case Code
@@ -64,6 +74,11 @@ Public Function HandleOf(ByVal Value As Variant, ByVal Code As Long) As LongLong
             h(1) = p.Height
             h(2) = Win32.SetMetaFileBitsEx(UBound(b) - 21, VarPtr(b(22)))
             HandleOf = GlobalOf(VarPtr(h(0)), 24)
+        Case PngCode()
+            dc = p.ClearPng(n)
+            If dc = 0 Then Exit Function
+            HandleOf = GlobalOf(dc, n)
+            MemFree dc
         End Select
     ElseIf VarType(Value) = vbString Then
         t = Value
@@ -110,6 +125,7 @@ Public Function ValueOf(ByVal Handle As LongLong, ByVal Code As Long) As Variant
     Select Case Code
     Case 8: Set ValueOf = DibOf(p, n)
     Case 3: Set ValueOf = MetaOf(p)
+    Case PngCode(): Set ValueOf = PictureOf(p, n, 0, 0, 0)
     Case Else
         ReDim b(1 To n)
         MemCopy VarPtr(b(1)), p, n

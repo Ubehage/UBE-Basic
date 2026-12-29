@@ -6,6 +6,8 @@ between UBE and UBE, UBE and VB6 and VB6 and UBE. `expected.txt` is UBE's output
 
 `m153-expected.txt`: `vb6-lang/measure/m153-ole-drag` made by UBE, with repeated events folded; VB6's output is in that folder.
 
+A picture that something shows through (`soft.png` from `../clipboard/clear`, on `U:\`) keeps its opacity on the way to UBE; VB6 gets it on white.
+
 Both take the focus and the mouse: run them in the virtual machine "UBE Build W11" only.
 
 What differs from VB6 on purpose:

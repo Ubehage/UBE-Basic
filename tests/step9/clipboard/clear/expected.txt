@@ -1,0 +1,51 @@
+soft.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 331 333
+  as 2 and 8 the same: True, formats True True False
+  its file again: True, as a bitmap file: True
+  once more: soft.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 331 333
+rgba-laced.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1474 1483
+  as 2 and 8 the same: True, formats True True False
+  its file again: True, as a bitmap file: True
+  once more: rgba-laced.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1474 1483
+rgba16.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1474 1483
+  as 2 and 8 the same: True, formats True True False
+  its file again: True, as a bitmap file: True
+  once more: rgba16.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1474 1483
+rgb-see.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1574 1574
+  as 2 and 8 the same: True, formats True True False
+  its file again: True, as a bitmap file: True
+  once more: rgb-see.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1574 1574
+grey-alpha.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1474 1474
+  as 2 and 8 the same: True, formats True True False
+  its file again: True, as a bitmap file: True
+  once more: grey-alpha.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1474 1474
+palette4.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1574 1574
+  as 2 and 8 the same: True, formats True True False
+  its file again: True, as a bitmap file: True
+  once more: palette4.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 1574 1574
+rgb.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 40 35
+  as 2 and 8 the same: True, formats True True False
+  its file again: False, as a bitmap file: True
+  once more: rgb.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 40 35
+cross.gif: type 1, the same size, other dots on red 0, on blue 0, ground seen 605 621
+  as 2 and 8 the same: True, formats True True False
+  once more: cross.gif: type 1, the same size, other dots on red 0, on blue 0, ground seen 605 621
+rgb24.bmp: type 1, the same size, other dots on red 0, on blue 0, ground seen 40 35
+  as 2 and 8 the same: True, formats True True False
+  once more: rgb24.bmp: type 1, the same size, other dots on red 0, on blue 0, ground seen 40 35
+rgb.jpg: type 1, the same size, other dots on red 0, on blue 0, ground seen 0 0
+  as 2 and 8 the same: True, formats True True False
+  once more: rgb.jpg: type 1, the same size, other dots on red 0, on blue 0, ground seen 0 0
+icons.ico: type 1, the same size, other dots on red 0, on blue 0, ground seen 0 0
+  as 2 and 8 the same: True, formats True True False
+  once more: icons.ico: type 1, the same size, other dots on red 0, on blue 0, ground seen 0 0
+disc4.ico: type 1, the same size, other dots on red 0, on blue 0, ground seen 443 443
+  as 2 and 8 the same: True, formats True True False
+  once more: disc4.ico: type 1, the same size, other dots on red 0, on blue 0, ground seen 443 443
+soft32.ico: type 1, the same size, other dots on red 496 (by 1), on blue 496 (by 1), ground seen 63 63
+  as 2 and 8 the same: True, formats True True False
+  once more: soft32.ico: type 1, the same size, other dots on red 496 (by 1), on blue 496 (by 1), ground seen 63 63
+turns.cur: type 1, the same size, other dots on red 310 (by 255), on blue 310 (by 255), ground seen 372 372
+  as 2 and 8 the same: True, formats True True False
+  once more: turns.cur: type 1, the same size, other dots on red 310 (by 255), on blue 310 (by 255), ground seen 372 372
+beside a text b: soft.png: type 1, the same size, other dots on red 0, on blue 0, ground seen 331 333
+then a solid one, b: rgb24.bmp: type 1, the same size, other dots on red 0, on blue 0, ground seen 40 35
