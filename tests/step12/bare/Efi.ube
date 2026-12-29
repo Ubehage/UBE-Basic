@@ -1,0 +1,7 @@
+Type=Exe
+Module=Efi; Efi.bas
+Module=Checks; Checks.bas
+Startup="Sub Main"
+ExeName32="Efi.efi"
+Name="EfiTest"
+Bare=Yes

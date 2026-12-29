@@ -15,6 +15,8 @@ Public Const TK_FLOAT As Long = 8       ' Text: the number as written; Suffix: t
 Public Const TK_ASM As Long = 10        ' a line between Asm and End Asm, as written
 Public Const TK_DATE As Long = 9        ' a date literal. Text: its Double's bits (SoftFloat)
 
+Public Const ADDRESS_RULE As String = "the address is a number like &H100000, a multiple of 16"
+
 ' Node kinds
 Public Const ERR_LIBRARY As Long = 20001      ' the standard library lacks what Err.Description names (Compilation.Lacks)
 

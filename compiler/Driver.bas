@@ -3,6 +3,7 @@ Attribute VB_Name = "Driver"
 ' tools to make the program.
 '
 '   ube <project.ube | project.vbp | module.bas> <output> [-target windows|linux] [-d A=1:B=2] [-library folder] [-debug] [-check] [-keep]
+'   ube <project or module> <output> -bare [-address 0x100000]     a program without an operating system (DESIGN.md "Programs without an operating system")
 '
 ' A project's own ExeName32= names the output when it is left out.
 ' Without -target the program is made for the system the compiler runs on.
@@ -51,6 +52,7 @@ Private mOverCount As Long
 Private mCheck As Boolean
 Private mQuiet As Boolean
 Private mSaid As String
+Private mBare As Boolean              ' the program that is made has no operating system
 Private mLog As String                ' the file for the messages, "": the console
 Private mMostWorkers As Long          ' 0: MAX_WORKERS
 
@@ -66,7 +68,8 @@ End Sub
 Public Sub RunCommand(ByVal Line As String)
     Dim args() As String, argCount As Long, i As Long, a As String
     Dim inputPath As String, outputPath As String, keep As Boolean, linux As Boolean, defines As String
-    Dim started As Long, code As Long, debugging As Boolean, whole As Boolean, library As String
+    Dim started As Long, code As Long, debugging As Boolean, whole As Boolean, library As String, bare As Boolean, address As String, target As Boolean
+    Dim reader As ProjectFile
     On Error GoTo Crashed
     started = Milliseconds()
     linux = (PathSeparator() = "/")      ' the system the compiler runs on, unless -target says otherwise
@@ -101,7 +104,16 @@ Public Sub RunCommand(ByVal Line As String)
             If i >= argCount Then Usage "-library needs the folder of a standard library": Exit Sub
             library = args(i)
             If Trim$(library) = "" Then Usage "-library needs the folder of a standard library": Exit Sub
+        ElseIf LCase$(a) = "-bare" Then
+            bare = True         ' (a program without an operating system)
+        ElseIf LCase$(a) = "-address" Then
+            i = i + 1
+            If i >= argCount Then Usage "-address needs the address a raw file is made for, for example 0x100000": Exit Sub
+            Set reader = New ProjectFile
+            address = reader.LinkAddress(args(i))
+            If address = "" Then Usage ADDRESS_RULE & ", not " & args(i): Exit Sub
         ElseIf LCase$(a) = "-target" Then
+            target = True
             i = i + 1
             If i >= argCount Then Usage "-target needs windows or linux": Exit Sub
             Select Case LCase$(args(i))
@@ -121,7 +133,7 @@ Public Sub RunCommand(ByVal Line As String)
     Next
     If inputPath = "" Then Usage "": Exit Sub
     If outputPath = "" And LCase$(Right$(inputPath, 4)) = ".bas" And Not mCheck Then Usage "": Exit Sub
-    code = Compile(inputPath, outputPath, linux, keep, defines, debugging, whole, library)
+    code = Compile(inputPath, outputPath, linux, keep, defines, debugging, whole, library, bare, address, target)
     If code = 0 And Not mCheck Then Say "ube: made " & outputPath & " in " & Seconds(Milliseconds() - started) & " s"
     EndProcess code
     Exit Sub
@@ -149,6 +161,7 @@ End Function
 Private Sub Usage(ByVal Problem As String)
     If Problem <> "" Then Say "ube: error: " & Problem
     Say "usage: ube <project.ube | project.vbp | module.bas> [output] [-target windows|linux] [-d A=1:B=2] [-library folder] [-debug] [-keep]"
+    Say "       ube <project or module> <output, .efi for a UEFI program> -bare [-address 0x100000] [-d A=1:B=2] [-keep]"
     EndProcess 2
 End Sub
 
@@ -220,7 +233,7 @@ Public Function Analyse(ByVal InputPath As String, ByVal Linux As Boolean, ByVal
     mSaid = ""
     Set mComp = Nothing
     noOutput = "check"
-    code = Compile(InputPath, noOutput, Linux, False, "", False, False, "")
+    code = Compile(InputPath, noOutput, Linux, False, "", False, False, "", False, "", False)
     Set Found = mComp
     Analyse = mSaid
     LetGo
@@ -293,7 +306,8 @@ End Function
 ' ---------------------------------------------------------------- the compilation
 
 Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, ByVal Linux As Boolean, _
-    ByVal Keep As Boolean, ByVal Defines As String, ByVal Debugging As Boolean, ByVal Whole As Boolean, ByVal Library As String) As Long
+    ByVal Keep As Boolean, ByVal Defines As String, ByVal Debugging As Boolean, ByVal Whole As Boolean, ByVal Library As String, _
+    ByVal Bare As Boolean, ByVal Address As String, ByVal Target As Boolean) As Long
     Dim proj As ProjectFile, libRoot As String, msg As String, i As Long, ext As String
     Dim comp As Compilation, diag As Diagnostics, n As Long, res As ResourceList
     Set proj = New ProjectFile
@@ -313,7 +327,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         If OutputPath = "" Then
             OutputPath = proj.ExeName
             If OutputPath = "" Then Say "ube: error: name the program to make, or give the project an ExeName32= line": Compile = 2: Exit Function
-            If Linux And LCase$(Right$(OutputPath, 4)) = ".exe" Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4)
+            If Linux And Not Bare And Not proj.Bare And LCase$(Right$(OutputPath, 4)) = ".exe" Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4)
             If Linux And (LCase$(Right$(OutputPath, 4)) = ".dll" Or LCase$(Right$(OutputPath, 4)) = ".ocx") Then OutputPath = Left$(OutputPath, Len(OutputPath) - 4) & ".so"
         End If
     ElseIf ext = "bas" Then
@@ -324,6 +338,19 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         Say "ube: error: give a .ube, .vbp or .bas file": Compile = 2: Exit Function
     End If
     If proj.Title = "" Then proj.Title = proj.Name
+    mBare = Bare Or proj.Bare
+    If mBare Then
+        If Address = "" Then Address = proj.Address
+        ' (a check has no output: then the project tells)
+        ext = LCase$(Right$(IIf(mCheck And proj.ExeName <> "", proj.ExeName, OutputPath), 4))
+        msg = BareProblem(proj, ext, Address, Debugging, Target)
+        If msg <> "" Then Say "ube: error: " & msg: Compile = 2: Exit Function
+        ' a raw file is made by the way for Linux, a UEFI program by that for Windows, on every system
+        Linux = (ext <> ".efi")
+        ext = LCase$(Mid$(InputPath, InStrRev(InputPath, ".") + 1))
+    ElseIf Address <> "" Then
+        Say "ube: error: -address is for a program without an operating system: it goes with -bare": Compile = 2: Exit Function
+    End If
     If Linux And proj.OutOfProcess Then
         ' (nothing on Linux carries calls to objects from one program to another)
         Say InputPath & ": warning: on Linux this makes an ordinary program: other programs cannot use the classes of an ActiveX EXE there"
@@ -359,7 +386,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Dim libConsts As CondTable, userConsts As CondTable
     Set libConsts = PredefinedConsts(Linux)
     If Debugging Then libConsts.SetConst "DebugBuild", CK_BOOLEAN, -1, ""          ' (only std-lib sees it)
-    Set userConsts = PredefinedConsts(Linux)
+    If mBare Then Set userConsts = BareConsts() Else Set userConsts = PredefinedConsts(Linux)
     msg = userConsts.AddList(proj.CondComp)
     If msg <> "" Then Say "ube: error: the project's CondComp: " & msg: Compile = 2: Exit Function
     msg = userConsts.AddList(Defines)
@@ -483,7 +510,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Loop
     If mCheck Then
         For i = 0 To n - 1
-            diag.AddAll mDiags(i)
+            If Not (mBare And diag.Count > 0 And comp.Module(i).IsLibrary) Then diag.AddAll mDiags(i)
             If Not mGens(i) Is Nothing Then mGens(i).LetGo
             Set mGens(i) = Nothing
         Next
@@ -511,7 +538,8 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         llFiles(files) = mLlFiles(i)
         files = files + 1
         imports = imports & mImports(i)
-        diag.AddAll mDiags(i)
+        ' (what the library lacks in a bare program follows from the errors of the program itself)
+        If Not (mBare And diag.Count > 0 And comp.Module(i).IsLibrary) Then diag.AddAll mDiags(i)
         Set mGens(i) = Nothing
     Next
     If ReportErrors(diag) Then
@@ -527,7 +555,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         If comp.Module(i).IsLibrary And comp.Module(i).ModuleName = "SysRes" Then reads = comp.ModuleWanted(i)
     Next
     If Not icon Is Nothing Then If icon.IconData < 0 Then Set icon = Nothing
-    AddOwnResources res, proj, FileNameOf(OutputPath), icon
+    If Not mBare Then AddOwnResources res, proj, FileNameOf(OutputPath), icon
     msg = res.Sort()
     If msg <> "" Then
         Say ResFault(InputPath, proj, msg)
@@ -537,7 +565,9 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     End If
 
     ' ---- LLVM
-    If Linux Then
+    If mBare Then
+        Compile = BuildBare(work, llFiles, files, OutputPath, Not Linux, Address)
+    ElseIf Linux Then
         ' only a program that reads its resources has them
         If reads Then
             llFiles(files) = work & PathSeparator() & "resources.ll"
@@ -580,6 +610,8 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.DebugBuild = Debugging
     comp.IsComponent = Proj.Component
     comp.OutOfProcess = Proj.OutOfProcess
+    comp.Bare = mBare
+    comp.Efi = mBare And Not Linux
     Set mUsed = New ComTypes
     mFar = ""
     n = Proj.Count
@@ -671,6 +703,36 @@ Private Function PredefinedConsts(ByVal Linux As Boolean) As CondTable
     t.SetConst "VBA7", CK_BOOLEAN, -1, ""
     t.SetConst "UBE", CK_BOOLEAN, -1, ""
     Set PredefinedConsts = t
+End Function
+
+' What the modules of a bare program see: neither system.
+Private Function BareConsts() As CondTable
+    Dim t As CondTable
+    Set t = New CondTable
+    t.SetConst "Bare", CK_BOOLEAN, -1, ""
+    t.SetConst "VBA7", CK_BOOLEAN, -1, ""
+    t.SetConst "UBE", CK_BOOLEAN, -1, ""
+    Set BareConsts = t
+End Function
+
+' Why the project cannot be a program without an operating system; Ext: the last 4 characters of the output.
+Private Function BareProblem(ByVal Proj As ProjectFile, ByVal Ext As String, ByVal Address As String, ByVal Debugging As Boolean, ByVal Target As Boolean) As String
+    Dim i As Long
+    Const NAMED As String = "a program without an operating system (-bare, Bare=Yes) "
+    If Debugging Then BareProblem = NAMED & "cannot have -debug: the debugger needs a system": Exit Function
+    If Target Then BareProblem = NAMED & "has no -target: an output with the ending .efi is a UEFI program, any other a raw file": Exit Function
+    If Proj.Component Then BareProblem = NAMED & "cannot be an ActiveX component": Exit Function
+    If Proj.HostCount > 0 Then BareProblem = NAMED & "cannot have ActiveX controls (Object=)": Exit Function
+    If Proj.ResPath <> "" Then BareProblem = NAMED & "cannot have resources (ResFile32=)": Exit Function
+    If Ext = ".exe" Then BareProblem = NAMED & "is a raw file or, with the ending .efi, a UEFI program: it cannot be an .exe": Exit Function
+    If Ext = ".efi" And Address <> "" Then BareProblem = "a UEFI program has no address of its own: the firmware chooses one": Exit Function
+    For i = 0 To Proj.Count - 1
+        If Proj.ModClass(i) Then
+            BareProblem = NAMED & "has only standard modules: " & Proj.ModPath(i) & " is a " & IIf(Proj.ModForm(i), "form", "class")
+            Exit Function
+        End If
+    Next
+    Proj.RefCount = 0            ' (VB6 writes one into every project)
 End Function
 
 ' ---------------------------------------------------------------- jobs
@@ -923,8 +985,8 @@ Private Function FindMain(ByVal Comp As Compilation, ByVal Diag As Diagnostics) 
                 cnt = cnt + 1
                 If cnt = 1 Then found = i
                 If cnt = 2 Then Diag.Add mm.FileName, mm.NodeLine(nd), "the program has more than one Main"
-                If mm.A(nd) <> 0 Then Diag.Add mm.FileName, mm.NodeLine(nd), "Main has no parameters"
-                If (mm.Flags(nd) And PF_FUNCTION) <> 0 And mm.TypeId(nd) <> TY_LONG Then
+                If mm.A(nd) <> 0 And Not mBare Then Diag.Add mm.FileName, mm.NodeLine(nd), "Main has no parameters"
+                If (mm.Flags(nd) And PF_FUNCTION) <> 0 And mm.TypeId(nd) <> TY_LONG And Not mBare Then
                     Diag.Add mm.FileName, mm.NodeLine(nd), "Main is Sub Main() or Function Main() As Long"
                 End If
             End If
@@ -1019,6 +1081,44 @@ Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, B
     If ResFile <> "" Then cmd = cmd & " " & Quote(ResFile)
     rc = RunTool(cmd)
     If rc <> 0 Then Say "ube: error: " & Failure("lld-link", rc): BuildWindows = 2: Exit Function
+End Function
+
+' ---------------------------------------------------------------- without an operating system
+
+' A raw file: the code, with Main first, then the data, zeros too, all for Address. Or a UEFI program. The whole program is optimized as one
+' (LLVM's link-time optimization), so that nothing is left of what the compiler's procedures pass around for errors and threads.
+Private Function BuildBare(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, ByVal OutputPath As String, _
+    ByVal Efi As Boolean, ByVal Address As String) As Long
+    Dim i As Long, objs As String, cmd As String, rc As Long, target As String, gen As CodeGen, script As String, mem(0 To 0) As String
+    If Efi Then target = " --target=x86_64-pc-windows-msvc -c -O2 -Wno-override-module" Else target = " --target=x86_64-pc-linux-gnu -c -O2 -fPIE -Wno-override-module"
+    For i = 0 To Count - 1
+        objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
+    Next
+    i = RunClang(target & " -flto", LlFiles, Count)
+    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildBare = 2: Exit Function
+    Set gen = New CodeGen
+    mem(0) = Work & PathSeparator() & "memory.ll"
+    WriteTextFile mem(0), gen.BareMemory(Efi)
+    objs = objs & vbLf & """" & ObjectOf(mem(0)) & """"
+    i = RunClang(target & " -ffunction-sections -fdata-sections", mem, 1)
+    If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), mem(0)): BuildBare = 2: Exit Function
+    If Efi Then
+        cmd = LlvmTool("lld-link") & " /nologo /entry:UbeStart /subsystem:efi_application /nodefaultlib /opt:ref /timestamp:0 /out:" & _
+            Quote(OutputPath) & " " & ListFile(Work, objs)
+        rc = RunTool(cmd)
+        If rc <> 0 Then Say "ube: error: " & Failure("lld-link", rc): BuildBare = 2
+        Exit Function
+    End If
+    If Address = "" Then Address = "0x100000"
+    script = Work & PathSeparator() & "image.txt"
+    WriteTextFile script, "ENTRY(UbeStart)" & vbLf & "SECTIONS {" & vbLf & "  . = " & Address & ";" & vbLf & _
+        "  .image : { *(.text.ube.first) *(.text .text.*) *(.rodata .rodata.*) *(.data .data.*) *(.bss .bss.* COMMON) }" & vbLf & _
+        "  /DISCARD/ : { *(.dynamic) *(.dynsym) *(.dynstr) *(.hash) *(.gnu.hash) *(.comment) *(.note .note.*) *(.eh_frame*) }" & vbLf & "}" & vbLf
+    ' (position-independent code, so that every 64-bit address will do; -z text: an address that would still have to be filled in is an error)
+    cmd = LlvmTool("ld.lld") & " -pie --no-dynamic-linker -z text --gc-sections --oformat=binary -T " & Quote(script) & _
+        " -o " & Quote(OutputPath) & " " & ListFile(Work, objs)
+    rc = RunTool(cmd)
+    If rc <> 0 Then Say "ube: error: " & Failure("ld.lld", rc): BuildBare = 2
 End Function
 
 ' ---------------------------------------------------------------- Linux

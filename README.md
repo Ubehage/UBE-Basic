@@ -155,6 +155,31 @@ builds\ube.com ide\IdeLinux.ube builds/ube-ide -target linux
 
 Like the compiler, it needs LLVM and the `std-lib` folder beside it or one folder up. Its design is in [`ide/DESIGN.md`](ide/DESIGN.md).
 
+## Programs without an operating system
+
+With `-bare`, or `Bare=Yes` in the project file, UBE makes a program that needs no system: for boot loaders, small kernels and
+firmware tools. `Main` is the first code in the file and nothing runs before it.
+
+```vb
+Public Sub Main()                                   ' ube Hello.bas hello.bin -bare -address 0x100000
+    Dim text As LongPtr, i As Long
+    text = StrPtr("Hello from Main")
+    Do While MemInteger(text + 2 * i) <> 0          ' to the memory of the PC's text screen
+        MemInteger(&HB8000 + 2 * i) = &H1F00 + MemInteger(text + 2 * i)
+        i = i + 1
+    Loop
+End Sub
+```
+
+- An output that ends in `.efi` is a 64-bit UEFI program, and `Main` can take UEFI's two arguments. Any other is a raw file: only code
+  and data, to be loaded at `-address` (or `Address=` in the project; 1 MB when not given) and called in 64-bit mode.
+- Numbers, control flow, procedures, Types, arrays with bounds, constants, `Asm`, pointers and memory at an address work. What needs memory
+  management or a system (`String` and `Variant` variables, `ReDim`, classes, forms, `On Error`, most library functions) is a compile error
+  at its line.
+- An error while the program runs stops the processor with the error's number in `eax`, or ends the UEFI program with a status.
+
+Working examples, with the 16-bit start for an old PC, are in [`tests/step12/bare`](tests/step12/bare).
+
 ## Building UBE
 
 VB6 is needed only for the first step. Run the commands in the root folder of the project.

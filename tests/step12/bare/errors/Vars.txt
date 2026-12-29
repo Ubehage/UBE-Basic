@@ -1,0 +1,12 @@
+Vars.bas(6): error: Name is a String, which needs memory management: a bare program has none
+Vars.bas(7): error: Anything is a Variant, which needs memory management: a bare program has none
+Vars.bas(8): error: Fixed is a String * 8, which needs memory management: a bare program has none
+Vars.bas(9): error: Things is an object, which needs memory management: a bare program has none
+Vars.bas(10): error: Things2 is an object, which needs memory management: a bare program has none
+Vars.bas(11): error: Open is an array without bounds, which needs memory management: a bare program has none
+Vars.bas(12): error: Own is PerThread, but a bare program has no threads
+Vars.bas(21): error: Held is a Type with a String, a Variant, an object or an array without bounds, which needs memory management: a bare program has none
+Vars.bas(28): error: S is a String, which needs memory management: a bare program has none
+Vars.bas(31): error: GivesText is a String, which needs memory management: a bare program has none
+Vars.bas(34): error: GivesArray is an array, which needs memory management: a bare program has none
+Vars.bas(37): error: P is a Variant, which needs memory management: a bare program has none
