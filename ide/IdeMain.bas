@@ -13,6 +13,10 @@ Public OptSyntaxBox As Boolean           ' Auto Syntax Check: a message box when
 Public OptDeclare As Boolean             ' Require Variable Declaration
 Public OptNumbers As Boolean
 Public OptDark As Boolean
+Public OptGrid As Boolean                ' forms: the grid is shown
+Public OptAlign As Boolean               ' ... and new places are on it
+Public OptGridX As Long                  ' twips
+Public OptGridY As Long
 Public OptTab As Long
 Public OptFace As String
 Public OptPoints As Single
@@ -40,6 +44,10 @@ Public Sub LoadOptions()
     OptDeclare = Kept("Declare", 1) <> 0
     OptNumbers = Kept("Numbers", 1) <> 0
     OptDark = Kept("Dark", 0) <> 0
+    OptGrid = Kept("Grid", 1) <> 0: OptAlign = Kept("Align", 1) <> 0
+    OptGridX = Kept("GridWidth", 120): OptGridY = Kept("GridHeight", 120)
+    If OptGridX < 30 Or OptGridX > 2880 Then OptGridX = 120
+    If OptGridY < 30 Or OptGridY > 2880 Then OptGridY = 120
     OptTab = Kept("Tab", 4)
     If OptTab < 1 Or OptTab > 32 Then OptTab = 4
     OptTrap = Kept("Trap", 1)
@@ -53,6 +61,7 @@ Public Sub SaveOptions()
     Keep "Members", OptMembers: Keep "Parameters", OptParams: Keep "Tips", OptTips: Keep "SyntaxBox", OptSyntaxBox
     Keep "Declare", OptDeclare: Keep "Numbers", OptNumbers: Keep "Dark", OptDark: Keep "Tab", OptTab
     Keep "Trap", OptTrap: Keep "SaveFirst", OptSaveFirst
+    Keep "Grid", OptGrid: Keep "Align", OptAlign: Keep "GridWidth", OptGridX: Keep "GridHeight", OptGridY
     SaveSetting "UBE", "Options", "Face", OptFace
     SaveSetting "UBE", "Options", "Points", Trim$(Str$(OptPoints))
 End Sub

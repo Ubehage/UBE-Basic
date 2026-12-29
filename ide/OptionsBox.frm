@@ -2,13 +2,13 @@ VERSION 5.00
 Begin VB.Form OptionsBox
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Options"
-   ClientHeight    =   6000
+   ClientHeight    =   6930
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   6450
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   6000
+   ScaleHeight     =   6930
    ScaleWidth      =   6450
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -191,13 +191,67 @@ Begin VB.Form OptionsBox
          Width           =   2550
       End
    End
+   Begin VB.Frame Frame5
+      Caption         =   "Form Grid (twips)"
+      Height          =   840
+      Left            =   180
+      TabIndex        =   22
+      Top             =   5250
+      Width           =   6090
+      Begin VB.CheckBox GridSeen
+         Caption         =   "Sho&w Grid"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   23
+         Top             =   360
+         Width           =   1230
+      End
+      Begin VB.CheckBox GridUsed
+         Caption         =   "Ali&gn Controls to Grid"
+         Height          =   270
+         Left            =   1440
+         TabIndex        =   24
+         Top             =   360
+         Width           =   2040
+      End
+      Begin VB.Label Label3
+         Caption         =   "W&idth:"
+         Height          =   240
+         Left            =   3540
+         TabIndex        =   25
+         Top             =   375
+         Width           =   540
+      End
+      Begin VB.TextBox GridWide
+         Height          =   345
+         Left            =   4080
+         TabIndex        =   26
+         Top             =   315
+         Width           =   600
+      End
+      Begin VB.Label Label4
+         Caption         =   "&Height:"
+         Height          =   240
+         Left            =   4770
+         TabIndex        =   27
+         Top             =   375
+         Width           =   600
+      End
+      Begin VB.TextBox GridHigh
+         Height          =   345
+         Left            =   5370
+         TabIndex        =   28
+         Top             =   315
+         Width           =   600
+      End
+   End
    Begin VB.CommandButton TakeIt
       Caption         =   "OK"
       Default         =   -1  'True
       Height          =   390
       Left            =   3390
-      TabIndex        =   22
-      Top             =   5400
+      TabIndex        =   29
+      Top             =   6330
       Width           =   1380
    End
    Begin VB.CommandButton LeaveIt
@@ -205,8 +259,8 @@ Begin VB.Form OptionsBox
       Caption         =   "Cancel"
       Height          =   390
       Left            =   4890
-      TabIndex        =   23
-      Top             =   5400
+      TabIndex        =   30
+      Top             =   6330
       Width           =   1380
    End
 End
@@ -225,6 +279,7 @@ Public Function Ask() As Boolean
     mTaken = False                            ' (a form keeps its variables when it is unloaded)
     SyntaxBox.Value = Abs(OptSyntaxBox): NeedDeclare.Value = Abs(OptDeclare): Members.Value = Abs(OptMembers): Params.Value = Abs(OptParams)
     Tips.Value = Abs(OptTips): Numbers.Value = Abs(OptNumbers): DarkLooks.Value = Abs(OptDark)
+    GridSeen.Value = Abs(OptGrid): GridUsed.Value = Abs(OptAlign): GridWide.Text = CStr(OptGridX): GridHigh.Text = CStr(OptGridY)
     TabText.Text = CStr(OptTab): PointText.Text = CStr(OptPoints)
     For k = 0 To Screen.FontCount - 1
         If IsFixed(Screen.Fonts(k)) Then FaceList.AddItem Screen.Fonts(k): If Screen.Fonts(k) = OptFace Then FaceList.ListIndex = FaceList.NewIndex
@@ -238,6 +293,9 @@ Public Function Ask() As Boolean
     OptTips = Tips.Value = vbChecked: OptNumbers = Numbers.Value = vbChecked: OptDark = DarkLooks.Value = vbChecked
     If Val(TabText.Text) >= 1 And Val(TabText.Text) <= 32 Then OptTab = Val(TabText.Text)
     If Val(Replace(PointText.Text, ",", ".")) >= 5 And Val(Replace(PointText.Text, ",", ".")) <= 48 Then OptPoints = Val(Replace(PointText.Text, ",", "."))
+    OptGrid = GridSeen.Value = vbChecked: OptAlign = GridUsed.Value = vbChecked
+    If Val(GridWide.Text) >= 30 And Val(GridWide.Text) <= 2880 Then OptGridX = Val(GridWide.Text)
+    If Val(GridHigh.Text) >= 30 And Val(GridHigh.Text) <= 2880 Then OptGridY = Val(GridHigh.Text)
     OptFace = FaceList.Text
     OptTrap = IIf(TrapOf(1).Value, dbgAllErrors, IIf(TrapOf(2).Value, dbgInClassModule, dbgUnhandledErrors))
     OptSaveFirst = IIf(SaveOf(1).Value, 1, IIf(SaveOf(2).Value, 2, 0))

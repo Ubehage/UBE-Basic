@@ -64,6 +64,7 @@ Public Event Said(ByVal Text As String)                                ' what is
 Public Event BeforeChange(ByRef Cancel As Boolean)
 Public Event PlainEdited(ByVal Key As String, ByVal Text As String)    ' a row that ShowPlan was given
 Public Event FormNaming(ByVal Text As String, ByRef Problem As String)
+Public Event UndoAsked(ByVal Again As Boolean)
 Public Event FontAsked()
 Public Event PictureAsked(ByVal Name As String)
 Public Event CloseAsked()
@@ -519,7 +520,8 @@ End Sub
 ' Ctrl+Shift and a letter: the next property that begins with it (VB6).
 Private Sub Rows_KeyAsked(KeyCode As Integer, ByVal Shift As Integer)
     On Error GoTo Fault
-    If Shift = 3 And KeyCode >= vbKeyA And KeyCode <= vbKeyZ Then JumpTo Chr$(KeyCode): KeyCode = 0
+    If Shift = 3 And KeyCode >= vbKeyA And KeyCode < vbKeyZ Then JumpTo Chr$(KeyCode): KeyCode = 0
+    If KeyCode = vbKeyZ And (Shift = 2 Or Shift = 3) Then RaiseEvent UndoAsked(Shift = 3): KeyCode = 0
     Exit Sub
 Fault:
     Oops "Rows_KeyAsked"
@@ -529,7 +531,7 @@ Public Sub JumpTo(ByVal Letter As String)
     Dim k As Long, n As Long
     For n = 1 To mRowCount
         k = (Rows.Chosen + n) Mod mRowCount
-        If UCase$(Left$(mRowName(k), 1)) = Letter And mRowKind(k) <> 0 Then Rows.Chosen = k: Rows_RowPicked k: Exit For
+        If UCase$(Left$(Replace(mRowName(k), "(", ""), 1)) = Letter And mRowKind(k) <> 0 Then Rows.Chosen = k: Rows_RowPicked k: Exit For
     Next
     Rows.SetFocus
 End Sub

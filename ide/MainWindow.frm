@@ -534,48 +534,53 @@ Begin VB.Form MainWindow
          Tag             =   "addform"
       End
       Begin VB.Menu ProjectDo
-         Caption         =   "Add &Module"
+         Caption         =   "Add MD&I Form"
          Index           =   1
+         Tag             =   "addmdi"
+      End
+      Begin VB.Menu ProjectDo
+         Caption         =   "Add &Module"
+         Index           =   2
          Tag             =   "addmodule"
       End
       Begin VB.Menu ProjectDo
          Caption         =   "Add &Class Module"
-         Index           =   2
+         Index           =   3
          Tag             =   "addclass"
       End
       Begin VB.Menu ProjectDo
          Caption         =   "Add &User Control"
-         Index           =   3
+         Index           =   4
          Tag             =   "addcontrol"
       End
       Begin VB.Menu ProjectDo
          Caption         =   "Add Propert&y Page"
-         Index           =   4
+         Index           =   5
          Tag             =   "addpage"
       End
       Begin VB.Menu ProjectDo
          Caption         =   "Add User &Document"
-         Index           =   5
+         Index           =   6
          Tag             =   "adddoc"
       End
       Begin VB.Menu ProjectDo
          Caption         =   "&Add File..."
-         Index           =   6
+         Index           =   7
          Shortcut        =   ^D
          Tag             =   "addfile"
       End
       Begin VB.Menu ProjectDo
          Caption         =   "&Remove Module"
-         Index           =   7
+         Index           =   8
          Tag             =   "remove"
       End
       Begin VB.Menu ProjectDo
          Caption         =   "-"
-         Index           =   8
+         Index           =   9
       End
       Begin VB.Menu ProjectDo
          Caption         =   "Prop&erties..."
-         Index           =   9
+         Index           =   10
          Tag             =   "settings"
       End
    End
@@ -1261,6 +1266,8 @@ Public Sub UseLooks()
         Code(k).TabSize = OptTab
         Code(k).ShowsNumbers = OptNumbers
         Code(k).Looks
+        If Not mShown(k) Is Nothing Then If Not mShown(k).Design Is Nothing Then GiveFrames mShown(k).Design
+        Stage(k).ShowsGrid = OptGrid
         Stage(k).Looks
         Tools2.Draw
         Tabs(k).Draw
@@ -2036,6 +2043,7 @@ Private Sub GiveFrames(ByVal Plan As Designer)
     For k = 1 To 5
         Plan.PutFrame k, mFrames(k, 0), mFrames(k, 1), mFrames(k, 2), mFrames(k, 3)
     Next
+    Plan.GridX = OptGridX: Plan.GridY = OptGridY: Plan.ToGrid = OptAlign
 End Sub
 
 ' The commands for forms and the Properties window are about Doc now.
@@ -3018,6 +3026,16 @@ Fault:
     Oops "PropertyList_FormNaming"
 End Sub
 
+Private Sub PropertyList_UndoAsked(ByVal Again As Boolean)
+    On Error GoTo Fault
+    If mPlan Is Nothing Then Exit Sub
+    If Not MayChange(mPlanDoc) Then Exit Sub
+    If Again Then mPlan.Redo Else mPlan.Undo
+    Exit Sub
+Fault:
+    Oops "PropertyList_UndoAsked"
+End Sub
+
 Private Sub PropertyList_FontAsked()
     Dim it As FormItem, n As String, s As Double, w As Long, u As Boolean, i As Boolean, k As Boolean, c As Long
     On Error GoTo Fault
@@ -3305,13 +3323,13 @@ End Sub
 Private Function AddNew(ByVal Project As ProjectDoc, ByVal Kind As String) As ModuleDoc
     Dim d As ModuleDoc, n As Long, nm As String, t As String
     Set d = New ModuleDoc
-    d.Kind = Kind
+    d.Kind = IIf(Kind = "mdiform", "form", Kind)
     Do
         n = n + 1
-        nm = d.KindShown & n
+        nm = IIf(Kind = "mdiform", "MDIForm", d.KindShown) & n
     Loop Until Work.DocNamed(Project, nm) Is Nothing
     d.Name = nm
-    d.Path = JoinPath(Project.Folder, nm & "." & EndingOf(Kind))
+    d.Path = JoinPath(Project.Folder, nm & "." & EndingOf(d.Kind))
     t = NewModuleText(Kind, nm)
     If Not OptDeclare Then t = Replace(t, "Option Explicit" & vbCrLf & vbCrLf, "")
     d.TakeText t, ENC_ANSI
@@ -3326,6 +3344,11 @@ Private Sub AddKind(ByVal Kind As String)
     Set p = ProjectNow()
     If p Is Nothing Then Exit Sub
     If mDesk.State <> dskDesign Then Say "Modules are added in design mode.": Exit Sub
+    If Kind = "mdiform" Then
+        For Each d In p.Docs
+            If d.Kind = "form" Then If d.OpenText() = "" Then If InStr(d.Buffer.Head, "Begin VB.MDIForm ") > 0 Then MsgBox "A project can have one MDI form, and " & d.Name & " is it already.", vbExclamation, IDE_NAME: Exit Sub
+        Next
+    End If
     Set d = AddNew(p, Kind)
     FillProject
     ShowDoc d, , d.HasForm
@@ -3635,7 +3658,7 @@ Private Sub UpdateCommands()
     If FileDo(7).Caption = "&Save " & nm Then Exit Sub
     FileDo(7).Caption = "&Save " & nm
     FileDo(8).Caption = "Save " & nm & " &As..."
-    ProjectDo(7).Caption = "&Remove " & nm
+    ProjectDo(8).Caption = "&Remove " & nm
     ListDo(10).Caption = "&Remove " & nm
 End Sub
 
@@ -3648,7 +3671,7 @@ Private Function CanDo(ByVal Key As String) As Boolean
     If Not d Is Nothing Then n = d.PickedCount
     isProject = Work.Projects.Count > 0
     Select Case Key
-    Case "new", "open", "addproject", "removeproject", "make", "makeother", "addform", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
+    Case "new", "open", "addproject", "removeproject", "make", "makeother", "addform", "addmdi", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
         CanDo = s = dskDesign And (isProject Or Key = "new" Or Key = "open")
         If CanDo And Key = "makeother" Then CanDo = Not ProjectNow().IsBare
     Case "save", "saveas": CanDo = isProject
@@ -3777,6 +3800,7 @@ Private Sub Do1(ByVal Key As String)
     Case "dark": OptDark = Not OptDark: SaveOptions: PickTheme OptDark: UseLooks
     ' ---- Project
     Case "addform": AddKind "form"
+    Case "addmdi": AddKind "mdiform"
     Case "addmodule": AddKind "module"
     Case "addclass": AddKind "class"
     Case "addcontrol": AddKind "usercontrol"

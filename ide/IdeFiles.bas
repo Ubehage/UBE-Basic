@@ -362,6 +362,10 @@ Public Function NewModuleText(ByVal Kind As String, ByVal Name As String) As Str
         NewModuleText = "VERSION 1.0 CLASS" & vbCrLf & "BEGIN" & vbCrLf & "  MultiUse = -1  'True" & vbCrLf & "  Persistable = 0  'NotPersistable" & vbCrLf & _
             "  DataBindingBehavior = 0  'vbNone" & vbCrLf & "  DataSourceBehavior  = 0  'vbNone" & vbCrLf & "  MTSTransactionMode  = 0  'NotAnMTSObject" & vbCrLf & "END" & vbCrLf & _
             HeadTail(Name, True, False) & "Option Explicit" & vbCrLf & vbCrLf
+    Case "mdiform"
+        NewModuleText = "VERSION 5.00" & vbCrLf & "Begin VB.MDIForm " & Name & " " & vbCrLf & "   BackColor       =   &H8000000C&" & vbCrLf & "   Caption         =   """ & Name & """" & vbCrLf & _
+            "   ClientHeight    =   3195" & vbCrLf & "   ClientLeft      =   60" & vbCrLf & "   ClientTop       =   345" & vbCrLf & "   ClientWidth     =   4680" & vbCrLf & _
+            "   LinkTopic       =   """ & Name & """" & vbCrLf & "   StartUpPosition =   3  'Windows Default" & vbCrLf & "End" & vbCrLf & HeadTail(Name, False, True) & "Option Explicit" & vbCrLf & vbCrLf
     Case Else
         Dim cls As String
         Select Case LCase$(Kind)
