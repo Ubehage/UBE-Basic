@@ -81,7 +81,8 @@ under development: expect changes, and don't rely on it for important work yet.
 | Data binding: `DataSource`, `DataField`, classes and controls as data sources | Works, without `DataFormat` |
 | The Data control (Windows, with a database engine that has DAO; error 429 without one) | Works; not yet tried with the Access Database Engine |
 | The OLE container (Windows) | Works |
-| IDE and debugger | Not yet |
+| The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads | Its engine works, driven by scripts; it gets its windows with the IDE |
+| IDE | Not yet |
 | macOS | Not yet |
 
 Some things only exist on one system. Linux has no COM, so a program there can use components made with UBE, but not
@@ -108,7 +109,7 @@ ube <project.ube | project.vbp | module.bas> [output] [options]
 |---|---|
 | `-target windows` or `-target linux` | The system to make the program for, whichever system you are on |
 | `-d A=1:B=2` | Constants for conditional compilation |
-| `-debug` | A debug build: `Debug.Print` and `Debug.Assert` take effect |
+| `-debug` | A debug build: `Debug.Print` and `Debug.Assert` take effect, and the debugger can follow the program |
 | `-keep` | Keep the intermediate files |
 
 UBE reads VB6's `.vbp` projects. Its own `.ube` projects have the same format. The compiler needs the `std-lib` folder beside
