@@ -41,6 +41,8 @@ Public ResPath As String         ' ResFile32=: the .res file with the program's 
 Public ResLine As Long
 Public LibraryPath As String     ' Library=: the folder of the standard library for this project, "" for the compiler's own,
 Public LibraryPlace As String    ' and the line that names it: "file(line)"
+Public IconPath As String         ' the file of a single .bas file's #Set ICON, as written, and its line
+Public IconLine As Long
 Public CopyCount As Long         ' the LibraryCopy= lines: the library's file, the project's, and the place of the line
 Private mCopyFrom() As String
 Private mCopyTo() As String
@@ -67,6 +69,10 @@ Private mModOuter() As Boolean
 Private mModPage() As Boolean
 Private mModDoc() As Boolean
 Private mCount As Long
+
+Private mInternal As String       ' of the project file that is read: the modules of its Internal=, its Path32= and the line of CompatibleMode=2
+Private mOutFolder As String
+Private mCompatLine As Long
 
 Private Sub Class_Initialize()
     ReDim mModName(0 To 15): ReDim mModPath(0 To 15): ReDim mModLibrary(0 To 15): ReDim mModInternal(0 To 15)
@@ -242,8 +248,9 @@ End Sub
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
-    Dim text As String, lines() As String, i As Long, ln As String, key As String, value As String
-    Dim folder As String, p As Long, internalList As String, first As Long, outFolder As String, compatLine As Long, section As String
+    Dim text As String, lines() As String, i As Long, ln As String
+    Dim folder As String, p As Long, first As Long, section As String
+    mInternal = "": mOutFolder = "": mCompatLine = 0
     If Not SourceThere(Path) Then Load = "the project file " & Path & " was not found": Exit Function
     text = SourceText(Path)
     text = Replace(text, vbCrLf, vbLf)
@@ -257,138 +264,255 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
         If Left$(ln, 1) = "[" Then section = LCase$(ln)
         p = InStr(ln, "=")
         If p > 1 And (section = "" Or section = "[ube]") Then
-            key = LCase$(Trim$(Left$(ln, p - 1)))
-            value = Trim$(Mid$(ln, p + 1))
-            Select Case key
-            Case "module", "class"
-                Dim sc As String, nm As String, fp As String
-                p = InStr(value, ";")
-                If p = 0 Then Load = Path & ": a " & key & "= line needs ""Name; file""": Exit Function
-                nm = Trim$(Left$(value, p - 1))
-                fp = Trim$(Mid$(value, p + 1))
-                ' a project file's folders are written with "\" (as VB6 writes them); Linux needs "/"
-                If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
-                If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
-                AddModule nm, fp, IsLibrary, False, (key = "class")
-            Case "form", "usercontrol", "propertypage", "userdocument"
-                fp = value
-                If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
-                If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
-                nm = fp
-                If SourceThere(fp) Then nm = ModuleNameOf(fp)
-                AddModule nm, fp, IsLibrary, False, True
-                mModForm(mCount - 1) = True
-                mModPage(mCount - 1) = (key = "propertypage")
-                mModDoc(mCount - 1) = (key = "userdocument")
-                If key = "usercontrol" Then
-                    AddModule nm & "@", fp, IsLibrary, False, True
-                    mModOuter(mCount - 1) = True
-                End If
-            Case "designer"
-                Load = Path & ": " & Trim$(Left$(ln, InStr(ln, "=") - 1)) & " files are not supported yet"
-                Exit Function
-            Case "type"
-                If Not IsLibrary Then
-                    Select Case LCase$(Unquote(value))
-                    Case "exe"
-                    Case "oledll": Component = True
-                    Case "oleexe": Component = True: OutOfProcess = True
-                    Case "control": Component = True: OffersControls = True
-                    Case Else: Warning Path, i, "unknown Type " & Unquote(value) & ": this makes an ordinary program"
-                    End Select
-                End If
-            Case "threadperobject"
-                If Not IsLibrary Then If Val(value) <> 0 Then Warning Path, i, "ThreadPerObject is not possible yet: all objects are made on the program's first thread"
-            Case "maxnumberofthreads"
-                If Not IsLibrary Then If Val(value) > 1 Then Warning Path, i, "MaxNumberOfThreads is not possible yet: all objects are made on the program's first thread"
-            Case "reference"
-                If Not IsLibrary Then
-                    If RefCount > UBound(mRef) Then ReDim Preserve mRef(0 To RefCount * 2): ReDim Preserve mRefPlace(0 To RefCount * 2)
-                    mRef(RefCount) = value
-                    mRefPlace(RefCount) = Path & "(" & CStr(i + 1) & "): warning: "
-                    RefCount = RefCount + 1
-                End If
-            Case "object"
-                If Not IsLibrary Then AddHost value, Path, i + 1
-            Case "name"
-                If Not IsLibrary Then Name = Unquote(value)
-            Case "console"
-                If Not IsLibrary Then
-                    Console = (LCase$(Unquote(value)) = "yes")
-                    If Not Console And LCase$(Unquote(value)) <> "no" Then Fault Path, i, "Console takes Yes (a console program) or No (a windowed one), not " & Unquote(value)
-                End If
-            Case "bare"
-                If Not IsLibrary Then
-                    Bare = (LCase$(Unquote(value)) = "yes")
-                    If Not Bare And LCase$(Unquote(value)) <> "no" Then Fault Path, i, "Bare takes Yes (a program without an operating system) or No, not " & Unquote(value)
-                End If
-            Case "address"
-                If Not IsLibrary Then
-                    Address = LinkAddress(Unquote(value))
-                    If Address = "" Then Fault Path, i, ADDRESS_RULE & ", not " & Unquote(value)
-                End If
-            Case "startup"
-                ' Main is the only start of a program (owner, 2026-12-26)
-                value = Unquote(value)
-                If Not IsLibrary And value <> "" And LCase$(value) <> "sub main" And LCase$(value) <> "(none)" Then
-                    Fault Path, i, "a program starts in Sub Main, not in " & value & ": write Startup=""Sub Main"" and, in a module, " & _
-                        "Sub Main with the lines " & value & ".Show and End Sub"
-                End If
-            Case "compatiblemode": If Not IsLibrary And Unquote(value) = "2" Then compatLine = i + 1
-            Case "title": Title = Unquote(value)
-            Case "description": If Not IsLibrary Then Description = Unquote(value)
-            Case "resfile32"
-                fp = Unquote(value)
-                If fp = "" Then Fault Path, i, "ResFile32 names no file"
-                If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
-                If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
-                If Not IsLibrary Then ResPath = fp: ResLine = i + 1
-            Case "library"
-                If Not IsLibrary Then
-                    LibraryPath = PathFrom(Unquote(value), folder)
-                    LibraryPlace = Path & "(" & CStr(i + 1) & ")"
-                End If
-            Case "librarycopy"
-                If Not IsLibrary Then AddCopy Path, i, value, folder
-            Case "iconform": IconForm = Unquote(value)
-            Case "helpfile": HelpFile = Unquote(value)
-            Case "exename32": ExeName = Unquote(value)
-            Case "path32": outFolder = Unquote(value)
-            Case "unattended": Unattended = (Val(value) <> 0)
-            Case "majorver": Major = VersionPart(Path, i, value): HasVersion = True
-            Case "minorver": Minor = VersionPart(Path, i, value): HasVersion = True
-            Case "revisionver": Revision = VersionPart(Path, i, value): HasVersion = True
-            Case "versioncomments": Comments = Unquote(value): HasVersion = True
-            Case "versioncompanyname": CompanyName = Unquote(value): HasVersion = True
-            Case "versionfiledescription": FileDescription = Unquote(value): HasVersion = True
-            Case "versionlegalcopyright": LegalCopyright = Unquote(value): HasVersion = True
-            Case "versionlegaltrademarks": LegalTrademarks = Unquote(value): HasVersion = True
-            Case "versionproductname": ProductName = Unquote(value): HasVersion = True
-            Case "condcomp"
-                If Not IsLibrary Then CondComp = Unquote(value)
-            Case "internal"
-                internalList = internalList & "," & LCase$(Replace(Unquote(value), " ", "")) & ","
-            Case Else
-                If section <> "" And Not IsLibrary Then Warning Path, i, "UBE has no line " & Trim$(Left$(ln, InStr(ln, "=") - 1)) & "= in a project file"
-            End Select
+            Load = TakeLine(Path, i, Trim$(Left$(ln, p - 1)), Trim$(Mid$(ln, p + 1)), folder, IsLibrary, section <> "")
+            If Load <> "" Then Exit Function
         End If
     Next
-    If Component And compatLine > 0 Then Warning Path, compatLine - 1, "the component does not take over the numbers of the older one that CompatibleEXE32 names: " & _
+    EndLines Path, folder, first, IsLibrary
+End Function
+
+' The line Name=Value, number Index + 1 of the project file Path in Folder; InUbe: it is in the section [UBE].
+' Returns "", or an error message that ends the reading.
+Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name As String, ByVal Value As String, ByVal Folder As String, _
+    ByVal IsLibrary As Boolean, ByVal InUbe As Boolean) As String
+    Dim key As String, nm As String, fp As String, p As Long
+    key = LCase$(Name)
+    Select Case key
+    Case "module", "class"
+        p = InStr(Value, ";")
+        If p = 0 Then TakeLine = Path & ": a " & key & "= line needs ""Name; file""": Exit Function
+        nm = Trim$(Left$(Value, p - 1))
+        fp = Trim$(Mid$(Value, p + 1))
+        ' a project file's folders are written with "\" (as VB6 writes them); Linux needs "/"
+        If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
+        If Not IsAbsolute(fp) Then fp = Folder & PathSeparator() & fp
+        AddModule nm, fp, IsLibrary, False, (key = "class")
+    Case "form", "usercontrol", "propertypage", "userdocument"
+        fp = Value
+        If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
+        If Not IsAbsolute(fp) Then fp = Folder & PathSeparator() & fp
+        nm = fp
+        If SourceThere(fp) Then nm = ModuleNameOf(fp)
+        AddModule nm, fp, IsLibrary, False, True
+        mModForm(mCount - 1) = True
+        mModPage(mCount - 1) = (key = "propertypage")
+        mModDoc(mCount - 1) = (key = "userdocument")
+        If key = "usercontrol" Then
+            AddModule nm & "@", fp, IsLibrary, False, True
+            mModOuter(mCount - 1) = True
+        End If
+    Case "designer"
+        TakeLine = Path & ": " & Name & " files are not supported yet"
+        Exit Function
+    Case "type"
+        If Not IsLibrary Then
+            Select Case LCase$(Unquote(Value))
+            Case "exe"
+            Case "oledll": Component = True
+            Case "oleexe": Component = True: OutOfProcess = True
+            Case "control": Component = True: OffersControls = True
+            Case Else: Warning Path, Index, "unknown Type " & Unquote(Value) & ": this makes an ordinary program"
+            End Select
+        End If
+    Case "threadperobject"
+        If Not IsLibrary Then If Val(Value) <> 0 Then Warning Path, Index, "ThreadPerObject is not possible yet: all objects are made on the program's first thread"
+    Case "maxnumberofthreads"
+        If Not IsLibrary Then If Val(Value) > 1 Then Warning Path, Index, "MaxNumberOfThreads is not possible yet: all objects are made on the program's first thread"
+    Case "reference"
+        If Not IsLibrary Then
+            If RefCount > UBound(mRef) Then ReDim Preserve mRef(0 To RefCount * 2): ReDim Preserve mRefPlace(0 To RefCount * 2)
+            mRef(RefCount) = Value
+            mRefPlace(RefCount) = Path & "(" & CStr(Index + 1) & "): warning: "
+            RefCount = RefCount + 1
+        End If
+    Case "object"
+        If Not IsLibrary Then AddHost Value, Path, Index + 1
+    Case "name"
+        If Not IsLibrary Then Me.Name = Unquote(Value)
+    Case "console"
+        If Not IsLibrary Then
+            Console = (LCase$(Unquote(Value)) = "yes")
+            If Not Console And LCase$(Unquote(Value)) <> "no" Then Fault Path, Index, "Console takes Yes (a console program) or No (a windowed one), not " & Unquote(Value)
+        End If
+    Case "bare"
+        If Not IsLibrary Then
+            Bare = (LCase$(Unquote(Value)) = "yes")
+            If Not Bare And LCase$(Unquote(Value)) <> "no" Then Fault Path, Index, "Bare takes Yes (a program without an operating system) or No, not " & Unquote(Value)
+        End If
+    Case "address"
+        If Not IsLibrary Then
+            Address = LinkAddress(Unquote(Value))
+            If Address = "" Then Fault Path, Index, ADDRESS_RULE & ", not " & Unquote(Value)
+        End If
+    Case "startup"
+        ' Main is the only start of a program (owner, 2026-12-26)
+        Value = Unquote(Value)
+        If Not IsLibrary And Value <> "" And LCase$(Value) <> "sub main" And LCase$(Value) <> "(none)" Then
+            Fault Path, Index, "a program starts in Sub Main, not in " & Value & ": write Startup=""Sub Main"" and, in a module, " & _
+                "Sub Main with the lines " & Value & ".Show and End Sub"
+        End If
+    Case "compatiblemode": If Not IsLibrary And Unquote(Value) = "2" Then mCompatLine = Index + 1
+    Case "title": Title = Unquote(Value)
+    Case "description": If Not IsLibrary Then Description = Unquote(Value)
+    Case "resfile32"
+        fp = Unquote(Value)
+        If fp = "" Then Fault Path, Index, "ResFile32 names no file"
+        If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
+        If Not IsAbsolute(fp) Then fp = Folder & PathSeparator() & fp
+        If Not IsLibrary Then ResPath = fp: ResLine = Index + 1
+    Case "library"
+        If Not IsLibrary Then
+            LibraryPath = PathFrom(Unquote(Value), Folder)
+            LibraryPlace = Path & "(" & CStr(Index + 1) & ")"
+        End If
+    Case "librarycopy"
+        If Not IsLibrary Then AddCopy Path, Index, Value, Folder
+    Case "iconform": IconForm = Unquote(Value)
+    Case "helpfile": HelpFile = Unquote(Value)
+    Case "exename32": ExeName = Unquote(Value)
+    Case "path32": mOutFolder = Unquote(Value)
+    Case "unattended": Unattended = (Val(Value) <> 0)
+    Case "majorver": Major = VersionPart(Path, Index, Value): HasVersion = True
+    Case "minorver": Minor = VersionPart(Path, Index, Value): HasVersion = True
+    Case "revisionver": Revision = VersionPart(Path, Index, Value): HasVersion = True
+    Case "versioncomments": Comments = Unquote(Value): HasVersion = True
+    Case "versioncompanyname": CompanyName = Unquote(Value): HasVersion = True
+    Case "versionfiledescription": FileDescription = Unquote(Value): HasVersion = True
+    Case "versionlegalcopyright": LegalCopyright = Unquote(Value): HasVersion = True
+    Case "versionlegaltrademarks": LegalTrademarks = Unquote(Value): HasVersion = True
+    Case "versionproductname": ProductName = Unquote(Value): HasVersion = True
+    Case "condcomp"
+        If Not IsLibrary Then CondComp = Unquote(Value)
+    Case "internal"
+        mInternal = mInternal & "," & LCase$(Replace(Unquote(Value), " ", "")) & ","
+    Case Else
+        If InUbe And Not IsLibrary Then Warning Path, Index, "UBE has no line " & Name & "= in a project file"
+    End Select
+End Function
+
+' What the lines together give; First is the first module of this project file.
+Private Sub EndLines(ByVal Path As String, ByVal Folder As String, ByVal First As Long, ByVal IsLibrary As Boolean)
+    Dim i As Long
+    If Component And mCompatLine > 0 Then Warning Path, mCompatLine - 1, "the component does not take over the numbers of the older one that CompatibleEXE32 names: " & _
         "programs that were compiled for that one must be compiled again"
-    If internalList <> "" Then
-        For i = first To mCount - 1
-            If InStr(internalList, "," & LCase$(mModName(i)) & ",") > 0 Then mModInternal(i) = True
+    If mInternal <> "" Then
+        For i = First To mCount - 1
+            If InStr(mInternal, "," & LCase$(mModName(i)) & ",") > 0 Then mModInternal(i) = True
         Next
     End If
     If ExeName <> "" And Not IsLibrary Then
-        If PathSeparator() = "/" Then outFolder = Replace(outFolder, "\", "/")
-        If outFolder <> "" Then
-            If Not IsAbsolute(outFolder) Then outFolder = folder & PathSeparator() & outFolder
+        If PathSeparator() = "/" Then mOutFolder = Replace(mOutFolder, "\", "/")
+        If mOutFolder <> "" Then
+            If Not IsAbsolute(mOutFolder) Then mOutFolder = Folder & PathSeparator() & mOutFolder
         Else
-            outFolder = folder
+            mOutFolder = Folder
         End If
-        ExeName = outFolder & PathSeparator() & ExeName
+        ExeName = mOutFolder & PathSeparator() & ExeName
     End If
+End Sub
+
+' ---- #Set lines
+
+' The #Set lines of Module, the program's single .bas file: each counts as the line of a project file that it stands for.
+Public Sub TakeSettings(ByVal Module As SourceModule)
+    Dim i As Long, folder As String
+    mInternal = "": mOutFolder = "": mCompatLine = 0
+    folder = FolderOf(Module.FileName)
+    For i = 0 To Module.SetCount - 1
+        TakeSetting Module.FileName, Module.SetLine(i) - 1, Module.SetName(i), Module.SetValue(i), Module.SetText(i), folder
+    Next
+    ' a program is no component that others see a description of: it is shown with the file
+    If Description <> "" And FileDescription = "" And Not Component Then FileDescription = Description: HasVersion = True
+    EndLines Module.FileName, folder, mCount, False
+End Sub
+
+Private Sub TakeSetting(ByVal Path As String, ByVal Index As Long, ByVal Name As String, ByVal Value As String, ByVal IsText As Boolean, ByVal Folder As String)
+    Dim line As String, parts() As String, k As Long, msg As String
+    Const VERSION_RULE As String = "VERSION takes one to three numbers from 0 to 32767 in quotation marks: #Set VERSION=""2.5.7"""
+    line = SettingLine(LCase$(Name))
+    Select Case Left$(line, 1)
+    Case ""
+        Fault Path, Index, "there is no setting " & Name & ": #Set takes the names of the lines in a project file, and ICON, VERSION, COMPANY, COPYRIGHT, " & _
+            "TRADEMARKS, PRODUCT, COMMENTS and EXENAME"
+        Exit Sub
+    Case "-"
+        Fault Path, Index, "#Set " & Name & ": a program with more files than this one needs a project file"
+        Exit Sub
+    Case "0"
+        Warning Path, Index, "#Set " & Name & " has no effect in UBE"
+        Exit Sub
+    Case "t"
+        If Not IsText Then Fault Path, Index, Name & " takes a text in quotation marks": Exit Sub
+        Value = """" & Replace(Value, """", """""") & """"
+    Case "n"
+        Value = Trim$(Value)
+        If Not IsWhole(Value) Then Fault Path, Index, Name & " takes a whole number": Exit Sub
+    Case "y"
+        ' (the project file has -1, 1 or 0 on these lines)
+        If LCase$(Value) = "yes" Then Value = "-1"
+        If LCase$(Value) = "no" Then Value = "0"
+        If Not IsWhole(Value) Then Fault Path, Index, Name & " takes Yes or No": Exit Sub
+    End Select
+    line = Mid$(line, 2)
+    Select Case line
+    Case "icon"
+        IconPath = Unquote(Value)
+        IconLine = Index + 1
+    Case "version"
+        If Not IsText Then Fault Path, Index, VERSION_RULE: Exit Sub
+        parts = Split(Value & "..", ".")
+        If Value = "" Or UBound(parts) > 4 Then Fault Path, Index, VERSION_RULE: Exit Sub
+        For k = 0 To UBound(parts)
+            ' (those after the text are of the two points)
+            If k < UBound(parts) - 1 Then
+                If Not IsWhole(parts(k)) Then Fault Path, Index, VERSION_RULE: Exit Sub
+                If Val(parts(k)) < 0 Or Val(parts(k)) > 32767 Then Fault Path, Index, VERSION_RULE: Exit Sub
+            End If
+        Next
+        Major = Val(parts(0)): Minor = Val(parts(1)): Revision = Val(parts(2))
+        HasVersion = True
+    Case "reference", "object", "librarycopy"
+        msg = TakeLine(Path, Index, line, Unquote(Value), Folder, False, True)
+    Case Else
+        msg = TakeLine(Path, Index, IIf(line = LCase$(Name), Name, line), Value, Folder, False, True)
+    End Select
+    If msg <> "" Then Fault Path, Index, msg
+End Sub
+
+' The line of a project file that #Set Name (small letters) stands for, after a letter for its value: t a text, n a whole number, y Yes or No,
+' a as the line itself has it. "-": it names a file of a project, "0": VB6's own, which UBE does not need, "": there is none.
+Private Function SettingLine(ByVal Name As String) As String
+    Select Case Name
+    Case "icon", "title", "description", "helpfile", "name", "startup", "library", "librarycopy", "reference", "object", "resfile32", "exename32", "path32", "condcomp", _
+        "versioncomments", "versioncompanyname", "versionfiledescription", "versionlegalcopyright", "versionlegaltrademarks", "versionproductname"
+        SettingLine = "t" & Name
+    Case "comments": SettingLine = "tversioncomments"
+    Case "company", "companyname": SettingLine = "tversioncompanyname"
+    Case "filedescription": SettingLine = "tversionfiledescription"
+    Case "copyright", "legalcopyright": SettingLine = "tversionlegalcopyright"
+    Case "trademarks", "legaltrademarks": SettingLine = "tversionlegaltrademarks"
+    Case "product", "productname": SettingLine = "tversionproductname"
+    Case "exename": SettingLine = "texename32"
+    Case "majorver", "minorver", "revisionver", "maxnumberofthreads", "compatiblemode": SettingLine = "n" & Name
+    Case "major", "minor", "revision": SettingLine = "n" & Name & "ver"
+    Case "unattended", "threadperobject": SettingLine = "y" & Name
+    Case "version", "console", "bare", "address", "type": SettingLine = "a" & Name
+    Case "module", "class", "form", "usercontrol", "propertypage", "userdocument", "designer", "iconform": SettingLine = "-"
+    Case "autoincrementver", "serversupportfiles", "compilationtype", "optimizationtype", "favorpentiumpro", "codeviewdebuginfo", "noaliasing", "boundscheck", _
+        "overflowcheck", "flpointcheck", "fdivcheck", "unroundedfp", "startmode", "retained", "debugstartupoption", "command32", "helpcontextid", _
+        "compatibleexe32", "versioncompatible32", "removeunusedcontrolinfo", "usexpstyle"
+        SettingLine = "0"
+    End Select
+End Function
+
+Private Function IsWhole(ByVal Text As String) As Boolean
+    Dim k As Long
+    If Left$(Text, 1) = "-" Then Text = Mid$(Text, 2)
+    If Text = "" Or Len(Text) > 9 Then Exit Function
+    For k = 1 To Len(Text)
+        If InStr("0123456789", Mid$(Text, k, 1)) = 0 Then Exit Function
+    Next
+    IsWhole = True
 End Function
 
 ' The folder of a standard library as it is written, / or \ on every system; one without a whole path starts from Base. "" stays "".
