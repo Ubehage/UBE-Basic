@@ -1,4 +1,7 @@
 == stop
+click 600 300
+key F7
+wait 1500
 click 200 247
 key F9
 wait 500

@@ -36,7 +36,7 @@ looked at:
 | `list` | `[design]`; the heading of `helper` in VB6's writing with its `End Sub`; the members of a Label |
 | `params` | `Label1.Caption = "[]{}@"`; the parameters of MsgBox with the first one bold |
 | `noend` | Errors (1): a Sub without End Sub |
-| `split` | the text twice side by side, no errors |
+| `split` | the code and the form side by side, no errors |
 | `make` | (Windows) "Made ...Demo in ... s.": a program for Linux |
 | `moved`, `left` | (Linux) the window at another place; then no window. Started again, the IDE stands where it was |
 | `leave` | "Save changes to the following files?" with FMain |
