@@ -920,6 +920,9 @@ Private Function EventClass(ByVal Name As String) As Long
     If mM < 0 Then Exit Function
     Set m = c.Module(mM)
     If LCase$(Name) = LCase$(SelfName()) Then EventClass = mM: Exit Function
+    ' (a control array: the class of its controls)
+    f = c.ElementClass(mM, Name)
+    If f >= 0 Then EventClass = f: Exit Function
     f = c.FindFieldIn(mM, Name)
     If f < 0 Then Exit Function
     f = m.TypeId(c.FieldNode(mM, f))
@@ -971,16 +974,19 @@ Public Function EventNames(ByVal ObjectName As String, ByRef Items() As String, 
     EventNames = Finished(Items, Kinds)
 End Function
 
-' The first line of a new procedure for an event.
-Public Function EventHeader(ByVal ObjectName As String, ByVal EventName As String) As String
+' The first line of a new procedure for an event. Class and IsGroup (one of a control array) say what the object is when it is newer than the last check.
+Public Function EventHeader(ByVal ObjectName As String, ByVal EventName As String, Optional ByVal Class As String, Optional ByVal IsGroup As Boolean) As String
     Dim cm As Long, k As Long, f As Long, s As String
     cm = EventClass(ObjectName)
-    If cm >= 0 Then
+    If Class <> "" And LCase$(ObjectName) <> LCase$(SelfName()) Then
+        If Not c Is Nothing Then cm = c.FindClass(Class, FromM)
+        If IsGroup Then s = "Index As Integer"
+    ElseIf cm >= 0 Then
         If cm = mM Then
             If c.Module(mM).FormKind <> "" Then cm = c.ClassBase(mM) Else cm = -1
         Else
             f = c.FindFieldIn(mM, ObjectName)
-            If c.Module(mM).TypeId(c.FieldNode(mM, f)) < 0 Then s = "Index As Integer"
+            If c.ElementClass(mM, ObjectName) >= 0 Then s = "Index As Integer"
         End If
     End If
     If cm >= 0 Then

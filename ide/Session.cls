@@ -131,6 +131,8 @@ Public Function TextsFor(ByVal Project As ProjectDoc, ByVal Folder As String) As
             enc = ENC_UTF8
             s = SaveText(JoinPath(Folder, n & ".txt"), d.FileText(), enc)
             rows = rows & d.PlaceForCompiler & vbTab & JoinPath(Folder, n & ".txt") & vbLf
+            s = d.PiecesFor(Folder, n & ".frx")
+            If s <> "" Then rows = rows & PlaceBeside(d) & vbTab & s & vbTab & "bytes" & vbLf
         End If
     Next
     If rows = "" Then Exit Function
@@ -167,7 +169,8 @@ Public Sub KeepTexts(ByVal No As Long)
                 n = n + 1
                 enc = ENC_UTF8
                 s = SaveText(JoinPath(f, n & ".txt"), d.FileText(), enc)
-                rows = rows & "module" & vbTab & d.Path & vbTab & d.Kind & vbTab & n & ".txt" & vbTab & d.Name & vbTab & IIf(d.IsNew, 1, 0) & vbTab & d.Buffer.Encoding & vbLf
+                s = d.PiecesFor(f, n & ".frx")
+                rows = rows & "module" & vbTab & d.Path & vbTab & d.Kind & vbTab & n & ".txt" & vbTab & d.Name & vbTab & IIf(d.IsNew, 1, 0) & vbTab & d.Buffer.Encoding & vbTab & IIf(s = "", "", n & ".frx") & vbLf
             End If
         Next
     Next
@@ -219,6 +222,7 @@ Public Function Restore(ByVal Folder As String) As String
                     If w(5) = "1" Then d.IsNew = True
                     d.Name = w(4)
                     d.TakeText t, Val(w(6))
+                    If w(7) <> "" Then d.TakePieces JoinPath(Folder, w(7))
                     d.Buffer.NeverSaved
                     Exit For
                 End If

@@ -1,0 +1,10 @@
+Type=Exe
+Form=FOrder.frm
+Module=Start; Start.bas
+IconForm="FOrder"
+Startup="Sub Main"
+ExeName32="Orders.exe"
+Name="Orders"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

@@ -18,6 +18,15 @@ Public Written As String            ' the path as the project file has it
 Public Project As ProjectDoc
 Public IsNew As Boolean             ' it has no file yet
 Public WithEvents Buffer As TextBuffer
+Public WithEvents Design As Designer        ' of a form, once it was drawn or its file gets another name
+Public DesignFault As String         ' why it cannot be drawn
+Private mSavedHead As String         ' the head as it was read or saved
+Private mDiskHead As String          ' and how the file has it: there the pieces of the .frx have other places
+Private mPackedFor As String         ' the head that the next three belong to
+Private mPacked As String
+Private mPieces() As Byte
+Private mPiecesSize As Long
+Private mPiecesNo As Long            ' another one for other pieces
 ' where its editor was
 Public CaretL As Long
 Public CaretC As Long
@@ -54,6 +63,96 @@ Public Property Get PlaceForCompiler() As String
     If Mid$(w, 2, 1) = ":" Or Left$(w, 1) = "\" Or Left$(w, 1) = "/" Then PlaceForCompiler = w Else PlaceForCompiler = FolderPart(Project.PlaceForCompiler) & PathSeparator() & w
 End Property
 
+' A module that is drawn: a form, a UserControl ...
+Public Property Get HasForm() As Boolean
+    HasForm = (Kind <> "module" And Kind <> "class")
+End Property
+
+' The ending of the file beside it with pictures and lists.
+Public Property Get BinaryEnding() As String
+    Select Case Kind
+    Case "form": BinaryEnding = "frx"
+    Case "usercontrol": BinaryEnding = "ctx"
+    Case "propertypage": BinaryEnding = "pgx"
+    Case "userdocument": BinaryEnding = "dox"
+    End Select
+End Property
+
+Public Property Get BinaryPath() As String
+    BinaryPath = Left$(Path, Len(Path) - Len(Extension(Path))) & BinaryEnding
+End Property
+
+' Reads the head so that it can be drawn and changed. "" or why not.
+Public Function OpenDesign() As String
+    Dim d As Designer, s As String
+    If Not Design Is Nothing Then Exit Function
+    OpenDesign = OpenText()
+    If OpenDesign <> "" Then Exit Function
+    Set d = New Designer
+    d.BinName = FilePart(BinaryPath)
+    ' (a .frx that is missing does not matter for the rest)
+    DesignFault = d.Bin.Load(Buffer.Head, FolderPart(Path))
+    s = d.Take(Buffer.Head)
+    If s <> "" Then OpenDesign = Name & " cannot be drawn: " & s: Exit Function
+    Set Design = d
+End Function
+
+Private Sub Design_Changed()
+    PutHead Design.Head
+End Sub
+
+Private Sub Design_Fitted()
+    PutHead Design.Head
+End Sub
+
+Private Sub PutHead(ByVal Head As String)
+    Buffer.Head = Head
+    Buffer.HeadLines = Len(Head) - Len(Replace(Head, vbLf, ""))
+End Sub
+
+' Other Attribute lines or, of a class, settings.
+Public Sub PutLines(ByVal Head As String)
+    If Not Design Is Nothing Then Design.PutBack Mid$(Head, InStr(1, Head, "Attribute VB_Name", vbTextCompare)) Else PutHead Head
+End Sub
+
+' The head for the file and, in mPieces, what goes beside it. False: the pieces beside it are right as they are.
+Private Function Pack() As Boolean
+    If Buffer.Head = mSavedHead And Not IsNew Or Design Is Nothing Then
+        mPacked = IIf(Buffer.Head = mSavedHead, mDiskHead, Buffer.Head)
+        mPackedFor = ""
+        Exit Function
+    End If
+    If mPackedFor <> Buffer.Head Then
+        mPacked = Design.Bin.Compact(Buffer.Head, FilePart(BinaryPath), mPieces, mPiecesSize)
+        mPackedFor = Buffer.Head
+        mPiecesNo = mPiecesNo + 1
+    End If
+    Pack = mPiecesSize > 0
+End Function
+
+' Writes the pieces of a head that is not saved into Folder, for the compiler or a recovery: the path, "" when there are none. FileText goes with them.
+Public Function PiecesFor(ByVal Folder As String, ByVal Name As String) As String
+    If Not HasForm Then Exit Function
+    If Not Pack() Then Exit Function
+    PiecesFor = JoinPath(Folder, Name)
+    WriteBytesFile PiecesFor, mPieces, mPiecesSize
+End Function
+
+' After TakeText: the pieces of that text are in the file File (a recovery).
+Public Sub TakePieces(ByVal File As String)
+    Dim d As Designer
+    Set d = New Designer
+    d.BinName = FilePart(BinaryPath)
+    If d.Take(Buffer.Head) <> "" Then Exit Sub
+    d.Bin.LoadFrom Buffer.Head, File
+    Set Design = d
+    mSavedHead = ""
+End Sub
+
+Public Property Get PiecesNo() As Long
+    If HasForm Then If Pack() Then PiecesNo = mPiecesNo
+End Property
+
 ' "" or why it cannot be read.
 Public Function OpenText() As String
     Dim enc As Long, text As String
@@ -72,6 +171,8 @@ Public Sub TakeText(ByVal Text As String, ByVal Encoding As Long)
     If Buffer Is Nothing Then Set Buffer = New TextBuffer
     Buffer.Head = Left$(Text, n)
     Buffer.HeadLines = lines
+    mSavedHead = Buffer.Head: mDiskHead = Buffer.Head
+    Set Design = Nothing
     Buffer.Encoding = Encoding
     Buffer.Take Mid$(Text, n + 1)
     ' (a file of one line or none)
@@ -79,21 +180,46 @@ Public Sub TakeText(ByVal Text As String, ByVal Encoding As Long)
 End Sub
 
 Public Function FileText() As String
-    FileText = Buffer.Head & Buffer.Whole()
+    If HasForm Then Pack: FileText = mPacked & Buffer.Whole() Else FileText = Buffer.Head & Buffer.Whole()
 End Function
 
 Public Property Get Dirty() As Boolean
     If IsNew Then Dirty = True: Exit Property
-    If Not Buffer Is Nothing Then Dirty = Buffer.Dirty
+    If Not Buffer Is Nothing Then Dirty = Buffer.Dirty Or Buffer.Head <> mSavedHead
 End Property
 
-Public Function Save() As String
-    Dim enc As Long, n As Long, k As Long
+' NewPath: "" or another place for the file; what is beside it goes too.
+Public Function Save(Optional ByVal NewPath As String) As String
+    Dim enc As Long, n As Long, k As Long, was() As Byte, wasSize As Long, hasOld As Boolean, oldPath As String, isPacked As Boolean
+    If NewPath <> "" And HasForm And InStr(Buffer.Head, """:") > 0 And Not IsNew Then
+        ' (the pieces must be known before the file has another name)
+        Save = OpenDesign()
+        If Save <> "" Then Exit Function
+    End If
+    oldPath = Path
+    If NewPath <> "" Then
+        If LCase$(NewPath) <> LCase$(Path) Then mSavedHead = "": mPackedFor = ""
+        Path = NewPath
+        If Not Design Is Nothing Then Design.BinName = FilePart(BinaryPath)
+    End If
     n = Buffer.Count - 1: k = Len(Buffer.Item(n))
     If Dirty And k > 0 Then Buffer.Change n, k, n, k, vbCrLf                         ' (as VB6: a file ends with a line end)
     enc = Buffer.Encoding
-    Save = SaveText(Path, FileText(), enc)
-    If Save = "" Then Buffer.Encoding = enc: Buffer.Saved: IsNew = False
+    If HasForm Then isPacked = Pack()
+    If isPacked Then
+        hasOld = FileExists(BinaryPath)
+        If hasOld Then wasSize = ReadBytesFile(BinaryPath, was)
+        Save = SaveBytes(BinaryPath, mPieces, mPiecesSize)
+    End If
+    If Save = "" Then
+        Save = SaveText(Path, FileText(), enc)
+        ' (the two belong together)
+        If Save <> "" And isPacked And hasOld Then WriteBytesFile BinaryPath, was, wasSize
+    End If
+    If Save <> "" Then Path = oldPath: Exit Function
+    If HasForm Then mDiskHead = mPacked Else mDiskHead = Buffer.Head
+    mSavedHead = Buffer.Head: mPackedFor = ""
+    Buffer.Encoding = enc: Buffer.Saved: IsNew = False
 End Function
 
 ' Another name for the module: the line Attribute VB_Name (and, of a form, the line Begin) says it.
@@ -101,6 +227,9 @@ Public Sub Rename(ByVal NewName As String)
     Dim h As String, p As Long, e As Long, problem As String
     problem = OpenText()
     If problem <> "" Then Err.Raise 75, , problem
+    If HasForm Then
+        If OpenDesign() = "" Then Design.RenameRoot NewName: Exit Sub
+    End If
     h = Buffer.Head
     p = InStr(1, h, "Attribute VB_Name = """, vbTextCompare)
     If p > 0 Then
@@ -119,5 +248,4 @@ Public Sub Rename(ByVal NewName As String)
         End If
     End If
     Buffer.Head = h
-    Buffer.NeverSaved
 End Sub

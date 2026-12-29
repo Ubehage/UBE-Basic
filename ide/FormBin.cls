@@ -20,6 +20,7 @@ Private mFile() As String           ' per piece: the name in the head, in small 
 Private mPlace() As Long            ' the place there
 Private mBytes() As String          ' and its bytes, a letter for each
 Private mCount As Long
+Private mOnly As String
 Private mEnd As Long                ' where the next new piece gets its place
 
 Private Sub Class_Initialize()
@@ -44,6 +45,13 @@ Public Function IsRef(ByVal Value As String, ByRef File As String, ByRef Place A
     IsRef = True
 End Function
 
+' All pieces that Head names are in the file File, whatever name they have there.
+Public Sub LoadFrom(ByVal Head As String, ByVal File As String)
+    mOnly = File
+    Load Head, ""
+    mOnly = ""
+End Sub
+
 ' Reads the pieces that Head names from the files in Folder. "" or the file that is missing.
 Public Function Load(ByVal Head As String, ByVal Folder As String) As String
     Dim lines() As String, k As Long, p As Long, f As String, at As Long, i As Long, name As String, b() As Byte, size As Long, last As Long, j As Long, s As String
@@ -60,7 +68,9 @@ Public Function Load(ByVal Head As String, ByVal Folder As String) As String
     For i = 0 To mCount - 1
         If mFile(i) <> name Then
             name = mFile(i)
-            If FileExists(JoinPath(Folder, name)) Then
+            If mOnly <> "" Then
+                f = mOnly
+            ElseIf FileExists(JoinPath(Folder, name)) Then
                 f = JoinPath(Folder, name)
             Else
                 f = Exact(Head, name)
@@ -148,6 +158,8 @@ Public Function Compact(ByVal Head As String, ByVal NewName As String, ByRef Byt
                 v = Trim$(Mid$(lines(k), p + 1, Len(lines(k)) - p - Len(r)))
                 If IsRef(v, f, at) Then
                     i = Find(f, at)
+                    ' (a piece whose file was not there keeps its name)
+                    If i >= 0 Then If mBytes(i) = "" Then i = -1
                     If i >= 0 Then
                         If place(i) < 0 Then place(i) = Size: Size = Size + Len(mBytes(i)): all.Append mBytes(i)
                         front = Left$(lines(k), InStr(p, lines(k), """") - 1)

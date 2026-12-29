@@ -31,6 +31,9 @@ Public Event RowPicked(ByVal Index As Long)
 Public Event RowOpened(ByVal Index As Long)           ' a double click or Enter
 Public Event RowToggled(ByVal Index As Long)          ' the box with + or -
 Public Event RowEdited(ByVal Index As Long, ByVal Text As String)
+Public Event RowTyped(ByVal Index As Long, ByVal Text As String)      ' while the value of a row of RB_LIVE is typed
+Public Event ButtonAsked(ByVal Index As Long)         ' the button beside the value
+Public Event RowCleared(ByVal Index As Long)          ' Del on a row of RB_FIXED
 Public Event MenuAsked(ByVal Index As Long)
 Public Event CloseAsked()
 Public Event KeyAsked(ByRef KeyCode As Integer, ByVal Shift As Integer)
@@ -38,17 +41,25 @@ Public Event KeyAsked(ByRef KeyCode As Integer, ByVal Shift As Integer)
 Public EditColumn As Long              ' this column can be changed by a click on it or F2; -1: none
 Public Empty1 As String                ' what stands there when there is no row
 
+' What a row has beside its value
+Public Enum RowButtons
+    RB_LIST = 1                        ' a button with an arrow
+    RB_DOTS = 2                        ' a button with three dots
+    RB_FIXED = 4                       ' the value is not typed
+    RB_LIVE = 8                        ' RowTyped tells every letter
+End Enum
+
 Private mTitle As String, mCanClose As Boolean
 Private mHeads() As String, mParts() As Long, mColumns As Long, mShowsHeads As Boolean
-Private mText() As String, mLevel() As Long, mState() As Long, mIcon() As String, mKey() As String, mTint() As Long
+Private mText() As String, mLevel() As Long, mState() As Long, mIcon() As String, mKey() As String, mTint() As Long, mButton() As Long
 Private mCount As Long, mChosen As Long, mChosenKey As String, mTop As Long
 Private mRowHigh As Long, mTitleHigh As Long, mRows As Long
-Private mBar As BarPart, mPress As Long, mFocused As Boolean, mEditing As Long, mSizing As Long
+Private mBar As BarPart, mPress As Long, mFocused As Boolean, mFilling As Boolean, mEditing As Long, mSizing As Long
 
 Private Sub UserControl_Initialize()
     UserControl.Font.Name = UI_FACE: UserControl.Font.Size = UI_POINTS
     Set mBar = New BarPart
-    ReDim mText(0 To 63): ReDim mLevel(0 To 63): ReDim mState(0 To 63): ReDim mIcon(0 To 63): ReDim mKey(0 To 63): ReDim mTint(0 To 63)
+    ReDim mText(0 To 63): ReDim mLevel(0 To 63): ReDim mState(0 To 63): ReDim mIcon(0 To 63): ReDim mKey(0 To 63): ReDim mTint(0 To 63): ReDim mButton(0 To 63)
     ReDim mHeads(0 To 7): ReDim mParts(0 To 7)
     mColumns = 1: mParts(0) = 100
     mChosen = -1: mEditing = -1: EditColumn = -1: mSizing = -1
@@ -82,12 +93,12 @@ Public Sub BeginRows()
 End Sub
 
 ' Text: the columns with a Tab between them. State: 0 a leaf, 1 closed, 2 open. Key: the row is known by it when the list is made again.
-Public Sub AddRow(ByVal Text As String, Optional ByVal Level As Long, Optional ByVal State As Long, Optional ByVal IconName As String, Optional ByVal Key As String, Optional ByVal Tint As Long = -1)
+Public Sub AddRow(ByVal Text As String, Optional ByVal Level As Long, Optional ByVal State As Long, Optional ByVal IconName As String, Optional ByVal Key As String, Optional ByVal Tint As Long = -1, Optional ByVal Buttons As Long)
     If mCount > UBound(mText) Then
         ReDim Preserve mText(0 To 2 * mCount): ReDim Preserve mLevel(0 To 2 * mCount): ReDim Preserve mState(0 To 2 * mCount)
-        ReDim Preserve mIcon(0 To 2 * mCount): ReDim Preserve mKey(0 To 2 * mCount): ReDim Preserve mTint(0 To 2 * mCount)
+        ReDim Preserve mIcon(0 To 2 * mCount): ReDim Preserve mKey(0 To 2 * mCount): ReDim Preserve mTint(0 To 2 * mCount): ReDim Preserve mButton(0 To 2 * mCount)
     End If
-    mText(mCount) = Text: mLevel(mCount) = Level: mState(mCount) = State: mIcon(mCount) = IconName: mKey(mCount) = Key: mTint(mCount) = Tint
+    mText(mCount) = Text: mLevel(mCount) = Level: mState(mCount) = State: mIcon(mCount) = IconName: mKey(mCount) = Key: mTint(mCount) = Tint: mButton(mCount) = Buttons
     mCount = mCount + 1
 End Sub
 
@@ -120,6 +131,27 @@ End Property
 Public Property Get RowState(ByVal Index As Long) As Long
     If Index >= 0 And Index < mCount Then RowState = mState(Index)
 End Property
+
+Public Property Get Editing() As Boolean
+    Editing = (mEditing >= 0)
+End Property
+
+' The place of a row in this control, in dots.
+Public Sub RowPlace(ByVal Index As Long, ByRef Top1 As Long, ByRef High As Long)
+    Measure
+    Top1 = HeadBottom + (Index - mTop) * mRowHigh
+    High = mRowHigh
+End Sub
+
+' How high it must be for Rows rows.
+Public Function HighFor(ByVal Rows As Long) As Long
+    Measure
+    HighFor = HeadBottom + Rows * mRowHigh
+End Function
+
+Private Function ButtonWide(ByVal Index As Long) As Long
+    If (mButton(Index) And (RB_LIST Or RB_DOTS)) <> 0 Then ButtonWide = mRowHigh
+End Function
 
 Public Property Get Chosen() As Long
     Chosen = mChosen
@@ -218,13 +250,30 @@ Public Sub Draw()
                 End If
                 If mIcon(k) <> "" Then DrawIcon mIcon(k), x - Dp(1), y + (mRowHigh - Dp(18)) \ 2, -1: x = x + Dp(20)
             End If
-            If c <= UBound(w) Then Write1 x, y + Dp(2), Fitting(w(c), x2 - x - Dp(4)), ink
+            If c <= UBound(w) Then Write1 x, y + Dp(2), Fitting(w(c), x2 - x - Dp(4) - IIf(k = mChosen And c = EditColumn, ButtonWide(k), 0)), ink
         Next
+        If k = mChosen And ButtonWide(k) > 0 Then DrawButton ListWide - mRowHigh, y, (mButton(k) And RB_LIST) <> 0
     Next
     If mBar.Needed Then
         x = ScaleWidth - Dp(12)
         Fill x, HeadBottom, ScaleWidth, ScaleHeight, cFace
         Fill x + Dp(3), HeadBottom + mBar.ThumbAt, ScaleWidth - Dp(2), HeadBottom + mBar.ThumbAt + mBar.ThumbSize, IIf(mPress = 1, cSoft, cThumb)
+    End If
+End Sub
+
+Private Sub DrawButton(ByVal X As Long, ByVal Y As Long, ByVal Arrow As Boolean)
+    Dim k As Long, m As Long
+    Fill X, Y + 1, X + mRowHigh - 1, Y + mRowHigh - 1, cFace
+    Line (X, Y + 1)-(X + mRowHigh - 2, Y + mRowHigh - 2), cEdge, B
+    m = X + mRowHigh \ 2 - 1
+    If Arrow Then
+        For k = 0 To Dp(3)
+            Fill m - Dp(3) + k, Y + mRowHigh \ 2 - 1 + k, m + Dp(3) - k + 1, Y + mRowHigh \ 2 + k, cInk
+        Next
+    Else
+        For k = -1 To 1
+            Fill m + k * Dp(4), Y + mRowHigh - Dp(7), m + k * Dp(4) + Dp(2), Y + mRowHigh - Dp(5), cInk
+        Next
     End If
 End Sub
 
@@ -276,8 +325,11 @@ Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Sing
     End If
     Chosen = k
     RaiseEvent RowPicked(k)
+    If k >= mCount Then Exit Sub
     If Button = 2 Then
         RaiseEvent MenuAsked(k)
+    ElseIf ButtonWide(k) > 0 And X >= ListWide - mRowHigh Then
+        RaiseEvent ButtonAsked(k)
     ElseIf EditColumn >= 0 Then
         If X >= ColumnX(EditColumn) And (EditColumn = mColumns - 1 Or X < ColumnX(EditColumn + 1)) Then StartEdit k
     End If
@@ -348,12 +400,19 @@ Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
     k = mChosen
     Select Case KeyCode
     Case vbKeyUp: k = k - 1
-    Case vbKeyDown: k = k + 1
+    Case vbKeyDown
+        If Shift = 4 And k >= 0 Then
+            If ButtonWide(k) > 0 Then RaiseEvent ButtonAsked(k)
+            Exit Sub
+        End If
+        k = k + 1
     Case vbKeyPageUp: k = k - mRows
     Case vbKeyPageDown: k = k + mRows
     Case vbKeyHome: k = 0
     Case vbKeyEnd: k = mCount - 1
     Case vbKeyReturn: If k >= 0 Then RaiseEvent RowOpened(k)
+        Exit Sub
+    Case vbKeyDelete: If k >= 0 Then If (mButton(k) And RB_FIXED) <> 0 Then RaiseEvent RowCleared(k)
         Exit Sub
     Case vbKeyF2: If k >= 0 And EditColumn >= 0 Then StartEdit k
         Exit Sub
@@ -370,6 +429,15 @@ Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
     Exit Sub
 Fault:
     Oops "UserControl_KeyDown"
+End Sub
+
+' Letters begin a new value.
+Private Sub UserControl_KeyPress(KeyAscii As Integer)
+    On Error GoTo Fault
+    If KeyAscii >= 32 And EditColumn >= 0 And mChosen >= 0 Then StartTyping ChrW$(KeyAscii)
+    Exit Sub
+Fault:
+    Oops "UserControl_KeyPress"
 End Sub
 
 Private Sub UserControl_GotFocus()
@@ -392,15 +460,25 @@ End Sub
 
 ' ---------------------------------------------------------------- a value is changed in its place
 
+' The chosen row gets a new value that begins with Letter.
+Public Sub StartTyping(ByVal Letter As String)
+    If mChosen < 0 Then Exit Sub
+    StartEdit mChosen
+    If mEditing >= 0 Then Editor.SelText = Letter
+End Sub
+
 Public Sub StartEdit(ByVal Index As Long)
     Dim x1 As Long
+    If (mButton(Index) And RB_FIXED) <> 0 Or mState(Index) <> 0 Then Exit Sub
     Chosen = Index
+    mFilling = True
     mEditing = Index
     x1 = ColumnX(EditColumn)
     Editor.Font.Name = UI_FACE: Editor.Font.Size = UI_POINTS
     Editor.BackColor = cPaper: Editor.ForeColor = cInk
     Editor.Text = RowText(Index, EditColumn)
-    Editor.Move x1, HeadBottom + (Index - mTop) * mRowHigh, ColumnX(EditColumn + 1) - x1, mRowHigh
+    mFilling = False
+    Editor.Move x1, HeadBottom + (Index - mTop) * mRowHigh, ColumnX(EditColumn + 1) - x1 - ButtonWide(Index), mRowHigh
     Editor.Visible = True
     Editor.SelStart = 0: Editor.SelLength = Len(Editor.Text)
     Editor.SetFocus
@@ -415,10 +493,42 @@ Private Sub StopEdit(ByVal Take As Boolean)
     If Take And k < mCount Then If t <> RowText(k, EditColumn) Then RaiseEvent RowEdited(k, t)
 End Sub
 
+Private Sub Editor_Change()
+    On Error GoTo Fault
+    If mFilling Or mEditing < 0 Then Exit Sub
+    If (mButton(mEditing) And RB_LIVE) <> 0 Then RaiseEvent RowTyped(mEditing, Editor.Text)
+    Exit Sub
+Fault:
+    Oops "Editor_Change"
+End Sub
+
+' A double click takes the next value of a list.
+Private Sub Editor_DblClick()
+    Dim k As Long
+    On Error GoTo Fault
+    k = mEditing
+    If k < 0 Then Exit Sub
+    If (mButton(k) And RB_LIST) = 0 Then Exit Sub
+    StopEdit False
+    RaiseEvent RowOpened(k)
+    Exit Sub
+Fault:
+    Oops "Editor_DblClick"
+End Sub
+
 Private Sub Editor_KeyDown(KeyCode As Integer, Shift As Integer)
+    Dim k As Long
     On Error GoTo Fault
     If KeyCode = vbKeyReturn Then StopEdit True: UserControl.SetFocus
     If KeyCode = vbKeyEscape Then StopEdit False: UserControl.SetFocus
+    ' (as VB6: the arrows go to another property)
+    If (KeyCode = vbKeyUp Or KeyCode = vbKeyDown) And Shift = 0 And mEditing >= 0 Then
+        k = mEditing + IIf(KeyCode = vbKeyUp, -1, 1)
+        KeyCode = 0
+        StopEdit True
+        UserControl.SetFocus
+        If k >= 0 And k < mCount Then Chosen = k: RaiseEvent RowPicked(k)
+    End If
     Exit Sub
 Fault:
     Oops "Editor_KeyDown"
@@ -481,6 +591,10 @@ Private Sub DrawIcon(ByVal Name As String, ByVal X As Long, ByVal Y As Long, ByV
         For i = 0 To 3: n(i) = Dp(Val(v(i))): Next
         Select Case Left$(w(k), 1)
         Case "#": If Tint = -1 Then c = IconTint(Val(v(0)))
+        Case "="
+            ' a colour: = and its number
+            Fill X + Dp(2), Y + Dp(3), X + Dp(16), Y + Dp(15), cSoft
+            Fill X + Dp(3), Y + Dp(4), X + Dp(15), Y + Dp(14), Val(v(0))
         Case "l": Line (X + n(0), Y + n(1))-(X + n(2), Y + n(3)), c: PSet (X + n(2), Y + n(3)), c
         Case "b": Line (X + n(0), Y + n(1))-(X + n(2), Y + n(3)), c, B
         Case "f": Fill X + n(0), Y + n(1), X + n(2) + 1, Y + n(3) + 1, c

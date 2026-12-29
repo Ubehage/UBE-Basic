@@ -283,6 +283,12 @@ Public Sub TakeHead(ByVal Box As CodeBox, ByVal Doc As ModuleDoc, ByVal Which As
     WriteProc Box, Model.EventHeader(o, e), "End Sub"
 End Sub
 
+' The procedure of an event of the control Name; Class: what it is, for one that is newer than the last check.
+Public Sub WriteEvent(ByVal Box As CodeBox, ByVal Doc As ModuleDoc, ByVal Name As String, ByVal EventName As String, ByVal Class As String, ByVal IsGroup As Boolean)
+    Stand Box, Doc
+    WriteProc Box, Model.EventHeader(Name, EventName, Class, IsGroup), "End Sub"
+End Sub
+
 ' Writes a new procedure at the end and goes into it.
 Public Sub WriteProc(ByVal Box As CodeBox, ByVal First As String, ByVal Last As String)
     Dim n As Long, t As String

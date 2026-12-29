@@ -1,6 +1,11 @@
 Attribute VB_Name = "Core"
 ' Tests the parts of the IDE that have no window: Core <folder with sources>. It reads files only.
 Option Explicit
+
+' (the compiler's Driver has it: where a form's pictures are read from)
+Public Function PieceAt(ByVal Path As String) As String
+    PieceAt = Path
+End Function
 Private mGood As Long
 Private mWrong As Long
 Private mFiles As Long

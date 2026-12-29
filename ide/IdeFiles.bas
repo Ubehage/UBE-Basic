@@ -135,10 +135,19 @@ End Function
 
 ' Writes the text as the file Path: a new file beside it, read back, takes its place. "" or why it could not be.
 Public Function SaveText(ByVal Path As String, ByVal Text As String, ByRef Encoding As Long) As String
-    Dim b() As Byte, n As Long, was() As Byte, k As Long, beside As String, target As String
+    Dim b() As Byte, n As Long
+    On Error GoTo Failed
+    n = EncodeText(Text, Encoding, b)
+    SaveText = SaveBytes(Path, b, n)
+    Exit Function
+Failed:
+    SaveText = Path & " could not be saved: " & Err.Description
+End Function
+
+Public Function SaveBytes(ByVal Path As String, ByRef B() As Byte, ByVal N As Long) As String
+    Dim was() As Byte, k As Long, beside As String, target As String
     On Error GoTo Failed
     target = RealPath(Path)
-    n = EncodeText(Text, Encoding, b)
     beside = target & ".ube-new"
     WriteBytesFile beside, b, n
     If ReadBytesFile(beside, was) <> n Then Err.Raise 57
@@ -148,7 +157,7 @@ Public Function SaveText(ByVal Path As String, ByVal Text As String, ByRef Encod
     If Not PutInPlace(beside, target) Then Err.Raise 75
     Exit Function
 Failed:
-    SaveText = Path & " could not be saved: " & Err.Description
+    SaveBytes = Path & " could not be saved: " & Err.Description
     On Error Resume Next
     If beside <> "" Then If FileExists(beside) Then Kill beside
 End Function

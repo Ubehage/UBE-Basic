@@ -122,6 +122,14 @@ Public Function Setting(ByVal Key As String, Optional ByVal Default As String) A
     If Len(Setting) >= 2 And Left$(Setting, 1) = """" And Right$(Setting, 1) = """" Then Setting = Replace(Mid$(Setting, 2, Len(Setting) - 2), """""", """")
 End Function
 
+' The values of all lines of Key, a line for each.
+Public Function Values(ByVal Key As String) As String
+    Dim k As Long, value As String
+    For k = 0 To EndOfKeys() - 1
+        If KeyAt(k, value) = LCase$(Key) Then Values = Values & value & vbLf
+    Next
+End Function
+
 ' Changes the line of Key, or adds one. A line stays as it is when its value does not change.
 Public Sub PutSetting(ByVal Key As String, ByVal Value As String, ByVal Quoted As Boolean)
     Dim k As Long, was As String, line As String
@@ -197,11 +205,11 @@ Public Sub RemoveDoc(ByVal Doc As ModuleDoc)
 End Sub
 
 ' The module got another name or file.
-Public Sub DocMoved(ByVal Doc As ModuleDoc, ByVal NewName As String, ByVal NewPath As String)
+Public Sub DocMoved(ByVal Doc As ModuleDoc, ByVal NewName As String, ByVal NewPath As String, Optional ByVal IsMoved As Boolean)
     Dim k As Long
     k = FindLine(Doc)
     Doc.Name = NewName
-    If NewPath <> Doc.Path Then Doc.Path = NewPath: Doc.Written = WrittenPath(Folder, NewPath)
+    If NewPath <> Doc.Path Or IsMoved Then Doc.Path = NewPath: Doc.Written = WrittenPath(Folder, NewPath)
     If k >= 0 Then If mLines.Item(k) <> LineOf(Doc) And (Doc.Kind = "module" Or Doc.Kind = "class" Or InStr(mLines.Item(k), Doc.Written) = 0) Then mLines.Change k, 0, k, Len(mLines.Item(k)), LineOf(Doc): Dirty = True
 End Sub
 

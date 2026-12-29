@@ -1458,6 +1458,12 @@ Public Sub UseLibrary(ByVal Line As String)
     If InStr(1, Tree.Front, Line, vbTextCompare) = 0 Then Tree.Front = Tree.Front & Line & Tree.LineEnd
 End Sub
 
+' The Attribute lines.
+Public Sub PutBack(ByVal Lines As String)
+    Tree.Back = Lines
+    Commit "Attributes"
+End Sub
+
 ' The name of the form and of its module, given elsewhere (the project).
 Public Sub RenameRoot(ByVal NewName1 As String)
     If PutName(Tree.Root, NewName1) = "" Then Commit "Name"
