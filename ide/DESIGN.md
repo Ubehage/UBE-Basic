@@ -14,6 +14,10 @@ debugger's engine are modules inside the IDE: no dll, nothing to install but LLV
   help, object and event lists) ask the last one that could be made (`CodeModel`).
 - **Compiling** happens in a process of its own: the IDE starts itself with `-ube` before a compiler's command line (`Driver.RunCommand`), with
   `-texts` for what is not saved and `-log` for the messages. A failure in there cannot take the user's work with it.
+- **Starting** (F5, and Ctrl+F5 for VB6 users' fingers) always compiles the whole project first, shows any errors before anything runs, and then
+  starts the program. Owner, 2026-12-29: "VB6 has a feature to "start with a full compile". That is the only option in the UBE IDE." So there
+  is no "Compile On Demand", no "Background Compile", and nothing is compiled ahead of F5. Meanwhile the status line says that it is
+  compiling, the IDE can be used as always, and the user can cancel.
 - **Running** is the debugger's engine (`debugger/Debugger.cls`), asked by a Timer.
 
 ## Texts
