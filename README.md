@@ -86,7 +86,7 @@ under development: expect changes, and don't rely on it for important work yet.
 | A database engine of UBE's own, for all systems | Planned |
 | The OLE container (Windows) | Works |
 | The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads, also in DLLs, controls and ActiveX EXEs | Works, in the IDE and driven by scripts |
-| IDE (`ide/`): projects, code editor, checking while you write, running and debugging, on Windows and Linux | The first stage works; there is no form designer yet ([more](#the-ide)) |
+| IDE (`ide/`): projects, code editor, form designer, checking while you write, running and debugging, on Windows and Linux | Works; the menu editor and the designers for UserControls are not made yet ([more](#the-ide)) |
 | macOS | Not yet |
 
 Some things only exist on one system. Linux has no COM, so a program there can use components made with UBE, but not
