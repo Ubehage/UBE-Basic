@@ -432,16 +432,18 @@ Private Sub WaitForFocus(ByRef List As WindowList)
     Loop
 End Sub
 
-' Windows lets the thread that has the input give the focus away: joined to it, this one may too.
+' Windows lets the thread that has the input give the focus away: joined to it, this one may too. Not when that thread takes no
+' messages now (it is busy, or stopped by a debugger): joined to it, this one would wait with it.
 Private Sub Activate(ByVal hWnd As LongLong)
-    Dim here As Long, there As Long, front As Long, rc As LongLong, isHung As Boolean
+    Dim here As Long, front As Long, w As LongLong, rc As LongLong, r As LongLong, isJoined As Boolean
     here = GetCurrentThreadId()
-    there = GetWindowThreadProcessId(hWnd, 0)
-    isHung = (IsHungAppWindow(hWnd) <> 0)
-    front = GetWindowThreadProcessId(GetForegroundWindow(), 0)
-    If front <> 0 And front <> here And Not isHung Then rc = AttachThreadInput(here, front, 1)
+    w = GetForegroundWindow()
+    front = GetWindowThreadProcessId(w, 0)
+    If front <> 0 And front <> here And IsHungAppWindow(hWnd) = 0 Then
+        If SendMessageTimeoutW(w, 0, 0, 0, 2, 300, VarPtr(r)) <> 0 Then isJoined = (AttachThreadInput(here, front, 1) <> 0)     ' WM_NULL, SMTO_ABORTIFHUNG
+    End If
     rc = SetForegroundWindow(hWnd)
-    If front <> 0 And front <> here And Not isHung Then rc = AttachThreadInput(here, front, 0)
+    If isJoined Then rc = AttachThreadInput(here, front, 0)
 End Sub
 
 ' ---------------------------------------------------------------- SendKeys

@@ -15,6 +15,7 @@ Private Declare Function MapViewOfFile Lib "kernel32" (ByVal hMap As LongPtr, By
     ByVal nBytes As LongPtr) As LongPtr
 Private Declare Function GetCurrentProcessId Lib "kernel32" () As Long
 Private Declare Function WaitNamedPipeW Lib "kernel32" (ByVal lpName As LongPtr, ByVal nTimeOut As Long) As Long
+Private Declare Function AllowSetForegroundWindow Lib "user32" (ByVal dwProcessId As Long) As Long
 Private Declare Sub Sleep Lib "kernel32" (ByVal dwMilliseconds As Long)
 
 Private Const READ_AND_WRITE As Long = &HC0000000
@@ -68,6 +69,12 @@ End Function
 Public Function SysDebugProcess() As Long
     SysDebugProcess = GetCurrentProcessId()
 End Function
+
+' The program stops: the debugger may take the focus from it.
+Public Sub SysDebugYield()
+    Dim rc As Long
+    rc = AllowSetForegroundWindow(-1)                   ' ASFW_ANY
+End Sub
 
 ' A short wait of a thread while another one is stopped.
 Public Sub SysDebugWait()

@@ -362,6 +362,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
     StepMode = 0
     SkipFrame = 0
     If What = 2 Then Stopped = -2
+    SysDebugYield
     If Not Tell("stop" & vbTab & Why & vbTab & Position(F) & vbTab & CStr(Owner) & vbTab & CStr(Number) & vbTab & DebugField(Text) & vbTab & CStr(F) & vbTab & CStr(DebugColumn(F))) Then GoTo Gone
     Do
         If Not SysDebugReceive(Pipe, cmd) Then GoTo Gone

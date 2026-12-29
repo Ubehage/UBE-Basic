@@ -1,0 +1,6 @@
+Type=Exe
+Module=HungMain; Hung.bas
+Form=Hung.frm
+Startup="Sub Main"
+ExeName32="Hung.exe"
+Name="Hung"

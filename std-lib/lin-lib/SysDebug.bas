@@ -81,6 +81,10 @@ Public Function SysDebugProcess() As Long
     SysDebugProcess = getpid()
 End Function
 
+' The program stops: the debugger may take the focus from it (here every program may).
+Public Sub SysDebugYield()
+End Sub
+
 ' A short wait of a thread while another one is stopped.
 Public Sub SysDebugWait()
     Dim rc As Long
