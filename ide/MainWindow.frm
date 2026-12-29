@@ -1753,7 +1753,7 @@ Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Lon
     ErrorList.BeginRows
     For k = 0 To mMistakes - 1
         Set d = Nothing
-        If mMisPath(k) <> "" Then Set d = Work.DocAt(mMisPath(k))
+        If mMisPath(k) <> "" Then Set d = MistakeDoc(k)
         line = ""
         If Not d Is Nothing Then
             If d.OpenText() = "" Then line = CStr(mMisLine(k) - d.Buffer.HeadLines): If Val(line) < 1 Then line = ""
@@ -1783,7 +1783,7 @@ Private Sub ShowWrongs(ByVal Half As Long)
     If Not mShown(Half) Is Nothing Then
         For k = 0 To mMistakes - 1
             If mMisPath(k) <> "" And mMisKind(k) = 1 Then
-                Set d = Work.DocAt(mMisPath(k))
+                Set d = MistakeDoc(k)
                 If d Is mShown(Half) Then
                     l = mMisLine(k) - d.Buffer.HeadLines - 1
                     If l >= 0 And l < d.Buffer.Count Then
@@ -1819,12 +1819,18 @@ Public Sub FirstMistake()
     Next
 End Sub
 
+' The module that the mistake K is in: one of a project, or of a copy of std-lib (Library=). Nothing: not in a module's file.
+Private Function MistakeDoc(ByVal K As Long) As ModuleDoc
+    Set MistakeDoc = Work.DocAt(mMisPath(K))
+    If Not MistakeDoc Is Nothing Then Exit Function
+    If mMisLine(K) > 0 And KindOfFile(mMisPath(K)) <> "" And FileExists(mMisPath(K)) Then Set MistakeDoc = LibraryDoc(mMisPath(K))
+End Function
+
 Private Sub GoToMistake(ByVal K As Long)
     Dim d As ModuleDoc, l As Long, at As Long, size As Long
     If K < 0 Or K >= mMistakes Then Exit Sub
     If mMisPath(K) = "" Then MsgBox mMisText(K), vbExclamation, IDE_NAME: Exit Sub        ' (not in a file: a missing tool or library)
-    Set d = Work.DocAt(mMisPath(K))
-    If d Is Nothing Then If mMisLine(K) > 0 And KindOfFile(mMisPath(K)) <> "" And FileExists(mMisPath(K)) Then Set d = LibraryDoc(mMisPath(K))     ' in a copy of std-lib
+    Set d = MistakeDoc(K)
     If d Is Nothing Then Exit Sub
     If d.OpenText() <> "" Then Exit Sub
     l = mMisLine(K) - d.Buffer.HeadLines - 1
