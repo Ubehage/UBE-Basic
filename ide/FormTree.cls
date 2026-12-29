@@ -126,6 +126,19 @@ Private Sub WriteItem(ByVal Out As TextBuilder, ByVal It As FormItem, ByVal Inde
     Out.Append Indent & "End" & LineEnd
 End Sub
 
+' The lines of a control with all that is on it, as they stand on a form.
+Public Function TextOf(ByVal It As FormItem) As String
+    Dim out As TextBuilder
+    Set out = New TextBuilder
+    WriteItem out, It, ""
+    TextOf = out.ToText()
+End Function
+
+' The form's name in the line Attribute VB_Name.
+Public Sub PutName(ByVal OldName As String, ByVal NewName As String)
+    Back = Replace(Back, "Attribute VB_Name = """ & OldName & """", "Attribute VB_Name = """ & NewName & """", , , vbTextCompare)
+End Sub
+
 ' All of them: the form, then each one with what is on it.
 Public Function All() As Collection
     Set All = New Collection

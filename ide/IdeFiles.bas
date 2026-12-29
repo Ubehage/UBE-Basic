@@ -363,8 +363,9 @@ Public Function NewModuleText(ByVal Kind As String, ByVal Name As String) As Str
         End Select
         NewModuleText = "VERSION 5.00" & vbCrLf & "Begin VB." & cls & " " & Name & " " & vbCrLf
         If cls = "Form" Then NewModuleText = NewModuleText & "   Caption         =   """ & Name & """" & vbCrLf
-        NewModuleText = NewModuleText & "   ClientHeight    =   3195" & vbCrLf & "   ClientLeft      =   60" & vbCrLf & "   ClientTop       =   345" & vbCrLf & "   ClientWidth     =   4680" & vbCrLf & _
-            "   ScaleHeight     =   3195" & vbCrLf & "   ScaleWidth      =   4680" & vbCrLf
+        NewModuleText = NewModuleText & "   ClientHeight    =   3195" & vbCrLf & "   ClientLeft      =   60" & vbCrLf & "   ClientTop       =   345" & vbCrLf & "   ClientWidth     =   4680" & vbCrLf
+        If cls = "Form" Then NewModuleText = NewModuleText & "   LinkTopic       =   """ & Name & """" & vbCrLf
+        NewModuleText = NewModuleText & "   ScaleHeight     =   3195" & vbCrLf & "   ScaleWidth      =   4680" & vbCrLf
         If cls = "Form" Then NewModuleText = NewModuleText & "   StartUpPosition =   3  'Windows Default" & vbCrLf
         NewModuleText = NewModuleText & "End" & vbCrLf & HeadTail(Name, cls <> "Form", cls = "Form") & "Option Explicit" & vbCrLf & vbCrLf
     End Select
