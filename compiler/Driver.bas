@@ -887,9 +887,10 @@ Private Function FindMain(ByVal Comp As Compilation, ByVal Diag As Diagnostics) 
     FindMain = found
 End Function
 
-' The files Objs in a file that the linker reads: a command line has room for some hundred only.
+' The files Objs (each after a line break) in a file that the linker reads: a command line has room for some hundred only.
+' In quotation marks on every system: lld-link knows no others.
 Private Function ListFile(ByVal Work As String, ByVal Objs As String) As String
-    WriteTextFile Work & PathSeparator() & "objects.txt", Replace(Trim$(Objs), """ """, """" & vbLf & """")
+    WriteTextFile Work & PathSeparator() & "objects.txt", Mid$(Objs, 2)
     ListFile = Quote("@" & Work & PathSeparator() & "objects.txt")
 End Function
 
@@ -958,7 +959,7 @@ Private Function BuildWindows(ByVal Work As String, ByRef LlFiles() As String, B
     If i >= 0 Then Say "ube: error: " & Failure("llvm-lib", mToolRc(i)): BuildWindows = 2: Exit Function
     ' compile each module
     For i = 0 To Count - 1
-        objs = objs & " " & Quote(ObjectOf(LlFiles(i)))
+        objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
     Next
     i = RunClang(" --target=x86_64-pc-windows-msvc -c -O2 -ffunction-sections -fdata-sections -Wno-override-module", LlFiles, Count)
     If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildWindows = 2: Exit Function
@@ -1040,7 +1041,7 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
     If i >= 0 Then Say "ube: error: " & Failure("ld.lld", mToolRc(i), "the stand-in for " & names(i)): BuildLinux = 2: Exit Function
     ' compile each module
     For i = 0 To Count - 1
-        objs = objs & " " & Quote(ObjectOf(LlFiles(i)))
+        objs = objs & vbLf & """" & ObjectOf(LlFiles(i)) & """"
     Next
     i = RunClang(" --target=x86_64-pc-linux-gnu -c -O2 -fPIE -ffunction-sections -fdata-sections -Wno-override-module", LlFiles, Count)
     If i >= 0 Then Say "ube: error: " & Failure("clang", mToolRc(i), LlFiles(i)): BuildLinux = 2: Exit Function
