@@ -238,7 +238,7 @@ End Function
 
 ' It is loaded now.
 Friend Sub Enlist()
-    Loaded.Add Me
+    Loaded.Put Me
 End Sub
 
 ' It is made: Load.
@@ -566,7 +566,7 @@ Friend Sub TearDown()
         ' (nobody is to see how the UserControls go)
         If was Then If (Styles() And &H40000000) = 0 Then Win32.ShowWindow Handle, 0
         For i = 1 To mList.Count
-            Set c = mList(i)
+            Set c = mList.At(i)
             c.Closing
         Next
     End If
@@ -577,14 +577,14 @@ Friend Sub TearDown()
     If h <> 0 Then CloseWindow h
     If Not mMenus Is Nothing Then mMenus.Finish: Set mMenus = Nothing
     For i = mList.Count To 1 Step -1
-        Set c = mList(i)
+        Set c = mList.At(i)
         c.FormGone
         c.BindEnd
-        If c.ByCode Then mList.Remove i
+        If c.ByCode Then mList.TakeOut i
     Next
     If back <> 0 Then If Win32.IsWindowVisible(back) <> 0 Then Win32.SetActiveWindow back
     For i = 1 To Loaded.Count
-        If Loaded(i) Is Me Then Loaded.Remove i: Exit For
+        If Loaded.At(i) Is Me Then Loaded.TakeOut i: Exit For
     Next
 End Sub
 
@@ -831,7 +831,7 @@ Private Sub StartModal()
     mModal = True
     If OthersAtModal <> 0 Then ObjDefault OthersAtModal, 1, VarPtr(mOthers)
     For Each f In Loaded
-        If Not f Is Me Then mBlocks.Add f: f.Block True
+        If Not f Is Me Then mBlocks.Put f: f.Block True
     Next
 End Sub
 
@@ -870,7 +870,7 @@ Friend Sub AddControl(ByVal Box As Control)
     For Each c In mList
         If c Is Box Then Exit Sub
     Next
-    mList.Add Box
+    mList.Put Box
 End Sub
 
 ' A control turned out to need no TabIndex.
@@ -888,7 +888,7 @@ Friend Sub DropControl(ByVal Box As Control)
     Box.BindEnd
     If mFocused = ObjPtr(Box) Then mFocused = 0
     For i = 1 To mList.Count
-        If mList(i) Is Box Then mList.Remove i: Exit For
+        If mList.At(i) Is Box Then mList.TakeOut i: Exit For
     Next
     RenumberTabs 0, -1
     ShowDefaults
@@ -900,12 +900,12 @@ Friend Sub LetGo(ByVal Box As Control)
     Dim i As Long
     If mFocused = ObjPtr(Box) Then mFocused = 0
     For i = 1 To mList.Count
-        If mList(i) Is Box Then mList.Remove i: Exit For
+        If mList.At(i) Is Box Then mList.TakeOut i: Exit For
     Next
 End Sub
 
 Friend Sub AddArray(ByVal NewOne As ControlArray)
-    mArrays.Add NewOne
+    mArrays.Put NewOne
 End Sub
 
 ' The control array Name, or Nothing.
@@ -1738,7 +1738,7 @@ End Sub
 ' Shows the form. Modal: the statement after Show runs when the form is hidden or unloaded.
 Public Sub Show(Optional Modal As Variant, Optional OwnerForm As Variant)
     Dim isModal As Boolean, f As Form
-    If Not IsMissing(Modal) Then isModal = (Modal <> 0)
+    If Not IsMissing(Modal) Then isModal = CBool(Modal)
     If Not IsMissing(OwnerForm) Then
         If Not OwnerForm Is Nothing Then
             If Not TypeOf OwnerForm Is Form Then RaiseNumber 5

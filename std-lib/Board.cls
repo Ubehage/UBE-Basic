@@ -36,10 +36,10 @@ Private Function List() As Collection
     If mOther = 0 Then Exit Function
     Set all = New Collection
     For Each c In FormObject(ControlAt(mOther).FormAddress).Items
-        If c.BoxAddress = mOther Then all.Add c
+        If c.BoxAddress = mOther Then all.Put c
     Next
     For Each c In List
-        If c.BoxAddress = mOwner Then all.Add c
+        If c.BoxAddress = mOwner Then all.Put c
     Next
     Set List = all
 End Function
@@ -84,7 +84,7 @@ Private Sub DrawBoxes(ByVal Dc As LongLong)
     Set all = List()
     ReDim order(0 To all.Count)
     For i = all.Count To 1 Step -1
-        Set c = all(i)
+        Set c = all.At(i)
         If (c.BoxAddress = mOwner Or c.BoxAddress = mOther) And c.OwnShown Then
             k = n
             Do While k > 0

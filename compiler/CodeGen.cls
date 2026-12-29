@@ -82,6 +82,11 @@ Private mSlotKind() As Long         ' per temporary slot of the procedure (by nu
 Private mGoSubCount As Long         ' the GoSub statements of the procedure so far
 Private mTests As String                ' the comparisons that are only tested: "|node|node|" (MarkTests)
 Private mSetValue As Long               ' the value expression of the last Set statement (VariantArg)
+Private mChosen() As String     ' GenIIf: the Variants it made of numbers in this statement (their addresses),
+Private mChosenValue() As String ' the number each holds, of type mChosenType, and the types of its two choices
+Private mChosenType() As Long
+Private mChosenOf() As Long
+Private mChosenCount As Long
 Private mExplicit As Long       ' 1 while a conversion function (CInt ...) reads a Variant argument, else 0
 Private mFixBack As String          ' the call being made: "address,length,slot|" per String * n given ByRef
 ' Storage of a Type or String * n larger than HEAP_LOCAL is on the heap, not the stack (AllocUdt): made
@@ -674,9 +679,14 @@ End Property
 ' start), on Linux by code in the function.
 Private Function FunctionAttributes() As String
     If c.TargetLinux Then
-        FunctionAttributes = "attributes #0 = { nounwind uwtable ""probe-stack""=""inline-asm"" ""frame-pointer""=""all"" }"
+        ' (no tables for unwinding: nothing uses them there, and they are a tenth of a program. Windows needs its own to find handlers.)
+        FunctionAttributes = "attributes #0 = { nounwind ""probe-stack""=""inline-asm"" ""frame-pointer""=""all"" }"
     Else
         FunctionAttributes = "attributes #0 = { nounwind uwtable ""frame-pointer""=""all"" }"
+    End If
+    ' (the Immediate window and the watches: every debug build has all of it, and its speed is not the program's)
+    If Not m Is Nothing Then
+        If m.IsLibrary And m.ModuleName = "DebugEval" Then FunctionAttributes = Replace(FunctionAttributes, "nounwind ", "nounwind minsize optsize ")
     End If
     ' of a procedure with Asm: it may push, and its variables are found through rbp
     FunctionAttributes = FunctionAttributes & vbLf & Replace(FunctionAttributes, "#0 = { ", "#1 = { noinline noredzone ")
@@ -4024,6 +4034,7 @@ Private Sub BeginStatement()
     mStmtLine = mLine
     mTempCount = 0
     ReDim mTemps(0 To 7): ReDim mTempKind(0 To 7)
+    mChosenCount = 0
     If mDbg Then DebugLook
 End Sub
 
@@ -5488,6 +5499,10 @@ End Function
 ' conversion functions (mExplicit) an Error value gives its number.
 Private Function FromVariant(ByVal V As String, ByVal ToTy As Long, ByVal Node As Long) As String
     Dim a As String, r As String, bits As Long
+    If SmallNumber(ToTy) Then
+        bits = ChosenAt(V)
+        If bits >= 0 Then FromVariant = Convert(mChosenValue(bits), mChosenType(bits), ToTy, Node): Exit Function
+    End If
     a = "i64 " & PtrToInt(V)
     Select Case ToTy
     Case TY_BOOLEAN
@@ -11656,6 +11671,7 @@ Private Function StringsForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As L
     nm = LCase$(pm.Text(c.ProcNode(Pi)))
     If IsArrayFn(Pi) Then Result = GenArrayFn(m.B(Node), Node, Ty, TempSlot): StringsForm = True: Exit Function
     If VariantForm(Pi, nm, LCase$(pm.ModuleName), Node, Ty, TempSlot, Result) Then StringsForm = True: Exit Function
+    If nm = "iif" Then StringsForm = GenIIf(Node, Ty, TempSlot, Result): Exit Function
     If LCase$(pm.ModuleName) = "conversion" Then
         If nm = "str" Then StringsForm = GenStr(Pi, Node, Ty, TempSlot, Result)
         If nm = "hex" Or nm = "oct" Then StringsForm = GenHex(nm, Pi, Node, Ty, TempSlot, Result)
@@ -11745,6 +11761,179 @@ Private Function SearchTwin(ByVal Pi As Long, ByVal Args As Long) As Long
         If cv <> "0" Then Exit Function
     End If
     SearchTwin = c.FindRuntime("Searches", pm.Text(c.ProcNode(Pi)) & "Binary")
+End Function
+
+' IIf between two numbers, without a call (DESIGN.md "IIf"): the result is a Variant as ever, but where a number or Boolean is
+' wanted, FromVariant takes the chosen number itself (mChosen: the last such Variant; mChosenValue, mChosenType). False: a call does it.
+Private Function GenIIf(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot As String, ByRef Result As String) As Boolean
+    Dim x(1 To 3) As Long, v(1 To 3) As String, t(1 To 3) As Long, w(2 To 3) As String, a As Long, i As Long, pass As Long, ts As String
+    Dim yes As String, p As String, q As String
+    a = m.B(Node)
+    For i = 1 To 3
+        If a = 0 Then Exit Function
+        x(i) = Whole(m.A(a))
+        If Not NumberNode(x(i)) Then Exit Function
+        a = m.NextNode(a)
+    Next
+    If a <> 0 Then Exit Function
+    ' (an element or member is looked at only when all three have been worked out: a later one could still change it)
+    If Not StillNode(x(3)) Or Not StillNode(x(2)) Then
+        For i = 1 To 2
+            If m.Kind(x(i)) = ND_INDEX Then If IsElementRef(x(i), True) Then Exit Function
+            If m.Kind(x(i)) = ND_MEMBER Then If IsUdtMember(x(i)) Then Exit Function
+        Next
+    End If
+    GenIIf = True
+    ' and so is a variable
+    For pass = 1 To 2
+        For i = 1 To 3
+            If IsPlainVariable(x(i)) = (pass = 2) Then v(i) = Eval(x(i), t(i), ts)
+            If mProcFailed Then Exit Function
+        Next
+    Next
+    p = Convert(v(1), t(1), TY_BOOLEAN, x(1))
+    yes = NewTmp(): Emit yes & " = icmp ne i16 " & p & ", 0"
+    ' the Variant, as HoldVariant makes it; it needs no freeing
+    mTempSlots = mTempSlots + 1
+    Result = "%ts." & mTempSlots
+    If mTempSlots > UBound(mSlotKind) Then ReDim Preserve mSlotKind(0 To mTempSlots * 2)
+    mSlotKind(mTempSlots) = SK_PLAIN
+    AllocUdt Result, TY_VARIANT
+    TempSlot = ""
+    Ty = TY_VARIANT
+    p = NewTmp(): Emit p & " = select i1 " & yes & ", i64 " & c.VariantWord(t(2)) & ", i64 " & c.VariantWord(t(3))
+    Emit "store i64 " & p & ", ptr " & Result & ", align 8"
+    For i = 2 To 3
+        w(i) = v(i)
+        If t(i) = TY_DOUBLE Or t(i) = TY_SINGLE Then
+            w(i) = NewTmp(): Emit w(i) & " = bitcast " & IrType(t(i)) & " " & v(i) & " to " & IIfL2(t(i) = TY_DOUBLE, "i64", "i32")
+        End If
+        If t(i) <> TY_DOUBLE And t(i) <> TY_LONGLONG Then
+            q = w(i): w(i) = NewTmp()
+            Emit w(i) & " = zext " & IIfL2(t(i) = TY_SINGLE, "i32", IrType(t(i))) & " " & q & " to i64"
+        End If
+    Next
+    p = NewTmp(): Emit p & " = select i1 " & yes & ", i64 " & w(2) & ", i64 " & w(3)
+    q = NewTmp(): Emit q & " = getelementptr inbounds i8, ptr " & Result & ", i64 8"
+    Emit "store i64 " & p & ", ptr " & q & ", align 8"
+    ' the number itself
+    i = mChosenCount
+    If i = 0 Then
+        ReDim mChosen(0 To 3): ReDim mChosenValue(0 To 3): ReDim mChosenType(0 To 3): ReDim mChosenOf(0 To 7)
+    ElseIf i > UBound(mChosen) Then
+        ReDim Preserve mChosen(0 To 2 * i): ReDim Preserve mChosenValue(0 To 2 * i): ReDim Preserve mChosenType(0 To 2 * i)
+        ReDim Preserve mChosenOf(0 To 4 * i + 1)
+    End If
+    mChosenOf(2 * i) = t(2): mChosenOf(2 * i + 1) = t(3)
+    If t(2) <> t(3) Then
+        If Not (IsInt(t(2)) And IsInt(t(3))) Then Exit Function
+        v(2) = Convert(v(2), t(2), TY_LONGLONG, Node): v(3) = Convert(v(3), t(3), TY_LONGLONG, Node)
+        t(2) = TY_LONGLONG
+    End If
+    mChosen(i) = Result
+    mChosenType(i) = t(2)
+    mChosenValue(i) = NewTmp()
+    mChosenCount = i + 1
+    Emit mChosenValue(i) & " = select i1 " & yes & ", " & IrType(t(2)) & " " & v(2) & ", " & IrType(t(2)) & " " & v(3)
+End Function
+
+' Which of GenIIf's Variants V is, -1: none.
+Private Function ChosenAt(ByVal V As String) As Long
+    For ChosenAt = mChosenCount - 1 To 0 Step -1
+        If mChosen(ChosenAt) = V Then Exit Function
+    Next
+End Function
+
+' An operand of Op that is one of GenIIf's Variants becomes the number itself where that gives the same value of the same type:
+' in And, Or, Xor, Eqv, Imp and comparisons of whole numbers, and in sums with a Double (others may grow, as Variants do).
+Private Sub TakeChosen(ByVal Op As String, ByRef A As String, ByRef TA As Long, ByRef B As String, ByRef TB As Long)
+    Dim i As Long, j As Long, t As Long, u As Long
+    i = -1: j = -1
+    If TA = TY_VARIANT Then i = ChosenAt(A): If i < 0 Then Exit Sub
+    If TB = TY_VARIANT Then j = ChosenAt(B): If j < 0 Then Exit Sub
+    If i >= 0 Then t = mChosenType(i) Else t = TA
+    If j >= 0 Then u = mChosenType(j) Else u = TB
+    Select Case Op
+    Case "and", "or", "xor", "eqv", "imp"
+        If Not IsInt(t) Or Not IsInt(u) Then Exit Sub
+        If i >= 0 Then If mChosenOf(2 * i) <> mChosenOf(2 * i + 1) Then If Not WidestIs(u, i, j) Then Exit Sub
+        If j >= 0 Then If mChosenOf(2 * j) <> mChosenOf(2 * j + 1) Then If Not WidestIs(t, j, i) Then Exit Sub
+    Case "=", "<>", "<", ">", "<=", ">="
+        If Not IsInt(t) Or Not IsInt(u) Then Exit Sub
+    Case "+", "-", "*"
+        If Not SmallNumber(t) Or Not SmallNumber(u) Then Exit Sub
+        If t <> TY_DOUBLE And u <> TY_DOUBLE Then Exit Sub
+    Case Else
+        Exit Sub
+    End Select
+    If i >= 0 Then A = mChosenValue(i): TA = t
+    If j >= 0 Then B = mChosenValue(j): TB = u
+    ' (a choice between two types is a LongLong here: it takes the type of the other)
+    Select Case Op
+    Case "and", "or", "xor", "eqv", "imp"
+        If i >= 0 Then If mChosenOf(2 * i) <> mChosenOf(2 * i + 1) Then A = Convert(A, TA, TB, 0): TA = TB: Exit Sub
+        If j >= 0 Then If mChosenOf(2 * j) <> mChosenOf(2 * j + 1) Then B = Convert(B, TB, TA, 0): TB = TA
+    End Select
+End Sub
+
+' The other operand (of type Ty, itself such a Variant when Other is not -1) is a Long or LongLong no narrower than the choices of the
+' Variant I: it decides the type.
+Private Function WidestIs(ByVal Ty As Long, ByVal I As Long, ByVal Other As Long) As Boolean
+    If Other >= 0 Then If mChosenOf(2 * Other) <> mChosenOf(2 * Other + 1) Then Exit Function
+    If Ty = TY_LONGLONG Then WidestIs = True
+    If Ty = TY_LONG Then WidestIs = mChosenOf(2 * I) <> TY_LONGLONG And mChosenOf(2 * I + 1) <> TY_LONGLONG
+End Function
+
+Private Function IIfL2(ByVal Which As Boolean, ByVal A As String, ByVal B As String) As String
+    If Which Then IIfL2 = A Else IIfL2 = B
+End Function
+
+' Boolean, a whole number of up to 64 bits, Single or Double.
+Private Function SmallNumber(ByVal Ty As Long) As Boolean
+    Select Case Ty
+    Case TY_BOOLEAN, TY_BYTE, TY_INTEGER, TY_LONG, TY_LONGLONG, TY_SINGLE, TY_DOUBLE: SmallNumber = True
+    End Select
+End Function
+
+' The expression Node surely gives a SmallNumber; told without making code.
+Private Function NumberNode(ByVal Node As Long) As Boolean
+    Node = Whole(Node)
+    Select Case m.Kind(Node)
+    Case ND_BOOL
+        NumberNode = True
+    Case ND_NUM
+        NumberNode = (m.TypeId(Node) = TY_NONE And (Len(m.Text(Node)) < 19 Or m.Text2(Node) <> "")) Or SmallNumber(m.TypeId(Node))
+    Case ND_NAME, ND_MEMBER
+        NumberNode = SmallNumber(TypeOfNode(Node))
+    Case ND_INDEX
+        If Not SmallNumber(TypeOfNode(Node)) Then Exit Function
+        If GivesVariant(Node) Then Exit Function
+        NumberNode = True
+        If m.Kind(m.A(Node)) = ND_NAME And m.B(Node) <> 0 Then
+            Select Case LCase$(m.Text(m.A(Node)))
+            Case "int", "fix", "abs", "sgn", "round", "sqr": NumberNode = NumberNode(m.A(m.B(Node)))
+            End Select
+        End If
+    Case ND_UNARY
+        NumberNode = NumberNode(m.A(Node))
+    Case ND_BINARY
+        Select Case m.Text(Node)
+        Case "is", "&", "like"
+        Case Else
+            NumberNode = NumberNode(m.A(Node))
+            If NumberNode Then NumberNode = NumberNode(m.B(Node))
+        End Select
+    End Select
+End Function
+
+' Working out the expression Node runs no code of the program.
+Private Function StillNode(ByVal Node As Long) As Boolean
+    Select Case m.Kind(Node)
+    Case ND_NUM, ND_BOOL: StillNode = True
+    Case ND_NAME, ND_MEMBER: StillNode = IsPlainVariable(Node)
+    Case ND_UNARY: StillNode = StillNode(m.A(Node))
+    Case ND_BINARY: StillNode = StillNode(m.A(Node)): If StillNode Then StillNode = StillNode(m.B(Node))
+    End Select
 End Function
 
 ' ---- library functions with Variants (compiler/DESIGN.md "Library functions with Variants")
@@ -12785,6 +12974,7 @@ Private Function EvalBinary(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot
         Err1 Node, "a user-defined type cannot be used with the operator " & op & " (a member of it can: x.Name)"
         Ty = TY_LONG: EvalBinary = "0": Exit Function
     End If
+    If (ta = TY_VARIANT Or tb = TY_VARIANT) And mChosenCount > 0 Then TakeChosen op, a, ta, b, tb
     If (ta = TY_VARIANT Or tb = TY_VARIANT) And op <> "is" Then
         EvalBinary = VariantBinary(op, a, ta, sa, b, tb, sb, Node, Ty, TempSlot)
         If mProcFailed Then Ty = TY_LONG: EvalBinary = "0"
@@ -12881,8 +13071,33 @@ Private Function EvalBinary(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot
             Exit Function
         End If
         If op = "^" Then
+            ' (2 ^ n, 256 ^ n ... with a whole n are exact, and need none of the power's mathematics)
+            r = ""
+            If Not c.HasFraction(ta) And Not c.HasFraction(tb) And tb <> TY_LONG128 Then
+                Select Case a
+                Case "2": r = "1"
+                Case "4": r = "2"
+                Case "8": r = "3"
+                Case "16": r = "4"
+                Case "64": r = "6"
+                Case "256": r = "8"
+                End Select
+            End If
+            If r <> "" Then
+                b = Convert(b, tb, TY_LONGLONG, m.B(Node))
+                If mProcFailed Then Exit Function
+                EvalBinary = RuntimeValue("TwoTo", "i64 " & b & ", i64 " & r, "double")
+                Ty = TY_DOUBLE
+                Exit Function
+            End If
             ' (one operand after the other: both conversions can fail)
             a = Convert(a, ta, TY_DOUBLE, m.A(Node))
+            If b = "2" And Not c.HasFraction(tb) Then
+                If mProcFailed Then Exit Function
+                Ty = TY_DOUBLE
+                EvalBinary = FloatArith("*", a, TY_DOUBLE, a, TY_DOUBLE, TY_DOUBLE, Node)
+                Exit Function
+            End If
             b = Convert(b, tb, TY_DOUBLE, m.B(Node))
             If mProcFailed Then Exit Function
             EvalBinary = RuntimeValue("Power", "double " & a & ", double " & b, "double")

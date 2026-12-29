@@ -58,6 +58,20 @@ Friend Sub LeaveEach(ByVal E As LongLong)
     EachLeave mRec, E
 End Sub
 
+' For the library's own lists, which have no keys (so that a program without keyed Collections has nothing that sorts texts): Item goes
+' at the end; the item with the number I; it goes out.
+Friend Sub Put(Item As Variant)
+    CollPut mRec, VarPtr(Item)
+End Sub
+
+Friend Function At(ByVal I As LongLong) As Variant
+    CollAt mRec, I, VarPtr(At)
+End Function
+
+Friend Sub TakeOut(ByVal I As LongLong)
+    CollTakeOut mRec, I
+End Sub
+
 ' From now on it stands for the Collection Far of another program.
 Friend Sub StandFor(ByVal Far As LongLong)
     CollFree mRec

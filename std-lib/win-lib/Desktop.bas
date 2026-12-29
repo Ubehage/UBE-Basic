@@ -57,7 +57,7 @@ Private Const MOST_HELD As Long = 250
 Public Sub ShowHelp(ByVal Owner As LongLong, ByVal File As String, ByVal Context As LongLong, Optional ByVal Pops As Boolean)
     Dim id As LongLong, rc As Long
     If File = "" Then Exit Sub
-    If LCase$(Right$(File, 4)) = ".hlp" Then
+    If EndsIn(File, ".hlp") Then
         rc = WinHelpW(Owner, StrPtr(File), IIf(Pops, 8, 1), Context)       ' HELP_CONTEXTPOPUP, HELP_CONTEXT
     Else
         ' one window, which shows the next topic too and ends with the program. No owner: it would stay in front of its owner.

@@ -698,6 +698,9 @@ A Currency is a LongLong of ten-thousandths (`TY_CURRENCY`, `i64`). Its rules ar
 - **`^`** (`Power`): the rules and the exact cases first. A power that is a whole number of up to 62 bits times
   a power of two is worked out exactly, after taking whole square roots for exponents such as 0.25: only
   such powers can lie exactly halfway, and step 3 would never end for them. `x ^ 2` is `x * x`.
+  Two cases are made in place: `x ^ 2` with the 2 written so is a multiplication, and 2, 4, 8, 16, 64 or 256 `^` a whole number is
+  `MathCore.TwoTo`, which writes the exponent. So a program that only squares or shifts does not carry `Power` and its tables.
+  30 million: `x ^ 2` 150 to 45 ms, `2 ^ n` 540 to 110 ms.
 - **`^` in constants and `#If` lines** (`SoftFloat.SfPower`) is a second implementation, in the compiler's own
   numbers of 15-bit limbs. Both give the nearest Double, so the same bits.
 - **For MathCore the compiler has** `MulHigh`, `MulLow`, `ShiftLeft`, `ShiftRight` and `BitLength`
@@ -838,6 +841,12 @@ with the address of the Variant; an object goes on to `LateCall`, a Type is deal
 - **The Mid statement, LSet and RSet** on a Variant make it a String first (m113). When it refers to a variable of another
   type than String: error 13.
 - **IIf, Choose, Switch, Partition** are plain std-lib functions with ByRef Variants and ParamArrays.
+- **IIf between two numbers** (Boolean, whole numbers up to 64 bits, Single, Double) needs no call (`CodeGen.GenIIf`). All three arguments are
+  worked out, a variable last, as the function would see it. The result is a Variant as ever, but the chosen number is remembered beside it
+  (`mChosen`): where a number or Boolean is wanted, `FromVariant` takes that, and `TakeChosen` does the same for And, Or, Xor, Eqv, Imp,
+  comparisons of whole numbers and sums with a Double, where the result is the same value of the same type. Other sums stay with
+  Variants, because they grow to a larger type instead of overflowing. LLVM then drops the Variant. 30 million IIf in a sum: 1150 to
+  1270 ms before, 370 to 460 ms now. Tested: `tests/step6/IIfUse.bas`.
 - **Join** takes a `String()` itself; any other array goes through `JoinAny`.
 - **Speed** (3 million calls, ms, VB6 / UBE, start included): Mid 260 / 490, Len 145 / 155, IsNull 110 / 97, IIf 260 / 148,
   Abs 125 / 158, InStr 262 / 480, UCase 795 / 710, Str 620 / 860. The slower ones spend it on new Strings and in the search.
@@ -2119,7 +2128,26 @@ system calls, through `Declare`.
 - **Measured** (2026-12-28, busy PC): a program with a form 9 to 11 s before, 2.3 to 3.6 s now when it was made before; the compiler itself 48 s
   before, 7 s now.
 - **Size:** clang makes everything with `-O2`. Tried for the forms' side: the mark `optsize` on each procedure makes a program 7% smaller, `minsize` 13%
-  (`-Os` alone does nothing for LLVM text), which is not worth the slower code. A Linux program with one MsgBox has 2 MB: windows, text and drawing.
+  (`-Os` alone does nothing for LLVM text), which is not worth the slower code. What costs neither speed nor function was done (2026-12-29); bytes before and after:
+
+  | Program | Windows | Linux | Windows `-debug` | Linux `-debug` |
+  |---|---|---|---|---|
+  | One `Console.WriteLine` | 44,032 / 30,720 | 65,392 / 38,640 | 832,000 / 877,568 | 1,271,600 / 1,252,488 |
+  | The prime finder of the README | 164,352 / 109,568 | 202,656 / 115,112 | 848,384 / 893,440 | 1,293,808 / 1,270,384 |
+  | A form with a TextBox and a CommandButton | 709,632 / 414,208 | 3,066,056 / 1,878,128 | 3,299,328 / 3,304,960 | 7,397,872 / 6,212,296 |
+
+  The rules for std-lib that this gave:
+  - One procedure for many cases brings all of them into every program that needs one: Variant operators on objects have a procedure
+    each (`VariantOps.ObjectVarAdd` and so on).
+  - Texts to choose from are one constant that is searched, not a Select Case (`Runtime.ERROR_TEXTS`: 10 KB less).
+  - No sums with IIf or Choose of texts, objects or mixed types: they are sums of Variants, 30 KB. Typed variables instead.
+  - Lists of the library's own use `Collection.Put`, `At` and `TakeOut`, not `Add` and `Item`: keys need the tables that sort texts
+    (on Linux 200 KB). Names that are plain words are compared with `AppData.SameWord` and `EndsIn`, not `StrComp(…, vbTextCompare)`.
+  - What only some programs have is called through an address in `Runtime` that the maker sets: `MetaPlayer` for metafiles.
+  - Text to and from the clipboard goes past what reads and writes pictures (`Transfers.UnpackedData`, `SysClip.ClipSetText`).
+  - Linux programs carry no symbols and no unwind tables (`ld.lld -s`, no `uwtable`): nothing reads them; UBE's debugger has its own
+    records. Windows needs its `.pdata` to find exception handlers.
+  - `DebugEval` (the Immediate window, in every debug build) is marked `minsize`; a watch looked at after each statement takes as long as before.
 
 ## Small blocks
 

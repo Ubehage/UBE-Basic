@@ -29,7 +29,7 @@ Friend Sub CopyFrom(ByVal Other As Control)
 End Sub
 
 Friend Sub Build()
-    MakeButton 4 Or IIf(mSide = 1, 32, 0) Or IIf(OwnAppearance = 0, &H8000&, 0)            ' BS_RADIOBUTTON, BS_LEFTTEXT, BS_FLAT
+    MakeButton 4& Or IIf(mSide = 1, 32, 0) Or IIf(OwnAppearance = 0, &H8000&, 0)            ' BS_RADIOBUTTON, BS_LEFTTEXT, BS_FLAT
     ShowValue
 End Sub
 

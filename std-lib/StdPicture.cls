@@ -64,12 +64,14 @@ Friend Function Take(ByVal P As LongLong, ByVal N As LongLong, ByVal X As Long, 
         If Y = 0 Then Y = X
         If Not MakeIcon(P, N, X, Y, Depth, Scaled) Then Exit Function
     Case 7
+        MetaPlayer = AddressOf PlayMeta
         mKind = 2
         mHandle = Win32.SetMetaFileBitsEx(N - 22, P + 22)
         If mHandle = 0 Then Exit Function
         mWide = MetaSize(MemInteger(P + 10) - CLng(MemInteger(P + 6)), MemInteger(P + 14) And 65535)
         mHigh = MetaSize(MemInteger(P + 12) - CLng(MemInteger(P + 8)), MemInteger(P + 14) And 65535)
     Case 8
+        MetaPlayer = AddressOf PlayMeta
         mKind = 4
         mHandle = Win32.SetEnhMetaFileBits(N, P)
         If mHandle = 0 Then Exit Function
@@ -225,8 +227,9 @@ Private Function IconIn(ByVal P As LongLong, ByVal N As LongLong, ByVal X As Lon
             far = Abs(w - X) + Abs(h - Y)
             If Depth = 1 And b <> 1 Then far = far + 1000
             If Depth = 2 And b <> 4 Then far = far + 1000
-            If far * 2 + IIf(w < X, 1, 0) < best Or far * 2 + IIf(w < X, 1, 0) = best And b > bestBits Then
-                best = far * 2 + IIf(w < X, 1, 0): bestBits = b: pick = e
+            far = far * 2 - (w < X)
+            If far < best Or far = best And b > bestBits Then
+                best = far: bestBits = b: pick = e
                 Size = w + h * 65536
             End If
         End If
@@ -248,7 +251,7 @@ End Function
 ' Draws the part SX, SY, SW, SH (pixels of it) as W x H pixels at X, Y; sizes below 0 turn it round.
 Friend Sub Draw(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long, _
     ByVal SX As Long, ByVal SY As Long, ByVal SW As Long, ByVal SH As Long, ByVal Rop As Long)
-    Dim src As LongLong, old As LongLong, was As Long, r(0 To 3) As Long, bits As LongLong
+    Dim src As LongLong, old As LongLong, was As Long, bits As LongLong, play As MetaPlay
     Select Case mKind
     Case 1
         src = mInDc
@@ -282,21 +285,10 @@ Friend Sub Draw(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal W 
         End If
     Case 2, 4
         If SW = 0 Or SH = 0 Then Exit Sub
-        Win32.SaveDC Dc
-        Win32.IntersectClipRect Dc, IIf(W < 0, X + W + 1, X), IIf(H < 0, Y + H + 1, Y), IIf(W < 0, X + 1, X + W), IIf(H < 0, Y + 1, Y + H)
-        If mKind = 2 Then
-            r(0) = X - SX * CDbl(W) / SW: r(1) = Y - SY * CDbl(H) / SH
-            Win32.LPtoDP Dc, VarPtr(r(0)), 1
-            Win32.SetMapMode Dc, 8                                ' MM_ANISOTROPIC
-            Win32.SetViewportOrgEx Dc, r(0), r(1), 0
-            Win32.SetViewportExtEx Dc, mPixW * CDbl(W) / SW, mPixH * CDbl(H) / SH, 0
-            Win32.PlayMetaFile Dc, mHandle
-        Else
-            r(0) = X - SX * CDbl(W) / SW: r(1) = Y - SY * CDbl(H) / SH
-            r(2) = r(0) + mPixW * CDbl(W) / SW: r(3) = r(1) + mPixH * CDbl(H) / SH
-            Win32.PlayEnhMetaFile Dc, mHandle, VarPtr(r(0))
-        End If
-        Win32.RestoreDC Dc, -1
+        play.Dc = Dc: play.Handle = mHandle: play.X = X: play.Y = Y: play.W = W: play.H = H
+        play.Left = X - SX * CDbl(W) / SW: play.Top = Y - SY * CDbl(H) / SH
+        play.Wide = mPixW * CDbl(W) / SW: play.High = mPixH * CDbl(H) / SH
+        ObjDefault MetaPlayer, mKind, VarPtr(play)
     End Select
 End Sub
 

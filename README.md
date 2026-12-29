@@ -36,7 +36,7 @@ ube Primes.bas Primes.exe
 ube Primes.bas Primes -target linux
 ```
 
-The result is a single file of about 160 KB on Windows and 200 KB on Linux. There is nothing to install with it.
+The result is a single file of about 110 KB on Windows and 115 KB on Linux. There is nothing to install with it.
 
 ## Vision
 

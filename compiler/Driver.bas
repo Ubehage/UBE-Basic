@@ -894,7 +894,7 @@ Private Function BuildLinux(ByVal Work As String, ByRef LlFiles() As String, ByV
     Else
         cmd = LlvmTool("ld.lld") & " -pie -e _start --dynamic-linker /lib64/ld-linux-x86-64.so.2"
     End If
-    cmd = cmd & " --hash-style=gnu --eh-frame-hdr --gc-sections -z now -z relro -z noexecstack" & _
+    cmd = cmd & " --hash-style=gnu -s --gc-sections -z now -z relro -z noexecstack" & _
         " -o " & Quote(OutputPath) & " " & ListFile(Work, objs) & libs
     rc = RunTool(cmd)
     If rc <> 0 Then WriteLine "ube: error: ld.lld failed": BuildLinux = 2: Exit Function

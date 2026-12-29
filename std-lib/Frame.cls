@@ -34,7 +34,7 @@ Friend Sub CopyFrom(ByVal Other As Control)
 End Sub
 
 Friend Sub Build()
-    MakeNative Win32.ButtonClass(), 7 Or IIf(mClip, &H2000000, 0) Or IIf(OwnAppearance = 0, &H8000&, 0), 0, mCaption       ' WS_CLIPCHILDREN, BS_GROUPBOX, BS_FLAT
+    MakeNative Win32.ButtonClass(), 7& Or IIf(mClip, &H2000000, 0) Or IIf(OwnAppearance = 0, &H8000&, 0), 0, mCaption       ' WS_CLIPCHILDREN, BS_GROUPBOX, BS_FLAT
 End Sub
 
 Friend Property Get ColorsFollow() As Boolean

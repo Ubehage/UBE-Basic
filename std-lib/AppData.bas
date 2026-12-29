@@ -91,6 +91,33 @@ Public Function AppFolder() As String
     AppFolder = Left$(p, n)
 End Function
 
+' The same word, but for small letters and capitals (A to Z).
+Public Function SameWord(A As String, B As String) As Boolean
+    Dim i As LongLong, c As Long, d As Long
+    If Len(A) <> Len(B) Then Exit Function
+    For i = 0 To Len(A) - 1
+        c = MemInteger(StrPtr(A) + 2 * i): d = MemInteger(StrPtr(B) + 2 * i)
+        If c <> d Then
+            c = c Or 32
+            If c <> (d Or 32) Or c < 97 Or c > 122 Then Exit Function
+        End If
+    Next
+    SameWord = True
+End Function
+
+' Text ends in the letters Tail (small, plain ones), in small letters or capitals. (Without LCase and its tables.)
+Public Function EndsIn(Text As String, Tail As String) As Boolean
+    Dim i As Long, a As Long, c As Long
+    If Len(Text) < Len(Tail) Then Exit Function
+    For i = 1 To Len(Tail)
+        c = AscW(Mid$(Tail, i))
+        a = AscW(Mid$(Text, Len(Text) - Len(Tail) + i))
+        If a >= 65 And a <= 90 Then a = a + 32
+        If a <> c Then Exit Function
+    Next
+    EndsIn = True
+End Function
+
 ' Without its extension; on Linux only ".exe" is one.
 Public Function AppExeName() As String
     Dim p As String, n As LongLong
@@ -98,7 +125,7 @@ Public Function AppExeName() As String
     AppExeName = Mid$(p, NameStart(p))
     n = InStrRev(AppExeName, ".")
     If n > 0 Then
-        If SysPathMark() = "\" Or LCase$(Mid$(AppExeName, n)) = ".exe" Then AppExeName = Left$(AppExeName, n - 1)
+        If SysPathMark() = "\" Or EndsIn(AppExeName, ".exe") Then AppExeName = Left$(AppExeName, n - 1)
     End If
 End Function
 
