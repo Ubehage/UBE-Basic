@@ -11,6 +11,8 @@
   =  3 TrueTrue 255  1500 2000-01-022000-01-02 15:04:05
 > ? mNames(1), Steps.Total, LIMIT, TITLE, Green
   = second         12            3            a "title"      2 
+> ? LARGEST; Numbers.LARGEST
+  =  4321  4321 
 > ? a.Owner, a.Saldo, a.Interest(10), a.mCount
   = Ann            120           12            2 
 > ? c.Count, c("key"), c.Item(1).Owner
