@@ -55,6 +55,14 @@ Friend Sub Attach(ByVal Box As Visual, ByVal ControlName As String)
     If TakesTab Then mTab = FormObject(mForm).TabCount - 1
 End Sub
 
+' It stands on Box of another form now, as it is.
+Friend Sub ComeTo(ByVal Box As Visual)
+    mForm = ObjPtr(Box.FormOf())
+    mBox = ObjPtr(Box)
+    FormObject(mForm).AddControl Me
+    mTab = FormObject(mForm).TabCount - 1
+End Sub
+
 ' It may stand on an MDI form itself: it keeps to an edge, or is not seen.
 Friend Property Get MayStandFree() As Boolean
 End Property

@@ -10953,7 +10953,8 @@ Private Function ModuleVarValue(ByVal VarIndex As Long, ByRef Ty As Long) As Str
     End If
     Ty = vm.TypeId(c.VarNode(VarIndex))
     If IsInline(Ty) Then ModuleVarValue = ModuleVarRef(VarIndex): Exit Function   ' its storage's address
-    If (vm.Flags(c.VarNode(VarIndex)) And DF_NEW) <> 0 Then EnsureNewShared ModuleVarRef(VarIndex), Ty
+    ' (a document looks whether its name means itself, and makes no new one for that: FormFile.WriteDocument)
+    If (vm.Flags(c.VarNode(VarIndex)) And DF_NEW) <> 0 And m.Text(mProc) <> "@drop" Then EnsureNewShared ModuleVarRef(VarIndex), Ty
     v = NewTmp()
     Emit v & " = load " & IrType(Ty) & ", ptr " & ModuleVarRef(VarIndex) & ", align 8"
     ModuleVarValue = v

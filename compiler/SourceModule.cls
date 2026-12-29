@@ -31,7 +31,7 @@ Public SingleUse As Boolean       ' a class with MultiUse = 0 in its header: in 
 Public Exposed As Boolean         ' a class with Attribute VB_Exposed = True: users of the component see it
 Public GlobalNames As Boolean     ' a class with Attribute VB_GlobalNameSpace = True: they need no object for its members
 Public DefaultField As String     ' a class's variable marked as its default member (VB_UserMemId = 0)
-Public FormKind As String         ' of a form: the class of std-lib that it extends (Form, MDIForm, UserControl, PropertyPage), else ""
+Public FormKind As String         ' of a form: the class of std-lib that it extends (Form, MDIForm, UserControl, PropertyPage, UserDocument), else ""
 Public PageNames As String        ' of a UserControl: its property pages, with | between them
 Public LookNames As String        ' and its properties that the standard pages use, by name: in small letters, with | after each
 Public FormData As FormFile       ' of a form: what its header has in .frx files

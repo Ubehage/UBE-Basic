@@ -68,6 +68,8 @@ Friend Sub StandFor(ByVal Far As LongLong)
 End Sub
 
 Private Sub Class_Terminate()
-    If mFar <> 0 Then ObjRelease mFar
+    If mFar <> 0 Then ObjRelease mFar: mFar = 0
     If mRec <> 0 Then CollFree mRec     ' 0: no memory for the record
+    ' (at the end of the program an older object may still look into it)
+    mRec = CollNone()
 End Sub

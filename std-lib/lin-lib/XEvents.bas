@@ -77,6 +77,7 @@ Private PerThread mHeld() As LongLong      ' the windows that Turn disabled, in 
 Private PerThread mHeldCount As Long
 Private PerThread mShownAt As LongLong      ' when the drawing went to the screen last
 Public PerThread PointerNow As LongLong     ' what SetCursor said last
+Public PerThread BoxKeys As LongLong        ' takes the keys of a message box that is open (Boxes.BoxKey); 0: none is
 Public PerThread ClipEvent As LongLong      ' gets the events of X that are for the clipboard and for drag and drop (0: nobody)
 
 Public Sub StartEvents()
@@ -158,13 +159,20 @@ Private Function TakeAll(ByVal Block As LongLong, ByVal A As LongLong, ByVal B A
     Dim m(0 To 5) As LongLong
     Do While Take(VarPtr(m(0)), 0, 0, 0, True)
         If MemLong(VarPtr(m(1))) = 18 Then PostQuit m(2): Exit Do         ' WM_QUIT is for the loop that the program waits in
-        If FormMessage <> 0 Then
+        If IsBoxKey(VarPtr(m(0))) Then
+        ElseIf FormMessage <> 0 Then
             ObjDefault FormMessage, VarPtr(m(0)), 0
         Else
             Win32.TranslateMessage VarPtr(m(0))
             Win32.DispatchMessageW VarPtr(m(0))
         End If
     Loop
+End Function
+
+' The message M is a key that a message box took. (DoEvents, or another module of the program, may be what takes the messages while it is open.)
+Private Function IsBoxKey(ByVal M As LongLong) As Boolean
+    If BoxKeys = 0 Or MemLong(M + 8) < 256 Or MemLong(M + 8) > 262 Then Exit Function
+    IsBoxKey = ComCall(BoxKeys, -1, M, 0) <> 0
 End Function
 
 ' ---------------------------------------------------------------- the end that the system wishes

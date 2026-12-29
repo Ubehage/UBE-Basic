@@ -1,0 +1,13 @@
+Type=Exe
+Module=HandsMain; HandsMain.bas
+Module=Hands; Hands.bas
+Form=Robot.frm
+Module=DocLog; DocLog.bas
+UserDocument=FirstDoc.dob
+UserDocument=SecondDoc.dob
+UserDocument=ThirdDoc.dob
+UserControl=Gauge.ctl
+Startup="Sub Main"
+Name="Docs"
+Title="Hands"
+ExeName32="Hands.exe"

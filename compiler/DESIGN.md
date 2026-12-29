@@ -871,6 +871,7 @@ shift that is not yet written out makes a queue (`Add`, `Remove 1`) cheap. Keys 
 (`TextOrder.TextKey`), which is equal exactly when `StrComp(a, b, vbTextCompare)` is 0; the order of the
 first key's locale stays. Nodes come from chunks of their own, so a For Each runs through memory in order.
 Reading writes nothing, so threads may read one Collection together (the list of running loops has a lock).
+A Collection that has ended points at an empty record all of them share, not at freed memory: at the end of a program objects may still ask one.
 
 `tests/step7/Coll` against VB6 (m120): VB6's values and errors, with these differences: `Count` is a LongLong, `Set v = c(1)` of
 an item that is no object is error 424 (VB6 13), and the loop above. `CollMix` checks random changes against a plain list,
@@ -1134,7 +1135,8 @@ only small additions.
   with the program's.
 - **Windows of several modules on Linux** (`Partners.bas`): the program and each component have a connection to the X server and timers of their
   own. Per thread they know each other's `XEvents.Turn`; whichever waits, waits for the descriptors and timers of all and lets the others do
-  what came. On Windows the thread's message queue does all that.
+  what came. On Windows the thread's message queue does all that. A message box takes its keys (`XEvents.BoxKeys`) whoever takes the messages while it is
+  open.
 - **Modal:** a modal form and a box hold the windows of all modules of the thread (`OthersAtModal`; on Windows by asking for the thread's windows).
 - **Not yet:** arrays of classes, taking over the GUIDs of an older component (CompatibleEXE32), which is a warning.
 - **Tested** in `tests/step8/component`: a DLL with clients in UBE, VBScript, JScript, PowerShell and C#, `Loader.cs`, which loads and
@@ -1227,7 +1229,7 @@ in `vb6-lang/23-components.md`.
   pages by their names. It extends `PageOpener.cls`, which does nothing and is all that a program without pages has. `PageBox.cls` is what a page stands
   on, as VBControlExtender is for a UserControl.
 - **Standard pages:** `FontPage.pag`, `ColorPage.pag`, `PicturePage.pag` (with `PictureOpen.frm`). StandardDataFormat and names that are not in the project
-  are left out.
+  are left out, with a warning.
 - **Late names:** the standard pages get and set the control's properties by name, so the compiler keeps those (`Compilation.LookNames`).
 - **Only what is used:** `Compilation.HasPages` is true when the program names ShowPropertyPages, or is a component with a control that has pages. Other
   programs carry none of this.
@@ -1237,7 +1239,32 @@ in `vb6-lang/23-components.md`.
 - **Hosted controls** (`HostControl.ShowPropertyPages`): the control's own verb -7 first, then OleCreatePropertyFrame with the pages it names. On Linux the
   dialog of a control from an `.so` stands in the middle of the screen, as the other module does not know where the form is.
 - **Not yet:** the help of a page (HelpContextID, IPropertyPage.Help), StandardDataFormat.
-- **Tested** in `tests/step9/pages`.
+- **Tested** in `tests/step9/pages`: in a program, inside an ActiveX DLL and EXE, and from other containers.
+
+## User documents
+
+A `.dob` file is a class that extends `UserDocument.cls`, which extends UserControl. There is no DocObject server, as no program that shows ActiveX documents
+exists any more: each document runs in a window of the program, the same on both systems. What VB6 does is in `vb6-lang/23-components.md`.
+
+- **A document's name** is also an object, as a form's is (`FormFile` sets Predeclared, whatever the file says): `UserDocument1.Show`. `New` makes more.
+- **What the compiler writes into each** (`FormFile.WriteDocument`): `@born`, which stands in for Class_Initialize and calls `UserDocument.BeginLife`;
+  `@doc`, the program's documents by name; `@drop`, after which the document's name means a new one.
+- **The window** is `DocumentFrame.frm`, a form of the library, made as soon as the document is and shown by Show. It is what `Parent` gives, and it is in
+  `Forms`. In it is a `DocumentView` (a PictureBox with scroll bars), and in that each document on a `DocBox`, as a UserControl on its VBControlExtender.
+- **Life:** Initialize (the controls are there, Parent is not), InitProperties or ReadProperties, Resize, Show; Hide when the user goes elsewhere; when the
+  window closes Hide, and Terminate as soon as the program lets go of it. `Unload` of a document is error 361: `Unload UserDocument1.Parent` closes it.
+- **The viewport** (`UserDocument.LayOut`): the document is as large as the viewport, but not smaller than MinWidth and MinHeight (at first the size in the
+  `.dob`). What does not fit is scrolled, with the bars that ScrollBars allows. Resize comes when the document or only the viewport has another size, Scroll
+  whenever the viewport has another place, also by SetViewport. MinWidth, MinHeight and the small changes count in the units of ScaleMode.
+- **Hyperlink:** NavigateTo, GoBack and GoForward reach `DocumentFrame.Travel` through `Form.Travel`, also from a UserControl on a document. A target is the
+  name of a document, with or without `.vbd`, or a `.vbd` file, which says itself what it is of; anything else goes to the system. A document
+  that is loaded but not shown moves into the window; one in another window comes to the front there. Going on after GoBack ends the documents that were
+  further on. The window gets Back and Forward buttons with the first way back; Alt+Left and Alt+Right do the same.
+- **Files** (`Documents.bas`): `<name>.vbd` beside the program, or the file that NavigateTo named: a header, the document's name, and the bytes of a
+  PropertyBag. After PropertyChanged the document is saved, without a question, when the user leaves it or closes the window. A file that another program made
+  (VB6's own `.vbd`) counts as none and is never written over: the user is told.
+- **Menus** of a document are in its window while it is seen: the frame answers `HasMenus`, `Shortcut` and `BarShown` with the document's.
+- **Tested** in `tests/step9/documents`.
 
 ## Inheritance
 
@@ -1385,7 +1412,7 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   8. Components (`23`), type libraries. UserControls inside a program with AsyncRead, PropertyBag, Hyperlink and Licenses are done (see
      "UserControls"; `tests/step9/usercontrol`, m80 to m83 and m158 to m160), and so are using type libraries ("References") and the
      ActiveX DLL on both systems ("Components"), ActiveX EXE, making OCX ("ActiveX controls") and
-     hosting them ("Hosting ActiveX controls"), and property pages ("Property pages"). Next: user documents.
+     hosting them ("Hosting ActiveX controls"), property pages ("Property pages") and user documents ("User documents"). Next: the Data and OLE controls.
 
 ### Waiting for another process
 

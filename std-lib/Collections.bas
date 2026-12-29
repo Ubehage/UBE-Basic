@@ -8,6 +8,8 @@ Attribute VB_Name = "Collections"
 ' Collection together; a thread that changes it while others use it needs the program's own Mutex, as all objects.
 Option Explicit
 
+Private mNone As LongLong                   ' see CollNone
+
 Private Const C_FIRST As Long = 0           ' the first and the last node
 Private Const C_LAST As Long = 8
 Private Const C_COUNT As Long = 16
@@ -74,6 +76,12 @@ End Type
 
 Public Function CollNew() As LongLong
     CollNew = MemAlloc(C_SIZE)
+End Function
+
+' The empty record of every Collection that has ended. (Two threads that come here first at once make two: that does no harm.)
+Public Function CollNone() As LongLong
+    If mNone = 0 Then mNone = CollNew()
+    CollNone = mNone
 End Function
 
 ' No one can reach the Collection any more; its items go one by one, the first first.

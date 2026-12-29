@@ -1,0 +1,11 @@
+Type=OleExe
+Class=PageTest; PageTest.cls
+Module=Checks; Checks.bas
+Module=DialLog; DialLog.bas
+Form=PagesForm.frm
+UserControl=Dial.ctl
+UserControl=Bare.ctl
+PropertyPage=DialPage.pag
+Startup="(None)"
+Name="Pages"
+ExeName32="Pages.exe"

@@ -17,6 +17,7 @@ Private Const MB_HELP As Long = &H4000
 ' The size of a letter: places in a box are in quarters of BaseX and eighths of BaseY, as in Windows.
 Private PerThread BaseX As Long
 Private PerThread BaseY As Long
+Private PerThread mOpen As LongLong                 ' the box that is open: of several the last
 Private mErrorShown As Boolean                      ' one box is enough: an error in it must not show the next
 
 ' OK, Cancel, Abort, Retry, Ignore, Yes, No, Help as Windows says them.
@@ -218,11 +219,21 @@ Private Function BoxOf(ByVal hWnd As LongLong) As BoxData
     MemLongLong(VarPtr(d)) = 0
 End Function
 
+' A key's message at M, that something else than RunBox took: 1: it was one of the open box's.
+Private Function BoxKey(ByVal M As LongLong, ByVal Unused As LongLong) As Long
+    Dim d As BoxData
+    Set d = BoxOf(mOpen)
+    If d Is Nothing Then Exit Function
+    If KeyTaken(d, mOpen, MemLongLong(M), MemLong(M + 8), MemLongLong(M + 16)) Then BoxKey = 1: Settle d
+End Function
+
 ' Shows the box and handles all messages of the thread until a button is pressed. Every window of the thread is disabled meanwhile, as in
 ' VB6 (measure/m161-box-holds).
 Private Function RunBox(ByVal D As BoxData, ByVal Box As LongLong) As Long
-    Dim msg(0 To 5) As LongLong, w As WinData, off() As LongLong, n As Long, i As Long, owner As LongLong
+    Dim msg(0 To 5) As LongLong, w As WinData, off() As LongLong, n As Long, i As Long, owner As LongLong, outer As LongLong
     ReDim off(0 To 7)
+    outer = mOpen
+    mOpen = Box: BoxKeys = AddressOf BoxKey
     owner = Win32.GetWindow(Box, 4)                                       ' GW_OWNER
     Set w = Root.FirstKid
     Do Until w Is Nothing
@@ -239,7 +250,7 @@ Private Function RunBox(ByVal D As BoxData, ByVal Box As LongLong) As Long
     Win32.ShowWindow Box, 5
     Do While D.Answer = 0
         If Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) = 0 Then
-            Win32.WaitMessage
+            If D.Answer = 0 Then Win32.WaitMessage
         ElseIf MemLong(VarPtr(msg(1))) = 18 Then                          ' WM_QUIT is for the loop outside
             Win32.PostQuitMessage msg(2)
             Exit Do
@@ -252,6 +263,8 @@ Private Function RunBox(ByVal D As BoxData, ByVal Box As LongLong) As Long
         End If
     Loop
     If D.Edit <> 0 And D.Answer = ID_OK Then D.Entry = TextIn(D.Edit)
+    mOpen = outer
+    If outer = 0 Then BoxKeys = 0
     ' the owner first, so that it is the one that becomes active
     If owner <> 0 Then
         For i = 0 To n - 1: If off(i) = owner Then Win32.EnableWindow owner, 1

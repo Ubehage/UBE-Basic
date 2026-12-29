@@ -178,6 +178,10 @@ Friend Property Get DockRank() As Long
 End Property
 
 Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
+    OnMessage = PictureMessage(Msg, W, L, Result)
+End Function
+
+Friend Function PictureMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
     Dim wide As Long, high As Long
     If FormOf() Is Nothing Then Exit Function
     Select Case Msg
@@ -191,13 +195,13 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
         End If
     Case 15                                        ' WM_PAINT
         mBoard.Paint
-        OnMessage = True
+        PictureMessage = True
     Case 20                                        ' WM_ERASEBKGND
         If Not Surface.AutoRedraw Then Surface.Backdrop W
         Result = 1
-        OnMessage = True
+        PictureMessage = True
     Case Else
-        If ForBoard(Msg) Then OnMessage = mBoard.Message(Msg, W, L, Result) Else OnMessage = NativeMessage(Msg, W, L, Result)
+        If ForBoard(Msg) Then PictureMessage = mBoard.Message(Msg, W, L, Result) Else PictureMessage = NativeMessage(Msg, W, L, Result)
     End Select
 End Function
 

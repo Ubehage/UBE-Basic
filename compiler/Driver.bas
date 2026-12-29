@@ -610,8 +610,11 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
     If Proj.ModForm(i) Then
         Set ff = New FormFile
         ff.OwnControls = Proj.ControlNames
+        ff.OwnPages = Proj.PageNames
         ff.IsControl = Proj.ModOuter(i + 1)
         ff.IsPage = Proj.ModPage(i)
+        ff.IsDocument = Proj.ModDoc(i)
+        ff.DocNames = Proj.DocNames
         text = ff.Convert(text, sm.FileName, Diag)
         sm.FormKind = ff.BaseClass
         sm.Predeclared = ff.Predeclared

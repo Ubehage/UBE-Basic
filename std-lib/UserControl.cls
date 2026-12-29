@@ -389,6 +389,17 @@ Private Function Outside() As Form
     Set Outside = FormObject(ControlAt(mSite).FormAddress)
 End Function
 
+' (Hyperlink: only the window of a UserDocument goes somewhere.)
+Friend Function Travel(ByVal How As Long, ByVal Target As String) As Boolean
+    If mOuter <> 0 Then Travel = Outside().Travel(How, Target)
+End Function
+
+' It stands in another window now.
+Friend Sub MovedTo(ByVal Window As LongLong)
+    mParent = Window
+    Win32.SetParent Handle, Window
+End Sub
+
 Friend Function RealForm() As Form
     Set RealForm = Outside().RealForm()
 End Function
@@ -783,6 +794,7 @@ End Sub
 Public Property Get Hyperlink() As Hyperlink
     Ready
     Set Hyperlink = New Hyperlink
+    Hyperlink.Start Me
 End Property
 
 ' A property has another value: a designer would save it.

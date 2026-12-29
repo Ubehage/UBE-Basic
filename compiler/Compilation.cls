@@ -24,6 +24,7 @@ Public HasThreads As Boolean           ' LookForLocks: the program starts thread
 Public HasControls As Boolean          ' it has UserControls
 Private Const OWN_CONTROL As String = "UserControl"      ' the FormKind of their modules
 Private Const OWN_PAGE As String = "PropertyPage"        ' and that of a property page's
+Private Const OWN_DOC As String = "UserDocument"         ' and of a document's
 Public ComLevel As Long                ' LookForCom: 0 the program has nothing to do with COM; 1 a variable may hold an object of another
                                        ' program; 2 other programs may call its objects too
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
@@ -1771,6 +1772,11 @@ Public Function IsPageClass(ByVal M As Long) As Boolean
     IsPageClass = (mMod(M).FormKind = OWN_PAGE)
 End Function
 
+' Class M is that of a .dob.
+Public Function IsDocClass(ByVal M As Long) As Boolean
+    IsDocClass = (mMod(M).FormKind = OWN_DOC)
+End Function
+
 ' Code in FromModule sees slot j of class M: of a UserControl others see only what its module declares, without the controls on it.
 Public Function SlotSeen(ByVal M As Long, ByVal j As Long, ByVal FromModule As Long) As Boolean
     Dim k As Long
@@ -1809,7 +1815,7 @@ Public Function ClassEvent(ByVal M As Long, ByVal Name As String) As Long
     ClassEvent = -1
     If mMod(M).FormKind <> "" Then
         If (IsControlClass(M) Or IsPageClass(M)) And LCase$(Name) = "class_initialize" Then Exit Function     ' (std-lib raises it, once the controls are there)
-        Name = mMod(M).FormKind & Mid$(Name, 6)
+        If IsDocClass(M) And LCase$(Name) = "class_initialize" Then Name = "@born" Else Name = mMod(M).FormKind & Mid$(Name, 6)     ' (see FormFile.WriteDocument)
     End If
     i = FindProcKind(Name, M, PK_PLAIN)
     If i < 0 Then Exit Function
@@ -2778,7 +2784,7 @@ Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced
     Dim mm As SourceModule, p As Long, n As Long, last As Long, total As Long, known As String, w As String, x As Long, called() As Boolean
     Set mm = mMod(M)
     total = mm.NodeCount - 1
-    If mm.FormKind = OWN_CONTROL Or mm.FormKind = OWN_PAGE Then NamesOfControl mm, LCase$(mm.FormKind)
+    If mm.FormKind = OWN_CONTROL Or mm.FormKind = OWN_PAGE Or mm.FormKind = OWN_DOC Then NamesOfControl mm, LCase$(mm.FormKind)
     If mm.FormKind <> "" Then
         For n = mm.FirstMade To total
             If mm.Kind(n) = ND_DIM Then If (mm.Flags(n) And DF_CONTROL) <> 0 Then Replaced = Replaced & LCase$(mm.Text(n)) & "|"
@@ -2822,7 +2828,7 @@ Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced
     Loop
 End Sub
 
-' In the module of a UserControl (and so for a PropertyPage): UserControl.Name is Me.Name for a control that stands on it, else what its class gets from std-lib's.
+' In the module of a UserControl (and so for a PropertyPage and a UserDocument): UserControl.Name is Me.Name for a control that stands on it, else what its class gets from std-lib's.
 Private Sub NamesOfControl(ByVal mm As SourceModule, ByVal Kind As String)
     Dim n As Long, own As String
     own = "|"
@@ -2889,7 +2895,7 @@ Private Function InheritedName(ByVal M As Long, ByVal Name As String) As Boolean
     Dim j As Long, b As Long
     b = mClassBase(M)
     If b < 0 Then Exit Function
-    If IsControlClass(M) Or IsPageClass(M) Then Exit Function         ' (its own members may have any names)
+    If IsControlClass(M) Or IsPageClass(M) Or IsDocClass(M) Then Exit Function         ' (its own members may have any names)
     Name = LCase$(Name)
     For j = 0 To mClassSlotCount(b) - 1
         If Not SlotFriend(b, j) Then If LCase$(SlotName(b, j)) = Name Then InheritedName = True: Exit Function

@@ -98,6 +98,10 @@ End Sub
 
 ' It gets its properties, its first Resize, and is seen.
 Friend Sub Settle()
+    SettleInside
+End Sub
+
+Friend Sub SettleInside()
     Dim c As UserControl
     Set c = mInside
     If mNew Then c.RaiseInit Else c.RaiseRead mKept
@@ -144,6 +148,10 @@ End Sub
 
 ' Its form's window is about to go: the UserControl ends, unless the program has it somewhere.
 Friend Sub Closing()
+    CloseInside
+End Sub
+
+Friend Sub CloseInside()
     Dim c As UserControl
     If mInside Is Nothing Then DropWindow: Exit Sub
     Set c = mInside

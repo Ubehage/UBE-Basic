@@ -1,0 +1,141 @@
+VERSION 5.00
+Begin VB.UserDocument FirstDoc 
+   BackColor       =   &H00C0FFFF&
+   ClientHeight    =   3600
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   4800
+   Height          =   3600
+   HScrollSmallChange=   225
+   MinHeight       =   6000
+   MinWidth        =   7200
+   ScaleHeight     =   3600
+   ScaleWidth      =   4800
+   VScrollSmallChange=   300
+   Width           =   4800
+   Begin VB.Timer tmrKeys 
+      Enabled         =   0   'False
+      Interval        =   1500
+      Left            =   3600
+      Top             =   240
+   End
+   Begin VB.CommandButton cmdFar 
+      Caption         =   "Far corner"
+      Height          =   375
+      Left            =   5700
+      TabIndex        =   2
+      Top             =   5400
+      Width           =   1335
+   End
+   Begin VB.CommandButton cmdGo 
+      Caption         =   "&Second document"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   1
+      Top             =   840
+      Width           =   1935
+   End
+   Begin VB.TextBox txtNote 
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Text            =   "as designed"
+      Top             =   240
+      Width           =   3015
+   End
+   Begin VB.Label lblEdge 
+      Caption         =   "This document is 7200 x 6000 twips."
+      Height          =   255
+      Left            =   240
+      TabIndex        =   3
+      Top             =   1440
+      Width           =   4000
+   End
+End
+Attribute VB_Name = "FirstDoc"
+Attribute VB_Base = "0{AF990BB8-CB87-11CF-A520-00A0D1003923}"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_TemplateDerived = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = True
+Attribute VB_Customizable = False
+Option Explicit
+Public Count As Long
+Public Scrolls As Long
+Private mKeys As String
+
+Public Property Get Note() As String
+    Note = txtNote.Text
+End Property
+
+Public Property Let Note(ByVal NewNote As String)
+    txtNote.Text = NewNote
+    PropertyChanged "Note"
+End Property
+
+' Keys for a message box that is about to come.
+Public Sub KeysLater(ByVal Keys As String)
+    mKeys = Keys
+    tmrKeys.Enabled = True
+End Sub
+
+Private Sub tmrKeys_Timer()
+    tmrKeys.Enabled = False
+    SendKeys mKeys
+End Sub
+
+Public Property Get Focus() As String
+    If Not UserDocument.ActiveControl Is Nothing Then Focus = UserDocument.ActiveControl.Name
+End Property
+
+Public Sub PrintIt()
+    UserDocument.PrintForm
+End Sub
+
+Private Sub cmdGo_Click()
+    UserDocument.Hyperlink.NavigateTo "SecondDoc"
+End Sub
+
+Private Sub UserDocument_Initialize()
+    Dim n As Long
+    On Error Resume Next
+    n = Len(UserDocument.Parent.Caption)
+    Tell "First Initialize" & IIf(Err.Number = 398, "", " (Parent: " & Err.Number & ")")
+End Sub
+
+Private Sub UserDocument_InitProperties()
+    Tell "First InitProperties"
+    txtNote.Text = "new"
+End Sub
+
+Private Sub UserDocument_ReadProperties(PropBag As PropertyBag)
+    Tell "First ReadProperties"
+    txtNote.Text = PropBag.ReadProperty("Note", "none")
+End Sub
+
+Private Sub UserDocument_WriteProperties(PropBag As PropertyBag)
+    Tell "First WriteProperties"
+    PropBag.WriteProperty "Note", txtNote.Text, "none"
+End Sub
+
+Private Sub UserDocument_Resize()
+    Tell "First Resize"
+End Sub
+
+Private Sub UserDocument_Show()
+    Tell "First Show"
+End Sub
+
+Private Sub UserDocument_Hide()
+    Tell "First Hide"
+End Sub
+
+Private Sub UserDocument_Scroll()
+    Tell "First Scroll"
+    Scrolls = Scrolls + 1
+End Sub
+
+Private Sub UserDocument_Terminate()
+    Tell "First Terminate"
+End Sub

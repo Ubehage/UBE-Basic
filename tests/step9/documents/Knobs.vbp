@@ -1,0 +1,14 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeKnobs.ocx
+Module=KnobMain; KnobMain.bas
+Module=Hands; Hands.bas
+Module=DocLog; DocLog.bas
+Form=Robot.frm
+UserDocument=KnobDoc.dob
+UserDocument=FirstDoc.dob
+UserDocument=SecondDoc.dob
+UserControl=Gauge.ctl
+Startup="Sub Main"
+Name="Docs"
+Title="Knobs"
+ExeName32="Knobs.exe"

@@ -77,7 +77,7 @@ under development: expect changes, and don't rely on it for important work yet.
 | Making ActiveX controls (OCX) | Works |
 | Using ActiveX controls on forms: 64-bit ones on Windows, UBE's own on both systems | Works |
 | Property pages, with a dialog for running programs (`ShowPropertyPages`) | Works, without the page for data formats |
-| User documents | Not yet |
+| User documents (ActiveX documents), each in a window of the program: `UserDocument1.Show` | Works |
 | IDE and debugger | Not yet |
 | macOS | Not yet |
 

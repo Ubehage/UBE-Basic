@@ -16,11 +16,14 @@ Attribute VB_Exposed = False
 ' the made code that a program must not hit are in brackets and start with "@"; "~" before a class means std-lib's.
 Option Explicit
 
-Public BaseClass As String       ' what the form is: Form, MDIForm, UserControl or PropertyPage
+Public BaseClass As String       ' what the form is: Form, MDIForm, UserControl, PropertyPage or UserDocument
 Public IsControl As Boolean      ' it is a UserControl's file (.ctl)
 Public IsPage As Boolean         ' it is a PropertyPage's file (.pag)
+Public IsDocument As Boolean     ' it is a UserDocument's file (.dob)
+Public DocNames As String        ' "name|name|": the program's UserDocuments
 Public PageNames As String       ' of a UserControl: its property pages, with | between them
 Public LookNames As String       ' and its properties that the standard pages show: in small letters, with | after each
+Public OwnPages As String        ' "|name|name|": and its property pages, in small letters
 Public OwnControls As String     ' "|name|name|": the program's UserControls
 Public HostLines As String       ' the Object= lines of its header, a line each: the number of the line, a blank, what it says
 Public FarControls As String     ' "|Library.Class|...": the ActiveX controls on it
@@ -102,7 +105,14 @@ Public Function Convert(ByVal Text As String, ByVal FileName As String, ByVal Di
         End If
         mAt = mAt + 1
     Loop
-    If BaseClass = "" Then BaseClass = "Form": If mDiag.Count = 0 Then mDiag.Add mFile, 1, "this is not a " & IIf(IsControl, "control's", IIf(IsPage, "property page's", "form")) & " file (it has no line that begins with Begin VB." & IIf(IsControl, "UserControl)", IIf(IsPage, "PropertyPage)", "Form)"))
+    If BaseClass = "" Then
+        BaseClass = "Form"
+        If IsControl Then BaseClass = "UserControl"
+        If IsPage Then BaseClass = "PropertyPage"
+        If IsDocument Then BaseClass = "UserDocument"
+        If mDiag.Count = 0 Then mDiag.Add mFile, 1, "this is not a " & BaseClass & "'s file (it has no line that begins with Begin VB." & BaseClass & ")"
+    End If
+    If IsDocument Then Predeclared = True          ' (a program opens it by its name, as a form)
     Set code = New TextBuilder
     For i = 0 To UBound(mLines)
         If i >= mAt Then code.Append mLines(i)
@@ -199,6 +209,9 @@ Private Sub ReadForm()
     ElseIf IsPage Then
         BaseClass = "PropertyPage"
         If LCase$(cls) <> "propertypage" Then Bad "a property page's file holds a VB.PropertyPage, not " & cls: Exit Sub
+    ElseIf IsDocument Then
+        BaseClass = "UserDocument"
+        If LCase$(cls) <> "userdocument" Then Bad "a document's file holds a VB.UserDocument, not " & cls: Exit Sub
     Else
         If LCase$(cls) <> "form" And LCase$(cls) <> "mdiform" Then Bad "a form file holds a VB.Form or a VB.MDIForm, not " & cls: BaseClass = "Form": Exit Sub
         BaseClass = cls
@@ -207,7 +220,7 @@ Private Sub ReadForm()
     Out "Inherits [~" & IIf(isChild, "ChildForm", cls) & "]", first
     Out "Friend Sub [@props]()", first
     ' (its own members may have the names of those that it extends)
-    Out "With " & IIf(IsControl Or IsPage, BaseClass, "Me"), first
+    Out "With " & IIf(IsControl Or IsPage Or IsDocument, BaseClass, "Me"), first
     Out ".OwnName = """ & nm & """", first
     ReadItems "Me", True, 0
     Out "End With", first
@@ -223,6 +236,7 @@ Private Sub ReadForm()
         Out "Set [@mdi] = [@MDIForm]", first
         Out "End Function", first
     End If
+    If IsDocument Then WriteDocument nm, first
     made = Split(mDecls, vbLf)
     For i = 0 To mDeclCount - 1
         Out made(i), mDeclLine(i)
@@ -236,6 +250,26 @@ Private Sub ReadForm()
     Next
     Out "End Select", first
     Out "End Function", first
+End Sub
+
+' What std-lib's UserDocument.cls asks a document: that it begins (Compilation.ClassEvent), the program's document Name (Fresh: another one
+' than the one that has its name), and that its name is to mean a new one from now on.
+Private Sub WriteDocument(ByVal Name As String, ByVal LineNo As Long)
+    Dim all() As String, i As Long
+    Out "Private Sub [@born]()", LineNo
+    Out "Me.BeginLife", LineNo
+    Out "End Sub", LineNo
+    Out "Friend Function [@doc](ByVal Name As String, ByVal Fresh As Boolean) As [~UserDocument]", LineNo
+    Out "Select Case Name", LineNo
+    all = Split(DocNames, "|")
+    For i = 0 To UBound(all) - 1
+        Out "Case """ & LCase$(all(i)) & """: If Fresh Then Set [@doc] = New [" & all(i) & "] Else Set [@doc] = [" & all(i) & "]", LineNo
+    Next
+    Out "End Select", LineNo
+    Out "End Function", LineNo
+    Out "Friend Sub [@drop]()", LineNo
+    Out "If [" & Name & "] Is Me Then Set [" & Name & "] = Nothing", LineNo
+    Out "End Sub", LineNo
 End Sub
 
 ' The class (without "VB.", also of a component that is built in) and the name on a Begin line.
@@ -510,6 +544,9 @@ Private Sub ReadPages(ByVal Value As String)
             ch = mFrxBytes(p + 2 + k)
             If ch <> 0 Then s = s & Chr$(ch)
         Next
+        If InStr("|standardfont|standardcolor|standardpicture|" & OwnPages, "|" & LCase$(s) & "|") = 0 And s <> "" Then
+            mDiag.Warn mFile, mAt + 1, IIf(LCase$(s) = "standarddataformat", "the property page StandardDataFormat is not possible yet", "PropertyPages names " & s & ", which is no property page of the project") & ": it is left out"
+        End If
         If s <> "" Then PageNames = PageNames & IIf(PageNames = "", "", "|") & s
         p = p + 2 + size
     Next
@@ -605,7 +642,7 @@ End Sub
 ' What stands after "=" as UBE writes it, or "" after an error.
 Private Function ValueText(ByVal Name As String, ByVal Value As String) As String
     If InStr(1, Value, ".frx"":", vbTextCompare) > 0 Or (IsControl And InStr(1, Value, ".ctx"":", vbTextCompare) > 0) _
-        Or (IsPage And InStr(1, Value, ".pgx"":", vbTextCompare) > 0) Then
+        Or (IsPage And InStr(1, Value, ".pgx"":", vbTextCompare) > 0) Or (IsDocument And InStr(1, Value, ".dox"":", vbTextCompare) > 0) Then
         ValueText = FrxValue(Name, Value)
     ElseIf LCase$(Name) = "shortcut" Then
         ValueText = CStr(ShortcutOf(UCase$(Value)))

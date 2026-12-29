@@ -1,0 +1,95 @@
+VERSION 5.00
+Begin VB.UserDocument SecondDoc 
+   ClientHeight    =   3000
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   3600
+   ScaleHeight     =   200
+   ScaleMode       =   3  'Pixel
+   ScaleWidth      =   240
+   MinHeight       =   100
+   MinWidth        =   160
+   Begin VB.CommandButton cmdBack 
+      Caption         =   "Go back"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   0
+      Top             =   900
+      Width           =   1350
+   End
+   Begin Docs.Gauge Gauge1 
+      Height          =   300
+      Left            =   240
+      TabIndex        =   1
+      Top             =   240
+      Width           =   3000
+      _ExtentX        =   5292
+      _ExtentY        =   529
+      Value           =   40
+   End
+   Begin VB.Menu mnuGo 
+      Caption         =   "&Go"
+      Begin VB.Menu mnuBack 
+         Caption         =   "&Back"
+         Shortcut        =   ^B
+      End
+      Begin VB.Menu mnuMore 
+         Caption         =   "&More"
+      End
+   End
+End
+Attribute VB_Name = "SecondDoc"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = True
+Option Explicit
+
+Private Sub cmdBack_Click()
+    UserDocument.Hyperlink.GoBack
+End Sub
+
+Private Sub mnuBack_Click()
+    Tell "Second menu Back"
+    UserDocument.Hyperlink.GoBack
+End Sub
+
+Private Sub mnuGo_Click()
+    Tell "Second menu Go"
+End Sub
+
+Private Sub mnuMore_Click()
+    mnuMore.Checked = Not mnuMore.Checked
+End Sub
+
+Private Sub UserDocument_MouseUp(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    If Button = 1 Then UserDocument.PopupMenu mnuGo
+End Sub
+
+Public Property Get IsMore() As Boolean
+    IsMore = mnuMore.Checked
+End Property
+
+Private Sub UserDocument_Initialize()
+    Tell "Second Initialize"
+End Sub
+
+Private Sub UserDocument_InitProperties()
+    Tell "Second InitProperties"
+End Sub
+
+Private Sub UserDocument_Resize()
+    Tell "Second Resize"
+End Sub
+
+Private Sub UserDocument_Show()
+    Tell "Second Show"
+End Sub
+
+Private Sub UserDocument_Hide()
+    Tell "Second Hide"
+End Sub
+
+Private Sub UserDocument_Terminate()
+    Tell "Second Terminate"
+End Sub

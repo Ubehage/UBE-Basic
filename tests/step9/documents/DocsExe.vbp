@@ -1,0 +1,11 @@
+Type=OleExe
+Class=DocTest; DocTest.cls
+Module=DocLog; DocLog.bas
+UserDocument=FirstDoc.dob
+UserDocument=SecondDoc.dob
+UserDocument=ThirdDoc.dob
+UserControl=Gauge.ctl
+Startup="(None)"
+Name="Papers"
+Title="Papers"
+ExeName32="Papers.exe"

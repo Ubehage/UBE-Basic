@@ -16,8 +16,11 @@ found to a text file with its name; with `slow` after the name, `Pages`, `Hosted
 | Program | What it does | Expected |
 |---|---|---|
 | `Pages` | the control inside the program: `ShowPropertyPages`, Apply, OK, Cancel, changing tabs, all standard pages, loading a picture, a control without pages (error 438) | 9 good, 0 wrong, on both systems |
+| `InParts` | the same inside a component: `PagesDll.vbp` made as `Pages.dll` or `PagesExe.vbp` as `Pages.exe` (after `/regserver`), on Linux `Pages.so`, beside it | 9 good, 0 wrong in `InParts.txt` |
 | `Hosted` | the control from `UbeDials` on a form, with the mouse: tabs, a color, Cancel, and that the form waits meanwhile | 6 good, 0 wrong, on both systems |
 | `PageUse` | Windows only: the pages used by .NET through IPropertyPage2, ISpecifyPropertyPages and IPerPropertyBrowsing, the "Properties" verb, and Windows' own dialog (OleCreatePropertyFrame) | 26 good, 0 wrong |
 | `FarPages` | Windows only: the pages that belong to Media Player | 2 good, 0 wrong |
+
+Compiling `Dial.ctl` gives a warning: its page StandardDataFormat is not possible yet.
 
 Look at the screen as well: the tabs, the lists and the sample of the font page, the colors, and the picture in its preview.

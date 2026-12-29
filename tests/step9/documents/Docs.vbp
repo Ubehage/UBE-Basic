@@ -1,0 +1,11 @@
+Type=Exe
+Module=DocMain; DocMain.bas
+Module=DocLog; DocLog.bas
+UserDocument=FirstDoc.dob
+UserDocument=SecondDoc.dob
+UserDocument=ThirdDoc.dob
+UserControl=Gauge.ctl
+Startup="Sub Main"
+Name="Docs"
+Title="Docs"
+ExeName32="Docs.exe"

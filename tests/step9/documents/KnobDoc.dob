@@ -1,0 +1,66 @@
+VERSION 5.00
+Object = "{00000000-0000-0000-0000-000000000000}#1.0#0"; "UbeKnobs.ocx"
+Begin VB.UserDocument KnobDoc 
+   ClientHeight    =   3600
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   5400
+   MinHeight       =   4500
+   Picture         =   "KnobDoc.dox":0000
+   ScaleHeight     =   3600
+   ScaleWidth      =   5400
+   Begin UbeKnobs.Knob Knob1 
+      Height          =   1500
+      Left            =   600
+      TabIndex        =   0
+      Top             =   900
+      Width           =   3000
+      Caption         =   "on a document"
+   End
+   Begin VB.TextBox Text1 
+      Height          =   315
+      Left            =   600
+      TabIndex        =   1
+      Text            =   "below"
+      Top             =   2700
+      Width           =   3000
+   End
+End
+Attribute VB_Name = "KnobDoc"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = True
+Option Explicit
+
+Private Sub Knob1_Click()
+    Tell "Knob click"
+End Sub
+
+Private Sub UserDocument_ReadProperties(PropBag As PropertyBag)
+    Knob1.Value = PropBag.ReadProperty("Value", 0)
+    Set UserDocument.Font = PropBag.ReadProperty("Font", UserDocument.Font)
+End Sub
+
+Private Sub UserDocument_WriteProperties(PropBag As PropertyBag)
+    PropBag.WriteProperty "Value", Knob1.Value, 0
+    PropBag.WriteProperty "Font", UserDocument.Font
+End Sub
+
+Public Sub Turn(ByVal Value As Long)
+    Knob1.Value = Value
+    UserDocument.Font.Size = 14
+    PropertyChanged "Value"
+End Sub
+
+Public Property Get Look() As String
+    Look = Knob1.Value & " " & UserDocument.Font.Size & " " & (UserDocument.Picture.Handle <> 0) & " " & TypeName(Knob1.Parent)
+End Property
+
+Public Property Get Focus() As String
+    If Not UserDocument.ActiveControl Is Nothing Then Focus = UserDocument.ActiveControl.Name
+End Property
+
+Public Sub PrintIt()
+    UserDocument.PrintForm
+End Sub

@@ -1,0 +1,49 @@
+VERSION 5.00
+Begin VB.UserDocument ThirdDoc 
+   ClientHeight    =   2400
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   3600
+   ScrollBars      =   0  'None
+   ScaleHeight     =   2400
+   ScaleWidth      =   3600
+   Begin VB.Timer tmrEnd 
+      Enabled         =   0   'False
+      Interval        =   2500
+      Left            =   3000
+      Top             =   1800
+   End
+End
+Attribute VB_Name = "ThirdDoc"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = True
+Option Explicit
+Public Mark As String
+
+Public Sub EndSoon()
+    tmrEnd.Enabled = True
+End Sub
+
+Private Sub tmrEnd_Timer()
+    Tell "the time is up"
+    Unload UserDocument.Parent
+End Sub
+
+Private Sub UserDocument_Initialize()
+    Tell "Third Initialize"
+End Sub
+
+Private Sub UserDocument_Show()
+    Tell "Third Show"
+End Sub
+
+Private Sub UserDocument_Paint()
+    UserDocument.Print "Third: " & Mark
+    UserDocument.Circle (1800, 1300), 700, vbBlue
+End Sub
+
+Private Sub UserDocument_Terminate()
+    Tell "Third Terminate"
+End Sub

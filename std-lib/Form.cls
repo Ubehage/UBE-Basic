@@ -288,6 +288,10 @@ End Function
 Friend Function FarParent() As Object
 End Function
 
+' Goes to another document (How 0: Target), back (-1) or forward (1). False: it is no window that does that (DocumentFrame.frm).
+Friend Function Travel(ByVal How As Long, ByVal Target As String) As Boolean
+End Function
+
 ' The button that Enter presses when none has the focus.
 Friend Function EnterButton() As Control
     Set EnterButton = DefaultButton()
@@ -877,6 +881,15 @@ Friend Sub DropControl(ByVal Box As Control)
     RenumberTabs 0, -1
     ShowDefaults
     If Box.DockedAt <> 0 Then DockAll
+End Sub
+
+' A control goes to another form, as it is.
+Friend Sub LetGo(ByVal Box As Control)
+    Dim i As Long
+    If mFocused = ObjPtr(Box) Then mFocused = 0
+    For i = 1 To mList.Count
+        If mList(i) Is Box Then mList.Remove i: Exit For
+    Next
 End Sub
 
 Friend Sub AddArray(ByVal NewOne As ControlArray)
