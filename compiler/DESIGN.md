@@ -2237,6 +2237,25 @@ system DLLs std-lib uses (written from std-lib's Declares, so no Windows SDK is 
   are the same compiler: the one made on Windows builds a compiler on Linux that builds itself
   byte-identical (2026-12-26, self-build 13 s on 4 CPUs).
 
+## Programs without an operating system (`-bare`; owner, 2026-12-29)
+
+- **Two paths that exist already:** a raw file goes the way of Linux (ELF, the System V calling convention, `lin-lib`), a `.efi` the way of Windows (COFF, its calling
+  convention, `win-lib`), on every host. `Compilation.Bare` and `Compilation.Efi` say so; `Driver.BuildBare` calls the tools.
+- **Main is the start:** `GenerateEntry` writes `UbeStart`, into which `Main` is inlined. In a raw file it has the section `.text.ube.first`, which the linker
+  script (`image.txt`) puts first; code, constants, variables and zeroed variables follow in one block, everything else is discarded. The code is
+  position-independent, so any 64-bit address will do, and `-z text` makes the linker refuse a file that would still need relocations. A UEFI program is
+  linked with `/subsystem:efi_application` and no libraries.
+- **What is allowed is a list** (`CodeGen.BareHas`): the few library procedures that need nothing. Every other call ends in `BareRefuse`, which names the thing at the line of the
+  statement; `CheckBareVar` and `BareType` do the same for declarations. Errors inside the library are left out when the program has errors itself, as they follow from those.
+- **Arrays with bounds** are their elements, in the variable itself; no descriptor and no memory management. A whole array as an argument gets a descriptor in the
+  caller's frame (`BareDesc`), so procedures with array parameters are the same as elsewhere.
+- **Errors:** no status is passed up. `RaiseIf` calls `ube.bare.fail`, which never returns.
+- **Attributes:** no red zone (interrupts use the same stack), no stack probes, no built-in library functions, in raw files no implicit SSE; no check of the
+  stack's end. Module variables are read and written as atomics of the weakest kind, so a loop that waits for an interrupt handler sees the change; `Mem` functions are volatile.
+- **memcpy, memmove, memset,** which LLVM may call for large copies, are in `memory.ll`: a few instructions each, dropped when not used.
+- **Same bytes:** the .ll files and the options do not depend on the host. LLVM's versions differ in the machine code, as for the Linux compiler (above).
+- **Tested:** `tests/step12/bare`, booted in VirtualBox with BIOS and with UEFI.
+
 ## Steps
 
 1. Procedures, Long/LongLong/Boolean/String, expressions with overflow and division checks, If/For/Do,

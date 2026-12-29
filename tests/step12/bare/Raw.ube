@@ -1,0 +1,8 @@
+Type=Exe
+Module=Raw; Raw.bas
+Module=Checks; Checks.bas
+Startup="Sub Main"
+ExeName32="Raw.bin"
+Name="RawTest"
+Bare=Yes
+Address=&H100000

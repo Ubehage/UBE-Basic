@@ -1,0 +1,7 @@
+Type=Exe
+Module=Normal; Normal.bas
+Module=Checks; Checks.bas
+Startup="Sub Main"
+ExeName32="Normal.exe"
+Name="NormalTest"
+Console=Yes

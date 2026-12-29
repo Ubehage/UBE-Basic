@@ -1,0 +1,6 @@
+Type=OleDll
+Module=Plain; Plain.bas
+Class=Thing; Thing.cls
+Startup="(None)"
+ExeName32="Dll.bin"
+Bare=Yes

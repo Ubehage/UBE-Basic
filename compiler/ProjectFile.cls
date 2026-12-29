@@ -41,6 +41,8 @@ Public ResPath As String         ' ResFile32=: the .res file with the program's 
 Public ResLine As Long
 Public LibraryPath As String     ' Library=: the folder of the standard library for this project, "" for the compiler's own,
 Public LibraryPlace As String    ' and the line that names it: "file(line)"
+Public Bare As Boolean           ' Bare=Yes: a program without an operating system, as the option -bare,
+Public Address As String         ' and Address=: the one it is made for, as the option -address
 Public Warnings As String        ' the same for warnings
 Public Faults As String          ' errors in lines of the project file: "file(line): error: text", one per line
 
@@ -69,6 +71,30 @@ Private Sub Class_Initialize()
     ReDim mHost(0 To 15): ReDim mHostPlace(0 To 15)
     Major = 1
 End Sub
+
+' The address that Text names (&H7C00, 0x7C00 or 31744) as the linker reads it; "": it is none, or no multiple of 16.
+Public Function LinkAddress(ByVal Text As String) As String
+    Dim k As Long, hexed As String, v As Double
+    Text = UCase$(Trim$(Text))
+    If Left$(Text, 2) = "&H" Or Left$(Text, 2) = "0X" Then
+        hexed = Mid$(Text, 3)
+        If Right$(hexed, 1) = "&" Or Right$(hexed, 1) = "^" Then hexed = Left$(hexed, Len(hexed) - 1)
+        For k = 1 To Len(hexed)
+            If InStr("0123456789ABCDEF", Mid$(hexed, k, 1)) = 0 Then Exit Function
+        Next
+    Else
+        If Text = "" Or Len(Text) > 9 Then Exit Function
+        For k = 1 To Len(Text)
+            If InStr("0123456789", Mid$(Text, k, 1)) = 0 Then Exit Function
+        Next
+        hexed = Hex$(CLng(Text))
+    End If
+    Do While Len(hexed) > 1 And Left$(hexed, 1) = "0"
+        hexed = Mid$(hexed, 2)
+    Loop
+    If hexed = "" Or Len(hexed) > 16 Or Right$(hexed, 1) <> "0" Then Exit Function
+    LinkAddress = "0x" & hexed
+End Function
 
 Public Property Get Count() As Long
     Count = mCount
@@ -194,6 +220,7 @@ End Sub
 ' Title= HelpFile= Startup= ExeName32= Path32= Unattended= MajorVer= MinorVer= RevisionVer= Version...=
 ' Form=path, UserControl=path, PropertyPage=path, UserDocument=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
 ' Library=folder (UBE: the standard library for this project)
+' Bare=Yes   Address=&H100000 (UBE: a program without an operating system)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
@@ -270,6 +297,16 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                 If Not IsLibrary Then
                     Console = (LCase$(Unquote(value)) = "yes")
                     If Not Console And LCase$(Unquote(value)) <> "no" Then Fault Path, i, "Console takes Yes (a console program) or No (a windowed one), not " & Unquote(value)
+                End If
+            Case "bare"
+                If Not IsLibrary Then
+                    Bare = (LCase$(Unquote(value)) = "yes")
+                    If Not Bare And LCase$(Unquote(value)) <> "no" Then Fault Path, i, "Bare takes Yes (a program without an operating system) or No, not " & Unquote(value)
+                End If
+            Case "address"
+                If Not IsLibrary Then
+                    Address = LinkAddress(Unquote(value))
+                    If Address = "" Then Fault Path, i, ADDRESS_RULE & ", not " & Unquote(value)
                 End If
             Case "startup"
                 ' Main is the only start of a program (owner, 2026-12-26)

@@ -1,0 +1,6 @@
+Type=Exe
+Module=Plain; Plain.bas
+Startup="Sub Main"
+ResFile32="Empty.res"
+ExeName32="Resource.bin"
+Bare=Yes

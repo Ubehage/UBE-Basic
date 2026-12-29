@@ -206,6 +206,7 @@ Private mDbgWithCount As Long
 Private mDbgLines As TextBuilder   ' all lines of the module that one can stop at
 Private mDbgLineCount As Long
 Private mDbgDone As Boolean
+Private mAtNode As Long            ' the statement being made (BareRefuse)
 Private mWantKind() As Long        ' what the code made since ForgetWants refers to (Compilation.Take)
 Private mWantAt() As Long
 Private mWantCount As Long
@@ -267,7 +268,8 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
     Dim n As Long
     Set c = Comp
     mIdx = ModuleIndex
-    mShare = c.HasThreads And Not c.Module(ModuleIndex).IsLibrary
+    ' (in a bare program an interrupt may change a variable at any time, as another thread may elsewhere)
+    mShare = (c.HasThreads Or c.Bare) And Not c.Module(ModuleIndex).IsLibrary
     Set m = Comp.Module(ModuleIndex)
     Set d = Diag
     Set mOut = New TextBuilder
@@ -288,7 +290,10 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
         If m.Kind(n) = ND_DIM And m.Text2(n) <> "const" And Not m.IsClass And (m.Flags(n) And DF_PERTHREAD) = 0 Then
             Dim linkage As String
             If (m.Flags(n) And DF_PUBLIC) <> 0 Then linkage = "" Else linkage = "internal "
-            If IsInline(m.TypeId(n)) Then
+            If c.Bare Then CheckBareVar n
+            If IsBareArray(m, n) Then
+                mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & BareStorage(m, n, False)
+            ElseIf IsInline(m.TypeId(n)) Then
                 ' a user-defined type or String * n: the variable is its storage
                 mOut.AppendLine SymRef(m.SymbolName & "." & m.Text(n)) & " = " & linkage & "global " & _
                     StorageType(m.TypeId(n)) & " zeroinitializer, align " & c.StoreAlign(m.TypeId(n))
@@ -298,6 +303,7 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
             End If
             mDeclared = mDeclared & m.SymbolName & "." & LCase$(m.Text(n)) & "|"
         End If
+        If c.Bare And m.Kind(n) = ND_DIM And (m.Flags(n) And DF_PERTHREAD) <> 0 Then d.Add m.FileName, m.NodeLine(n), m.Text(n) & " is PerThread, but a bare program has no threads"
         n = m.NextNode(n)
     Loop
     ' the Static locals of a standard module's procedures (Compilation "Static locals"), the object of a predeclared class
@@ -307,6 +313,8 @@ Public Sub Start(ByVal Comp As Compilation, ByVal ModuleIndex As Long, ByVal Dia
             n = c.VarNode(sv)
             If c.VarIsSelf(sv) Then
                 mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = global ptr null, align 8"
+            ElseIf IsBareArray(m, n) Then
+                mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = internal global " & BareStorage(m, n, False)
             ElseIf IsInline(m.TypeId(n)) Then
                 mOut.AppendLine SymRef(c.VarSymbol(sv)) & " = internal global " & _
                     StorageType(m.TypeId(n)) & " zeroinitializer, align " & c.StoreAlign(m.TypeId(n))
@@ -681,6 +689,14 @@ End Property
 ' step over the guard page below a stack: on Windows by calling __chkstk (written with the program's
 ' start), on Linux by code in the function.
 Private Function FunctionAttributes() As String
+    If c.Bare Then
+        ' no red zone: an interrupt writes right below the stack pointer. In a raw file the SSE registers are only for numbers
+        ' with fractions (UEFI has switched them on). #2: Main with an Asm block, which becomes part of the start
+        FunctionAttributes = "attributes #0 = { nounwind noredzone " & IIfS(c.TargetLinux, "noimplicitfloat ", "") & """no-builtins"" ""no-stack-arg-probe"" }"
+        FunctionAttributes = FunctionAttributes & vbLf & Replace(FunctionAttributes, "#0 = { ", "#1 = { noinline ""frame-pointer""=""all"" ") & _
+            vbLf & Replace(FunctionAttributes, "#0 = { ", "#2 = { ""frame-pointer""=""all"" ")
+        Exit Function
+    End If
     If c.TargetLinux Then
         ' (no tables for unwinding: nothing uses them there, and they are a tenth of a program. Windows needs its own to find handlers.)
         FunctionAttributes = "attributes #0 = { nounwind ""probe-stack""=""inline-asm"" ""frame-pointer""=""all"" }"
@@ -720,6 +736,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
         t.AppendLine "target triple = ""x86_64-pc-windows-msvc"""
     End If
     t.AppendLine FunctionAttributes()
+    If c.Bare Then BareEntry t, MainProc: GenerateEntry = t.ToText(): Exit Function
     ' clang asks for this name in every Windows object that has floating-point code (the C runtime has it)
     If Not c.TargetLinux Then t.AppendLine "@_fltused = constant i32 39029, align 4"
     If c.IsComponent And Not c.OutOfProcess Then GenerateEntry = ComponentEntry(t, Late): Exit Function
@@ -1028,6 +1045,404 @@ Private Function IIfL(ByVal Cond As Boolean, ByVal A As Long, ByVal B As Long) A
     If Cond Then IIfL = A Else IIfL = B
 End Function
 
+' ================================================================ programs without an operating system
+' compiler/DESIGN.md "Programs without an operating system"
+
+' The start of a bare program: Main becomes part of it (the linker puts it first in a raw file), with the arguments the caller gives by
+' the C convention. An error at run time does not come back, so no procedure looks at what a call returns.
+Private Sub BareEntry(ByVal t As TextBuilder, ByVal MainProc As Long)
+    Dim pm As SourceModule, pn As Long, p As Long, k As Long, params As String, args As String, rty As String, calling As String, ok As Boolean
+    Set pm = c.Module(c.ProcModule(MainProc))
+    pn = c.ProcNode(MainProc)
+    t.AppendLine DeclareOf(MainProc)
+    p = pm.A(pn)
+    Do While p <> 0
+        ok = CallbackParamOk(pm, p)
+        If ok And c.Efi And (pm.Flags(p) And PM_BYVAL) <> 0 Then ok = (pm.TypeId(p) = TY_LONGLONG)
+        If c.Efi And (k > 1 Or Not ok) Then
+            d.Add pm.FileName, pm.NodeLine(p), "UEFI gives Main two addresses: Main(ByVal ImageHandle As LongPtr, ByVal SystemTable As LongPtr), or a Type ByRef"
+        ElseIf Not ok Then
+            d.Add pm.FileName, pm.NodeLine(p), "Main of a bare program takes numbers and Booleans, ByVal or ByRef, and Types without Strings, objects or dynamic arrays"
+        End If
+        If params <> "" Then params = params & ", "
+        rty = IIfS((pm.Flags(p) And PM_BYVAL) <> 0, IrType(pm.TypeId(p)), "ptr")
+        params = params & rty & " %a" & k
+        args = args & ", " & rty & " %a" & k
+        k = k + 1
+        p = pm.NextNode(p)
+    Loop
+    rty = "void"
+    calling = "  %s = call i32 " & SymRef(c.ProcSymbol(MainProc)) & "(ptr null" & args
+    If (pm.Flags(pn) And PF_FUNCTION) <> 0 Then
+        rty = IrType(pm.TypeId(pn))
+        ok = IsCallbackNumber(pm.TypeId(pn))
+        If c.Efi Then ok = (pm.TypeId(pn) = TY_LONG Or pm.TypeId(pn) = TY_LONGLONG)
+        If Not ok Then d.Add pm.FileName, pm.NodeLine(pn), IIfS(c.Efi, "Main of a UEFI program is a Sub or gives a Long or LongLong", "Main of a bare program is a Sub or gives a number or a Boolean")
+    End If
+    If c.Efi Then
+        If k = 0 Then params = "i64 %a0, i64 %a1"
+        If k = 1 Then params = params & ", i64 %a1"
+        t.AppendLine "@ube.bare.image = internal global i64 0, align 8"
+        t.AppendLine "@ube.bare.table = internal global i64 0, align 8"
+    End If
+    t.AppendLine "define " & IIfS(c.Efi, "i64", rty) & " @UbeStart(" & params & ") #" & IIfL(c.MainHasAsm, 2, 0) & IIfS(c.Efi, " {", " section "".text.ube.first"" {")
+    If c.Efi Then
+        For k = 0 To 1
+            If InStr(params, "ptr %a" & k) > 0 Then t.AppendLine "  %n" & k & " = ptrtoint ptr %a" & k & " to i64"
+            t.AppendLine "  store i64 %" & IIfS(InStr(params, "ptr %a" & k) > 0, "n", "a") & k & ", ptr @ube.bare." & IIfS(k = 0, "image", "table") & ", align 8"
+        Next
+    End If
+    If rty = "void" Then
+        t.AppendLine calling & ") alwaysinline"
+        t.AppendLine IIfS(c.Efi, "  ret i64 0", "  ret void")
+    Else
+        t.AppendLine "  %res = alloca " & rty & ", align 8"
+        t.AppendLine "  store " & rty & " " & ZeroOf(pm.TypeId(pn)) & ", ptr %res, align 8"
+        t.AppendLine calling & ", ptr %res) alwaysinline"
+        t.AppendLine "  %v = load " & rty & ", ptr %res, align 8"
+        If c.Efi And rty = "i32" Then t.AppendLine "  %w = sext i32 %v to i64": t.AppendLine "  ret i64 %w" Else t.AppendLine "  ret " & rty & " %v"
+    End If
+    t.AppendLine "}"
+    If c.Efi Then
+        ' the firmware ends the program (EFI_BOOT_SERVICES.Exit): with 0, or with the number of the error as a status of the kind that
+        ' is free for programs. Without the firmware's services (after ExitBootServices) the processor stops.
+        t.AppendLine "define void @ube.bare.fail(i32 %n) noinline cold noreturn #0 {"
+        t.AppendLine "  %w = zext i32 %n to i64"
+        t.AppendLine "  %st = or i64 %w, -4611686018427387904"
+        t.AppendLine "  call void @ube.bare.leave(i64 %st)"
+        t.AppendLine "  unreachable"
+        t.AppendLine "}"
+        t.AppendLine "define void @ube.bare.end() noinline cold noreturn #0 {"
+        t.AppendLine "  call void @ube.bare.leave(i64 0)"
+        t.AppendLine "  unreachable"
+        t.AppendLine "}"
+        t.AppendLine "define internal void @ube.bare.leave(i64 %st) noreturn #0 {"
+        t.AppendLine "entry:"
+        t.AppendLine "  %t = load i64, ptr @ube.bare.table, align 8"
+        t.AppendLine "  %tp = inttoptr i64 %t to ptr"
+        t.AppendLine "  %bp = getelementptr i8, ptr %tp, i64 96"
+        t.AppendLine "  %b = load ptr, ptr %bp, align 8"
+        t.AppendLine "  %z = icmp eq ptr %b, null"
+        t.AppendLine "  br i1 %z, label %halt, label %go"
+        t.AppendLine "go:"
+        t.AppendLine "  %fp = getelementptr i8, ptr %b, i64 216"
+        t.AppendLine "  %f = load ptr, ptr %fp, align 8"
+        t.AppendLine "  %i = load i64, ptr @ube.bare.image, align 8"
+        t.AppendLine "  %r = call i64 %f(i64 %i, i64 %st, i64 0, ptr null)"
+        t.AppendLine "  br label %halt"
+        t.AppendLine "halt:"
+        t.AppendLine "  call void asm sideeffect ""cli\0A1:\0Ahlt\0Ajmp 1b"", ""{ax}""(i64 %st)"
+        t.AppendLine "  unreachable"
+        t.AppendLine "}"
+    Else
+        ' the processor stops: the number is in eax, and the place of the error on top of the stack
+        t.AppendLine "define void @ube.bare.fail(i32 %n) noinline cold noreturn #0 {"
+        t.AppendLine "  call void asm sideeffect ""cli\0A1:\0Ahlt\0Ajmp 1b"", ""{ax}""(i32 %n)"
+        t.AppendLine "  unreachable"
+        t.AppendLine "}"
+        t.AppendLine "define void @ube.bare.end() noinline cold noreturn #0 {"
+        t.AppendLine "  call void asm sideeffect ""cli\0A1:\0Ahlt\0Ajmp 1b"", ""{ax}""(i32 0)"
+        t.AppendLine "  unreachable"
+        t.AppendLine "}"
+    End If
+End Sub
+
+' The functions that LLVM calls for copies and fills that it does not write out (elsewhere the system's): not part of the link-time
+' optimization, and left out when nothing calls them.
+Public Function BareMemory(ByVal Efi As Boolean) As String
+    Dim t As TextBuilder, nm As String, k As Long, a As String, z As String
+    Set t = New TextBuilder
+    t.AppendLine "target triple = ""x86_64-pc-" & IIfS(Efi, "windows-msvc", "linux-gnu") & """"
+    ' (clang asks for this name in every Windows object that has floating-point code)
+    If Efi Then t.AppendLine "@_fltused = constant i32 39029, align 4"
+    For k = 0 To 2
+        nm = Choose(k + 1, "memcpy", "memmove", "memset")
+        If Efi Then a = "movq %rdi, %r9\0Amovq %rsi, %r10\0Amovq %rcx, %rdi\0Amovq %rdx, %rsi\0Amovq %r8, %rdx\0A" Else a = ""
+        If Efi Then z = "movq %r9, %rdi\0Amovq %r10, %rsi\0Aretq" Else z = "retq"
+        Select Case k
+        Case 0: a = a & "movq %rdi, %rax\0Amovq %rdx, %rcx\0Arep movsb\0A" & z
+        Case 1: a = a & "movq %rdi, %rax\0Amovq %rdx, %rcx\0Amovq %rdi, %r8\0Asubq %rsi, %r8\0Acmpq %rdx, %r8\0Ajb 1f\0Arep movsb\0A" & z & _
+            "\0A1:\0Aleaq -1(%rdi,%rdx), %rdi\0Aleaq -1(%rsi,%rdx), %rsi\0Astd\0Arep movsb\0Acld\0A" & z
+        Case 2: a = a & "movq %rdi, %r8\0Amovl %esi, %eax\0Amovq %rdx, %rcx\0Arep stosb\0Amovq %r8, %rax\0A" & z
+        End Select
+        t.AppendLine "define ptr @" & nm & "(ptr %d, " & IIfS(k = 2, "i32", "ptr") & " %s, i64 %n) naked nounwind noredzone {"
+        t.AppendLine "  call void asm sideeffect """ & a & """, """"()"
+        t.AppendLine "  unreachable"
+        t.AppendLine "}"
+    Next
+    BareMemory = t.ToText()
+End Function
+
+Private Function IsMain(ByVal Node As Long) As Boolean
+    IsMain = Not m.IsLibrary And LCase$(m.Text(Node)) = "main"
+End Function
+
+' The run-time error Number (an i32 operand): it does not come back.
+Private Sub BareFail(ByVal Number As String)
+    If mProcFailed Then Exit Sub
+    BareLeave "ube.bare.fail", "i32 " & Number
+End Sub
+
+Private Sub BareLeave(ByVal Name As String, ByVal Arg As String)
+    If InStr(mDeclared, "|" & Name & "|") = 0 Then
+        mDeclared = mDeclared & Name & "|"
+        mOut.AppendLine "declare void @" & Name & "(" & IIfS(Arg = "", "", "i32") & ") cold noreturn nounwind"
+    End If
+    Emit "call void @" & Name & "(" & Arg & ") noreturn"
+    EmitTerm "unreachable"
+End Sub
+
+' A bare program can call Pi: its own procedure, or one of std-lib's that only calculates.
+Private Function BareHas(ByVal Pi As Long) As Boolean
+    Dim pm As SourceModule, nm As String, list As String
+    Set pm = c.Module(c.ProcModule(Pi))
+    If c.ProcIsDeclare(Pi) Then Exit Function
+    If Not pm.IsLibrary Then BareHas = True: Exit Function
+    nm = pm.Text(c.ProcNode(Pi))
+    If m.IsLibrary Then BareHas = nm <> "MemAlloc": Exit Function          ' (what those below call)
+    Select Case pm.ModuleName
+    Case "Runtime"
+        list = "CurRound CurMul CurCompare CurFromDouble CurToDouble CurToSingle CurToWhole CurMulDouble CurDiv CurOverDouble DoubleOverCur"
+    Case "MathCore"
+        list = "TwoTo"
+    Case "Long128s"
+        list = "L128Mul L128Div L128Mod L128FromDouble L128ToDouble L128FromDecimal L128ToDecimal L128CompareDec"
+    Case "Decimals"
+        list = "DecAdd DecSub DecMul DecDiv DecCompare DecWhole DecRound DecToDouble DecToUnits"
+    Case "Conversion"
+        list = "CBool CByte CInt CLng CLngLng CLng128 CLngPtr CSng CCur CDec CDbl CDate"
+    End Select
+    BareHas = InStr(" " & list & " ", " " & nm & " ") > 0
+End Function
+
+' What a programmer calls the thing that std-lib's Pi does for the compiler; "": not known.
+Private Function BareWord(ByVal Pi As Long) As String
+    Dim nm As String
+    nm = c.Module(c.ProcModule(Pi)).Text(c.ProcNode(Pi))
+    If nm = "Power" Then
+        BareWord = "^ (but for 2 ^ n, 4, 8, 16, 64 and 256 ^ n)"
+    ElseIf Left$(nm, 6) = "DecFor" Then
+        BareWord = "For with a Decimal"
+    ElseIf nm = "RoundFloat" Then
+        BareWord = "Round to a number of decimals (of a Single or Double)"
+    ElseIf nm = "DecFromDouble" Then
+        BareWord = "a Single or Double made a Decimal"
+    ElseIf Right$(nm, 8) = "FromText" Or Left$(nm, 5) = "StrTo" Then
+        BareWord = "text as a number"
+    ElseIf Left$(nm, 3) = "Str" Or Left$(nm, 4) = "Text" Or nm = "DecToStr" Or nm = "L128ToStr" Or nm = "L128ToBits" Then
+        BareWord = "a String that is made while the program runs"
+    ElseIf Left$(nm, 3) = "Var" Then
+        BareWord = "a Variant"
+    ElseIf nm = "TimerValue" Then
+        BareWord = "Timer"
+    ElseIf Left$(nm, 3) = "Arr" Then
+        BareWord = "an array without bounds"
+    End If
+End Function
+
+' The statement being made needs more than the processor. What: the function or object it names, "" when that is not known.
+Private Sub BareRefuse(ByVal What As String)
+    If What = "" Then
+        Select Case m.Kind(mAtNode)
+        Case ND_GOSUB, ND_ONGOTO: What = "GoSub"
+        Case ND_ONERROR: What = "On Error"
+        Case ND_RESUME: What = "Resume"
+        Case ND_RAISE: What = "Err.Raise"
+        Case ND_REDIM: What = "ReDim"
+        Case ND_PRINT, ND_INPUT, ND_GETPUT: What = "a statement for files"
+        Case ND_CALLNEW: What = "CallNew"
+        Case ND_SYNCLOCK: What = "SyncLock"
+        Case Else: What = "this statement"
+        End Select
+    End If
+    Err1 mAtNode, What & " needs memory management or an operating system, which a bare program does not have"
+End Sub
+
+' What a bare program cannot hold in a value of type Ty: "" or its description.
+Private Function BareFault(ByVal Ty As Long) As String
+    If c.IsArrayType(Ty) Then Ty = c.ElemType(Ty)
+    If c.IsUdtType(Ty) Then
+        If c.UdtHolds(Ty - TY_UDT, 3) Or c.UdtHolds(Ty - TY_UDT, 2) Or c.UdtHolds(Ty - TY_UDT, 4) Then BareFault = "a Type with a String, a Variant, an object or an array without bounds"
+    ElseIf Ty = TY_STRING Or Ty = TY_VARIANT Or c.IsFixStr(Ty) Then
+        BareFault = AType(Ty)
+    ElseIf Ty = TY_NONE Then
+    ElseIf IsObj(Ty) Then
+        BareFault = "an object"
+    End If
+End Function
+
+' The variable, parameter or Function Node of type Ty: an error when a bare program cannot have it.
+Private Sub BareType(ByVal Node As Long, ByVal Ty As Long, ByVal IsParam As Boolean)
+    Dim s As String
+    s = BareFaultOf(m, Node, Ty, IsParam)
+    If s <> "" Then Err1 Node, s
+End Sub
+
+Private Function BareFaultOf(ByVal Cm As SourceModule, ByVal Node As Long, ByVal Ty As Long, ByVal IsParam As Boolean) As String
+    Dim s As String
+    s = BareFault(Ty)
+    If s = "" And c.IsArrayType(Ty) And Not IsParam Then
+        If Cm.Kind(Node) <> ND_DIM Then
+            s = "an array"
+        ElseIf Cm.B(Node) = 0 Then
+            s = "an array without bounds"
+        End If
+    End If
+    If s <> "" Then BareFaultOf = Cm.Text(Node) & " is " & s & ", which needs memory management: a bare program has none"
+End Function
+
+Private Sub CheckBareVar(ByVal Node As Long)
+    Dim s As String
+    s = BareFaultOf(m, Node, m.TypeId(Node), False)
+    If s = "" And IsBareArray(m, Node) Then If BareBytes(m, Node, False) < 0 Then s = "the array " & m.Text(Node) & " is larger than 2 GB"
+    If s <> "" Then d.Add m.FileName, m.NodeLine(Node), s
+End Sub
+
+' Node (module Cm) declares an array with bounds, in a bare program: the variable is its elements, one after the other.
+Private Function IsBareArray(ByVal Cm As SourceModule, ByVal Node As Long) As Boolean
+    If Not c.Bare Then Exit Function
+    If c.IsArrayType(Cm.TypeId(Node)) Then IsBareArray = (Cm.B(Node) <> 0)
+End Function
+
+' The bytes of its elements; -1: more than 2 GB.
+Private Function BareBytes(ByVal Cm As SourceModule, ByVal Node As Long, ByVal Locals As Boolean) As Long
+    Dim lo() As String, cn() As String, k As Long, total As Double
+    total = ElemSize(c.ElemType(Cm.TypeId(Node)))
+    For k = 0 To FixedDims(Cm, Node, lo, cn, Locals) - 1
+        total = total * CDbl(cn(k))
+    Next
+    If total > 2147483647# Then BareBytes = -1 Else If total > 0 Then BareBytes = total Else BareBytes = 1
+    If BareBytes < 0 And Locals Then Err1 Node, "the array " & Cm.Text(Node) & " is larger than 2 GB": BareBytes = 1
+End Function
+
+Private Function BareAlign(ByVal Ty As Long) As Long
+    BareAlign = c.StoreAlign(c.ElemType(Ty))
+    If BareAlign < 8 Then BareAlign = 8
+End Function
+
+' Its type, first value and alignment for LLVM.
+Private Function BareStorage(ByVal Cm As SourceModule, ByVal Node As Long, ByVal Locals As Boolean) As String
+    BareStorage = "[" & BareBytes(Cm, Node, Locals) & " x i8] zeroinitializer, align " & BareAlign(Cm.TypeId(Node))
+End Function
+
+' The whole array at Data for a procedure that takes any array of its type: a descriptor in the frame, laid out as Runtime's, but with the
+' size of all elements at +40. Gives the slot with its address.
+Private Function BareDesc(ByVal Data As String, ByVal Ty As Long, ByVal DeclMod As Long, ByVal DeclNode As Long, ByVal Locals As Boolean) As String
+    Dim lo() As String, cn() As String, n As Long, k As Long, buf As String
+    If mProcFailed Then Exit Function
+    n = FixedDims(c.Module(DeclMod), DeclNode, lo, cn, Locals)
+    mTmp = mTmp + 1
+    buf = "%desc." & mTmp
+    BareDesc = "%descp." & mTmp
+    mAlloca.AppendLine "  " & buf & " = alloca [" & (56 + 16 * n) & " x i8], align 8"
+    mAlloca.AppendLine "  " & BareDesc & " = alloca ptr, align 8"
+    BarePut buf, 0, "i64 " & n
+    BarePut buf, 8, "i64 3"
+    BarePut buf, 16, "i64 0"
+    BarePut buf, 24, "i64 " & ElemSize(c.ElemType(Ty))
+    BarePut buf, 32, "i64 0"
+    BarePut buf, 40, "i64 " & BareBytes(c.Module(DeclMod), DeclNode, Locals)
+    BarePut buf, 48, "ptr " & Data
+    For k = 0 To n - 1
+        BarePut buf, 56 + 16 * k, "i64 " & cn(k)
+        BarePut buf, 64 + 16 * k, "i64 " & lo(k)
+    Next
+    Emit "store ptr " & buf & ", ptr " & BareDesc & ", align 8"
+End Function
+
+Private Sub BarePut(ByVal Buf As String, ByVal At As Long, ByVal Value As String)
+    Dim p As String
+    p = NewTmp(): Emit p & " = getelementptr inbounds i8, ptr " & Buf & ", i64 " & At
+    Emit "store " & Value & ", ptr " & p & ", align 8"
+End Sub
+
+Private Function BareGet(ByVal Buf As String, ByVal At As Long, ByVal It As String) As String
+    Dim p As String
+    p = NewTmp(): Emit p & " = getelementptr inbounds i8, ptr " & Buf & ", i64 " & At
+    BareGet = NewTmp(): Emit BareGet & " = load " & It & ", ptr " & p & ", align 8"
+End Function
+
+' LBound or UBound of dimension Dimv (an i64) of the array with the descriptor Dv.
+Private Function BareBound(ByVal Dv As String, ByVal Dimv As String, ByVal Upper As Boolean) As String
+    Dim k As String, b As String, p As String, lo As String, cn As String, t As String
+    k = NewTmp(): Emit k & " = sub i64 " & Dimv & ", 1"
+    b = NewTmp(): Emit b & " = icmp uge i64 " & k & ", " & BareGet(Dv, 0, "i64")
+    RaiseIf b, 9
+    t = NewTmp(): Emit t & " = shl i64 " & k & ", 4"
+    p = NewTmp(): Emit p & " = getelementptr inbounds i8, ptr " & Dv & ", i64 " & t
+    lo = BareGet(p, 64, "i64")
+    If Not Upper Then BareBound = lo: Exit Function
+    cn = BareGet(p, 56, "i64")
+    t = NewTmp(): Emit t & " = add i64 " & lo & ", " & cn
+    BareBound = NewTmp(): Emit BareBound & " = sub i64 " & t & ", 1"
+End Function
+
+' Erase: all elements become 0.
+Private Sub BareErase(ByVal Slot As String)
+    Dim dv As String
+    dv = NewTmp(): Emit dv & " = load ptr, ptr " & Slot & ", align 8"
+    NeedIntrinsic "memset"
+    Emit "call void @llvm.memset.p0.i64(ptr " & BareGet(dv, 48, "ptr") & ", i8 0, i64 " & BareGet(dv, 40, "i64") & ", i1 false)"
+End Sub
+
+' VarPtr of a whole array with bounds: the place of its first element.
+Private Function BareArrayAt(ByVal Node As Long, ByRef At As String) As Boolean
+    Dim ty As Long, w As Long, i As Long, dm As Long, dn As Long, slot As String
+    Node = Whole(Node)
+    If Not FindArrayVar(Node, ty, w, i, dm, dn) Then Exit Function
+    If Not ArrayVarRef(Node, slot, ty, w, dm, dn) Then Exit Function
+    slot = LoadPtr(slot)
+    At = BareGet(slot, 48, "ptr")
+    BareArrayAt = Not mProcFailed
+End Function
+
+' Name (MemLong ...) is the compiler's own form for memory at an address: in std-lib, and in a bare program that has nothing of that name.
+Private Function LowName(ByVal Name As String) As Boolean
+    Dim amb As Boolean
+    If m.IsLibrary Then LowName = True: Exit Function
+    If Not c.Bare Then Exit Function
+    If FindLocal(Name) >= 0 Then Exit Function
+    If c.FindVar(Name, mIdx, amb) >= 0 Or amb Then Exit Function
+    If c.FindProc(Name, mIdx, amb) >= 0 Or amb Then Exit Function
+    LowName = True
+End Function
+
+' A bare program's own access to memory at an address is done as written: a device may be there.
+Private Function Volatile() As String
+    If c.Bare And Not m.IsLibrary Then Volatile = "volatile "
+End Function
+
+' An expression with constant texts, worked out now: a & b, Len("abc"), Asc("A").
+Private Function BareText(ByVal Node As Long, ByRef Ty As Long, ByRef Result As String) As Boolean
+    Dim v As String, vty As Long, pi As Long, nm As String
+    If m.IsLibrary Then Exit Function
+    If ConstValue(m, Node, v, vty, 0) Then
+        If vty = TY_STRING Then Ty = TY_STRING: Result = StringConst(v): BareText = True: Exit Function
+    End If
+    If m.Kind(Node) <> ND_INDEX Then Exit Function
+    If m.B(Node) = 0 Then Exit Function
+    pi = LibraryProc(m.A(Node))
+    If pi < 0 Then Exit Function
+    If c.Module(c.ProcModule(pi)).ModuleName <> "Strings" Then Exit Function
+    nm = LCase$(c.Module(c.ProcModule(pi)).Text(c.ProcNode(pi)))
+    If nm <> "len" And nm <> "lenb" And nm <> "asc" And nm <> "ascw" Then Exit Function
+    If m.NextNode(m.B(Node)) <> 0 Then Exit Function
+    If Not ConstValue(m, m.A(m.B(Node)), v, vty, 0) Then Exit Function
+    If vty <> TY_STRING Then Exit Function
+    If (nm = "asc" Or nm = "ascw") And v = "" Then Exit Function
+    Ty = TY_LONG
+    Select Case nm
+    Case "len": Result = CStr(Len(v))
+    Case "lenb": Result = CStr(2 * Len(v))
+    Case Else
+        ' (Asc of a character beyond ASCII would ask for the system's code page)
+        If nm = "asc" And (AscW(v) < 0 Or AscW(v) > 127) Then Exit Function
+        Ty = TY_INTEGER
+        Result = CStr(AscW(v))
+    End Select
+    BareText = True
+End Function
+
 ' ================================================================ helpers
 
 Private Function SymRef(ByVal Symbol As String) As String
@@ -1254,6 +1669,7 @@ End Sub
 ' Writes a declaration of a procedure of another module (once).
 Private Sub NeedDeclare(ByVal ProcIndex As Long)
     Dim sym As String
+    If c.Bare Then If Not BareHas(ProcIndex) Then BareRefuse BareWord(ProcIndex): Exit Sub
     WantProc ProcIndex
     If c.ProcModule(ProcIndex) = mIdx And Not c.ProcIsDeclare(ProcIndex) Then Exit Sub
     If IsLoadedDeclare(ProcIndex) Then
@@ -1484,6 +1900,7 @@ End Sub
 Private Sub GenParam(ByVal p As Long, ByRef i As Long, ByRef s As String)
         Dim nm As String
         nm = m.Text(p)
+        If c.Bare Then BareType p, m.TypeId(p), True
         If (m.Flags(p) And PM_BESIDE) <> 0 Then nm = nm & STD_MARK
         i = i + 1
         If (m.Flags(p) And PM_BYVAL) <> 0 And m.TypeId(p) = TY_VARIANT Then
@@ -1504,6 +1921,7 @@ Private Sub GenParam(ByVal p As Long, ByRef i As Long, ByRef s As String)
 End Sub
 
 Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage As String, ByVal s As String)
+    If mIsFunction And c.Bare Then BareType Node, mResultType, False
     If mIsFunction Then
         s = s & ", ptr %result"
         AddLocal m.Text(Node), mResultType, "%""fn.result""", Owns(mResultType), 0
@@ -1596,20 +2014,24 @@ Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage A
     If mDbg Then DebugBlocks Node, sym
 
     If mProcFailed Then Exit Sub
-    Dim heapText As String, plain As String, bodyText As String, enter As String
+    Dim heapText As String, plain As String, bodyText As String, enter As String, at As Long
+    If mHasAsm Then at = 1
     ' (every statement leads to the handler, and Resume from there to every statement: LLVM's optimizer takes time that grows with the
     ' square of their number, 50 seconds for 400 of them)
     If mHasHandler And mStmtCount > 200 Then plain = " noinline optnone"
     ' (a large frame does not become part of its caller's)
     If plain = "" And mFrameBytes > 4096 Then plain = " noinline"
     If mDbg Then plain = " noinline optnone"
+    If c.Bare Then
+        If IsMain(Node) Then plain = "": If mHasAsm Then at = 2: c.MainHasAsm = True
+    End If
     If mHeapCount > 0 Then heapText = HeapStart()     ' before the function's text: it declares what it calls
     bodyText = mBody.ToText()
     enter = "  br label %body"
-    If Not m.IsLibrary Then
+    If Not m.IsLibrary And Not c.Bare Then
         If LCase$(m.Text(Node)) = "class_terminate" Then enter = StackCheck() Else If CallsOut(bodyText) Then enter = StackCheck()
     End If
-    mOut.AppendLine "define " & linkage & "i32 " & SymRef(sym) & "(" & s & ") #" & IIfL(mHasAsm, 1, 0) & plain & " {"
+    mOut.AppendLine "define " & linkage & "i32 " & SymRef(sym) & "(" & s & ") #" & at & plain & " {"
     mOut.AppendLine "entry:"
     mOut.Append mAlloca.ToText()
     mOut.Append heapText
@@ -3008,9 +3430,9 @@ Private Sub GenWith(ByVal Node As Long)
             ' a Type that is a value (a Function's result): moved (or copied) into the With's own storage
             mWithStore(w) = NewProcSlot(SK_UDT + (ty - TY_UDT))
             If ts <> "" Then
-                CheckStatus RuntimeCallRaw("UdtMove", "i64 " & PtrToInt(mWithStore(w)) & ", i64 " & PtrToInt(v) & ", i64 " & UdtInfoInt(ty - TY_UDT), "")
+                UdtInto "UdtMove", mWithStore(w), v, ty
             Else
-                CheckStatus RuntimeCallRaw("UdtAssign", "i64 " & PtrToInt(mWithStore(w)) & ", i64 " & PtrToInt(v) & ", i64 " & UdtInfoInt(ty - TY_UDT), "")
+                UdtInto "UdtAssign", mWithStore(w), v, ty
             End If
             mWithPtr(w) = NewPlainSlot()
             Emit "store ptr " & mWithStore(w) & ", ptr " & mWithPtr(w) & ", align 8"
@@ -3775,9 +4197,9 @@ Private Sub StoreEach(ByVal Addr As String, ByVal ETy As Long, ByVal Slot As Str
     If c.IsUdtType(Ty) Then
         If Addr = "" Then
             v = NewTempSlot(SK_UDT + (Ty - TY_UDT))
-            CheckStatus RuntimeCallRaw("UdtMove", "i64 " & PtrToInt(Slot) & ", i64 " & PtrToInt(v) & ", i64 " & UdtInfoInt(Ty - TY_UDT), "")
+            UdtInto "UdtMove", Slot, v, Ty
         Else
-            CheckStatus RuntimeCallRaw("UdtAssign", "i64 " & PtrToInt(Slot) & ", i64 " & PtrToInt(Addr) & ", i64 " & UdtInfoInt(Ty - TY_UDT), "")
+            UdtInto "UdtAssign", Slot, Addr, Ty
         End If
         Exit Sub
     End If
@@ -4129,6 +4551,7 @@ End Function
 ' After a call: a status other than 0 goes to the statement's error block.
 Private Sub CheckStatus(ByVal Status As String)
     Dim ok As String, bad As String
+    If c.Bare Then Exit Sub                 ' (an error does not come back: BareFail)
     ok = NewLabel(): bad = NewLabel()
     Emit NewTmp() & " = icmp ne i32 " & Status & ", 0"
     EmitTerm "br i1 %t" & mTmp & ", label %" & bad & ", label %" & ok
@@ -4144,6 +4567,7 @@ Private Sub RaiseIf(ByVal Cond As String, ByVal Number As Long)
     ok = NewLabel(): bad = NewLabel()
     EmitTerm "br i1 " & Cond & ", label %" & bad & ", label %" & ok
     StartBlock bad
+    If c.Bare Then BareFail CStr(Number): StartBlock ok: Exit Sub
     s = RuntimeCallRaw("RaiseNumber", "i32 " & Number, "")
     Emit "store i32 " & s & ", ptr %status, align 4"
     EmitBr mStmtErr
@@ -4151,6 +4575,7 @@ Private Sub RaiseIf(ByVal Cond As String, ByVal Number As Long)
 End Sub
 
 Private Sub GenStatement(ByVal Node As Long)
+    mAtNode = Node
     AddDefaults Node
     If mDbg Then
         DebugPlace Node
@@ -4285,12 +4710,13 @@ Private Sub GenStatement(ByVal Node As Long)
         Dim ty As Long, v As String, ts As String
         v = Eval(m.A(Node), ty, ts)
         v = Convert(v, ty, TY_LONG, m.A(Node))
-        CheckStatus RuntimeCallRaw("ErrorStatement", "i32 " & v, "")
+        If c.Bare Then BareFail v Else CheckStatus RuntimeCallRaw("ErrorStatement", "i32 " & v, "")
         FreeTemps
         EndStatement
     Case ND_END
         If c.IsComponent And Not c.OutOfProcess And Not m.IsLibrary And m.Flags(Node) = 0 Then Err1 Node, "End cannot be used in an ActiveX DLL: it would end the program that uses it (as VB6)": Exit Sub
         BeginStatement
+        If c.Bare Then BareLeave "ube.bare.end", "": EndStatement: Exit Sub
         If m.Flags(Node) = 1 Then
             Dim goOn As String
             If mDbg Then goOn = DebugHalt(0)
@@ -4534,6 +4960,15 @@ Private Sub GenDim(ByVal Node As Long)
         mLDecl(i) = Node
         If m.B(Node) <> 0 Then CheckFixedBounds Node
     End If
+    If c.Bare Then
+        BareType Node, m.TypeId(Node), False
+        If mProcFailed Then Exit Sub
+        If IsBareArray(m, Node) Then
+            mLOwned(i) = False
+            AllocBytes slot, BareBytes(m, Node, True), BareAlign(m.TypeId(Node))
+            Exit Sub
+        End If
+    End If
     If (m.Flags(Node) And DF_NEW) <> 0 Then
         ' a variable, or an array whose elements are made at their first use
         If Not IsObj(m.TypeId(Node)) And Not IsObj(c.ElemType(m.TypeId(Node))) Then
@@ -4563,6 +4998,7 @@ Private Sub GenStaticDim(ByVal Node As Long)
         If k < 0 Then Err1 Node, "the Static local " & m.Text(Node) & " has no storage": Exit Sub
         slot = ModuleVarRef(k)
     End If
+    If c.Bare Then BareType Node, m.TypeId(Node), False: If mProcFailed Then Exit Sub
     i = AddLocal(m.Text(Node), m.TypeId(Node), slot, False, 0)
     mLShared(i) = True
     If c.IsArrayType(m.TypeId(Node)) Then
@@ -4652,6 +5088,7 @@ End Sub
 ' A test: evaluates Node to an i1, freeing the statement's temporaries.
 Private Function GenCondition(ByVal Node As Long) As String
     Dim ty As Long, v As String, ts As String, t As String
+    mAtNode = Node
     mTests = "|"
     MarkTests Node
     mInTest = mLoopDo
@@ -5290,6 +5727,7 @@ End Function
 
 Private Function ModuleVarRef(ByVal VarIndex As Long) As String
     Dim sym As String, vm As SourceModule
+    If c.Bare Then If c.Module(c.VarModule(VarIndex)).IsLibrary And Not m.IsLibrary Then BareRefuse c.Module(c.VarModule(VarIndex)).Text(c.VarNode(VarIndex))
     If Not mSeenModule(c.VarModule(VarIndex)) Then
         mSeenModule(c.VarModule(VarIndex)) = True
         Want WANT_MODULE, c.VarModule(VarIndex)
@@ -5303,8 +5741,12 @@ Private Function ModuleVarRef(ByVal VarIndex As Long) As String
     If c.VarModule(VarIndex) <> mIdx Then
         If InStr(mDeclared, "|" & LCase$(sym) & "|") = 0 Then
             Set vm = c.Module(c.VarModule(VarIndex))
+            If IsBareArray(vm, c.VarNode(VarIndex)) Then
+                mOut.AppendLine SymRef(sym) & " = external global " & Replace(BareStorage(vm, c.VarNode(VarIndex), False), " zeroinitializer", "")
+            Else
             mOut.AppendLine SymRef(sym) & " = external global " & StorageType(vm.TypeId(c.VarNode(VarIndex))) & ", align " & _
                 IIfL(IsInline(vm.TypeId(c.VarNode(VarIndex))), AlignOf(vm.TypeId(c.VarNode(VarIndex))), 8)
+            End If
             mDeclared = mDeclared & LCase$(sym) & "|"
         End If
     End If
@@ -5791,10 +6233,22 @@ End Function
 ' ================================================================ calls
 
 Private Sub GenCallStatement(ByVal Node As Long)
-    Dim callee As Long, pi As Long, ty As Long, ts As String, nm As String
+    Dim callee As Long, pi As Long, ty As Long, ts As String, nm As String, av As String
     callee = m.A(Node)
     If m.Kind(callee) = ND_NAME Then
         nm = LCase$(m.Text(callee))
+        If c.Bare Then
+            If m.IsLibrary And nm = "raisenumber" Then
+                av = Eval(m.A(m.B(Node)), ty, ts)
+                BareFail Convert(av, ty, TY_LONG, Node)
+                Exit Sub
+            ElseIf nm = "memcopy" Or nm = "memzero" Then
+                If LowName(nm) Then
+                    If nm = "memcopy" Then GenMemCopy Node Else GenMemZero Node
+                    Exit Sub
+                End If
+            End If
+        End If
         If m.IsLibrary Then
             If nm = "raisepending" Then
                 Emit "store i32 1, ptr %status, align 4"
@@ -5819,7 +6273,6 @@ Private Sub GenCallStatement(ByVal Node As Long)
         End If
         ' an atomic function as a statement: its result is not used
         If nm = "atomicadd" Or nm = "atomicexchange" Or nm = "atomiccompareexchange" Then
-            Dim av As String
             av = EvalAtomic(Node, nm, ty)
             Exit Sub
         End If
@@ -5892,6 +6345,7 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
         If c.ProcModule(Pi) <> mIdx Then Err1 Node, pm.Text(pn) & " is a member of a class and needs an object": Exit Function
         MeVal = "%me"
     End If
+    If c.Bare Then If Not BareHas(Pi) Then BareRefuse IIfS(Left$(pm.Text(pn), 5) = "Files", "a statement for files", pm.Text(pn)): Exit Function
     If CalleeRef = "" Then
         NeedDeclare Pi
         CalleeRef = SymRef(c.ProcSymbol(Pi))
@@ -9080,12 +9534,13 @@ Private Sub WriteCallbackThunk(ByVal Pi As Long, ByVal Sym As String)
         p = pm.NextNode(p)
     Loop
     If c.ProcPublic(Pi) Then
-        mFuncs.AppendLine "$" & Mid$(SymRef(Sym), 2) & " = comdat any"
+        If Not c.Bare Then mFuncs.AppendLine "$" & Mid$(SymRef(Sym), 2) & " = comdat any"
         link = "linkonce_odr hidden "
         cd = " comdat"
     Else
         link = "internal "
     End If
+    If c.Bare Then cd = ""
     mFuncs.AppendLine "define " & link & cty & " " & SymRef(Sym) & "(" & params & ") #0" & cd & " {"
     mFuncs.AppendLine "entry:"
     mFuncs.AppendLine "  %tbs = alloca i64, align 8"
@@ -9094,16 +9549,20 @@ Private Sub WriteCallbackThunk(ByVal Pi As Long, ByVal Sym As String)
         mFuncs.AppendLine "  %res = alloca " & rty & ", align 8"
         mFuncs.AppendLine "  store " & rty & " " & ZeroOf(pm.TypeId(pn)) & ", ptr %res, align 8"
     End If
-    mFuncs.AppendLine "  %s0 = call i32 " & RuntimeSymbol("CallbackBlock") & "(ptr null, ptr %tbs)"
+    If Not c.Bare Then mFuncs.AppendLine "  %s0 = call i32 " & RuntimeSymbol("CallbackBlock") & "(ptr null, ptr %tbs)"
     mFuncs.AppendLine "  %tbi = load i64, ptr %tbs, align 8"
     mFuncs.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
     If isFn Then args = args & ", ptr %res"
     mFuncs.AppendLine "  %s = call i32 " & SymRef(c.ProcSymbol(Pi)) & "(ptr %tb" & args & ")"
+    If c.Bare Then
+        mFuncs.AppendLine "  br label %ok"
+    Else
     mFuncs.AppendLine "  %bad = icmp ne i32 %s, 0"
     mFuncs.AppendLine "  br i1 %bad, label %fail, label %ok"
     mFuncs.AppendLine "fail:"
     mFuncs.AppendLine "  %se = call i32 " & RuntimeSymbol("EventEnd") & "(ptr %tb, i32 %s)"
     mFuncs.AppendLine "  unreachable"
+    End If
     mFuncs.AppendLine "ok:"
     If isFn Then
         mFuncs.AppendLine "  %v = load " & rty & ", ptr %res, align 8"
@@ -9240,7 +9699,8 @@ Private Function GenMemStore(ByVal Target As Long, ByVal ValueNode As Long) As B
     Dim mt As Long, av As String, aty As Long, ts As String, v As String, vty As Long, p As String
     If m.Kind(m.A(Target)) <> ND_NAME Then Exit Function
     mt = MemType(m.Text(m.A(Target)))
-    If mt = TY_NONE Or Not m.IsLibrary Then Exit Function
+    If mt = TY_NONE Then Exit Function
+    If Not LowName(m.Text(m.A(Target))) Then Exit Function
     GenMemStore = True
     If m.B(Target) = 0 Then Err1 Target, "an address is needed": Exit Function
     av = Eval(m.A(m.B(Target)), aty, ts)
@@ -9249,7 +9709,7 @@ Private Function GenMemStore(ByVal Target As Long, ByVal ValueNode As Long) As B
     v = Convert(v, vty, mt, ValueNode)
     p = NewTmp()
     Emit p & " = inttoptr i64 " & av & " to ptr"
-    Emit "store " & IrType(mt) & " " & v & ", ptr " & p & ", align 1"
+    Emit "store " & Volatile() & IrType(mt) & " " & v & ", ptr " & p & ", align 1"
 End Function
 
 Private Sub GenMemCopy(ByVal Node As Long)
@@ -9264,7 +9724,7 @@ Private Sub GenMemCopy(ByVal Node As Long)
     pd = NewTmp(): Emit pd & " = inttoptr i64 " & v(1) & " to ptr"
     ps = NewTmp(): Emit ps & " = inttoptr i64 " & v(2) & " to ptr"
     NeedIntrinsic "memmove"
-    Emit "call void @llvm.memmove.p0.p0.i64(ptr " & pd & ", ptr " & ps & ", i64 " & v(3) & ", i1 false)"
+    Emit "call void @llvm.memmove.p0.p0.i64(ptr " & pd & ", ptr " & ps & ", i64 " & v(3) & ", i1 " & IIfS(Volatile() = "", "false)", "true)")
 End Sub
 
 ' MemZero Address, Bytes (std-lib): fills memory with zeros.
@@ -9280,7 +9740,7 @@ Private Sub GenMemZero(ByVal Node As Long)
     If mProcFailed Then Exit Sub
     pd = NewTmp(): Emit pd & " = inttoptr i64 " & v(1) & " to ptr"
     NeedIntrinsic "memset"
-    Emit "call void @llvm.memset.p0.i64(ptr " & pd & ", i8 0, i64 " & v(2) & ", i1 false)"
+    Emit "call void @llvm.memset.p0.i64(ptr " & pd & ", i8 0, i64 " & v(2) & ", i1 " & IIfS(Volatile() = "", "false)", "true)")
 End Sub
 
 ' ObjRelease Address / ObjAddRef Address (std-lib): the count of the object at an address (0: nothing).
@@ -9364,6 +9824,7 @@ End Function
 
 ' Zeroed storage in the frame for a value of user-defined type Ty: Name is its %name.
 Private Sub AllocUdt(ByVal Name As String, ByVal Ty As Long)
+    If c.Bare Then AllocBytes Name, c.StoreSize(Ty), c.StoreAlign(Ty): Exit Sub          ' (there is no heap)
     If c.StoreSize(Ty) > HEAP_LOCAL Or (c.StoreSize(Ty) > SMALL_LOCAL And c.StoreSize(Ty) + mFrameBytes > HEAP_LOCAL) Then
         ' on the heap, made zeroed when the procedure starts (HeapStart)
         If mHeapCount > UBound(mHeapName) Then
@@ -9379,6 +9840,24 @@ Private Sub AllocUdt(ByVal Name As String, ByVal Ty As Long)
     NeedIntrinsic "memset"
     mInit.AppendLine "  call void @llvm.memset.p0.i64(ptr align " & c.StoreAlign(Ty) & " " & Name & ", i8 0, i64 " & _
         c.StoreSize(Ty) & ", i1 false)"
+End Sub
+
+' The same for Size bytes, always in the frame.
+Private Sub AllocBytes(ByVal Name As String, ByVal Size As Long, ByVal Align As Long)
+    mFrameBytes = mFrameBytes + Size
+    mAlloca.AppendLine "  " & Name & " = alloca [" & Size & " x i8], align " & Align
+    NeedIntrinsic "memset"
+    mInit.AppendLine "  call void @llvm.memset.p0.i64(ptr align " & Align & " " & Name & ", i8 0, i64 " & Size & ", i1 false)"
+End Sub
+
+' Runtime.UdtMove or UdtAssign: the Type of type Ty at Src goes to Dst.
+Private Sub UdtInto(ByVal Name As String, ByVal Dst As String, ByVal Src As String, ByVal Ty As Long)
+    If c.Bare Then
+        NeedIntrinsic "memmove"
+        Emit "call void @llvm.memmove.p0.p0.i64(ptr " & Dst & ", ptr " & Src & ", i64 " & c.StoreSize(Ty) & ", i1 false)"
+        Exit Sub
+    End If
+    CheckStatus RuntimeCallRaw(Name, "i64 " & PtrToInt(Dst) & ", i64 " & PtrToInt(Src) & ", i64 " & UdtInfoInt(Ty - TY_UDT), "")
 End Sub
 
 ' Declares llvm.memset, llvm.memcpy or llvm.memmove (once).
@@ -9880,7 +10359,8 @@ End Function
 
 ' The bounds of the fixed array declared by Node (an ND_DIM with bounds in module Cm, checked already):
 ' per dimension its lower bound and its number of elements, as decimal text. Returns the dimensions.
-Private Function FixedDims(ByVal Cm As SourceModule, ByVal Node As Long, ByRef Lo() As String, ByRef Cnt() As String) As Long
+Private Function FixedDims(ByVal Cm As SourceModule, ByVal Node As Long, ByRef Lo() As String, ByRef Cnt() As String, _
+    Optional ByVal Locals As Boolean = False) As Long
     Dim k As Long, n As Long, hi As String, ty As Long
     n = ChainCount(Cm, Cm.B(Node))
     ReDim Lo(0 To n - 1): ReDim Cnt(0 To n - 1)
@@ -9889,9 +10369,9 @@ Private Function FixedDims(ByVal Cm As SourceModule, ByVal Node As Long, ByRef L
     Do While k <> 0
         Lo(n) = CStr(Cm.OptionBase)
         If Cm.A(k) <> 0 Then
-            If Not ConstWholeValue(Cm, Cm.A(k), Lo(n), False) Then Lo(n) = "0"
+            If Not ConstWholeValue(Cm, Cm.A(k), Lo(n), Locals) Then Lo(n) = "0"
         End If
-        If Not ConstWholeValue(Cm, Cm.B(k), hi, False) Then hi = Lo(n)
+        If Not ConstWholeValue(Cm, Cm.B(k), hi, Locals) Then hi = Lo(n)
         Cnt(n) = AddSigned(AddSigned(hi, Negate(Lo(n))), "1")
         n = n + 1
         k = Cm.NextNode(k)
@@ -9995,6 +10475,9 @@ Private Function ArrayVarRef(ByVal Node As Long, ByRef Slot As String, ByRef Ty 
     Case 3: Slot = MemberAddr(Node, mty, LockIt)
     Case 4: Slot = ArrayEmbed(MemberAddr(Node, mty, LockIt), Ty, DeclMod, DeclNode)
     End Select
+    If c.Bare And (Where = 0 Or Where = 2) Then
+        If IsFixedDecl(DeclMod, DeclNode) Then Slot = BareDesc(Slot, Ty, DeclMod, DeclNode, Where = 0): Where = 4
+    End If
     ArrayVarRef = Not mProcFailed
 End Function
 
@@ -10004,6 +10487,7 @@ End Function
 Private Function ArrayEmbed(ByVal Data As String, ByVal Ty As Long, ByVal DeclMod As Long, ByVal DeclNode As Long) As String
     Dim t As String, buf As String, dims As Long, dm As SourceModule, ety As Long
     If mProcFailed Then Exit Function
+    If c.Bare Then ArrayEmbed = BareDesc(Data, Ty, DeclMod, DeclNode, False): Exit Function
     Set dm = c.Module(DeclMod)
     ety = c.ElemType(Ty)
     buf = BoundsBuffer(dm, dm.B(DeclNode), True, dims, False)
@@ -10522,7 +11006,9 @@ Private Function ElemAddr(ByVal Node As Long, ByRef ElemTy As Long, ByVal LockIt
     Dim cnt() As String, off() As String, lin As String, data As String, bo As String, addr As String
     Dim vi As Long, mty As Long, flo() As String, fcn() As String
     isVar = FindArrayVar(m.A(Node), aty, where, vi, dmod, dnode)
-    If isVar And where <= 2 Then isVar = ArrayVarRef(m.A(Node), slot, aty, where, dmod, dnode)
+    If isVar Then fixed = IsFixedDecl(dmod, dnode)
+    If c.Bare Then LockIt = False           ' (nothing can ReDim it)
+    If isVar And where <= 2 And Not (c.Bare And fixed) Then isVar = ArrayVarRef(m.A(Node), slot, aty, where, dmod, dnode)
     If Not isVar Then
         dv = Eval(m.A(Node), aty, ts)
         If mProcFailed Then Exit Function
@@ -10531,7 +11017,6 @@ Private Function ElemAddr(ByVal Node As Long, ByRef ElemTy As Long, ByVal LockIt
     ElemTy = c.ElemType(aty)
     n = ChainCount(m, m.B(Node))
     If n = 0 Then Err1 Node, "an element needs its indices": Exit Function
-    If isVar Then fixed = IsFixedDecl(dmod, dnode)
     If fixed Then
         If ChainCount(c.Module(dmod), c.Module(dmod).B(dnode)) <> n Then
             Err1 Node, "wrong number of dimensions for " & c.Module(dmod).Text(dnode)
@@ -10548,11 +11033,15 @@ Private Function ElemAddr(ByVal Node As Long, ByRef ElemTy As Long, ByVal LockIt
         If mProcFailed Then Exit Function
         a = m.NextNode(a)
     Next
-    If isVar And where = 4 Then
-        ' a fixed array member: its data is at the member's address, its bounds are constants
-        data = MemberAddr(m.A(Node), mty, LockIt)
+    If isVar And (where = 4 Or (c.Bare And fixed)) Then
+        ' a fixed array member: its data is at the member's address, its bounds are constants (in a bare program every fixed array)
+        Select Case where
+        Case 0: data = mLSlot(vi)
+        Case 2: data = ModuleVarRef(vi)
+        Case Else: data = MemberAddr(m.A(Node), mty, LockIt)
+        End Select
         If mProcFailed Then Exit Function
-        FixedDims c.Module(dmod), dnode, flo, fcn
+        FixedDims c.Module(dmod), dnode, flo, fcn, where = 0
         For k = 0 To n - 1
             off(k) = NewTmp(): Emit off(k) & " = sub i64 " & idx(k) & ", " & flo(k)
             b = NewTmp(): Emit b & " = icmp uge i64 " & off(k) & ", " & fcn(k)
@@ -10717,6 +11206,7 @@ Private Function EvalBound(ByVal Node As Long, ByVal Upper As Boolean, ByRef Ty 
         EvalBound = RuntimeValue("VarBound", "i64 " & PtrToInt(dv) & ", i64 " & dimv & ", i32 " & IIfL(Upper, 1, 0), "i64")
         Exit Function
     End If
+    If c.Bare Then EvalBound = BareBound(dv, dimv, Upper): Exit Function
     mTmp = mTmp + 1
     rs = "%res." & mTmp
     mAlloca.AppendLine "  " & rs & " = alloca i64, align 8"
@@ -10902,7 +11392,7 @@ Private Sub GenErase(ByVal Node As Long)
         ' a member of an element: its arrays stay locked while the elements go (a Class_Terminate that
         ' ReDims them gets error 10, not a pointer into freed memory; found by review, 2026-12-26)
         If Not ArrayVarRef(m.A(a), slot, aty, w, dm, dn, True) Then Err1 m.A(a), "Erase needs an array variable": Exit Sub
-        CheckStatus RuntimeCallRaw("ArrErase", "i64 " & PtrToInt(slot), "")
+        If c.Bare Then BareErase slot Else CheckStatus RuntimeCallRaw("ArrErase", "i64 " & PtrToInt(slot), "")
 NextOne:
         a = m.NextNode(a)
     Loop
@@ -11113,9 +11603,9 @@ Private Sub GenUdtAssign(ByVal Target As Long, ByVal ValueNode As Long, ByVal Ty
     dest = PlaceAddr(Target, t2, False)
     If mProcFailed Then Exit Sub
     If ts <> "" Then
-        CheckStatus RuntimeCallRaw("UdtMove", "i64 " & PtrToInt(dest) & ", i64 " & PtrToInt(v) & ", i64 " & UdtInfoInt(Ty - TY_UDT), "")
+        UdtInto "UdtMove", dest, v, Ty
     Else
-        CheckStatus RuntimeCallRaw("UdtAssign", "i64 " & PtrToInt(dest) & ", i64 " & PtrToInt(v) & ", i64 " & UdtInfoInt(Ty - TY_UDT), "")
+        UdtInto "UdtAssign", dest, v, Ty
     End If
 End Sub
 
@@ -11178,7 +11668,7 @@ End Sub
 Private Function UdtTempCopy(ByVal V As String, ByVal Ty As Long) As String
     Dim t As String
     t = NewTempSlot(SK_UDT + (Ty - TY_UDT))
-    CheckStatus RuntimeCallRaw("UdtAssign", "i64 " & PtrToInt(t) & ", i64 " & PtrToInt(V) & ", i64 " & UdtInfoInt(Ty - TY_UDT), "")
+    UdtInto "UdtAssign", t, V, Ty
     UdtTempCopy = t
 End Function
 
@@ -11564,6 +12054,7 @@ End Function
 Private Function EvalIndex(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot As String) As String
     Dim callee As Long, nm As String, pi As Long, mt As Long
     callee = m.A(Node)
+    If c.Bare Then If BareText(Node, Ty, EvalIndex) Then Exit Function
     If IsVariantIndex(Node) Then EvalIndex = VariantElem(Node, False): Ty = TY_VARIANT: Exit Function
     If IsElementRef(Node, False) Then EvalIndex = EvalElement(Node, Ty): Exit Function
     If m.Kind(callee) = ND_NAME Then
@@ -11624,7 +12115,7 @@ Private Function EvalIndex(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot 
         Case "comcall"
             If m.IsLibrary Then EvalIndex = EvalComCall(Node, Ty): Exit Function
         End Select
-        If m.IsLibrary Then
+        If LowName(nm) Then
             mt = MemType(nm)
             If mt <> TY_NONE Then
                 Dim av As String, aty As Long, ats As String, p As String, r As String
@@ -11632,11 +12123,13 @@ Private Function EvalIndex(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot 
                 av = Eval(m.A(m.B(Node)), aty, ats)
                 av = Convert(av, aty, TY_LONGLONG, Node)
                 p = NewTmp(): Emit p & " = inttoptr i64 " & av & " to ptr"
-                r = NewTmp(): Emit r & " = load " & IrType(mt) & ", ptr " & p & ", align 1"
+                r = NewTmp(): Emit r & " = load " & Volatile() & IrType(mt) & ", ptr " & p & ", align 1"
                 Ty = mt
                 EvalIndex = r
                 Exit Function
             End If
+        End If
+        If m.IsLibrary Then
             Select Case nm
             Case "mulhigh", "mullow", "shiftleft", "shiftright", "bitlength"
                 EvalIndex = EvalBits(Node, nm, Ty)
@@ -12570,6 +13063,9 @@ Private Function EvalVarPtr(ByVal Node As Long, ByRef Ty As Long) As String
     Dim vx() As Long
     If m.B(Node) = 0 Then Err1 Node, "VarPtr needs a variable": EvalVarPtr = "0": Exit Function
     If Not BuiltinArgs(m.B(Node), "ptr", "VarPtr", Node, vx) Then EvalVarPtr = "0": Exit Function
+    If c.Bare Then
+        If BareArrayAt(vx(1), slot) Then EvalVarPtr = PtrToInt(slot): Exit Function
+    End If
     If Not LValueOf(vx(1), slot, sty) Then EvalVarPtr = "0": Exit Function
     EvalVarPtr = PtrToInt(slot)
 End Function
@@ -12628,7 +13124,7 @@ Private Function EvalAtomic(ByVal Node As Long, ByVal Name As String, ByRef Ty A
     If a = 0 Then Err1 Node, "a variable is needed": Exit Function
     ' the target is ByRef: an array element is locked while the values are worked out
     Dim isElem As Boolean, memName As String
-    If m.IsLibrary And m.Kind(m.A(a)) = ND_INDEX Then
+    If (m.IsLibrary Or c.Bare) And m.Kind(m.A(a)) = ND_INDEX Then
         If m.Kind(m.A(m.A(a))) = ND_NAME Then memName = LCase$(m.Text(m.A(m.A(a))))
         If memName <> "memlong" And memName <> "memlonglong" Then memName = ""
     End If
@@ -12636,6 +13132,7 @@ Private Function EvalAtomic(ByVal Node As Long, ByVal Name As String, ByRef Ty A
         If m.Kind(m.A(a)) = ND_INDEX Then isElem = IsElementRef(m.A(a), True)
         If IsUdtMember(m.A(a)) Then isElem = True
     End If
+    If m.IsLibrary = False And memName <> "" Then If Not LowName(memName) Then memName = ""
     If memName <> "" Then
         ' std-lib: MemLong(address) or MemLongLong(address), a place in raw memory
         Dim mav As String, maty As Long, mats As String
@@ -12954,6 +13451,7 @@ Private Function EvalBinary(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot
     Dim op As String, a As String, b As String, ta As Long, tb As Long, sa As String, sb As String
     Dim wa As String, wb As String, r As String
     op = m.Text(Node)
+    If c.Bare Then If BareText(Node, Ty, EvalBinary) Then Exit Function
     ' an object as an operand (except of Is) is its default member's value, read before the next operand
     a = Eval(m.A(Node), ta, sa)
     If op <> "is" And (c.IsClassType(ta) Or ta = TY_NOTHING) And Not mProcFailed Then a = DefaultValue(a, ta, m.A(Node), ta, sa)

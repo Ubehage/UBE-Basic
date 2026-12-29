@@ -1,0 +1,40 @@
+Use.bas(21): error: s is a String, which needs memory management: a bare program has none
+Use.bas(26): error: v is a Variant, which needs memory management: a bare program has none
+Use.bas(31): error: t is a String, which needs memory management: a bare program has none
+Use.bas(36): error: a is an array without bounds, which needs memory management: a bare program has none
+Use.bas(41): error: GetTickCount needs memory management or an operating system, which a bare program does not have
+Use.bas(45): error: Print needs an object to print on (Form1.Print ...) or a file (Print #number, ...)
+Use.bas(49): error: MsgBox needs memory management or an operating system, which a bare program does not have
+Use.bas(53): error: CStr needs memory management or an operating system, which a bare program does not have
+Use.bas(57): error: Asc needs memory management or an operating system, which a bare program does not have
+Use.bas(61): error: a String that is made while the program runs needs memory management or an operating system, which a bare program does not have
+Use.bas(65): error: Sin needs memory management or an operating system, which a bare program does not have
+Use.bas(69): error: Exp needs memory management or an operating system, which a bare program does not have
+Use.bas(73): error: ^ (but for 2 ^ n, 4, 8, 16, 64 and 256 ^ n) needs memory management or an operating system, which a bare program does not have
+Use.bas(77): error: Rnd needs memory management or an operating system, which a bare program does not have
+Use.bas(81): error: Round to a number of decimals (of a Single or Double) needs memory management or an operating system, which a bare program does not have
+Use.bas(85): error: Val needs memory management or an operating system, which a bare program does not have
+Use.bas(89): error: Timer needs memory management or an operating system, which a bare program does not have
+Use.bas(93): error: a Single or Double made a Decimal needs memory management or an operating system, which a bare program does not have
+Use.bas(97): error: text as a number needs memory management or an operating system, which a bare program does not have
+Use.bas(101): error: a statement for files needs memory management or an operating system, which a bare program does not have
+Use.bas(105): error: a statement for files needs memory management or an operating system, which a bare program does not have
+Use.bas(109): error: GoSub needs memory management or an operating system, which a bare program does not have
+Use.bas(116): error: DoEvents needs memory management or an operating system, which a bare program does not have
+Use.bas(120): error: Err needs memory management or an operating system, which a bare program does not have
+Use.bas(124): error: Err needs memory management or an operating system, which a bare program does not have
+Use.bas(128): error: On Error needs memory management or an operating system, which a bare program does not have
+Use.bas(135): error: On Error needs memory management or an operating system, which a bare program does not have
+Use.bas(139): error: For with a Decimal needs memory management or an operating system, which a bare program does not have
+Use.bas(145): error: the fixed-size array mAny cannot be ReDim'd
+Use.bas(149): error: c is an object, which needs memory management: a bare program has none
+Use.bas(153): error: App needs memory management or an operating system, which a bare program does not have
+Use.bas(157): error: TypeName needs memory management or an operating system, which a bare program does not have
+Use.bas(161): error: Load needs memory management or an operating system, which a bare program does not have
+Use.bas(166): error: text as a number needs memory management or an operating system, which a bare program does not have
+Use.bas(170): error: FreeFile needs memory management or an operating system, which a bare program does not have
+Use.bas(174): error: the Mid statement needs a String or Variant variable
+Use.bas(178): error: Now needs memory management or an operating system, which a bare program does not have
+Use.bas(182): error: SyncLock needs memory management or an operating system, which a bare program does not have
+Use.bas(188): error: Shell needs memory management or an operating system, which a bare program does not have
+Use.bas(192): error: an array without bounds needs memory management or an operating system, which a bare program does not have

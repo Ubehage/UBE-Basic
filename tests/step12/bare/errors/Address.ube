@@ -1,0 +1,6 @@
+Type=Exe
+Module=Plain; Plain.bas
+Startup="Sub Main"
+Address=&H100001
+ExeName32="Address.bin"
+Bare=Yes

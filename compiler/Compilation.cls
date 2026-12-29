@@ -18,6 +18,9 @@ Option Explicit
 
 Public ProjectName As String
 Public TargetLinux As Boolean
+Public Bare As Boolean                 ' a program without an operating system (compiler/DESIGN.md "Programs without an operating system"): a raw file (TargetLinux too),
+Public Efi As Boolean                  ' or a UEFI program (Bare too)
+Public MainHasAsm As Boolean           ' its Main has an Asm block
 Public ThreadBytes As Long             ' the size of all PerThread variables
 Public HasLocks As Boolean             ' LookForLocks
 Public HasThreads As Boolean           ' LookForLocks: the program starts threads
