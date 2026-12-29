@@ -1,0 +1,5 @@
+Type=Exe
+Module=Plain; ..\Plain.bas
+LibraryCopy=Strings.bas; Names.bas
+Console=Yes
+Name="Names"

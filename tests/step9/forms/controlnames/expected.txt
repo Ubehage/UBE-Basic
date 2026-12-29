@@ -1,0 +1,24 @@
+Font: Font Font
+Font.Bold: True
+Picture: Picture
+Caption: Controls with a form's names, Controls with a form's names
+Width: Single True
+Left: Single ab a
+Tag: the form's the form's
+Visible: Boolean
+As Object: String Font
+As Form: String Font
+Me!Caption: TextBox box Caption
+Me!Font: box Font
+Me(Width): box Width
+Controls(Left): box Left
+Me!Tag(1): tag 1 tag 0
+all: 12 Font Picture Caption Width Left Visible Refresh Controls Date Tag Tag NameBox1 
+event: Caption_Change new
+event: Font_Change
+event: Refresh_Change
+event: Tag_Change 1
+event: Date_Change
+UserControl: Long True box BackColor a label, changed
+error: 0 
+from outside: Font String Single

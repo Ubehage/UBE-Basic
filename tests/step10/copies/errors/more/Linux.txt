@@ -1,0 +1,1 @@
+tests/step10/copies/errors/more/Linux.ube(3): warning: what tests/step10/copies/errors/more/Desktop.bas changes is changed for Linux only; for Windows the library's own is used

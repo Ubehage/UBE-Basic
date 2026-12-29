@@ -1,0 +1,6 @@
+Type=Exe
+Module=Boxes; Boxes.bas
+LibraryCopy=win-lib/Desktop.bas; Desktop.bas
+LibraryCopy=lin-lib/Desktop.bas; Desktop.bas
+Console=Yes
+Name="Both"

@@ -179,6 +179,8 @@ Private mHasHandlerLabel As Boolean ' the procedure has an On Error GoTo label
 Private mEachFlag() As String      ' of a For Each that is entered so: the slot that says whether it runs
 Private mLoopDo As Boolean         ' the innermost loop is a Do or While
 Private mInTest As Boolean         ' the test of such a loop, or of an If in it, is being made
+Private mVersion As Boolean        ' the procedure is another version of the library's (Compilation.MakeVersions)
+Private mAsked As Boolean          ' it calls the functions that are written in the Immediate window (DebugEval.BuiltIn): they are the program's calls
 Private mShare As Boolean          ' the program has threads, and this is a module of its own
 Private mLabelPath As String       ' per label: "|name=path" (CollectLabels)
 
@@ -339,9 +341,14 @@ Public Sub Work()
     Dim p As Long
     p = c.FirstPending(mIdx)
     Do While p >= 0
-        GenProc c.ProcNode(p)
+        If Not c.CheckOnly Or Not m.IsLibrary Then
+            GenProc c.ProcNode(p), p
+        ElseIf m.IsCopied(c.ProcNode(p)) And Not c.IsVersion(p) Then
+            GenProc c.ProcNode(p), p
+        End If
         p = c.NextPending(p)
     Loop
+    If c.CheckOnly And m.IsLibrary Then Exit Sub
     If c.ClassPending(mIdx) Then
         Set mClassGen = New ClassGen
         mFuncs.Append mClassGen.Generate(Me, c, mIdx, d)
@@ -1818,18 +1825,25 @@ End Function
 
 ' ================================================================ procedures
 
-Private Sub GenProc(ByVal Node As Long)
-    Dim p As Long, s As String, sym As String, linkage As String, i As Long
+' Procedure P, at Node. (P may be another version of the one at Node: Compilation.MakeVersions.)
+Private Sub GenProc(ByVal Node As Long, ByVal P As Long)
+    Dim s As String, sym As String, linkage As String, i As Long
     mProc = Node
+    mVersion = False
+    mAsked = c.HasCopies And c.DebugBuild And m.IsLibrary And m.ModuleName = "DebugEval" And m.Text(Node) = "BuiltIn"
+    If c.HasCopies Then
+        mVersion = c.IsVersion(P)
+        If m.CopyNode > 0 Then mShare = (c.HasThreads Or c.Bare) And m.IsCopied(Node)
+    End If
     mIsFunction = (m.Flags(Node) And PF_FUNCTION) <> 0
     mResultType = m.TypeId(Node)
     ResetProc
     mHasHandler = HasHandler(m.B(Node))
-    If c.DebugBuild Then mDbg = c.Debugged(mIdx) And (m.FirstMade = 0 Or Node < m.FirstMade) And Left$(m.Text(Node), 1) <> "$"
+    If c.DebugBuild Then mDbg = c.Debugged(mIdx) And (m.FirstMade = 0 Or Node < m.FirstMade) And Left$(m.Text(Node), 1) <> "$" And (Not m.IsLibrary Or (m.IsCopied(Node) And Not mVersion))
     CollectLabels m.B(Node)
     If mJumps <> "" Then FindEntered
 
-    sym = c.ProcSymbol(c.FindProcKind(m.Text(Node), mIdx, ProcKindOfNode(Node)))
+    sym = c.ProcSymbol(P)
     If (m.Flags(Node) And (PF_PUBLIC Or PF_FRIEND)) <> 0 Then linkage = "" Else linkage = "internal "
     If m.IsClass Then
         If c.ClassExtended(mIdx) And (LCase$(m.Text(Node)) = "class_initialize" Or LCase$(m.Text(Node)) = "class_terminate") Then linkage = ""
@@ -2048,12 +2062,14 @@ End Sub
 Private Sub DebugAt(ByVal Line As String)
     If Not mDbg Or Line = "" Then Exit Sub
     mDbgLine = Val(Line)
+    If m.CopyAt > 0 Then mDbgLine = mDbgLine - m.CopyAt + 1
     mDbgCol = Val(Mid$(Line, InStr(Line, ":") + 1))
     mDbgStop = True
 End Sub
 
 Private Sub DebugPlace(ByVal Node As Long)
     mDbgLine = m.NodeLine(Node)
+    If m.CopyAt > 0 Then mDbgLine = mDbgLine - m.CopyAt + 1
     mDbgCol = m.NodeCol(Node)
 End Sub
 
@@ -2208,7 +2224,7 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".s") & " = internal constant [" & (mStmtCount + 1) & " x { i32, i32, i32 }] [{ i32, i32, i32 } zeroinitializer" & mDbgList.ToText() & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".b") & " = internal constant [" & mDbgBlockCount & " x { i32, i32 }] [" & mDbgBlocks & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".l") & " = internal constant [" & n & " x " & DEBUG_ENTRY & "] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & ", align 8"
-    mConsts.AppendLine info & " = internal constant { ptr, ptr, i64, ptr, i64, ptr, i64, ptr } { ptr " & StringConst(m.Text(Node)) & ", ptr " & SymRef("dbg.m." & m.SymbolName) & _
+    mConsts.AppendLine info & " = internal constant { ptr, ptr, i64, ptr, i64, ptr, i64, ptr } { ptr " & StringConst(Unmarked(m.Text(Node))) & ", ptr " & SymRef("dbg.m." & m.SymbolName) & _
         ", i64 " & mStmtCount & ", ptr " & SymRef("dbg.p." & Sym & ".s") & ", i64 " & n & ", ptr " & SymRef("dbg.p." & Sym & ".l") & ", i64 " & flags & ", ptr " & SymRef("dbg.p." & Sym & ".b") & " }, align 8"
 End Sub
 
@@ -2254,6 +2270,11 @@ Private Function CasedIn(ByVal N As Long, ByVal Name As String) As String
     Loop
 End Function
 
+' A name as it is written: without the mark of what only the project's copies have (SourceModule.MarkCopyNames).
+Private Function Unmarked(ByVal Name As String) As String
+    Unmarked = Replace(Name, STD_MARK, "")
+End Function
+
 ' The record of a variable (DEBUG_ENTRY) of type Ty, declared by node Decl of module Cm (0: without bounds of its own); it is at Place + At.
 ' Flags: 1 At is in the thread's block, 2 a constant, 4 Private, 8 an array whose elements are there themselves, 16 As New (then what makes the object
 ' stands where else n of a String * n does), 32 Static, 64 a control, 128 the address is not here but there.
@@ -2296,7 +2317,7 @@ Private Function DebugEntry(ByVal Name As String, ByVal Ty As Long, ByVal Cm As 
     End If
     maker = CStr(fixed)
     If (Flags And 16) <> 0 And c.IsClassType(ety) Then maker = PtrToConst(NewSymbol(ety - TY_CLASS))
-    DebugEntry = DEBUG_ENTRY & " { ptr " & StringConst(Name) & ", ptr " & StringConst(kind) & ", i64 " & word & ", i64 " & dims & ", ptr " & info & _
+    DebugEntry = DEBUG_ENTRY & " { ptr " & StringConst(Unmarked(Name)) & ", ptr " & StringConst(Unmarked(kind)) & ", i64 " & word & ", i64 " & dims & ", ptr " & info & _
         ", i64 " & maker & ", i64 " & c.StoreSize(ety) & ", ptr " & bounds & ", ptr " & Place & ", i64 " & At & ", i64 " & Flags & ", i64 " & ElemKind(ety) & " }"
 End Function
 
@@ -2382,6 +2403,7 @@ Private Sub WriteDebugModule()
         If c.ProcModule(i) = mIdx And Not c.ProcIsDeclare(i) Then
             nm = m.Text(c.ProcNode(i))
             If Left$(nm, 9) = "$declare." Then nm = Mid$(nm, 10): flags = flags Or 4
+            If m.IsLibrary Then If Not m.IsCopied(c.ProcNode(i)) Or c.IsVersion(i) Then nm = "$" Else nm = Unmarked(nm)
             If (m.FirstMade = 0 Or c.ProcNode(i) < m.FirstMade Or (flags And 4) <> 0) And Left$(nm, 1) <> "$" Then
                 use = LateUse(-1, i)
                 If mProcFailed Then Exit Sub
@@ -2408,12 +2430,12 @@ Private Sub WriteDebugModule()
                 If c.IsArrayType(m.TypeId(n)) And m.B(n) <> 0 Then slot = 8
                 AddEntry list, f, DebugEntry(m.Text(n), m.TypeId(n), m, n, "null", c.UdtMemberOffset(i, k), slot)
             Next
-            AddEntry types, nt, "{ ptr, ptr, i64, ptr } { ptr " & UdtInfoSym(i) & ", ptr " & StringConst(c.UdtName(i)) & ", i64 " & f & ", ptr " & _
+            AddEntry types, nt, "{ ptr, ptr, i64, ptr } { ptr " & UdtInfoSym(i) & ", ptr " & StringConst(Unmarked(c.UdtName(i))) & ", i64 " & f & ", ptr " & _
                 DebugTable(sym & ".f" & i, f, DEBUG_ENTRY, list) & " }"
         End If
     Next
     mConsts.AppendLine SymRef(sym) & " = constant { ptr, ptr, i64, i64, i64, i64, ptr, i64, ptr, i64, ptr, ptr, ptr, ptr, ptr } { ptr " & StringConst(m.ModuleName) & ", ptr " & _
-        StringConst(m.FileName) & ", i64 " & c.DebugAt(mIdx) & ", i64 0, i64 " & flags & ", i64 " & nv & ", ptr " & DebugTable(sym & ".v", nv, DEBUG_ENTRY, vars) & ", i64 " & np & _
+        StringConst(IIfS(m.CopyAt > 0, m.CopyFile, m.FileName)) & ", i64 " & c.DebugAt(mIdx) & ", i64 0, i64 " & flags & ", i64 " & nv & ", ptr " & DebugTable(sym & ".v", nv, DEBUG_ENTRY, vars) & ", i64 " & np & _
         ", ptr " & DebugTable(sym & ".p", np, "{ ptr, i64, i64, ptr }", procs) & ", i64 " & nt & ", ptr " & DebugTable(sym & ".t", nt, "{ ptr, ptr, i64, ptr }", types) & _
         ", ptr " & ci & ", ptr " & SymRef(sym & ".n") & ", ptr " & own & ", ptr " & maker & " }, align 8"
 End Sub
@@ -2498,7 +2520,7 @@ End Function
 
 ' The module calls members named Name (or one of the marks of mLate) at run time.
 Private Sub NoteLate(ByVal Name As String)
-    If m.IsLibrary Then Exit Sub
+    If m.IsLibrary Then If Not FromProgram() Then Exit Sub
     If InStr("|" & mLate, "|" & Name & "|") = 0 Then mLate = mLate & Name & "|"
 End Sub
 
@@ -2565,11 +2587,13 @@ End Function
 Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args As Long, ByVal ValueNode As Long, ByVal Kind As Long, _
     ByRef ResTy As Long, ByRef ResTemp As String, Optional ByVal InVariant As Boolean) As String
     Dim list As String, n As Long, names As String, nn As Long, v As String, vty As Long, ts As String, p As String, site As String
-    Dim fixSaved As String, written As String
+    Dim fixSaved As String, written As String, mark As String
     fixSaved = mFixBack: mFixBack = ""
     written = Name
     Name = LCase$(Name)
     NoteLate IIfS(Name = "", ".", Name)
+    ' (the name with the mark finds the project's copy where the class has one, else the same member: WriteLateTable)
+    If c.HasCopies Then If c.CopiedName(Name) Then If FromProgram() Then mark = STD_MARK: NoteLate Name & mark
     list = LateArgs(Args, n, names, nn)
     If mProcFailed Then Exit Function
     If ValueNode <> 0 Then
@@ -2580,7 +2604,7 @@ Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args A
         p = NewTmp(): Emit p & " = getelementptr inbounds i8, ptr " & list & ", i64 " & (8 * n)
         Emit "store ptr " & v & ", ptr " & p & ", align 8"
     End If
-    site = LateSite(written)
+    site = LateSite(written, mark)
     ResTemp = NewTempSlot(SK_VARIANT)
     ResTy = TY_VARIANT
     GenLate = ResTemp
@@ -2594,6 +2618,13 @@ End Function
 Private Sub NoteByName(ByVal Node As Long)
     Node = Whole(Node)
     If m.Kind(Node) = ND_STR Then NoteLate IIfS(m.Text(Node) = "", ".", LCase$(m.Text(Node))) Else NoteLate "*"
+    If c.HasCopies Then
+        If m.Kind(Node) <> ND_STR Then
+            NoteLate STD_MARK & "*"
+        ElseIf c.CopiedName(LCase$(m.Text(Node))) Then
+            NoteLate LCase$(m.Text(Node)) & STD_MARK
+        End If
+    End If
 End Sub
 
 ' The tables of Late.bas for every class, with an adapter for each member the program calls by name: Names is "|name|name|"
@@ -2634,8 +2665,8 @@ End Function
 Private Sub WriteLateTable(ByVal K As Long, ByVal Names As String)
     Dim j As Long, n As Long, i As Long, nm() As String, sym() As String, hash() As Long, uses() As String, dflt As String, itemsOf As String
     Dim w As String, t As String, h As Long, list As String, slot As Long, all As Boolean, others As Boolean, want As Boolean
-    ReDim nm(0 To c.ClassSlotCount(K)): ReDim hash(0 To c.ClassSlotCount(K))
-    ReDim uses(0 To 4 * c.ClassSlotCount(K) + 3)
+    ReDim nm(0 To 3 * c.ClassSlotCount(K)): ReDim hash(0 To 3 * c.ClassSlotCount(K))
+    ReDim uses(0 To 12 * c.ClassSlotCount(K) + 3)
     dflt = LCase$(c.ClassDefault(K))
     itemsOf = LCase$(c.ClassEnum(K))
     If c.InnerOf(K) >= 0 Then
@@ -2652,24 +2683,16 @@ Private Sub WriteLateTable(ByVal K As Long, ByVal Names As String)
         If c.SlotFriend(K, j) Then want = False
         If Not c.SlotSeen(K, j, -1) Then want = False
         If want Then
-            For i = 0 To n - 1
-                If nm(i) = w Then Exit For
-            Next
-            If i = n Then
-                ' in the order of the hashes
-                h = LateHash(w)
-                Do While i > 0
-                    If hash(i - 1) <= h Then Exit Do
-                    nm(i) = nm(i - 1): hash(i) = hash(i - 1)
-                    For slot = 0 To 3: uses(4 * i + slot) = uses(4 * (i - 1) + slot): Next
-                    i = i - 1
-                Loop
-                nm(i) = w: hash(i) = h
-                For slot = 0 To 3: uses(4 * i + slot) = "": Next
-                n = n + 1
-            End If
-            uses(4 * i + c.SlotKind(K, j)) = LateUseOnce(K, j)
+            t = LateUseOnce(K, j)
+            PutLate nm, hash, uses, n, w, c.SlotKind(K, j), t
             If mProcFailed Then Exit Sub
+            If c.HasCopies Then
+                ' the same names with the mark, for the project's calls: the copy, or the member itself where it has none
+                t = CopyUse(K, j, t)
+                If InStr(Names, "|" & w & STD_MARK & "|") > 0 Or (c.CopiedName(w) And InStr(Names, "|" & STD_MARK & "*|") > 0) Then PutLate nm, hash, uses, n, w & STD_MARK, c.SlotKind(K, j), t
+                If w = dflt And (InStr(Names, "|" & STD_MARK & "|") > 0 Or (c.CopiedName("") And InStr(Names, "|" & STD_MARK & "*|") > 0)) Then PutLate nm, hash, uses, n, STD_MARK, c.SlotKind(K, j), t
+                If mProcFailed Then Exit Sub
+            End If
         End If
     Next
     ReDim sym(0 To 2)
@@ -2690,6 +2713,42 @@ Private Sub WriteLateTable(ByVal K As Long, ByVal Names As String)
     mConsts.AppendLine SymRef(m.SymbolName & ".$late") & " = constant { i64, ptr, ptr, [" & n & " x ptr] } { i64 " & n & ", ptr " & sym(0) & _
         ", ptr " & sym(1) & ", [" & n & " x ptr] " & list & " }, align 8"
 End Sub
+
+' Use is what the member W is for one kind of call. The table is in the order of the hashes.
+Private Sub PutLate(nm() As String, hash() As Long, uses() As String, ByRef n As Long, ByVal W As String, ByVal Kind As Long, ByVal Use As String)
+    Dim i As Long, h As Long, slot As Long
+    For i = 0 To n - 1
+        If nm(i) = W Then Exit For
+    Next
+    If i = n Then
+        h = LateHash(W)
+        Do While i > 0
+            If hash(i - 1) <= h Then Exit Do
+            nm(i) = nm(i - 1): hash(i) = hash(i - 1)
+            For slot = 0 To 3: uses(4 * i + slot) = uses(4 * (i - 1) + slot): Next
+            i = i - 1
+        Loop
+        nm(i) = W: hash(i) = h
+        For slot = 0 To 3: uses(4 * i + slot) = "": Next
+        n = n + 1
+    End If
+    uses(4 * i + Kind) = Use
+End Sub
+
+' LateUse of what the project's calls of slot j reach; Plain, that of the slot itself, when it is that.
+Private Function CopyUse(ByVal K As Long, ByVal j As Long, ByVal Plain As String) As String
+    Dim pi As Long, keep As SourceModule
+    CopyUse = Plain
+    pi = c.SlotProc(K, j)
+    If pi < 0 Then Exit Function
+    If c.CopyFor(pi, False) = pi Then Exit Function
+    pi = c.CopyFor(pi, False)
+    Set keep = m
+    Set m = c.Module(c.ProcModule(pi))
+    If mLateUse(pi) = "" Then mLateUse(pi) = LateUse(-1, pi)
+    CopyUse = mLateUse(pi)
+    Set m = keep
+End Function
 
 Private Function LateUseRef(ByVal Sym As String) As String
     If Sym = "" Then LateUseRef = ", ptr null" Else LateUseRef = ", ptr " & Sym
@@ -6288,7 +6347,7 @@ Private Sub GenCallStatement(ByVal Node As Long)
     If StringsForm(pi, Node, ty, ts, unused) Then Exit Sub      ' Call InStr(a, b): the result is not used
     If m.B(Node) = 0 And c.Module(c.ProcModule(pi)).IsLibrary Then
         ' Randomize without a number: the time of day
-        If c.Module(c.ProcModule(pi)).ModuleName = "Math" And c.Module(c.ProcModule(pi)).Text(c.ProcNode(pi)) = "Randomize" Then
+        If Not HasCopy(pi) And c.Module(c.ProcModule(pi)).ModuleName = "Math" And c.Module(c.ProcModule(pi)).Text(c.ProcNode(pi)) = "Randomize" Then
             pi = c.NeedRuntime("Runtime", "RndSeedTimer")
         End If
     End If
@@ -6330,6 +6389,41 @@ Private Function ResolveProc(ByVal Callee As Long) As Long
     End If
 End Function
 
+' The code that is being made counts as the project's own: what its author wrote, and the copies of procedures of the library.
+Private Function FromProgram() As Boolean
+    If mProc = 0 Then Exit Function
+    If m.IsLibrary Then FromProgram = (m.IsCopied(mProc) And Not mVersion) Or mAsked Else FromProgram = Not Privileged()
+End Function
+
+' What a call of Pi reaches from here (Compilation.CopyFor). CalleeRef: its address from a table of an object; there it may be another class's, which stays.
+Private Function ToCopy(ByVal Pi As Long, ByRef CalleeRef As String) As Long
+    Dim t As String, u As String
+    ToCopy = Pi
+    If Not mVersion Then If Not FromProgram() Then Exit Function
+    ToCopy = c.CopyFor(Pi, mVersion)
+    If ToCopy = Pi Or CalleeRef = "" Then Exit Function
+    NeedDeclare Pi: NeedDeclare ToCopy
+    t = NewTmp(): Emit t & " = icmp eq ptr " & CalleeRef & ", " & SymRef(c.ProcSymbol(Pi))
+    u = NewTmp(): Emit u & " = select i1 " & t & ", ptr " & SymRef(c.ProcSymbol(ToCopy)) & ", ptr " & CalleeRef
+    CalleeRef = u
+End Function
+
+' The project's own code calls Pi, and has a changed copy of it.
+Private Function HasCopy(ByVal Pi As Long) As Boolean
+    If c.HasCopies Then If c.IsChanged(Pi) Then HasCopy = FromProgram()
+End Function
+
+' The procedure that a call of Pi with these arguments goes to: SearchTwin, and the project's copies.
+Private Function CalledFor(ByVal Pi As Long, ByVal Args As Long, ByRef CalleeRef As String) As Long
+    If c.HasCopies Then
+        If HasCopy(Pi) Then CalledFor = ToCopy(Pi, CalleeRef): Exit Function
+        ' (the project's CallByName finds its copies)
+        If c.CopiedNames <> "|" Then If c.Module(c.ProcModule(Pi)).IsLibrary Then If c.Module(c.ProcModule(Pi)).Text(c.ProcNode(Pi)) = "CallByName" Then If FromProgram() Then Pi = c.NeedRuntime("Late", "CallCopyByName")
+    End If
+    CalledFor = SearchTwin(Pi, Args)
+    If c.HasCopies Then CalledFor = ToCopy(CalledFor, CalleeRef)
+End Function
+
 ' Calls procedure Pi with the argument chain Args. WantValue: the call is in an expression and must
 ' give a value. Returns the value (for a Function) with its type, and the temporary slot of a String or
 ' object result. A member of a class gets its object as MeVal (a procedure of this class called by its
@@ -6341,7 +6435,7 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
     Dim pm As SourceModule, pn As Long, p As Long, a As Long, isFn As Boolean
     Dim argList As String, vals() As String, tys() As Long, temps() As String, n As Long, i As Long
     Dim isDecl As Boolean, ex() As Long, seq() As Long, pnode() As Long, k As Long, extra As Long, aw As Long, ai As Long, adm As Long, adn As Long
-    Pi = SearchTwin(Pi, Args)
+    Pi = CalledFor(Pi, Args, CalleeRef)
     Set pm = c.Module(c.ProcModule(Pi))
     pn = c.ProcNode(Pi)
     isFn = (pm.Flags(pn) And PF_FUNCTION) <> 0
@@ -6369,7 +6463,7 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
     ' the argument of each parameter (by position or by name)
     If ValueNode <> 0 Then extra = 1
     If Not MatchArgs(pm, pn, Args, extra, Node, ex, seq, pnode, n) Then Exit Function
-    If pm.IsLibrary And pm.Text(pn) = "CallByName" Then NoteByName ex(2)
+    If pm.IsLibrary Then If pm.Text(pn) = "CallByName" Or pm.Text(pn) = "CallCopyByName" Then NoteByName ex(2)
     If isDecl Then GenCall = GenDeclCall(Pi, pm, pn, CalleeRef, ex, seq, pnode, n, Node, ResTy, ResTemp): Exit Function
     For i = 1 To n
         ex(i) = WithoutByVal(pm, pnode(i), ex(i))
@@ -7222,6 +7316,7 @@ Private Function GenCallNew(ByVal Node As Long, ByRef ResTy As Long, ByRef ResTe
         pi = ResolveProc(callee)
     End If
     If pi < 0 Then Exit Function
+    If c.HasCopies Then pi = ToCopy(pi, fn)
     Set pm = c.Module(c.ProcModule(pi))
     pn = c.ProcNode(pi)
     isDecl = c.ProcIsDeclare(pi)
@@ -8660,10 +8755,10 @@ Private Function LateInner(ByVal Node As Long, ByVal Keep As Boolean, ByRef Hold
 End Function
 
 ' The record of a place that uses the member Name at run time (std-lib's Late).
-Private Function LateSite(ByVal Name As String) As String
+Private Function LateSite(ByVal Name As String, Optional ByVal Mark As String) As String
     mStrCount = mStrCount + 1
     LateSite = "@late.site." & mStrCount
-    mConsts.AppendLine LateSite & " = internal global { ptr, i64, ptr, ptr } { ptr " & StringConst(LCase$(Name)) & ", i64 " & LateHash(LCase$(Name)) & _
+    mConsts.AppendLine LateSite & " = internal global { ptr, i64, ptr, ptr } { ptr " & StringConst(LCase$(Name) & Mark) & ", i64 " & LateHash(LCase$(Name) & Mark) & _
         ", ptr null, ptr " & StringConst(Name) & " }, align 8"
 End Function
 
@@ -9027,6 +9122,7 @@ Private Function DefaultValue(ByVal V As String, ByVal Ty As Long, ByVal Node As
     End If
     If Ty = ObjectType() Then
         t = HoldVariant(V, Ty, "", Node)
+        If c.CopiedName("") Then If FromProgram() Then DefaultValue = GenLate(V, "", 0, 0, 3, ResTy, ResTemp): Exit Function
         ResTemp = NewTempSlot(SK_VARIANT)
         ResTy = TY_VARIANT
         DefaultValue = ResTemp
@@ -9069,6 +9165,8 @@ Private Sub GenDefaultLet(ByVal Target As Long, ByVal ValueNode As Long)
     p = EvalReceiver(Target, 0, ValueNode, K)
     If mProcFailed Then Exit Sub
     If K < 0 Then
+        ' (the project's copy of a default member is found as other late members are)
+        If c.CopiedName("") Then If FromProgram() Then v = GenLate(p, "", 0, ValueNode, 4, rty, rts, K = -2): Exit Sub
         v = Eval(ValueNode, rty, rts)
         If mProcFailed Then Exit Sub
         v = LetVariant(v, rty, rts, ValueNode)
@@ -9427,7 +9525,7 @@ End Function
 Private Function IsTimer(ByVal Pi As Long) As Boolean
     If Pi < 0 Then Exit Function
     If Not c.Module(c.ProcModule(Pi)).IsLibrary Then Exit Function
-    IsTimer = c.Module(c.ProcModule(Pi)).ModuleName = "DateTime" And c.Module(c.ProcModule(Pi)).Text(c.ProcNode(Pi)) = "Timer"
+    IsTimer = Not HasCopy(Pi) And c.Module(c.ProcModule(Pi)).ModuleName = "DateTime" And c.Module(c.ProcModule(Pi)).Text(c.ProcNode(Pi)) = "Timer"
 End Function
 
 ' The value V of Node, a Single when Node is Timer.
@@ -9484,6 +9582,7 @@ Private Function EvalAddressOf(ByVal Node As Long, ByRef Ty As Long) As String
         End If
         p = pm.NextNode(p)
     Loop
+    If c.HasCopies Then pi = ToCopy(pi, "")
     sym = c.ProcSymbol(pi) & ".$cb"
     NeedThunk pi, sym
     EvalAddressOf = NewTmp()
@@ -9662,6 +9761,7 @@ Private Function RuntimeCallRaw(ByVal Name As String, ByVal Args As String, ByVa
     If pi < 0 Then pi = c.FindRuntime("Components", Name)
     If pi < 0 Then pi = c.FindRuntime("DebugTalk", Name)
     If pi < 0 Then c.Lacks "Runtime." & Name
+    If c.HasCopies Then pi = ToCopy(pi, "")
     NeedDeclare pi
     a = "ptr %tb"
     If Args <> "" Then a = a & ", " & Args
@@ -11979,6 +12079,7 @@ Private Function ProjectValue(ByVal Name As String, ByRef Ty As Long) As String
         ProjectValue = "0"
         Exit Function
     Case "projectnametext": s = c.ProjectName
+    Case "projectcopiednames": s = c.CopiedNames
     Case "projecttitletext": s = c.Project.Title
     Case "projecthelptext": s = c.Project.HelpFile
     Case "projectcommentstext": s = c.Project.Comments
@@ -12181,7 +12282,9 @@ Private Function StringsForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As L
     If Not pm.IsLibrary Then Exit Function
     nm = LCase$(pm.Text(c.ProcNode(Pi)))
     If IsArrayFn(Pi) Then Result = GenArrayFn(m.B(Node), Node, Ty, TempSlot): StringsForm = True: Exit Function
+    If c.HasCopies Then If HasCopy(Pi) Then OneBefore Node, nm
     If VariantForm(Pi, nm, LCase$(pm.ModuleName), Node, Ty, TempSlot, Result) Then StringsForm = True: Exit Function
+    If c.HasCopies Then If HasCopy(Pi) Then Exit Function
     If nm = "iif" Then StringsForm = GenIIf(Node, Ty, TempSlot, Result): Exit Function
     If LCase$(pm.ModuleName) = "conversion" Then
         If nm = "str" Then StringsForm = GenStr(Pi, Node, Ty, TempSlot, Result)
@@ -12223,6 +12326,19 @@ Private Function StringsForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As L
     If mProcFailed Then Ty = TY_LONG: Result = "0"
     StringsForm = True
 End Function
+
+' InStr(a, b), where the project has a copy of InStr, as InStr(1, a, b): the copy has all the parameters.
+Private Sub OneBefore(ByVal Node As Long, ByVal Name As String)
+    Dim a As Long, x As Long
+    If Name <> "instr" And Name <> "instrb" Then Exit Sub
+    If ChainCount(m, m.B(Node)) <> 2 Or HasNamedArg(m.B(Node)) Then Exit Sub
+    x = m.NewNode(ND_NUM, m.NodeLine(Node))
+    m.Text(x) = "1"
+    a = m.NewNode(m.Kind(m.B(Node)), m.NodeLine(Node))
+    m.A(a) = x
+    m.NextNode(a) = m.B(Node)
+    m.B(Node) = a
+End Sub
 
 ' InStr with two arguments.
 Private Function InStr2Proc() As Long
@@ -12547,6 +12663,7 @@ Private Function VariantForm(ByVal Pi As Long, ByVal Nm As String, ByVal Module 
     Dim x As Long, a As Long, v As String, vty As Long, ts As String, cnt As Long
     If m.B(Node) = 0 Then Exit Function
     If Module = "math" And Nm = "randomize" Then
+        If HasCopy(Pi) Then Exit Function
         x = m.A(m.B(Node))
         If m.Kind(x) = ND_NAMEDARG Then x = m.A(x)
         If Not GivesVariant(x) Or m.NextNode(m.B(Node)) <> 0 Then Exit Function
@@ -12604,7 +12721,7 @@ Private Function TextForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As Long
     Dim pm As SourceModule, pn As Long, ex() As Long, seq() As Long, pnode() As Long, n As Long, k As Long, i As Long, j As Long
     Dim vals() As String, aty As Long, ats As String, v As String, vty As Long, ts As String, s As String, done As String
     Dim nulls() As String, nullCount As Long, args As String, p As Long
-    Pi = SearchTwin(Pi, m.B(Node))
+    Pi = CalledFor(Pi, m.B(Node), "")
     Set pm = c.Module(c.ProcModule(Pi))
     pn = c.ProcNode(Pi)
     If Not MatchArgs(pm, pn, m.B(Node), 0, Node, ex, seq, pnode, n) Then Exit Function

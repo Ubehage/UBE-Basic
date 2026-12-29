@@ -1,0 +1,8 @@
+Type=Exe
+Module=Plain; Plain.bas
+LibraryCopy=Strings.bas
+LibraryCopy=Math.bas; NotThere.bas
+LibraryCopy=Math.bas; Collection.cls
+LibraryCopy=math.bas; Strings.bas
+Console=Yes
+Name="Lines"

@@ -46,6 +46,26 @@ Private mHasCom As Boolean              ' it has classes and constants of type l
 
 Private mMod() As SourceModule
 Private mModInternal() As Boolean
+Public CheckOnly As Boolean             ' nothing is made: of the library only the project's copies are looked at
+Public HasCopies As Boolean             ' the project has copies of procedures of the library (compiler/DESIGN.md "Library copies"):
+Private mCopyMark() As Long             ' of each procedure: 1 a changed copy, 2 another version of one of the library's that calls changed helpers
+Private mCopyFrom() As Long             ' and which of the library's it stands for;
+Private mCopyOf() As Long               ' what the project's own calls of it reach,
+Private mVersionOf() As Long            ' and those in such another version
+Private mCopiedNames As String          ' "|text|move|": the members of classes that have one, and "|" of a default member
+' The functions of VB6. No variable, constant or member of an Enum of the program has the name of one (CheckNames); it may have that of a function that
+' UBE added (owner, 2026-12-29): the variable is the nearest then, and Information.LastError() the function.
+Private Const VB_FUNCTIONS As String = _
+    " abs array asc ascb ascw atn calendar callbyname cbool cbyte ccur cdate cdbl cdec choose chr chrb chrw cint clng command cos " & _
+    "createobject csng cstr curdir cvar cvdate cverr date dateadd datediff datepart dateserial datevalue day ddb dir doevents environ " & _
+    "eof erl err error exp fileattr filedatetime filelen filter fix format formatcurrency formatdatetime formatnumber formatpercent " & _
+    "forms freefile fv getallsettings getattr getobject getsetting hex hour iif imestatus input inputb instr instrb instrrev int ipmt " & _
+    "irr isarray isdate isempty iserror ismissing isnull isnumeric isobject join lbound lcase left leftb len lenb loadpicture " & _
+    "loadresdata loadrespicture loadresstring loc lof log ltrim macid macscript mid midb minute mirr month monthname now nper npv " & _
+    "objptr oct partition pmt ppmt printers pv qbcolor rate replace rgb right rightb rnd round rtrim second seek sgn shell sin sln " & _
+    "space split sqr str strcomp strconv string strptr strreverse switch syd tan time timer timeserial timevalue trim typename ubound " & _
+    "ucase val varptr vartype weekday weekdayname year "
+Private mAddedNames As String               ' "|lasterror|asca|": the functions that UBE added which the program has variables named after
 Private mMdiForm As Long                    ' the variable that is the project's MDI form, and 1; 0: there is none
 Private mModCount As Long
 
@@ -240,7 +260,7 @@ Private Sub Levels(ByRef Name As String, ByVal FromModule As Long, ByRef First A
     First = 1
     Last = 2
     If StdOnly(Name) Then First = 2: Exit Sub
-    If mHasCom Then
+    If mHasCom Or HasCopies Then
         Library = TakeLibrary(Name)
         If Library = OWN_LIB Then Library = "": Last = 1: Exit Sub
         If Library <> "" Then First = 3: Last = 3: Exit Sub
@@ -473,15 +493,18 @@ End Function
 ' modules first, so its own module hides a std-lib module of the same name; std-lib's code (and
 ' FromModule -1, the compiler's own calls) sees std-lib's modules only.
 Public Function FindModule(ByVal Name As String, ByVal FromModule As Long) As Long
-    Dim i As Long, pass As Long, first As Long
+    Dim i As Long, pass As Long, first As Long, last As Long
     Name = LCase$(Name)
     first = 1
-    If FromModule < 0 Or StdOnly(Name) Then
+    last = 2
+    If HasCopies And Left$(Name, 3) = COM_MARK & OWN_LIB & COM_MARK Then
+        Name = Mid$(Name, 4): last = 1          ' (the program's: NamesInCopies)
+    ElseIf FromModule < 0 Or StdOnly(Name) Then
         first = 2
     ElseIf mMod(FromModule).IsLibrary Then
         first = 2
     End If
-    For pass = first To 2
+    For pass = first To last
         For i = 0 To mModCount - 1
             If mMod(i).IsLibrary = (pass = 2) And LCase$(mMod(i).ModuleName) = Name Then
                 FindModule = i: Exit Function
@@ -534,6 +557,7 @@ Public Sub CollectDeclarations(ByVal Diag As Diagnostics)
         Set mm = mMod(i)
         n = mm.A(mm.RootNode)
         Do While n <> 0
+            If mm.CopyNode > 0 Then If mm.IsCopied(n) Then If AddCopy(mm, i, n) Then GoTo NextOne
             Select Case mm.Kind(n)
             Case ND_PROC, ND_DECLARE
                 kind = ProcKindOf(mm, n)
@@ -574,6 +598,7 @@ Public Sub CollectDeclarations(ByVal Diag As Diagnostics)
                     AddEnum mm, i, n, Diag
                 End If
             End Select
+NextOne:
             n = mm.NextNode(n)
         Loop
     Next
@@ -581,6 +606,199 @@ Public Sub CollectDeclarations(ByVal Diag As Diagnostics)
     If Diag.Count = 0 Then CheckNames Diag
     If Diag.Count = 0 Then CheckMdi Diag
     If Diag.Count = 0 Then AddPredeclared
+End Sub
+
+' Item Node of module M is from the project's copies: a changed procedure gets a place of its own beside the library's. False: it is something new, which
+' only the copies know.
+Private Function AddCopy(ByVal mm As SourceModule, ByVal M As Long, ByVal Node As Long) As Boolean
+    Dim k As Long
+    HasCopies = True
+    Select Case mm.Kind(Node)
+    Case ND_DIM
+        mm.Flags(Node) = mm.Flags(Node) And Not DF_PUBLIC
+    Case ND_DECLARE
+        mm.Flags(Node) = mm.Flags(Node) And Not PF_PUBLIC
+    Case ND_PROC
+        mm.Flags(Node) = mm.Flags(Node) Or PF_COPY
+        If Right$(mm.Text(Node), 1) = STD_MARK Then mm.Flags(Node) = mm.Flags(Node) And Not (PF_PUBLIC Or PF_FRIEND): Exit Function
+        k = FindProcKind(mm.Text(Node), M, ProcKindOf(mm, Node))
+        If k < 0 Then Exit Function
+        ' (attributes that the copy may have lost)
+        mm.Flags(Node) = mm.Flags(Node) Or (mm.Flags(mProcNode(k)) And (PF_DEFAULT Or PF_NEWENUM Or PF_ARGNEEDED))
+        AddProc mm.Text(Node) & STD_MARK, M, Node, False, (mm.Flags(Node) And PF_PUBLIC) <> 0, ProcKindOf(mm, Node)
+        MarkCopy mProcCount - 1, 1, k
+        CollectStatics mm, M, Node, mm.B(Node)
+        AddCopy = True
+    End Select
+End Function
+
+Private Sub MarkCopy(ByVal P As Long, ByVal Mark As Long, ByVal Original As Long)
+    ReDim Preserve mCopyMark(0 To mProcCount)
+    ReDim Preserve mCopyFrom(0 To mProcCount)
+    mCopyMark(P) = Mark
+    mCopyFrom(P) = Original
+End Sub
+
+' What a call of procedure Pi reaches from the project's own code and from a copy (InVersion False), or from another version of a procedure of the library.
+Public Function CopyFor(ByVal Pi As Long, ByVal InVersion As Boolean) As Long
+    CopyFor = Pi
+    If Pi < 0 Or Pi > UBound(mCopyOf) Then Exit Function
+    If InVersion Then CopyFor = mVersionOf(Pi) Else CopyFor = mCopyOf(Pi)
+End Function
+
+' The project has a changed copy of procedure Pi.
+Public Function IsChanged(ByVal Pi As Long) As Boolean
+    If Pi >= 0 And Pi <= UBound(mCopyOf) Then If mCopyOf(Pi) <> Pi Then IsChanged = (mCopyMark(mCopyOf(Pi)) = 1)
+End Function
+
+' Procedure Pi is another version of one of the library's: the same text, but it calls the project's helpers.
+Public Function IsVersion(ByVal Pi As Long) As Boolean
+    If HasCopies Then If Pi <= UBound(mCopyMark) Then IsVersion = (mCopyMark(Pi) = 2)
+End Function
+
+' A member of a class with this name (small letters; "": a default member) is another one for the project.
+Public Function CopiedName(ByVal Name As String) As Boolean
+    If HasCopies Then CopiedName = InStr(mCopiedNames, "|" & Name & "|") > 0
+End Function
+
+Public Property Get CopiedNames() As String
+    CopiedNames = mCopiedNames
+End Property
+
+' When all names are known: the versions of the library's procedures through which the project's calls reach a changed helper, one that the project
+' cannot call itself. A changed procedure that it can call is for its own calls alone, so nothing is needed for that.
+Public Sub MakeVersions()
+    Dim i As Long, n As Long, k As Long, e As Long, mm As SourceModule, last As Long, w As String, total As Long, member As Boolean, x As Long, q As Long
+    Dim head() As Long, chain() As Long, nm() As String, inProc() As Long, isMem() As Boolean, count As Long, list() As Long, first As Long, seen() As Boolean
+    If Not HasCopies Then Exit Sub
+    total = mProcCount
+    ReDim list(0 To 2 * total): ReDim seen(0 To total)
+    ReDim Preserve mCopyMark(0 To total): ReDim Preserve mCopyFrom(0 To total)
+    For i = 0 To total - 1
+        If mCopyMark(i) = 1 Then If IsHelper(mCopyFrom(i)) Then list(n) = mCopyFrom(i): n = n + 1
+    Next
+    If n > 0 Then
+        ' which procedure of the library says which name
+        ReDim head(0 To SLOTS - 1): ReDim chain(0 To 4095): ReDim nm(0 To 4095): ReDim inProc(0 To 4095): ReDim isMem(0 To 4095)
+        For i = 0 To total - 1
+            Set mm = mMod(mProcModule(i))
+            If mm.IsLibrary And mm.ComKind = 0 And Not mProcIsDeclare(i) And Not mm.IsCopied(mProcNode(i)) And Left$(mProcName(i), 1) <> "$" _
+                And mProcName(i) <> "class_initialize" And mProcName(i) <> "class_terminate" Then
+                last = mm.NodeCount - 1
+                If mm.NextNode(mProcNode(i)) > mProcNode(i) Then last = mm.NextNode(mProcNode(i)) - 1
+                For k = mProcNode(i) + 1 To last
+                    w = ""
+                    member = False
+                    Select Case mm.Kind(k)
+                    Case ND_NAME, ND_ADDRESSOF: w = mm.Text(k)
+                    Case ND_MEMBER: w = mm.Text(k): member = True
+                    Case ND_LIBPROC: w = mm.Text2(k): member = True
+                    End Select
+                    If w <> "" Then
+                        count = count + 1
+                        If count > UBound(nm) Then
+                            e = 2 * count
+                            ReDim Preserve chain(0 To e): ReDim Preserve nm(0 To e): ReDim Preserve inProc(0 To e): ReDim Preserve isMem(0 To e)
+                        End If
+                        nm(count) = LCase$(w): inProc(count) = i: isMem(count) = member
+                        e = NameSlot(nm(count))
+                        chain(count) = head(e): head(e) = count
+                    End If
+                Next
+            End If
+        Next
+    End If
+    first = n                                   ' (list: the changed helpers, then the procedures that get another version)
+    k = 0
+    Do While k < n
+        x = list(k)
+        e = head(NameSlot(mProcName(x)))
+        Do While e <> 0
+            q = inProc(e)
+            If nm(e) = mProcName(x) And q <> x And Not seen(q) Then
+                If mProcModule(q) = mProcModule(x) Or (isMem(e) And mMod(mProcModule(x)).IsClass) Or (mProcPublic(x) And Not mMod(mProcModule(x)).IsClass) Then
+                    seen(q) = True
+                    list(n) = q: n = n + 1
+                End If
+            End If
+            e = chain(e)
+        Loop
+        k = k + 1
+    Loop
+    For k = first To n - 1
+        q = list(k)
+        Set mm = mMod(mProcModule(q))
+        AddProc mProcName(q) & STD_MARK & STD_MARK, mProcModule(q), mProcNode(q), False, mProcPublic(q), mProcKind(q)
+        MarkCopy mProcCount - 1, 2, q
+    Next
+    ReDim Preserve mCopyMark(0 To mProcCount): ReDim Preserve mCopyFrom(0 To mProcCount)
+    ReDim mCopyOf(0 To mProcCount): ReDim mVersionOf(0 To mProcCount)
+    For i = 0 To mProcCount
+        mCopyOf(i) = i: mVersionOf(i) = i
+    Next
+    ' (a changed procedure counts for the project before the other version of its original, and in the versions only as a helper)
+    For i = total To mProcCount - 1
+        mCopyOf(mCopyFrom(i)) = i: mVersionOf(mCopyFrom(i)) = i
+    Next
+    mCopiedNames = "|"
+    For i = 0 To mProcCount - 1
+        If mCopyMark(i) = 1 Then
+            mCopyOf(mCopyFrom(i)) = i
+            If IsHelper(mCopyFrom(i)) Then mVersionOf(mCopyFrom(i)) = i
+        End If
+        If mCopyMark(i) <> 0 Then
+            If mMod(mProcModule(i)).IsClass Then
+                w = mProcName(mCopyFrom(i))
+                If InStr(mCopiedNames, "|" & w & "|") = 0 Then mCopiedNames = mCopiedNames & w & "|"
+                If w = LCase$(mClassDefault(mProcModule(i))) And InStr(mCopiedNames, "||") = 0 Then mCopiedNames = "|" & mCopiedNames
+            End If
+        End If
+    Next
+End Sub
+
+' Procedure P of the library is one that no program can call: a helper.
+Private Function IsHelper(ByVal P As Long) As Boolean
+    Dim M As Long, j As Long
+    M = mProcModule(P)
+    IsHelper = Not mProcPublic(P) Or mModInternal(M) Or (mMod(M).Flags(mProcNode(P)) And PF_FRIEND) <> 0
+    If IsHelper Or Not mMod(M).IsClass Then Exit Function
+    j = FindSlot(M, mMod(M).Text(mProcNode(P)), mProcKind(P))
+    If j >= 0 Then IsHelper = Not SlotSeen(M, j, -1)
+End Function
+
+' Names in the copies that the library does not have, but the program: they get its mark, so that every lookup goes to the program's modules.
+Public Sub NamesInCopies()
+    Dim i As Long, p As Long, n As Long, last As Long, mm As SourceModule, locals As String, w As String, amb As Boolean, t As String, v As String, ty As Long
+    If Not HasCopies Then Exit Sub
+    For i = 0 To mModCount - 1
+        Set mm = mMod(i)
+        If mm.CopyNode > 0 Then
+            p = mm.A(mm.RootNode)
+            Do While p <> 0
+                If mm.Kind(p) = ND_PROC And mm.IsCopied(p) Then
+                    last = mm.CopyEnd - 1
+                    If mm.NextNode(p) > p And mm.NextNode(p) < mm.CopyEnd Then last = mm.NextNode(p) - 1
+                    locals = "|me|" & LCase$(mm.Text(p)) & "|"
+                    For n = p + 1 To last
+                        If mm.Kind(n) = ND_DIM Or mm.Kind(n) = ND_PARAM Then locals = locals & LCase$(mm.Text(n)) & "|"
+                    Next
+                    For n = p + 1 To last
+                        If mm.Kind(n) = ND_NAME Or (mm.Kind(n) = ND_ADDRESSOF And mm.Text2(n) = "") Then
+                            w = LCase$(mm.Text(n))
+                            If InStr(locals, "|" & w & "|") = 0 And Not NameUsed(w, i) And Left$(w, 1) <> STD_MARK And Left$(w, 1) <> COM_MARK Then
+                                t = COM_MARK & OWN_LIB & COM_MARK & mm.Text(n)
+                                If FindProc(w, i, amb) < 0 And FindVar(w, i, amb) < 0 And FindModule(w, i) < 0 And FindEnum(w, i, amb) < 0 And Not PredefinedConst(w, v, ty) _
+                                    And FindPropertyKind(w, i, PK_LET, amb) < 0 And FindPropertyKind(w, i, PK_SET, amb) < 0 Then
+                                    If FindProc(t, i, amb) >= 0 Or FindVar(t, i, amb) >= 0 Or FindModule(t, i) >= 0 Or FindPropertyKind(t, i, PK_LET, amb) >= 0 Or FindPropertyKind(t, i, PK_SET, amb) >= 0 Then mm.Text(n) = t
+                                End If
+                            End If
+                        End If
+                    Next
+                End If
+                p = mm.NextNode(p)
+            Loop
+        End If
+    Next
 End Sub
 
 ' In a debug build every Declare that the program calls (but not one with a ParamArray) gets a hidden procedure "$declare.Name" that calls it, for the Immediate window. It takes what the
@@ -734,14 +952,17 @@ Private Function SelfSeen(ByVal M As Long, ByVal Name As String, ByVal FromModul
     SelfSeen = True
 End Function
 
-' No variable, constant or member of an Enum of the program has the name of a function it can call (01-language.md "Identifiers and type characters").
+' No variable, constant or member of an Enum of the program has the name of a function of VB6 or of its own that it can call (01-language.md
+' "Identifiers and type characters").
 ' Free are the members of Types, and all parameters (PartNames).
 Private Sub CheckNames(ByVal Diag As Diagnostics)
     Dim head(0 To 255) As Long, after() As Long, nm() As String, owner() As Long, cnt As Long
-    Dim i As Long, n As Long, k As Long, mm As SourceModule, free() As Boolean, w As String, h As Long, what As String, own() As String
+    Dim i As Long, n As Long, k As Long, mm As SourceModule, free() As Boolean, w As String, h As Long, what As String, own() As String, added As String
+    added = "|atomicadd|atomicexchange|atomiccompareexchange|"
+    mAddedNames = "|"
     ReDim after(0 To mProcCount + 20): ReDim nm(0 To mProcCount + 20): ReDim owner(0 To mProcCount + 20)
     ' the functions, in chains by NameHash: owner -1 is one that every module sees
-    own = Split("lbound ubound varptr strptr objptr atomicadd atomicexchange atomiccompareexchange", " ")
+    own = Split("lbound ubound varptr strptr objptr", " ")
     For i = 0 To UBound(own)
         cnt = cnt + 1
         nm(cnt) = own(i): owner(cnt) = -1
@@ -752,6 +973,7 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
             If mMod(k).IsLibrary Then
                 h = 0
                 If mMod(k).IsClass Or mModInternal(k) Or Not mProcPublic(i) Or mMod(k).ComKind <> 0 Then h = 1
+                If h = 0 Then If InStr(VB_FUNCTIONS, " " & mProcName(i) & " ") = 0 Then h = 1: added = added & mProcName(i) & "|"
             ElseIf mProcKind(i) <> PK_PLAIN Then
                 h = 1               ' (a property of the program)
             Else
@@ -785,8 +1007,9 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
                 End Select
             Next
             For n = 1 To mm.NodeCount - 1
-                If mm.Kind(n) = ND_DIM And Not free(n) Then
+                If mm.Kind(n) = ND_DIM And Not free(n) And (mm.Flags(n) And DF_CONTROL) = 0 Then       ' (a control may, as VB6: BuildClass)
                     w = LCase$(mm.Text(n))
+                    If InStr(added, "|" & w & "|") > 0 And w <> "" Then If InStr(mAddedNames, "|" & w & "|") = 0 Then mAddedNames = mAddedNames & w & "|"
                     k = 0
                     If w <> "" Then k = head(NameHash(w))
                     Do While k <> 0
@@ -834,6 +1057,70 @@ Public Sub PartNames()
             Loop
         End If
     Next
+    If Len(mAddedNames) > 1 Then AddedNames
+End Sub
+
+' A variable or constant may have the name of a function that UBE added (CheckNames). It is what the name means where it can be meant; where only the
+' function can, the name gets the mark of the library's own.
+Private Sub AddedNames()
+    Dim i As Long, p As Long, n As Long, a As Long, last As Long, mm As SourceModule, where As SourceModule, node As Long
+    For i = 0 To mModCount - 1
+        Set mm = mMod(i)
+        If Not mm.IsLibrary Then
+            p = mm.A(mm.RootNode)
+            Do While p <> 0
+                If mm.Kind(p) = ND_PROC Then
+                    last = mm.NodeCount - 1
+                    If mm.NextNode(p) > p Then last = mm.NextNode(p) - 1
+                    For n = p + 1 To last
+                        a = 0
+                        Select Case mm.Kind(n)
+                        Case ND_NAME: a = n
+                        Case ND_INDEX, ND_CALL, ND_CALLNEW, ND_MEMBER: a = mm.A(n)
+                        End Select
+                        If a <> 0 Then
+                            If mm.Kind(a) = ND_NAME Then
+                                If InStr(mAddedNames, "|" & LCase$(mm.Text(a)) & "|") > 0 Then
+                                    FindMeant mm, i, p, last, LCase$(mm.Text(a)), where, node
+                                    If node <> 0 Then
+                                        If a = n Then
+                                            If OtherType(mm, a, where, node) Then mm.Text(a) = STD_MARK & mm.Text(a)
+                                        ElseIf IsTheFunction(mm, n, where, node) Then
+                                            mm.Text(a) = STD_MARK & mm.Text(a)
+                                        End If
+                                    End If
+                                End If
+                            End If
+                        End If
+                    Next
+                End If
+                p = mm.NextNode(p)
+            Loop
+        End If
+    Next
+End Sub
+
+' The variable Name that the procedure at Proc (to node Last) of module M sees: node Node of Where, 0: none.
+Private Sub FindMeant(ByVal mm As SourceModule, ByVal M As Long, ByVal Proc As Long, ByVal Last As Long, ByVal Name As String, ByRef Where As SourceModule, ByRef Node As Long)
+    Dim n As Long, k As Long, amb As Boolean
+    Set Where = mm
+    Node = 0
+    For n = Proc + 1 To Last
+        If mm.Kind(n) = ND_DIM Then If LCase$(mm.Text(n)) = Name Then Node = n: Exit Sub
+    Next
+    ' (a parameter: PartNames)
+    n = mm.A(Proc)
+    Do While n <> 0
+        If LCase$(mm.Text(n)) = Name Then Exit Sub
+        n = mm.NextNode(n)
+    Loop
+    If mm.IsClass Then
+        k = FindFieldIn(M, Name)
+        If k >= 0 Then Node = FieldNode(M, k): Exit Sub
+    End If
+    If FindProcInModule(Name, M) >= 0 Then Exit Sub
+    k = FindVar(Name, M, amb)
+    If k >= 0 And Not amb Then If Not mMod(mVarModule(k)).IsLibrary Then Set Where = mMod(mVarModule(k)): Node = mVarNode(k)
 End Sub
 
 ' Code in module M can call something named Name. (What a form inherits: any name.)
@@ -857,7 +1144,7 @@ Private Function PartIn(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As
                 Exit Do
             Case ND_NAME
                 If LCase$(mm.Text(n)) = Name Then
-                    If OtherType(mm, n, P) Then
+                    If OtherType(mm, n, mm, P) Then
                         found = True
                     ElseIf Mark Then
                         mm.Text(n) = mm.Text(n) & STD_MARK
@@ -869,7 +1156,7 @@ Private Function PartIn(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As
                 If k <> 0 Then
                     If mm.Kind(k) = ND_NAME Then
                         If LCase$(mm.Text(k)) = Name Then
-                            If IsTheFunction(mm, n, P) Then
+                            If IsTheFunction(mm, n, mm, P) Then
                                 found = True
                                 If mm.Kind(n) <> ND_MEMBER Then If PartIn(mm, mm.B(n), P, Name, Mark) Then found = True
                                 Exit Do
@@ -890,22 +1177,22 @@ Private Function PartIn(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As
     PartIn = found
 End Function
 
-' The type character of the name Node is not that of the parameter P (Left$ where Left is a Single or a Variant).
-Private Function OtherType(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As Long) As Boolean
+' The type character of the name Node is not that of the parameter P in Pm (Left$ where Left is a Single or a Variant).
+Private Function OtherType(ByVal mm As SourceModule, ByVal Node As Long, ByVal Pm As SourceModule, ByVal P As Long) As Boolean
     Dim ty As Long
     If mm.TypeId(Node) = TY_NONE Or mm.TypeId(Node) = TY_UNRESOLVED Then Exit Function
-    ty = mm.TypeId(P)
+    ty = Pm.TypeId(P)
     If IsArrayType(ty) Then ty = ElemType(ty)
     OtherType = (ty <> mm.TypeId(Node))
 End Function
 
 ' Node is Name(arguments), a call or Name.member, where Name is also that of the parameter P: only something else can be meant.
-Private Function IsTheFunction(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As Long) As Boolean
+Private Function IsTheFunction(ByVal mm As SourceModule, ByVal Node As Long, ByVal Pm As SourceModule, ByVal P As Long) As Boolean
     Dim ty As Long, a As Long
     IsTheFunction = True
     If mm.Kind(Node) = ND_CALL Or mm.Kind(Node) = ND_CALLNEW Then Exit Function          ' (a value is no statement)
-    If OtherType(mm, mm.A(Node), P) Then Exit Function
-    ty = mm.TypeId(P)
+    If OtherType(mm, mm.A(Node), Pm, P) Then Exit Function
+    ty = Pm.TypeId(P)
     If mm.Kind(Node) = ND_MEMBER Then
         If IsUdtType(ty) Or IsClassType(ty) Or ty = TY_VARIANT Or IsArrayType(ty) Then IsTheFunction = False
     ElseIf IsArrayType(ty) Or ty = TY_VARIANT Then
@@ -1519,6 +1806,9 @@ Public Function ProcSymbol(ByVal i As Long) As String
         Case PK_SET: ProcSymbol = mm.SymbolName & ".set." & mm.Text(mProcNode(i))
         Case Else: ProcSymbol = mm.SymbolName & "." & mm.Text(mProcNode(i))
         End Select
+        If HasCopies Then
+            If i <= UBound(mCopyMark) Then If mCopyMark(i) <> 0 Then ProcSymbol = ProcSymbol & IIf(mCopyMark(i) = 1, ".copy", ".version")
+        End If
     End If
 End Function
 
@@ -1574,6 +1864,7 @@ Private Sub CollectStatics(ByVal mm As SourceModule, ByVal M As Long, ByVal Proc
                     ElseIf (mm.Flags(ProcNode) And PF_PROPSET) <> 0 Then
                         kind = ".set"
                     End If
+                    If mm.IsCopied(ProcNode) Then kind = kind & ".copy"
                     mVarSym(mVarCount - 1) = mm.SymbolName & "." & mm.Text(ProcNode) & kind & ".static." & mm.Text(Node)
                 End If
             End If
@@ -1898,6 +2189,7 @@ Public Sub PlaceDebug()
             mDebugAt(i) = DebugBytes
             If mMod(i).TokCount > 0 Then DebugBytes = DebugBytes + mMod(i).TokLine(mMod(i).TokCount - 1)
             If mMod(i).CodeLines > 0 Then DebugBytes = mDebugAt(i) + mMod(i).CodeLines
+            If mMod(i).IsLibrary Then DebugBytes = mDebugAt(i) + mMod(i).TokLine(mMod(i).TokCount - 1) - mMod(i).CopyAt + 1
             DebugBytes = DebugBytes + 2
         End If
     Next
@@ -1907,9 +2199,9 @@ Public Function DebugAt(ByVal M As Long) As Long
     DebugAt = mDebugAt(M)
 End Function
 
-' The debugger sees module M: one of the program's own.
+' The debugger sees module M: one of the program's own, or of the library one with copies, of which it sees those.
 Public Function Debugged(ByVal M As Long) As Boolean
-    Debugged = DebugBuild And Not mMod(M).IsLibrary And mMod(M).ComKind = 0
+    Debugged = DebugBuild And (Not mMod(M).IsLibrary Or mMod(M).CopyNode > 0) And mMod(M).ComKind = 0
 End Function
 
 Public Property Get VarThreadAt(ByVal i As Long) As Long
@@ -2419,6 +2711,11 @@ Public Sub StartWants(ByVal Whole As Boolean)
             If mMod(i).IsClass Then Take WANT_CLASS, i
         End If
     Next
+    If Not HasCopies Then Exit Sub
+    ' (the copies are the project's code: their errors are told also when nothing calls them)
+    For k = 0 To mProcCount - 1
+        If mMod(mProcModule(k)).IsCopied(mProcNode(k)) And Not IsVersion(k) Then Take WANT_PROC, k
+    Next
 End Sub
 
 Public Sub Take(ByVal Kind As Long, ByVal At As Long)
@@ -2750,7 +3047,9 @@ Private Sub BuildClass(ByVal M As Long, ByVal Diag As Diagnostics)
         Case ND_DECLARE
             If Not mm.IsLibrary And InheritedName(M, mm.Text(n)) Then Diag.Add mm.FileName, mm.NodeLine(n), TakenName(M, mm.Text(n))
         Case ND_DIM
-            If mm.Text2(n) <> "const" And (mm.Flags(n) And DF_PUBLIC) <> 0 And mClassExtended(M) Then
+            If (mm.Flags(n) And DF_CONTROL) <> 0 And MemberOfBase(M, mm.Text(n)) Then
+                ' A control named Caption or Font (as VB6): the name stays the form's member; Me!Caption, Controls("Caption") and its events reach the control.
+            ElseIf mm.Text2(n) <> "const" And (mm.Flags(n) And DF_PUBLIC) <> 0 And mClassExtended(M) Then
                 Diag.Add mm.FileName, mm.NodeLine(n), "a class that others extend cannot have Public variables: " & mm.Text(n)
             ElseIf (Not mm.IsLibrary Or (mm.Text2(n) <> "const" And (mm.Flags(n) And DF_PUBLIC) <> 0)) And InheritedName(M, mm.Text(n)) Then
                 Diag.Add mm.FileName, mm.NodeLine(n), TakenName(M, mm.Text(n))
@@ -3135,13 +3434,19 @@ End Function
 ' The controls of a form are Me.Name too: a reference to one loads the form. A name with arguments may be a function of std-lib
 ' (Left(s, 2) in a form).
 Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced As String)
-    Dim mm As SourceModule, p As Long, n As Long, last As Long, total As Long, known As String, w As String, x As Long, called() As Boolean
+    Dim mm As SourceModule, p As Long, n As Long, last As Long, total As Long, known As String, w As String, x As Long, called() As Boolean, kept As String
     Set mm = mMod(M)
+    kept = "|"
     total = mm.NodeCount - 1
-    If mm.FormKind = OWN_CONTROL Or mm.FormKind = OWN_PAGE Or mm.FormKind = OWN_DOC Then NamesOfControl mm, LCase$(mm.FormKind)
+    If mm.FormKind = OWN_CONTROL Or mm.FormKind = OWN_PAGE Or mm.FormKind = OWN_DOC Then NamesOfControl mm, LCase$(mm.FormKind), Inherited
     If mm.FormKind <> "" Then
         For n = mm.FirstMade To total
-            If mm.Kind(n) = ND_DIM Then If (mm.Flags(n) And DF_CONTROL) <> 0 Then Replaced = Replaced & LCase$(mm.Text(n)) & "|"
+            If mm.Kind(n) = ND_DIM Then
+                If (mm.Flags(n) And DF_CONTROL) <> 0 Then
+                    w = LCase$(mm.Text(n)) & "|"
+                    If InStr(Inherited, "|" & w) > 0 Then kept = kept & w Else Replaced = Replaced & w
+                End If
+            End If
         Next
         total = mm.FirstMade - 1
         ReDim called(0 To mm.NodeCount)
@@ -3168,8 +3473,15 @@ Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced
                         If InStr(Replaced, w) > 0 Then
                             x = 1
                         ElseIf InStr(Inherited, w) > 0 Then
-                            If Not NameUsed(mm.Text(n), M) Then x = 1
-                            If x = 1 And mm.FormKind <> "" Then If called(n) Then If IsStdFunction(mm.Text(n)) Then x = 0
+                            If InStr(kept, w) > 0 Then x = 1 Else If Not NameUsed(mm.Text(n), M) Then x = 1
+                            If x = 1 And mm.FormKind <> "" Then
+                                If called(n) Then
+                                    If IsStdFunction(mm.Text(n)) Then
+                                        x = 0
+                                        If InStr(kept, w) > 0 Then mm.Text(n) = STD_MARK & mm.Text(n)      ' (else it would be the control)
+                                    End If
+                                End If
+                            End If
                         End If
                         If x <> 0 Then
                             mm.MakeOfMe n
@@ -3182,12 +3494,13 @@ Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced
     Loop
 End Sub
 
-' In the module of a UserControl (and so for a PropertyPage and a UserDocument): UserControl.Name is Me.Name for a control that stands on it, else what its class gets from std-lib's.
-Private Sub NamesOfControl(ByVal mm As SourceModule, ByVal Kind As String)
+' In the module of a UserControl (and so for a PropertyPage and a UserDocument): UserControl.Name is Me.Name for a control that stands on it, else what its class gets from std-lib's
+' (also when a control has that name: NamesOfMe).
+Private Sub NamesOfControl(ByVal mm As SourceModule, ByVal Kind As String, ByVal Inherited As String)
     Dim n As Long, own As String
     own = "|"
     For n = mm.FirstMade To mm.NodeCount - 1
-        If mm.Kind(n) = ND_DIM Then If (mm.Flags(n) And DF_CONTROL) <> 0 Then own = own & LCase$(mm.Text(n)) & "|"
+        If mm.Kind(n) = ND_DIM Then If (mm.Flags(n) And DF_CONTROL) <> 0 Then If InStr(Inherited, "|" & LCase$(mm.Text(n)) & "|") = 0 Then own = own & LCase$(mm.Text(n)) & "|"
     Next
     For n = 1 To mm.NodeCount - 1
         If mm.Kind(n) = ND_MEMBER Then
@@ -3244,15 +3557,19 @@ Private Sub TakeInnerEvents(ByVal M As Long)
     Next
 End Sub
 
-' The class that M extends has a member Name (Friend members and hidden ones do not count).
+' Class M cannot have a procedure or variable Name of its own: what it extends has it. (Those of a UserControl may have any names.)
 Private Function InheritedName(ByVal M As Long, ByVal Name As String) As Boolean
+    If Not (IsControlClass(M) Or IsPageClass(M) Or IsDocClass(M)) Then InheritedName = MemberOfBase(M, Name)
+End Function
+
+' The class that M extends has a member Name (Friend members and hidden ones do not count).
+Private Function MemberOfBase(ByVal M As Long, ByVal Name As String) As Boolean
     Dim j As Long, b As Long
     b = mClassBase(M)
     If b < 0 Then Exit Function
-    If IsControlClass(M) Or IsPageClass(M) Or IsDocClass(M) Then Exit Function         ' (its own members may have any names)
     Name = LCase$(Name)
     For j = 0 To mClassSlotCount(b) - 1
-        If Not SlotFriend(b, j) Then If LCase$(SlotName(b, j)) = Name Then InheritedName = True: Exit Function
+        If Not SlotFriend(b, j) Then If LCase$(SlotName(b, j)) = Name Then MemberOfBase = True: Exit Function
     Next
 End Function
 

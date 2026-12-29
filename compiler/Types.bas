@@ -105,6 +105,7 @@ Public Const PF_ARGNEEDED As Long = 512  ' Attribute Name.UBE_ArgumentNeeded = T
 
 Public Const VT_FIRST As Long = 7       ' the slots of a class's vtable before its own members: IUnknown's and IDispatch's
 Public Const PF_UNICODE As Long = 2048   ' Declare Unicode: texts go to the other side as UTF-16
+Public Const PF_COPY As Long = 4096      ' the project's copy of a procedure of the library, or a new one in it (LibraryCopy=)
 Public Const PF_NEWENUM As Long = 1024    ' gives the enumerator of For Each (Attribute VB_UserMemId = -4)
 
 ' Procedure kinds (a property's Get, Let and Set share a name), also the kinds of class slots

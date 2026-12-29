@@ -62,6 +62,14 @@ Public ComRoot As Boolean         ' of it the module that others call: all of it
 Public ComFile As String          ' the name of the library's file: the program finds a component beside itself without the registry
 Public MadeToken As Long          ' and the first token and the first node of what was made
 Public FirstMade As Long
+Public CopyAt As Long             ' of a module of the library: the line where the project's copies of its procedures start (LibraryCopies.bas), 0: none,
+Public CopyFile As String         ' the project's file that they are in,
+Public CopyToken As Long          ' their first token and node, and the node after them
+Public CopyNode As Long
+Public CopyEnd As Long
+Public GivesCallNew As Boolean    ' a module with a Public procedure of its own named CallNew,
+Public SaysCallNew As Boolean     ' a module that uses the word as UBE's,
+Public OwnCallNew As Boolean      ' and one where it is the program's, because another module gives it (Driver.TakeOwnWords)
 Public StartCol As Long           ' the column of the statement that is parsed
 Private mCol() As Long
 Private mTokCol() As Long
@@ -127,6 +135,39 @@ Public Function IsMade(ByVal i As Long) As Boolean
     If FirstMade > 0 Then IsMade = (i >= FirstMade)
 End Function
 
+' Node i was read from the project's copies of procedures of this module of the library.
+Public Function IsCopied(ByVal i As Long) As Boolean
+    If CopyNode > 0 Then IsCopied = (i >= CopyNode And i < CopyEnd)
+End Function
+
+' The names in Names ("|a|b|"), which only the copies have, get STD_MARK there: the library's own text cannot mean them.
+Public Sub MarkCopyNames(ByVal Names As String)
+    Dim i As Long, w As String, inType As Boolean, own As Boolean
+    If CopyToken = 0 Or Names = "|" Then Exit Sub
+    For i = CopyToken To mTokCount - 1
+        w = LCase$(mTokText(i))
+        If mTokKind(i) = TK_IDENT And w = "type" And Not mTokBracket(i) Then
+            ' (Type at the start of a line, or after Public or Private; End Type)
+            If mTokKind(i - 1) = TK_NEWLINE Then
+                inType = True
+            ElseIf mTokKind(i - 1) = TK_IDENT Then
+                If LCase$(mTokText(i - 1)) = "end" Then inType = False Else inType = (InStr(" public private ", " " & LCase$(mTokText(i - 1)) & " ") > 0)
+            End If
+        ElseIf mTokKind(i) = TK_IDENT And InStr(Names, "|" & w & "|") > 0 Then
+            own = True
+            If mTokKind(i - 1) = TK_OP And (mTokText(i - 1) = "." Or mTokText(i - 1) = "!") Then
+                own = False
+                If mTokKind(i - 2) = TK_IDENT Then own = (LCase$(mTokText(i - 2)) = "me" Or LCase$(mTokText(i - 2)) = LCase$(ModuleName))
+            ElseIf inType And mTokKind(i - 1) = TK_NEWLINE Then
+                own = False                 ' (a member of a Type)
+            ElseIf mTokKind(i + 1) = TK_OP And mTokText(i + 1) = ":=" Then
+                own = False
+            End If
+            If own Then mTokText(i) = mTokText(i) & STD_MARK
+        End If
+    Next
+End Sub
+
 Public Sub TakeMadeLines(ByVal Form As FormFile)
     Dim k As Long
     Set FormData = Form
@@ -190,6 +231,7 @@ Public Sub AddToken(ByVal Kind As Long, ByVal Text As String, ByVal Suffix As St
         If MadeToken = 0 Then MadeToken = mTokCount
         LineNo = FileLine(LineNo)
     End If
+    If CopyAt > 0 And CopyToken = 0 Then If LineNo >= CopyAt Then CopyToken = mTokCount
     mTokKind(mTokCount) = Kind
     mTokText(mTokCount) = Text
     mTokSuffix(mTokCount) = Suffix

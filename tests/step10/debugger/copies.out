@@ -1,0 +1,66 @@
+> break Strings 9
+> break CopyMain 12
+> start $prog
+  [breakpoint] Strings.Left, line 9
+> stack
+  Strings | Left | 9
+  CopyMain | Main | 8
+> locals
+  + Strings =  : Strings
+    Text = "hello" : String
+    Length = 3 : LongLong
+    Left = "" : String
+    n = 0 : LongLong
+> ? Marks; Text; n
+  =  0 hello 0 
+> into
+  [step] Strings.Left, line 10
+> into
+  [step] Strings.Left, line 11
+> into
+  [step] Strings.Marked, line 14
+> into
+  [step] Strings.Marked, line 15
+> stack
+  Strings | Marked | 15
+  Strings | Left | 11
+  CopyMain | Main | 8
+> do Marks = 5
+> out
+  [step] Strings.Left, line 12
+> go
+  [breakpoint] CopyMain.Main, line 12
+> clear Strings 9
+> ? Left("immediate", 2); Left$("abc", 1); Marks
+  = <im><a> 8 
+> ? c.Count; c(1)
+  =  1 a copy added one
+> do c.Add "asked"
+> ? c.Count; c(2)
+  =  2 a copy added asked
+> ? Format(#12/30/2026#, "dddd") = s; Format(#12/29/2026#, "dddd") = s
+  = TrueFalse
+> over
+  [step] CopyMain.Main, line 13
+> over
+  [step] CopyMain.Main, line 14
+> into
+  [step] Collection.Add, line 19
+> into
+  [step] Collection.Add, line 21
+> stack
+  Collection | Add | 21
+  CopyMain | Main | 14
+> locals
+  + Me =  : Collection/Collection
+    Item = "two" : Variant/String
+    Key = Error 448 : Variant/Error
+    Before = Error 448 : Variant/Error
+    After = Error 448 : Variant/Error
+    changed = Empty : Variant/Empty
+> out
+  [step] CopyMain.Main, line 15
+> ? c(3)
+  = a copy added two
+> go
+  [ended] exit code 0

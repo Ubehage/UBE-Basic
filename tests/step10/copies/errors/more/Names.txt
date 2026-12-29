@@ -1,0 +1,3 @@
+tests/step10/copies/errors/more/Names.bas(5): warning: Piece of the library has changed since this copy was made; the program uses the copy
+tests/step10/copies/errors/more/Names.bas(7): error: unknown procedure Unknown
+tests/step10/copies/errors/more/Names.bas(12): error: unknown name NoSuch

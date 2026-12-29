@@ -1786,12 +1786,20 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   (`CodeGen.MadeHere`) and its own text constants (`ConstValue`). The parser knows `LongLong`, `LongPtr`, `Long128` and `Decimal` but keeps
   their names in `TypeText`, so that `ResolveTypes` can give them to a Type of the program. `Asm` and `SyncLock` need their `End` in the
   procedure (`Lexer.AtAsm`, `Parser.EndsLater`), else they are names; `CallNew` needs
-  a name after it (`Parser.AtCallNew`). Tested in `tests/step7/names`.
+  a name after it (`Parser.AtCallNew`), and a Public procedure CallNew in any standard module of the program makes it that procedure in all
+  (`Driver.TakeOwnWords` reads the modules again that took the word for UBE's). Tested in `tests/step7/names`.
+- **Controls with the name of a form's member** (Caption, Font; as VB6): `BuildClass` gives such a control no slot, and `NamesOfMe` makes the
+  name Me.Name, so it is the form's member everywhere. The code made from the form's header uses the field, `Controls` the name that
+  `.Attach` gets, and handlers are found by the field's name. Tested in `tests/step9/forms/controlnames`.
 - **Parameters with the name of a function:** `Compilation.PartNames`, when the types are known. Where a use can only mean the function (a single
   value followed by arguments, a call statement, a type character of another type, named arguments, `.member` of a single value), the
   parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its
   name, so nothing that knows functions by name had to change. Callers and named arguments use the name as written. The Immediate window
   decides the same way (`DebugEval.Beside`). Tested in `tests/step7/paramnames` and `tests/step10/debugger/params.txt`.
+- **Variables with the name of a function that UBE added:** `VB_FUNCTIONS` lists VB6's functions; every other public function of the library is
+  UBE's, and `CheckNames` lets the program use its name. `Compilation.AddedNames` then marks (`STD_MARK` before the name) each use where only
+  the function can be meant, by the same test as for parameters. A function added to the library that VB6 does have goes into the
+  list. Tested in `tests/step7/addednames`.
 - **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
   type of what it names.
 - **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.
@@ -2114,6 +2122,58 @@ system calls, through `Declare`.
   arguments than this compiler gives is not noticed.
 - Every project is compiled by itself, so each uses its own library. The kept object files go by the LLVM text, so two libraries never mix.
 - **Tested:** `tests/step10/library`.
+
+### Changed copies of library procedures in a project (`LibraryCopy=`; owner, 2026-12-29)
+
+`LibraryCopy=Strings.bas; Strings.bas` names a file of the library (with `win-lib/` or `lin-lib/` where each system has its own) and the
+project's file with changed procedures of it. The project uses them, the library itself does not.
+
+- **The file** (`SourceParts.cls`, `LibraryCopies.bas`) is read in parts: procedures, constants, Types, Enums, variables, Declares, events. A part that was
+  copied carries `Attribute Name.UBE_CopyOf = "fingerprint"`: 16 digits made from the words of the library's text at that time, without comments and layout.
+
+  | A part of the copy file | What it is |
+  |---|---|
+  | with the library's words, or its own fingerprint still | the library's own: the text the library has now counts, there is one variable, no second procedure |
+  | a procedure with other words | a changed copy; its first line must be the library's |
+  | a name the library's file does not have | new, seen by the copies of that file alone |
+  | carries a fingerprint, but the library has no such part | an error: the library no longer has it |
+  | a constant, Type, Enum, variable or `Option` with other words | an error: only procedures can be changed; a new name can be used, or `Library=` |
+
+  Refused as well: the functions that the compiler makes itself (`MADE_ITSELF`), `Class_Initialize` and `Class_Terminate`, a new `Event`, a new name that is a
+  parameter of a changed procedure. A changed copy whose original has another fingerprint now gives a warning, and the copy is used.
+- **Compiled as the end of the library's module** (`Driver.TakeCopies`, `WithCopies`): the changed and new parts, all other lines empty. So a copy sees what
+  its original sees, and nothing is opened to other code. New names get the mark `~` on their tokens (`SourceModule.MarkCopyNames`), so the library's text cannot mean
+  them. Names that only the program has are found from a copy as well, after the library's. Messages and the debugger give the copy's own file and line
+  (`FindCopyPlace`, `SourceModule.CopyAt`). All copies are compiled, called or not, so an error in one is always found.
+- **Whose calls** (`CodeGen.FromProgram`, `ToCopy`; `Compilation.CopyFor`):
+  - *What a program can call* (`Left`, `TextBox.Text`): the calls written in the project and in copies reach the copy. `Environ$` and `Format$` call `Left`
+    too, and keep the library's.
+  - *What only the library can call* (a helper: `Piece`, which `Left` and `Mid` use): the project reaches it through procedures of the library, so those get
+    a second version (`Compilation.MakeVersions`) that is made from the library's text and calls the changed helper; the project's calls go to the versions. With a
+    changed `Piece`, the project's `Left` and `Mid` use it; the library's own work goes on with the original. In a version, a changed procedure that a program can call
+    still counts as the library's call: it stays the original.
+  - Operators and statements that are made with a procedure of the library (`Like` with `StrLike`) use the copy in the project's code, in copies and in versions. A procedure of the
+    library gets no version for an operator alone: the versions are found by names.
+- **How a call gets there:** a known procedure directly. Through the table of an object (`As Control`): the address found is compared with the original's first, as the object may be
+  of another class. By name (`As Object`, `CallByName`, a default member): the project asks for the name with `~`, which leads to the copy in classes that have one, else to the usual
+  member (`WriteLateTable`). The default member of an object inside a Variant, read by an operator, stays the library's.
+- **The debugger:** copies are stepped through as the project's code, with breakpoints by the copy's file. In the Immediate window functions, members and
+  default members are the project's; its operators are the library's.
+- **A file of the other system** (`win-lib/…` in a build for Linux) is not used; without a line for the same file of this system the compiler warns.
+- **Without `LibraryCopy=`** a program is the same, byte for byte.
+
+**What the IDE needs** is in `LibraryCopies.bas` and works on texts, so also on what is not saved yet. `LibText` is the library's file, `CopyText` the project's (`""`: not there yet),
+`Module` the name of its module, `Kind` is `sub` (Sub or Function), `get`, `let` or `set`:
+
+| Function | Gives |
+|---|---|
+| `CopyRefusal(Module, Name)` | `""`, or why this procedure cannot be changed in a project |
+| `CopyNeeds(LibText, Module, Name, Kind)` | what goes into the copy file: a line `kind name` for the procedure and each part of that file it needs |
+| `CopyFileText(LibText, CopyText, File, Module, Name, Kind)` | the copy file's new text with all of that in it, unchanged; what it has already stays. Then the user's change is made there |
+| `CompareCopy(LibText, CopyText)` | a line for each part: `state kind name first last libFirst libLast [newer]`, with state `same`, `changed`, `new`, `gone` or `refused`, and lines from 1 (0: none) |
+| `KeepCopy(LibText, CopyText, Name, Kind)` | the copy file's text with the library's fingerprint of today, when the user has seen that the library's is newer |
+
+**Tested:** `tests/step10/copies`, `tests/step10/debugger/copies.txt`.
 
 ## The compiler program
 

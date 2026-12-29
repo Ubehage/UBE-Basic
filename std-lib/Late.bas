@@ -780,6 +780,20 @@ End Sub
 ' ---------------------------------------------------------------- CallByName
 
 ' Name in lower case, and Written as the program gives it; Args: the N arguments (Variants or references, 24 bytes each) one after the other.
+' CallByName in a project with copies of the library's procedures: a member that has one is found by its name with the mark (CodeGen.WriteLateTable).
+Public Function CallCopyByName(ByVal Object As Object, ByVal ProcName As String, ByVal CallType As VbCallType, ParamArray Args() As Variant) As Variant
+    Dim n As Long, p As LongLong
+    n = UBound(Args) + 1
+    If n > 0 Then p = VarPtr(Args(0))
+    LateOrCopy ObjPtr(Object), LCase$(ProcName), ProcName, CallType, p, n, VarPtr(CallCopyByName)
+End Function
+
+' The same for the Immediate window. Low: the name in lower case.
+Public Sub LateOrCopy(ByVal Obj As LongLong, ByVal Low As String, ByVal Written As String, ByVal Kind As Long, ByVal Args As LongLong, ByVal N As Long, ByVal Out As LongLong)
+    If InStr(ProjectCopiedNames, "|" & Low & "|") > 0 Then Low = Low & "~"
+    LateByName Obj, StrPtr(Low), StrPtr(Written), Kind, Args, N, Out
+End Sub
+
 Public Sub LateByName(ByVal Obj As LongLong, ByVal Name As LongLong, ByVal Written As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal N As Long, _
     ByVal Out As LongLong)
     Dim s As Places, at As LongLong, big As LongLong, p As LongLong, r As LongLong, k As Long, t As Box

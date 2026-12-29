@@ -1,0 +1,8 @@
+Type=Exe
+Form=ControlNames.frm
+UserControl=NameBox.ctl
+Module=Start; Start.bas
+Startup="Sub Main"
+ExeName32="ControlNames.exe"
+Name="Names"
+CompilationType=0

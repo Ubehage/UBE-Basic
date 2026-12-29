@@ -1,0 +1,6 @@
+Type=Exe
+Module=Plain; Plain.bas
+LibraryCopy=Strings.bas; Strings.bas
+LibraryCopy=Collection.cls; Collection.cls
+Console=Yes
+Name="Refused"

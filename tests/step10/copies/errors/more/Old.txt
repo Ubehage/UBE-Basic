@@ -1,0 +1,1 @@
+tests/step10/copies/errors/more/Old.bas(5): warning: Space of the library has changed since this copy was made; the program uses the copy

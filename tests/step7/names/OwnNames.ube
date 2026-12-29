@@ -3,6 +3,7 @@ Module=NameMain; NameMain.bas
 Module=OwnNames; OwnNames.bas
 Module=Strings; Strings.bas
 Module=CallNewUse; CallNewUse.bas
+Module=Threads; Threads.bas
 Class=Collection; Collection.cls
 Class=TextBox; TextBox.cls
 Startup="Sub Main"

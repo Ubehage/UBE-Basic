@@ -55,6 +55,7 @@ Public Sub ParseModule(ByVal Module As SourceModule, ByVal Diag As Diagnostics)
         If Kind() = TK_EOF Then Exit Do
         mFailed = False
         If m.MadeToken > 0 And m.FirstMade = 0 Then If P >= m.MadeToken Then m.FirstMade = m.NodeCount
+        If m.CopyToken > 0 And m.CopyNode = 0 Then If P >= m.CopyToken Then m.CopyNode = m.NodeCount
         item = ParseModuleItem()
         If item <> 0 Then
             If tail = 0 Then m.A(root) = item Else m.NextNode(tail) = item
@@ -62,6 +63,7 @@ Public Sub ParseModule(ByVal Module As SourceModule, ByVal Diag As Diagnostics)
         End If
         EndStatement
     Loop
+    m.CopyEnd = m.NodeCount
     If m.IsClass Then AddDefaultLet tail
 End Sub
 
@@ -239,8 +241,15 @@ Private Function AtCallNew() As Boolean
     Else
         Exit Function
     End If
+    If m.OwnCallNew Then Exit Function
     AtCallNew = Not HasProcedure("callnew")
+    If AtCallNew Then m.SaysCallNew = True
 End Function
+
+' A Public procedure Name of a standard module: other modules mean it when they say CallNew.
+Private Sub SeeName(ByVal Name As String)
+    If Not m.IsClass Then If LCase$(Name) = "callnew" Then m.GivesCallNew = True
+End Sub
 
 ' This module has a procedure of its own named Word.
 Private Function HasProcedure(ByVal Word As String) As Boolean
@@ -1224,7 +1233,7 @@ Private Function ParseDeclare(ByVal isPublic As Boolean) As Long
         If m.TypeId(pm) = TY_LONG128 And (m.Flags(pm) And PM_BYVAL) <> 0 And Not mFailed Then Fail "a Declare cannot take a Long128 ByVal (ByRef gives its address)"
         pm = m.NextNode(pm)
     Loop
-    If isPublic Then m.Flags(n) = m.Flags(n) Or PF_PUBLIC
+    If isPublic Then m.Flags(n) = m.Flags(n) Or PF_PUBLIC: SeeName m.Text(n)
     If wide Then m.Flags(n) = m.Flags(n) Or PF_UNICODE
     If isPublic And m.IsClass Then Fail "a Declare in a class module must be Private"
     ParseDeclare = n
@@ -1284,7 +1293,7 @@ Private Function ParseProc(ByVal isPublic As Boolean, ByVal isFriend As Boolean)
             If Not mFailed Then m.TypeId(n) = -m.TypeId(n) - 1      ' array of (Compilation.ArrayOf)
         End If
     End If
-    If isPublic Then m.Flags(n) = m.Flags(n) Or PF_PUBLIC
+    If isPublic Then m.Flags(n) = m.Flags(n) Or PF_PUBLIC: SeeName m.Text(n)
     EndStatement
     ' VB6 writes the member's attributes right after its first line:
     ' Attribute Name.VB_UserMemId = 0 makes it the default member, -4 what For Each asks. UBE's own, for std-lib:

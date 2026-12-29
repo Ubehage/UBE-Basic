@@ -1,0 +1,11 @@
+Type=Exe
+Form=Form1.frm
+Module=LookMain; LookMain.bas
+Startup="Sub Main"
+Name="Looks"
+ExeName32="Looks.exe"
+
+[UBE]
+LibraryCopy=TextBox.cls; TextBox.cls
+LibraryCopy=Form.cls; Form.cls
+LibraryCopy=Control.cls; Control.cls

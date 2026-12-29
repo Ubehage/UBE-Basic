@@ -1,0 +1,30 @@
+# The project's copies of procedures of the library: steps into them, their places, and the Immediate window
+break Strings 9
+break CopyMain 12
+start $prog
+stack
+locals
+? Marks; Text; n
+into
+into
+into
+into
+stack
+do Marks = 5
+out
+go
+clear Strings 9
+? Left("immediate", 2); Left$("abc", 1); Marks
+? c.Count; c(1)
+do c.Add "asked"
+? c.Count; c(2)
+? Format(#12/30/2026#, "dddd") = s; Format(#12/29/2026#, "dddd") = s
+over
+over
+into
+into
+stack
+locals
+out
+? c(3)
+go

@@ -774,10 +774,12 @@ Private Sub CallIt(P As Place, ByVal Kind As Long, ByVal Args As LongLong, ByVal
         ErrSave DebugErr
     Case PL_MEMBER
         If Kind = LK_METHOD Then Kind = LK_READ
-        LateByName P.Obj, StrPtr(P.Name), StrPtr(P.Name), Kind, Args, N, Out
+        LateOrCopy P.Obj, P.Name, P.Name, Kind, Args, N, Out
     Case PL_PROCEDURE
         r = ProcOf(P.Table, P.Name, Kind)
         If r = 0 And Kind = LK_SET Then r = ProcOf(P.Table, P.Name, LK_LET): Kind = LK_LET
+        ' (of a class of the library only the project's copies are listed)
+        If r = 0 And P.Obj <> 0 Then If LateId(P.Obj, P.Name) > 0 Then LateOrCopy P.Obj, P.Name, P.Name, IIf(Kind = LK_METHOD, LK_READ, Kind), Args, N, Out: Exit Sub
         If r = 0 Then Err.Raise 450, , P.Name & " cannot be used so"
         If Kind = LK_METHOD Then Kind = LK_READ
         If MemLongLong(r + LR_METHOD) <> 0 Then ForDeclare MemLongLong(r + LR_METHOD), Args, N, texts
@@ -906,6 +908,16 @@ Private Function Arguments(R As Reader, ByVal V As LongLong, ByVal Closing As St
     Loop
 End Function
 
+' The default member of the object Obj may be one that the project has a copy of.
+Private Function DefaultCopied(ByVal Obj As LongLong) As Boolean
+    If Obj <> 0 Then If InStr(ProjectCopiedNames, "||") > 0 Then DefaultCopied = Not ObjForeign(Obj)
+End Function
+
+' The value of the default member of the object in the Variant at V.
+Private Sub ReadDefault(ByVal V As LongLong, ByVal Out As LongLong)
+    If DefaultCopied(VarObject(V)) Then LateOrCopy VarObject(V), "", "", LK_READ, 0, 0, Out Else VarDefault V, Out
+End Sub
+
 ' The element of the array (or the default member's result of the object) that P is.
 Private Sub Element(P As Place, ByVal Args As LongLong, ByVal N As Long)
     Dim list As Places, s As Places, k As Long, v As LongLong, b As Box, t As Box, x As Variant, r As LongLong, d As LongLong
@@ -925,6 +937,7 @@ Private Sub Element(P As Place, ByVal Args As LongLong, ByVal N As Long)
         Exit Sub
     End If
     If (MemInteger(v) And &H3FFF) >= VT_ARRAY And MemLongLong(v + 8) = 0 Then RaiseNumber 9
+    If (MemInteger(v) And &H3FFF) = VT_OBJECT Then If DefaultCopied(VarObject(v)) Then LateOrCopy VarObject(v), "", "", LK_READ, Args, N, VarPtr(x): Keep P, VarPtr(x): Exit Sub
     r = VarElemRefAny(v, N, VarPtr(list), VarPtr(t), VarPtr(x))
     If r = VarPtr(x) Then Keep P, VarPtr(x): Exit Sub
     If r <> VarPtr(t) Then t.Word = VT_BYREF + VT_VARIANT: t.Value = r: t.More = 0
@@ -1096,7 +1109,7 @@ End Sub
 
 ' P = the value at X (its contents are taken).
 Private Sub Store(P As Place, ByVal X As LongLong, ByVal IsSet As Boolean)
-    Dim s As LongLong
+    Dim s As LongLong, t As Box
     If P.Kind <> PL_VARIABLE Then Err.Raise 5, , "that cannot be changed"
     If P.IsLoose And (MemInteger(VarPtr(P.Held)) And &H3FFF) <> VT_OBJECT Then Err.Raise 5, , "that is a copy, which cannot be changed"
     If Not IsSet Then MadeNow P
@@ -1109,11 +1122,10 @@ Private Sub Store(P As Place, ByVal X As LongLong, ByVal IsSet As Boolean)
     ElseIf IsSet Then
         VarRefSet VarPtr(P.Ref), X
     ElseIf (P.Ref.Word And &H3FFF) = VT_OBJECT Then
-        VarDefaultLet MemLongLong(P.Ref.Value), X
+        If DefaultCopied(MemLongLong(P.Ref.Value)) Then LateOrCopy MemLongLong(P.Ref.Value), "", "", LK_LET, X, 1, VarPtr(t) Else VarDefaultLet MemLongLong(P.Ref.Value), X
     Else
         If (MemInteger(X) And &H3FFF) = VT_OBJECT Then
-            Dim t As Box
-            VarDefault X, VarPtr(t)
+            ReadDefault X, VarPtr(t)
             VarRefMove VarPtr(P.Ref), VarPtr(t)
         Else
             VarRefMove VarPtr(P.Ref), X
@@ -1138,7 +1150,7 @@ Private Function Shown(R As Reader) As String
             Expr R, 0, VarPtr(v)
             If IsObject(v) Then
                 VarFree VarPtr(w)
-                VarDefault VarPtr(v), VarPtr(w)
+                ReadDefault VarPtr(v), VarPtr(w)
                 VarMove VarPtr(v), VarPtr(w)
             End If
             If IsNull(v) Then
@@ -1464,8 +1476,17 @@ Private Function IsFunction(ByVal Low As String) As Boolean
         "vbcr|vblf|vbcrlf|vbtab|vbnullstring|vbnullchar|", "|" & Low & "|") > 0
 End Function
 
+' How many arguments the function needs. (Not in BuiltIn: what is called there is the program's copy of a function of the library, if it has one:
+' CodeGen.FromProgram.)
+Private Function Needed(ByVal Low As String) As Long
+    Needed = 1
+    If InStr("|now|date|time|timer|rnd|err|erl|command|vbcr|vblf|vbcrlf|vbtab|vbnullstring|vbnullchar|", "|" & Low & "|") > 0 Then Needed = 0
+    If InStr("|left|right|mid|string|instr|instrrev|strcomp|datepart|", "|" & Low & "|") > 0 Then Needed = 2
+    If InStr("|replace|dateserial|timeserial|dateadd|datediff|iif|rgb|", "|" & Low & "|") > 0 Then Needed = 3
+End Function
+
 Private Sub BuiltIn(ByVal Low As String, ByVal Args As LongLong, ByVal N As Long, ByVal Out As LongLong)
-    Dim a(0 To 3) As Variant, r As Variant, k As Long, need As Long, list() As Variant
+    Dim a(0 To 3) As Variant, r As Variant, k As Long, list() As Variant
     If Low = "array" Then
         If N = 0 Then r = Array(): VarMove Out, VarPtr(r): Exit Sub
         ReDim list(0 To N - 1)
@@ -1480,11 +1501,7 @@ Private Sub BuiltIn(ByVal Low As String, ByVal Args As LongLong, ByVal N As Long
     For k = 0 To N - 1
         VarCopy VarPtr(a(k)), Args + 24 * k
     Next
-    need = 1
-    If InStr("|now|date|time|timer|rnd|err|erl|command|vbcr|vblf|vbcrlf|vbtab|vbnullstring|vbnullchar|", "|" & Low & "|") > 0 Then need = 0
-    If InStr("|left|right|mid|string|instr|instrrev|strcomp|datepart|split|", "|" & Low & "|") > 0 And Low <> "split" Then need = 2
-    If InStr("|replace|dateserial|timeserial|dateadd|datediff|iif|rgb|", "|" & Low & "|") > 0 Then need = 3
-    If N < need Then RaiseNumber 450
+    If N < Needed(Low) Then RaiseNumber 450
     Select Case Low
     Case "len": If IsNull(a(0)) Then r = Null Else r = Len(CStr(a(0)))
     Case "lenb": r = LenB(CStr(a(0)))

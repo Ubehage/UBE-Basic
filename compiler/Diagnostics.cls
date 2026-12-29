@@ -26,6 +26,7 @@ Private Sub Class_Initialize()
 End Sub
 
 Public Sub Add(ByVal FileName As String, ByVal LineNo As Long, ByVal Message As String)
+    FindCopyPlace FileName, LineNo
     AddText FileName & "(" & CStr(LineNo) & "): error: " & LibraryNames(Replace(Message, STD_MARK, ""))
 End Sub
 
@@ -47,8 +48,18 @@ Private Function LibraryNames(ByVal Text As String) As String
     LibraryNames = Text
 End Function
 
+' The same for a line of a project file, Place: "file(line)".
+Public Sub AddAt(ByVal Place As String, ByVal Message As String)
+    AddText Place & ": error: " & Message
+End Sub
+
+Public Sub WarnAt(ByVal Place As String, ByVal Message As String)
+    AddWarning Place & ": warning: " & Message
+End Sub
+
 ' Something to tell that does not stop the program from being made.
 Public Sub Warn(ByVal FileName As String, ByVal LineNo As Long, ByVal Message As String)
+    FindCopyPlace FileName, LineNo
     AddWarning FileName & "(" & CStr(LineNo) & "): warning: " & Message
 End Sub
 

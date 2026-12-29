@@ -1,0 +1,5 @@
+Type=Exe
+Module=Boxes; Boxes.bas
+LibraryCopy=lin-lib/Desktop.bas; Desktop.bas
+Console=Yes
+Name="Linux"
