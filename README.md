@@ -36,7 +36,7 @@ ube Primes.bas Primes.exe
 ube Primes.bas Primes -target linux
 ```
 
-The result is a single file of about 160 KB on Windows and 200 KB on Linux. There is nothing to install with it.
+The result is a single file of about 110 KB on Windows and 115 KB on Linux. There is nothing to install with it.
 
 ## Vision
 
@@ -76,10 +76,11 @@ under development: expect changes, and don't rely on it for important work yet.
 | ActiveX EXEs (Windows) | Works |
 | Making ActiveX controls (OCX) | Works |
 | Using ActiveX controls on forms: 64-bit ones on Windows, UBE's own on both systems | Works |
-| Property pages, with a dialog for running programs (`ShowPropertyPages`) | Works, without the page for data formats |
+| Property pages, with a dialog for running programs (`ShowPropertyPages`) | Works |
 | User documents (ActiveX documents), each in a window of the program: `UserDocument1.Show` | Works |
-| Data binding: `DataSource`, `DataField`, classes and controls as data sources | Works, without `DataFormat` |
-| The Data control (Windows, with a database engine that has DAO; error 429 without one) | Works; not yet tried with the Access Database Engine |
+| Data binding: `DataSource`, `DataField`, `DataFormat`, classes and controls as data sources | Works |
+| The Data control, on Windows for databases of Access. Only it needs a database engine, [Microsoft's Access Database Engine](tests/step9/data/README.md) (64-bit), which is optional: without one, and on Linux, opening a database gives error 429 | Works |
+| A database engine of UBE's own, for all systems | Planned |
 | The OLE container (Windows) | Works |
 | The source-level debugger (`debugger/`): breakpoints, stepping, call stack, variables, watches, expressions, threads, also in DLLs, controls and ActiveX EXEs | Its engine works, driven by scripts; in the IDE it has its windows |
 | IDE (`ide/`): projects, code editor, checking while you write, running and debugging, on Windows and Linux | Works; the form designer is next |
@@ -109,6 +110,7 @@ ube <project.ube | project.vbp | module.bas> [output] [options]
 |---|---|
 | `-target windows` or `-target linux` | The system to make the program for, whichever system you are on |
 | `-d A=1:B=2` | Constants for conditional compilation |
+| `-library folder` | Another standard library for this program: a copy of the `std-lib` folder with your changes. `Library=folder` in the project file does the same |
 | `-debug` | A debug build: `Debug.Print` and `Debug.Assert` take effect, and the debugger can follow the program |
 | `-keep` | Keep the intermediate files |
 

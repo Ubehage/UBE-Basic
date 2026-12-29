@@ -52,14 +52,13 @@ Friend Sub Join(ByVal On1 As Form)
     Next
 End Sub
 
-' What the .frm says of one.
-Friend Sub FromFile(ByVal Name As String, ByVal Field As String, ByVal Source As String, ByVal Member As String)
-    Dim b As DataBinding
-    Set b = Named(Name)
-    If b Is Nothing Then Exit Sub
-    b.DataMember = Member
-    b.DataSourceName = Source
-    b.DataField = Field
+' What the .frm says of them.
+Friend Sub FromFile(ByVal Said As Collection)
+    Dim b As DataBinding, s As DataBinding
+    For Each s In Said
+        Set b = Named(s.PropertyName)
+        If Not b Is Nothing Then b.CopyOf s
+    Next
 End Sub
 
 Public Property Get Item(ByVal Index As Variant) As DataBinding

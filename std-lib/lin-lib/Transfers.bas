@@ -18,7 +18,7 @@ Public Function FormatNamed(ByVal Name As String) As Long
     Dim i As Long
     SysLockEnter mLock
     For i = 0 To mCount - 1
-        If StrComp(mNames(i), Name, vbTextCompare) = 0 Then Exit For
+        If SameWord(mNames(i), Name) Then Exit For
     Next
     If i = mCount Then
         ReDim Preserve mNames(0 To i)
@@ -63,7 +63,7 @@ End Function
 
 ' ---------------------------------------------------------------- out
 
-Private Function BlockOf(ByVal Source As LongLong, ByVal N As LongLong) As LongLong
+Public Function BlockOf(ByVal Source As LongLong, ByVal N As LongLong) As LongLong
     BlockOf = MemAlloc(N + 2)
     MemCopy BlockOf, Source, N
 End Function
@@ -251,24 +251,32 @@ End Function
 
 ' The value that the N bytes at P are, as the program gets it. Name: the target they came as, or "" for the program's own bytes.
 Public Function Unpacked(ByVal P As LongLong, ByVal N As LongLong, ByVal Code As Long, ByVal Name As String) As Variant
-    Dim b() As Byte, s As LongLong
     Select Case Code
-    Case 1, 13
-        If Name <> "" Then Unpacked = TextFrom(P, N, Name = "STRING"): Exit Function
-        If N = 0 Then Unpacked = "": Exit Function
-        s = StrAlloc(N)
-        MemCopy s, P, N
-        Unpacked = StrTake(s)
     Case 2, 8, 3, 14
         Set Unpacked = PictureFrom(P, N, Code)
     Case Else
+        Unpacked = UnpackedData(P, N, Code, Name)
+    End Select
+End Function
+
+' The same for what is no picture.
+Public Function UnpackedData(ByVal P As LongLong, ByVal N As LongLong, ByVal Code As Long, ByVal Name As String) As Variant
+    Dim b() As Byte, s As LongLong
+    Select Case Code
+    Case 1, 13
+        If Name <> "" Then UnpackedData = TextFrom(P, N, Name = "STRING"): Exit Function
+        If N = 0 Then UnpackedData = "": Exit Function
+        s = StrAlloc(N)
+        MemCopy s, P, N
+        UnpackedData = StrTake(s)
+    Case Else
         If N = 0 Then
-            If IsTextFormat(Code) Then Unpacked = "" Else Unpacked = b
+            If IsTextFormat(Code) Then UnpackedData = "" Else UnpackedData = b
             Exit Function
         End If
         ReDim b(1 To N)
         MemCopy VarPtr(b(1)), P, N
-        If IsTextFormat(Code) Then Unpacked = UpToNul(StrConv(b, vbUnicode)) Else Unpacked = b
+        If IsTextFormat(Code) Then UnpackedData = UpToNul(StrConv(b, vbUnicode)) Else UnpackedData = b
     End Select
 End Function
 

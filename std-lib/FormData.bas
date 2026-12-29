@@ -590,7 +590,9 @@ Private Function MenuKeys(ByVal Msg As Long, ByVal Key As LongLong) As Long
     Select Case Key
     Case 112 To 123                                 ' F1 to F12, but not F10
         If Key = 121 Or held > 3 Then Exit Function
-        MenuKeys = Key - 85 + (Key > 121) + Choose(held + 1, 0, 22, 11, 33)
+        If (held And 1) <> 0 Then MenuKeys = 22
+        If (held And 2) <> 0 Then MenuKeys = MenuKeys + 11
+        MenuKeys = MenuKeys + Key - 85 + (Key > 121)
     Case 45                                         ' Ins
         If held = 2 Then MenuKeys = 71
         If held = 1 Then MenuKeys = 72
@@ -732,7 +734,23 @@ End Sub
 
 ' Windows' own pointer for a MousePointer 1 to 15.
 Public Function CursorOf(ByVal Pointer As Long) As LongLong
-    CursorOf = Win32.LoadCursorW(0, 32500 + Choose(Pointer, 12, 15, 13, 12, 146, 143, 145, 142, 144, 16, 14, 148, 150, 151, 146))
+    Dim n As Long
+    Select Case Pointer
+    Case 1, 4: n = 12
+    Case 2: n = 15
+    Case 3: n = 13
+    Case 5, 15: n = 146
+    Case 6: n = 143
+    Case 7: n = 145
+    Case 8: n = 142
+    Case 9: n = 144
+    Case 10: n = 16
+    Case 11: n = 14
+    Case 12: n = 148
+    Case 13: n = 150
+    Case 14: n = 151
+    End Select
+    CursorOf = Win32.LoadCursorW(0, 32500 + n)
 End Function
 
 ' Screen.MousePointer changed: at once when the mouse is over a window of the program.

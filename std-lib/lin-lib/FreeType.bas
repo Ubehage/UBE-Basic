@@ -169,7 +169,7 @@ Private Function Match(ByVal Name As String, ByVal Weight As Long, ByVal Italic 
     FcPatternDestroy p
     If m = 0 Then Exit Function
     Do While FcPatternGetString(m, "family", i, text) = 0
-        If StrComp(SysLin.Utf16Of(text), Name, vbTextCompare) = 0 Then Exact = True
+        If LCase$(SysLin.Utf16Of(text)) = LCase$(Name) Then Exact = True
         i = i + 1
     Loop
     Match = FaceOf(m)

@@ -48,7 +48,7 @@ Friend Property Get ClickAlters() As Boolean
 End Property
 
 Friend Sub Build()
-    MakeButton 5 Or IIf(mSide = 1, 32, 0) Or IIf(OwnAppearance = 0, &H8000&, 0)            ' BS_3STATE, BS_LEFTTEXT, BS_FLAT
+    MakeButton 5& Or IIf(mSide = 1, 32, 0) Or IIf(OwnAppearance = 0, &H8000&, 0)            ' BS_3STATE, BS_LEFTTEXT, BS_FLAT
     ShowValue
 End Sub
 

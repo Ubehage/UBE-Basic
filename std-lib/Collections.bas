@@ -600,6 +600,36 @@ Failed:
     RaisePending
 End Sub
 
+' The same without a key and a place (Item: the address of a Variant): the item goes at the end.
+Public Sub CollPut(ByVal C As LongLong, ByVal Item As LongLong)
+    Dim n As LongLong, prv As LongLong
+    On Error GoTo Failed
+    n = NodeNew(C)
+    VarCopy n, Item
+    PlaceNode C, n, MemLongLong(C + C_COUNT)
+    prv = MemLongLong(C + C_LAST)
+    MemLongLong(n + N_NEXT) = 0
+    MemLongLong(n + N_PREV) = prv
+    If prv = 0 Then MemLongLong(C + C_FIRST) = n Else MemLongLong(prv + N_NEXT) = n
+    MemLongLong(C + C_LAST) = n
+    Exit Sub
+Failed:
+    If n <> 0 Then NodeFree C, n
+    RaisePending
+End Sub
+
+' The item with the number Index, copied to Out, which holds nothing.
+Public Sub CollAt(ByVal C As LongLong, ByVal Index As LongLong, ByVal Out As LongLong)
+    If Index < 1 Or Index > MemLongLong(C + C_COUNT) Then RaiseNumber 9
+    VarCopy Out, NodeAt(C, Index - 1)
+End Sub
+
+' The item with the number Index goes.
+Public Sub CollTakeOut(ByVal C As LongLong, ByVal Index As LongLong)
+    If Index < 1 Or Index > MemLongLong(C + C_COUNT) Then RaiseNumber 9
+    RemoveNode C, NodeAt(C, Index - 1), Index - 1
+End Sub
+
 ' Out, which holds nothing, becomes a copy of the item.
 Public Sub CollItem(ByVal C As LongLong, ByVal Index As LongLong, ByVal Out As LongLong)
     Dim place As LongLong
@@ -608,9 +638,14 @@ End Sub
 
 ' The item leaves the Collection first, then its value is freed (which may run a Class_Terminate that uses the Collection).
 Public Sub CollRemove(ByVal C As LongLong, ByVal Index As LongLong)
-    Dim n As LongLong, place As LongLong, k As LongLong, used As LongLong, p As LongLong, nxt As LongLong, prv As LongLong, e As LongLong
-    Dim b As LongLong
+    Dim n As LongLong, place As LongLong
     n = FindNode(C, Index, True, place)
+    RemoveNode C, n, place
+End Sub
+
+' The node N goes, which is number Place from 0.
+Private Sub RemoveNode(ByVal C As LongLong, ByVal N As LongLong, ByVal Place As LongLong)
+    Dim k As LongLong, used As LongLong, p As LongLong, nxt As LongLong, prv As LongLong, e As LongLong, b As LongLong
     nxt = MemLongLong(n + N_NEXT)
     prv = MemLongLong(n + N_PREV)
     ' a For Each that would give this item next gives the one after it

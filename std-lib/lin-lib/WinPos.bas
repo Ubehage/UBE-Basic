@@ -16,14 +16,14 @@ Public Sub AddKind(ByVal Name As String, ByVal Proc As LongLong, ByVal Style As 
     If Not KindNamed(Name) Is Nothing Then Exit Sub
     Set k = New WinKind
     k.Name = Name: k.Proc = Proc: k.Style = Style: k.Pointer = Pointer: k.Brush = Brush: k.Icon = Icon
-    mKinds.Add k, Name
+    mKinds.Put k
 End Sub
 
 Public Function KindNamed(ByVal Name As String) As WinKind
     Dim k As WinKind
     If mKinds Is Nothing Then Exit Function
     For Each k In mKinds
-        If StrComp(k.Name, Name, vbTextCompare) = 0 Then Set KindNamed = k: Exit Function
+        If SameWord(k.Name, Name) Then Set KindNamed = k: Exit Function
     Next
 End Function
 

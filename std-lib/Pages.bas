@@ -12,6 +12,7 @@ Public Function NewPage(ByVal Name As String) As PropertyPage
         Case "standardfont": Set v = New FontPage
         Case "standardcolor": Set v = New ColorPage
         Case "standardpicture": Set v = New PicturePage
+        Case "standarddataformat": Set v = New FormatPage
         End Select
     End If
     Set NewPage = v
@@ -30,7 +31,7 @@ Public Function PageTells(ByVal Frame As LongLong, ByVal IsChanged As LongLong) 
     MemLongLong(VarPtr(f)) = 0
 End Function
 
-' The properties of one kind (font, color, picture) in Looks, "font:Font|color:BackColor|...", into the list Box.
+' The properties of one kind (font, color, picture, format) in Looks, "font:Font|color:BackColor|...", into the list Box.
 Public Sub ListProperties(ByVal Looks As String, ByVal Kind As String, ByVal Box As ListBox)
     Dim all() As String, i As Long
     Box.Clear

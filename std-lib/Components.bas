@@ -46,7 +46,7 @@ Private Sub TellAll(ByVal F As Form, ByVal Box As LongLong, ByVal Name As String
     Dim c As Control, k As Long
     For k = 1 To F.Items.Count
         If k > F.Items.Count Then Exit For
-        Set c = F.Items(k)
+        Set c = F.Items.At(k)
         If Box = 0 Or c.BoxAddress = Box Then c.AmbientChanged Name
     Next
 End Sub

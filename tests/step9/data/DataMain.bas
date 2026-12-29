@@ -44,6 +44,9 @@ Private Function MakeFile(ByVal Path As String) As Boolean
     db.Execute "INSERT INTO T VALUES (1, 'one', 11, -1, NULL)"
     db.Execute "INSERT INTO T VALUES (2, 'two', 22, 0, NULL)"
     db.Execute "INSERT INTO T VALUES (3, NULL, NULL, -1, NULL)"
+    db.Execute "CREATE TABLE F (Id INTEGER, Price CURRENCY, Born DATETIME, Flag BIT, Size DOUBLE)"
+    db.Execute "INSERT INTO F VALUES (1, 1234.5, #2/3/2001 4:05:06 PM#, -1, 0.25)"
+    db.Execute "INSERT INTO F VALUES (2, NULL, NULL, 0, 1500)"
     db.Close
     MakeFile = True
 End Function
@@ -70,6 +73,7 @@ Sub Main()
         Buttons
         Sharing
         Pictures
+        Formats
     End If
     If Trim$(Command$) <> "stay" Then Leave
     Finish
@@ -282,6 +286,39 @@ Private Sub Pictures()
         Check "no picture", .Picture1.Picture.Handle = 0, True
         .Data1.Recordset.MoveFirst
         Check "the picture came back", .Picture1.Picture.Handle <> 0, True
+    End With
+End Sub
+
+' A bound control's DataFormat with the fields of the engine: what is shown, and what comes back into the field.
+Private Sub Formats()
+    With DataForm
+        Set .Text3.DataFormat = New StdDataFormat
+        .Text3.DataField = ""
+        .Data2.DatabaseName = .File: .Data2.RecordSource = "F": .Data2.Refresh
+        Formatted "money", "Price", "#,##0.00", Format$(1234.5, "#,##0.00"), Format$(9876.25, "#,##0.00"), "Currency " & CStr(CCur(9876.25))
+        Formatted "nothing", "Price", "#,##0.00", Format$(9876.25, "#,##0.00"), "", "Null"
+        Formatted "a date", "Born", "Long Date", Format$(#2/3/2001#, "Long Date"), Format$(#11/5/2003#, "Long Date"), "Date " & CStr(#11/5/2003#)
+        Formatted "a number", "Size", "0.000", Format$(0.25, "0.000"), Format$(2.5, "0.000"), "Double " & CStr(2.5)
+        .Text3.DataFormat.Type = fmtBoolean
+        .Text3.DataFormat.TrueValue = "Yes": .Text3.DataFormat.FalseValue = "No"
+        Formatted "yes or no", "Flag", "", "Yes", "No", "Boolean False"
+        .Data2.Recordset.MoveNext
+        Check "the next record", .Text3.Text, "No"
+    End With
+End Sub
+
+' Field Name of the first record is shown as Shown; Typed makes it Held.
+Private Sub Formatted(ByVal Title As String, ByVal Name As String, ByVal Look As String, ByVal Shown As String, ByVal Typed As String, ByVal Held As String)
+    Dim v As Variant
+    With DataForm
+        If Look <> "" Then .Text3.DataFormat.Format = Look
+        .Text3.DataField = Name
+        Check Title, .Text3.Text, Shown
+        .Text3.Text = Typed
+        .Data2.Recordset.MoveNext
+        .Data2.Recordset.MoveFirst
+        v = .Data2.Recordset.Fields(Name).Value
+        If IsNull(v) Then Check Title & ", back", "Null", Held Else Check Title & ", back", TypeName(v) & " " & CStr(v), Held
     End With
 End Sub
 

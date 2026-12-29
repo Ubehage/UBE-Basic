@@ -1,0 +1,472 @@
+VERSION 5.00
+Begin VB.PropertyPage FormatPage 
+   Caption         =   "DataFormat"
+   ClientHeight    =   3000
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   5700
+   PaletteMode     =   0  'Halftone
+   ScaleHeight     =   3000
+   ScaleWidth      =   5700
+   Begin VB.Label lblProp 
+      Height          =   210
+      Left            =   90
+      TabIndex        =   0
+      Top             =   60
+      Width           =   1500
+      Caption         =   "&Properties:"
+   End
+   Begin VB.ListBox lstProp 
+      Height          =   2595
+      Left            =   90
+      TabIndex        =   1
+      Top             =   285
+      Width           =   1455
+   End
+   Begin VB.Label lblType 
+      Height          =   210
+      Left            =   1680
+      TabIndex        =   2
+      Top             =   60
+      Width           =   1455
+      Caption         =   "Format &Type:"
+   End
+   Begin VB.ListBox lstType 
+      Height          =   2595
+      Left            =   1680
+      TabIndex        =   3
+      Top             =   285
+      Width           =   1455
+   End
+   Begin VB.Frame fraSample 
+      Height          =   585
+      Left            =   3270
+      TabIndex        =   4
+      Top             =   30
+      Width           =   2325
+      Caption         =   "Sample"
+      Begin VB.Label lblSample 
+         Height          =   240
+         Left            =   120
+         TabIndex        =   5
+         Top             =   255
+         Width           =   2100
+      End
+   End
+   Begin VB.Label lblDecimals 
+      Height          =   210
+      Left            =   3270
+      TabIndex        =   6
+      Top             =   750
+      Width           =   1500
+      Caption         =   "&Decimal Places:"
+      Visible         =   0   'False
+   End
+   Begin VB.TextBox txtDecimals 
+      Height          =   285
+      Left            =   4860
+      TabIndex        =   7
+      Top             =   705
+      Width           =   735
+      Visible         =   0   'False
+   End
+   Begin VB.CheckBox chkGroups 
+      Height          =   255
+      Left            =   3270
+      TabIndex        =   8
+      Top             =   1050
+      Width           =   2325
+      Caption         =   "&Use 1000 Separator"
+      Visible         =   0   'False
+   End
+   Begin VB.Label lblNegative 
+      Height          =   210
+      Left            =   3270
+      TabIndex        =   9
+      Top             =   1350
+      Width           =   2325
+      Caption         =   "&Negative Numbers:"
+      Visible         =   0   'False
+   End
+   Begin VB.ListBox lstNegative 
+      Height          =   645
+      Left            =   3270
+      TabIndex        =   10
+      Top             =   1575
+      Width           =   2325
+      Visible         =   0   'False
+   End
+   Begin VB.Label lblPicture 
+      Height          =   210
+      Left            =   3270
+      TabIndex        =   11
+      Top             =   750
+      Width           =   2325
+      Caption         =   "&Format:"
+      Visible         =   0   'False
+   End
+   Begin VB.ListBox lstPicture 
+      Height          =   1905
+      Left            =   3270
+      TabIndex        =   12
+      Top             =   975
+      Width           =   2325
+      Visible         =   0   'False
+   End
+   Begin VB.Label lblTrue 
+      Height          =   210
+      Left            =   3270
+      TabIndex        =   13
+      Top             =   750
+      Width           =   1000
+      Caption         =   "T&rue:"
+      Visible         =   0   'False
+   End
+   Begin VB.TextBox txtTrue 
+      Height          =   285
+      Left            =   4320
+      TabIndex        =   14
+      Top             =   705
+      Width           =   1275
+      Visible         =   0   'False
+   End
+   Begin VB.Label lblFalse 
+      Height          =   210
+      Left            =   3270
+      TabIndex        =   15
+      Top             =   1110
+      Width           =   1000
+      Caption         =   "Fal&se:"
+      Visible         =   0   'False
+   End
+   Begin VB.TextBox txtFalse 
+      Height          =   285
+      Left            =   4320
+      TabIndex        =   16
+      Top             =   1065
+      Width           =   1275
+      Visible         =   0   'False
+   End
+   Begin VB.Label lblNull 
+      Height          =   210
+      Left            =   3270
+      TabIndex        =   17
+      Top             =   1470
+      Width           =   1000
+      Caption         =   "Nu&ll:"
+      Visible         =   0   'False
+   End
+   Begin VB.TextBox txtNull 
+      Height          =   285
+      Left            =   4320
+      TabIndex        =   18
+      Top             =   1425
+      Width           =   1275
+      Visible         =   0   'False
+   End
+   Begin VB.Label lblCustom 
+      Height          =   210
+      Left            =   3270
+      TabIndex        =   19
+      Top             =   750
+      Width           =   2325
+      Caption         =   "&Custom Format:"
+      Visible         =   0   'False
+   End
+   Begin VB.TextBox txtCustom 
+      Height          =   285
+      Left            =   3270
+      TabIndex        =   20
+      Top             =   975
+      Width           =   2325
+      Visible         =   0   'False
+   End
+End
+Attribute VB_Name = "FormatPage"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' The standard page for data formats (StandardDataFormat in UserControl.PropertyPages).
+Option Explicit
+
+Private Const NUMBERS As Long = 1
+Private Const MONEY As Long = 2
+Private Const DATES As Long = 3
+Private Const TIMES As Long = 4
+Private Const PERCENTS As Long = 5
+Private Const POWERS As Long = 6
+Private Const TRUTHS As Long = 7
+Private Const CHECKS As Long = 8
+Private Const PICTURES As Long = 9
+Private Const CUSTOMS As Long = 10
+
+Private mGiven() As StdDataFormat ' per property the format that it gets
+Private mTouched() As Boolean
+Private mNow As Long              ' the property that is seen, -1: none
+Private mFilling As Boolean
+
+Private Sub PropertyPage_Initialize()
+    Dim i As Long
+    For i = 0 To CUSTOMS
+        lstType.AddItem Choose(i + 1, "General", "Number", "Currency", "Date", "Time", "Percentage", "Scientific", "Boolean", "Checkbox", "Picture", "Custom")
+    Next
+    mNow = -1
+End Sub
+
+Private Sub PropertyPage_SelectionChanged()
+    Dim i As Long, f As StdDataFormat, was As Long
+    was = mNow
+    mNow = -1
+    ListProperties LooksHere, "format", lstProp
+    ReDim mGiven(0 To lstProp.ListCount): ReDim mTouched(0 To lstProp.ListCount)
+    If SelectedControls.Count = 0 Then Exit Sub
+    For i = 0 To lstProp.ListCount - 1
+        Set mGiven(i) = New StdDataFormat
+        Set f = CallByName(SelectedControls(0), lstProp.List(i), VbGet)
+        If Not f Is Nothing Then mGiven(i).CopyOf f
+    Next
+    If was < 0 Or was >= lstProp.ListCount Then was = 0
+    If lstProp.ListCount > 0 Then lstProp.ListIndex = was
+End Sub
+
+Private Sub PropertyPage_EditProperty(PropertyName As String)
+    Dim i As Long
+    For i = 0 To lstProp.ListCount - 1
+        If StrComp(lstProp.List(i), PropertyName, vbTextCompare) = 0 Then lstProp.ListIndex = i
+    Next
+End Sub
+
+Private Sub PropertyPage_ApplyChanges()
+    Dim i As Long, k As Long, f As StdDataFormat
+    For i = 0 To lstProp.ListCount - 1
+        If mTouched(i) Then
+            For k = 0 To SelectedControls.Count - 1
+                Set f = New StdDataFormat
+                f.CopyOf mGiven(i)
+                CallByName SelectedControls(k), lstProp.List(i), VbSet, f
+            Next
+            mTouched(i) = False
+        End If
+    Next
+End Sub
+
+' ---------------------------------------------------------------- from the format to the page
+
+Private Sub lstProp_Click()
+    Dim kind As Long, t As String
+    mNow = lstProp.ListIndex
+    If mNow < 0 Then Exit Sub
+    mFilling = True
+    t = mGiven(mNow).Format
+    Select Case mGiven(mNow).Type
+    Case fmtGeneral, fmtObject, fmtBytes: kind = 0
+    Case fmtPicture: kind = PICTURES
+    Case fmtCheckbox: kind = CHECKS
+    Case fmtBoolean: kind = TRUTHS
+    Case Else: kind = KindOf(t)
+    End Select
+    lstType.ListIndex = kind
+    ShowFields kind
+    ReadFormat kind, t
+    ' (one that these fields cannot say)
+    If kind >= NUMBERS And kind <= POWERS Then If Made() <> t Then lstType.ListIndex = CUSTOMS: ShowFields CUSTOMS: txtCustom.Text = t
+    mFilling = False
+    ShowSample
+End Sub
+
+Private Function KindOf(ByVal Text As String) As Long
+    KindOf = CUSTOMS
+    If InStr(1, Text, "E+", vbBinaryCompare) > 0 Then KindOf = POWERS: Exit Function
+    If Right$(Text, 1) = "%" Then KindOf = PERCENTS: Exit Function
+    If InStr(Text, "0") > 0 Then KindOf = IIf(InStr(Text, """") > 0, MONEY, NUMBERS): Exit Function
+    If InStr(1, Text, "h", vbTextCompare) > 0 Then KindOf = TIMES: Exit Function
+    If InStr(1, Text, "y", vbTextCompare) > 0 Or InStr(1, Text, "d", vbTextCompare) > 0 Then KindOf = DATES
+End Function
+
+Private Sub ReadFormat(ByVal Kind As Long, ByVal Text As String)
+    Dim first As String, p As Long, n As Long, i As Long
+    Select Case Kind
+    Case NUMBERS, MONEY, PERCENTS, POWERS
+        first = Text
+        If InStr(first, ";") > 0 Then first = Left$(first, InStr(first, ";") - 1)
+        p = InStr(first, ".")
+        If p > 0 Then
+            Do While Mid$(first, p + 1 + n, 1) = "0"
+                n = n + 1
+            Loop
+        End If
+        If Text = "" Then n = 2
+        chkGroups.Value = -(InStr(first, "#,##0") > 0)
+        txtDecimals.Text = CStr(n)
+        FillNegatives
+        lstNegative.ListIndex = -(InStr(Text, ";(") > 0)
+    Case DATES, TIMES
+        For i = 0 To lstPicture.ListCount - 1
+            If PictureAt(Kind, i) = Text Then lstPicture.ListIndex = i
+        Next
+    Case TRUTHS
+        txtTrue.Text = CStr(mGiven(mNow).TrueValue): txtFalse.Text = CStr(mGiven(mNow).FalseValue): txtNull.Text = TextOf(mGiven(mNow).NullValue)
+    Case CUSTOMS
+        txtCustom.Text = Text
+    End Select
+End Sub
+
+Private Function TextOf(ByVal V As Variant) As String
+    If Not IsNull(V) Then TextOf = CStr(V)
+End Function
+
+Private Sub ShowFields(ByVal Kind As Long)
+    Dim i As Long
+    lblDecimals.Visible = (Kind = NUMBERS Or Kind = MONEY Or Kind = PERCENTS Or Kind = POWERS): txtDecimals.Visible = lblDecimals.Visible
+    chkGroups.Visible = (Kind = NUMBERS)
+    lblNegative.Visible = (Kind = NUMBERS Or Kind = MONEY): lstNegative.Visible = lblNegative.Visible
+    lblPicture.Visible = (Kind = DATES Or Kind = TIMES): lstPicture.Visible = lblPicture.Visible
+    lblTrue.Visible = (Kind = TRUTHS): txtTrue.Visible = lblTrue.Visible
+    lblFalse.Visible = lblTrue.Visible: txtFalse.Visible = lblTrue.Visible
+    lblNull.Visible = lblTrue.Visible: txtNull.Visible = lblTrue.Visible
+    lblCustom.Visible = (Kind = CUSTOMS): txtCustom.Visible = lblCustom.Visible
+    If lstPicture.Visible Then
+        lstPicture.Clear
+        For i = 0 To IIf(Kind = DATES, 7, 4)
+            lstPicture.AddItem Strings.Format(Example(), PictureAt(Kind, i))
+        Next
+    End If
+End Sub
+
+Private Function Example() As Date
+    Example = DateSerial(Year(Now), 11, 5) + TimeSerial(13, 30, 55)
+End Function
+
+Private Function PictureAt(ByVal Kind As Long, ByVal i As Long) As String
+    If Kind = DATES Then
+        PictureAt = Choose(i + 1, "Short Date", "Long Date", "yyyy-MM-dd", "d MMMM yyyy", "MMMM d, yyyy", "d-MMM-yy", "MMMM yyyy", "dd/MM/yyyy")
+    Else
+        PictureAt = Choose(i + 1, "Long Time", "Short Time", "HH:mm:ss", "h:mm AM/PM", "h:mm:ss AM/PM")
+    End If
+End Function
+
+Private Sub FillNegatives()
+    Dim i As Long
+    lstNegative.Clear
+    For i = 0 To 1
+        lstNegative.AddItem Strings.Format(-1234.5, NumberPicture(lstType.ListIndex, i = 1))
+    Next
+End Sub
+
+' ---------------------------------------------------------------- from the page to the format
+
+Private Function NumberPicture(ByVal Kind As Long, ByVal Parens As Boolean) As String
+    Dim s As String, n As Long, money1 As String, k As Long
+    n = Val(txtDecimals.Text)
+    If n < 0 Then n = 0
+    If n > 30 Then n = 30
+    s = "0": If (Kind = NUMBERS And chkGroups.Value = 1) Or Kind = MONEY Then s = "#,##0"
+    If n > 0 Then s = s & "." & String$(n, "0")
+    Select Case Kind
+    Case MONEY
+        ' (the symbol stands where the locale has it)
+        money1 = FormatCurrency(1, 0)
+        k = InStr(money1, "1")
+        If k > 1 Then s = """" & Left$(money1, k - 1) & """" & s Else If Len(money1) > 1 Then s = s & """" & Mid$(money1, 2) & """"
+    Case PERCENTS: s = s & "%"
+    Case POWERS: s = s & "E+00"
+    End Select
+    If Parens Then s = s & ";(" & s & ")"
+    NumberPicture = s
+End Function
+
+Private Function Made() As String
+    Dim kind As Long
+    kind = lstType.ListIndex
+    Select Case kind
+    Case NUMBERS, MONEY: Made = NumberPicture(kind, lstNegative.ListIndex = 1)
+    Case PERCENTS, POWERS: Made = NumberPicture(kind, False)
+    Case DATES, TIMES: If lstPicture.ListIndex >= 0 Then Made = PictureAt(kind, lstPicture.ListIndex)
+    Case CUSTOMS: Made = txtCustom.Text
+    End Select
+End Function
+
+Private Sub Touch()
+    Dim f As StdDataFormat, kind As Long
+    If mFilling Or mNow < 0 Then Exit Sub
+    kind = lstType.ListIndex
+    Set f = New StdDataFormat
+    If kind > 0 Then f.Format = Made()
+    f.Type = Choose(kind + 1, fmtGeneral, fmtCustom, fmtCustom, fmtCustom, fmtCustom, fmtCustom, fmtCustom, fmtBoolean, fmtCheckbox, fmtPicture, fmtCustom)
+    If kind = TRUTHS Then f.TrueValue = ValueOf(txtTrue.Text, True): f.FalseValue = ValueOf(txtFalse.Text, False): f.NullValue = txtNull.Text
+    f.FirstDayOfWeek = mGiven(mNow).FirstDayOfWeek
+    f.FirstWeekOfYear = mGiven(mNow).FirstWeekOfYear
+    Set mGiven(mNow) = f
+    mTouched(mNow) = True
+    Changed = True
+    ShowSample
+End Sub
+
+Private Function ValueOf(ByVal Text As String, ByVal Truth As Boolean) As Variant
+    If StrComp(Text, CStr(Truth), vbTextCompare) = 0 Then ValueOf = Truth Else ValueOf = Text
+End Function
+
+Private Sub ShowSample()
+    Dim v As Variant
+    Select Case lstType.ListIndex
+    Case DATES, TIMES: v = Example()
+    Case TRUTHS, CHECKS: v = True
+    Case PERCENTS: v = 0.1234
+    Case PICTURES: lblSample.Caption = "": Exit Sub
+    Case Else: v = 1234.5
+    End Select
+    If KindOf(mGiven(mNow).Format) = DATES Or KindOf(mGiven(mNow).Format) = TIMES Then v = Example()
+    If mGiven(mNow).Shown(v, Nothing) Then lblSample.Caption = CStr(v) Else lblSample.Caption = ""
+End Sub
+
+Private Sub lstType_Click()
+    Dim kind As Long
+    If mFilling Or mNow < 0 Then Exit Sub
+    kind = lstType.ListIndex
+    mFilling = True
+    ShowFields kind
+    ReadFormat kind, IIf(kind = CUSTOMS, mGiven(mNow).Format, "")
+    If lstPicture.Visible Then lstPicture.ListIndex = 0
+    mFilling = False
+    Touch
+End Sub
+
+Private Sub txtDecimals_Change()
+    Dim i As Long
+    If mFilling Or Not IsNumeric(txtDecimals.Text) Then Exit Sub
+    mFilling = True
+    i = lstNegative.ListIndex
+    FillNegatives
+    lstNegative.ListIndex = i
+    mFilling = False
+    Touch
+End Sub
+
+Private Sub chkGroups_Click()
+    txtDecimals_Change
+End Sub
+
+Private Sub lstNegative_Click()
+    Touch
+End Sub
+
+Private Sub lstPicture_Click()
+    Touch
+End Sub
+
+Private Sub txtTrue_Change()
+    Touch
+End Sub
+
+Private Sub txtFalse_Change()
+    Touch
+End Sub
+
+Private Sub txtNull_Change()
+    Touch
+End Sub
+
+Private Sub txtCustom_Change()
+    Touch
+End Sub

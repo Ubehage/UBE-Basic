@@ -55,6 +55,11 @@ Public Sub ClipSet(ByVal Value As Variant, ByVal Code As Long)
     Ask PutIt, Code, p, n
 End Sub
 
+' The same for a text (without the code for pictures).
+Public Sub ClipSetText(ByVal Text As String)
+    Ask PutIt, 13, BlockOf(StrPtr(Text), LenB(Text)), LenB(Text)
+End Sub
+
 ' (as Windows, nothing is there when the clipboard cannot be had)
 Public Function ClipHas(ByVal Code As Long) As Boolean
     Dim p As LongLong, n As LongLong, name As String
@@ -70,7 +75,7 @@ Public Function ClipText(ByVal Code As Long) As String
     Dim p As LongLong, n As LongLong, name As String
     If Code = 1 Then Code = 13
     name = Ask(GetIt, Code, p, n)
-    If p <> 0 Then ClipText = Unpacked(p, n, Code, name): MemFree p
+    If p <> 0 Then ClipText = UnpackedData(p, n, Code, name): MemFree p
 End Function
 
 ' A picture; Code 0 is the first format there is one in. Nothing when there is none.

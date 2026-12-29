@@ -110,6 +110,18 @@ Public Function MathLog(ByVal X As Double) As Double
     MathLog = r
 End Function
 
+' (2 ^ Bits) ^ N: 2 ^ n and the like, which the compiler asks for when it sees the 2 and a whole n.
+Public Function TwoTo(ByVal N As LongLong, ByVal Bits As LongLong) As Double
+    If N < -1100 Then Exit Function
+    If N < 1100 Then N = N * Bits
+    If N > 1023 Then RaiseNumber 6
+    If N >= -1022 Then
+        MemLongLong(VarPtr(TwoTo)) = (N + 1023) * 4503599627370496^
+    ElseIf N >= -1074 Then
+        MemLongLong(VarPtr(TwoTo)) = ShiftLeft(1, N + 1074)
+    End If
+End Function
+
 ' X ^ Y (VB6's rules, vb6-lang/01-language.md "Exponent ^").
 Public Function Power(ByVal X As Double, ByVal Y As Double) As Double
     Dim fx As LongLong, ex As Long, fy As LongLong, ey As Long, neg As Boolean, up As Boolean

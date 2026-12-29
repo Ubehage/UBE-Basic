@@ -66,7 +66,7 @@ Public Sub SetEditClip(ByVal Text As String)
     If Err.Number <> 0 Then Exit Sub
     SysClip.ClipEmpty
     SysClip.ClipClose
-    SysClip.ClipSet Text, 13
+    SysClip.ClipSetText Text
 End Sub
 
 Public Function EditCanPaste() As Boolean

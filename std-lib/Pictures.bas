@@ -4,6 +4,19 @@ Attribute VB_Name = "Pictures"
 Option Explicit
 
 ' A picture as it comes out of a file.
+Public Type MetaPlay
+    Dc As LongLong
+    Handle As LongLong
+    X As Long                     ' the place that is asked for (sizes below 0 turn it round)
+    Y As Long
+    W As Long
+    H As Long
+    Left As Long                  ' where the whole metafile lies then
+    Top As Long
+    Wide As Long
+    High As Long
+End Type
+
 Public Type Raster
     Wide As Long
     High As Long
@@ -509,6 +522,29 @@ Public Function FieldOfPicture(ByVal Shown As StdPicture) As Variant
     FieldOfPicture = b
 End Function
 
+' Plays a metafile (Kind 2: an old one, 4: an enhanced one); At: a MetaPlay. StdPicture.Draw calls it through Runtime.MetaPlayer.
+Public Function PlayMeta(ByVal Block As LongLong, ByVal Kind As LongLong, ByVal At As LongLong) As Long
+    Dim m As MetaPlay, r(0 To 3) As Long
+    MemCopy VarPtr(m), At, LenB(m)
+    Win32.SaveDC m.Dc
+    Win32.IntersectClipRect m.Dc, IIf(m.W < 0, m.X + m.W + 1, m.X), IIf(m.H < 0, m.Y + m.H + 1, m.Y), IIf(m.W < 0, m.X + 1, m.X + m.W), _
+        IIf(m.H < 0, m.Y + 1, m.Y + m.H)
+    r(0) = m.Left: r(1) = m.Top
+    If Kind = 2 Then
+        Win32.LPtoDP m.Dc, VarPtr(r(0)), 1
+        Win32.SetMapMode m.Dc, 8                                ' MM_ANISOTROPIC
+        Win32.SetViewportOrgEx m.Dc, r(0), r(1), 0
+        Win32.SetViewportExtEx m.Dc, m.Wide, m.High, 0
+        Win32.PlayMetaFile m.Dc, m.Handle
+    Else
+        r(2) = r(0) + m.Wide: r(3) = r(1) + m.High
+        Win32.PlayEnhMetaFile m.Dc, m.Handle, VarPtr(r(0))
+    End If
+    Win32.RestoreDC m.Dc, -1
+End Function
+
 Public Function NoPicture() As StdPicture
-    Set NoPicture = PictureOf(0, 0, 0, 0, 0)
+    ' (not by PictureOf: that would bring the readers of all kinds of pictures into every program with a button)
+    Set NoPicture = New StdPicture
+    NoPicture.TakeNone
 End Function

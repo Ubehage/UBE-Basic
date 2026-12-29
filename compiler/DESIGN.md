@@ -698,6 +698,9 @@ A Currency is a LongLong of ten-thousandths (`TY_CURRENCY`, `i64`). Its rules ar
 - **`^`** (`Power`): the rules and the exact cases first. A power that is a whole number of up to 62 bits times
   a power of two is worked out exactly, after taking whole square roots for exponents such as 0.25: only
   such powers can lie exactly halfway, and step 3 would never end for them. `x ^ 2` is `x * x`.
+  Two cases are made in place: `x ^ 2` with the 2 written so is a multiplication, and 2, 4, 8, 16, 64 or 256 `^` a whole number is
+  `MathCore.TwoTo`, which writes the exponent. So a program that only squares or shifts does not carry `Power` and its tables.
+  30 million: `x ^ 2` 150 to 45 ms, `2 ^ n` 540 to 110 ms.
 - **`^` in constants and `#If` lines** (`SoftFloat.SfPower`) is a second implementation, in the compiler's own
   numbers of 15-bit limbs. Both give the nearest Double, so the same bits.
 - **For MathCore the compiler has** `MulHigh`, `MulLow`, `ShiftLeft`, `ShiftRight` and `BitLength`
@@ -838,6 +841,12 @@ with the address of the Variant; an object goes on to `LateCall`, a Type is deal
 - **The Mid statement, LSet and RSet** on a Variant make it a String first (m113). When it refers to a variable of another
   type than String: error 13.
 - **IIf, Choose, Switch, Partition** are plain std-lib functions with ByRef Variants and ParamArrays.
+- **IIf between two numbers** (Boolean, whole numbers up to 64 bits, Single, Double) needs no call (`CodeGen.GenIIf`). All three arguments are
+  worked out, a variable last, as the function would see it. The result is a Variant as ever, but the chosen number is remembered beside it
+  (`mChosen`): where a number or Boolean is wanted, `FromVariant` takes that, and `TakeChosen` does the same for And, Or, Xor, Eqv, Imp,
+  comparisons of whole numbers and sums with a Double, where the result is the same value of the same type. Other sums stay with
+  Variants, because they grow to a larger type instead of overflowing. LLVM then drops the Variant. 30 million IIf in a sum: 1150 to
+  1270 ms before, 370 to 460 ms now. Tested: `tests/step6/IIfUse.bas`.
 - **Join** takes a `String()` itself; any other array goes through `JoinAny`.
 - **Speed** (3 million calls, ms, VB6 / UBE, start included): Mid 260 / 490, Len 145 / 155, IsNull 110 / 97, IIf 260 / 148,
   Abs 125 / 158, InStr 262 / 480, UCase 795 / 710, Str 620 / 860. The slower ones spend it on new Strings and in the search.
@@ -1228,7 +1237,7 @@ in `vb6-lang/23-components.md`.
   `VB_Invoke_Property` names for a property. The `.ctl`'s class gives them to `UserControl.PagesAre`. `PageMaker.cls` makes the
   pages by their names. It extends `PageOpener.cls`, which does nothing and is all that a program without pages has. `PageBox.cls` is what a page stands
   on, as VBControlExtender is for a UserControl.
-- **Standard pages:** `FontPage.pag`, `ColorPage.pag`, `PicturePage.pag` (with `PictureOpen.frm`). StandardDataFormat and names that are not in the project
+- **Standard pages:** `FontPage.pag`, `ColorPage.pag`, `PicturePage.pag` (with `PictureOpen.frm`) and `FormatPage.pag` (StandardDataFormat). Names that are not in the project
   are left out, with a warning.
 - **Late names:** the standard pages get and set the control's properties by name, so the compiler keeps those (`Compilation.LookNames`).
 - **Only what is used:** `Compilation.HasPages` is true when the program names ShowPropertyPages, or is a component with a control that has pages. Other
@@ -1238,7 +1247,7 @@ in `vb6-lang/23-components.md`.
   1 ("Properties..."). The hooks `CarryPages` and `ServePages` are set only with pages.
 - **Hosted controls** (`HostControl.ShowPropertyPages`): the control's own verb -7 first, then OleCreatePropertyFrame with the pages it names. On Linux the
   dialog of a control from an `.so` stands in the middle of the screen, as the other module does not know where the form is.
-- **Not yet:** the help of a page (HelpContextID, IPropertyPage.Help), StandardDataFormat.
+- **Not yet:** the help of a page (HelpContextID, IPropertyPage.Help).
 - **Tested** in `tests/step9/pages`: in a program, inside an ActiveX DLL and EXE, and from other containers.
 
 ## User documents
@@ -1280,8 +1289,27 @@ exists any more: each document runs in a window of the program, the same on both
 - **The program's classes:** the compiler lets a class with DataSourceBehavior or DataBindingBehavior extend `DataSourceClass`, `DataBoundClass` or
   `BoundClass`; `SourcePart` keeps the DataMembers and what GetDataMember gave. A UserControl has the same through `UserControl.cls`.
 - **ActiveX controls** (`HostBinds.bas`): the type information names the bindable properties, IPropertyNotifySink tells of changes.
-- **Not yet:** DataFormat (the compiler warns; the field is shown as CStr writes it), OLE DB providers.
+- **What Feed asks by name** of the records (`Fields`, `Value`, `BOF`, `EOF` ...) is kept in the program's own classes by `Compilation.BoundNames`.
+- **Not yet:** OLE DB providers.
 - **Tested** in `tests/step9/data`.
+
+### DataFormat
+
+`StdDataFormat.cls`, `StdDataValue.cls` and `StdDataFormats.cls` are the classes of VB6's library StdFormat, the same on both systems; the reference to
+MSSTDFMT.DLL in a project is accepted, and `StdFormat.` before a name taken away. What VB6 does was measured (m167) and is in
+`vb6-lang/23-components.md`.
+
+- **Where it is:** a DataBinding holds the format, made at the first question for it (General: the value as it is). `Shown` makes of a field's value
+  what the property gets, `Taken` the way back; both raise the event that may change the value. One format can serve many controls.
+- **From a `.frm`:** `FormFile.ReadFormat` turns the DataFormat block into `FromFile`, also one inside DataBindings.
+- **Back from a text:** `LocalTexts.bas` reads numbers and dates as the user's system writes them. CDbl and CDate are the same everywhere and do not
+  read those. The text that stands for Null gives Null. A text that does not fit stops the move, and the field's value is shown again.
+- **Error 545** when a value cannot have the format, at binding; on a move the control is left empty.
+- **The page** StandardDataFormat is `FormatPage.pag`.
+- **Not as VB6:** numbers and dates without a format are written as CStr writes them (UBE's CStr is the same on every system); a Boolean in a TextBox is
+  `True`, not `-1`; `Set DataFormat = Nothing` is error 5; `StdDataFormats.Add` without an Index appends; a Format event that gives Null leaves
+  the control empty (VB6 hangs).
+- **Tested** in `tests/step9/formats`, and with fields of the database engine in `tests/step9/data`.
 
 ## The Data control
 
@@ -1295,7 +1323,11 @@ m79 and m164.
   by the buttons give the same events. DAO's object must know that interface; one that does not is only used by names.
 - **Not as VB6:** a move that Validate changed to another one also gives Reposition; at BOF and EOF the controls are empty after a button too; DAO's own
   error number comes for a missing table.
-- **Tested** in `tests/step9/data`, with the DAO 3.6 that is part of Windows, in a process of its own. The Access Database Engine has not been tried.
+- **Tested** in `tests/step9/data`, with Microsoft's Access Database Engine 2016 (64-bit), with the DAO 3.6 that is part of Windows, in a process of its own, and with no
+  engine at all.
+- **The engine is optional** (owner, 2026-12-29): "UBE must work just as well without it. And for a future update, we should make our own version of
+  it." Nothing else asks for it: binding to the program's classes and controls, DataFormat and the OLE container work without. A type such as
+  `DAO.Recordset` needs the type library that the project refers to, as in VB6; `As Object` needs nothing.
 
 ## The OLE container
 
@@ -2053,6 +2085,20 @@ program are a compile error, as in VB6 (`tests/step3/shadow`). Code in `std-lib`
 and writing memory at an address); they are refused outside `std-lib`. `win-lib` and `lin-lib` hold the
 system calls, through `Declare`.
 
+### Another library for one program (`Library=`, `-library`; owner, 2026-12-29)
+
+- **Which one:** the option `-library folder` (from the current folder), else the project's line `Library=folder` (from the project file's
+  folder), else `std-lib` beside the compiler, else one folder up. `/` and `\` mean the same on every system, a whole path is taken as it is.
+  The line is read in `.vbp` files too, and by the seed. An empty line counts as none.
+- **What it is:** a whole std-lib, usually a changed copy, with `UBECore.ube`, `win-lib` and `lin-lib`. All of it is taken from there, so the library's
+  own calls use what was changed. Errors and the debugger show the copy's files, because they are its module files.
+- **Never a quiet return** to the normal library: a missing folder, project file or module file is an error that says who named the folder.
+- **A library that does not fit:** what the compiler itself calls is found with `Compilation.NeedRuntime`; when it is missing, `Lacks` raises
+  `ERR_LIBRARY`, on any thread, and `Driver.Main` names the procedure and the folder and ends with exit code 2. A procedure that is there with other
+  arguments than this compiler gives is not noticed.
+- Every project is compiled by itself, so each uses its own library. The kept object files go by the LLVM text, so two libraries never mix.
+- **Tested:** `tests/step10/library`.
+
 ## The compiler program
 
 - Written in the VB6 subset UBE compiles: modules, classes, UDTs, arrays, Long, String, Boolean. No
@@ -2096,7 +2142,26 @@ system calls, through `Declare`.
 - **Measured** (2026-12-28, busy PC): a program with a form 9 to 11 s before, 2.3 to 3.6 s now when it was made before; the compiler itself 48 s
   before, 7 s now.
 - **Size:** clang makes everything with `-O2`. Tried for the forms' side: the mark `optsize` on each procedure makes a program 7% smaller, `minsize` 13%
-  (`-Os` alone does nothing for LLVM text), which is not worth the slower code. A Linux program with one MsgBox has 2 MB: windows, text and drawing.
+  (`-Os` alone does nothing for LLVM text), which is not worth the slower code. What costs neither speed nor function was done (2026-12-29); bytes before and after:
+
+  | Program | Windows | Linux | Windows `-debug` | Linux `-debug` |
+  |---|---|---|---|---|
+  | One `Console.WriteLine` | 44,032 / 30,720 | 65,392 / 38,640 | 832,000 / 877,568 | 1,271,600 / 1,252,488 |
+  | The prime finder of the README | 164,352 / 109,568 | 202,656 / 115,112 | 848,384 / 893,440 | 1,293,808 / 1,270,384 |
+  | A form with a TextBox and a CommandButton | 709,632 / 414,208 | 3,066,056 / 1,878,128 | 3,299,328 / 3,304,960 | 7,397,872 / 6,212,296 |
+
+  The rules for std-lib that this gave:
+  - One procedure for many cases brings all of them into every program that needs one: Variant operators on objects have a procedure
+    each (`VariantOps.ObjectVarAdd` and so on).
+  - Texts to choose from are one constant that is searched, not a Select Case (`Runtime.ERROR_TEXTS`: 10 KB less).
+  - No sums with IIf or Choose of texts, objects or mixed types: they are sums of Variants, 30 KB. Typed variables instead.
+  - Lists of the library's own use `Collection.Put`, `At` and `TakeOut`, not `Add` and `Item`: keys need the tables that sort texts
+    (on Linux 200 KB). Names that are plain words are compared with `AppData.SameWord` and `EndsIn`, not `StrComp(…, vbTextCompare)`.
+  - What only some programs have is called through an address in `Runtime` that the maker sets: `MetaPlayer` for metafiles.
+  - Text to and from the clipboard goes past what reads and writes pictures (`Transfers.UnpackedData`, `SysClip.ClipSetText`).
+  - Linux programs carry no symbols and no unwind tables (`ld.lld -s`, no `uwtable`): nothing reads them; UBE's debugger has its own
+    records. Windows needs its `.pdata` to find exception handlers.
+  - `DebugEval` (the Immediate window, in every debug build) is marked `minsize`; a watch looked at after each statement takes as long as before.
 
 ## Small blocks
 

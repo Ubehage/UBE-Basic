@@ -33,7 +33,7 @@ Attribute Item.VB_UserMemId = 0
     End If
     i = Index
     If i < 0 Or i >= f.Items.Count Then RaiseNumber 9
-    Set Item = f.Items(i + 1)
+    Set Item = f.Items.At(i + 1)
 End Property
 
 Public Property Get Count() As Long

@@ -2,6 +2,35 @@ Attribute VB_Name = "VBRUN"
 ' The constants of VB6's VBRUN library (vb6-lang/24-app-and-globals.md "VBRUN constant enums"), with VB6's names and values.
 Option Explicit
 
+' (Of StdDataFormat: VB6 has these three in its component MSSTDFMT.DLL.)
+Public Enum FormatType
+    fmtGeneral = 0
+    fmtCustom = 1
+    fmtPicture = 2
+    fmtObject = 3
+    fmtCheckbox = 4
+    fmtBoolean = 5
+    fmtBytes = 6
+End Enum
+
+Public Enum FirstDayOfWeek
+    fmtDayUseSystem = 0
+    fmtSunday = 1
+    fmtMonday = 2
+    fmtTuesday = 3
+    fmtWednesday = 4
+    fmtThursday = 5
+    fmtFriday = 6
+    fmtSaturday = 7
+End Enum
+
+Public Enum FirstWeekOfYear
+    fmtWeekUseSystem = 0
+    fmtFirstJan1 = 1
+    fmtFirstFourDays = 2
+    fmtFirstFullWeek = 3
+End Enum
+
 Public Enum PaletteModeConstants
     vbPaletteModeHalftone = 0
     vbPaletteModeUseZOrder = 1

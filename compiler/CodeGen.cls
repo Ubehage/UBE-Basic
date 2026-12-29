@@ -82,6 +82,11 @@ Private mSlotKind() As Long         ' per temporary slot of the procedure (by nu
 Private mGoSubCount As Long         ' the GoSub statements of the procedure so far
 Private mTests As String                ' the comparisons that are only tested: "|node|node|" (MarkTests)
 Private mSetValue As Long               ' the value expression of the last Set statement (VariantArg)
+Private mChosen() As String     ' GenIIf: the Variants it made of numbers in this statement (their addresses),
+Private mChosenValue() As String ' the number each holds, of type mChosenType, and the types of its two choices
+Private mChosenType() As Long
+Private mChosenOf() As Long
+Private mChosenCount As Long
 Private mExplicit As Long       ' 1 while a conversion function (CInt ...) reads a Variant argument, else 0
 Private mFixBack As String          ' the call being made: "address,length,slot|" per String * n given ByRef
 ' Storage of a Type or String * n larger than HEAP_LOCAL is on the heap, not the stack (AllocUdt): made
@@ -408,10 +413,7 @@ Friend Function RuntimeSymbol(ByVal Name As String) As String
     pi = c.FindRuntime("Runtime", Name)
     If pi < 0 Then pi = c.FindRuntime("Variants", Name)
     If pi < 0 Then pi = c.FindRuntime("ObjectLocks", Name)
-    If pi < 0 Then
-        d.Add m.FileName, 0, "std-lib has no Runtime." & Name
-        Exit Function
-    End If
+    If pi < 0 Then c.Lacks "Runtime." & Name
     NeedDeclare pi
     RuntimeSymbol = SymRef(c.ProcSymbol(pi))
 End Function
@@ -425,10 +427,10 @@ End Function
 ' The function the vtables have for a member of IUnknown or IDispatch: the thunk (see AddressOf) of SysCom.Name.
 Friend Function ComSymbol(ByVal Name As String) As String
     Dim pi As Long, sym As String
-    pi = c.FindRuntime("SysCom", Name)
+    pi = c.NeedRuntime("SysCom", Name)
     sym = c.ProcSymbol(pi) & ".$cb"
     ComSymbol = SymRef(sym)
-    WantProc c.FindRuntime("SysCom", "ComFaces")
+    WantProc c.NeedRuntime("SysCom", "ComFaces")
     If c.ProcModule(pi) = mIdx Then
         NeedThunk pi, sym
     ElseIf InStr(mDeclared, "|" & sym & "|") = 0 Then
@@ -680,9 +682,14 @@ End Property
 ' start), on Linux by code in the function.
 Private Function FunctionAttributes() As String
     If c.TargetLinux Then
-        FunctionAttributes = "attributes #0 = { nounwind uwtable ""probe-stack""=""inline-asm"" ""frame-pointer""=""all"" }"
+        ' (no tables for unwinding: nothing uses them there, and they are a tenth of a program. Windows needs its own to find handlers.)
+        FunctionAttributes = "attributes #0 = { nounwind ""probe-stack""=""inline-asm"" ""frame-pointer""=""all"" }"
     Else
         FunctionAttributes = "attributes #0 = { nounwind uwtable ""frame-pointer""=""all"" }"
+    End If
+    ' (the Immediate window and the watches: every debug build has all of it, and its speed is not the program's)
+    If Not m Is Nothing Then
+        If m.IsLibrary And m.ModuleName = "DebugEval" Then FunctionAttributes = Replace(FunctionAttributes, "nounwind ", "nounwind minsize optsize ")
     End If
     ' of a procedure with Asm: it may push, and its variables are found through rbp
     FunctionAttributes = FunctionAttributes & vbLf & Replace(FunctionAttributes, "#0 = { ", "#1 = { noinline noredzone ")
@@ -719,15 +726,15 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     Set mainMod = c.Module(c.ProcModule(MainProc))
     isFn = (mainMod.Flags(c.ProcNode(MainProc)) And PF_FUNCTION) <> 0
     t.AppendLine DeclareOf(MainProc)
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramStart"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "TlsStart"))
-    If c.MemberNamed("previnstance") Then t.AppendLine DeclareOf(c.FindRuntime("AppData", "AppStart"))
-    If c.ComAtStart Then t.AppendLine DeclareOf(c.FindRuntime("SysCom", "SysComStart"))
-    If c.LooksAtStart Then t.AppendLine DeclareOf(c.FindRuntime("FarLooks", "LooksReady"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ForeignEnd"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramEnd"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ProgramWait"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ObjTakeNewest"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ProgramStart"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "TlsStart"))
+    If c.MemberNamed("previnstance") Then t.AppendLine DeclareOf(c.NeedRuntime("AppData", "AppStart"))
+    If c.ComAtStart Then t.AppendLine DeclareOf(c.NeedRuntime("SysCom", "SysComStart"))
+    If c.LooksAtStart Then t.AppendLine DeclareOf(c.NeedRuntime("FarLooks", "LooksReady"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ForeignEnd"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ProgramEnd"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ProgramWait"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ObjTakeNewest"))
     If c.OutOfProcess Then
         ' (the count is a DLL's: SysServe.ServeIdle)
         t.AppendLine "@ube.objects = global i64 0, align 8"
@@ -770,15 +777,15 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     End If
     t.AppendLine "  %code = alloca i32, align 4"
     t.AppendLine "  store i32 0, ptr %code, align 4"
-    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ProgramStart"))) & "(ptr null, " & StartArgs & ", ptr %tbslot)"
+    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ProgramStart"))) & "(ptr null, " & StartArgs & ", ptr %tbslot)"
     t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
     t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
-    t.AppendLine "  %sl = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "TlsStart"))) & "(ptr %tb, i64 ptrtoint (ptr @ube.threadgone to i64))"
+    t.AppendLine "  %sl = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "TlsStart"))) & "(ptr %tb, i64 ptrtoint (ptr @ube.threadgone to i64))"
     If c.MemberNamed("previnstance") Then
-        t.AppendLine "  %sp = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("AppData", "AppStart"))) & "(ptr %tb)"
+        t.AppendLine "  %sp = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("AppData", "AppStart"))) & "(ptr %tb)"
     End If
-    If c.ComAtStart Then t.AppendLine "  %sc = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("SysCom", "SysComStart"))) & "(ptr %tb)"
-    If c.LooksAtStart Then t.AppendLine "  %lk = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("FarLooks", "LooksReady"))) & "(ptr %tb)"
+    If c.ComAtStart Then t.AppendLine "  %sc = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("SysCom", "SysComStart"))) & "(ptr %tb)"
+    If c.LooksAtStart Then t.AppendLine "  %lk = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("FarLooks", "LooksReady"))) & "(ptr %tb)"
     If ready >= 0 Then t.AppendLine "  %so = call i32 " & SymRef(c.ProcSymbol(ready)) & "(ptr %tb)"
     If isFn Then
         t.AppendLine "  %s1 = call i32 " & SymRef(c.ProcSymbol(MainProc)) & "(ptr %tb, ptr %code)"
@@ -788,13 +795,13 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine "  %cv = load i32, ptr %code, align 4"
     ' after a normal end: wait for the threads, then Class_Terminate of every object still alive, newest
     ' first (an error or End in one ends the program there). After End or an error, none runs (as VB6).
-    t.AppendLine "  %sw = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ProgramWait"))) & "(ptr %tb, i32 %s1)"
+    t.AppendLine "  %sw = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ProgramWait"))) & "(ptr %tb, i32 %s1)"
     t.AppendLine "  %objslot = alloca i64, align 8"
     t.AppendLine "  %normal = icmp eq i32 %s1, 0"
     t.AppendLine "  br i1 %normal, label %live, label %finish"
     t.AppendLine "live:"
     t.AppendLine "  store i64 0, ptr %objslot, align 8"
-    t.AppendLine "  %st = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ObjTakeNewest"))) & "(ptr %tb, ptr %objslot)"
+    t.AppendLine "  %st = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ObjTakeNewest"))) & "(ptr %tb, ptr %objslot)"
     t.AppendLine "  %oi = load i64, ptr %objslot, align 8"
     t.AppendLine "  %none = icmp eq i64 %oi, 0"
     t.AppendLine "  br i1 %none, label %finish, label %term"
@@ -812,7 +819,7 @@ Public Function GenerateEntry(ByVal Comp As Compilation, ByVal MainProc As Long,
     t.AppendLine "  call void @ube.release(ptr %tb, ptr %o)"
     t.AppendLine "  br label %live"
     t.AppendLine "finish:"
-    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ProgramEnd"))) & _
+    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ProgramEnd"))) & _
         "(ptr %tb, i32 %s1, i32 %cv, i32 " & IIfL(isFn, 1, 0) & ")"
     t.AppendLine "  ret i32 0"
     t.AppendLine "}"
@@ -827,12 +834,12 @@ Private Function ComponentEntry(ByVal t As TextBuilder, ByVal Late As Boolean) A
     For mi = 0 To c.ModuleCount - 1
         If c.Module(mi).ComRoot Then Exit For
     Next
-    startSym = SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ServerStart")))
-    blockSym = SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "CallbackBlock")))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ServerStart"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "CallbackBlock"))
-    t.AppendLine DeclareOf(c.FindRuntime("Runtime", "ForeignEnd"))
-    If Not c.TargetLinux Then t.AppendLine DeclareOf(c.FindRuntime("SysWin", "SysHeapGone"))
+    startSym = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ServerStart")))
+    blockSym = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "CallbackBlock")))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ServerStart"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "CallbackBlock"))
+    t.AppendLine DeclareOf(c.NeedRuntime("Runtime", "ForeignEnd"))
+    If Not c.TargetLinux Then t.AppendLine DeclareOf(c.NeedRuntime("SysWin", "SysHeapGone"))
     t.AppendLine DeclareOf(c.FindProcQualified(mi, "@ready", mi))
     t.AppendLine "@ube.inst = internal global i64 0, align 8"
     t.AppendLine "@ube.state = internal global i32 0, align 4"
@@ -946,7 +953,7 @@ Private Function ComponentEntry(ByVal t As TextBuilder, ByVal Late As Boolean) A
     t.AppendLine "  %u = icmp eq i64 %ending, 0"
     t.AppendLine "  br i1 %u, label %unload, label %none"
     t.AppendLine "unload:"
-    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("SysWin", "SysHeapGone"))) & "(ptr null)"
+    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("SysWin", "SysHeapGone"))) & "(ptr null)"
     t.AppendLine "  ret i32 1"
     t.AppendLine "none:"
     t.AppendLine "  ret i32 1"
@@ -972,7 +979,7 @@ Private Sub EntryRest(ByVal t As TextBuilder, ByVal Late As Boolean)
     t.Append threadDecls
     ' the thread slot's destructor (Runtime.TlsStart): a thread ends whose slot holds Block
     t.AppendLine "define internal void @ube.threadgone(ptr %tb) #0 {"
-    t.AppendLine "  %s = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ForeignEnd"))) & "(ptr %tb)"
+    t.AppendLine "  %s = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ForeignEnd"))) & "(ptr %tb)"
     t.AppendLine "  ret void"
     t.AppendLine "}"
     t.Append ObjHelpers()
@@ -2521,10 +2528,10 @@ End Function
 Private Function HeapStart() As String
     Dim t As TextBuilder, k As Long, j As Long, ma As String, mf As String
     Set t = New TextBuilder
-    NeedDeclare c.FindRuntime("Runtime", "MemAlloc")
-    NeedDeclare c.FindRuntime("Runtime", "MemFree")
-    ma = SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "MemAlloc")))
-    mf = SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "MemFree")))
+    NeedDeclare c.NeedRuntime("Runtime", "MemAlloc")
+    NeedDeclare c.NeedRuntime("Runtime", "MemFree")
+    ma = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "MemAlloc")))
+    mf = SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "MemFree")))
     For k = 0 To mHeapCount - 1
         t.AppendLine "  %heap." & k & " = alloca i64, align 8"
     Next
@@ -4030,6 +4037,7 @@ Private Sub BeginStatement()
     mStmtLine = mLine
     mTempCount = 0
     ReDim mTemps(0 To 7): ReDim mTempKind(0 To 7)
+    mChosenCount = 0
     If mDbg Then DebugLook
 End Sub
 
@@ -5494,6 +5502,10 @@ End Function
 ' conversion functions (mExplicit) an Error value gives its number.
 Private Function FromVariant(ByVal V As String, ByVal ToTy As Long, ByVal Node As Long) As String
     Dim a As String, r As String, bits As Long
+    If SmallNumber(ToTy) Then
+        bits = ChosenAt(V)
+        If bits >= 0 Then FromVariant = Convert(mChosenValue(bits), mChosenType(bits), ToTy, Node): Exit Function
+    End If
     a = "i64 " & PtrToInt(V)
     Select Case ToTy
     Case TY_BOOLEAN
@@ -5825,7 +5837,7 @@ Private Sub GenCallStatement(ByVal Node As Long)
     If m.B(Node) = 0 And c.Module(c.ProcModule(pi)).IsLibrary Then
         ' Randomize without a number: the time of day
         If c.Module(c.ProcModule(pi)).ModuleName = "Math" And c.Module(c.ProcModule(pi)).Text(c.ProcNode(pi)) = "Randomize" Then
-            pi = c.FindRuntime("Runtime", "RndSeedTimer")
+            pi = c.NeedRuntime("Runtime", "RndSeedTimer")
         End If
     End If
     GenCall pi, m.B(Node), Node, ty, ts, False
@@ -6635,12 +6647,12 @@ Private Sub GenMidStatement(ByVal Node As Long)
         ok = IsElementRef(x, True) Or IsVariantIndex(x)
     End Select
     If ok And TypeOfNode(x) = TY_VARIANT Then
-        v = GenCall(c.FindRuntime("VariantFns", "Var" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
+        v = GenCall(c.NeedRuntime("VariantFns", "Var" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
         Exit Sub
     End If
     If ok Then ok = (TypeOfNode(x) = TY_STRING Or c.IsFixStr(TypeOfNode(x)))
     If Not ok Then Err1 Node, "the Mid statement needs a String or Variant variable": Exit Sub
-    v = GenCall(c.FindRuntime("Runtime", "Str" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
+    v = GenCall(c.NeedRuntime("Runtime", "Str" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
 End Sub
 
 Private Function IsPlainVariable(ByVal Expr As Long) As Boolean
@@ -6736,7 +6748,7 @@ Private Function GenCallNew(ByVal Node As Long, ByRef ResTy As Long, ByRef ResTe
     Dim box() As String, tys() As Long, ex() As Long, seq() As Long, pnode() As Long, x As Long, word As Long, info As String
     ResTy = TY_LONG: GenCallNew = "0"
     tk = c.FindModule("Thread", -1)
-    If tk < 0 Then Err1 Node, "std-lib has no Thread class": Exit Function
+    If tk < 0 Then c.Lacks "the class Thread"
     callee = m.A(Node)
     If m.Kind(callee) = ND_MEMBER Then isMember = (ModuleOfRef(m.A(callee)) < 0)
     If isMember Then
@@ -6862,18 +6874,18 @@ Private Function GenCallNewLate(ByVal Obj As String, ByVal InVariant As Boolean,
     sym = "@" & Mid$(SymRef(m.SymbolName & ".callnew.late"), 2)
     If InStr(mDeclared, "|callnew.late|") = 0 Then
         mDeclared = mDeclared & "callnew.late|"
-        NeedDeclare c.FindRuntime("Runtime", "ThreadEnter")
-        NeedDeclare c.FindRuntime("Runtime", "ThreadExit")
-        NeedDeclare c.FindRuntime("Late", "LateRun")
+        NeedDeclare c.NeedRuntime("Runtime", "ThreadEnter")
+        NeedDeclare c.NeedRuntime("Runtime", "ThreadExit")
+        NeedDeclare c.NeedRuntime("Late", "LateRun")
         Set t = New TextBuilder
         t.AppendLine "define internal " & IIfS(c.TargetLinux, "ptr ", "i32 ") & sym & "(ptr %blk) #0 {"
         t.AppendLine "  %tbslot = alloca i64, align 8"
         t.AppendLine "  %bi = ptrtoint ptr %blk to i64"
-        t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
+        t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
         t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
         t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
-        t.AppendLine "  %s1 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Late", "LateRun"))) & "(ptr %tb, i64 %bi)"
-        t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 %s1, i64 %bi)"
+        t.AppendLine "  %s1 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Late", "LateRun"))) & "(ptr %tb, i64 %bi)"
+        t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 %s1, i64 %bi)"
         t.AppendLine "  ret " & IIfS(c.TargetLinux, "ptr null", "i32 0")
         t.AppendLine "}"
         mFuncs.Append t.ToText()
@@ -6933,12 +6945,12 @@ Private Sub WriteThunk(ByVal Sym As String, ByVal Pi As Long, ByVal pm As Source
     ByRef Tys() As Long, ByVal N As Long, ByVal ByAddress As Boolean, ByVal WithMe As Boolean)
     Dim t As TextBuilder, i As Long, args As String, a As String, rty As Long, callee As String
     Set t = New TextBuilder
-    NeedDeclare c.FindRuntime("Runtime", "ThreadEnter")
-    NeedDeclare c.FindRuntime("Runtime", "ThreadExit")
+    NeedDeclare c.NeedRuntime("Runtime", "ThreadEnter")
+    NeedDeclare c.NeedRuntime("Runtime", "ThreadExit")
     t.AppendLine "define internal " & IIfS(c.TargetLinux, "ptr ", "i32 ") & SymRef(Sym) & "(ptr %blk) #0 {"
     t.AppendLine "  %tbslot = alloca i64, align 8"
     t.AppendLine "  %bi = ptrtoint ptr %blk to i64"
-    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
+    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
     t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
     t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
     args = "ptr %tb"
@@ -6996,7 +7008,7 @@ Private Sub WriteThunk(ByVal Sym As String, ByVal Pi As Long, ByVal pm As Source
     Else
         t.AppendLine "  %s1 = call i32 " & callee & "(" & args & ")"
     End If
-    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 %s1, i64 %bi)"
+    t.AppendLine "  %s2 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 %s1, i64 %bi)"
     t.AppendLine "  ret " & IIfS(c.TargetLinux, "ptr null", "i32 0")
     t.AppendLine "}"
     mFuncs.Append t.ToText()
@@ -7760,9 +7772,9 @@ Private Sub WriteDeclThunk(ByVal Sym As String, ByVal pm As SourceModule, ByVal 
     StartBlock "failed"
     RuntimeCallNoCheck "DeclFree", "i64 " & PtrToInt(LoadPtr("%frame"))
     r = NewTmp(): Emit r & " = load i32, ptr %status, align 4"
-    Emit NewTmp() & " = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 " & r & ", i64 %bi)"
-    NeedDeclare c.FindRuntime("Runtime", "ThreadEnter")
-    NeedDeclare c.FindRuntime("Runtime", "ThreadExit")
+    Emit NewTmp() & " = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadExit"))) & "(ptr %tb, i32 " & r & ", i64 %bi)"
+    NeedDeclare c.NeedRuntime("Runtime", "ThreadEnter")
+    NeedDeclare c.NeedRuntime("Runtime", "ThreadExit")
     Set t = New TextBuilder
     t.AppendLine "define internal " & IIfS(c.TargetLinux, "ptr ", "i32 ") & SymRef(Sym) & "(ptr %blk) #0 {"
     t.Append mAlloca.ToText()
@@ -7772,7 +7784,7 @@ Private Sub WriteDeclThunk(ByVal Sym As String, ByVal pm As SourceModule, ByVal 
     t.AppendLine "  %frame = alloca ptr, align 8"
     t.AppendLine "  store ptr null, ptr %frame, align 8"
     t.AppendLine "  %bi = ptrtoint ptr %blk to i64"
-    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.FindRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
+    t.AppendLine "  %s0 = call i32 " & SymRef(c.ProcSymbol(c.NeedRuntime("Runtime", "ThreadEnter"))) & "(ptr null, i64 %bi, ptr %tbslot)"
     t.AppendLine "  %tbi = load i64, ptr %tbslot, align 8"
     t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
     t.Append mBody.ToText()
@@ -9184,12 +9196,7 @@ Private Function RuntimeCallRaw(ByVal Name As String, ByVal Args As String, ByVa
     If pi < 0 Then pi = c.FindRuntime("Records", Name)
     If pi < 0 Then pi = c.FindRuntime("Components", Name)
     If pi < 0 Then pi = c.FindRuntime("DebugTalk", Name)
-    If pi < 0 Then
-        d.Add m.FileName, 0, "std-lib has no Runtime." & Name
-        mProcFailed = True
-        RuntimeCallRaw = "0"
-        Exit Function
-    End If
+    If pi < 0 Then c.Lacks "Runtime." & Name
     NeedDeclare pi
     a = "ptr %tb"
     If Args <> "" Then a = a & ", " & Args
@@ -11662,6 +11669,7 @@ Private Function StringsForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As L
     nm = LCase$(pm.Text(c.ProcNode(Pi)))
     If IsArrayFn(Pi) Then Result = GenArrayFn(m.B(Node), Node, Ty, TempSlot): StringsForm = True: Exit Function
     If VariantForm(Pi, nm, LCase$(pm.ModuleName), Node, Ty, TempSlot, Result) Then StringsForm = True: Exit Function
+    If nm = "iif" Then StringsForm = GenIIf(Node, Ty, TempSlot, Result): Exit Function
     If LCase$(pm.ModuleName) = "conversion" Then
         If nm = "str" Then StringsForm = GenStr(Pi, Node, Ty, TempSlot, Result)
         If nm = "hex" Or nm = "oct" Then StringsForm = GenHex(nm, Pi, Node, Ty, TempSlot, Result)
@@ -11692,7 +11700,7 @@ Private Function StringsForm(ByVal Pi As Long, ByVal Node As Long, ByRef Ty As L
         Result = GenCall(InStr2Proc(), a, Node, Ty, TempSlot, True)
     Case "instrb"
         If cnt <> 2 Then Exit Function
-        Result = GenCall(c.FindRuntime("Runtime", "StrInStrB2"), a, Node, Ty, TempSlot, True)
+        Result = GenCall(c.NeedRuntime("Runtime", "StrInStrB2"), a, Node, Ty, TempSlot, True)
     Case "string"
         If cnt <> 2 Then Exit Function
         Result = GenRepeat(m.A(a), m.A(m.NextNode(a)), Ty, TempSlot, Node)
@@ -11705,7 +11713,7 @@ End Function
 
 ' InStr with two arguments.
 Private Function InStr2Proc() As Long
-    If m.CompareText Then InStr2Proc = c.FindRuntime("Searches", "InStrText2") Else InStr2Proc = c.FindRuntime("Runtime", "StrInStr2")
+    If m.CompareText Then InStr2Proc = c.NeedRuntime("Searches", "InStrText2") Else InStr2Proc = c.NeedRuntime("Runtime", "StrInStr2")
 End Function
 
 ' The function that a call of std-lib's Pi with these arguments goes to: for one of Strings with a Compare argument that is left
@@ -11741,7 +11749,7 @@ Private Function SearchTwin(ByVal Pi As Long, ByVal Args As Long) As Long
         If m.Kind(x) = ND_MISSING Then x = 0
     End If
     If last = "localeid" Then
-        If x = 0 Then SearchTwin = c.FindRuntime("TextForms", "StrConvUser")
+        If x = 0 Then SearchTwin = c.NeedRuntime("TextForms", "StrConvUser")
         Exit Function
     End If
     If x = 0 Then
@@ -11751,6 +11759,179 @@ Private Function SearchTwin(ByVal Pi As Long, ByVal Args As Long) As Long
         If cv <> "0" Then Exit Function
     End If
     SearchTwin = c.FindRuntime("Searches", pm.Text(c.ProcNode(Pi)) & "Binary")
+End Function
+
+' IIf between two numbers, without a call (DESIGN.md "IIf"): the result is a Variant as ever, but where a number or Boolean is
+' wanted, FromVariant takes the chosen number itself (mChosen: the last such Variant; mChosenValue, mChosenType). False: a call does it.
+Private Function GenIIf(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot As String, ByRef Result As String) As Boolean
+    Dim x(1 To 3) As Long, v(1 To 3) As String, t(1 To 3) As Long, w(2 To 3) As String, a As Long, i As Long, pass As Long, ts As String
+    Dim yes As String, p As String, q As String
+    a = m.B(Node)
+    For i = 1 To 3
+        If a = 0 Then Exit Function
+        x(i) = Whole(m.A(a))
+        If Not NumberNode(x(i)) Then Exit Function
+        a = m.NextNode(a)
+    Next
+    If a <> 0 Then Exit Function
+    ' (an element or member is looked at only when all three have been worked out: a later one could still change it)
+    If Not StillNode(x(3)) Or Not StillNode(x(2)) Then
+        For i = 1 To 2
+            If m.Kind(x(i)) = ND_INDEX Then If IsElementRef(x(i), True) Then Exit Function
+            If m.Kind(x(i)) = ND_MEMBER Then If IsUdtMember(x(i)) Then Exit Function
+        Next
+    End If
+    GenIIf = True
+    ' and so is a variable
+    For pass = 1 To 2
+        For i = 1 To 3
+            If IsPlainVariable(x(i)) = (pass = 2) Then v(i) = Eval(x(i), t(i), ts)
+            If mProcFailed Then Exit Function
+        Next
+    Next
+    p = Convert(v(1), t(1), TY_BOOLEAN, x(1))
+    yes = NewTmp(): Emit yes & " = icmp ne i16 " & p & ", 0"
+    ' the Variant, as HoldVariant makes it; it needs no freeing
+    mTempSlots = mTempSlots + 1
+    Result = "%ts." & mTempSlots
+    If mTempSlots > UBound(mSlotKind) Then ReDim Preserve mSlotKind(0 To mTempSlots * 2)
+    mSlotKind(mTempSlots) = SK_PLAIN
+    AllocUdt Result, TY_VARIANT
+    TempSlot = ""
+    Ty = TY_VARIANT
+    p = NewTmp(): Emit p & " = select i1 " & yes & ", i64 " & c.VariantWord(t(2)) & ", i64 " & c.VariantWord(t(3))
+    Emit "store i64 " & p & ", ptr " & Result & ", align 8"
+    For i = 2 To 3
+        w(i) = v(i)
+        If t(i) = TY_DOUBLE Or t(i) = TY_SINGLE Then
+            w(i) = NewTmp(): Emit w(i) & " = bitcast " & IrType(t(i)) & " " & v(i) & " to " & IIfL2(t(i) = TY_DOUBLE, "i64", "i32")
+        End If
+        If t(i) <> TY_DOUBLE And t(i) <> TY_LONGLONG Then
+            q = w(i): w(i) = NewTmp()
+            Emit w(i) & " = zext " & IIfL2(t(i) = TY_SINGLE, "i32", IrType(t(i))) & " " & q & " to i64"
+        End If
+    Next
+    p = NewTmp(): Emit p & " = select i1 " & yes & ", i64 " & w(2) & ", i64 " & w(3)
+    q = NewTmp(): Emit q & " = getelementptr inbounds i8, ptr " & Result & ", i64 8"
+    Emit "store i64 " & p & ", ptr " & q & ", align 8"
+    ' the number itself
+    i = mChosenCount
+    If i = 0 Then
+        ReDim mChosen(0 To 3): ReDim mChosenValue(0 To 3): ReDim mChosenType(0 To 3): ReDim mChosenOf(0 To 7)
+    ElseIf i > UBound(mChosen) Then
+        ReDim Preserve mChosen(0 To 2 * i): ReDim Preserve mChosenValue(0 To 2 * i): ReDim Preserve mChosenType(0 To 2 * i)
+        ReDim Preserve mChosenOf(0 To 4 * i + 1)
+    End If
+    mChosenOf(2 * i) = t(2): mChosenOf(2 * i + 1) = t(3)
+    If t(2) <> t(3) Then
+        If Not (IsInt(t(2)) And IsInt(t(3))) Then Exit Function
+        v(2) = Convert(v(2), t(2), TY_LONGLONG, Node): v(3) = Convert(v(3), t(3), TY_LONGLONG, Node)
+        t(2) = TY_LONGLONG
+    End If
+    mChosen(i) = Result
+    mChosenType(i) = t(2)
+    mChosenValue(i) = NewTmp()
+    mChosenCount = i + 1
+    Emit mChosenValue(i) & " = select i1 " & yes & ", " & IrType(t(2)) & " " & v(2) & ", " & IrType(t(2)) & " " & v(3)
+End Function
+
+' Which of GenIIf's Variants V is, -1: none.
+Private Function ChosenAt(ByVal V As String) As Long
+    For ChosenAt = mChosenCount - 1 To 0 Step -1
+        If mChosen(ChosenAt) = V Then Exit Function
+    Next
+End Function
+
+' An operand of Op that is one of GenIIf's Variants becomes the number itself where that gives the same value of the same type:
+' in And, Or, Xor, Eqv, Imp and comparisons of whole numbers, and in sums with a Double (others may grow, as Variants do).
+Private Sub TakeChosen(ByVal Op As String, ByRef A As String, ByRef TA As Long, ByRef B As String, ByRef TB As Long)
+    Dim i As Long, j As Long, t As Long, u As Long
+    i = -1: j = -1
+    If TA = TY_VARIANT Then i = ChosenAt(A): If i < 0 Then Exit Sub
+    If TB = TY_VARIANT Then j = ChosenAt(B): If j < 0 Then Exit Sub
+    If i >= 0 Then t = mChosenType(i) Else t = TA
+    If j >= 0 Then u = mChosenType(j) Else u = TB
+    Select Case Op
+    Case "and", "or", "xor", "eqv", "imp"
+        If Not IsInt(t) Or Not IsInt(u) Then Exit Sub
+        If i >= 0 Then If mChosenOf(2 * i) <> mChosenOf(2 * i + 1) Then If Not WidestIs(u, i, j) Then Exit Sub
+        If j >= 0 Then If mChosenOf(2 * j) <> mChosenOf(2 * j + 1) Then If Not WidestIs(t, j, i) Then Exit Sub
+    Case "=", "<>", "<", ">", "<=", ">="
+        If Not IsInt(t) Or Not IsInt(u) Then Exit Sub
+    Case "+", "-", "*"
+        If Not SmallNumber(t) Or Not SmallNumber(u) Then Exit Sub
+        If t <> TY_DOUBLE And u <> TY_DOUBLE Then Exit Sub
+    Case Else
+        Exit Sub
+    End Select
+    If i >= 0 Then A = mChosenValue(i): TA = t
+    If j >= 0 Then B = mChosenValue(j): TB = u
+    ' (a choice between two types is a LongLong here: it takes the type of the other)
+    Select Case Op
+    Case "and", "or", "xor", "eqv", "imp"
+        If i >= 0 Then If mChosenOf(2 * i) <> mChosenOf(2 * i + 1) Then A = Convert(A, TA, TB, 0): TA = TB: Exit Sub
+        If j >= 0 Then If mChosenOf(2 * j) <> mChosenOf(2 * j + 1) Then B = Convert(B, TB, TA, 0): TB = TA
+    End Select
+End Sub
+
+' The other operand (of type Ty, itself such a Variant when Other is not -1) is a Long or LongLong no narrower than the choices of the
+' Variant I: it decides the type.
+Private Function WidestIs(ByVal Ty As Long, ByVal I As Long, ByVal Other As Long) As Boolean
+    If Other >= 0 Then If mChosenOf(2 * Other) <> mChosenOf(2 * Other + 1) Then Exit Function
+    If Ty = TY_LONGLONG Then WidestIs = True
+    If Ty = TY_LONG Then WidestIs = mChosenOf(2 * I) <> TY_LONGLONG And mChosenOf(2 * I + 1) <> TY_LONGLONG
+End Function
+
+Private Function IIfL2(ByVal Which As Boolean, ByVal A As String, ByVal B As String) As String
+    If Which Then IIfL2 = A Else IIfL2 = B
+End Function
+
+' Boolean, a whole number of up to 64 bits, Single or Double.
+Private Function SmallNumber(ByVal Ty As Long) As Boolean
+    Select Case Ty
+    Case TY_BOOLEAN, TY_BYTE, TY_INTEGER, TY_LONG, TY_LONGLONG, TY_SINGLE, TY_DOUBLE: SmallNumber = True
+    End Select
+End Function
+
+' The expression Node surely gives a SmallNumber; told without making code.
+Private Function NumberNode(ByVal Node As Long) As Boolean
+    Node = Whole(Node)
+    Select Case m.Kind(Node)
+    Case ND_BOOL
+        NumberNode = True
+    Case ND_NUM
+        NumberNode = (m.TypeId(Node) = TY_NONE And (Len(m.Text(Node)) < 19 Or m.Text2(Node) <> "")) Or SmallNumber(m.TypeId(Node))
+    Case ND_NAME, ND_MEMBER
+        NumberNode = SmallNumber(TypeOfNode(Node))
+    Case ND_INDEX
+        If Not SmallNumber(TypeOfNode(Node)) Then Exit Function
+        If GivesVariant(Node) Then Exit Function
+        NumberNode = True
+        If m.Kind(m.A(Node)) = ND_NAME And m.B(Node) <> 0 Then
+            Select Case LCase$(m.Text(m.A(Node)))
+            Case "int", "fix", "abs", "sgn", "round", "sqr": NumberNode = NumberNode(m.A(m.B(Node)))
+            End Select
+        End If
+    Case ND_UNARY
+        NumberNode = NumberNode(m.A(Node))
+    Case ND_BINARY
+        Select Case m.Text(Node)
+        Case "is", "&", "like"
+        Case Else
+            NumberNode = NumberNode(m.A(Node))
+            If NumberNode Then NumberNode = NumberNode(m.B(Node))
+        End Select
+    End Select
+End Function
+
+' Working out the expression Node runs no code of the program.
+Private Function StillNode(ByVal Node As Long) As Boolean
+    Select Case m.Kind(Node)
+    Case ND_NUM, ND_BOOL: StillNode = True
+    Case ND_NAME, ND_MEMBER: StillNode = IsPlainVariable(Node)
+    Case ND_UNARY: StillNode = StillNode(m.A(Node))
+    Case ND_BINARY: StillNode = StillNode(m.A(Node)): If StillNode Then StillNode = StillNode(m.B(Node))
+    End Select
 End Function
 
 ' ---- library functions with Variants (compiler/DESIGN.md "Library functions with Variants")
@@ -11874,7 +12055,7 @@ Private Function VariantForm(ByVal Pi As Long, ByVal Nm As String, ByVal Module 
         Loop
         If TypeOfNode(x) = c.ArrayOf(TY_STRING) Then Exit Function
         VariantForm = True
-        Result = GenCall(c.FindRuntime("VariantFns", IIf(Nm = "join", "JoinAny", "FilterAny")), m.B(Node), Node, Ty, TempSlot, True)
+        Result = GenCall(c.NeedRuntime("VariantFns", IIf(Nm = "join", "JoinAny", "FilterAny")), m.B(Node), Node, Ty, TempSlot, True)
         Exit Function
     End If
     If Nm = "string" Or m.TypeId(m.A(Node)) = TY_STRING Then Exit Function
@@ -11885,7 +12066,7 @@ Private Function VariantForm(ByVal Pi As Long, ByVal Nm As String, ByVal Module 
     VariantForm = True
     If cnt = 2 Then
         If Nm = "instr" Then Pi = InStr2Proc()
-        If Nm = "instrb" Then Pi = c.FindRuntime("Runtime", "StrInStrB2")
+        If Nm = "instrb" Then Pi = c.NeedRuntime("Runtime", "StrInStrB2")
     End If
     If (Nm = "len" Or Nm = "lenb") And cnt = 1 And m.Kind(m.A(m.B(Node))) <> ND_NAMEDARG Then
         ' (of a Type in it: its size)
@@ -12791,6 +12972,7 @@ Private Function EvalBinary(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot
         Err1 Node, "a user-defined type cannot be used with the operator " & op & " (a member of it can: x.Name)"
         Ty = TY_LONG: EvalBinary = "0": Exit Function
     End If
+    If (ta = TY_VARIANT Or tb = TY_VARIANT) And mChosenCount > 0 Then TakeChosen op, a, ta, b, tb
     If (ta = TY_VARIANT Or tb = TY_VARIANT) And op <> "is" Then
         EvalBinary = VariantBinary(op, a, ta, sa, b, tb, sb, Node, Ty, TempSlot)
         If mProcFailed Then Ty = TY_LONG: EvalBinary = "0"
@@ -12887,8 +13069,33 @@ Private Function EvalBinary(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot
             Exit Function
         End If
         If op = "^" Then
+            ' (2 ^ n, 256 ^ n ... with a whole n are exact, and need none of the power's mathematics)
+            r = ""
+            If Not c.HasFraction(ta) And Not c.HasFraction(tb) And tb <> TY_LONG128 Then
+                Select Case a
+                Case "2": r = "1"
+                Case "4": r = "2"
+                Case "8": r = "3"
+                Case "16": r = "4"
+                Case "64": r = "6"
+                Case "256": r = "8"
+                End Select
+            End If
+            If r <> "" Then
+                b = Convert(b, tb, TY_LONGLONG, m.B(Node))
+                If mProcFailed Then Exit Function
+                EvalBinary = RuntimeValue("TwoTo", "i64 " & b & ", i64 " & r, "double")
+                Ty = TY_DOUBLE
+                Exit Function
+            End If
             ' (one operand after the other: both conversions can fail)
             a = Convert(a, ta, TY_DOUBLE, m.A(Node))
+            If b = "2" And Not c.HasFraction(tb) Then
+                If mProcFailed Then Exit Function
+                Ty = TY_DOUBLE
+                EvalBinary = FloatArith("*", a, TY_DOUBLE, a, TY_DOUBLE, TY_DOUBLE, Node)
+                Exit Function
+            End If
             b = Convert(b, tb, TY_DOUBLE, m.B(Node))
             If mProcFailed Then Exit Function
             EvalBinary = RuntimeValue("Power", "double " & a & ", double " & b, "double")

@@ -33,6 +33,8 @@ Private mBinds As DataBindings
 Private mBindField As String      ' DataField, DataSource and DataMember in the .frm
 Private mBindSource As String
 Private mBindMember As String
+Private mBindFormat As StdDataFormat
+Private mFileBinds As Collection  ' DataBindings of the .frm: DataBinding objects that hold what it says
 
 ' ---------------------------------------------------------------- data binding
 
@@ -45,6 +47,8 @@ Friend Function AllBindings() As DataBindings
     If mBinds Is Nothing Then
         Set mBinds = New DataBindings
         mBinds.Start ObjPtr(Me), BindNames()
+        If Not mFileBinds Is Nothing Then mBinds.FromFile mFileBinds
+        If Not mBindFormat Is Nothing Then If mBinds.Count > 0 Then Set mBinds.Item(1).DataFormat = mBindFormat
     End If
     Set AllBindings = mBinds
 End Function
@@ -82,12 +86,25 @@ Friend Sub PropertyAltered(ByVal Name As String)
     If Not b Is Nothing Then b.Altered
 End Sub
 
+Friend Function FormatHere() As StdDataFormat
+    If mBindFormat Is Nothing Then Set mBindFormat = New StdDataFormat
+    Set FormatHere = mBindFormat
+End Function
+
+' One of DataBindings in the .frm.
+Friend Function FileBind(ByVal Name As String) As DataBinding
+    Set FileBind = New DataBinding
+    FileBind.Start 0, Name
+    If mFileBinds Is Nothing Then Set mFileBinds = New Collection
+    mFileBinds.Add FileBind
+End Function
+
 ' (A name in the .frm: the properties are known once the control inside is there.)
 Friend Sub JoinSource(ByVal On1 As Form)
     If mBindField <> "" Or mBindSource <> "" Then
         If AllBindings.Count > 0 Then MakeBound.DataMember = mBindMember: MakeBound.DataSourceName = mBindSource: MakeBound.DataField = mBindField
     End If
-    If Not mBinds Is Nothing Then mBinds.Join On1
+    If Not mFileBinds Is Nothing Then AllBindings.Join On1 Else If Not mBinds Is Nothing Then mBinds.Join On1
 End Sub
 
 Friend Function FeedFor(ByVal Member As String) As Feed
@@ -121,7 +138,7 @@ Friend Sub ResetExtender()
     ResetShared vbButtonText, vbButtonFace
     Set mInside = Nothing
     Set mKept = New PropertyBag
-    mBindField = "": mBindSource = "": mBindMember = ""
+    mBindField = "": mBindSource = "": mBindMember = "": Set mBindFormat = Nothing: Set mFileBinds = Nothing
     mNew = False: mTold = False: mDefault = False: mCancel = False: mThick = False: mAlign = 0: mRank = 0
     MakeInside = AddressOf Components.InsideNeeded
     ControlProc = AddressOf Components.ControlMessage

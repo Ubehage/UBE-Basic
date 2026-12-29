@@ -332,7 +332,7 @@ Public Sub VarAdd(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLon
         Exit Sub
     End If
     If tl = VT_DECIMAL And tr = VT_DECIMAL Then DecVariants OP_ADD, Out, L, R: Exit Sub
-    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectOperator OP_ADD, Out, L, R: Exit Sub
+    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectVarAdd Out, L, R: Exit Sub
     NeedValue tl
     NeedValue tr
     If tl = VT_NULL Or tr = VT_NULL Then MemLongLong(Out) = VT_NULL: Exit Sub
@@ -366,7 +366,7 @@ Public Sub VarSub(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLon
         Exit Sub
     End If
     If tl = VT_DECIMAL And tr = VT_DECIMAL Then DecVariants OP_SUB, Out, L, R: Exit Sub
-    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectOperator OP_SUB, Out, L, R: Exit Sub
+    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectVarSub Out, L, R: Exit Sub
     NeedValue tl
     NeedValue tr
     ' (text is a number here beside a Date too: as typed operands)
@@ -387,7 +387,7 @@ Public Sub VarMul(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLon
         Exit Sub
     End If
     If tl = VT_DECIMAL And tr = VT_DECIMAL Then DecVariants OP_MUL, Out, L, R: Exit Sub
-    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectOperator OP_MUL, Out, L, R: Exit Sub
+    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectVarMul Out, L, R: Exit Sub
     NeedValue tl
     NeedValue tr
     If tl = VT_STRING Then L = NumberIn(L, VarPtr(a), BesideOf(tr))
@@ -401,7 +401,7 @@ Public Sub VarDiv(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLon
     Dim tl As Long, tr As Long, a As Box, b As Box, x As Double, y As Double
     tl = VtOf(L)
     tr = VtOf(R)
-    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectOperator OP_DIV, Out, L, R: Exit Sub
+    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectVarDiv Out, L, R: Exit Sub
     NeedValue tl
     NeedValue tr
     If tl = VT_STRING Then L = NumberIn(L, VarPtr(a), BesideOf(tr)): tl = VtOf(L)
@@ -432,7 +432,7 @@ Public Sub VarPow(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLon
     Dim tl As Long, tr As Long, a As Box, b As Box
     tl = VtOf(L)
     tr = VtOf(R)
-    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectOperator OP_POW, Out, L, R: Exit Sub
+    If tl = VT_OBJECT Or tr = VT_OBJECT Then ObjectVarPow Out, L, R: Exit Sub
     NeedValue tl
     NeedValue tr
     If tl = VT_STRING Then L = NumberIn(L, VarPtr(a), 0)
@@ -527,7 +527,7 @@ End Sub
 
 Private Sub DivideWhole(ByVal Op As Long, ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
     Dim tl As Long, tr As Long, a As LongLong, b As LongLong
-    If VtOf(L) = VT_OBJECT Or VtOf(R) = VT_OBJECT Then ObjectOperator Op, Out, L, R: Exit Sub
+    If VtOf(L) = VT_OBJECT Or VtOf(R) = VT_OBJECT Then ObjectDivideWhole Op, Out, L, R: Exit Sub
     If VtOf(L) = VT_LONG128 Or VtOf(R) = VT_LONG128 Then BigWhole Op, Out, L, R: Exit Sub
     tl = WholeOf(L, a)
     tr = WholeOf(R, b)
@@ -539,7 +539,7 @@ End Sub
 ' And Or Xor Eqv Imp. Null is "not known": False And Null is False, True Or Null is True, otherwise Null.
 Public Sub VarLogic(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong, ByVal Op As Long)
     Dim tl As Long, tr As Long, a As LongLong, b As LongLong, t As Long
-    If VtOf(L) = VT_OBJECT Or VtOf(R) = VT_OBJECT Then ObjectOperator Op, Out, L, R: Exit Sub
+    If VtOf(L) = VT_OBJECT Or VtOf(R) = VT_OBJECT Then ObjectVarLogic Op, Out, L, R: Exit Sub
     If VtOf(L) = VT_LONG128 Or VtOf(R) = VT_LONG128 Then BigWhole Op, Out, L, R: Exit Sub
     tl = WholeOf(L, a)
     tr = WholeOf(R, b)
@@ -569,7 +569,7 @@ End Sub
 
 Public Sub VarNot(ByVal Out As LongLong, ByVal V As LongLong)
     Dim t As Long, n As LongLong
-    If VtOf(V) = VT_OBJECT Then ObjectOperator OP_NOT, Out, V, V: Exit Sub
+    If VtOf(V) = VT_OBJECT Then ObjectVarNot Out, V: Exit Sub
     If VtOf(V) = VT_LONG128 Then PutLong128 Out, Not MemLong128(V + 8): Exit Sub
     t = WholeOf(V, n)
     If t <> VT_NULL Then n = Not n
@@ -581,7 +581,7 @@ End Sub
 Public Sub VarNeg(ByVal Out As LongLong, ByVal V As LongLong)
     Dim t As Long, n As LongLong, a As Box
     t = VtOf(V)
-    If t = VT_OBJECT Then ObjectOperator OP_NEG, Out, V, V: Exit Sub
+    If t = VT_OBJECT Then ObjectVarNeg Out, V: Exit Sub
     NeedValue t
     If t = VT_NULL Then MemLongLong(Out) = VT_NULL: Exit Sub
     If t = VT_STRING Then V = NumberIn(V, VarPtr(a), 0): t = VT_DOUBLE
@@ -611,7 +611,7 @@ End Function
 
 Public Sub VarCat(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
     Dim a As LongLong, b As LongLong, ma As LongLong, mb As LongLong
-    If VtOf(L) = VT_OBJECT Or VtOf(R) = VT_OBJECT Then ObjectOperator OP_CAT, Out, L, R: Exit Sub
+    If VtOf(L) = VT_OBJECT Or VtOf(R) = VT_OBJECT Then ObjectVarCat Out, L, R: Exit Sub
     If VtOf(L) = VT_NULL And VtOf(R) = VT_NULL Then MemLongLong(Out) = VT_NULL: Exit Sub
     On Error GoTo Failed
     a = TextOf(L, ma)
@@ -630,7 +630,7 @@ End Sub
 
 Public Sub VarLike(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
     Dim a As LongLong, b As LongLong, ma As LongLong, mb As LongLong
-    If VtOf(L) = VT_OBJECT Or VtOf(R) = VT_OBJECT Then ObjectOperator OP_LIKE, Out, L, R: Exit Sub
+    If VtOf(L) = VT_OBJECT Or VtOf(R) = VT_OBJECT Then ObjectVarLike Out, L, R: Exit Sub
     NeedValue VtOf(L)
     NeedValue VtOf(R)
     If VtOf(L) = VT_NULL Or VtOf(R) = VT_NULL Then MemLongLong(Out) = VT_NULL: Exit Sub
@@ -842,32 +842,163 @@ End Sub
 
 ' ---------------------------------------------------------------- objects as operands: their default values
 
-Private Sub ObjectOperator(ByVal Op As Long, ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+' (Each operator has one of its own: one for all would bring all operators into every program that adds two Variants.)
+Private Sub ObjectVarAdd(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
     Dim a As Box, b As Box
     On Error GoTo Failed
     If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
-    If Op < OP_NEG Then
-        If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
-    End If
-    Select Case Op
-    Case OP_ADD: VarAdd Out, L, R
-    Case OP_SUB: VarSub Out, L, R
-    Case OP_MUL: VarMul Out, L, R
-    Case OP_DIV: VarDiv Out, L, R
-    Case OP_IDIV, OP_MOD: DivideWhole Op, Out, L, R
-    Case OP_POW: VarPow Out, L, R
-    Case OP_CAT: VarCat Out, L, R
-    Case OP_LIKE: VarLike Out, L, R
-    Case OP_NEG: VarNeg Out, L
-    Case OP_NOT: VarNot Out, L
-    Case Else: VarLogic Out, L, R, Op
-    End Select
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    VarAdd Out, L, R
     VarFree VarPtr(a)
     VarFree VarPtr(b)
     Exit Sub
 Failed:
     VarFree VarPtr(a)
     VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarSub(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+    Dim a As Box, b As Box
+    On Error GoTo Failed
+    If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    VarSub Out, L, R
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarMul(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+    Dim a As Box, b As Box
+    On Error GoTo Failed
+    If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    VarMul Out, L, R
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarDiv(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+    Dim a As Box, b As Box
+    On Error GoTo Failed
+    If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    VarDiv Out, L, R
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarPow(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+    Dim a As Box, b As Box
+    On Error GoTo Failed
+    If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    VarPow Out, L, R
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarCat(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+    Dim a As Box, b As Box
+    On Error GoTo Failed
+    If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    VarCat Out, L, R
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarLike(ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+    Dim a As Box, b As Box
+    On Error GoTo Failed
+    If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    VarLike Out, L, R
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectDivideWhole(ByVal Op As Long, ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+    Dim a As Box, b As Box
+    On Error GoTo Failed
+    If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    DivideWhole Op, Out, L, R
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarLogic(ByVal Op As Long, ByVal Out As LongLong, ByVal L As LongLong, ByVal R As LongLong)
+    Dim a As Box, b As Box
+    On Error GoTo Failed
+    If VtOf(L) = VT_OBJECT Then VarDefault L, VarPtr(a): L = VarPtr(a)
+    If VtOf(R) = VT_OBJECT Then VarDefault R, VarPtr(b): R = VarPtr(b)
+    VarLogic Out, L, R, Op
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    VarFree VarPtr(b)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarNeg(ByVal Out As LongLong, ByVal L As LongLong)
+    Dim a As Box
+    On Error GoTo Failed
+    VarDefault L, VarPtr(a)
+    VarNeg Out, VarPtr(a)
+    VarFree VarPtr(a)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
+    RaisePending
+End Sub
+
+Private Sub ObjectVarNot(ByVal Out As LongLong, ByVal L As LongLong)
+    Dim a As Box
+    On Error GoTo Failed
+    VarDefault L, VarPtr(a)
+    VarNot Out, VarPtr(a)
+    VarFree VarPtr(a)
+    Exit Sub
+Failed:
+    VarFree VarPtr(a)
     RaisePending
 End Sub
 

@@ -209,9 +209,20 @@ Public Property Let DataChanged(ByVal NewChanged As Boolean)
     If Not Bound Is Nothing Then Bound.DataChanged = NewChanged
 End Property
 
-Public Property Get DataFormat() As Object
+Public Property Get DataFormat() As StdDataFormat
     Ready
+    Set DataFormat = MakeBound.DataFormat
 End Property
+
+Public Property Set DataFormat(ByVal NewFormat As StdDataFormat)
+    Ready
+    Set MakeBound.DataFormat = NewFormat
+End Property
+
+' (Of the .frm.)
+Friend Function FormatHere() As StdDataFormat
+    Set FormatHere = MakeBound.DataFormat
+End Function
 
 ' A control without a window that stood on it is gone.
 Friend Sub BoxGone(ByVal Address As LongLong)

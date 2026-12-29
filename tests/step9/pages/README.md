@@ -21,6 +21,7 @@ found to a text file with its name; with `slow` after the name, `Pages`, `Hosted
 | `PageUse` | Windows only: the pages used by .NET through IPropertyPage2, ISpecifyPropertyPages and IPerPropertyBrowsing, the "Properties" verb, and Windows' own dialog (OleCreatePropertyFrame) | 26 good, 0 wrong |
 | `FarPages` | Windows only: the pages that belong to Media Player | 2 good, 0 wrong |
 
-Compiling `Dial.ctl` gives a warning: its page StandardDataFormat is not possible yet.
+The last tab of `Dial.ctl`, StandardDataFormat, has an empty list, as the control has no property for a data format; that page is tested in
+`../formats`.
 
 Look at the screen as well: the tabs, the lists and the sample of the font page, the colors, and the picture in its preview.

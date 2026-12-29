@@ -61,7 +61,9 @@ End Property
 
 Friend Sub Build()
     Dim style As Long, ex As Long
-    style = &H100C0 Or Choose(mAlign + 1, 0, 2, 1)            ' WS_TABSTOP, ES_AUTOHSCROLL, ES_AUTOVSCROLL; ES_RIGHT, ES_CENTER
+    style = &H100C0                                           ' WS_TABSTOP, ES_AUTOHSCROLL, ES_AUTOVSCROLL
+    If mAlign = 1 Then style = style Or 2                     ' ES_RIGHT
+    If mAlign = 2 Then style = style Or 1                     ' ES_CENTER
     If mMulti Then
         style = style Or 4                                    ' ES_MULTILINE
         If (mBars And 1) <> 0 Then style = style Or &H100000 Else style = style And Not 128

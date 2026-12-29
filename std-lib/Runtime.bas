@@ -64,6 +64,40 @@ Private LibraryHead As LongLong        ' the same for std-lib's classes (Thread)
 
 ' ---------------------------------------------------------------- memory
 
+' VB6's texts for its error numbers (vb6-lang/measure/m121-error-texts): number, text and |. In one constant: a Case for each is 10 KB of code.
+Private Const ERROR_TEXTS As String = "3Return without GoSub|5Invalid procedure call or argument|6Overflow|7Out of memory|9Subscript out of range|" & _
+    "10This array is fixed or temporarily locked|11Division by zero|13Type mismatch|14Out of string space|" & _
+    "16Expression too complex|17Can't perform requested operation|18User interrupt occurred|20Resume without error|" & _
+    "28Out of stack space|35Sub or Function not defined|47Too many DLL application clients|48Error in loading DLL|" & _
+    "49Bad DLL calling convention|51Internal error|52Bad file name or number|53File not found|54Bad file mode|" & _
+    "55File already open|57Device I/O error|58File already exists|59Bad record length|61Disk full|62Input past end of file|" & _
+    "63Bad record number|67Too many files|68Device unavailable|70Permission denied|71Disk not ready|" & _
+    "74Can't rename with different drive|75Path/File access error|76Path not found|" & _
+    "91Object variable or With block variable not set|92For loop not initialized|93Invalid pattern string|" & _
+    "94Invalid use of Null|" & _
+    "96Unable to sink events of object because the object is already firing events to the maximum number of event receivers that it supports|" & _
+    "97Can not call friend function on object which is not an instance of defining class|" & _
+    "98A property or method call cannot include a reference to a private object, either as an argument or as a return value|" & _
+    "321Invalid file format|322Can't create necessary temporary file|325Invalid format in resource file|" & _
+    "380Invalid property value|381Invalid property array index|382Set not supported at runtime|" & _
+    "383Set not supported (read-only property)|385Need property array index|387Set not permitted|" & _
+    "393Get not supported at runtime|394Get not supported (write-only property)|422Property not found|" & _
+    "423Property or method not found|424Object required|429ActiveX component can't create object|" & _
+    "430Class does not support Automation or does not support expected interface|" & _
+    "432File name or class name not found during Automation operation|438Object doesn't support this property or method|" & _
+    "440Automation error|" & _
+    "442Connection to type library or object library for remote process has been lost. Press OK for dialog to remove reference.|" & _
+    "443Automation object does not have a default value|445Object doesn't support this action|" & _
+    "446Object doesn't support named arguments|447Object doesn't support current locale setting|448Named argument not found|" & _
+    "449Argument not optional|450Wrong number of arguments or invalid property assignment|" & _
+    "451Property let procedure not defined and property get procedure did not return an object|452Invalid ordinal|" & _
+    "453Specified DLL function not found|454Code resource not found|455Code resource lock error|" & _
+    "457This key is already associated with an element of this collection|" & _
+    "458Variable uses an Automation type not supported in Visual Basic|459Object or class does not support the set of events|" & _
+    "460Invalid clipboard format|461Method or data member not found|" & _
+    "462The remote server machine does not exist or is unavailable|463Class not registered on local machine|" & _
+    "481Invalid picture|482Printer error|735Can't save file to TEMP|744Search text not found|746Replacements too long|"
+
 Public Function MemAlloc(ByVal Bytes As LongLong) As LongLong
     Dim p As LongLong
     p = SysAlloc(Bytes)
@@ -252,6 +286,7 @@ Public GuiAtEnd As LongLong      ' as FilesAtEnd: gives 0 once nothing of the fo
 Public ClipAtEnd As LongLong     ' as FilesAtEnd: what the program put on the clipboard stays there
 Public OthersAtModal As LongLong ' as FilesAtEnd: a window that all wait for is about to be shown (1) or has gone (2): the windows of the other
                                  ' programs and components on this thread cannot be used meanwhile. The second argument is a place to remember them
+Public MetaPlayer As LongLong    ' once the program has a metafile: what draws it (Pictures.PlayMeta), so that others need no code for it
 Public PrintAtEnd As LongLong    ' as FilesAtEnd: prints what is not finished
 Public ConsoleAtExit As LongLong ' as FilesAtEnd: gives a terminal its settings back, once they were changed
 
@@ -1271,103 +1306,30 @@ Public Function ErrLastDllError() As Long
     ErrLastDllError = MemLong(ThreadBlock + TB_LASTDLLERROR)
 End Function
 
-' VB6's texts for its error numbers (vb6-lang/measure/m121-error-texts).
+' (ERROR_TEXTS holds them.)
 Public Function ErrorText(ByVal Number As Long) As String
-    Select Case Number
-    Case 0
-    Case 3: ErrorText = "Return without GoSub"
-    Case 5: ErrorText = "Invalid procedure call or argument"
-    Case 6: ErrorText = "Overflow"
-    Case 7: ErrorText = "Out of memory"
-    Case 9: ErrorText = "Subscript out of range"
-    Case 10: ErrorText = "This array is fixed or temporarily locked"
-    Case 11: ErrorText = "Division by zero"
-    Case 13: ErrorText = "Type mismatch"
-    Case 14: ErrorText = "Out of string space"
-    Case 16: ErrorText = "Expression too complex"
-    Case 17: ErrorText = "Can't perform requested operation"
-    Case 18: ErrorText = "User interrupt occurred"
-    Case 20: ErrorText = "Resume without error"
-    Case 28: ErrorText = "Out of stack space"
-    Case 35: ErrorText = "Sub or Function not defined"
-    Case 47: ErrorText = "Too many DLL application clients"
-    Case 48: ErrorText = "Error in loading DLL"
-    Case 49: ErrorText = "Bad DLL calling convention"
-    Case 51: ErrorText = "Internal error"
-    Case 52: ErrorText = "Bad file name or number"
-    Case 53: ErrorText = "File not found"
-    Case 54: ErrorText = "Bad file mode"
-    Case 55: ErrorText = "File already open"
-    Case 57: ErrorText = "Device I/O error"
-    Case 58: ErrorText = "File already exists"
-    Case 59: ErrorText = "Bad record length"
-    Case 61: ErrorText = "Disk full"
-    Case 62: ErrorText = "Input past end of file"
-    Case 63: ErrorText = "Bad record number"
-    Case 67: ErrorText = "Too many files"
-    Case 68: ErrorText = "Device unavailable"
-    Case 70: ErrorText = "Permission denied"
-    Case 71: ErrorText = "Disk not ready"
-    Case 74: ErrorText = "Can't rename with different drive"
-    Case 75: ErrorText = "Path/File access error"
-    Case 76: ErrorText = "Path not found"
-    Case 91: ErrorText = "Object variable or With block variable not set"
-    Case 92: ErrorText = "For loop not initialized"
-    Case 93: ErrorText = "Invalid pattern string"
-    Case 94: ErrorText = "Invalid use of Null"
-    Case 96: ErrorText = "Unable to sink events of object because the object is already firing events to the maximum " & _
-        "number of event receivers that it supports"
-    Case 97: ErrorText = "Can not call friend function on object which is not an instance of defining class"
-    Case 98: ErrorText = "A property or method call cannot include a reference to a private object, either as an " & _
-        "argument or as a return value"
-    Case 321: ErrorText = "Invalid file format"
-    Case 322: ErrorText = "Can't create necessary temporary file"
-    Case 325: ErrorText = "Invalid format in resource file"
-    Case 380: ErrorText = "Invalid property value"
-    Case 381: ErrorText = "Invalid property array index"
-    Case 382: ErrorText = "Set not supported at runtime"
-    Case 383: ErrorText = "Set not supported (read-only property)"
-    Case 385: ErrorText = "Need property array index"
-    Case 387: ErrorText = "Set not permitted"
-    Case 393: ErrorText = "Get not supported at runtime"
-    Case 394: ErrorText = "Get not supported (write-only property)"
-    Case 422: ErrorText = "Property not found"
-    Case 423: ErrorText = "Property or method not found"
-    Case 424: ErrorText = "Object required"
-    Case 429: ErrorText = "ActiveX component can't create object"
-    Case 430: ErrorText = "Class does not support Automation or does not support expected interface"
-    Case 432: ErrorText = "File name or class name not found during Automation operation"
-    Case 438: ErrorText = "Object doesn't support this property or method"
-    Case 440: ErrorText = "Automation error"
-    Case 442: ErrorText = "Connection to type library or object library for remote process has been lost. Press OK " & _
-        "for dialog to remove reference."
-    Case 443: ErrorText = "Automation object does not have a default value"
-    Case 445: ErrorText = "Object doesn't support this action"
-    Case 446: ErrorText = "Object doesn't support named arguments"
-    Case 447: ErrorText = "Object doesn't support current locale setting"
-    Case 448: ErrorText = "Named argument not found"
-    Case 449: ErrorText = "Argument not optional"
-    Case 450: ErrorText = "Wrong number of arguments or invalid property assignment"
-    Case 451: ErrorText = "Property let procedure not defined and property get procedure did not return an object"
-    Case 452: ErrorText = "Invalid ordinal"
-    Case 453: ErrorText = "Specified DLL function not found"
-    Case 454: ErrorText = "Code resource not found"
-    Case 455: ErrorText = "Code resource lock error"
-    Case 457: ErrorText = "This key is already associated with an element of this collection"
-    Case 458: ErrorText = "Variable uses an Automation type not supported in Visual Basic"
-    Case 459: ErrorText = "Object or class does not support the set of events"
-    Case 460: ErrorText = "Invalid clipboard format"
-    Case 461: ErrorText = "Method or data member not found"
-    Case 462: ErrorText = "The remote server machine does not exist or is unavailable"
-    Case 463: ErrorText = "Class not registered on local machine"
-    Case 481: ErrorText = "Invalid picture"
-    Case 482: ErrorText = "Printer error"
-    Case 735: ErrorText = "Can't save file to TEMP"
-    Case 744: ErrorText = "Search text not found"
-    Case 746: ErrorText = "Replacements too long"
-    Case Is < 0: ErrorText = "Automation error"
-    Case Else: ErrorText = "Application-defined or object-defined error"
-    End Select
+    Dim at As LongLong, c As Long, n As Long, start As LongLong
+    If Number = 0 Then Exit Function
+    If Number < 0 Then ErrorText = "Automation error": Exit Function
+    at = StrPtr(ERROR_TEXTS)
+    Do While MemInteger(at) <> 0
+        n = 0
+        c = MemInteger(at)
+        Do While c >= 48 And c <= 57
+            n = n * 10 + c - 48
+            at = at + 2
+            c = MemInteger(at)
+        Loop
+        start = at
+        Do While MemInteger(at) <> 124
+            at = at + 2
+        Loop
+        If n = Number Then Exit Do
+        at = at + 2
+    Loop
+    If MemInteger(at) = 0 Then ErrorText = "Application-defined or object-defined error": Exit Function
+    MemLongLong(VarPtr(ErrorText)) = StrAlloc(at - start)
+    MemCopy MemLongLong(VarPtr(ErrorText)), start, at - start
 End Function
 
 ' The program's last word on an error nobody handled: "Run-time error 5: ..." to standard error, or

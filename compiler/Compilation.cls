@@ -339,7 +339,7 @@ Public Function PlainName(ByVal Name As String) As String
     If StdOnly(PlainName) Then Exit Function
 End Function
 
-' Takes UBECore. (std-lib's own name), VBA., VB., VBRUN., stdole., SysInfoLib. (a component that is built in) and the project's own name away
+' Takes UBECore. (std-lib's own name), VBA., VB., VBRUN., stdole., SysInfoLib. and StdFormat. (components that are built in) and the project's own name away
 ' before other names, once all declarations are known: every later step sees plain names. Where the program has something of the name, a
 ' library's name gets STD_MARK, and one of the project the name of its module, as a local may have that name too. A program that uses the
 ' qualifier's name for something of its own keeps it.
@@ -404,7 +404,7 @@ Private Function QualifierKind(ByVal Name As String, ByVal M As Long, ByRef Own 
     Dim i As Long
     Name = LCase$(Name)
     Select Case Name
-    Case "ubecore", "vba", "vb", "vbrun", "stdole", "sysinfolib": QualifierKind = 2
+    Case "ubecore", "vba", "vb", "vbrun", "stdole", "sysinfolib", "stdformat": QualifierKind = 2
     Case LCase$(ProjectName): QualifierKind = 1
     Case "constants": QualifierKind = 3
     Case Else
@@ -1426,6 +1426,17 @@ Public Sub CheckDeclarations(ByVal Diag As Diagnostics)
 End Sub
 
 ' A procedure std-lib provides for the code the compiler makes (Runtime.StrConcat and the like).
+' The same for one that the compiler cannot do without.
+Public Function NeedRuntime(ByVal ModuleName As String, ByVal Name As String) As Long
+    NeedRuntime = FindRuntime(ModuleName, Name)
+    If NeedRuntime < 0 Then Lacks ModuleName & "." & Name
+End Function
+
+' The standard library is not one for this compiler (a copy of an older one, Library=): Driver.Main says it and ends.
+Public Sub Lacks(ByVal What As String)
+    Err.Raise ERR_LIBRARY, , What
+End Sub
+
 Public Function FindRuntime(ByVal ModuleName As String, ByVal Name As String) As Long
     Dim M As Long
     M = FindModule(ModuleName, -1)
@@ -2052,6 +2063,8 @@ Public Function BoundNames() As String
     Dim i As Long
     For i = 0 To mModCount - 1
         BoundNames = BoundNames & mMod(i).BoundNames
+        ' (what Feed asks of the records, which may be a class of the program)
+        If mMod(i).IsLibrary And mMod(i).ModuleName = "Feed" Then If ClassWanted(i) Then BoundNames = BoundNames & "fields|value|type|bof|eof|editmode|"
     Next
 End Function
 
@@ -2166,7 +2179,7 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
     For i = 0 To mModCount - 1
         If mMod(i).IsClass And mMod(i).IsLibrary And mMod(i).ModuleName = "Object" Then mObjectClass = i
     Next
-    If mObjectClass < 0 Then Diag.Add "std-lib", 0, "the class Object is missing": Exit Sub
+    If mObjectClass < 0 Then Lacks "the class Object"
     For i = 0 To mModCount - 1
         Set mm = mMod(i)
         For n = 1 To mm.NodeCount - 1

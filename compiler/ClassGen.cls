@@ -139,11 +139,11 @@ Private Sub WriteFace()
     first = "FaceQuery FaceAddRef FaceRelease"
     If mm.ComVersion <> 0 Then first = first & " FaceInfoCount FaceDescribe FaceIds FaceInvoke"
     mi = c.FindModule(mName & "@", M)
-    none = "ptr " & cg.ThunkOf(c.FindRuntime("SysCom", "FaceNone"))
+    none = "ptr " & cg.ThunkOf(c.NeedRuntime("SysCom", "FaceNone"))
     For k = 0 To mm.ComSlots - 1
         If s <> "" Then s = s & ", "
         If k <= UBound(Split(first, " ")) Then
-            s = s & "ptr " & cg.ThunkOf(c.FindRuntime("SysCom", Split(first, " ")(k)))
+            s = s & "ptr " & cg.ThunkOf(c.NeedRuntime("SysCom", Split(first, " ")(k)))
         Else
             pi = -1
             If mi >= 0 Then pi = c.FindProcQualified(mi, "@m" & k, M)
@@ -949,7 +949,7 @@ Private Sub WriteAdapter(ByVal Name As String, ByVal Pi As Long, ByVal sm As Sou
         before.AppendLine "  %fs = alloca ptr, align 8"
         before.AppendLine "  store ptr null, ptr %fs, align 8"
         before.AppendLine "  %mi = ptrtoint ptr %me to i64"
-        before.AppendLine "  %s0 = call i32 " & cg.ProcRef(c.FindRuntime("FormData", "ElementForm")) & "(ptr %tb, i64 %mi, ptr %ix, ptr %fs)"
+        before.AppendLine "  %s0 = call i32 " & cg.ProcRef(c.NeedRuntime("FormData", "ElementForm")) & "(ptr %tb, i64 %mi, ptr %ix, ptr %fs)"
         before.AppendLine "  %bad0 = icmp ne i32 %s0, 0"
         before.AppendLine "  br i1 %bad0, label %fail0, label %found"
         before.AppendLine "fail0:"
@@ -1048,7 +1048,7 @@ Private Sub WriteDetachAll(ByVal Pre As String)
 End Sub
 
 Private Function SinkSet() As String
-    SinkSet = cg.ProcRef(c.FindRuntime("SysCom", "ComSinkSet"))
+    SinkSet = cg.ProcRef(c.NeedRuntime("SysCom", "ComSinkSet"))
 End Function
 
 ' The same for a class of a type library: std-lib connects the new object and disconnects the old one. %v has the variable's interface.

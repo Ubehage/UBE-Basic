@@ -1,0 +1,5 @@
+Type=Exe
+Name="LibUse"
+Startup="Sub Main"
+Console=Yes
+Module=LibUse; LibUse.bas
