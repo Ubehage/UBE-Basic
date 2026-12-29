@@ -318,6 +318,8 @@ Private Function ValueDesc(ByVal Ty As Long, ByVal Mm As SourceModule, ByVal Nod
             If Mm.TypeText(Node) <> "" Then
                 e = c.FindEnum(Mm.TypeText(Node), c.IndexOfModule(Mm), amb)
                 If e >= 0 Then If mEnumType(e) >= 0 Then ValueDesc = "<own:" & mEnumType(e) & ">"
+                ' (OLE_COLOR of stdole: designers know by it that the property is a color)
+                If e < 0 And LCase$(Mm.TypeText(Node)) = "ole_color" Then ValueDesc = "<0:66504301-BE0F-101A-8BBB-00AA00300CAB:6:4:4>"
             End If
         End If
     Case TY_LONGLONG: ValueDesc = "20"
@@ -896,7 +898,7 @@ Private Sub WriteServer()
         "On Error GoTo [@failed]" & vbLf & "If [@i] < 0 Then" & vbLf & "ObjAddRef [@o]" & vbLf & "MemLongLong(VarPtr([@x])) = [@o]" & vbLf & real & "Exit Function" & vbLf & "End If" & vbLf & _
         "Select Case [@i]" & vbLf & stand & "End Select" & vbLf & "MemLongLong([@out]) = ObjPtr([@x])" & vbLf & "MemLongLong(VarPtr([@x])) = 0" & vbLf & _
         "Exit Function" & vbLf & "[@failed]:" & vbLf & "[@stand] = ComTell(0, 0)" & vbLf & "End Function" & vbLf
-    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & IIf(mLooks, "LooksReady" & vbLf, "") & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
+    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & IIf(mLooks, "LooksReady" & vbLf, "") & "" & PagesText() & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
         IIf(c.OutOfProcess, "OfferStart" & vbLf & "Exit Sub" & vbLf & "[@failed]:" & vbLf, "") & "End Sub" & vbLf
     If c.OutOfProcess Then AddText "(server)", t, False: Exit Sub
     ' the functions of the DLL
@@ -913,6 +915,31 @@ Private Sub WriteServer()
             "Public Function DllInstall(ByVal [@on] As LongPtr, ByVal [@how] As LongPtr) As Long" & vbLf & "DllInstall = ServeInstall([@on], [@how])" & vbLf & "End Function" & vbLf
     End If
     AddText "(server)", t, False
+End Sub
+
+' The property pages, for Ports.PagesReady: those of the program, and the standard ones that its controls name.
+Private Function PagesText() As String
+    Dim i As Long, k As Long, list As String, names() As String, seen As String
+    For i = 0 To c.ModuleCount - 1
+        If c.Module(i).PageNames <> "" Then seen = "|"
+    Next
+    If seen = "" Or Not mControls Then Exit Function         ' (as Compilation.HasPages)
+    For i = 0 To c.ModuleCount - 1
+        If c.IsPageClass(i) And Not c.Module(i).IsLibrary Then AddPage list, seen, c.Module(i).ModuleName
+    Next
+    For i = 0 To c.ModuleCount - 1
+        names = Split(c.Module(i).PageNames, "|")
+        For k = 0 To UBound(names)
+            If InStr("|standardfont|standardcolor|standardpicture|", "|" & LCase$(names(k)) & "|") > 0 Then AddPage list, seen, names(k)
+        Next
+    Next
+    PagesText = "PagesReady """ & mName & """, """ & list & """" & vbLf
+End Function
+
+Private Sub AddPage(ByRef List As String, ByRef Seen As String, ByVal Name As String)
+    If InStr(Seen, "|" & LCase$(Name) & "|") > 0 Then Exit Sub
+    Seen = Seen & LCase$(Name) & "|"
+    List = List & IIf(List = "", "", ";") & Name & "|" & NameGuid("page " & LCase$(mName & "." & Name))
 End Sub
 
 ' ---------------------------------------------------------------- GUIDs

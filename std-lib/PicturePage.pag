@@ -1,0 +1,155 @@
+VERSION 5.00
+Begin VB.PropertyPage PicturePage 
+   Caption         =   "Picture"
+   ClientHeight    =   2700
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   5700
+   PaletteMode     =   0  'Halftone
+   ScaleHeight     =   2700
+   ScaleWidth      =   5700
+   Begin VB.Label lblProp 
+      Height          =   210
+      Left            =   90
+      TabIndex        =   0
+      Top             =   60
+      Width           =   1500
+      Caption         =   "&Properties:"
+   End
+   Begin VB.ListBox lstProp 
+      Height          =   2205
+      Left            =   90
+      TabIndex        =   1
+      Top             =   285
+      Width           =   1455
+   End
+   Begin VB.Label lblPreview 
+      Height          =   210
+      Left            =   1680
+      TabIndex        =   2
+      Top             =   60
+      Width           =   1950
+      Caption         =   "Preview:"
+   End
+   Begin VB.PictureBox picPreview 
+      Height          =   2205
+      Left            =   1680
+      TabIndex        =   3
+      Top             =   285
+      Width           =   2700
+      AutoRedraw      =   -1  'True
+      TabStop         =   0   'False
+   End
+   Begin VB.CommandButton cmdBrowse 
+      Height          =   345
+      Left            =   4500
+      TabIndex        =   4
+      Top             =   285
+      Width           =   1095
+      Caption         =   "&Browse..."
+   End
+   Begin VB.CommandButton cmdClear 
+      Height          =   345
+      Left            =   4500
+      TabIndex        =   5
+      Top             =   720
+      Width           =   1095
+      Caption         =   "C&lear"
+   End
+End
+Attribute VB_Name = "PicturePage"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' The standard page for pictures (StandardPicture in UserControl.PropertyPages).
+Option Explicit
+
+Private mPicture() As StdPicture  ' per property the picture that it gets
+Private mTouched() As Boolean
+Private mNow As Long              ' the property that is seen, -1: none
+
+Private Sub PropertyPage_Initialize()
+    mNow = -1
+End Sub
+
+Private Sub PropertyPage_SelectionChanged()
+    Dim i As Long, was As Long
+    was = mNow
+    mNow = -1
+    ListProperties LooksHere, "picture", lstProp
+    ReDim mPicture(0 To lstProp.ListCount): ReDim mTouched(0 To lstProp.ListCount)
+    If SelectedControls.Count = 0 Then Exit Sub
+    For i = 0 To lstProp.ListCount - 1
+        Set mPicture(i) = CallByName(SelectedControls(0), lstProp.List(i), VbGet)
+    Next
+    If was < 0 Or was >= lstProp.ListCount Then was = 0
+    If lstProp.ListCount > 0 Then lstProp.ListIndex = was
+    cmdBrowse.Enabled = lstProp.ListCount > 0
+    cmdClear.Enabled = lstProp.ListCount > 0
+End Sub
+
+Private Sub PropertyPage_EditProperty(PropertyName As String)
+    Dim i As Long
+    For i = 0 To lstProp.ListCount - 1
+        If StrComp(lstProp.List(i), PropertyName, vbTextCompare) = 0 Then lstProp.ListIndex = i
+    Next
+End Sub
+
+Private Sub PropertyPage_ApplyChanges()
+    Dim i As Long, k As Long
+    For i = 0 To lstProp.ListCount - 1
+        If mTouched(i) Then
+            For k = 0 To SelectedControls.Count - 1
+                CallByName SelectedControls(k), lstProp.List(i), VbSet, mPicture(i)
+            Next
+            mTouched(i) = False
+        End If
+    Next
+End Sub
+
+Private Sub lstProp_Click()
+    mNow = lstProp.ListIndex
+    DrawIt
+End Sub
+
+' As large as it is, or smaller when there is no room for that.
+Private Sub DrawIt()
+    Dim p As StdPicture, w As Single, h As Single, s As Single
+    picPreview.Cls
+    If mNow < 0 Then Exit Sub
+    Set p = mPicture(mNow)
+    If p Is Nothing Then Exit Sub
+    If p.Type = 0 Then Exit Sub
+    w = picPreview.ScaleX(p.Width, vbHimetric, vbTwips): h = picPreview.ScaleY(p.Height, vbHimetric, vbTwips)
+    If w <= 0 Or h <= 0 Then Exit Sub
+    s = 1
+    If w > picPreview.ScaleWidth Then s = picPreview.ScaleWidth / w
+    If h * s > picPreview.ScaleHeight Then s = picPreview.ScaleHeight / h
+    picPreview.PaintPicture p, (picPreview.ScaleWidth - w * s) / 2, (picPreview.ScaleHeight - h * s) / 2, w * s, h * s
+End Sub
+
+Private Sub cmdBrowse_Click()
+    Dim f As PictureOpen, p As StdPicture, file As String
+    Set f = New PictureOpen
+    file = f.Ask()
+    If file = "" Then Exit Sub
+    On Error GoTo Failed
+    Set p = LoadPicture(file)
+    On Error GoTo 0
+    Take p
+    Exit Sub
+Failed:
+    MsgBox Err.Description, vbExclamation, "Property Pages"
+End Sub
+
+Private Sub cmdClear_Click()
+    Take LoadPicture()
+End Sub
+
+Private Sub Take(ByVal P As StdPicture)
+    Set mPicture(mNow) = P
+    mTouched(mNow) = True
+    Changed = True
+    DrawIt
+End Sub

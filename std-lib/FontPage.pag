@@ -1,0 +1,247 @@
+VERSION 5.00
+Begin VB.PropertyPage FontPage 
+   Caption         =   "Font"
+   ClientHeight    =   3000
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   5700
+   PaletteMode     =   0  'Halftone
+   ScaleHeight     =   3000
+   ScaleWidth      =   5700
+   Begin VB.Label lblProp 
+      Height          =   210
+      Left            =   90
+      TabIndex        =   0
+      Top             =   60
+      Width           =   1500
+      Caption         =   "&Properties:"
+   End
+   Begin VB.ListBox lstProp 
+      Height          =   2580
+      Left            =   90
+      TabIndex        =   1
+      Top             =   285
+      Width           =   1455
+   End
+   Begin VB.Label lblFont 
+      Height          =   210
+      Left            =   1680
+      TabIndex        =   2
+      Top             =   60
+      Width           =   1950
+      Caption         =   "&Font:"
+   End
+   Begin VB.ListBox lstFont 
+      Height          =   1410
+      Left            =   1680
+      TabIndex        =   3
+      Top             =   285
+      Width           =   2055
+      Sorted          =   -1  'True
+   End
+   Begin VB.Label lblStyle 
+      Height          =   210
+      Left            =   3870
+      TabIndex        =   4
+      Top             =   60
+      Width           =   1700
+      Caption         =   "Font St&yle:"
+   End
+   Begin VB.ComboBox cboStyle 
+      Height          =   315
+      Left            =   3870
+      TabIndex        =   5
+      Top             =   285
+      Width           =   1725
+      Style           =   2  'Dropdown List
+   End
+   Begin VB.Label lblSize 
+      Height          =   210
+      Left            =   3870
+      TabIndex        =   6
+      Top             =   660
+      Width           =   1700
+      Caption         =   "&Size:"
+   End
+   Begin VB.ComboBox cboSize 
+      Height          =   315
+      Left            =   3870
+      TabIndex        =   7
+      Top             =   885
+      Width           =   1725
+   End
+   Begin VB.CheckBox chkUnder 
+      Height          =   225
+      Left            =   3870
+      TabIndex        =   8
+      Top             =   1260
+      Width           =   1725
+      Caption         =   "&Underline"
+   End
+   Begin VB.CheckBox chkStrike 
+      Height          =   225
+      Left            =   3870
+      TabIndex        =   9
+      Top             =   1485
+      Width           =   1725
+      Caption         =   "Stri&keout"
+   End
+   Begin VB.PictureBox picSample 
+      Height          =   1035
+      Left            =   1680
+      TabIndex        =   10
+      Top             =   1830
+      Width           =   3915
+      AutoRedraw      =   -1  'True
+      TabStop         =   0   'False
+   End
+End
+Attribute VB_Name = "FontPage"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' The standard page for fonts (StandardFont in UserControl.PropertyPages).
+Option Explicit
+
+Private mFont() As StdFont        ' per property the font that it gets
+Private mTouched() As Boolean
+Private mNow As Long              ' the property that is seen, -1: none
+Private mFilling As Boolean
+
+Private Sub PropertyPage_Initialize()
+    Dim i As Long
+    For i = 0 To Screen.FontCount - 1
+        lstFont.AddItem Screen.Fonts(i)
+    Next
+    cboStyle.AddItem "Regular": cboStyle.AddItem "Italic": cboStyle.AddItem "Bold": cboStyle.AddItem "Bold Italic"
+    For i = 0 To 15
+        cboSize.AddItem Choose(i + 1, 8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72)
+    Next
+    mNow = -1
+End Sub
+
+Private Sub PropertyPage_SelectionChanged()
+    Dim i As Long, f As StdFont, o As Object, was As Long
+    was = mNow
+    mNow = -1
+    ListProperties LooksHere, "font", lstProp
+    ReDim mFont(0 To lstProp.ListCount): ReDim mTouched(0 To lstProp.ListCount)
+    If SelectedControls.Count = 0 Then Exit Sub
+    For i = 0 To lstProp.ListCount - 1
+        Set mFont(i) = New StdFont
+        Set f = CallByName(SelectedControls(0), lstProp.List(i), VbGet)
+        If Not f Is Nothing Then CopyFont mFont(i), f
+    Next
+    If was < 0 Or was >= lstProp.ListCount Then was = 0
+    If lstProp.ListCount > 0 Then lstProp.ListIndex = was
+End Sub
+
+Private Sub PropertyPage_EditProperty(PropertyName As String)
+    Dim i As Long
+    For i = 0 To lstProp.ListCount - 1
+        If StrComp(lstProp.List(i), PropertyName, vbTextCompare) = 0 Then lstProp.ListIndex = i
+    Next
+End Sub
+
+Private Sub PropertyPage_ApplyChanges()
+    Dim i As Long, k As Long, f As StdFont
+    ReadSize
+    For i = 0 To lstProp.ListCount - 1
+        If mTouched(i) Then
+            For k = 0 To SelectedControls.Count - 1
+                Set f = New StdFont
+                CopyFont f, mFont(i)
+                CallByName SelectedControls(k), lstProp.List(i), VbSet, f
+            Next
+            mTouched(i) = False
+        End If
+    Next
+End Sub
+
+Private Sub CopyFont(ByVal F As StdFont, ByVal From As StdFont)
+    F.Name = From.Name: F.Size = From.Size: F.Bold = From.Bold: F.Italic = From.Italic
+    F.Underline = From.Underline: F.Strikethrough = From.Strikethrough
+End Sub
+
+Private Sub lstProp_Click()
+    Dim i As Long
+    mNow = lstProp.ListIndex
+    If mNow < 0 Then Exit Sub
+    mFilling = True
+    lstFont.ListIndex = -1
+    For i = 0 To lstFont.ListCount - 1
+        If StrComp(lstFont.List(i), mFont(mNow).Name, vbTextCompare) = 0 Then lstFont.ListIndex = i: Exit For
+    Next
+    cboStyle.ListIndex = -2 * mFont(mNow).Bold - mFont(mNow).Italic
+    cboSize.Text = CStr(CLng(mFont(mNow).Size))
+    If Abs(mFont(mNow).Size - CLng(mFont(mNow).Size)) > 0.1 Then cboSize.Text = Format$(mFont(mNow).Size, "0.##")
+    chkUnder.Value = -mFont(mNow).Underline
+    chkStrike.Value = -mFont(mNow).Strikethrough
+    mFilling = False
+    DrawSample
+End Sub
+
+Private Sub Touch()
+    If mFilling Or mNow < 0 Then Exit Sub
+    mTouched(mNow) = True
+    Changed = True
+    DrawSample
+End Sub
+
+Private Sub lstFont_Click()
+    If mFilling Or mNow < 0 Or lstFont.ListIndex < 0 Then Exit Sub
+    mFont(mNow).Name = lstFont.Text
+    Touch
+End Sub
+
+Private Sub cboStyle_Click()
+    If mFilling Or mNow < 0 Then Exit Sub
+    mFont(mNow).Bold = cboStyle.ListIndex >= 2
+    mFont(mNow).Italic = (cboStyle.ListIndex And 1) <> 0
+    Touch
+End Sub
+
+' What stands in the box for the size; what is no size is left alone.
+Private Function ReadSize() As Boolean
+    If mNow < 0 Then Exit Function
+    If Not IsNumeric(cboSize.Text) Then Exit Function
+    If CDbl(cboSize.Text) < 1 Or CDbl(cboSize.Text) > 2000 Then Exit Function
+    If Abs(CDbl(cboSize.Text) - mFont(mNow).Size) < 0.05 Then Exit Function
+    mFont(mNow).Size = CDbl(cboSize.Text)
+    ReadSize = True
+End Function
+
+Private Sub cboSize_Change()
+    If mFilling Then Exit Sub
+    If ReadSize() Then Touch
+End Sub
+
+Private Sub cboSize_Click()
+    If mFilling Or mNow < 0 Then Exit Sub
+    mFont(mNow).Size = Val(cboSize.List(cboSize.ListIndex))
+    Touch
+End Sub
+
+Private Sub chkUnder_Click()
+    If mFilling Or mNow < 0 Then Exit Sub
+    mFont(mNow).Underline = (chkUnder.Value = 1)
+    Touch
+End Sub
+
+Private Sub chkStrike_Click()
+    If mFilling Or mNow < 0 Then Exit Sub
+    mFont(mNow).Strikethrough = (chkStrike.Value = 1)
+    Touch
+End Sub
+
+Private Sub DrawSample()
+    Dim f As StdFont
+    Set f = New StdFont
+    CopyFont f, mFont(mNow)
+    Set picSample.Font = f
+    picSample.Cls
+    picSample.CurrentX = (picSample.ScaleWidth - picSample.TextWidth("AaBbYyZz")) / 2
+    picSample.CurrentY = (picSample.ScaleHeight - picSample.TextHeight("AaBbYyZz")) / 2
+    picSample.Print "AaBbYyZz"
+End Sub

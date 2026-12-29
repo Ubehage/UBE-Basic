@@ -286,6 +286,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
                 If Not mGens(i) Is Nothing Then late = late & mGens(i).LateNames
                 If comp.ClassWanted(i) Then classes = classes + 1
             Next
+            If comp.HasPages Then late = late & comp.LookNames()
             If comp.ComLevel = 2 Then late = late & "@|"        ' other programs may call every member of the program's objects
             names = late & classes
             If late = "" Or names = lateFor Then Exit Do
@@ -610,9 +611,12 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
         Set ff = New FormFile
         ff.OwnControls = Proj.ControlNames
         ff.IsControl = Proj.ModOuter(i + 1)
+        ff.IsPage = Proj.ModPage(i)
         text = ff.Convert(text, sm.FileName, Diag)
         sm.FormKind = ff.BaseClass
         sm.Predeclared = ff.Predeclared
+        sm.PageNames = ff.PageNames
+        sm.LookNames = ff.LookNames
         If ff.IsControl And Proj.OffersControls Then
             sm.Exposed = ff.Exposed
             sm.NotCreatable = ff.NotCreatable

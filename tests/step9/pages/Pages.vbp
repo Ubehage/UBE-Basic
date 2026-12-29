@@ -1,0 +1,10 @@
+Type=Exe
+Module=PagesMain; PagesMain.bas
+Module=Checks; Checks.bas
+Module=DialLog; DialLog.bas
+Form=PagesForm.frm
+UserControl=Dial.ctl
+UserControl=Bare.ctl
+PropertyPage=DialPage.pag
+Startup="Sub Main"
+Name="Pages"

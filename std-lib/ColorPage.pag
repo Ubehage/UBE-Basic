@@ -1,0 +1,262 @@
+VERSION 5.00
+Begin VB.PropertyPage ColorPage 
+   Caption         =   "Color"
+   ClientHeight    =   2700
+   ClientLeft      =   0
+   ClientTop       =   0
+   ClientWidth     =   5700
+   PaletteMode     =   0  'Halftone
+   ScaleHeight     =   2700
+   ScaleWidth      =   5700
+   Begin VB.Label lblProp 
+      Height          =   210
+      Left            =   90
+      TabIndex        =   0
+      Top             =   60
+      Width           =   1500
+      Caption         =   "&Properties:"
+   End
+   Begin VB.ListBox lstProp 
+      Height          =   2205
+      Left            =   90
+      TabIndex        =   1
+      Top             =   285
+      Width           =   1455
+   End
+   Begin VB.Label lblSet 
+      Height          =   210
+      Left            =   1680
+      TabIndex        =   2
+      Top             =   60
+      Width           =   1950
+      Caption         =   "Color &Set:"
+   End
+   Begin VB.ComboBox cboSet 
+      Height          =   315
+      Left            =   1680
+      TabIndex        =   3
+      Top             =   285
+      Width           =   2295
+      Style           =   2  'Dropdown List
+   End
+   Begin VB.PictureBox picColors 
+      Height          =   1740
+      Left            =   1680
+      TabIndex        =   4
+      Top             =   750
+      Width           =   2295
+      AutoRedraw      =   -1  'True
+      BorderStyle     =   0  'None
+      ScaleMode       =   3  'Pixel
+   End
+   Begin VB.ListBox lstSystem 
+      Height          =   1740
+      Left            =   1680
+      TabIndex        =   5
+      Top             =   750
+      Width           =   2295
+      Visible         =   0   'False
+   End
+   Begin VB.PictureBox picNow 
+      Height          =   450
+      Left            =   4140
+      TabIndex        =   6
+      Top             =   285
+      Width           =   1455
+      TabStop         =   0   'False
+   End
+   Begin VB.Label lblRed 
+      Height          =   210
+      Left            =   4140
+      TabIndex        =   7
+      Top             =   930
+      Width           =   600
+      Caption         =   "&Red:"
+   End
+   Begin VB.TextBox txtRed 
+      Height          =   285
+      Left            =   4860
+      TabIndex        =   8
+      Top             =   885
+      Width           =   735
+   End
+   Begin VB.Label lblGreen 
+      Height          =   210
+      Left            =   4140
+      TabIndex        =   9
+      Top             =   1290
+      Width           =   600
+      Caption         =   "&Green:"
+   End
+   Begin VB.TextBox txtGreen 
+      Height          =   285
+      Left            =   4860
+      TabIndex        =   10
+      Top             =   1245
+      Width           =   735
+   End
+   Begin VB.Label lblBlue 
+      Height          =   210
+      Left            =   4140
+      TabIndex        =   11
+      Top             =   1650
+      Width           =   600
+      Caption         =   "&Blue:"
+   End
+   Begin VB.TextBox txtBlue 
+      Height          =   285
+      Left            =   4860
+      TabIndex        =   12
+      Top             =   1605
+      Width           =   735
+   End
+End
+Attribute VB_Name = "ColorPage"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' The standard page for colors (StandardColor in UserControl.PropertyPages).
+Option Explicit
+
+Private mColor() As Long          ' per property the color that it gets
+Private mTouched() As Boolean
+Private mNow As Long              ' the property that is seen, -1: none
+Private mFilling As Boolean
+
+Private Sub PropertyPage_Initialize()
+    Dim i As Long, names() As String
+    cboSet.AddItem "Standard Colors": cboSet.AddItem "System Colors"
+    names = Split("Scroll Bars|Desktop|Active Title Bar|Inactive Title Bar|Menu Bar|Window Background|Window Frame|Menu Text|Window Text|" & _
+        "Active Title Bar Text|Active Border|Inactive Border|Application Workspace|Highlight|Highlight Text|Button Face|Button Shadow|" & _
+        "Disabled Text|Button Text|Inactive Title Bar Text|Button Highlight|Button Dark Shadow|Button Light Shadow|ToolTip Text|ToolTip", "|")
+    For i = 0 To UBound(names)
+        lstSystem.AddItem names(i)
+    Next
+    mNow = -1
+End Sub
+
+Private Sub PropertyPage_SelectionChanged()
+    Dim i As Long, was As Long
+    was = mNow
+    mNow = -1
+    ListProperties LooksHere, "color", lstProp
+    ReDim mColor(0 To lstProp.ListCount): ReDim mTouched(0 To lstProp.ListCount)
+    If SelectedControls.Count = 0 Then Exit Sub
+    For i = 0 To lstProp.ListCount - 1
+        mColor(i) = CallByName(SelectedControls(0), lstProp.List(i), VbGet)
+    Next
+    If was < 0 Or was >= lstProp.ListCount Then was = 0
+    If lstProp.ListCount > 0 Then lstProp.ListIndex = was
+End Sub
+
+Private Sub PropertyPage_EditProperty(PropertyName As String)
+    Dim i As Long
+    For i = 0 To lstProp.ListCount - 1
+        If StrComp(lstProp.List(i), PropertyName, vbTextCompare) = 0 Then lstProp.ListIndex = i
+    Next
+End Sub
+
+Private Sub PropertyPage_ApplyChanges()
+    Dim i As Long, k As Long
+    For i = 0 To lstProp.ListCount - 1
+        If mTouched(i) Then
+            For k = 0 To SelectedControls.Count - 1
+                CallByName SelectedControls(k), lstProp.List(i), VbLet, mColor(i)
+            Next
+            mTouched(i) = False
+        End If
+    Next
+End Sub
+
+' The color in row Down, column Across of the palette: white to black, then six hues, from light to dark.
+Private Function ColorAt(ByVal Across As Long, ByVal Down As Long) As Long
+    Dim full As Long, mixed(0 To 2) As Long, i As Long
+    If Across = 0 Then i = Choose(Down + 1, 255, 224, 192, 128, 64, 0): ColorAt = RGB(i, i, i): Exit Function
+    For i = 0 To 2
+        full = 255 * (Choose(Across, 1, 0, 3, 2, 6, 4, 5) \ 2 ^ i And 1)
+        If Across = 2 Then full = Choose(i + 1, 255, 128, 0)
+        mixed(i) = Choose(Down + 1, 255 - (255 - full) * 0.25, 255 - (255 - full) * 0.5, full, full * 0.75, full * 0.5, full * 0.25)
+    Next
+    ColorAt = RGB(mixed(0), mixed(1), mixed(2))
+End Function
+
+Private Sub DrawColors()
+    Dim x As Long, y As Long, w As Long, h As Long, found As Boolean
+    picColors.Cls
+    w = picColors.ScaleWidth \ 8: h = picColors.ScaleHeight \ 6
+    For y = 0 To 5
+        For x = 0 To 7
+            picColors.Line (x * w + 2, y * h + 2)-(x * w + w - 3, y * h + h - 3), ColorAt(x, y), BF
+            picColors.Line (x * w + 2, y * h + 2)-(x * w + w - 3, y * h + h - 3), vb3DShadow, B
+            If mNow >= 0 And Not found Then If mColor(mNow) = ColorAt(x, y) Then found = True: picColors.Line (x * w, y * h)-(x * w + w - 1, y * h + h - 1), vbWindowText, B
+        Next
+    Next
+End Sub
+
+Private Sub lstProp_Click()
+    mNow = lstProp.ListIndex
+    ShowIt True
+End Sub
+
+' With: the color set that the color is from comes up too.
+Private Sub ShowIt(ByVal WithSet As Boolean)
+    Dim c As Long
+    If mNow < 0 Then Exit Sub
+    mFilling = True
+    c = mColor(mNow)
+    If WithSet Then cboSet.ListIndex = -(c < 0)
+    lstSystem.ListIndex = -1
+    If c < 0 Then If (c And 255) < lstSystem.ListCount Then lstSystem.ListIndex = c And 255
+    picNow.BackColor = c
+    c = RealColor(c)
+    If Val(txtRed.Text) <> (c And 255) Or txtRed.Text = "" Then txtRed.Text = c And 255
+    If Val(txtGreen.Text) <> (c \ 256 And 255) Or txtGreen.Text = "" Then txtGreen.Text = c \ 256 And 255
+    If Val(txtBlue.Text) <> (c \ 65536 And 255) Or txtBlue.Text = "" Then txtBlue.Text = c \ 65536 And 255
+    mFilling = False
+    DrawColors
+End Sub
+
+Private Sub Take(ByVal NewColor As Long)
+    If mFilling Or mNow < 0 Then Exit Sub
+    If mColor(mNow) = NewColor Then Exit Sub
+    mColor(mNow) = NewColor
+    mTouched(mNow) = True
+    Changed = True
+    ShowIt False
+End Sub
+
+Private Sub cboSet_Click()
+    lstSystem.Visible = (cboSet.ListIndex = 1)
+    picColors.Visible = (cboSet.ListIndex = 0)
+End Sub
+
+Private Sub lstSystem_Click()
+    If lstSystem.ListIndex >= 0 Then Take &H80000000 Or lstSystem.ListIndex
+End Sub
+
+Private Sub picColors_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Dim a As Long, d As Long
+    a = X \ (picColors.ScaleWidth \ 8): d = Y \ (picColors.ScaleHeight \ 6)
+    If Button = 1 And a >= 0 And a < 8 And d >= 0 And d < 6 Then Take ColorAt(a, d)
+End Sub
+
+Private Sub Typed()
+    If mFilling Then Exit Sub
+    If Not (IsNumeric(txtRed.Text) And IsNumeric(txtGreen.Text) And IsNumeric(txtBlue.Text)) Then Exit Sub
+    If Val(txtRed.Text) < 0 Or Val(txtGreen.Text) < 0 Or Val(txtBlue.Text) < 0 Then Exit Sub
+    If Val(txtRed.Text) > 255 Or Val(txtGreen.Text) > 255 Or Val(txtBlue.Text) > 255 Then Exit Sub
+    Take RGB(Val(txtRed.Text), Val(txtGreen.Text), Val(txtBlue.Text))
+End Sub
+
+Private Sub txtRed_Change()
+    Typed
+End Sub
+
+Private Sub txtGreen_Change()
+    Typed
+End Sub
+
+Private Sub txtBlue_Change()
+    Typed
+End Sub

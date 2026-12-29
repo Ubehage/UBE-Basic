@@ -16,8 +16,11 @@ Attribute VB_Exposed = False
 ' the made code that a program must not hit are in brackets and start with "@"; "~" before a class means std-lib's.
 Option Explicit
 
-Public BaseClass As String       ' what the form is: Form, MDIForm or UserControl
+Public BaseClass As String       ' what the form is: Form, MDIForm, UserControl or PropertyPage
 Public IsControl As Boolean      ' it is a UserControl's file (.ctl)
+Public IsPage As Boolean         ' it is a PropertyPage's file (.pag)
+Public PageNames As String       ' of a UserControl: its property pages, with | between them
+Public LookNames As String       ' and its properties that the standard pages show: in small letters, with | after each
 Public OwnControls As String     ' "|name|name|": the program's UserControls
 Public HostLines As String       ' the Object= lines of its header, a line each: the number of the line, a blank, what it says
 Public FarControls As String     ' "|Library.Class|...": the ActiveX controls on it
@@ -38,6 +41,7 @@ Private mDataStart() As Long
 Private mDataCount As Long
 Private mIconData As Long           ' the number of the form's own icon among them, or -1
 Private mToolData As Long           ' and that of a UserControl's ToolboxBitmap
+Private mMaps As String             ' and the pages that single properties have: "property:page|..."
 Private mOwn As String              ' a UserControl's own properties in the header that are True: |name| of each
 Private mLines() As String
 Private mAt As Long                 ' the line being read (from 0)
@@ -98,7 +102,7 @@ Public Function Convert(ByVal Text As String, ByVal FileName As String, ByVal Di
         End If
         mAt = mAt + 1
     Loop
-    If BaseClass = "" Then BaseClass = "Form": If mDiag.Count = 0 Then mDiag.Add mFile, 1, "this is not a " & IIf(IsControl, "control's", "form") & " file (it has no line that begins with Begin VB." & IIf(IsControl, "UserControl)", "Form)")
+    If BaseClass = "" Then BaseClass = "Form": If mDiag.Count = 0 Then mDiag.Add mFile, 1, "this is not a " & IIf(IsControl, "control's", IIf(IsPage, "property page's", "form")) & " file (it has no line that begins with Begin VB." & IIf(IsControl, "UserControl)", IIf(IsPage, "PropertyPage)", "Form)"))
     Set code = New TextBuilder
     For i = 0 To UBound(mLines)
         If i >= mAt Then code.Append mLines(i)
@@ -192,6 +196,9 @@ Private Sub ReadForm()
     If IsControl Then
         BaseClass = "UserControl"
         If LCase$(cls) <> "usercontrol" Then Bad "a control's file holds a VB.UserControl, not " & cls: Exit Sub
+    ElseIf IsPage Then
+        BaseClass = "PropertyPage"
+        If LCase$(cls) <> "propertypage" Then Bad "a property page's file holds a VB.PropertyPage, not " & cls: Exit Sub
     Else
         If LCase$(cls) <> "form" And LCase$(cls) <> "mdiform" Then Bad "a form file holds a VB.Form or a VB.MDIForm, not " & cls: BaseClass = "Form": Exit Sub
         BaseClass = cls
@@ -200,7 +207,7 @@ Private Sub ReadForm()
     Out "Inherits [~" & IIf(isChild, "ChildForm", cls) & "]", first
     Out "Friend Sub [@props]()", first
     ' (its own members may have the names of those that it extends)
-    Out "With " & IIf(IsControl, "UserControl", "Me"), first
+    Out "With " & IIf(IsControl Or IsPage, BaseClass, "Me"), first
     Out ".OwnName = """ & nm & """", first
     ReadItems "Me", True, 0
     Out "End With", first
@@ -457,7 +464,7 @@ Private Sub ReadProperty(ByVal Line As String, ByVal IsForm As Boolean, ByVal Ow
     Case "toolboxbitmap"
         If IsControl And IsForm Then ReadToolbox v: Exit Sub
     Case "propertypages"
-        If IsControl And IsForm Then Exit Sub      ' (names that only a designer needs)
+        If IsControl And IsForm Then ReadPages v: Exit Sub
     Case "_extentx", "_extenty", "_version"
         Exit Sub                                   ' what a component writes about itself
     Case "scalewidth", "scaleheight", "scaleleft", "scaletop"
@@ -483,6 +490,98 @@ Private Sub ReadToolbox(ByVal Value As String)
     If mDataCount > p Then mToolData = p
 End Sub
 
+' The names of a UserControl's property pages: how many, then each with its length in two bytes and a zero at its end.
+Private Sub ReadPages(ByVal Value As String)
+    Dim p As Long, q As Long, f As String, at As Long, n As Long, i As Long, k As Long, size As Long, s As String, ch As Long
+    q = InStrRev(Value, """")
+    If q < 2 Or Left$(Value, 1) <> """" Then Exit Sub
+    f = Mid$(Value, 2, q - 2)
+    If PathSeparator() = "/" Then f = Replace(f, "\", "/")
+    If Not FileExists(mFolder & f) Then Bad "the file " & f & " is missing (PropertyPages is in it)": Exit Sub
+    If mFrx <> f Then mFrxSize = ReadBytesFile(mFolder & f, mFrxBytes): mFrx = f
+    at = Val("&H" & Trim$(Mid$(Value, q + 2)) & "&")
+    n = FrxNumber(at, 4)
+    p = at + 4
+    For i = 1 To n
+        size = FrxNumber(p, 2)
+        If size < 1 Or p + 2 + size > mFrxSize Then Bad "the names of PropertyPages are not in " & f: Exit Sub
+        s = ""
+        For k = 0 To size - 1
+            ch = mFrxBytes(p + 2 + k)
+            If ch <> 0 Then s = s & Chr$(ch)
+        Next
+        If s <> "" Then PageNames = PageNames & IIf(PageNames = "", "", "|") & s
+        p = p + 2 + size
+    Next
+    If PageNames <> "" Then Out ".PagesAre """ & PageNames & """, """ & LooksOfCode() & """, """ & mMaps & """", mAt + 1
+End Sub
+
+' "font:Name|color:Name|picture:Name...": the properties of the UserControl that the standard pages show. They are Public, without
+' arguments, can be written, and have the type of a font, a color or a picture.
+Private Function LooksOfCode() As String
+    Dim i As Long, k As Long, w As String, nm As String, kind As String, writes As String, found As String, all() As String, isVar As Boolean
+    writes = "|"
+    For i = mAt To UBound(mLines)
+        w = PlainLine(mLines(i))
+        If w Like "attribute *.vb_procdata.vb_invoke_property*=*""*""" Then
+            ' ("page;category")
+            nm = Trim$(Mid$(w, 10))
+            kind = Mid$(w, InStr(w, """") + 1)
+            kind = Left$(kind, Len(kind) - 1)
+            If InStr(kind, ";") > 0 Then kind = Left$(kind, InStr(kind, ";") - 1)
+            If kind <> "" Then mMaps = mMaps & IIf(mMaps = "", "", "|") & Left$(nm, InStr(nm, ".") - 1) & ":" & kind
+        End If
+        If w Like "property [ls]et *(*" Then
+            w = Trim$(Mid$(w, 14))
+            writes = writes & LCase$(Trim$(Left$(w, InStr(w, "(") - 1))) & "|"
+        End If
+    Next
+    For i = mAt To UBound(mLines)
+        w = PlainLine(mLines(i))
+        isVar = False
+        If w Like "property get *" Then
+            nm = Trim$(Mid$(w, 14))
+        ElseIf LCase$(Left$(Trim$(mLines(i)), 7)) = "public " And w Like "* as *" And Not (w Like "* function *" Or w Like "* sub *" Or w Like "* const *") Then
+            nm = w: isVar = True
+        Else
+            nm = ""
+        End If
+        k = InStrRev(nm, " as ")
+        If k > 0 Then
+            w = Trim$(Mid$(nm, k + 4))
+            If Left$(w, 4) = "new " Then w = Trim$(Mid$(w, 5))
+            If InStrRev(w, ".") > 0 Then w = Mid$(w, InStrRev(w, ".") + 1)
+            nm = Trim$(Left$(nm, k - 1))
+            If Right$(nm, 2) = "()" And Not isVar Then nm = Trim$(Left$(nm, Len(nm) - 2))
+            kind = ""
+            Select Case w
+            Case "ole_color": kind = "color"
+            Case "font", "stdfont", "ifontdisp": kind = "font"
+            Case "picture", "stdpicture", "ipicturedisp": kind = "picture"
+            End Select
+            If kind <> "" And InStr(nm, "(") = 0 And InStr(nm, " ") = 0 And InStr(nm, ",") = 0 Then
+                If isVar Or InStr(writes, "|" & nm & "|") > 0 Then
+                    ' (as the user writes it)
+                    k = InStr(1, mLines(i), " " & nm, vbTextCompare) + 1
+                    LookNames = LookNames & nm & "|"
+                    found = found & IIf(found = "", "", "|") & kind & ":" & Mid$(mLines(i), k, Len(nm))
+                End If
+            End If
+        End If
+    Next
+    LooksOfCode = found
+End Function
+
+' A line of code in small letters, without a remark, and without Public and Static.
+Private Function PlainLine(ByVal Line As String) As String
+    PlainLine = LCase$(WithoutRemark(Trim$(Replace(Line, vbTab, " "))))
+    If Left$(PlainLine, 7) = "public " Then PlainLine = Trim$(Mid$(PlainLine, 8))
+    If Left$(PlainLine, 7) = "static " Then PlainLine = Trim$(Mid$(PlainLine, 8))
+    Do While InStr(PlainLine, "  ") > 0
+        PlainLine = Replace(PlainLine, "  ", " ")
+    Loop
+End Function
+
 ' BeginProperty Font ... EndProperty: the properties of an object that the control has.
 Private Sub ReadPropertyBlock(ByVal Name As String, ByVal IsForm As Boolean)
     Dim ln As String, start As Long
@@ -505,7 +604,8 @@ End Sub
 
 ' What stands after "=" as UBE writes it, or "" after an error.
 Private Function ValueText(ByVal Name As String, ByVal Value As String) As String
-    If InStr(1, Value, ".frx"":", vbTextCompare) > 0 Or (IsControl And InStr(1, Value, ".ctx"":", vbTextCompare) > 0) Then
+    If InStr(1, Value, ".frx"":", vbTextCompare) > 0 Or (IsControl And InStr(1, Value, ".ctx"":", vbTextCompare) > 0) _
+        Or (IsPage And InStr(1, Value, ".pgx"":", vbTextCompare) > 0) Then
         ValueText = FrxValue(Name, Value)
     ElseIf LCase$(Name) = "shortcut" Then
         ValueText = CStr(ShortcutOf(UCase$(Value)))

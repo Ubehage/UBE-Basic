@@ -24,6 +24,7 @@ Private Const NOTIFY_LO As LongLong = &H101AEFF19BFBBC02^     ' IPropertyNotifyS
 Private Const NOTIFY_HI As LongLong = &H071D3400AA00ED84^
 
 Public ServeControl As LongLong            ' Carriers.CarryAsk, from the first ActiveX control on
+Public ServePages As LongLong              ' Ports.AskPages, in a component with property pages
 Private ClassMisc() As String              ' per class: of a control the OLEMISC_ flags as a number, else "",
 Private ClassImage() As String             ' and the number of its bitmap for a toolbox or ""
 Private ClassEvents() As String            ' on Linux the names of its events (ComServer.EventNames)
@@ -73,7 +74,7 @@ Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt 
 End Sub
 
 ' The GUID Text (without braces) to the 16 bytes at At: its first three numbers are stored with the lowest byte first.
-Private Sub ReadGuid(ByVal Text As String, ByVal At As LongLong)
+Public Sub ReadGuid(ByVal Text As String, ByVal At As LongLong)
     Dim k As Long
     Text = Replace(Text, "-", "")
     For k = 0 To 15
@@ -84,27 +85,40 @@ End Sub
 ' ---------------------------------------------------------------- the library's functions
 
 Public Function ServeClass(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
-    Dim k As Long, f As LongLong
+    Dim k As Long
     If Out = 0 Then ServeClass = E_POINTER: Exit Function
     MemLongLong(Out) = 0
     ServeClass = CLASS_E_CLASSNOTAVAILABLE
     For k = 0 To ClassCount - 1
         If ClassMade(k) Then
             If ClassId(2 * k) = MemLongLong(Clsid) And ClassId(2 * k + 1) = MemLongLong(Clsid + 8) Then
-                FactoryTable(0) = AddressOf FactoryQuery: FactoryTable(1) = AddressOf EnumAddRef: FactoryTable(2) = AddressOf FactoryRelease
-                FactoryTable(3) = AddressOf FactoryCreate: FactoryTable(4) = AddressOf FactoryLock
-                f = MemAlloc(24)
-                MemLongLong(f) = VarPtr(FactoryTable(0))
-                MemLongLong(f + 8) = 1
-                MemLongLong(f + 16) = k
-                AtomicAdd Held, 1
-                ServeClass = FactoryQuery(f, Iid, Out)
-                FactoryRelease f
+                ServeClass = FactoryFor(k, Iid, Out)
                 Exit Function
             End If
         End If
     Next
+    If ServePages = 0 Then Exit Function
+    k = ComCall(ServePages, -1, -1, Clsid, 0)
+    If k >= 0 Then ServeClass = FactoryFor(ClassCount + k, Iid, Out)
 End Function
+
+Private Function FactoryFor(ByVal K As Long, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    Dim f As LongLong
+    FactoryTable(0) = AddressOf FactoryQuery: FactoryTable(1) = AddressOf EnumAddRef: FactoryTable(2) = AddressOf FactoryRelease
+    FactoryTable(3) = AddressOf FactoryCreate: FactoryTable(4) = AddressOf FactoryLock
+    f = MemAlloc(24)
+    MemLongLong(f) = VarPtr(FactoryTable(0))
+    MemLongLong(f + 8) = 1
+    MemLongLong(f + 16) = K
+    AtomicAdd Held, 1
+    FactoryFor = FactoryQuery(f, Iid, Out)
+    FactoryRelease f
+End Function
+
+' The library stays in memory for one more thing (1), or one less (-1).
+Public Sub ServeHold(ByVal More As Long)
+    AtomicAdd Held, More
+End Sub
 
 ' How many classes there are, and where the CLSID of class number K is, 0: others cannot make objects of it.
 Public Function ServeCount() As Long
@@ -161,13 +175,15 @@ Public Function ServeRegister(ByVal Wanted As Long, ByVal OneUser As Long) As Lo
             If ServeRegister <> 0 Then Exit Function
             If ClassMisc(k) <> "" And Wanted <> 0 Then ServeRegister = OleRegisterControl("{" & ClassText(k) & "}", ClassMisc(k), ClassImage(k), OneUser)
             If ServeRegister <> 0 Then Exit Function
+            If ClassMisc(k) <> "" And Wanted <> 0 And ServePages <> 0 Then OleRegisterVerb "{" & ClassText(k) & "}", OneUser
         End If
     Next
-    ServeRegister = OleRegisterLibrary(VarPtr(LibId(0)), Wanted, OneUser)
+    If ServePages <> 0 Then ServeRegister = ComCall(ServePages, -1, -2, Wanted, OneUser)
+    If ServeRegister = 0 Then ServeRegister = OleRegisterLibrary(VarPtr(LibId(0)), Wanted, OneUser)
 End Function
 
 ' ---------------------------------------------------------------- class factories
-' +0 the table, +8 its count, +16 the number of the class.
+' +0 the table, +8 its count, +16 the number of the class; behind those the numbers of the property pages.
 
 Private FactoryTable(0 To 4) As LongLong
 
@@ -193,6 +209,7 @@ Public Function FactoryCreate(ByVal This As LongLong, ByVal Outer As LongLong, B
     If Outer <> 0 Then FactoryCreate = CLASS_E_NOAGGREGATION: Exit Function
     FactoryCreate = RunMain()
     If FactoryCreate < 0 Then Exit Function
+    If MemLongLong(This + 16) >= ClassCount Then FactoryCreate = ComCall(ServePages, -1, MemLongLong(This + 16) - ClassCount, Iid, Out): Exit Function
     FactoryCreate = ComCall(Maker, -1, MemLongLong(This + 16), VarPtr(p))
     If FactoryCreate < 0 Then Exit Function
     FactoryCreate = ComCall(p, 0, Iid, Out)

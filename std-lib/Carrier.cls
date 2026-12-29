@@ -28,6 +28,7 @@ Private mPlace As LongLong        ' while the control is active in place: IOleIn
 Private mFrame As LongLong        ' IOleInPlaceFrame,
 Private mDoc As LongLong          ' IOleInPlaceUIWindow
 Private mActing As Boolean        ' it is active: the one that gets the keys
+Private mLent As Boolean          ' a property page: a dialog has it in its window
 Private mDirty As Boolean
 Private mFrozen As Long
 Private mKeys As LongLong         ' the table of its letters
@@ -384,6 +385,42 @@ Friend Sub TakePlace(ByVal At As LongLong)
     Win32.SetWindowPos Handle, 0, x, y, MemLong(At + 8) - x, MemLong(At + 12) - y, 20
 End Sub
 
+' ---------------------------------------------------------------- it is a property page (Ports.bas)
+
+' Into the window Window of a dialog, at the RECT Place; ShowIn makes it seen.
+Friend Sub PutInto(ByVal Window As LongLong, ByVal Place As LongLong)
+    mLent = True
+    Win32.SetParent Handle, Window
+    TakePlace Place
+End Sub
+
+' Tab gives it the focus: its first control, or with Shift its last. False: it has the focus already, or nothing in it takes that.
+Friend Function TabIn() As Boolean
+    If HasIt(Win32.GetFocus()) Or Not mBox.CanFocus() Then Exit Function
+    mBox.Enter Win32.GetKeyState(16) < 0
+    TabIn = HasIt(Win32.GetFocus())
+End Function
+
+Friend Sub PutAway()
+    If Handle = 0 Then Exit Sub
+    mBox.Disappear
+    Win32.ShowWindow Handle, 0
+    Win32.SetParent Handle, MainWindow
+    mLent = False
+End Sub
+
+Friend Sub ShowIn(ByVal How As Long)
+    If How = 0 Then mBox.Disappear: Win32.ShowWindow Handle, 0: Exit Sub
+    If Not WasShown Then TellControls Else mBox.Appear
+    Win32.ShowWindow Handle, How
+End Sub
+
+' The container is to show the control's property pages. Not 0: it does not.
+Friend Function ShowPages(ByVal Window As LongLong) As Long
+    ShowPages = &H80004001
+    If mControlSite <> 0 Then ShowPages = ComCall(mControlSite, 9)
+End Function
+
 ' ---------------------------------------------------------------- active in place, and active
 
 Friend Property Get InPlace() As Boolean
@@ -468,7 +505,7 @@ End Sub
 ' A window in it gets the focus, or loses it to Other.
 Friend Sub FocusSeen(ByVal Comes As Boolean, ByVal Other As LongLong)
     Dim k As Long
-    If HasIt(Other) Or mPlace = 0 Then Exit Sub
+    If HasIt(Other) Or (mPlace = 0 And Not mLent) Then Exit Sub
     If Comes Then Act
     If mControlSite <> 0 Then k = ComCall(mControlSite, 8, -CLng(Comes))
     If Not Comes And Other <> 0 Then If VisualOf(Other) Is Nothing Then FocusCame -1
@@ -537,16 +574,16 @@ Friend Function Letters() As String
 End Function
 
 ' The container says that such a key was pressed while something else has the focus.
-Friend Sub PressLetter(ByVal Msg As LongLong)
-    Dim done As Boolean, k As Long, key As LongLong
+Friend Function PressLetter(ByVal Msg As LongLong) As Boolean
+    Dim k As Long, key As LongLong
     key = MemLongLong(Msg + 16)
     If MemLong(Msg + 8) = 256 And (key = 13 Or key = 27) Then
         If key = 13 Then mBox.Press Else mBox.PressCancel
-        Exit Sub
+        Exit Function
     End If
     If MemLong(Msg + 8) = 256 Or MemLong(Msg + 8) = 260 Then k = Win32.MapVirtualKeyW(key, 2) Else k = AscW(UCase$(ChrW$(key And 65535)))
-    done = AccessKey(k)
-End Sub
+    PressLetter = AccessKey(k)
+End Function
 
 ' ---------------------------------------------------------------- a picture of it
 

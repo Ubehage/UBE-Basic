@@ -886,3 +886,19 @@ Public Function LateEnumNext(ByVal P As LongLong, ByVal Out As LongLong) As Bool
     MemLongLong(VarPtr(e)) = 0
     LateEnumNext = (EachNext(at, Out) <> 0)
 End Function
+
+' A new object of the program's class Name (in lower case; before the name "@" for a UserControl, "%" for a property page) into the object
+' variable at Out; False when there is no such class.
+' ProjectClasses: how many, then for each its name and the procedure that makes one (CodeGen.WriteClassNames).
+Public Function ObjFromProgram(ByVal Name As String, ByVal Out As LongLong) As Boolean
+    Dim p As LongLong, k As LongLong, nm As String
+    p = ProjectClasses
+    For k = 1 To MemLongLong(p)
+        nm = StrTake(StrCopy(MemLongLong(p + 16 * k - 8)))
+        If nm = Name Then
+            ObjDefault MemLongLong(p + 16 * k), Out, 0
+            ObjFromProgram = True
+            Exit Function
+        End If
+    Next
+End Function

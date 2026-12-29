@@ -74,9 +74,10 @@ under development: expect changes, and don't rely on it for important work yet.
 | COM on Windows: `CreateObject`, references to type libraries, events | Works |
 | ActiveX DLLs, on Linux as `.so` libraries | Works |
 | ActiveX EXEs (Windows) | Works |
-| Making ActiveX controls (OCX) | Works, without property pages |
-| Using ActiveX controls on forms: 64-bit ones on Windows, UBE's own on both systems | Works, without property pages |
-| Property pages and user documents | Not yet |
+| Making ActiveX controls (OCX) | Works |
+| Using ActiveX controls on forms: 64-bit ones on Windows, UBE's own on both systems | Works |
+| Property pages, with a dialog for running programs (`ShowPropertyPages`) | Works, without the page for data formats |
+| User documents | Not yet |
 | IDE and debugger | Not yet |
 | macOS | Not yet |
 

@@ -65,7 +65,7 @@ End Function
 ' A new object of the class Class ("Project.Class"): one of the program's own, or one of another program (Windows only: SysCom).
 Public Function CreateObject(ByVal Class As String, Optional ByVal ServerName As String) As Object
     If ServerName = "" Then
-        If CreateOwn(LCase$(Class), VarPtr(CreateObject)) Then Exit Function
+        If ObjFromProgram(LCase$(Class), VarPtr(CreateObject)) Then Exit Function
     End If
     MemLongLong(VarPtr(CreateObject)) = SysComCreate(Class, ServerName)
 End Function
@@ -79,25 +79,10 @@ Public Function GetObject(Optional ByVal PathName As Variant, Optional ByVal Cla
     If Not IsMissing(Class) Then
         cls = Class
         If Not IsMissing(PathName) And path = "" Then
-            If CreateOwn(LCase$(cls), VarPtr(GetObject)) Then Exit Function
+            If ObjFromProgram(LCase$(cls), VarPtr(GetObject)) Then Exit Function
         End If
     End If
     MemLongLong(VarPtr(GetObject)) = SysComGet(path, Not IsMissing(PathName), cls, Not IsMissing(Class))
-End Function
-
-' A new object of the program's class Name (in lower case) into the object variable at Out; False when there is no such class.
-' ProjectClasses: how many, then for each its name and the procedure that makes one (CodeGen.WriteClassNames).
-Private Function CreateOwn(ByVal Name As String, ByVal Out As LongLong) As Boolean
-    Dim p As LongLong, k As LongLong, nm As String
-    p = ProjectClasses
-    For k = 1 To MemLongLong(p)
-        nm = StrTake(StrCopy(MemLongLong(p + 16 * k - 8)))
-        If nm = Name Then
-            ObjDefault MemLongLong(p + 16 * k), Out, 0
-            CreateOwn = True
-            Exit Function
-        End If
-    Next
 End Function
 
 ' Starts a program and gives its process id.

@@ -56,11 +56,12 @@ Private mModInternal() As Boolean
 Private mModClass() As Boolean
 Private mModForm() As Boolean
 Private mModOuter() As Boolean
+Private mModPage() As Boolean
 Private mCount As Long
 
 Private Sub Class_Initialize()
     ReDim mModName(0 To 15): ReDim mModPath(0 To 15): ReDim mModLibrary(0 To 15): ReDim mModInternal(0 To 15)
-    ReDim mModClass(0 To 15): ReDim mModForm(0 To 15): ReDim mModOuter(0 To 15)
+    ReDim mModClass(0 To 15): ReDim mModForm(0 To 15): ReDim mModOuter(0 To 15): ReDim mModPage(0 To 15)
     ReDim mRef(0 To 15): ReDim mRefPlace(0 To 15)
     ReDim mHost(0 To 15): ReDim mHostPlace(0 To 15)
     Major = 1
@@ -122,7 +123,7 @@ Public Property Get ModClass(ByVal i As Long) As Boolean
     ModClass = mModClass(i)
 End Property
 
-' The module is a form's file, or that of a UserControl.
+' The module is a form's file, or that of a UserControl or a PropertyPage.
 Public Property Get ModForm(ByVal i As Long) As Boolean
     ModForm = mModForm(i)
 End Property
@@ -130,6 +131,11 @@ End Property
 ' The module has no file: it is what the forms see of the UserControl before it (compiler/DESIGN.md "UserControls").
 Public Property Get ModOuter(ByVal i As Long) As Boolean
     If i < mCount Then ModOuter = mModOuter(i)
+End Property
+
+' The module is a PropertyPage's file.
+Public Property Get ModPage(ByVal i As Long) As Boolean
+    ModPage = mModPage(i)
 End Property
 
 ' "|name|name|": the program's UserControls.
@@ -148,7 +154,7 @@ Public Sub AddModule(ByVal ModuleName As String, ByVal Path As String, ByVal IsL
         k = mCount * 2 + 1
         ReDim Preserve mModName(0 To k): ReDim Preserve mModPath(0 To k)
         ReDim Preserve mModLibrary(0 To k): ReDim Preserve mModInternal(0 To k): ReDim Preserve mModClass(0 To k): ReDim Preserve mModForm(0 To k)
-        ReDim Preserve mModOuter(0 To k)
+        ReDim Preserve mModOuter(0 To k): ReDim Preserve mModPage(0 To k)
     End If
     mModName(mCount) = ModuleName
     mModPath(mCount) = Path
@@ -161,7 +167,7 @@ End Sub
 ' Reads a project file and adds its modules. Returns "" or an error message.
 ' Lines used: Module=Name; path   Class=Name; path   Name="..."   Console=Yes   CondComp="A = 1 : B = 2"
 ' Title= HelpFile= Startup= ExeName32= Path32= Unattended= MajorVer= MinorVer= RevisionVer= Version...=
-' Form=path, UserControl=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
+' Form=path, UserControl=path, PropertyPage=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
@@ -192,7 +198,7 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                 If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
                 If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
                 AddModule nm, fp, IsLibrary, False, (key = "class")
-            Case "form", "usercontrol"
+            Case "form", "usercontrol", "propertypage"
                 fp = value
                 If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
                 If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
@@ -200,11 +206,12 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                 If FileExists(fp) Then nm = ModuleNameOf(fp)
                 AddModule nm, fp, IsLibrary, False, True
                 mModForm(mCount - 1) = True
+                mModPage(mCount - 1) = (key = "propertypage")
                 If key = "usercontrol" Then
                     AddModule nm & "@", fp, IsLibrary, False, True
                     mModOuter(mCount - 1) = True
                 End If
-            Case "propertypage", "userdocument", "designer"
+            Case "userdocument", "designer"
                 Load = Path & ": " & Trim$(Left$(ln, InStr(ln, "=") - 1)) & " files are not supported yet"
                 Exit Function
             Case "type"

@@ -487,6 +487,21 @@ End Function
 Public Function OlePictureIn(ByVal Obj As LongLong, B() As Byte) As Boolean
 End Function
 
+' ---------------------------------------------------------------- property pages: only UBE's own dialog has them
+
+Public Sub OleRegisterVerb(ByVal Id As String, ByVal OneUser As Long)
+End Sub
+
+Public Function OleRoom(ByVal Bytes As LongLong) As LongLong
+End Function
+
+Public Function OleMemberName(ByVal P As LongLong, ByVal Id As Long) As String
+End Function
+
+Public Function OlePages(ByVal P As LongLong, ByVal Owner As LongLong, ByVal Title As String) As Long
+    OlePages = 1
+End Function
+
 ' ---------------------------------------------------------------- the registry: there is none
 
 Public Function OleRegisterClass(ByVal Name As String, ByVal Id As String, ByVal Lib1 As String, ByVal Wanted As Long, ByVal OneUser As Long) As Long

@@ -12,6 +12,11 @@ Public Declare Function SafeArrayCreate Lib "oleaut32" (ByVal vt As Integer, ByV
 Public Declare Function SafeArrayDestroy Lib "oleaut32" (ByVal psa As LongPtr) As Long
 
 Private Declare Function CoInitializeEx Lib "ole32" (ByVal pvReserved As LongPtr, ByVal dwCoInit As Long) As Long
+Private Declare Function CoTaskMemAlloc Lib "ole32" (ByVal cb As LongPtr) As LongPtr
+Private Declare Sub CoTaskMemFree Lib "ole32" (ByVal pv As LongPtr)
+Private Declare Function OleCreatePropertyFrame Lib "oleaut32" (ByVal hwndOwner As LongPtr, ByVal x As Long, ByVal y As Long, ByVal lpszCaption As LongPtr, _
+    ByVal cObjects As Long, ByVal ppUnk As LongPtr, ByVal cPages As Long, ByVal pPageClsID As LongPtr, ByVal lcid As Long, ByVal dwReserved As Long, _
+    ByVal pvReserved As LongPtr) As Long
 Private Declare Function CoIncrementMTAUsage Lib "ole32" (ByVal pCookie As LongPtr) As Long
 Private Declare Sub CoUninitialize Lib "ole32" ()
 Private Declare Function CLSIDFromProgIDEx Lib "ole32" (ByVal lpszProgID As LongPtr, ByVal lpclsid As LongPtr) As Long
@@ -473,7 +478,7 @@ End Sub
 ' ---------------------------------------------------------------- the registry
 
 ' The class Name ("library.class") with the CLSID Id into the registry (Wanted 1) or out of it; Lib: the GUID of its library. OneUser 1: only
-' for the user. An error of Windows, 0: none.
+' for the user. Lib1 "": it is not in the library. An error of Windows, 0: none.
 Public Function OleRegisterClass(ByVal Name As String, ByVal Id As String, ByVal Lib1 As String, ByVal Wanted As Long, ByVal OneUser As Long) As Long
     Dim hr As Long, root As LongLong, top As String
     ' (not HKEY_CLASSES_ROOT: where the user has a class of the name already, that writes to the user's part)
@@ -490,7 +495,7 @@ Public Function OleRegisterClass(ByVal Name As String, ByVal Id As String, ByVal
     PutKey root, Id, "", Name, hr
     PutKey root, Id & "\ProgID", "", Name, hr
     PutKey root, Id & "\Programmable", "", "", hr
-    PutKey root, Id & "\TypeLib", "", Lib1, hr
+    If Lib1 <> "" Then PutKey root, Id & "\TypeLib", "", Lib1, hr
     PutKey root, Id & "\VERSION", "", "1.0", hr
     If ServeInstance = 0 Then
         PutKey root, Id & "\LocalServer32", "", """" & SysExePath() & """", hr
@@ -512,6 +517,41 @@ Public Function OleRegisterControl(ByVal Id As String, ByVal Misc As String, ByV
     PutKey root, Id & "\MiscStatus\1", "", Misc, hr
     If Image <> "" Then PutKey root, Id & "\ToolboxBitmap32", "", SysExePath() & ", " & Image, hr
     If hr <> 0 Then OleRegisterControl = SELFREG_E_CLASS
+End Function
+
+' The control Id has property pages: "Properties..." in the menu that a container makes of its verbs.
+Public Sub OleRegisterVerb(ByVal Id As String, ByVal OneUser As Long)
+    Dim hr As Long
+    PutKey IIf(OneUser <> 0, HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE), "Software\Classes\CLSID\" & Id & "\Verb\1", "", "&Properties...,0,2", hr
+End Sub
+
+' ---------------------------------------------------------------- property pages
+
+' Memory that whoever gets it frees with CoTaskMemFree.
+Public Function OleRoom(ByVal Bytes As LongLong) As LongLong
+    OleRoom = CoTaskMemAlloc(IIf(Bytes = 0, 1, Bytes))
+End Function
+
+' The name of the member Id of the object with the IDispatch at P, "": it has none.
+Public Function OleMemberName(ByVal P As LongLong, ByVal Id As Long) As String
+    Dim t As LongLong, s As LongLong
+    If ComCall(P, 4, 0, SysTextLcid(), VarPtr(t)) < 0 Or t = 0 Then Exit Function
+    If ComCall(t, 12, Id, VarPtr(s), 0, 0, 0) >= 0 Then OleMemberName = ComWide(s): SysFreeString s
+    ObjRelease t
+End Function
+
+' Opens the property pages of the object at P in Windows' own dialog. 0: done, 1: it has none, else an error.
+Public Function OlePages(ByVal P As LongLong, ByVal Owner As LongLong, ByVal Title As String) As Long
+    Dim g As Guid, s As LongLong, list(0 To 1) As LongLong, u As LongLong
+    OlePages = 1
+    g.Lo = &H101ABAB4B196B28B^: g.Hi = &H071D3400AA009CB6^                ' ISpecifyPropertyPages
+    If ComCall(P, 0, VarPtr(g), VarPtr(s)) < 0 Or s = 0 Then Exit Function
+    If ComCall(s, 3, VarPtr(list(0))) >= 0 And list(1) <> 0 Then
+        u = P
+        If (list(0) And &HFFFFFFFF^) <> 0 Then OlePages = OleCreatePropertyFrame(Owner, 0, 0, StrPtr(Title), 1, VarPtr(u), list(0) And &HFFFFFFFF^, list(1), SysTextLcid(), 0, 0)
+        CoTaskMemFree list(1)
+    End If
+    ObjRelease s
 End Function
 
 ' The same for the library, whose GUID is at Id.

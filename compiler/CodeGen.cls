@@ -597,7 +597,8 @@ Private Sub ForeignCount(ByVal t As TextBuilder, ByVal Drop As String, ByVal At 
 End Sub
 
 ' The program's classes for CreateObject("Project.Class"): how many, then for each its name in lower case and its $new; also its
-' UserControls, with "@" before the name, for Controls.Add.
+' UserControls, with "@" before the name, for Controls.Add; and when it can open property pages, those with "%" before the name, and as "%"
+' alone what opens them.
 Private Sub WriteClassNames()
     Dim i As Long, n As Long, list As String, nm As String, all() As String, k As Long
     Set mConsts = New TextBuilder
@@ -605,6 +606,10 @@ Private Sub WriteClassNames()
         nm = ""
         If c.InnerOf(i) >= 0 Then
             nm = "@" & LCase$(c.ProjectName & "." & c.Module(c.InnerOf(i)).ModuleName)
+        ElseIf c.IsPageClass(i) Then
+            If c.HasPages And Not c.Module(i).IsLibrary Then nm = "%" & LCase$(c.Module(i).ModuleName)
+        ElseIf c.HasPages And c.Module(i).IsLibrary And c.Module(i).ModuleName = "PageMaker" Then
+            nm = "%"
         ElseIf c.CreatesByName And c.Module(i).IsClass And Not c.Module(i).IsLibrary And Not c.Module(i).NotCreatable And Not c.IsControlClass(i) Then
             nm = LCase$(c.ProjectName & "." & c.Module(i).ModuleName)
         ElseIf c.Module(i).ComKind = 5 Then
@@ -7470,13 +7475,13 @@ End Function
 ' ---- UserControls of the program (compiler/DESIGN.md "UserControls")
 
 ' The class that has the member Name of an object of class K: of what a form sees of a UserControl that itself, or else the UserControl.
-' (Default, Cancel and Align belong to controls that say so only: a UserControl's own member of that name is before them.)
+' (Default, Cancel, Align and ShowPropertyPages belong to controls that say so only: a UserControl's own member of that name is before them.)
 Private Function MemberOwner(ByVal K As Long, ByVal Name As String) As Long
     Dim kind As Long
     MemberOwner = K
     If c.InnerOf(K) < 0 Then Exit Function
     Select Case LCase$(Name)
-    Case "default", "cancel", "align"
+    Case "default", "cancel", "align", "showpropertypages"
         For kind = PK_PLAIN To PK_SET
             If MemberSlot(c.InnerOf(K), Name, kind) >= 0 Then MemberOwner = c.InnerOf(K): Exit Function
         Next

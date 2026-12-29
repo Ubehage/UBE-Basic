@@ -17,6 +17,7 @@ Private Const TAIL As LongLong = &H46000000000000C0^
 Private Const CP_TAIL As LongLong = &H071D3400AA009CB6^
 Private Const MARK_1 As Long = &H31454255          ' "UBE1": what a control writes into a stream
 
+Public CarryPages As LongLong     ' Ports.AskControl, in a component with property pages
 Private ObjectTable(0 To 23) As LongLong
 Private PlaceTable(0 To 8) As LongLong
 Private ActiveTable(0 To 9) As LongLong
@@ -84,7 +85,10 @@ Public Function CarryAsk(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid
     Case &H51B84B00AA003581^: If lo = &H11CE42CB37D84F60^ Then t = VarPtr(BagTable(0))
     Case &H364803C9A00086BF^: If lo = &H11CF62FECF51ED10^ Then t = VarPtr(QuickTable(0))
     End Select
-    If t = 0 Then Exit Function
+    If t = 0 Then
+        If CarryPages <> 0 Then CarryAsk = ComCall(CarryPages, -1, At, Info, Iid, Out)
+        Exit Function
+    End If
     MemLongLong(Out) = SideNew(t, At, Info)
     CarryAsk = 0
 End Function
@@ -209,6 +213,9 @@ Public Function ObVerb(ByVal This As LongLong, ByVal Verb As Long, ByVal Msg As 
         ObVerb = c.GoPlace(True)
     Case -3: c.LeavePlace                                                 ' OLEIVERB_HIDE
     Case -6                                                               ' OLEIVERB_DISCARDUNDOSTATE
+    Case -7, 1                                                            ' OLEIVERB_PROPERTIES, and that of the control's menu
+        ObVerb = c.ShowPages(Parent)
+        If ObVerb <> 0 And CarryPages <> 0 Then ObVerb = ComCall(CarryPages, -1, MemLongLong(This + 16), Parent, 0, 0)
     Case Else: ObVerb = E_NOTIMPL
     End Select
 End Function
@@ -317,7 +324,8 @@ Public Function CoInfo(ByVal This As LongLong, ByVal Out As LongLong) As Long
 End Function
 
 Public Function CoLetter(ByVal This As LongLong, ByVal Msg As LongLong) As Long
-    If Msg <> 0 Then Mine(This).PressLetter Msg
+    Dim done As Boolean
+    If Msg <> 0 Then done = Mine(This).PressLetter(Msg)
 End Function
 
 Public Function CoAmbient(ByVal This As LongLong, ByVal Id As Long) As Long

@@ -4,6 +4,7 @@
 *.cls text eol=crlf
 *.frm text eol=crlf
 *.ctl text eol=crlf
+*.pag text eol=crlf
 *.vbp text eol=crlf
 *.UBE text eol=crlf
 *.ube text eol=crlf

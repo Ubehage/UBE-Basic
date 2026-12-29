@@ -257,6 +257,14 @@ Private Function DoVerb(ByVal Verb As Long, ByVal Msg As LongLong) As Long
     DoVerb = ComCall(mOle, 11, Verb, Msg, mSite, 0, Handle, VarPtr(r(0)))
 End Function
 
+' The control's own verb opens them; else Windows' dialog does, with the pages that the control names.
+Public Sub ShowPropertyPages()
+    Ready
+    If mOle <> 0 Then If DoVerb(-7, 0) >= 0 Then Exit Sub
+    If mObj = 0 Then RaiseNumber 438
+    If OlePages(mObj, TopWindowOf(Handle), OwnName) <> 0 Then RaiseNumber 438
+End Sub
+
 Private Sub Activate()
     If mOle = 0 Or mPlace <> 0 Or IsHidden Then Exit Sub
     If DoVerb(-5, 0) < 0 And mPlace = 0 Then If DoVerb(-1, 0) < 0 Then Exit Sub

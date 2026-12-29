@@ -1179,7 +1179,7 @@ Type=Control: an ActiveX DLL named `.ocx` (`.so` on Linux) whose Public UserCont
 - **The type library** has only what the `.ctl` declares, not the members of UserControl. No stand-in is made for a control. `ComServer.StockId` gives members and
   events the numbers of `VB_UserMemId`.
 - **Registering** adds Control, MiscStatus, ToolboxBitmap32 (bitmap 30000 + the module's number) and the category of controls. `ComServer.MiscOf` has the flags.
-- **Not yet:** property pages, licences, windowless activation, the clip rectangle of SetObjectRects, verbs beyond the standard ones.
+- **Not yet:** licences, windowless activation, the clip rectangle of SetObjectRects, verbs beyond the standard ones.
 - **Tested** in `tests/step9/ocx`, with containers in C# (running and in the designer), on an HTA page, and with CreateObject on both systems.
 
 ## Hosting ActiveX controls
@@ -1210,9 +1210,34 @@ program is compiled, from the registered file or the one beside the project (the
   window, so its loop sees them all; a window handle of another module goes to its owner through `Partners`. The form does not draw where a guest is
   (`WinData.Covered`). There is no reader of type libraries in a program, so the `.so` holds the names of its controls' events
   (`ComServer.EventNames`).
-- **Not yet:** property pages, licences, windowless activation (refused, so the control makes a window), IOleContainer and ISimpleFrameSite. On Linux the
+- **Not yet:** licences, windowless activation (refused, so the control makes a window), IOleContainer and ISimpleFrameSite. On Linux the
   text that an input method is still composing is not shown in a hosted control; the result is.
 - **Tested** in `tests/step9/hosting`.
+
+## Property pages
+
+A `.pag` file is a class that extends `PropertyPage.cls`, which extends Form: a drawing area with controls on it, without a window frame. What VB6 does is
+in `vb6-lang/23-components.md`.
+
+- **The dialog** is `PageFrame.frm`, a form of the library, on both systems: a control inside a program is no COM object, so Windows' own dialog cannot be
+  used for it. It does what Windows' dialog does: all pages are made at the start and get SelectionChanged; leaving a tab applies that page; OK and Apply
+  go to every page that was seen, changed or not; Cancel does not take back what was applied.
+- **Which pages:** `FormFile.ReadPages` takes the names from the `.ctx`, and `LooksOfCode` which properties are fonts, colors and pictures and which page
+  `VB_Invoke_Property` names for a property. The `.ctl`'s class gives them to `UserControl.PagesAre`. `PageMaker.cls` makes the
+  pages by their names. It extends `PageOpener.cls`, which does nothing and is all that a program without pages has. `PageBox.cls` is what a page stands
+  on, as VBControlExtender is for a UserControl.
+- **Standard pages:** `FontPage.pag`, `ColorPage.pag`, `PicturePage.pag` (with `PictureOpen.frm`). StandardDataFormat and names that are not in the project
+  are left out.
+- **Late names:** the standard pages get and set the control's properties by name, so the compiler keeps those (`Compilation.LookNames`).
+- **Only what is used:** `Compilation.HasPages` is true when the program names ShowPropertyPages, or is a component with a control that has pages. Other
+  programs carry none of this.
+- **For other containers** (`Ports.bas`, Windows): `ComServer.PagesText` gives each page a GUID made of its name, and it is registered as a class. The port is
+  an IPropertyPage2 over the page. The control has ISpecifyPropertyPages, IPerPropertyBrowsing, and the verbs -7 and
+  1 ("Properties..."). The hooks `CarryPages` and `ServePages` are set only with pages.
+- **Hosted controls** (`HostControl.ShowPropertyPages`): the control's own verb -7 first, then OleCreatePropertyFrame with the pages it names. On Linux the
+  dialog of a control from an `.so` stands in the middle of the screen, as the other module does not know where the form is.
+- **Not yet:** the help of a page (HelpContextID, IPropertyPage.Help), StandardDataFormat.
+- **Tested** in `tests/step9/pages`.
 
 ## Inheritance
 
@@ -1360,7 +1385,7 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   8. Components (`23`), type libraries. UserControls inside a program with AsyncRead, PropertyBag, Hyperlink and Licenses are done (see
      "UserControls"; `tests/step9/usercontrol`, m80 to m83 and m158 to m160), and so are using type libraries ("References") and the
      ActiveX DLL on both systems ("Components"), ActiveX EXE, making OCX ("ActiveX controls") and
-     hosting them ("Hosting ActiveX controls"). Next: property pages, user documents.
+     hosting them ("Hosting ActiveX controls"), and property pages ("Property pages"). Next: user documents.
 
 ### Waiting for another process
 

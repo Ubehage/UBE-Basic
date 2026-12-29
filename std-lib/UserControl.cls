@@ -50,6 +50,8 @@ Private mHitting As Long          ' HitBehavior
 Private mShape As SeeThrough      ' with BackStyle 0
 Private mPages() As String        ' PropertyPages
 Private mPageCount As Long
+Private mLooks As String          ' for the standard ones among them
+Private mMaps As String
 Private mReads As Collection      ' its transfers (Downloads.bas)
 Private mCarrier As Form          ' of an ActiveX control that another program has: the form it is on (Carrier.cls)
 
@@ -572,6 +574,37 @@ Public Property Get ParentControls() As ParentControls
     Set ParentControls = New ParentControls
     ParentControls.Start Me
 End Property
+
+' ---- for its property pages (compiler/DESIGN.md "Property pages")
+
+' What the .ctl says: the names of the pages, and which properties the standard pages show (FormFile.LooksOfCode).
+' Maps: "property:page|...", the page that a property has for itself.
+Friend Sub PagesAre(ByVal Names As String, ByVal Looks As String, ByVal Maps As String)
+    mPages = Split(Names, "|")
+    mPageCount = UBound(mPages) + 1
+    mLooks = Looks
+    mMaps = Maps
+End Sub
+
+Friend Function PageOf(ByVal Property_ As String) As String
+    Dim k As Long, s As String
+    s = "|" & mMaps & "|"
+    k = InStr(1, s, "|" & Property_ & ":", vbTextCompare)
+    If Property_ = "" Or k = 0 Then Exit Function
+    s = Mid$(s, k + Len(Property_) + 2)
+    PageOf = Mid$(s, 1, InStr(s, "|") - 1)
+End Function
+
+Friend Function PageNames() As String
+    Dim i As Long
+    For i = 0 To mPageCount - 1
+        If mPages(i) <> "" Then PageNames = PageNames & IIf(PageNames = "", "", "|") & mPages(i)
+    Next
+End Function
+
+Friend Function LooksOf() As String
+    LooksOf = mLooks
+End Function
 
 ' The names of its property pages.
 Public Property Get PropertyPages(ByVal Index As Integer) As String

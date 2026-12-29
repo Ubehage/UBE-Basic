@@ -108,6 +108,15 @@ Friend Sub Settle()
     If FormObject(FormAddress).WasShown Then Appear
 End Sub
 
+' Opens the control's property pages in a dialog: a tab for each, OK, Cancel, Apply. Error 438: it has none.
+Public Sub ShowPropertyPages()
+    Dim o As PageOpener
+    Ready
+    ObjFromProgram "%", VarPtr(o)
+    If o Is Nothing Then RaiseNumber 438
+    If Not o.OpenPages(mInside, TopWindowOf(Handle)) Then RaiseNumber 438
+End Sub
+
 ' ---- it is an ActiveX control: the UserControl is what the container holds, and has the form that this one is on (Carrier.cls)
 
 Friend Function Loosen() As UserControl

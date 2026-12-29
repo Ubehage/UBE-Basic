@@ -42,9 +42,5 @@ Private Function FarControl(ByVal ProgID As String) As Control
 End Function
 
 Private Function OwnControl(ByVal Name As String) As Control
-    Dim p As LongLong, k As LongLong
-    p = ProjectClasses
-    For k = 1 To MemLongLong(p)
-        If StrTake(StrCopy(MemLongLong(p + 16 * k - 8))) = Name Then ObjDefault MemLongLong(p + 16 * k), VarPtr(OwnControl), 0: Exit Function
-    Next
+    ObjFromProgram Name, VarPtr(OwnControl)
 End Function

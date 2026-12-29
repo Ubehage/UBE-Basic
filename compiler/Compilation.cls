@@ -23,6 +23,7 @@ Public HasLocks As Boolean             ' LookForLocks
 Public HasThreads As Boolean           ' LookForLocks: the program starts threads
 Public HasControls As Boolean          ' it has UserControls
 Private Const OWN_CONTROL As String = "UserControl"      ' the FormKind of their modules
+Private Const OWN_PAGE As String = "PropertyPage"        ' and that of a property page's
 Public ComLevel As Long                ' LookForCom: 0 the program has nothing to do with COM; 1 a variable may hold an object of another
                                        ' program; 2 other programs may call its objects too
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
@@ -30,6 +31,7 @@ Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of it
 Public IsComponent As Boolean          ' a library is made, whose Public classes others use (ComServer)
 Public LooksAtStart As Boolean         ' LookForCom: a font or picture may go to an object of another program or come from one (FarLooks)
 Public CreatesByName As Boolean        ' LookForCom: the program calls CreateObject or GetObject
+Public HasPages As Boolean             ' LookForCom: property pages can be opened (compiler/DESIGN.md "Property pages")
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks
 Public ConsoleProgram As Boolean
 Public DefaultsTakeArgs As Boolean      ' a class of the program has a default member with parameters
@@ -1608,7 +1610,9 @@ Public Sub LookForCom()
     Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String, looks As Boolean
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
+            If IsComponent And mMod(i).PageNames <> "" Then HasPages = True
             For n = 1 To mMod(i).NodeCount - 1
+                If Not HasPages Then HasPages = (LCase$(mMod(i).Text(n)) = "showpropertypages")
                 If Not looks Then
                     Select Case LCase$(mMod(i).Text(n))
                     Case "font", "stdfont", "picture", "stdpicture", "ifontdisp", "ipicturedisp", "loadpicture", "image", "icon": looks = True
@@ -1754,6 +1758,19 @@ Public Function IsControlClass(ByVal M As Long) As Boolean
     IsControlClass = (mMod(M).FormKind = OWN_CONTROL)
 End Function
 
+' The properties that std-lib's property pages use by name: "name|name|".
+Public Function LookNames() As String
+    Dim i As Long
+    For i = 0 To mModCount - 1
+        LookNames = LookNames & mMod(i).LookNames
+    Next
+End Function
+
+' Class M is that of a .pag.
+Public Function IsPageClass(ByVal M As Long) As Boolean
+    IsPageClass = (mMod(M).FormKind = OWN_PAGE)
+End Function
+
 ' Code in FromModule sees slot j of class M: of a UserControl others see only what its module declares, without the controls on it.
 Public Function SlotSeen(ByVal M As Long, ByVal j As Long, ByVal FromModule As Long) As Boolean
     Dim k As Long
@@ -1791,7 +1808,7 @@ Public Function ClassEvent(ByVal M As Long, ByVal Name As String) As Long
     ' a form's are Form_Initialize and Form_Terminate
     ClassEvent = -1
     If mMod(M).FormKind <> "" Then
-        If IsControlClass(M) And LCase$(Name) = "class_initialize" Then Exit Function     ' (std-lib raises it, once the controls are there)
+        If (IsControlClass(M) Or IsPageClass(M)) And LCase$(Name) = "class_initialize" Then Exit Function     ' (std-lib raises it, once the controls are there)
         Name = mMod(M).FormKind & Mid$(Name, 6)
     End If
     i = FindProcKind(Name, M, PK_PLAIN)
@@ -1945,6 +1962,8 @@ Public Sub ResolveTypes(ByVal Diag As Diagnostics)
                             Diag.Add mm.FileName, mm.NodeLine(n), "the control " & mMod(ci).ModuleName & " cannot be made with New: put it on a form, or use Controls.Add"
                         End If
                     End If
+                ElseIf OleAlias(mm.TypeText(n)) <> TY_NONE And (mm.Kind(n) = ND_DIM Or mm.Kind(n) = ND_PARAM Or mm.Kind(n) = ND_PROC Or mm.Kind(n) = ND_DECLARE Or mm.Kind(n) = ND_REDIM) Then
+                    ty = OleAlias(mm.TypeText(n))
                 Else
                     Diag.Add mm.FileName, mm.NodeLine(n), "unknown type " & mm.TypeText(n)
                 End If
@@ -2277,6 +2296,20 @@ Private Sub CheckUdtUses(ByVal Diag As Diagnostics)
         Next
     Next
 End Sub
+
+' The other names that stdole gives to types (vb6-lang/24-app-and-globals.md "OLE types and aliases").
+Private Function OleAlias(ByVal Name As String) As Long
+    OleAlias = TY_NONE
+    Name = LCase$(Name)
+    If Left$(Name, 4) <> "ole_" Then Exit Function
+    Select Case Mid$(Name, 5)
+    Case "color", "xpos_pixels", "ypos_pixels", "xsize_pixels", "ysize_pixels", "xpos_himetric", "ypos_himetric", "xsize_himetric", "ysize_himetric", "tristate"
+        OleAlias = TY_LONG
+    Case "handle": OleAlias = TY_LONGLONG
+    Case "xpos_container", "ypos_container", "xsize_container", "ysize_container": OleAlias = TY_SINGLE
+    Case "optexclusive", "cancelbool", "enabledefaultbool": OleAlias = TY_BOOLEAN
+    End Select
+End Function
 
 ' A class module that code in FromModule may name, or -1.
 ' (As FindModule: a program's class hides a std-lib class of the same name.)
@@ -2745,7 +2778,7 @@ Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced
     Dim mm As SourceModule, p As Long, n As Long, last As Long, total As Long, known As String, w As String, x As Long, called() As Boolean
     Set mm = mMod(M)
     total = mm.NodeCount - 1
-    If mm.FormKind = OWN_CONTROL Then NamesOfControl mm
+    If mm.FormKind = OWN_CONTROL Or mm.FormKind = OWN_PAGE Then NamesOfControl mm, LCase$(mm.FormKind)
     If mm.FormKind <> "" Then
         For n = mm.FirstMade To total
             If mm.Kind(n) = ND_DIM Then If (mm.Flags(n) And DF_CONTROL) <> 0 Then Replaced = Replaced & LCase$(mm.Text(n)) & "|"
@@ -2789,8 +2822,8 @@ Private Sub NamesOfMe(ByVal M As Long, ByVal Inherited As String, ByVal Replaced
     Loop
 End Sub
 
-' In the module of a UserControl: UserControl.Name is Me.Name for a control that stands on it, else what its class gets from std-lib's.
-Private Sub NamesOfControl(ByVal mm As SourceModule)
+' In the module of a UserControl (and so for a PropertyPage): UserControl.Name is Me.Name for a control that stands on it, else what its class gets from std-lib's.
+Private Sub NamesOfControl(ByVal mm As SourceModule, ByVal Kind As String)
     Dim n As Long, own As String
     own = "|"
     For n = mm.FirstMade To mm.NodeCount - 1
@@ -2799,12 +2832,12 @@ Private Sub NamesOfControl(ByVal mm As SourceModule)
     For n = 1 To mm.NodeCount - 1
         If mm.Kind(n) = ND_MEMBER Then
             If mm.Kind(mm.A(n)) = ND_NAME Then
-                If LCase$(mm.Text(mm.A(n))) = "usercontrol" Then mm.MakeMe mm.A(n), InStr(own, "|" & LCase$(mm.Text(n)) & "|") = 0
+                If LCase$(mm.Text(mm.A(n))) = Kind Then mm.MakeMe mm.A(n), InStr(own, "|" & LCase$(mm.Text(n)) & "|") = 0
             End If
         End If
     Next
     For n = 1 To mm.NodeCount - 1
-        If mm.Kind(n) = ND_NAME Then If LCase$(mm.Text(n)) = "usercontrol" Then mm.MakeMe n, True
+        If mm.Kind(n) = ND_NAME Then If LCase$(mm.Text(n)) = Kind Then mm.MakeMe n, True
     Next
 End Sub
 
@@ -2856,7 +2889,7 @@ Private Function InheritedName(ByVal M As Long, ByVal Name As String) As Boolean
     Dim j As Long, b As Long
     b = mClassBase(M)
     If b < 0 Then Exit Function
-    If IsControlClass(M) Then Exit Function         ' (its own members may have any names)
+    If IsControlClass(M) Or IsPageClass(M) Then Exit Function         ' (its own members may have any names)
     Name = LCase$(Name)
     For j = 0 To mClassSlotCount(b) - 1
         If Not SlotFriend(b, j) Then If LCase$(SlotName(b, j)) = Name Then InheritedName = True: Exit Function

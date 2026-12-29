@@ -1,0 +1,6 @@
+Type=Control
+UserControl=Dial.ctl
+PropertyPage=DialPage.pag
+Module=DialLog; DialLog.bas
+Startup="(None)"
+Name="UbeDials"
