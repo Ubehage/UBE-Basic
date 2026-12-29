@@ -1,0 +1,6 @@
+Type=Exe
+Form=Colour.frm
+Module=StartColour; StartColour.bas
+Startup="Sub Main"
+ExeName32="Colour"
+Name="ColourTest"

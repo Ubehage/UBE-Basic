@@ -803,6 +803,12 @@ Private Function FromResources() As GdiIcon
     If Not FromResources.Take(p, size, False, want, want) Then Set FromResources = Nothing
 End Function
 
+Public Sub IconMeasure(ByVal Icon As LongPtr, ByRef W As Long, ByRef H As Long)
+    Dim i As GdiIcon
+    Set i = IconAt(Icon)
+    If Not i Is Nothing Then W = i.Wide: H = i.High
+End Sub
+
 ' The place of an icon or cursor that points, when it is drawn Size pixels wide and high (0: its own size); without one the middle.
 Public Sub IconSpot(ByVal Icon As LongPtr, ByVal Size As Long, ByRef X As Long, ByRef Y As Long)
     Dim i As GdiIcon

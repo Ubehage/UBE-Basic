@@ -161,6 +161,10 @@ Public Sub EndsWith(ByVal Fd As Long)
     mEnd.TouchFd = Fd + 1
 End Sub
 
+Public Sub EndsWithDots(ByVal Fd As Long)
+    mEnd.DotsFd = Fd + 1
+End Sub
+
 Private Function FontInto(ByVal Block As LongPtr, ByVal Number As LongPtr, ByVal Font As LongPtr) As Long
     MemLongLong(Font) = GdiFonts.StockFont(Number)
 End Function
@@ -680,7 +684,7 @@ Public Function KeepPointer(ByVal Number As LongLong, ByVal Pointer As LongLong)
     KeepPointer = Pointer
 End Function
 
-' SetCursor's handle as X's cursor: one of these, or an icon, for which one with two colors is made.
+' SetCursor's handle as X's cursor: one of these, or an icon, for which one is made.
 Private Function PointerFor(ByVal Handle As LongLong) As LongLong
     Dim i As Long
     For i = 0 To mPointerCount - 1
@@ -702,16 +706,21 @@ Public Sub DropPointer(ByVal Icon As LongLong)
     Next
 End Sub
 
+' In its own size and colours; with two colours when the server cannot do that.
 Private Function PointerOf(ByVal Icon As LongLong) As LongLong
-    Dim c() As Long, s As Long, x As Long, y As Long, i As Long, light As Long, face() As Byte, mask() As Byte, line As Long, hx As Long, hy As Long
+    Dim c() As Long, w As Long, h As Long, x As Long, y As Long, i As Long, light As Long, face() As Byte, mask() As Byte, line As Long, hx As Long, hy As Long
     Dim fore(0 To 1) As LongLong, back(0 To 1) As LongLong, a As LongLong, b As LongLong
-    s = Win32.GetSystemMetrics(13)
-    IconDots Icon, s, s, c
-    line = (s + 7) \ 8
-    ReDim face(0 To line * s - 1): ReDim mask(0 To line * s - 1)
-    For y = 0 To s - 1
-        For x = 0 To s - 1
-            i = c(y * s + x)
+    Gdi.IconMeasure Icon, w, h
+    If w = 0 Or h = 0 Then Exit Function
+    IconDots Icon, w, h, c
+    Gdi.IconSpot Icon, 0, hx, hy
+    PointerOf = DotsPointer(c, w, h, hx, hy)
+    If PointerOf <> 0 Then Exit Function
+    line = (w + 7) \ 8
+    ReDim face(0 To line * h - 1): ReDim mask(0 To line * h - 1)
+    For y = 0 To h - 1
+        For x = 0 To w - 1
+            i = c(y * w + x)
             If (i And &H80000000) <> 0 Then
                 mask(y * line + x \ 8) = mask(y * line + x \ 8) Or 2 ^ (x And 7)
                 light = (i And 255) * 11 + ((i \ 256) And 255) * 59 + ((i \ 65536) And 255) * 30
@@ -719,10 +728,9 @@ Private Function PointerOf(ByVal Icon As LongLong) As LongLong
             End If
         Next
     Next
-    Gdi.IconSpot Icon, s, hx, hy
     MemInteger(VarPtr(back(0)) + 8) = -1: MemInteger(VarPtr(back(0)) + 10) = -1: MemInteger(VarPtr(back(0)) + 12) = -1       ' XColor: white
-    a = XLib.XCreateBitmapFromData(Dpy, RootWnd, VarPtr(face(0)), s, s)
-    b = XLib.XCreateBitmapFromData(Dpy, RootWnd, VarPtr(mask(0)), s, s)
+    a = XLib.XCreateBitmapFromData(Dpy, RootWnd, VarPtr(face(0)), w, h)
+    b = XLib.XCreateBitmapFromData(Dpy, RootWnd, VarPtr(mask(0)), w, h)
     PointerOf = XLib.XCreatePixmapCursor(Dpy, a, b, VarPtr(fore(0)), VarPtr(back(0)), hx, hy)
     XLib.XFreePixmap Dpy, a: XLib.XFreePixmap Dpy, b
 End Function

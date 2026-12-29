@@ -18,6 +18,7 @@ Public Dpy As LongLong
 Public Im As LongLong
 Public WakeFd As Long
 Public TouchFd As Long           ' Fingers' connection + 1, 0 for none
+Public DotsFd As Long            ' and XPointers'
 
 Private Sub Class_Terminate()
     XServer.TopsGone Dpy
@@ -26,4 +27,5 @@ Private Sub Class_Terminate()
     WakerGone WakeFd
     CClose WakeFd
     If TouchFd <> 0 Then CClose TouchFd - 1
+    If DotsFd <> 0 Then CClose DotsFd - 1
 End Sub

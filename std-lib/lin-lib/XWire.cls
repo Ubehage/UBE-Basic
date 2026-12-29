@@ -25,7 +25,11 @@ Private Const ANSWER_MS As Long = 10000             ' a server that is silent fo
 Public Fd As Long
 Public Root As Long                                 ' the root window of the screen
 Public Screen As Long
+Public HighFirst As Boolean                         ' the server has pictures with the high byte first
 Private mIsOver As Boolean
+Private mFirstId As Long                            ' the names this connection may give to what it makes
+Private mIdStep As Long
+Private mIds As Long
 Private mTurn As Long                               ' the number of the last request, as the server counts: 16 bits
 Private mIn() As Byte                               ' what came: from mAt to before mEnd not looked at yet
 Private mAt As Long
@@ -120,6 +124,9 @@ Private Function Greeted(ByVal Display As Long) As Boolean
         Loop
     Next
     Root = MemLong(VarPtr(mIn(p)))
+    mFirstId = MemLong(VarPtr(mIn(12)))
+    mIdStep = MemLong(VarPtr(mIn(16))): mIdStep = mIdStep And -mIdStep      ' (its lowest bit)
+    HighFirst = (mIn(30) <> 0)
     mAt = n
     Greeted = True
 End Function
@@ -216,6 +223,12 @@ Private Function SizeHere() As Long
     SizeHere = 32
     If mIn(mAt) = 1 Or (mIn(mAt) And 127) = 35 Then SizeHere = 32 + MemLong(VarPtr(mIn(mAt + 4))) * 4       ' an answer, GenericEvent
     If mEnd - mAt < SizeHere Then SizeHere = 0
+End Function
+
+' A name for something new.
+Public Function NewId() As Long
+    NewId = mFirstId Or mIds * mIdStep
+    mIds = (mIds + 1) And &HFFFF&
 End Function
 
 ' Sends Longs Longs of L as a request; the first one is its head, of which this sets all but the second byte (Minor). Gives its number.
