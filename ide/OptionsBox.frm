@@ -19,69 +19,69 @@ Begin VB.Form OptionsBox
       TabIndex        =   0
       Top             =   120
       Width           =   6090
-   End
-   Begin VB.CheckBox SyntaxBox
-      Caption         =   "Auto Synta&x Check (a message box when a line is wrong)"
-      Height          =   270
-      Left            =   360
-      TabIndex        =   1
-      Top             =   390
-      Width           =   5760
-   End
-   Begin VB.CheckBox NeedDeclare
-      Caption         =   "&Require Variable Declaration (in new modules)"
-      Height          =   270
-      Left            =   360
-      TabIndex        =   2
-      Top             =   720
-      Width           =   5760
-   End
-   Begin VB.CheckBox Members
-      Caption         =   "Auto &List Members"
-      Height          =   270
-      Left            =   360
-      TabIndex        =   3
-      Top             =   1050
-      Width           =   5760
-   End
-   Begin VB.CheckBox Params
-      Caption         =   "Auto &Quick Info"
-      Height          =   270
-      Left            =   360
-      TabIndex        =   4
-      Top             =   1380
-      Width           =   5760
-   End
-   Begin VB.CheckBox Tips
-      Caption         =   "Auto Data &Tips"
-      Height          =   270
-      Left            =   360
-      TabIndex        =   5
-      Top             =   1710
-      Width           =   5760
-   End
-   Begin VB.CheckBox Numbers
-      Caption         =   "Line &Numbers"
-      Height          =   270
-      Left            =   360
-      TabIndex        =   6
-      Top             =   2040
-      Width           =   3000
-   End
-   Begin VB.Label Label1
-      Caption         =   "Tab &Width:"
-      Height          =   240
-      Left            =   3750
-      TabIndex        =   7
-      Top             =   2070
-      Width           =   1140
-   End
-   Begin VB.TextBox TabText
-      Height          =   345
-      Left            =   4950
-      TabIndex        =   8
-      Top             =   2010
-      Width           =   750
+      Begin VB.CheckBox SyntaxBox
+         Caption         =   "Auto Synta&x Check (a message box when a line is wrong)"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   1
+         Top             =   270
+         Width           =   5760
+      End
+      Begin VB.CheckBox NeedDeclare
+         Caption         =   "&Require Variable Declaration (in new modules)"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   2
+         Top             =   600
+         Width           =   5760
+      End
+      Begin VB.CheckBox Members
+         Caption         =   "Auto &List Members"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   3
+         Top             =   930
+         Width           =   5760
+      End
+      Begin VB.CheckBox Params
+         Caption         =   "Auto &Quick Info"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   4
+         Top             =   1260
+         Width           =   5760
+      End
+      Begin VB.CheckBox Tips
+         Caption         =   "Auto Data &Tips"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   5
+         Top             =   1590
+         Width           =   5760
+      End
+      Begin VB.CheckBox Numbers
+         Caption         =   "Line &Numbers"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   6
+         Top             =   1920
+         Width           =   3000
+      End
+      Begin VB.Label Label1
+         Caption         =   "Tab &Width:"
+         Height          =   240
+         Left            =   3570
+         TabIndex        =   7
+         Top             =   1950
+         Width           =   1140
+      End
+      Begin VB.TextBox TabText
+         Height          =   345
+         Left            =   4770
+         TabIndex        =   8
+         Top             =   1890
+         Width           =   750
+      End
    End
    Begin VB.Frame Frame2
       Caption         =   "Looks"
@@ -90,36 +90,36 @@ Begin VB.Form OptionsBox
       TabIndex        =   9
       Top             =   2820
       Width           =   6090
-   End
-   Begin VB.CheckBox DarkLooks
-      Caption         =   "&Dark Colours"
-      Height          =   270
-      Left            =   360
-      TabIndex        =   10
-      Top             =   3180
-      Width           =   1800
-   End
-   Begin VB.Label Label2
-      Caption         =   "&Font:"
-      Height          =   240
-      Left            =   2250
-      TabIndex        =   11
-      Top             =   3195
-      Width           =   600
-   End
-   Begin VB.ComboBox FaceList
-      Left            =   2880
-      Style           =   2  'Dropdown List
-      TabIndex        =   12
-      Top             =   3135
-      Width           =   2250
-   End
-   Begin VB.TextBox PointText
-      Height          =   345
-      Left            =   5250
-      TabIndex        =   13
-      Top             =   3135
-      Width           =   750
+      Begin VB.CheckBox DarkLooks
+         Caption         =   "&Dark Colours"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   10
+         Top             =   360
+         Width           =   1800
+      End
+      Begin VB.Label Label2
+         Caption         =   "&Font:"
+         Height          =   240
+         Left            =   2070
+         TabIndex        =   11
+         Top             =   375
+         Width           =   600
+      End
+      Begin VB.ComboBox FaceList
+         Left            =   2700
+         Style           =   2  'Dropdown List
+         TabIndex        =   12
+         Top             =   315
+         Width           =   2250
+      End
+      Begin VB.TextBox PointText
+         Height          =   345
+         Left            =   5070
+         TabIndex        =   13
+         Top             =   315
+         Width           =   750
+      End
    End
    Begin VB.Frame Frame3
       Caption         =   "Error Trapping"
@@ -128,33 +128,33 @@ Begin VB.Form OptionsBox
       TabIndex        =   14
       Top             =   3750
       Width           =   2940
-   End
-   Begin VB.OptionButton TrapOf
-      Caption         =   "Break on All &Errors"
-      Height          =   270
-      Index           =   1
-      Left            =   360
-      TabIndex        =   15
-      Top             =   4020
-      Width           =   2550
-   End
-   Begin VB.OptionButton TrapOf
-      Caption         =   "Break in &Class Module"
-      Height          =   270
-      Index           =   2
-      Left            =   360
-      TabIndex        =   16
-      Top             =   4350
-      Width           =   2550
-   End
-   Begin VB.OptionButton TrapOf
-      Caption         =   "Break on &Unhandled Errors"
-      Height          =   270
-      Index           =   0
-      Left            =   360
-      TabIndex        =   17
-      Top             =   4680
-      Width           =   2670
+      Begin VB.OptionButton TrapOf
+         Caption         =   "Break on All &Errors"
+         Height          =   270
+         Index           =   1
+         Left            =   180
+         TabIndex        =   15
+         Top             =   270
+         Width           =   2550
+      End
+      Begin VB.OptionButton TrapOf
+         Caption         =   "Break in &Class Module"
+         Height          =   270
+         Index           =   2
+         Left            =   180
+         TabIndex        =   16
+         Top             =   600
+         Width           =   2550
+      End
+      Begin VB.OptionButton TrapOf
+         Caption         =   "Break on &Unhandled Errors"
+         Height          =   270
+         Index           =   0
+         Left            =   180
+         TabIndex        =   17
+         Top             =   930
+         Width           =   2670
+      End
    End
    Begin VB.Frame Frame4
       Caption         =   "When a Program Starts"
@@ -163,33 +163,33 @@ Begin VB.Form OptionsBox
       TabIndex        =   18
       Top             =   3750
       Width           =   2940
-   End
-   Begin VB.OptionButton SaveOf
-      Caption         =   "D&on't Save Changes"
-      Height          =   270
-      Index           =   0
-      Left            =   3510
-      TabIndex        =   19
-      Top             =   4020
-      Width           =   2550
-   End
-   Begin VB.OptionButton SaveOf
-      Caption         =   "&Prompt To Save Changes"
-      Height          =   270
-      Index           =   1
-      Left            =   3510
-      TabIndex        =   20
-      Top             =   4350
-      Width           =   2550
-   End
-   Begin VB.OptionButton SaveOf
-      Caption         =   "&Save Changes"
-      Height          =   270
-      Index           =   2
-      Left            =   3510
-      TabIndex        =   21
-      Top             =   4680
-      Width           =   2550
+      Begin VB.OptionButton SaveOf
+         Caption         =   "D&on't Save Changes"
+         Height          =   270
+         Index           =   0
+         Left            =   180
+         TabIndex        =   19
+         Top             =   270
+         Width           =   2550
+      End
+      Begin VB.OptionButton SaveOf
+         Caption         =   "&Prompt To Save Changes"
+         Height          =   270
+         Index           =   1
+         Left            =   180
+         TabIndex        =   20
+         Top             =   600
+         Width           =   2550
+      End
+      Begin VB.OptionButton SaveOf
+         Caption         =   "&Save Changes"
+         Height          =   270
+         Index           =   2
+         Left            =   180
+         TabIndex        =   21
+         Top             =   930
+         Width           =   2550
+      End
    End
    Begin VB.CommandButton TakeIt
       Caption         =   "OK"

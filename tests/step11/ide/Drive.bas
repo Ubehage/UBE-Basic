@@ -138,9 +138,11 @@ End Sub
 Private Sub Letter(ByVal Code As Long)
     Dim key As Long, level As Long
 #If Linux Then
-    key = XKeysymToKeycode(mDisplay, IIf(Code > 255, &H1000000 + Code, Code))
+    Dim sym As Long
+    sym = IIf(Code > 255 And Code <> 8364, &H1000000 + Code, Code)               ' (the euro has a number of its own: 20AC)
+    key = XKeysymToKeycode(mDisplay, sym)
     For level = 0 To 3
-        If XkbKeycodeToKeysym(mDisplay, key, 0, level) = IIf(Code > 255, &H1000000 + Code, Code) Then Exit For
+        If XkbKeycodeToKeysym(mDisplay, key, 0, level) = sym Then Exit For
     Next
     If key = 0 Or level = 4 Then Console.WriteLine "no key for " & Code: Exit Sub
 #Else

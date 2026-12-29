@@ -34,34 +34,34 @@ Begin VB.Form ProcBox
       TabIndex        =   2
       Top             =   660
       Width           =   4740
-   End
-   Begin VB.OptionButton KindOf
-      Caption         =   "&Sub"
-      Height          =   270
-      Index           =   0
-      Left            =   360
-      TabIndex        =   3
-      Top             =   930
-      Value           =   -1  'True
-      Width           =   1350
-   End
-   Begin VB.OptionButton KindOf
-      Caption         =   "&Function"
-      Height          =   270
-      Index           =   1
-      Left            =   1830
-      TabIndex        =   4
-      Top             =   930
-      Width           =   1350
-   End
-   Begin VB.OptionButton KindOf
-      Caption         =   "&Property"
-      Height          =   270
-      Index           =   2
-      Left            =   3300
-      TabIndex        =   5
-      Top             =   930
-      Width           =   1350
+      Begin VB.OptionButton KindOf
+         Caption         =   "&Sub"
+         Height          =   270
+         Index           =   0
+         Left            =   180
+         TabIndex        =   3
+         Top             =   270
+         Value           =   -1  'True
+         Width           =   1350
+      End
+      Begin VB.OptionButton KindOf
+         Caption         =   "&Function"
+         Height          =   270
+         Index           =   1
+         Left            =   1650
+         TabIndex        =   4
+         Top             =   270
+         Width           =   1350
+      End
+      Begin VB.OptionButton KindOf
+         Caption         =   "&Property"
+         Height          =   270
+         Index           =   2
+         Left            =   3120
+         TabIndex        =   5
+         Top             =   270
+         Width           =   1350
+      End
    End
    Begin VB.Frame Frame2
       Caption         =   "Scope"
@@ -70,25 +70,25 @@ Begin VB.Form ProcBox
       TabIndex        =   6
       Top             =   1470
       Width           =   4740
-   End
-   Begin VB.OptionButton ScopeOf
-      Caption         =   "Pu&blic"
-      Height          =   270
-      Index           =   0
-      Left            =   360
-      TabIndex        =   7
-      Top             =   1740
-      Value           =   -1  'True
-      Width           =   1350
-   End
-   Begin VB.OptionButton ScopeOf
-      Caption         =   "Pri&vate"
-      Height          =   270
-      Index           =   1
-      Left            =   1830
-      TabIndex        =   8
-      Top             =   1740
-      Width           =   1350
+      Begin VB.OptionButton ScopeOf
+         Caption         =   "Pu&blic"
+         Height          =   270
+         Index           =   0
+         Left            =   180
+         TabIndex        =   7
+         Top             =   270
+         Value           =   -1  'True
+         Width           =   1350
+      End
+      Begin VB.OptionButton ScopeOf
+         Caption         =   "Pri&vate"
+         Height          =   270
+         Index           =   1
+         Left            =   1650
+         TabIndex        =   8
+         Top             =   270
+         Width           =   1350
+      End
    End
    Begin VB.CommandButton TakeIt
       Caption         =   "OK"

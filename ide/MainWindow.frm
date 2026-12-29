@@ -2708,7 +2708,8 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "end": CanDo = s <> dskDesign
     Case "restart": CanDo = s = dskBreak Or s = dskRunning
     Case "into", "over": CanDo = isProject And (s = dskDesign Or s = dskBreak)
-    Case "out", "runto", "setnext", "shownext", "quickwatch": CanDo = s = dskBreak
+    Case "runto": CanDo = isDoc And (s = dskDesign Or s = dskBreak)
+    Case "out", "setnext", "shownext", "quickwatch": CanDo = s = dskBreak
     Case "addwatch", "editwatch", "dropwatch": CanDo = s <> dskRunning
     Case Else: CanDo = True
     End Select
@@ -2829,14 +2830,16 @@ Private Sub Do1(ByVal Key As String)
         Else
             mDesk.GoOn "go"
         End If
-    Case "runto": mDesk.RunTo d, Code(mNow).CaretL
+    Case "runto"
+        If mDesk.State = dskDesign Then If Not BeforeRun() Then Exit Sub
+        mDesk.RunTo d, Code(mNow).CaretL
     Case "addwatch": AskWatch ""
     Case "editwatch": AskWatch WatchList.RowKey(WatchList.Chosen)
     Case "dropwatch": mDesk.RemoveWatch WatchList.RowKey(WatchList.Chosen)
     Case "quickwatch"
         s = ExpressionNow()
-        If s = "" Then Exit Sub
-        If MsgBox(s & vbCrLf & vbCrLf & mDesk.ValueOf(s) & vbCrLf & vbCrLf & "Add it to the watches?", vbQuestion + vbYesNo + vbDefaultButton2, "Quick Watch") = vbYes Then mDesk.AddWatch s, 0, "*", "*": SeeLow 1, 1
+        If s = "" Then Say "There is no expression at the cursor.": Exit Sub
+        If MsgBox(s & vbCrLf & vbCrLf & mDesk.ValueOf(s) & vbCrLf & vbCrLf & "Add it to the watches?", vbQuestion + vbYesNo, "Quick Watch") = vbYes Then mDesk.AddWatch s, 0, "*", "*": SeeLow 1, 1
     Case "breakpoint": ToggleBreakpoint d, Code(mNow).CaretL
     Case "clearbreaks": ClearMarks 2: mDesk.ForgetBreakpoints
     Case "setnext": mDesk.SetNext d, Code(mNow).CaretL

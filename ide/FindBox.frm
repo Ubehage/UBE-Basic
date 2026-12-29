@@ -49,43 +49,43 @@ Begin VB.Form FindBox
       TabIndex        =   4
       Top             =   1110
       Width           =   2400
-   End
-   Begin VB.OptionButton ScopeOf
-      Caption         =   "Current &Procedure"
-      Height          =   270
-      Index           =   0
-      Left            =   330
-      TabIndex        =   5
-      Top             =   1380
-      Width           =   2100
-   End
-   Begin VB.OptionButton ScopeOf
-      Caption         =   "Current &Module"
-      Height          =   270
-      Index           =   1
-      Left            =   330
-      TabIndex        =   6
-      Top             =   1710
-      Value           =   -1  'True
-      Width           =   2100
-   End
-   Begin VB.OptionButton ScopeOf
-      Caption         =   "&Current Project"
-      Height          =   270
-      Index           =   2
-      Left            =   330
-      TabIndex        =   7
-      Top             =   2040
-      Width           =   2100
-   End
-   Begin VB.OptionButton ScopeOf
-      Caption         =   "&Selected Text"
-      Height          =   270
-      Index           =   3
-      Left            =   330
-      TabIndex        =   8
-      Top             =   2370
-      Width           =   2100
+      Begin VB.OptionButton ScopeOf
+         Caption         =   "Current &Procedure"
+         Height          =   270
+         Index           =   0
+         Left            =   150
+         TabIndex        =   5
+         Top             =   270
+         Width           =   2100
+      End
+      Begin VB.OptionButton ScopeOf
+         Caption         =   "Current &Module"
+         Height          =   270
+         Index           =   1
+         Left            =   150
+         TabIndex        =   6
+         Top             =   600
+         Value           =   -1  'True
+         Width           =   2100
+      End
+      Begin VB.OptionButton ScopeOf
+         Caption         =   "&Current Project"
+         Height          =   270
+         Index           =   2
+         Left            =   150
+         TabIndex        =   7
+         Top             =   930
+         Width           =   2100
+      End
+      Begin VB.OptionButton ScopeOf
+         Caption         =   "&Selected Text"
+         Height          =   270
+         Index           =   3
+         Left            =   150
+         TabIndex        =   8
+         Top             =   1260
+         Width           =   2100
+      End
    End
    Begin VB.Label Label3
       Caption         =   "&Direction:"

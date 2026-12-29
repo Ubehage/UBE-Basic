@@ -154,51 +154,51 @@ Begin VB.Form ProjectBox
       TabIndex        =   18
       Top             =   4710
       Width           =   4590
-   End
-   Begin VB.Label Label10
-      Caption         =   "&Major:"
-      Height          =   240
-      Left            =   330
-      TabIndex        =   19
-      Top             =   5070
-      Width           =   630
-   End
-   Begin VB.TextBox MajorText
-      Height          =   345
-      Left            =   960
-      TabIndex        =   20
-      Top             =   5010
-      Width           =   660
-   End
-   Begin VB.Label Label11
-      Caption         =   "Mi&nor:"
-      Height          =   240
-      Left            =   1740
-      TabIndex        =   21
-      Top             =   5070
-      Width           =   630
-   End
-   Begin VB.TextBox MinorText
-      Height          =   345
-      Left            =   2370
-      TabIndex        =   22
-      Top             =   5010
-      Width           =   660
-   End
-   Begin VB.Label Label12
-      Caption         =   "&Rev:"
-      Height          =   240
-      Left            =   3150
-      TabIndex        =   23
-      Top             =   5070
-      Width           =   480
-   End
-   Begin VB.TextBox RevText
-      Height          =   345
-      Left            =   3630
-      TabIndex        =   24
-      Top             =   5010
-      Width           =   900
+      Begin VB.Label Label10
+         Caption         =   "&Major:"
+         Height          =   240
+         Left            =   150
+         TabIndex        =   19
+         Top             =   360
+         Width           =   630
+      End
+      Begin VB.TextBox MajorText
+         Height          =   345
+         Left            =   780
+         TabIndex        =   20
+         Top             =   300
+         Width           =   660
+      End
+      Begin VB.Label Label11
+         Caption         =   "Mi&nor:"
+         Height          =   240
+         Left            =   1560
+         TabIndex        =   21
+         Top             =   360
+         Width           =   630
+      End
+      Begin VB.TextBox MinorText
+         Height          =   345
+         Left            =   2190
+         TabIndex        =   22
+         Top             =   300
+         Width           =   660
+      End
+      Begin VB.Label Label12
+         Caption         =   "&Rev:"
+         Height          =   240
+         Left            =   2970
+         TabIndex        =   23
+         Top             =   360
+         Width           =   480
+      End
+      Begin VB.TextBox RevText
+         Height          =   345
+         Left            =   3450
+         TabIndex        =   24
+         Top             =   300
+         Width           =   900
+      End
    End
    Begin VB.CheckBox UpEach
       Caption         =   "A&uto Increment"

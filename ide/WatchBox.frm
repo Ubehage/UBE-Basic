@@ -34,23 +34,23 @@ Begin VB.Form WatchBox
       TabIndex        =   2
       Top             =   930
       Width           =   6090
-   End
-   Begin VB.CheckBox EveryWhere
-      Caption         =   "&All procedures of all modules"
-      Height          =   270
-      Left            =   360
-      TabIndex        =   3
-      Top             =   1200
-      Width           =   5700
-   End
-   Begin VB.Label Context
-      Caption         =   ""
-      Height          =   240
-      Left            =   360
-      TabIndex        =   4
-      Top             =   1530
-      UseMnemonic     =   0   'False
-      Width           =   5700
+      Begin VB.CheckBox EveryWhere
+         Caption         =   "&All procedures of all modules"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   3
+         Top             =   270
+         Width           =   5700
+      End
+      Begin VB.Label Context
+         Caption         =   ""
+         Height          =   240
+         Left            =   180
+         TabIndex        =   4
+         Top             =   600
+         UseMnemonic     =   0   'False
+         Width           =   5700
+      End
    End
    Begin VB.Frame Frame2
       Caption         =   "Watch Type"
@@ -59,33 +59,33 @@ Begin VB.Form WatchBox
       TabIndex        =   5
       Top             =   1980
       Width           =   6090
-   End
-   Begin VB.OptionButton KindOf
-      Caption         =   "&Watch Expression"
-      Height          =   270
-      Index           =   0
-      Left            =   360
-      TabIndex        =   6
-      Top             =   2220
-      Width           =   5700
-   End
-   Begin VB.OptionButton KindOf
-      Caption         =   "Break When Value Is &True"
-      Height          =   270
-      Index           =   1
-      Left            =   360
-      TabIndex        =   7
-      Top             =   2490
-      Width           =   5700
-   End
-   Begin VB.OptionButton KindOf
-      Caption         =   "Break When Value &Changes"
-      Height          =   270
-      Index           =   2
-      Left            =   360
-      TabIndex        =   8
-      Top             =   2760
-      Width           =   5700
+      Begin VB.OptionButton KindOf
+         Caption         =   "&Watch Expression"
+         Height          =   270
+         Index           =   0
+         Left            =   180
+         TabIndex        =   6
+         Top             =   240
+         Width           =   5700
+      End
+      Begin VB.OptionButton KindOf
+         Caption         =   "Break When Value Is &True"
+         Height          =   270
+         Index           =   1
+         Left            =   180
+         TabIndex        =   7
+         Top             =   510
+         Width           =   5700
+      End
+      Begin VB.OptionButton KindOf
+         Caption         =   "Break When Value &Changes"
+         Height          =   270
+         Index           =   2
+         Left            =   180
+         TabIndex        =   8
+         Top             =   780
+         Width           =   5700
+      End
    End
    Begin VB.CommandButton TakeIt
       Caption         =   "OK"

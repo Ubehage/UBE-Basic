@@ -12,18 +12,33 @@ Begin VB.Form FileBox
    ScaleWidth      =   8400
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
+   Begin VB.Label Label2
+      Caption         =   "File &name:"
+      Height          =   240
+      Left            =   180
+      TabIndex        =   0
+      Top             =   4875
+      Width           =   960
+   End
+   Begin VB.TextBox NameText
+      Height          =   345
+      Left            =   1200
+      TabIndex        =   1
+      Top             =   4830
+      Width           =   5460
+   End
    Begin VB.Label Label1
       Caption         =   "&Folder:"
       Height          =   240
       Left            =   180
-      TabIndex        =   0
+      TabIndex        =   2
       Top             =   225
       Width           =   900
    End
    Begin VB.TextBox FolderText
       Height          =   345
       Left            =   1200
-      TabIndex        =   1
+      TabIndex        =   3
       Top             =   180
       Width           =   5940
    End
@@ -31,31 +46,16 @@ Begin VB.Form FileBox
       Caption         =   "&Up"
       Height          =   375
       Left            =   7260
-      TabIndex        =   2
+      TabIndex        =   4
       Top             =   165
       Width           =   960
    End
    Begin VB.ListBox Items
       Height          =   4020
       Left            =   180
-      TabIndex        =   3
+      TabIndex        =   5
       Top             =   660
       Width           =   8040
-   End
-   Begin VB.Label Label2
-      Caption         =   "File &name:"
-      Height          =   240
-      Left            =   180
-      TabIndex        =   4
-      Top             =   4875
-      Width           =   960
-   End
-   Begin VB.TextBox NameText
-      Height          =   345
-      Left            =   1200
-      TabIndex        =   5
-      Top             =   4830
-      Width           =   5460
    End
    Begin VB.Label Label3
       Caption         =   "Files of &type:"

@@ -25,6 +25,9 @@ Private mStarts As Boolean               ' the compiler works for a start, not f
 Private mOutput As String
 Private mInto As Boolean
 Private mAgain As Boolean                ' Restart: start when it has ended
+Private mToDoc As ModuleDoc              ' Run To Cursor in design mode: where it is to stop
+Private mToLine As Long
+Private mEnding As Boolean               ' End was chosen: its exit code says nothing
 Private mFrame As Long                   ' the procedure of the call stack that Locals shows
 Private mOpened As String                ' the variables that are open: vbLf, expression, vbLf ...
 Private mBegan As Double
@@ -64,6 +67,7 @@ Public Sub Start(ByVal StepInto As Boolean)
     nm = mProject.Name & ".debug" & IIf(PathSeparator() = "\", ".exe", "")
     folder = mProject.Folder
     If Not CanWrite(folder) Then folder = StateFolder()
+    Set mToDoc = Nothing
     mFile = JoinPath(folder, nm)
     mInto = StepInto
     mStarts = True
@@ -194,6 +198,11 @@ Public Sub GoOn(ByVal How As String)
 End Sub
 
 Public Sub RunTo(ByVal Doc As ModuleDoc, ByVal Line As Long)
+    If State = dskDesign Then
+        Start True
+        If State = dskCompiling Then Set mToDoc = Doc: mToLine = Line
+        Exit Sub
+    End If
     If State <> dskBreak Then Exit Sub
     If Not mBug.RunTo(Doc.Name, Doc.Buffer.HeadLines + Line + 1) Then
         MsgBox "There is no statement in this line.", vbExclamation, IDE_NAME
@@ -219,6 +228,7 @@ Public Sub EndRun()
         CancelMake
     ElseIf State = dskRunning Or State = dskBreak Then
         MainWindow.LeaveBreak
+        mEnding = True
         mBug.EndProgram
         MainWindow.StateChanged
     End If
@@ -260,8 +270,14 @@ End Sub
 ' ---------------------------------------------------------------- what the engine says
 
 Private Sub mBug_Stopped(ByVal Reason As String)
-    Dim choice As Long
+    Dim choice As Long, d As ModuleDoc
     mFrame = 0
+    If Not mToDoc Is Nothing Then
+        Set d = mToDoc
+        Set mToDoc = Nothing
+        If Reason = "step" Then If mBug.RunTo(d.Name, d.Buffer.HeadLines + mToLine + 1) Then Exit Sub
+        MainWindow.Say "There is no statement in the line of the cursor."
+    End If
     MainWindow.ComeUp
     MainWindow.StateChanged
     ShowPlace
@@ -296,7 +312,8 @@ Private Sub mBug_Ended(ByVal ExitCode As Long)
     mGone = mFile
     MainWindow.LeaveBreak
     MainWindow.StateChanged
-    MainWindow.Say IIf(ExitCode = 0, "The program has ended.", "The program has ended with the code " & ExitCode & ".")
+    MainWindow.Say IIf(ExitCode = 0 Or mEnding, "The program has ended.", "The program has ended with the code " & ExitCode & ".")
+    mEnding = False
     If mAgain Then mAgain = False: Start False
 End Sub
 
