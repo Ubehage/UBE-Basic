@@ -684,7 +684,7 @@ Public Sub ReadX()
     Loop
 End Sub
 
-' Another program's data stand in a property of w (Desktop.SendBytes): they are taken, and its form gets WM_COPYDATA. The number has two halves.
+' Another program's data stand in a property of w (OtherWindows.SendBytes): they are taken, and its form gets WM_COPYDATA. The number has two halves.
 Private Sub DataHere(ByVal w As WinData, ByVal Prop As LongLong, ByVal Low As LongLong, ByVal High As LongLong, ByVal Bytes As LongLong)
     Dim p As LongLong, at As LongLong, kind As LongLong, form As Long, n As LongLong, after As LongLong, data As LongLong
     If Bytes < 0 Or Bytes > &H7FFFFFFF Then Exit Sub

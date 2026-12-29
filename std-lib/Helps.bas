@@ -1,5 +1,5 @@
 Attribute VB_Name = "Helps"
-' F1 and What's This help (vb6-lang/20-forms.md "WhatsThisButton, WhatsThisHelp, WhatsThisMode, HelpContextID"). Desktop.ShowHelp opens the file.
+' F1 and What's This help (vb6-lang/20-forms.md "WhatsThisButton, WhatsThisHelp, WhatsThisMode, HelpContextID"). OtherWindows.ShowHelp opens the file.
 Option Explicit
 
 ' WM_HELP came to V; Info is its HELPINFO: kind at 4 (2: a menu's item), number of the item at 8, the mouse at 32. The event Help goes from what
@@ -30,5 +30,5 @@ Public Function HelpAsked(ByVal V As Visual, ByVal Info As LongLong) As Boolean
         If topic = 0 And Not pops Then topic = o.HelpTopic
         Set o = o.StandsOn()
     Loop
-    If topic <> 0 Then Desktop.ShowHelp f.RealForm.Handle, App.HelpFile, topic, pops
+    If topic <> 0 Then OtherWindows.ShowHelp f.RealForm.Handle, App.HelpFile, topic, pops
 End Function

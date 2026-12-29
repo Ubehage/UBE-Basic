@@ -1366,7 +1366,7 @@ Private Sub DataCame(ByVal W As LongLong, ByVal L As LongLong)
         ReDim b(0 To n - 1)
         MemCopy VarPtr(b(0)), MemLongLong(L + 16), n
     End If
-    Desktop.DataTaken W, L
+    OtherWindows.DataTaken W, L
     RaiseEvent DataReceived(id, b)
 End Sub
 

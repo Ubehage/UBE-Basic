@@ -82,7 +82,7 @@ End Sub
 ' At the word Asm that starts a block (vb6-lang/01-language.md "Asm ... End Asm"): at the start of a statement, and after it
 ' the end of the line, Uses or SaveAll.
 Private Function AtAsm() As Boolean
-    Dim k As Long, rest As String
+    Dim k As Long, rest As String, at As Long
     If InStr(1, "Aa", Mid$(mSrc, mPos, 1)) = 0 Then Exit Function
     If Not mAtLineStart Then
         If mSkip Then Exit Function
@@ -94,8 +94,20 @@ Private Function AtAsm() As Boolean
     If rest <> "" Then
         If InStr(" '" & vbTab, Mid$(mSrc, mPos + 3, 1)) = 0 Then Exit Function
         If Left$(rest, 1) <> "'" And Left$(rest & " ", 5) <> "uses " And Left$(Replace(rest, "'", " ") & " ", 8) <> "saveall " Then Exit Function
+        If Left$(rest, 1) <> "'" Then AtAsm = True: Exit Function
     End If
-    AtAsm = True
+    ' (Asm alone, and no End Asm after it in the procedure: the program calls a procedure of that name)
+    Do While k <= mLen
+        at = k + 1
+        k = LineEndAt(at)
+        rest = LTrim$(Replace(Mid$(mSrc, at, k - at), vbTab, " "))
+        If LCase$(Left$(rest, 4)) = "end " Then
+            Select Case LCase$(Left$(LTrim$(Mid$(rest, 4)), 3))
+            Case "asm": AtAsm = True: Exit Function
+            Case "sub", "fun", "pro": Exit Function
+            End Select
+        End If
+    Loop
 End Function
 
 ' Where the line of position At ends (the place of its line break, or after the text).

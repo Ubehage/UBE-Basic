@@ -163,14 +163,14 @@ End Sub
 Public Function SendData(Target As Variant, ByVal ID As LongPtr, Data() As Byte) As Boolean
     Dim w As LongLong, n As LongLong, p As LongLong
     Check
-    If VarType(Target) = vbString Then w = Desktop.WindowNamed(Target) Else w = Target
+    If VarType(Target) = vbString Then w = OtherWindows.WindowNamed(Target) Else w = Target
     If w = 0 Then Exit Function
     On Error Resume Next                            ' (an array without elements)
     n = UBound(Data) - LBound(Data) + 1
     On Error GoTo 0
     If n > 0 Then p = VarPtr(Data(LBound(Data)))
     If n > &H7FFFFFFF Then RaiseNumber 5
-    SendData = Desktop.SendBytes(w, ID, p, n)
+    SendData = OtherWindows.SendBytes(w, ID, p, n)
 End Function
 
 ' ---------------------------------------------------------------- power

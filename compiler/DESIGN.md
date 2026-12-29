@@ -1697,7 +1697,8 @@ a program, the settings, `Beep`, `DoEvents`, the input method).
   key above, with other programs' settings.
 - **Shell** on Linux splits the text as Windows does, also for a path with blanks and without quotes. Programs that have ended are asked
   for by the next `Shell` or `DoEvents`, else they would stay in the system's list.
-- **MsgBox, InputBox, AppActivate and SendKeys** are in each system's `Desktop.bas` and `SysKeys.bas`, over the shared `DesktopData.bas`.
+- **MsgBox, InputBox, AppActivate and SendKeys** are in each system's `Desktop.bas` and `SysKeys.bas`, over the shared `DesktopData.bas`; what
+  programs must not see of it (finding windows, sending bytes, help) is in `OtherWindows.bas`.
   On Linux the boxes are windows of UBE's own (`Boxes.bas`, "Forms on Linux"). On Windows InputBox describes its box to the system in
   memory, in units that follow the size of the letters. The Help button of a MsgBox gets a number, not an address: Windows cuts it
   to 32 bits. SendKeys works out all keys first and sends them in one go, so a fault in the text sends nothing and keys typed
@@ -1769,8 +1770,15 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   keeps a mark (`SourceModule.MarkBracket`), so that the parser does not take `[If]` for the word.
 - **Names of functions:** `Compilation.CheckNames` runs once at the end of `CollectDeclarations`. It hashes the names of all
   functions a program sees (built in, std-lib's with its Property Gets, the program's own) and looks up every variable,
-  constant and Enum member of the program. The rule and what is free: `vb6-lang/01-language.md`, "Identifiers
+  constant and Enum member of the program (not those of modules named by `Internal=`, which no program sees: a std-lib module whose
+  public procedures are not for programs must have that line). The rule and what is free: `vb6-lang/01-language.md`, "Identifiers
   and type characters". std-lib itself is not checked.
+- **The nearest definition:** a class, a Type and an Enum of one name go by `NameLevel` (`ResolveTypes`); a variable or constant of
+  std-lib gives way to a procedure of the program (`FindIn`, `OwnCallable`), and so do the functions that the compiler makes itself
+  (`CodeGen.MadeHere`) and its own text constants (`ConstValue`). The parser knows `LongLong`, `LongPtr`, `Long128` and `Decimal` but keeps
+  their names in `TypeText`, so that `ResolveTypes` can give them to a Type of the program. `Asm` and `SyncLock` need their `End` in the
+  procedure (`Lexer.AtAsm`, `Parser.EndsLater`), else they are names; `CallNew` needs
+  a name after it (`Parser.AtCallNew`). Tested in `tests/step7/names`.
 - **Parameters with the name of a function:** `Compilation.PartNames`, when the types are known. Where a use can only mean the function (a single
   value followed by arguments, a call statement, a type character of another type, named arguments, `.member` of a single value), the
   parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its
