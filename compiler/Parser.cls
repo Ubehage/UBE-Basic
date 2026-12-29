@@ -55,6 +55,7 @@ Public Sub ParseModule(ByVal Module As SourceModule, ByVal Diag As Diagnostics)
         If Kind() = TK_EOF Then Exit Do
         mFailed = False
         If m.MadeToken > 0 And m.FirstMade = 0 Then If P >= m.MadeToken Then m.FirstMade = m.NodeCount
+        If m.CopyToken > 0 And m.CopyNode = 0 Then If P >= m.CopyToken Then m.CopyNode = m.NodeCount
         item = ParseModuleItem()
         If item <> 0 Then
             If tail = 0 Then m.A(root) = item Else m.NextNode(tail) = item
@@ -62,6 +63,7 @@ Public Sub ParseModule(ByVal Module As SourceModule, ByVal Diag As Diagnostics)
         End If
         EndStatement
     Loop
+    m.CopyEnd = m.NodeCount
     If m.IsClass Then AddDefaultLet tail
 End Sub
 

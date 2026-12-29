@@ -35,6 +35,10 @@ Private mUsed As ComTypes          ' the type libraries of the program
 Private mFar As String             ' "|Library.Class|...": the ActiveX controls on its forms
 Private mComp As Compilation
 Private mMods() As SourceModule
+Private mCopyText() As String           ' the text of a module of the library with the project's copies, where they start, their new names, their file (TakeCopies)
+Private mCopyAt() As Long
+Private mCopyNames() As String
+Private mCopyFile() As String
 Private mOwnCallNew As Boolean     ' CallNew is a procedure of the program in the modules that ParseOne reads now
 Private mDiags() As Diagnostics
 Private mLlFiles() As String
@@ -270,7 +274,7 @@ End Sub
 Private Function OwnJobs(ByVal Comp As Compilation, ByVal Count As Long) As Long
     Dim k As Long
     For k = 0 To Count - 1
-        If Comp.Module(mJobMods(k)).IsLibrary Then
+        If Comp.Module(mJobMods(k)).IsLibrary And Comp.Module(mJobMods(k)).CopyAt = 0 Then
             Comp.PendingDone mJobMods(k)
         Else
             mJobMods(OwnJobs) = mJobMods(k)
@@ -401,6 +405,9 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             Exit Function
         End If
     Next
+    Set diag = New Diagnostics
+    TakeCopies proj, libRoot, Linux, diag
+    If ReportErrors(diag) Then Compile = 1: Exit Function
     Set mProj = proj
     Set mLibConsts = libConsts
     Set mUserConsts = userConsts
@@ -504,6 +511,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             Next
             If comp.HasPages Then late = late & comp.LookNames()
             late = late & comp.BoundNames()
+            If comp.DebugBuild And comp.HasCopies Then late = late & "~*|"
             If comp.DebugBuild Then late = late & "*|"          ' the debugger may ask for every member
             If comp.ComLevel = 2 Then late = late & "@|"        ' other programs may call every member of the program's objects
             names = late & classes
@@ -625,6 +633,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.OutOfProcess = Proj.OutOfProcess
     comp.Bare = mBare
     comp.Efi = mBare And Not Linux
+    comp.CheckOnly = mCheck
     Set mUsed = New ComTypes
     mFar = ""
     n = Proj.Count
@@ -663,12 +672,14 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     If Diag.Count = 0 Then comp.CollectDeclarations Diag
     If Diag.Count = 0 And Debugging Then comp.AddDeclareCalls
     If Diag.Count = 0 Then comp.DropQualifiers
+    If Diag.Count = 0 Then comp.NamesInCopies
     If Diag.Count = 0 Then comp.FindBases Diag
     If Diag.Count = 0 Then comp.AddImplicits Diag
     If Diag.Count = 0 Then comp.LinkFaces
     If Diag.Count = 0 Then comp.ResolveTypes Diag
     If Diag.Count = 0 Then comp.PartNames
     If Diag.Count = 0 Then comp.CheckDeclarations Diag
+    If Diag.Count = 0 Then comp.MakeVersions
     If Diag.Count = 0 Then comp.PlaceThreadVars Diag
     If Debugging Then comp.PlaceDebug
     If Diag.Count = 0 Then comp.LookForLocks
@@ -928,12 +939,47 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
         sm.TakeMadeLines ff
     End If
     If sm.IsClass And Not sm.IsLibrary And Not Proj.ModForm(i) And Not Proj.ModOuter(i) Then text = sm.TakeBehaviors(text)
+    If sm.IsLibrary And Proj.CopyCount > 0 Then
+        If mCopyText(i) <> "" Then text = mCopyText(i): sm.CopyAt = mCopyAt(i): sm.CopyFile = mCopyFile(i)
+    End If
     Set lx = New Lexer
     lx.Tokenize sm, text, Diag, Consts
+    If sm.CopyAt > 0 Then sm.MarkCopyNames mCopyNames(i)
     Set ps = New Parser
     ps.ParseModule sm, Diag
     Set ParseOne = sm
 End Function
+
+' The project's copies of procedures of the library (LibraryCopy=; LibraryCopies.bas): the text of each module that has some, with them after its own.
+Private Sub TakeCopies(ByVal Proj As ProjectFile, ByVal Root As String, ByVal Linux As Boolean, ByVal Diag As Diagnostics)
+    Dim k As Long, i As Long, path As String, other As String, w As String
+    ForgetCopyPlaces
+    If Proj.CopyCount = 0 Then Exit Sub
+    ReDim mCopyText(0 To Proj.Count): ReDim mCopyAt(0 To Proj.Count): ReDim mCopyNames(0 To Proj.Count): ReDim mCopyFile(0 To Proj.Count)
+    For k = 0 To Proj.CopyCount - 1
+        path = Proj.PathFrom(Proj.CopyFrom(k), Root)
+        For i = 0 To Proj.Count - 1
+            If Proj.ModLibrary(i) Then If LCase$(Proj.ModPath(i)) = LCase$(path) Then Exit For
+        Next
+        If i < Proj.Count Then
+            mCopyText(i) = WithCopies(SourceText(Proj.ModPath(i)), SourceText(Proj.CopyTo(k)), Proj.CopyTo(k), Proj.ModName(i), Diag, mCopyAt(i), mCopyNames(i))
+            mCopyFile(i) = Proj.CopyTo(k)
+            If mCopyText(i) <> "" Then AddCopyPlace Proj.ModPath(i), mCopyAt(i), Proj.CopyTo(k)
+        Else
+            ' a file of the other system's part of the library
+            w = LCase$(Left$(Proj.CopyFrom(k), 8))
+            If w = IIf(Linux, "win-lib/", "lin-lib/") And SourceThere(path) Then
+                other = IIf(Linux, "lin-lib/", "win-lib/") & LCase$(Mid$(Proj.CopyFrom(k), 9))
+                For i = 0 To Proj.CopyCount - 1
+                    If LCase$(Proj.CopyFrom(i)) = other Then Exit For
+                Next
+                If i = Proj.CopyCount Then Diag.WarnAt Proj.CopyPlace(k), "what " & Proj.CopyTo(k) & " changes is changed for " & IIf(Linux, "Windows", "Linux") & " only; for " & IIf(Linux, "Linux", "Windows") & " the library's own is used"
+            Else
+                Diag.AddAt Proj.CopyPlace(k), "the library has no file " & Proj.CopyFrom(k)
+            End If
+        End If
+    Next
+End Sub
 
 ' Reads the type libraries of the project's Reference= lines and adds what the program uses of them to Comp as modules (ComTypes).
 ' ShowIn: a file that gets the source that was made for them.

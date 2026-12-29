@@ -1,0 +1,8 @@
+tests/step10/copies/errors/Strings.bas(4): error: Option Compare Text does not count here: the copies are compiled as a part of the library's module, which does not have it
+tests/step10/copies/errors/Strings.bas(6): error: the library's MAXLL cannot be another one in a copy, where only procedures can be changed; use another name here
+tests/step10/copies/errors/Strings.bas(9): error: the copy of Mid must keep the library's first line: Public Function Mid(Text As String, ByVal Start As LongLong, Optional ByVal Length As LongLong = MAXLL) As String
+tests/step10/copies/errors/Strings.bas(14): error: Len is made by the compiler itself, so a copy of it would never run; a Function Len in a module of the program is used instead of it
+tests/step10/copies/errors/Strings.bas(19): error: this library no longer has Gone, which the copy was made with
+tests/step10/copies/errors/Strings.bas(27): error: Number is a parameter of Space, so nothing new in the copies can have that name
+tests/step10/copies/errors/Collection.cls(8): error: an Event cannot be added to a class of the library by a copy
+tests/step10/copies/errors/Collection.cls(10): error: Class_Initialize belongs to every object of the class, the library's own too, so it cannot be changed for the project alone; Library= names another library

@@ -21,6 +21,7 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `idle.txt` | Idle | Break while the program waits for an event |
 | `names.txt` | Names | several statements on one line, `New`, `TypeOf`, `As New` variables, `.Name` and `!Name` in With blocks, Declares |
 | `params.txt` | Params | parameters that have the name of a function: which of the two is meant |
+| `copies.txt` | Copies | changed copies of library procedures (`LibraryCopy=`): steps into them at their own lines, and the functions and members of the Immediate window |
 | `globals.txt` | Globals, `box/DebugBox` | `Load`, `Unload`, `Forms`, `App`, `Screen`, `Clipboard`, a new element of a control array; steps into a control made with `-debug` |
 | `far.txt` | FarUse, `far/DebugFar` | an ActiveX EXE that the program starts: steps into it and back, a breakpoint in it (Windows only) |
 

@@ -41,6 +41,10 @@ Public ResPath As String         ' ResFile32=: the .res file with the program's 
 Public ResLine As Long
 Public LibraryPath As String     ' Library=: the folder of the standard library for this project, "" for the compiler's own,
 Public LibraryPlace As String    ' and the line that names it: "file(line)"
+Public CopyCount As Long         ' the LibraryCopy= lines: the library's file, the project's, and the place of the line
+Private mCopyFrom() As String
+Private mCopyTo() As String
+Private mCopyPlace() As String
 Public Bare As Boolean           ' Bare=Yes: a program without an operating system, as the option -bare,
 Public Address As String         ' and Address=: the one it is made for, as the option -address
 Public Warnings As String        ' the same for warnings
@@ -102,6 +106,19 @@ End Property
 
 Public Property Get Reference(ByVal i As Long) As String
     Reference = mRef(i)
+End Property
+
+' The file of the library (small letters, "win-lib/Desktop.bas") that copy i is of, the project's file, and "file(line)".
+Public Property Get CopyFrom(ByVal i As Long) As String
+    CopyFrom = mCopyFrom(i)
+End Property
+
+Public Property Get CopyTo(ByVal i As Long) As String
+    CopyTo = mCopyTo(i)
+End Property
+
+Public Property Get CopyPlace(ByVal i As Long) As String
+    CopyPlace = mCopyPlace(i)
 End Property
 
 Public Property Get HostLine(ByVal i As Long) As String
@@ -220,6 +237,7 @@ End Sub
 ' Title= HelpFile= Startup= ExeName32= Path32= Unattended= MajorVer= MinorVer= RevisionVer= Version...=
 ' Form=path, UserControl=path, PropertyPage=path, UserDocument=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
 ' Library=folder (UBE: the standard library for this project)
+' LibraryCopy=Strings.bas; Strings.bas (UBE: the library's file, and the project's with changed procedures of it)
 ' Bare=Yes   Address=&H100000 (UBE: a program without an operating system)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
@@ -330,6 +348,8 @@ Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
                     LibraryPath = PathFrom(Unquote(value), folder)
                     LibraryPlace = Path & "(" & CStr(i + 1) & ")"
                 End If
+            Case "librarycopy"
+                If Not IsLibrary Then AddCopy Path, i, value, folder
             Case "iconform": IconForm = Unquote(value)
             Case "helpfile": HelpFile = Unquote(value)
             Case "exename32": ExeName = Unquote(value)
@@ -382,6 +402,27 @@ Public Function PathFrom(ByVal Written As String, ByVal Base As String) As Strin
     If Base <> "" And Not IsAbsolute(Written) Then Written = Base & PathSeparator() & Written
     PathFrom = Written
 End Function
+
+' LibraryCopy=win-lib/Desktop.bas; MyDesktop.bas
+Private Sub AddCopy(ByVal Path As String, ByVal Index As Long, ByVal Value As String, ByVal Folder As String)
+    Dim k As Long, from As String, own As String
+    k = InStr(Value, ";")
+    If k > 0 Then
+        from = Replace(Unquote(Trim$(Left$(Value, k - 1))), "\", "/")
+        own = Unquote(Trim$(Mid$(Value, k + 1)))
+    End If
+    If from = "" Or own = "" Then Fault Path, Index, "LibraryCopy names a file of the library and the project's file with changed procedures of it: LibraryCopy=Strings.bas; Strings.bas": Exit Sub
+    own = PathFrom(own, Folder)
+    If Not SourceThere(own) Then Fault Path, Index, "the file " & own & " was not found": Exit Sub
+    For k = 0 To CopyCount - 1
+        If LCase$(mCopyFrom(k)) = LCase$(from) Then Fault Path, Index, "there is another LibraryCopy= line for " & from: Exit Sub
+    Next
+    ReDim Preserve mCopyFrom(0 To CopyCount): ReDim Preserve mCopyTo(0 To CopyCount): ReDim Preserve mCopyPlace(0 To CopyCount)
+    mCopyFrom(CopyCount) = from
+    mCopyTo(CopyCount) = own
+    mCopyPlace(CopyCount) = Path & "(" & CStr(Index + 1) & ")"
+    CopyCount = CopyCount + 1
+End Sub
 
 Private Sub Warning(ByVal Path As String, ByVal Index As Long, ByVal Text As String)
     Warnings = Warnings & Path & "(" & CStr(Index + 1) & "): warning: " & Text & vbLf

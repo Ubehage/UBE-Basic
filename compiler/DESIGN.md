@@ -2123,6 +2123,58 @@ system calls, through `Declare`.
 - Every project is compiled by itself, so each uses its own library. The kept object files go by the LLVM text, so two libraries never mix.
 - **Tested:** `tests/step10/library`.
 
+### Changed copies of library procedures in a project (`LibraryCopy=`; owner, 2026-12-29)
+
+`LibraryCopy=Strings.bas; Strings.bas` names a file of the library (with `win-lib/` or `lin-lib/` where each system has its own) and the
+project's file with changed procedures of it. The project uses them, the library itself does not.
+
+- **The file** (`SourceParts.cls`, `LibraryCopies.bas`) is read in parts: procedures, constants, Types, Enums, variables, Declares, events. A part that was
+  copied carries `Attribute Name.UBE_CopyOf = "fingerprint"`: 16 digits made from the words of the library's text at that time, without comments and layout.
+
+  | A part of the copy file | What it is |
+  |---|---|
+  | with the library's words, or its own fingerprint still | the library's own: the text the library has now counts, there is one variable, no second procedure |
+  | a procedure with other words | a changed copy; its first line must be the library's |
+  | a name the library's file does not have | new, seen by the copies of that file alone |
+  | carries a fingerprint, but the library has no such part | an error: the library no longer has it |
+  | a constant, Type, Enum, variable or `Option` with other words | an error: only procedures can be changed; a new name can be used, or `Library=` |
+
+  Refused as well: the functions that the compiler makes itself (`MADE_ITSELF`), `Class_Initialize` and `Class_Terminate`, a new `Event`, a new name that is a
+  parameter of a changed procedure. A changed copy whose original has another fingerprint now gives a warning, and the copy is used.
+- **Compiled as the end of the library's module** (`Driver.TakeCopies`, `WithCopies`): the changed and new parts, all other lines empty. So a copy sees what
+  its original sees, and nothing is opened to other code. New names get the mark `~` on their tokens (`SourceModule.MarkCopyNames`), so the library's text cannot mean
+  them. Names that only the program has are found from a copy as well, after the library's. Messages and the debugger give the copy's own file and line
+  (`FindCopyPlace`, `SourceModule.CopyAt`). All copies are compiled, called or not, so an error in one is always found.
+- **Whose calls** (`CodeGen.FromProgram`, `ToCopy`; `Compilation.CopyFor`):
+  - *What a program can call* (`Left`, `TextBox.Text`): the calls written in the project and in copies reach the copy. `Environ$` and `Format$` call `Left`
+    too, and keep the library's.
+  - *What only the library can call* (a helper: `Piece`, which `Left` and `Mid` use): the project reaches it through procedures of the library, so those get
+    a second version (`Compilation.MakeVersions`) that is made from the library's text and calls the changed helper; the project's calls go to the versions. With a
+    changed `Piece`, the project's `Left` and `Mid` use it; the library's own work goes on with the original. In a version, a changed procedure that a program can call
+    still counts as the library's call: it stays the original.
+  - Operators and statements that are made with a procedure of the library (`Like` with `StrLike`) use the copy in the project's code, in copies and in versions. A procedure of the
+    library gets no version for an operator alone: the versions are found by names.
+- **How a call gets there:** a known procedure directly. Through the table of an object (`As Control`): the address found is compared with the original's first, as the object may be
+  of another class. By name (`As Object`, `CallByName`, a default member): the project asks for the name with `~`, which leads to the copy in classes that have one, else to the usual
+  member (`WriteLateTable`). The default member of an object inside a Variant, read by an operator, stays the library's.
+- **The debugger:** copies are stepped through as the project's code, with breakpoints by the copy's file. In the Immediate window functions, members and
+  default members are the project's; its operators are the library's.
+- **A file of the other system** (`win-lib/…` in a build for Linux) is not used; without a line for the same file of this system the compiler warns.
+- **Without `LibraryCopy=`** a program is the same, byte for byte.
+
+**What the IDE needs** is in `LibraryCopies.bas` and works on texts, so also on what is not saved yet. `LibText` is the library's file, `CopyText` the project's (`""`: not there yet),
+`Module` the name of its module, `Kind` is `sub` (Sub or Function), `get`, `let` or `set`:
+
+| Function | Gives |
+|---|---|
+| `CopyRefusal(Module, Name)` | `""`, or why this procedure cannot be changed in a project |
+| `CopyNeeds(LibText, Module, Name, Kind)` | what goes into the copy file: a line `kind name` for the procedure and each part of that file it needs |
+| `CopyFileText(LibText, CopyText, File, Module, Name, Kind)` | the copy file's new text with all of that in it, unchanged; what it has already stays. Then the user's change is made there |
+| `CompareCopy(LibText, CopyText)` | a line for each part: `state kind name first last libFirst libLast [newer]`, with state `same`, `changed`, `new`, `gone` or `refused`, and lines from 1 (0: none) |
+| `KeepCopy(LibText, CopyText, Name, Kind)` | the copy file's text with the library's fingerprint of today, when the user has seen that the library's is newer |
+
+**Tested:** `tests/step10/copies`, `tests/step10/debugger/copies.txt`.
+
 ## The compiler program
 
 - Written in the VB6 subset UBE compiles: modules, classes, UDTs, arrays, Long, String, Boolean. No

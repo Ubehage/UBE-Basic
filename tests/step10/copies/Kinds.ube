@@ -1,0 +1,8 @@
+Type=Exe
+Module=KindMain; KindMain.bas
+LibraryCopy=Strings.bas; kinds\Strings.bas
+LibraryCopy=Searches.bas; kinds\Searches.bas
+Startup="Sub Main"
+Console=Yes
+Name="Kinds"
+ExeName32="Kinds.com"

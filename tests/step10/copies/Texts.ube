@@ -1,0 +1,10 @@
+Type=Exe
+Module=TextMain; TextMain.bas
+Class=Holder; Holder.cls
+LibraryCopy=Strings.bas; Strings.bas
+LibraryCopy=Formats.bas; Formats.bas
+LibraryCopy=Collection.cls; Collection.cls
+Startup="Sub Main"
+Console=Yes
+Name="Texts"
+ExeName32="Texts.com"

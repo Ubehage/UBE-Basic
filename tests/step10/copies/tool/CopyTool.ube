@@ -1,0 +1,10 @@
+Type=Exe
+Module=ToolMain; ToolMain.bas
+Module=Types; ..\..\..\..\compiler\Types.bas
+Class=Diagnostics; ..\..\..\..\compiler\Diagnostics.cls
+Class=SourceParts; ..\..\..\..\compiler\SourceParts.cls
+Module=LibraryCopies; ..\..\..\..\compiler\LibraryCopies.bas
+Startup="Sub Main"
+Console=Yes
+Name="CopyTool"
+ExeName32="CopyTool.com"

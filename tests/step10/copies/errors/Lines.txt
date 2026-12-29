@@ -1,0 +1,3 @@
+tests/step10/copies/errors/Lines.ube(3): error: LibraryCopy names a file of the library and the project's file with changed procedures of it: LibraryCopy=Strings.bas; Strings.bas
+tests/step10/copies/errors/Lines.ube(4): error: the file tests/step10/copies/errors/NotThere.bas was not found
+tests/step10/copies/errors/Lines.ube(6): error: there is another LibraryCopy= line for math.bas
