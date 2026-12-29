@@ -70,6 +70,49 @@ and leave the original intact. The std-lib is only editable as its own project."
   writes the line. The copy can then be edited in its tabs, as it is the user's own. Until then the line is written by hand, and it stays as it is when a
   project is saved, as every line that the IDE does not know.
 
+## The designer
+
+The owner agreed on 2026-12-29: VB6's layout, menus and keys with today's look; edges that are level show a line, and every change can be undone. A form has two
+tabs, `FMain (Form)` and `FMain (Code)`; Shift+F7 and F7 go from one to the other, and they can stand side by side.
+
+### What is the truth
+
+The head of the form's file (`TextBuffer.Head`) is the truth, and nothing else is: the designer reads it into a tree, changes the tree and writes the head from it.
+The compiler, the checker, the recovery and the debugger go on working with the text of the file, saved or not.
+
+- `FormItem` is a form, a control or a menu: its class, its name, its lines and what is on it. **A line stays the text it was** until its value changes. So a form
+  that was opened and not changed is saved byte for byte, a changed one differs in the changed lines only, and a line that the IDE does not know is kept.
+- `FormTree` reads and writes the whole head. New lines go where VB6 puts them: in the order of the alphabet (of a library's control: first what every control has, then its
+  own), the name filled up to 16 letters, `=`, three blanks, the value, two blanks and the name of the value as a remark. A value that is the default has no line, except those
+  that VB6 always writes. Controls stand from front to back: those with a window, then `Label`, `Image`, `Shape` and `Line`, then the menus.
+- `ControlBook` says what the classes have: properties with kind, default and the names of their values, taken from what VB6's own files and windows show.
+- `FormBin` holds the pieces of the `.frx` (`.ctx`, `.pgx`, `.dox`). A new piece gets a place behind the last one and nothing is taken away while the form is open, so a head that Undo brings back
+  finds its pictures. Saving puts the pieces together anew in the order of the head, as VB6 does. F5 and the recovery get the same from the unsaved text.
+- `Designer` is a form that is being changed: the tree, the selection, the changes for Undo (the heads before them), and all commands (align, size, copy, rename ...). It has no window, so
+  the tests use it as the windows do.
+
+`tests/step11/designer/Heads.ube` reads all forms below a folder and writes them again, from the tree and from the bare values; VB6's own templates come out byte for byte.
+
+### What is seen
+
+`FormBox.ctl` shows it: the form with a frame, its menu bar, and on it **real controls of the standard library** in a `PictureBox` that is not enabled. What stands on a box that is not
+enabled looks as always, but the mouse goes to what is behind the box: to `FormBox`. No control gets a key, a press or the focus, no event procedure of the project runs, and what is
+seen is what the program will show, on both systems, without a line of drawing code of its own. Handles, the outline while dragging and the lines for level edges are small windows
+in front of the box.
+
+- The tree's units are used as they are: the box has the form's `ScaleMode`, a `PictureBox` in it its own.
+- After a change `FormBox` compares each item with what it showed last (its lines, its box, its place in front or behind) and makes only those controls anew that differ. Undo
+  needs nothing of its own.
+- What can only be set in the designer (`MultiLine`, `ScrollBars`, the `Style` of lists, `Sorted`, `IntegralHeight`) comes from a control of `FormBox` that has it already and is loaded once more.
+- A `Timer` is shown as its picture, as in VB6; controls that are not `Visible` are shown. Controls that are not known (the project's own, a library's that cannot be loaded) are a box with the name.
+
+### What it does as VB6
+
+Selecting (click, Shift or Ctrl and click, a frame drawn around them, Tab), the last one chosen being the one the others follow; moving and sizing by the mouse on a grid of 120 twips (Tools, Options: Align to Grid,
+the grid's size, whether it is seen), Ctrl+arrow keys to move and Shift+arrow keys to size by a step of the grid; drawing with a tool of the toolbox, a double click on the tool for one in the middle, Ctrl and click
+to keep the tool; drawing into a `Frame` or a `PictureBox`; pasting into the box that is selected; the question about a control array when a copy has the same name; `TabIndex` without gaps;
+Lock Controls; F4 for the properties; a double click for the procedure of the default event. Renaming a control does not change the code (VB6), and its procedures become ordinary ones.
+
 ## The windows
 
 `MainWindow.frm` places everything itself: `ToolStrip`, two `TabRow`s with a `CodeBox` each (the second one appears with View, Split), and
