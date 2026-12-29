@@ -5,6 +5,7 @@ Begin VB.Form MainWindow
    ClientLeft      =   600
    ClientTop       =   900
    ClientWidth     =   16800
+   Icon            =   "MainWindow.frx":0000
    KeyPreview      =   -1  'True
    LinkTopic       =   "Form1"
    ScaleHeight     =   760
@@ -934,8 +935,37 @@ Private Sub Form_Load()
     mSeeProject = Mid$(s, 1, 1) = "1": mSeeProps = Mid$(s, 2, 1) = "1": mSeeLow(0) = Mid$(s, 3, 1) = "1": mSeeLow(1) = Mid$(s, 4, 1) = "1"
     UseLooks
     ShowRecent
+    PutBack
     mReady = True
     Arrange
+End Sub
+
+' The window as it was the last time; it is never larger than the screen.
+Private Sub PutBack()
+    Dim w() As String, x As Single, y As Single, wide As Single, high As Single
+    w = Split(GetSetting("UBE", "Window", "Place", ""), " ")
+    x = Left: y = Top: wide = Width: high = Height
+    If UBound(w) = 4 Then x = Val(w(0)): y = Val(w(1)): wide = Val(w(2)): high = Val(w(3))
+    If wide > Screen.Width Then wide = Screen.Width
+    If high > Screen.Height * 0.95 Then high = Screen.Height * 0.95
+    If x + wide > Screen.Width Then x = Screen.Width - wide
+    If y + high > Screen.Height * 0.95 Then y = Screen.Height * 0.95 - high
+    If x < 0 Then x = 0
+    If y < 0 Then y = 0
+    Move x, y, wide, high
+    If UBound(w) = 4 Then If w(4) = "1" Then WindowState = vbMaximized
+End Sub
+
+Private Sub KeepPlace()
+    Dim w() As String
+    If WindowState = vbNormal Then
+        SaveSetting "UBE", "Window", "Place", CLng(Left) & " " & CLng(Top) & " " & CLng(Width) & " " & CLng(Height) & " 0"
+    Else
+        w = Split(GetSetting("UBE", "Window", "Place", ""), " ")
+        If UBound(w) <> 4 Then w = Split("900 900 15000 10500 0", " ")
+        w(4) = IIf(WindowState = vbMaximized, "1", "0")
+        SaveSetting "UBE", "Window", "Place", Join(w, " ")
+    End If
 End Sub
 
 ' After the options or the theme were changed.
@@ -998,6 +1028,7 @@ End Sub
 
 Private Sub Form_Unload(Cancel As Integer)
     Dim f As Form
+    KeepPlace
     For Each f In Forms
         If Not f Is Me Then Unload f
     Next
@@ -1664,7 +1695,7 @@ Private Sub Ticker_Timer()
     If CheckDone(said, mark, found) Then
         If Not found Is Nothing Then Set mHelp.Model.Compiled = found
         If mark = mCheckNo Then
-            If mDesk.State <> dskCompiling Then TakeMessages said, False
+            If mDesk.State <> dskCompiling Then If TakeMessages(said, False) = 0 And Left$(mSay, 12) = "Not compiled" Then Say ""
             mHeadsLate = True
         End If
     End If
@@ -1737,6 +1768,11 @@ Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Lon
     Next
     If Show And TakeMessages > 0 Then SeeLow 0, 0
 End Function
+
+' The first mistake when it is not in a file (a missing tool), else nothing.
+Public Property Get MistakeAtLarge() As String
+    If mMistakes > 0 Then If mMisPath(0) = "" Then MistakeAtLarge = mMisText(0)
+End Property
 
 Private Sub ShowWrongs(ByVal Half As Long)
     Dim k As Long, l As Long, at As Long, size As Long, d As ModuleDoc
@@ -2466,11 +2502,13 @@ End Function
 
 Private Function FolderForNew(ByVal Project As ProjectDoc) As String
     Dim d As ModuleDoc
-    If Project.Path <> "" Then FolderForNew = FolderPart(Project.Path): Exit Function
-    ' (one of a new project was saved already: next to it)
-    For Each d In Project.Docs
-        If Not d.IsNew Then FolderForNew = FolderPart(d.Path): Exit Function
-    Next
+    If Not Project Is Nothing Then
+        If Project.Path <> "" Then FolderForNew = FolderPart(Project.Path): Exit Function
+        ' (one of a new project was saved already: next to it)
+        For Each d In Project.Docs
+            If Not d.IsNew Then FolderForNew = FolderPart(d.Path): Exit Function
+        Next
+    End If
     FolderForNew = GetSetting("UBE", "Window", "Folder", UserFolder())
 End Function
 
@@ -2918,11 +2956,12 @@ Private Sub Do1(ByVal Key As String)
     If Not CanDo(Key) Then Exit Sub
     Set box = EditNow()
     Set d = mShown(mNow)
+    Code(mNow).HideTip
     Select Case Key
     ' ---- File
     Case "new": NewProject False
     Case "open"
-        s = AskFile("Open Project", False, "Project Files|*.ube;*.vbp;*.vbg|All Files|*.*", GetSetting("UBE", "Window", "Folder", UserFolder()), "")
+        s = AskFile("Open Project", False, "Project Files|*.ube;*.vbp;*.vbg|All Files|*.*", FolderForNew(ProjectNow()), "")
         If s <> "" Then If CloseProjects() Then SaveSetting "UBE", "Window", "Folder", FolderPart(s): OpenPath s
     Case "addproject"
         s = AskFile("Add Project", False, "Project Files|*.ube;*.vbp|All Files|*.*", FolderForNew(Work.Startup), "")

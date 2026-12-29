@@ -124,7 +124,7 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     If Code <> 0 Then
         MainWindow.StateChanged
         If n = 0 Then MainWindow.TakeMessages "ube: error: the compiler ended with the code " & Code, True: n = 1
-        MainWindow.Say "Not compiled: " & n & IIf(n = 1, " error.", " errors.")
+        MainWindow.Say "Not compiled: " & IIf(MainWindow.MistakeAtLarge <> "", MainWindow.MistakeAtLarge, n & IIf(n = 1, " error.", " errors."))
         MainWindow.FirstMistake
         Exit Sub
     End If
