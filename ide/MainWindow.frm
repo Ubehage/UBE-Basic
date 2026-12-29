@@ -17,6 +17,12 @@ Begin VB.Form MainWindow
       Left            =   600
       Top             =   3000
    End
+   Begin VB.Timer Upper
+      Enabled         =   0   'False
+      Interval        =   200
+      Left            =   1200
+      Top             =   3000
+   End
    Begin VB.PictureBox Status
       Align           =   0  'None
       AutoRedraw      =   -1  'True
@@ -860,6 +866,7 @@ Private mCheckNo As Long
 Private mHeadsLate As Boolean, mTabsLate As Boolean, mListLate As Boolean
 Private mKeepAt As Double
 Private mTicking As Boolean
+Private mUps As Long                     ' how many times Upper still looks
 Private mClosedRows As String            ' the closed rows of the Project window
 Private mRowDoc As Collection            ' its rows with a module
 Private mPropDoc As ModuleDoc
@@ -993,6 +1000,8 @@ End Sub
 ' After Show: a project from the command line, or the texts of an IDE that is gone.
 Public Sub Begin1(ByVal Line As String)
     Dim f As String, s As String
+    ' (the commands as they are without a project, also while the question is shown)
+    StateChanged
     f = Work.LeftBehind()
     If f <> "" Then
         If MsgBox("The IDE ended the last time without saving everything. Open the texts that were not saved?" & vbCrLf & vbCrLf & "(Nothing is written over your files until you save.)", vbQuestion + vbYesNo, IDE_NAME) = vbYes Then
@@ -2011,6 +2020,21 @@ Private Sub SetAsking(ByVal Half As Long)
     Code(Half).AsksFirst = yes
 End Sub
 
+' The window of a console program that was started just now opens later than the program stops, and comes to the front then:
+' for three seconds the IDE looks whether it lost the focus, and takes it back once.
+Public Sub StayUp()
+    mUps = 15
+    Upper.Enabled = True
+End Sub
+
+Private Sub Upper_Timer()
+    mUps = mUps - 1
+    If mUps <= 0 Or mDesk.State <> dskBreak Then Upper.Enabled = False: Exit Sub
+    If IsInFront() Then Exit Sub
+    On Error Resume Next
+    AppActivate Caption
+End Sub
+
 Public Sub ComeUp()
     If WindowState = vbMinimized Then WindowState = vbNormal
     AppActivate Caption
@@ -2743,6 +2767,7 @@ Private Sub MakeProgram(ByVal Other As Boolean)
     Set p = ProjectNow()
     If p Is Nothing Or mDesk.State <> dskDesign Then Exit Sub
     LeaveEditors
+    If p.IsBare Then MakeBare p: Exit Sub
     linux = (PathSeparator() = "/") Xor Other
     Select Case LCase$(p.Setting("Type"))
     Case "oledll": e = "dll"
@@ -2763,6 +2788,19 @@ Private Sub MakeProgram(ByVal Other As Boolean)
     If folder <> "" And p.Path <> "" Then folder = FullPath(p.Folder, folder) Else folder = FolderForNew(p)
     f = AskFile("Make " & p.Name & IIf(linux, " for Linux", " for Windows"), True, files, folder, nm)
     If f <> "" Then mDesk.Make p, f, linux
+End Sub
+
+' A program without an operating system: the name of the file says which kind it is, and it is the same on every system.
+Private Sub MakeBare(ByVal P As ProjectDoc)
+    Dim nm As String, f As String, folder As String
+    nm = P.Setting("ExeName32")
+    If nm = "" Then nm = P.Name
+    If LCase$(Extension(nm)) = "exe" Then nm = Left$(nm, Len(nm) - 4)
+    If Extension(nm) = "" Then nm = nm & ".bin"
+    folder = P.Setting("Path32")
+    If folder <> "" And P.Path <> "" Then folder = FullPath(P.Folder, folder) Else folder = FolderForNew(P)
+    f = AskFile("Make " & P.Name & " (no operating system)", True, IIf(LCase$(Extension(nm)) = "efi", "UEFI Programs|*.efi|Raw Files|*.bin", "Raw Files|*.bin|UEFI Programs|*.efi") & "|All Files|*.*", folder, nm)
+    If f <> "" Then mDesk.Make P, f, False
 End Sub
 
 ' ---------------------------------------------------------------- looking for text
@@ -2940,6 +2978,7 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Select Case Key
     Case "new", "open", "addproject", "removeproject", "make", "makeother", "addform", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
         CanDo = s = dskDesign And (isProject Or Key = "new" Or Key = "open")
+        If CanDo And Key = "makeother" Then CanDo = Not ProjectNow().IsBare
     Case "save", "saveas": CanDo = isProject
     Case "savemodule", "savemoduleas", "code": CanDo = isDoc Or Not mPropDoc Is Nothing
     Case "undo": CanDo = isDoc: If isDoc Then CanDo = mShown(mNow).Buffer.CanUndo

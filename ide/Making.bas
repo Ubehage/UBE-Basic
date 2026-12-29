@@ -18,7 +18,7 @@ Public Function MakeBegin(ByVal From As Session, ByVal Project As ProjectDoc, By
     If FolderExists(mFolder) Then RemoveFolder mFolder
     MakeFolder mFolder
     texts = From.TextsFor(Project, mFolder)
-    args = "-ube """ & Project.PlaceForCompiler & """ """ & Output & """ -target " & IIf(ForLinux, "linux", "windows") & " -log """ & JoinPath(mFolder, "log.txt") & """"
+    args = "-ube """ & Project.PlaceForCompiler & """ """ & Output & """" & IIf(Project.IsBare, "", " -target " & IIf(ForLinux, "linux", "windows")) & " -log """ & JoinPath(mFolder, "log.txt") & """"
     If Debugging Then args = args & " -debug"
     If texts <> "" Then args = args & " -texts """ & texts & """"
     exe = JoinPath(App.Path, App.EXEName)

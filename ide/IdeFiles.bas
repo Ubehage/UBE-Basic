@@ -19,6 +19,8 @@ Private Declare Function MoveFileExW Lib "kernel32" (ByVal OldPath As LongPtr, B
 Private Declare Function OpenProcess Lib "kernel32" (ByVal Access As Long, ByVal Inherit As Long, ByVal Id As Long) As LongPtr
 Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal Handle As LongPtr, ByVal Milliseconds As Long) As Long
 Private Declare Function CloseHandle Lib "kernel32" (ByVal Handle As LongPtr) As Long
+Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
+Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hWnd As LongPtr, ByRef ProcessId As Long) As Long
 #End If
 
 ' ---------------------------------------------------------------- text and bytes
@@ -201,6 +203,17 @@ Public Function IsProcessThere(ByVal Id As Long) As Boolean
     rc = CloseHandle(h)
 End Function
 #End If
+
+' Whether the user's keys go to a window of the IDE. (Windows can keep another program's window in front while this one has a focus of its own.)
+Public Function IsInFront() As Boolean
+#If Linux Then
+    IsInFront = Not Screen.ActiveForm Is Nothing
+#Else
+    Dim id As Long, rc As Long
+    rc = GetWindowThreadProcessId(GetForegroundWindow(), id)
+    IsInFront = (id = ProcessId())
+#End If
+End Function
 
 ' ---------------------------------------------------------------- paths
 

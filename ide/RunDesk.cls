@@ -31,6 +31,7 @@ Private mEnding As Boolean               ' End was chosen: its exit code says no
 Private mFrame As Long                   ' the procedure of the call stack that Locals shows
 Private mOpened As String                ' the variables that are open: vbLf, expression, vbLf ...
 Private mBegan As Double
+Private mStarted As Double               ' when the program was started
 Private mShown As Long                   ' the seconds in the status line
 
 Private Sub Class_Initialize()
@@ -62,6 +63,10 @@ Public Sub Start(ByVal StepInto As Boolean)
     Set mProject = Work.Startup
     If LCase$(mProject.Setting("Type")) <> "exe" And LCase$(mProject.Setting("Type")) <> "oleexe" Then
         MsgBox "Only a program can be started: " & mProject.Name & " is a component. Choose another project of the group as the one to start (the menu of the Project window).", vbExclamation, IDE_NAME
+        Exit Sub
+    End If
+    If mProject.IsBare Then
+        MsgBox mProject.Name & " is a program without an operating system (Bare=Yes): it cannot be debugged, nor started here. Use Make on the File menu, and start what it makes on a machine or in a virtual one.", vbExclamation, IDE_NAME
         Exit Sub
     End If
     nm = mProject.Name & ".debug" & IIf(PathSeparator() = "\", ".exe", "")
@@ -144,6 +149,7 @@ Private Sub Made(ByVal Said As String, ByVal Code As Long)
     mBug.ErrorTrapping = OptTrap
     args = mProject.Setting("Command32")
     mFrame = 0
+    mStarted = Timer
     If mBug.Start(mFile, args, mProject.Folder, mInto) Then
         MainWindow.Say "Running."
     Else
@@ -279,6 +285,7 @@ Private Sub mBug_Stopped(ByVal Reason As String)
         MainWindow.Say "There is no statement in the line of the cursor."
     End If
     MainWindow.ComeUp
+    If Abs(Timer - mStarted) < 5 Then MainWindow.StayUp
     MainWindow.StateChanged
     ShowPlace
     Select Case Reason

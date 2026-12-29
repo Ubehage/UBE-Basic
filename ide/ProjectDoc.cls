@@ -107,6 +107,11 @@ Private Sub ReadModules(ByRef Missing As String)
     Next
 End Sub
 
+' Bare=Yes: a program without an operating system.
+Public Property Get IsBare() As Boolean
+    IsBare = (LCase$(Setting("Bare")) = "yes")
+End Property
+
 ' The value of a line, without its quotes; the default when there is none.
 Public Function Setting(ByVal Key As String, Optional ByVal Default As String) As String
     Dim k As Long, value As String, found As Boolean
