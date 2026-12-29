@@ -1,0 +1,4 @@
+# #ElseIf after #Else.
+# VB6 (measured 2026-12-23): Line 4 : An # ElseIf must be preceded by an # If or # ElseIf and followed by an # Else or # EndIf (the build fails)
+compiler-exit = 1
+message = {source}(6,1): error: This #ElseIf comes after the block's #Else: #Else is the last branch of an #If block (VB6: An #ElseIf must be preceded by an #If or #ElseIf and followed by an #Else or #EndIf).

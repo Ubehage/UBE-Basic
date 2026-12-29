@@ -1,0 +1,4 @@
+# 2000 Functions, each calling the next.
+compiler-exit = 0
+program-exit = 2000
+time-limit = 20000

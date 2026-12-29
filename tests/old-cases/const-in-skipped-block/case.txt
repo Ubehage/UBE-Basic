@@ -1,0 +1,3 @@
+# A constant inside an If that does not run still has its value (VB6: compiles).
+compiler-exit = 0
+program-exit = 4

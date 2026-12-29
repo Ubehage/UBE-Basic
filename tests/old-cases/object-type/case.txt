@@ -1,0 +1,9 @@
+# As Object: holds an object of any class; Set into a variable, element, record member, field or parameter of a
+# class checks the class when the program runs (error 13, the target keeps its object, a Function's object
+# ends at once); As Object to ByRef As <class> passes the variable itself after that check, a variable of a
+# class to ByRef As Object goes as a copy; arrays, dynamic arrays, records, Variants, Is, TypeName, Nothing.
+# The expected output is VB6's (measured 2026-12-12).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

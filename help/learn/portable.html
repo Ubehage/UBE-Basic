@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/portable.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Portable programs - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/portable.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Going further</p>
+<header class="page-head"><h1>Portable programs</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Write a program that runs on both Windows and Linux.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE programs run on both Windows and Linux. Most of the language and the library works identically on both, so most programs need no changes. This lesson describes the differences, and how to write a program that does not depend on them.</p>
+</section>
+<section><h2 id="build">Building for Windows and Linux</h2>
+<p>You can build a Linux program on Windows, without a Linux computer. The <code>-target</code> option specifies the operating system for which the program is built:</p>
+<pre class="plain"><code>ube Diary.bas Diary.exe -target windows
+ube Diary.bas Diary -target linux</code></pre>
+<p>Copy the second file to a Linux computer and run it there. If the file is not marked as executable, run <code>chmod +x Diary</code> first. See <a href="../compiler/linux-target.html">Building for Linux</a>.</p>
+</section>
+<section><h2 id="same">Features without differences</h2>
+<p>Calculations, strings, dates, arrays, classes, events, error handling, threads, the console and files work identically on both systems. <code>CStr</code> and <code>&amp;</code> convert numbers and dates to the same string on every computer, and a file that was written on one system can be read on the other.</p>
+</section>
+<section><h2 id="paths">Paths</h2>
+<p>A path on Windows looks like <code>C:\Users\Ida\notes.txt</code>, and on Linux like <code>/home/ida/notes.txt</code>. Follow three rules:</p>
+<ul>
+<li>Separate folders with <code>/</code> and not with <code>\</code>. Windows accepts both.</li>
+<li>Do not write absolute paths in the source code. Build them from <a href="../reference/app.html">App.Path</a> (the folder of the program), <a href="../reference/curdir.html">CurDir</a> (the current folder) or <a href="../reference/environ.html">Environ</a> (environment variables, which include the home folder of the user).</li>
+<li>File names are case-sensitive on Linux: <code>Notes.txt</code> and <code>notes.txt</code> are two different files. Always write a name in the same way.</li>
+</ul>
+<p>This program creates a folder with <a href="../reference/mkdir.html">MkDir</a>, writes a file in it and reads the file. Finally it deletes both. <a href="../reference/rmdir.html">RmDir</a> deletes an empty folder.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Folder As String, FileName As String, Number As Integer
+    Dim Text As String
+
+    Console.Show
+    Folder = "diary-data"               ' in the current folder
+    If Dir$(Folder, vbDirectory) = "" Then MkDir Folder
+    FileName = Folder &amp; "/today.txt"    ' "/" works on both systems
+
+    Number = FreeFile
+    Open FileName For Output As #Number
+    Print #Number, "Rain. Stayed in and wrote a program."
+    Close #Number
+
+    Number = FreeFile
+    Open FileName For Input As #Number
+    Line Input #Number, Text
+    Close #Number
+    Console.WriteLine Text
+
+    Kill FileName
+    RmDir Folder
+    Console.WriteLine "This is " &amp; SystemName
+End Sub
+
+Function SystemName() As String
+#If Linux Then
+    SystemName = "Linux"
+#ElseIf Win32 Then
+    SystemName = "Windows"
+#End If
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Rain. Stayed in and wrote a program.
+This is Windows</code></pre>
+<p>On Linux, the last line is <code>This is Linux</code>.</p>
+</section>
+<section><h2 id="choose">Conditional compilation</h2>
+<p><code>SystemName</code> uses <a href="../reference/conditional-if.html">#If</a>. The condition is evaluated when the program is compiled, not when it runs, and only the matching part is included in the program. The constants <code>Win32</code> and <code>Linux</code> are predefined; see <a href="../tables/compiler-constants.html">Compiler constants</a>.</p>
+<p>Use <code>#If</code> only where it is necessary, for example for <a href="../learn/system-calls.html">system calls</a>, and place it in a procedure of its own, as in this example. The rest of the program then calls <code>SystemName</code> and does not need <code>#If</code>.</p>
+</section>
+<section><h2 id="only">Features of one system</h2>
+<dl>
+<dt>COM objects</dt><dd><code>CreateObject</code> can create objects of other components, such as <code>Scripting.Dictionary</code>, only on Windows. Use a <a href="../reference/collection.html">Collection</a> or a class of your own instead.</dd>
+<dt>Forms and message boxes</dt><dd>Forms, <code>MsgBox</code> and <code>InputBox</code> are not yet implemented on Linux. Console programs work on both systems.</dd>
+<dt>System calls</dt><dd>Each operating system has its own functions.</dd>
+</dl>
+</section>
+<section><h2 id="language">Regional settings</h2>
+<p>Some functions, such as <a href="../reference/format.html">Format</a> and <a href="../reference/monthname.html">MonthName</a>, use the regional settings of the computer. <code>Format</code>, for example, uses a comma as the decimal separator on a computer with Danish settings and a period on one with American settings. This is correct for text that people read, but not for files that programs read. Use <code>Str$</code> or <code>CStr</code> to write numbers to a file. See <a href="../platforms/locale.html">Regional settings</a>.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Build one of your earlier programs with <code>-target linux</code>. If the compiler reports an error, find the line that causes it.</li>
+<li>Search your programs for paths that contain backslashes, and replace these with <code>/</code>.</li>
+</ul>
+<p>The remaining lessons are about forms, which currently work only on Windows. To continue, read <a href="../learn/first-form.html">Your first window</a>. For larger programs, <a href="../platforms/portable-code.html">Writing for both systems</a> contains a checklist.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/speed.html">&larr; Optimizing a program</a><a class="next" href="../learn/first-form.html">Your first window &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

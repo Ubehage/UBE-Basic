@@ -1,0 +1,5 @@
+Name="OwnCreate"
+Startup="Sub Main"
+Module=OwnCreate; OwnCreate.bas
+Class=ComPart; ComPart.cls
+Console=Yes

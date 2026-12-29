@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/mutex.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mutex - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/mutex.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
+<header class="page-head"><h1>Mutex</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A lock that a thread acquires and releases explicitly.</p>
+<!-- body -->
+<section id="overview">
+<p>Only one <a href="../threads/index.html">thread</a> at a time can hold a Mutex. Other threads wait for it, or continue with other work. To protect a few statements, <a href="../reference/synclock.html">SyncLock</a> is simpler and safer, because it always releases the lock.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Dim lock As New Mutex
+
+lock.Enter
+taken = lock.TryEnter([milliseconds])
+lock.Leave</code></pre>
+<dl>
+<dt><code>Enter</code></dt><dd>Acquires the lock. If another thread holds it, <code>Enter</code> waits until it is released.</dd>
+<dt><code>TryEnter</code></dt><dd>Tries to acquire the lock within the specified time. Returns <code>True</code> if the lock was acquired, otherwise <code>False</code>.</dd>
+<dt><code>milliseconds</code></dt><dd>The maximum time to wait. If omitted, <code>TryEnter</code> does not wait.</dd>
+<dt><code>Leave</code></dt><dd>Releases the lock.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The variable must be accessible to all threads that use the lock. Declare it at module level.</li>
+<li>The thread that holds the lock can acquire it again. It must then call <code>Leave</code> once for each time it acquired the lock.</li>
+<li>If a thread that does not hold the lock calls <code>Leave</code>, error 5 (Invalid procedure call or argument) is raised.</li>
+<li><code>TryEnter(-1)</code> waits without a time limit. A value below -1 raises error 5.</li>
+<li><code>SyncLock lock</code> and <code>lock.Enter</code> acquire the same lock, so both can be used with one Mutex.</li>
+<li>If an error or an <code>Exit Sub</code> causes <code>Leave</code> to be skipped, the lock is not released, and other threads that call <code>Enter</code> wait indefinitely. Use <code>SyncLock</code> where this can happen.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, another thread is using the printer. <code>Main</code> tries to acquire the lock for a short time, reports that the printer is busy, and then tries again with a longer time limit.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private mPrinter As New Mutex
+Private mStarted As Long               ' 1: the report is being printed
+
+Sub PrintReport()
+    Dim Start As Double
+
+    mPrinter.Enter
+    AtomicExchange mStarted, 1
+    Start = Timer
+    Do While Timer - Start &lt; 0.5        ' half a second of printing
+        DoEvents
+    Loop
+    mPrinter.Leave
+End Sub
+
+Sub Main()
+    Dim Job As Thread
+
+    Console.Show
+    Set Job = CallNew PrintReport()
+    Do While AtomicAdd(mStarted, 0) = 0: DoEvents: Loop
+    If Not mPrinter.TryEnter(100) Then Console.WriteLine "The printer is busy."
+    If mPrinter.TryEnter(5000) Then
+        Console.WriteLine "Now it is mine."
+        mPrinter.Leave
+    End If
+    Job.Wait
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The printer is busy.
+Now it is mine.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/synclock.html">SyncLock</a><a href="../threads/sharing.html">Sharing data between threads</a><a href="../reference/atomic.html">Atomic functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/synclock.html">&larr; SyncLock</a><a class="next" href="../reference/perthread.html">PerThread &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

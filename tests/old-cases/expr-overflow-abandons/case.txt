@@ -1,0 +1,3 @@
+# A result outside the Long range: the statement is abandoned and Main keeps its value.
+compiler-exit = 0
+program-exit = 5

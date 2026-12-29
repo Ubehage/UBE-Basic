@@ -1,0 +1,5 @@
+# 201 signs after ^ inside each other (2 ^ -2 ^ -2 ...): each nests once in the parser, so more than 200
+# are refused with a message (never a crash), like parentheses.
+compiler-exit = 1
+message = {source}(3,1011): error:
+message = A sign after ^ is nested too deeply

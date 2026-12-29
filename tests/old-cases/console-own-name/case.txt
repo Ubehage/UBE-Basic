@@ -1,0 +1,4 @@
+# A program's own WriteLine wins over the library's; Console.WriteText still reaches the library.
+compiler-exit = 0
+program-exit = 11
+program-output = expected.txt

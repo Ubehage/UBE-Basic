@@ -1,0 +1,3 @@
+# In parentheses a member of an element is a copy.
+compiler-exit = 0
+program-exit = 7

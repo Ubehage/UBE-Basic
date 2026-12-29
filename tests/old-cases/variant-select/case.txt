@@ -1,0 +1,4 @@
+# Select Case with Variants as VB6 (0.0.100); an error in a Case counts as no match (UBE).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

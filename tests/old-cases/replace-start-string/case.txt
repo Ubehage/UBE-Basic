@@ -1,0 +1,5 @@
+# Replace reads a String start as a number, as VB6 does (0.0.282; refused since 0.0.135): Replace("abc", "b", "x", "2")
+# is "xc".
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/get-file.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Get # - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/get-file.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Get #</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Reads a record or bytes from a file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Get [#]fileNumber, [position], variable</code></pre>
+<dl>
+<dt><code>fileNumber</code></dt><dd>The number of a file that is open <code>For Random</code> or <code>For Binary</code>.</dd>
+<dt><code>position</code></dt><dd>The record number or, for a file that is open <code>For Binary</code>, the byte number at which to read. Both start at 1. If omitted, Get reads at the current position, which follows the last Get or Put or was set by <a href="../reference/seek-statement.html">Seek</a>.</dd>
+<dt><code>variable</code></dt><dd>The variable in which the data is stored. Its type determines how many bytes are read.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If you omit <code>position</code>, both commas are still required: <code>Get #1, , Item</code>.</li>
+<li><strong>Strings in a file open <code>For Binary</code>:</strong> the number of bytes read is the current length of the String variable. Set the length first: <code>Text = Space$(20)</code>.</li>
+<li><strong>Strings in a file open <code>For Random</code></strong> and in a field of a <a href="../reference/type.html">Type</a> are stored with their length, so the variable does not need to be prepared.</li>
+<li>For an array, all its elements are read. Reading into an array of <a href="../reference/byte.html">Byte</a> is the fastest way to read a whole file.</li>
+<li>Reading past the end of the file does not raise an error. The missing bytes are set to zero, and <a href="../reference/eof.html">EOF</a> returns True.</li>
+<li>In a file open <code>For Random</code>, a variable that is longer than the record raises <a href="../tables/error-numbers.html">error 59</a> (Bad record length). After Get, the current position is always the start of the next record.</li>
+<li>A <code>position</code> less than 1 raises <a href="../tables/error-numbers.html">error 63</a> (Bad record number). Get also raises <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) if the file is not open, <a href="../tables/error-numbers.html">error 54</a> (Bad file mode) if it is open in another mode, and <a href="../tables/error-numbers.html">error 70</a> (Permission denied) if another program has locked the record.</li>
+<li>Read each value with the same data type with which <a href="../reference/put-file.html">Put #</a> wrote it. The number of bytes for each type is listed in <a href="../library/record-files.html">Record and binary files</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program reads all bytes of a small file with one statement and calculates a checksum from them. Files with different checksums have different contents.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function CheckSum(ByVal Path As String) As Long
+    Dim FileNo As Integer, Bytes() As Byte, k As Long, Sum As Long
+
+    FileNo = FreeFile
+    Open Path For Binary Access Read As #FileNo
+    If LOF(FileNo) &gt; 0 Then
+        ReDim Bytes(1 To LOF(FileNo))
+        Get #FileNo, 1, Bytes              ' the whole file
+    End If
+    Close #FileNo
+    For k = 1 To FileLen(Path)
+        Sum = (Sum * 31 + Bytes(k)) Mod 1000003
+    Next
+    CheckSum = Sum
+End Function
+
+Sub Main()
+    Dim First As Byte, Text As String
+
+    Console.Show
+    Open "one.txt" For Output As #1: Print #1, "same text": Close #1
+    Open "two.txt" For Output As #1: Print #1, "sane text": Close #1
+    Console.WriteLine "one.txt: " &amp; CheckSum("one.txt")
+    Console.WriteLine "two.txt: " &amp; CheckSum("two.txt")
+
+    Open "one.txt" For Binary As #1
+    Get #1, 1, First                       ' one byte
+    Text = Space$(4)
+    Get #1, 6, Text                        ' four bytes from byte 6
+    Close #1
+    Console.WriteLine "Byte 1 is " &amp; First &amp; ", bytes 6 to 9 are " &amp; Text
+    Kill "one.txt"
+    Kill "two.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>one.txt: 401275
+two.txt: 880052
+Byte 1 is 115, bytes 6 to 9 are text</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/put-file.html">Put #</a><a href="../library/record-files.html">Record and binary files</a><a href="../reference/open.html">Open</a><a href="../reference/seek-statement.html">Seek statement</a><a href="../reference/input-function.html">Input function</a><a href="../examples/hex-viewer.html">Hex viewer</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/tab-spc.html">&larr; Tab and Spc</a><a class="next" href="../reference/put-file.html">Put # &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

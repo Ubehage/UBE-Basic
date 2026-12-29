@@ -1,0 +1,4 @@
+# An invisible character (right-to-left override) in a comment is never accepted either.
+compiler-exit = 1
+message = {source}(1,5): error:
+message = U+202E

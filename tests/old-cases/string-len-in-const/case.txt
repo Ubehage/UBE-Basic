@@ -1,0 +1,3 @@
+# Len of a literal in a Const is refused, as Len of a variable is.
+compiler-exit = 1
+message = {source}(1,11): error:

@@ -1,0 +1,4 @@
+# Reading without using the value is an obvious mistake.
+compiler-exit = 1
+message = {source}(3,3): error:
+message = PeekLong gives a value

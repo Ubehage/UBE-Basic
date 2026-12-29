@@ -1,0 +1,5 @@
+# DateAdd of a Date a tiny bit after 1899-12-30 (below about 1E-304, where the 64-bit rounding step is worth less
+# than the smallest Double) gives the Date back (0.0.300 fix round 2: was error 6). -1E-305 is 1899-12-30 with a
+# tiny time, as -0.25 gives 0.25 (the time of a Date before 1899-12-30 is taken away).
+compiler-exit = 0
+program-exit = 31

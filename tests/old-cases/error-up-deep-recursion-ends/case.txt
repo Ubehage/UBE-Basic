@@ -1,0 +1,6 @@
+# Recursion with no end and no handler: error 28 (Out of stack space) goes up through every level and ends the
+# program with its message and exit code 1 (VB6, 0.0.300; before: the failing call was skipped and the program ended
+# with Main's own exit code).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt

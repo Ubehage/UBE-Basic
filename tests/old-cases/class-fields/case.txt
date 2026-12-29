@@ -1,0 +1,10 @@
+# Fields of a class that are arrays (fixed and dynamic, of Longs, Doubles, Strings, objects and records),
+# records (with Strings, objects and a dynamic array) and Variants (a Public one, X.Value, and a Private one
+# holding an object): Fill, Sum(mFixed) ByRef, ReDim Preserve, Erase, a record member passed ByRef, a record
+# copied, a Property with an array. Class_Terminate still sees the fields; then they end in the order they
+# are declared, each array and record in its own order.
+# VB6 output, measured 2026-12-12 (with a Console module that writes a file; VB6 wrote 2,5 by the locale).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

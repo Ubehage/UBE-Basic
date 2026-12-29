@@ -1,0 +1,7 @@
+Type=Exe
+Module=StaticMain; StaticMain.bas
+Module=Store; Store.bas
+Class=Tally; Tally.cls
+Class=Made; Made.cls
+Name="Static"
+Console=Yes

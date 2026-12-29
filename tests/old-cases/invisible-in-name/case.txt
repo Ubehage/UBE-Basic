@@ -1,0 +1,4 @@
+# An invisible character (zero-width space) in a name is never accepted.
+compiler-exit = 1
+message = {source}(2,5): error:
+message = U+200B

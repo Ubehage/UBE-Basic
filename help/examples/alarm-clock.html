@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/alarm-clock.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Alarm clock - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/alarm-clock.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Classes</p>
+<header class="page-head"><h1>Alarm clock</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">An object that raises an event at a given time.</p>
+<!-- body -->
+<section id="overview">
+<p>This example implements an alarm clock as an object that raises <a href="../learn/events.html">events</a>. A program that uses it does not have to check the time repeatedly: the clock notifies it when an alarm is due. The clock manages several alarms, and an event procedure can request that an alarm is repeated later.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p class="file-name">AlarmClock.cls</p>
+<pre data-example="main" data-file="AlarmClock.cls"><code>Option Explicit
+
+' Occurs when an alarm is due. If an event procedure sets
+' SnoozeSeconds above 0, the alarm is repeated after that time.
+Public Event Ring(ByVal Title As String, ByRef SnoozeSeconds As Long)
+' Occurs when no alarms are left
+Public Event Finished()
+
+Private Type Alarm
+    Title As String
+    Due As Date
+End Type
+
+Private mAlarms() As Alarm
+Private mCount As Long
+
+' Sets an alarm that is due after the given number of seconds
+Public Sub SetAlarm(ByVal Title As String, ByVal Seconds As Long)
+    mCount = mCount + 1
+    ReDim Preserve mAlarms(1 To mCount)
+    mAlarms(mCount).Title = Title
+    mAlarms(mCount).Due = DateAdd("s", Seconds, Now)
+End Sub
+
+' Waits for the alarms in order of time until none is left
+Public Sub Run()
+    Dim i As Long, Ringing As Alarm, Snooze As Long
+
+    Do While mCount &gt; 0
+        i = NextAlarm()
+        If mAlarms(i).Due &gt; Now Then
+            Pause 50                    ' not due yet: wait
+        Else
+            Ringing = mAlarms(i)
+            RemoveAlarm i
+            Snooze = 0
+            RaiseEvent Ring(Ringing.Title, Snooze)
+            If Snooze &gt; 0 Then SetAlarm Ringing.Title, Snooze
+        End If
+    Loop
+    RaiseEvent Finished
+End Sub
+
+' Returns the index of the alarm that is due first
+Private Function NextAlarm() As Long
+    Dim i As Long
+
+    NextAlarm = 1
+    For i = 2 To mCount
+        If mAlarms(i).Due &lt; mAlarms(NextAlarm).Due Then NextAlarm = i
+    Next i
+End Function
+
+' Removes an alarm. The last alarm in the array takes its position.
+Private Sub RemoveAlarm(ByVal Number As Long)
+    mAlarms(Number) = mAlarms(mCount)
+    mCount = mCount - 1
+    If mCount &gt; 0 Then ReDim Preserve mAlarms(1 To mCount)
+End Sub</code></pre>
+<p class="file-name">Sleeper.cls</p>
+<pre data-example="main" data-file="Sleeper.cls"><code>Option Explicit
+
+' Handles the events of a clock and repeats one alarm
+Private WithEvents mClock As AlarmClock
+Private mSnoozed As Boolean
+
+Public Sub Use(ByVal Clock As AlarmClock)
+    Set mClock = Clock
+End Sub
+
+Private Sub mClock_Ring(ByVal Title As String, SnoozeSeconds As Long)
+    Console.WriteLine Time &amp; "  " &amp; Title
+    If Title = "Get up!" And Not mSnoozed Then
+        Console.WriteLine "          ...two seconds more..."
+        SnoozeSeconds = 2
+        mSnoozed = True
+    End If
+End Sub
+
+Private Sub mClock_Finished()
+    Console.WriteLine Time &amp; "  No more alarms."
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+#If Linux Then
+Private Declare Function usleep Lib "libc.so.6" _
+    (ByVal Microseconds As Long) As Long
+#Else
+Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
+#End If
+
+Sub Main()
+    Dim Clock As New AlarmClock, Robin As New Sleeper
+
+    Console.Show
+    Robin.Use Clock
+    Clock.SetAlarm "The tea is ready", 2
+    Clock.SetAlarm "Get up!", 1
+    Clock.SetAlarm "The bus leaves", 4
+    Console.WriteLine Time &amp; "  The clock is set."
+    Clock.Run
+End Sub
+
+' Suspends the program without using processor time
+Public Sub Pause(ByVal Milliseconds As Long)
+#If Linux Then
+    usleep Milliseconds * 1000
+#Else
+    Sleep Milliseconds
+#End If
+End Sub</code></pre>
+<h3>Output</h3>
+<p>The times vary from run to run.</p>
+<pre class="output" data-output="main" data-varies><code>06:28:37  The clock is set.
+06:28:38  Get up!
+          ...two seconds more...
+06:28:39  The tea is ready
+06:28:40  Get up!
+06:28:41  The bus leaves
+06:28:41  No more alarms.</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Independence of the clock</h3>
+<p>The class <code>AlarmClock</code> contains no reference to the sleeper, no output to the <code>Console</code> and nothing about the purpose of an alarm. It only raises an event with <a href="../reference/raiseevent.html">RaiseEvent</a> when an alarm is due. The class <code>Sleeper</code> has a variable declared <a href="../reference/withevents.html">WithEvents</a> that refers to the clock, so its procedure <code>mClock_Ring</code> runs each time the event occurs. The same clock can therefore be used in a game, a kitchen timer or a backup program without any changes.</p>
+<h3>An event that returns a value</h3>
+<p><code>Title</code> passes a value to the event procedure. <code>SnoozeSeconds</code> is <a href="../reference/byval-byref.html">ByRef</a>, so it can also return one: the event procedure assigns a number to it, and the clock reads that number after <code>RaiseEvent</code>. The clock sets the variable <code>Snooze</code> to 0 first. If no object handles the event, or the event procedure does not change the parameter, <code>Snooze</code> remains 0 and the alarm is not repeated.</p>
+<h3>Removing an alarm before raising the event</h3>
+<p><code>Run</code> removes the alarm from the array before it raises the event. The array is then in a consistent state, so the event procedure can safely set new alarms.</p>
+<h3>Waiting</h3>
+<p>A loop that does nothing but check the time uses one processor completely. <code>Pause</code> suspends the program for a twentieth of a second instead. This is a function of the operating system, so the program declares the Windows and the Linux function with <a href="../reference/declare.html">Declare</a>, and <a href="../reference/conditional-if.html">#If</a> selects the right one.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Set an alarm for a time of day, such as <code>#7:30:00 AM#</code>. What must happen if that time has already passed today?</li>
+<li>Connect two sleepers to one clock. Which one receives the event first?</li>
+<li>Add an event <code>Tick</code> that occurs every second and passes the remaining time.</li>
+<li>Run the clock in a <a href="../learn/threads.html">separate thread</a>, so that the program can perform other tasks at the same time.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/events.html">Lesson: Events</a><a href="../objects/event-patterns.html">Event patterns</a><a href="../reference/withevents.html">WithEvents</a><a href="../reference/raiseevent.html">RaiseEvent</a><a href="../reference/dateadd.html">DateAdd</a><a href="../examples/linked-list.html">Linked list and stack</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/shapes.html">&larr; Shapes</a><a class="next" href="../examples/linked-list.html">Linked list and stack &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

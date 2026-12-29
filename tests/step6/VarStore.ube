@@ -1,0 +1,4 @@
+Name="VarStore"
+Startup="Sub Main"
+Module=VarStore; VarStore.bas
+Class=Thing; Thing.cls

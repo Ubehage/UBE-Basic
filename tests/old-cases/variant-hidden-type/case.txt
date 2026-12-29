@@ -1,0 +1,4 @@
+# The library's record that a Variant is cannot be named by a program (0.0.95).
+compiler-exit = 1
+message = {source}(3,12): error:
+message = There is no type called "VariantData".

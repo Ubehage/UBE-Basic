@@ -1,0 +1,4 @@
+# Select Case on a joined String with only Case Else.
+compiler-exit = 0
+no-message = yes
+program-exit = 0

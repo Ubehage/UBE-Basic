@@ -1,0 +1,6 @@
+# A Property Get of the module alone as a statement (GP 1; VB6, measured 2026-12-21: Invalid use of property).
+# Before: compiled.
+source = Program.bas
+compiler-exit = 1
+message = Program.bas(9,3): error:
+message = GP is a property: it gives a value or is given one, and cannot be a statement (VB6: Invalid use of property).

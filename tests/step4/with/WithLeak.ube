@@ -1,0 +1,5 @@
+Type=Exe
+Module=WithLeak; WithLeak.bas
+Class=Collection2; Collection2.cls
+Name="WithLeak"
+Console=Yes

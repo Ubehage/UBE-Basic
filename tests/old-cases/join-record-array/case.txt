@@ -1,0 +1,4 @@
+# Join of an array of records names the Type (until 0.0.105 the message showed no type).
+compiler-exit = 1
+message = {source}(7,12): error:
+message = Join needs the name of an array of Strings or Variants as its first argument; A is an array of R (VB6: Only user-defined types defined in public object modules can be coerced to or from a variant).

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/format.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Format - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/format.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>Format</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Converts a value to a string according to a pattern.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Format(value [, pattern [, firstDayOfWeek [, firstWeekOfYear]]])
+Format$(value [, pattern [, firstDayOfWeek [, firstWeekOfYear]]])</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>The number, date or string to format.</dd>
+<dt><code>pattern</code></dt><dd>A string that describes the result. If omitted, the value is converted to a string without special formatting.</dd>
+<dt><code>firstDayOfWeek</code></dt><dd>The first day of the week, specified as one of the <a href="../reference/date-constants.html">Date constants</a>. It is used by <code>w</code> and <code>ww</code> in a date pattern. The default is Sunday.</dd>
+<dt><code>firstWeekOfYear</code></dt><dd>Defines which week is week 1. It is used by <code>ww</code>. The default is the week that contains 1 January.</dd>
+</dl>
+<p>Returns a <a href="../reference/string-type.html">String</a>. The patterns are described on separate pages:</p>
+<table><thead><tr><th>Pattern</th><th>Examples</th><th>Page</th></tr></thead><tbody>
+<tr><td>Named format</td><td><code>"Standard"</code>, <code>"Short Date"</code>, <code>"Yes/No"</code></td><td><a href="../tables/named-formats.html">Named formats</a></td></tr>
+<tr><td>Numbers</td><td><code>"0.00"</code>, <code>"#,##0"</code>, <code>"0%"</code></td><td><a href="../tables/number-formats.html">Number format characters</a></td></tr>
+<tr><td>Dates and times</td><td><code>"yyyy-mm-dd"</code>, <code>"d mmmm yyyy"</code>, <code>"hh:nn"</code></td><td><a href="../tables/date-formats.html">Date format characters</a></td></tr>
+<tr><td>Strings</td><td><code>"@@@@@@"</code>, <code>"&gt;"</code></td><td><a href="../tables/text-formats.html">String format characters</a></td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The decimal separator, the thousands separator, the names of months and other elements follow the regional settings. See <a href="../library/formatting.html">Formatting values</a>.</li>
+<li>The first format character determines the type of the whole pattern. After <code>0</code>, the pattern is a number pattern, and a subsequent <code>d</code> is a literal character. This also applies to the letters of a word at the start of the pattern: in <code>"Nr. 0"</code>, <code>N</code> is the format character for minutes. Enclose literal text in quotation marks, or precede each character with <code>\</code>: <code>"""Nr. ""0"</code> or <code>"\N\r. 0"</code>.</li>
+<li><code>Format</code> rounds halves away from zero: <code>Format(2.5, "0")</code> returns <code>3</code>. <a href="../reference/round.html">Round</a> returns 2 for the same number.</li>
+<li>A <a href="../reference/double.html">Double</a> is formatted with at most 15 significant digits; any further digits are 0. <a href="../reference/currency.html">Currency</a>, <a href="../reference/decimal.html">Decimal</a> and whole numbers are formatted exactly.</li>
+<li>A number pattern can have up to four sections separated by <code>;</code>: for positive numbers, negative numbers, zero and Null.</li>
+<li>If <code>value</code> is a string that does not represent a number, a number pattern returns it unchanged: <code>Format("abc", "0.00")</code> returns <code>abc</code>. In a numeric string, <code>.</code> is always the decimal separator, regardless of the regional settings.</li>
+<li>If <code>value</code> is Null or Empty, the result is an empty string, unless the pattern has a section for Null.</li>
+<li>A <code>firstDayOfWeek</code> outside the range 0 to 7 or a <code>firstWeekOfYear</code> outside the range 0 to 3 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>The length of the pattern and of the result is not limited.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>The patterns are the same as in VB6. <code>"Yes/No"</code>, <code>"True/False"</code> and <code>"On/Off"</code> always return the English words; VB6 translates them. Week numbers returned by <code>ww</code> are also correct on the few dates for which VB6 returns 53 instead of 1.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints information about a race in several formats. The output was produced with Danish regional settings, in which the decimal separator is a comma.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Runners As Long, Distance As Double, Finished As Double, RaceDay As Date
+
+    Console.Show
+    Runners = 12480
+    Distance = 21.0975
+    Finished = 0.9375
+    RaceDay = #2026-09-13 10:30:00#
+    Console.WriteLine "Race:      " &amp; Format(RaceDay, "dddd d mmmm yyyy")
+    Console.WriteLine "Start:     " &amp; Format(RaceDay, "h:nn AM/PM")
+    Console.WriteLine "Runners:   " &amp; Format(Runners, "#,##0")
+    Console.WriteLine "Distance:  " &amp; Format(Distance, "0.0 ""km""")
+    Console.WriteLine "Finished:  " &amp; Format(Finished, "0.0%")
+    Console.WriteLine "Runner:    " &amp; Format(42, "00000")
+    Console.WriteLine "File name: race-" &amp; Format(RaceDay, "yyyymmdd")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Race:      søndag 13 september 2026
+Start:     10:30 AM
+Runners:   12.480
+Distance:  21,1 km
+Finished:  93,8%
+Runner:    00042
+File name: race-20260913</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/formatting.html">Formatting values</a><a href="../reference/formatnumber.html">FormatNumber</a><a href="../reference/formatcurrency.html">FormatCurrency</a><a href="../reference/formatdatetime.html">FormatDateTime</a><a href="../reference/str.html">Str</a><a href="../reference/cstr.html">CStr</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/formatting.html">&larr; Formatting values</a><a class="next" href="../reference/formatnumber.html">FormatNumber &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

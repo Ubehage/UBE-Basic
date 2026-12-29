@@ -1,0 +1,6 @@
+Name="Inter"
+Startup="Sub Main"
+Module=Inter; Inter.bas
+Module=Report; ../../vb6-lang/measure/common/Report.bas
+CondComp="UBE = -1"
+Console=Yes

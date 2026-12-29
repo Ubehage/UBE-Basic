@@ -1,0 +1,19 @@
+# A callback on a thread of its own (CreateThread with 1 MB of stack; Linux: pthread_create) dives until a call does not
+# fit: error 28 comes back up to it after most of the thread's stack was used, so its context's stack limits are the
+# thread's. The made program does not import GetCurrentThreadStackLimits (Windows 8 and later): the start-up code looks
+# it up when a thread's context is made, and reads the thread's environment block where there is none (0.0.302: until
+# then every program with AddressOf imported it and did not load on Windows Vista and 7, 0xC0000139). Seen on Windows 7
+# x64 SP1 on 2026-12-25 (tests/windows7). Linux: ProgramLinux.bas, the same with pthread_create; its imports are those
+# of the thread routines (glibc 2.34 and later, LANGUAGE.md "Linux").
+# The start-up code finds kernel32 with GetModuleHandleW (no load to count), and SetLastError gives back the last error
+# the context's making changed (case addressof-thread-stack-fallback). Besides the exact list, every import must be in
+# Windows 7's kernel32 (glibc 2.34 on Linux), as in import-floor-all-features.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+program-imports = kernel32.dll!ExitProcess, kernel32.dll!FlsAlloc, kernel32.dll!FlsFree, kernel32.dll!FlsGetValue, kernel32.dll!FlsSetValue, kernel32.dll!GetLastError, kernel32.dll!GetLocaleInfoW, kernel32.dll!GetModuleHandleW, kernel32.dll!GetProcAddress, kernel32.dll!GetProcessHeap, kernel32.dll!HeapAlloc, kernel32.dll!HeapFree, kernel32.dll!LoadLibraryW, kernel32.dll!SetLastError, kernel32.dll!Sleep, kernel32.dll!SwitchToThread
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt
+linux-program-imports = libc.so.6: __errno_location, __libc_start_main, calloc, dlopen, dlsym, exit, fcntl, free, getrlimit, memmove, memset, newlocale, open, pthread_attr_destroy, pthread_attr_getstack, pthread_getattr_np, pthread_getspecific, pthread_key_create, pthread_key_delete, pthread_self, pthread_setspecific, sched_yield, setrlimit, signal, usleep
+program-imports-known = import-floor-exists/windows7-{dll}.txt
+linux-program-imports-known = import-floor-exists/glibc-2.39-libc.txt libc.so.6 2.34

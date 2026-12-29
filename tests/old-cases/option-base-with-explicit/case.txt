@@ -1,0 +1,3 @@
+# Option Explicit and Option Base together, in either order.
+compiler-exit = 0
+program-exit = 1

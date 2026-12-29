@@ -1,0 +1,3 @@
+# A constant needs a value after its type (VB6: Expected: =).
+compiler-exit = 1
+message = {source}(1,16): error:

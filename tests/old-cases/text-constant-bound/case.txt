@@ -1,0 +1,6 @@
+# Text as an array's bound in Dim (a string in quotes, a String constant) is read as a whole number when compiling,
+# as a program reads it (0.0.280; refused until then), rounded half to even. VB6, measured 2026-12-20: Dim Q(1 To
+# "3") and Const K = "3": Dim W(K) give UBound 3. UBE's text rules: &H, a point.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

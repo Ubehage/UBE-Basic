@@ -1,0 +1,4 @@
+# A number before := (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(7,23): error:
+message = Only a name can come before :=

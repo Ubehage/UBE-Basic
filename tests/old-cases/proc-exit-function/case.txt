@@ -1,0 +1,3 @@
+# Exit Function keeps the value set so far (VB6: 5).
+compiler-exit = 0
+program-exit = 5

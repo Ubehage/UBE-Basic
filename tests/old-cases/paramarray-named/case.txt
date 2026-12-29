@@ -1,0 +1,4 @@
+# VB6: Argument in ParamArray may not be named, also for the other parameters (measured 2026-12-12).
+compiler-exit = 1
+message = {source}(4,5): error:
+message = P has a ParamArray, so its arguments cannot be named (VB6: Argument in ParamArray may not be named).

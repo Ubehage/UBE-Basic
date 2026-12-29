@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/dde.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DDE members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dde.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>DDE members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Exchange data with other programs through DDE (legacy).</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler rejects the members for controls. <code>LinkTopic</code> and <code>LinkMode</code> of a form can be set but have no effect. New programs should use <a href="../objects/com.html">COM</a> or files to exchange data.</p></aside>
+<p>Dynamic Data Exchange (DDE) is a legacy protocol through which Windows programs exchange data. UBE will support it for compatibility with existing programs. One program is the source, for example Excel with a cell. The other program displays the data in a control, which is called the destination.</p>
+<pre class="syntax"><code>control.LinkTopic = "application|topic"
+control.LinkItem = item
+control.LinkMode = mode
+control.LinkTimeout = tenths
+control.LinkRequest
+control.LinkPoke
+control.LinkSend
+control.LinkExecute command</code></pre>
+<dl>
+<dt><code>control</code></dt><dd>The destination: a label, text box or picture box.</dd>
+<dt><code>application</code>, <code>topic</code></dt><dd>The other program and the subject of the exchange, for example <code>"Excel|Sheet1"</code>.</dd>
+<dt><code>item</code></dt><dd>The data item, for example <code>"R1C1"</code>.</dd>
+<dt><code>mode</code></dt><dd><code>vbLinkNone</code> (0): no link. <code>vbLinkAutomatic</code> (1): every change is sent immediately. <code>vbLinkManual</code> (2): data is sent only when you call <code>LinkRequest</code>. <code>vbLinkNotify</code> (3): the <code>LinkNotify</code> event reports a change, and you request the data with <code>LinkRequest</code>.</dd>
+<dt><code>tenths</code></dt><dd>The time to wait for a response, in tenths of a second. The default is 50.</dd>
+</dl>
+</section>
+<section id="members"><h2>Methods and events</h2>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>LinkRequest</code></td><td>Requests the current data.</td></tr>
+<tr><td><code>LinkPoke</code></td><td>Sends the content of the control to the source.</td></tr>
+<tr><td><code>LinkSend</code></td><td>Sends a picture to the destination.</td></tr>
+<tr><td><code>LinkExecute</code></td><td>Sends a command that the other program executes.</td></tr>
+<tr><td><code>LinkOpen</code></td><td>Event: a link is being established. <code>Cancel</code> rejects it.</td></tr>
+<tr><td><code>LinkClose</code></td><td>Event: a link was closed.</td></tr>
+<tr><td><code>LinkError</code></td><td>Event: an error occurred while no code of your program was running.</td></tr>
+<tr><td><code>LinkNotify</code></td><td>Event: the source has new data. Occurs with <code>vbLinkNotify</code>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="source"><h2>A form as the source</h2>
+<p>A form with <code>LinkMode = vbLinkSource</code> (1) provides the content of its controls to other programs. <code>LinkTopic</code> is the topic name that they use, and the names of the controls are the items. The <code>LinkExecute</code> event of the form receives commands from other programs.</p>
+</section>
+<section id="linux"><h2>Linux</h2>
+<p>DDE does not exist on Linux. Establishing a link will raise error 282 there, as it does on Windows when no program responds.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../objects/com.html">Using COM objects</a> <a href="../forms/data-constants.html">Data and DDE constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/data-members.html">&larr; Data binding members</a><a class="next" href="../forms/system-events.html">Events beyond VB6 &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

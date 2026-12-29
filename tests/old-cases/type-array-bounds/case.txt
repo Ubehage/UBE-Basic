@@ -1,0 +1,3 @@
+# VB6 (measured): LBound and UBound of arrays in records.
+compiler-exit = 0
+program-exit = 13032

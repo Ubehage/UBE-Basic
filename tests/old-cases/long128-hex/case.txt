@@ -1,0 +1,5 @@
+# Hex and Oct of a Long128 show all its digits; a negative one shows its 128 bits in two's complement (32 hex
+# digits, 43 octal), as Hex of every type shows that type's bits. A Variant holding one too, and a Const of
+# the smallest Long128, written -170141183460469231731687303715884105727 - 1.
+compiler-exit = 0
+program-exit = 255

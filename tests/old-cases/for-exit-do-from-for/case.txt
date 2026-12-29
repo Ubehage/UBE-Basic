@@ -1,0 +1,3 @@
+# Exit Do inside a For leaves the Do around it (VB6: 1).
+compiler-exit = 0
+program-exit = 1

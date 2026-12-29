@@ -1,0 +1,5 @@
+Type=Exe
+Module=Module1; Module1.bas
+Class=Item; Item.cls
+ExeName32="Program.exe"
+Name="Program"

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/debugging.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Debugging - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/debugging.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<header class="page-head"><h1>Debugging</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Read compiler errors and trace the execution of a program.</p>
+<!-- body -->
+<section id="overview">
+<p>An error in a program is called a <strong>bug</strong>, and finding and correcting it is called <strong>debugging</strong>. There are three kinds of errors, and each requires a different method:</p>
+<table>
+<tr><th>Kind</th><th>Symptom</th><th>Method</th></tr>
+<tr><td>Compiler error</td><td>The compiler prints a message and does not build the program</td><td>Read the message and examine the line</td></tr>
+<tr><td>Run-time error</td><td>The program terminates with an error number and a message</td><td>Determine which statement failed, and with which values</td></tr>
+<tr><td>Logic error</td><td>The program runs, but the result is wrong. There is no message</td><td>Trace the execution of the program</td></tr>
+</table>
+</section>
+<section><h2 id="compile">Compiler errors</h2>
+<p>The compiler reports two errors in this program:</p>
+<pre data-example="compile" data-fails="two messages"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Price As Double
+
+    Console.Show
+    Price = 20
+    If Price &gt; 10
+        Console.WriteLine "That is expensive."
+    End If
+End Sub</code></pre>
+<p class="file-name">Compiler errors</p>
+<pre class="output" data-output="compile"><code>Example.bas(9): error: expected then, found the end of the line
+Example.bas(11): error: End If without its start, found 'End'</code></pre>
+<p>Each message contains the file name, the line number in parentheses and a description of the error. In line 9, the keyword <code>Then</code> is missing. Line 11 is correct: because the compiler could not interpret line 9 as an <code>If</code> statement, it did not find an <code>If</code> that belongs to the <code>End If</code>. This leads to two rules:</p>
+<ul>
+<li>Correct the <strong>first</strong> error and build again. Later messages are often consequences of the first.</li>
+<li>If the reported line is correct, examine the line <strong>above</strong> it. A missing quotation mark or parenthesis is sometimes detected only later.</li>
+</ul>
+<p>The compiler checks names only if the syntax of the whole file is correct, and it then reports only the first unknown name in each procedure. New messages can therefore appear after you have corrected the old ones.</p>
+<p><a href="../tables/compiler-messages.html">Common compiler errors</a> lists the messages with their causes and solutions.</p>
+</section>
+<section><h2 id="runtime">Run-time errors</h2>
+<p>Some errors occur only while the program runs, because they depend on the values:</p>
+<pre data-example="runtime"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Total As Long, Games As Long
+
+    Console.Show
+    Total = 340
+    Games = 0
+    Console.WriteLine "Points: " &amp; Total
+    Console.WriteLine "Average: " &amp; Total \ Games
+    Console.WriteLine "Well played"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="runtime"><code>Points: 340
+Run-time error 11: Division by zero</code></pre>
+<p>The message describes the error, but not where it occurred. The output before it helps to locate the statement: "Points" was printed and "Average" was not, so the error is in the statement that prints the average. The most common run-time errors are:</p>
+<table>
+<tr><th>Number</th><th>Message</th><th>Cause</th></tr>
+<tr><td>6</td><td>Overflow</td><td>A number that is too large for its data type</td></tr>
+<tr><td>9</td><td>Subscript out of range</td><td>An element of an <a href="../learn/arrays.html">array</a> that does not exist</td></tr>
+<tr><td>11</td><td>Division by zero</td><td>0 as the right operand of <code>/</code>, <code>\</code> or <code>Mod</code></td></tr>
+<tr><td>13</td><td>Type mismatch</td><td>A string where a number is required</td></tr>
+</table>
+<p><a href="../tables/error-numbers.html">Error numbers</a> lists all of them. A program can also <a href="../learn/errors.html">handle errors</a> and continue; a later lesson shows how.</p>
+</section>
+<section><h2 id="trace">Logic errors</h2>
+<p>This program should add the numbers from 1 to 5. The expected result is 15:</p>
+<pre data-example="wrong"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim I As Long, Sum As Long
+
+    Console.Show
+    For I = 1 To 5
+        Sum = Sum + I
+        I = I + 1
+    Next I
+    Console.WriteLine "Sum: " &amp; Sum
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="wrong"><code>Sum: 9</code></pre>
+<p>To find the error, let the program print what it does. Insert a statement that prints the important values in each iteration. Such output is called a <strong>trace</strong>.</p>
+<pre data-example="trace"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim I As Long, Sum As Long
+
+    Console.Show
+    For I = 1 To 5
+        Sum = Sum + I
+        Console.WriteLine "trace: I=" &amp; I &amp; " Sum=" &amp; Sum
+        I = I + 1
+    Next I
+    Console.WriteLine "Sum: " &amp; Sum
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="trace"><code>trace: I=1 Sum=1
+trace: I=3 Sum=4
+trace: I=5 Sum=9
+Sum: 9</code></pre>
+<p>The trace shows that <code>I</code> has the values 1, 3 and 5. <code>Next</code> already adds 1 to <code>I</code>, and the statement <code>I = I + 1</code> adds 1 again. If you delete that statement, the sum is 15. Afterwards, delete the trace as well.</p>
+<p>Use the same method for every logic error:</p>
+<ol>
+<li>Write down the result you expected and the result you got.</li>
+<li>Choose a point in the middle of the program and print the values there. Check whether they are correct.</li>
+<li>If they are correct, the error is in the second half of the program; otherwise it is in the first half. Divide that half in the same way until one statement is left.</li>
+<li>Change <strong>one</strong> statement, build the program and test it. If the change does not correct the error, undo it.</li>
+</ol>
+</section>
+<section><h2 id="assert">Assertions</h2>
+<p>An <strong>assertion</strong> is a condition that must be true at a certain point of the program. Specify it with <code>Debug.Assert</code>. In a <strong>debug build</strong>, the program tests the condition, and if it is false, the program prints the location and terminates:</p>
+<pre data-example="assert" data-flags="-debug"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Price As Currency, Percent As Double
+
+    Console.Show
+    Price = 80
+    Percent = 250
+    Debug.Assert Percent &gt;= 0 And Percent &lt;= 100
+    Console.WriteLine "You pay " &amp; Price - Price * Percent / 100
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="assert"><code>Assertion failed in Example.Main, line 10</code></pre>
+<p>To create a debug build, add <code>-debug</code> to the end of the command:</p>
+<pre class="plain"><code>ube Shop.bas Shop.exe -debug</code></pre>
+<p>Without <code>-debug</code>, the compiler omits the assertions. You can therefore leave them in the source code: they do not affect the size or speed of the finished program. <a href="../compiler/debug-builds.html">Debug builds</a> describes this option and <code>Debug.Print</code>.</p>
+<aside class="callout"><strong>No debugger yet</strong><p>UBE does not yet have a debugger, a tool that suspends a program at a chosen line (a breakpoint) and displays its variables. Use a trace and <code>Debug.Assert</code> instead.</p></aside>
+</section>
+<section><h2 id="prevent">Preventing errors</h2>
+<ul>
+<li>Write <code>Option Explicit</code> at the top of every file.</li>
+<li>Build and run the program after every few lines. If an error appears, it is probably in the lines you have added.</li>
+<li>Test unusual values as well: 0, 1, a negative number, an empty string.</li>
+<li>Explain the program line by line, aloud or in writing. Errors often become apparent when you describe what each statement does.</li>
+</ul>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<p>This program should count how often the letter e occurs in a string, but it prints 0. Find the error with a trace.</p>
+<pre data-example="try"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Sentence As String, I As Long, Count As Long
+
+    Console.Show
+    Sentence = "Every evening"
+    For I = 1 To Len(Sentence)
+        If Mid$(Sentence, I) = "e" Then Count = Count + 1
+    Next I
+    Console.WriteLine Count
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="try"><code>0</code></pre>
+<details><summary>Answer</summary>
+<p>If you print <code>Mid$(Sentence, I)</code> in each iteration, the output is <code>Every evening</code>, <code>very evening</code>, <code>ery evening</code> and so on. The third argument is missing, so <code>Mid$</code> returns the whole rest of the string. With <code>Mid$(Sentence, I, 1)</code>, the program counts 3. To include the uppercase E, compare <code>LCase$(Mid$(Sentence, I, 1))</code>. The result is then 4:</p>
+<pre data-example="fixed"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Sentence As String, I As Long, Count As Long
+
+    Console.Show
+    Sentence = "Every evening"
+    For I = 1 To Len(Sentence)
+        If LCase$(Mid$(Sentence, I, 1)) = "e" Then Count = Count + 1
+    Next I
+    Console.WriteLine Count
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="fixed"><code>4</code></pre>
+</details>
+<p>Next: <a href="../learn/project-guessing-game.html">Project: a guessing game</a>, the first complete program of this course.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/loops.html">&larr; Loops</a><a class="next" href="../learn/project-guessing-game.html">Project: a guessing game &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

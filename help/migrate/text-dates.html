@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/text-dates.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>String and date differences from VB6 - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/text-dates.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from VB6</p>
+<header class="page-head"><h1>String and date differences from VB6</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Unicode, and conversions that do not depend on the regional settings.</p>
+<!-- body -->
+<section id="overview">
+<p>In VB6, many conversions depend on the regional settings of the computer. The same program can write "1,5" on one computer and "1.5" on another, and can read the same date as April 3 or as March 4. In UBE, conversions for data that <strong>programs</strong> read return the same result on every computer. Only functions that format values for <strong>people</strong> use the regional settings.</p>
+</section>
+<section id="which"><h2>Functions and regional settings</h2>
+<table>
+<tr><th>Same result on every computer</th><th>Depends on the regional settings</th></tr>
+<tr><td><code>CStr</code>, <code>&amp;</code>, <code>Str$</code></td><td><a href="../reference/format.html">Format</a></td></tr>
+<tr><td><code>CDbl</code>, <code>CCur</code>, <code>CSng</code>, <code>Val</code></td><td><a href="../reference/formatnumber.html">FormatNumber</a>, <a href="../reference/formatcurrency.html">FormatCurrency</a>, <a href="../reference/formatpercent.html">FormatPercent</a></td></tr>
+<tr><td><code>CDate</code>, <code>DateValue</code>, <code>TimeValue</code></td><td><a href="../reference/formatdatetime.html">FormatDateTime</a></td></tr>
+<tr><td><code>Print #</code>, <code>Write #</code>, <code>Console.WriteLine</code></td><td><a href="../reference/monthname.html">MonthName</a>, <a href="../reference/weekdayname.html">WeekdayName</a></td></tr>
+</table>
+<p>This program writes the same number and date in both ways:</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Price As Double, Due As Date
+
+    Console.Show
+    Price = 1234.5
+    Due = #12/31/2026 2:30:00 PM#
+    Console.WriteLine "For programs: " &amp; Price &amp; "   " &amp; Due
+    Console.WriteLine "For people:   " &amp; Format$(Price, "#,##0.00") &amp; _
+        "   " &amp; FormatDateTime(Due, vbShortDate)
+End Sub</code></pre>
+<h3 id="danish">Output with Danish regional settings</h3>
+<pre class="output" data-output="main" data-varies><code>For programs: 1234.5   2026-12-31 14:30:00
+For people:   1.234,50   31-12-2026</code></pre>
+<p>The first line is the same on every computer. The second line depends on the regional settings.</p>
+</section>
+<section id="numbers"><h2>Conversion of numbers</h2>
+<p>The decimal separator is always a period. <code>CDbl("2.5")</code> returns 2.5 on every computer. A comma between digits is interpreted as a thousands separator, so <code>CDbl("2,5")</code> returns 25 and does not raise an error. If users enter numbers with a decimal comma, replace the comma before the conversion:</p>
+<pre><code>Amount = CDbl(Replace(Answer, ",", "."))</code></pre>
+</section>
+<section id="dates"><h2>Conversion of dates</h2>
+<p>A date is converted to a string in the format <code>2026-12-31</code>, a time in the format <code>14:30:00</code>, and a date with a time in the format <code>2026-12-31 14:30:00</code>. If you sort such strings, they are in chronological order.</p>
+<p>When a string is converted to a date, only unambiguous formats are accepted:</p>
+<table>
+<tr><th>String</th><th>Result of <code>CDate</code></th></tr>
+<tr><td><code>"2026-12-31"</code>, <code>"2026-12-31 14:30"</code></td><td>The date</td></tr>
+<tr><td><code>"31 Dec 2026"</code>, <code>"Dec 31, 2026"</code></td><td>The date. The name of the month must be in English.</td></tr>
+<tr><td><code>"14:30"</code></td><td>The time</td></tr>
+<tr><td><code>"3/4/2026"</code>, <code>"31-12-2026"</code></td><td>Raises <a href="../tables/error-numbers.html">error 13</a></td></tr>
+</table>
+<p><a href="../reference/isdate.html">IsDate</a> returns True for the same formats. If users enter dates in a local format, split the string and create the date with <code>DateSerial</code>:</p>
+<pre data-example="typed"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Parts() As String, Due As Date
+
+    Console.Show
+    Parts = Split("31-12-2026", "-")                ' day, month, year
+    Due = DateSerial(CInt(Parts(2)), CInt(Parts(1)), CInt(Parts(0)))
+    Console.WriteLine "Due " &amp; Due &amp; ", a " &amp; Format$(Due, "dddd")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="typed" data-varies><code>Due 2026-12-31, a torsdag</code></pre>
+<p>The name of the weekday is in the language of the regional settings.</p>
+</section>
+<section id="years"><h2>Two-digit years</h2>
+<p><a href="../reference/dateserial.html">DateSerial</a> does not change the year: <code>DateSerial(26, 1, 1)</code> returns a date in the year 26. In VB6, the year became 2026, depending on a setting of the computer. If your data contains two-digit years, add the century in your code. A date literal such as <code>#1/2/26#</code> in the source code does mean 2026, on every computer; see <a href="../language/date-literals.html">Date literals</a>.</p>
+</section>
+<section id="words"><h2>Boolean values as strings</h2>
+<p>The string for <code>True</code> is "True" on every computer. <code>Format</code> also returns English words for the formats "Yes/No", "True/False" and "On/Off". <code>CBool</code> accepts "True" and "False"; it is case-insensitive and ignores leading and trailing spaces.</p>
+</section>
+<section id="characters"><h2>Characters</h2>
+<p>VB6 stored strings as <a href="../about/glossary.html#unicode">Unicode</a>, but most of its functions, files and controls converted them to the <a href="../about/glossary.html#code-page">code page</a> of the computer. Characters that the code page did not contain became question marks. UBE uses Unicode everywhere: in the console, file names, <a href="../reference/command.html">Command</a>, <a href="../reference/environ.html">Environ</a>, windows and text files.</p>
+<ul>
+<li><a href="../reference/chr.html">Chr</a> and <a href="../reference/asc.html">Asc</a> use Unicode character codes from 0 to 65535. On a computer with a Western code page, the codes of the first 128 characters and the codes 160 to 255 are unchanged. <code>Asc</code> returns 8364 for the euro sign, not 128.</li>
+<li><a href="../reference/chr.html">ChrA</a> and <a href="../reference/asc.html">AscA</a> use the Windows-1252 code page on every computer. Replace <code>Chr(128)</code> to <code>Chr(159)</code> with <code>ChrA</code>.</li>
+<li><code>AscW</code> never returns a negative number.</li>
+<li><code>StrConv(Text, vbFromUnicode)</code> still returns one byte for each character, in the code page. See <a href="../reference/strconv.html">StrConv</a>.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Search your program for results of <code>Format$</code> that are written to a file. A computer with other regional settings may not be able to read them. Use <code>CStr</code> instead.</li>
+<li>Search for <code>CDate</code> and <code>IsDate</code> with strings that the user enters.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../platforms/locale.html">Regional settings</a><a href="../language/values-as-text.html">Conversion to strings</a><a href="../language/unicode.html">Characters and bytes</a><a href="../reference/cdate.html">CDate</a><a href="../tables/character-codes.html">Character codes</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/numbers.html">&larr; Numeric differences from VB6</a><a class="next" href="../migrate/declares.html">Declare statements in 64-bit programs &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

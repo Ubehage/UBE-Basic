@@ -1,0 +1,3 @@
+# Exit For leaves only the innermost For (VB6: 4 3 2).
+compiler-exit = 0
+program-exit = 432

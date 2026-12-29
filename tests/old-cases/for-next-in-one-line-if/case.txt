@@ -1,0 +1,4 @@
+# Next inside a one-line If.
+compiler-exit = 1
+message = {source}(4,17): error:
+message = Next

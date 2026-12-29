@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/propertybag.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PropertyBag - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/propertybag.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>PropertyBag</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Saves and restores the properties of an object.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>As an alternative, write values to a file with <a href="../reference/write-file.html">Write #</a> or <a href="../reference/put-file.html">Put #</a>.</p></aside>
+<p>A PropertyBag stores values under names. A <a href="../forms/usercontrol.html">user control</a> uses it to save and restore its properties. Any program can use it to serialize an object, for example to save it in a file or to send it to another program.</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>WriteProperty name, value [, defaultValue]</code></td><td>Stores a value. If it is equal to <code>defaultValue</code>, nothing is stored.</td></tr>
+<tr><td><code>ReadProperty(name [, defaultValue])</code></td><td>Returns the value. If there is no value with this name, <code>defaultValue</code> is returned.</td></tr>
+<tr><td><code>Contents</code></td><td>The entire contents as a Byte array. Setting this property replaces the existing contents.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Rules</h3>
+<ul>
+<li>Names are case-insensitive.</li>
+<li>Pass the same <code>defaultValue</code> for writing and reading. Default values then take no space, and are still returned by <code>ReadProperty</code>.</li>
+<li>Writing a value under an existing name does not replace the first value, and <code>ReadProperty</code> returns the first one. Create a new PropertyBag for a new set of values.</li>
+<li>All simple data types and Byte arrays can be stored. Other arrays are not supported.</li>
+<li>If the stored value is an object, each call of <code>ReadProperty</code> creates a new object with the same contents. Assign it with <code>Set</code>.</li>
+</ul>
+<h3>Saving to a file</h3>
+<pre><code>Dim Bag As New PropertyBag, Bytes() As Byte
+
+Bag.WriteProperty "Town", "Aarhus"
+Bag.WriteProperty "Visits", 12
+Bytes = Bag.Contents
+Open "town.dat" For Binary As #1
+Put #1, , Bytes
+Close #1</code></pre>
+<p>To load the file, dimension the array to the size of the file, read it with <a href="../reference/get-file.html">Get #</a>, and assign the array to <code>Contents</code>.</p>
+<h3>Persistable classes</h3>
+<p>An instance of a class can be stored if the class is <strong>persistable</strong>. To make a class persistable, set <code>Persistable = 1</code> at the top of its <code>.cls</code> file. The class then has the events <code>InitProperties</code>, <code>ReadProperties</code> and <code>WriteProperties</code>, like a user control, and saves its values in them. <a href="../forms/stdfont.html">StdFont</a> objects and <code>Nothing</code> can also be stored.</p>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>5</td><td>The name is empty, or the bytes assigned to <code>Contents</code> are not valid PropertyBag data.</td></tr>
+<tr><td>13</td><td>The value assigned to <code>Contents</code> is not a Byte array, or the array is empty.</td></tr>
+<tr><td>327</td><td>There is no value with this name, and <code>defaultValue</code> was omitted.</td></tr>
+<tr><td>328</td><td>The value is an array of a type other than Byte.</td></tr>
+<tr><td>330</td><td>The object is not persistable, for example a <a href="../reference/collection.html">Collection</a>.</td></tr>
+</tbody>
+</table>
+<h3>Differences from VB6</h3>
+<p>The format of <code>Contents</code> is the same, so UBE and VB6 can read each other's files unless they contain a LongLong. In UBE, classes in standard programs can also be persistable.</p>
+<p><code>PropertyBag_VB5</code> is a legacy version of the object that has the two methods but not <code>Contents</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/own-controls.html">User controls</a><a href="../reference/put-file.html">Put #</a><a href="../objects/classes.html">Class modules</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/contained-controls.html">&larr; ContainedControls and ParentControls</a><a class="next" href="../forms/propertypage.html">PropertyPage &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

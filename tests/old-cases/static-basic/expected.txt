@@ -1,0 +1,33 @@
+Count 1 x 1
+Count 2 xx 1
+Count 3 xxx 1
+AllKept 1 y
+AllKept 2 yy
+Fn 1 2 4
+Plain 1 2
+RetS r r
+Arrays 1 1 10 10 1 r 10 s
+Arrays 2 2 10 20 2 rr 20 ss
+Recurse 0 3
+Recurse 1 3
+Recurse 2 3
+One 1
+Two 100
+One 2
+Two 200
+ShadowIt 5
+ShadowIt 10
+Shadow 1
+InBlock 0
+InBlock 1
+InBlock 1
+ByRefStatic 1000
+ByRefStatic 2000
+PrivStatic 1
+PrivStatic 2
+StaticPriv 1
+StaticPriv 2
+PubStatic w ww
+ForStatic 2
+ForStatic 4
+M 2

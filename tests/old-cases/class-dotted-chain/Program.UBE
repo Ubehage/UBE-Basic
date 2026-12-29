@@ -1,0 +1,7 @@
+Type=Exe
+Module=Module1; Module1.bas
+Module=Module2; Module2.bas
+Class=Node; Node.cls
+Startup="Sub Main"
+ExeName32="Program.exe"
+Name="Program"

@@ -1,0 +1,3 @@
+# VB6 (77): a nested record is copied in and out of its record.
+compiler-exit = 0
+program-exit = 214

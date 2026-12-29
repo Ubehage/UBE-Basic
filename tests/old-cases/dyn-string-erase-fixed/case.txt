@@ -1,0 +1,3 @@
+# Erase of a fixed array of Strings makes every element empty and keeps the bounds (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 30

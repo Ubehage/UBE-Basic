@@ -1,0 +1,5 @@
+# V changed inside With V(0): the With keeps its copy (0.0.191; VB6 refuses it when compiling).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

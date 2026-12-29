@@ -1,0 +1,4 @@
+# InStrRev makes a number to find a String first, as VB6 does (0.0.282; refused since 0.0.135): InStrRev("abc2", 2) is 4.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 4

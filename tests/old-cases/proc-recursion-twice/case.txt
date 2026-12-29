@@ -1,0 +1,4 @@
+# Running out of stack twice in one program.
+compiler-exit = 0
+program-exit = 2
+time-limit = 20000

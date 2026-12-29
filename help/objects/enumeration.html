@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/enumeration.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Supporting For Each - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/enumeration.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Supporting For Each</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Make the items of an object available to For Each.</p>
+<!-- body -->
+<section id="overview">
+<p><a href="../reference/for-each.html">For Each...Next</a> iterates through arrays and collections. It can also iterate through an object of your own class if the class has a member that returns an enumerator.</p>
+</section>
+<section><h2 id="newenum">The NewEnum member</h2>
+<p><code>For Each</code> calls the member whose <code>VB_UserMemId</code> attribute is -4. The member can have any name; by convention it is called <code>NewEnum</code>.</p>
+<pre><code>Public Property Get NewEnum() As IUnknown
+Attribute NewEnum.VB_UserMemId = -4
+    Set NewEnum = mItems.[_NewEnum]
+End Property</code></pre>
+<ul>
+<li>It must be a Function or Property Get without parameters.</li>
+<li>It returns an <strong>enumerator</strong>, an object that supplies the items one at a time. A class usually returns the enumerator of a <a href="../reference/collection.html">Collection</a>.</li>
+<li>Its return type can be <code>IUnknown</code> or <code>Object</code>.</li>
+<li><code>_NewEnum</code> must be written in square brackets, because an identifier cannot begin with an underscore.</li>
+</ul>
+</section>
+<section><h2 id="made">Creating the collection for the loop</h2>
+<p>The collection does not have to be the one that stores the data of the object. It can also be created for each loop. The class in this example represents a range of dates and stores only the first and the last:</p>
+<p class="file-name">Period.cls</p>
+<pre data-example="main" data-file="Period.cls"><code>Option Explicit
+
+Public FirstDay As Date
+Public LastDay As Date
+
+' For Each D In Vacation
+Public Property Get NewEnum() As IUnknown
+Attribute NewEnum.VB_UserMemId = -4
+    Dim Days As New Collection, D As Date
+    For D = FirstDay To LastDay
+        Days.Add D
+    Next D
+    Set NewEnum = Days.[_NewEnum]
+End Property
+
+' For Each D In Vacation.Weekends
+Public Function Weekends() As Collection
+    Dim D As Variant
+    Set Weekends = New Collection
+    For Each D In Me                    ' also works inside the class
+        If Weekday(D, vbMonday) &gt; 5 Then Weekends.Add D
+    Next D
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Vacation As New Period, D As Variant, Days As Long
+
+    Console.Show
+    Vacation.FirstDay = #7/16/2027#
+    Vacation.LastDay = #7/25/2027#
+    For Each D In Vacation
+        Days = Days + 1
+    Next D
+    Console.WriteLine Days &amp; " days"
+    For Each D In Vacation.Weekends
+        Console.WriteLine "Weekend: " &amp; D
+    Next D
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>10 days
+Weekend: 2027-07-17
+Weekend: 2027-07-18
+Weekend: 2027-07-24
+Weekend: 2027-07-25</code></pre>
+<p>A function that returns a Collection, such as <code>Weekends</code>, does not need an attribute. Use this form if an object contains more than one list, such as <code>Order.Lines</code> and <code>Order.Notes</code>.</p>
+</section>
+<section><h2 id="loop">The loop variable</h2>
+<p>The loop variable must be a <a href="../reference/variant.html">Variant</a> or an object variable. If all items are objects of one class, declare it as that class: <code>For Each B In Shelf</code> with <code>B As Book</code>. If an item is an object of another class, error 13 is raised; if it is not an object, error 424 is raised.</p>
+</section>
+<section><h2 id="errors">Errors</h2>
+<ul>
+<li>If the variable is declared as a class without this member, the compiler reports "For Each over a Period needs a member that gives its enumerator".</li>
+<li>If the object is accessed through an <code>Object</code> or <code>Variant</code> variable, error 438 is raised at run time. If the variable is <code>Nothing</code>, error 91 is raised.</li>
+</ul>
+</section>
+<section><h2 id="change">Changes during the loop</h2>
+<p>The effect of adding or removing items during the loop depends on the collection that supplies the enumerator; see <a href="../reference/collection.html">Collection</a>. If the enumerator belongs to a collection that was created for the loop, as in the example above, changes to your object do not affect the loop.</p>
+</section>
+<section><h2 id="large">Large numbers of items</h2>
+<p>All items must be in a collection before the loop begins. For millions of calculated values, a method such as <code>MoveNext</code> that is called in a <a href="../reference/do-loop.html">Do...Loop</a> uses less memory.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/own-collection.html">Lesson: Writing a collection class</a><a href="../reference/for-each.html">For Each...Next</a><a href="../reference/collection.html">Collection</a><a href="../objects/default-members.html">Default members</a><a href="../reference/attribute.html">Attribute</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/interfaces.html">&larr; Interfaces</a><a class="next" href="../objects/errors.html">Errors in objects &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

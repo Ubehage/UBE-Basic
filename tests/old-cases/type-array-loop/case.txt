@@ -1,0 +1,3 @@
+# Elements in a loop.
+compiler-exit = 0
+program-exit = 941

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/withevents.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WithEvents - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/withevents.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>WithEvents</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares an object variable whose events can be handled.</p>
+<!-- body -->
+<section id="overview">
+<p><code>WithEvents</code> declares an object variable and connects the module to the events of the object that the variable refers to. The module can then contain an event procedure for each event.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Private | Public | Dim WithEvents name As class
+
+Private Sub name_eventName([parameters])
+    [statements]
+End Sub</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of the variable. It is also the first part of the names of the event procedures.</dd>
+<dt><code>class</code></dt><dd>The class whose events are handled. It must declare at least one <a href="../reference/event.html">Event</a>.</dd>
+<dt><code>eventName</code></dt><dd>The name of the event as declared in the class.</dd>
+<dt><code>parameters</code></dt><dd>The parameters of the event, with the same types as in its <code>Event</code> declaration.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>WithEvents</code> can be used only for a module-level variable in a <a href="../objects/classes.html">class module</a> or form. It cannot be used in a procedure or in a standard module.</li>
+<li><code>As New</code> and arrays are not allowed. Use <a href="../reference/set.html">Set</a> to assign an object to the variable.</li>
+<li>Events are handled from the time when the object is assigned with <code>Set</code> until the variable is set to another object or to <code>Nothing</code>.</li>
+<li>Event procedures are optional. Events without an event procedure are ignored.</li>
+<li>Several variables can refer to the same object. The event procedures of each variable run.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, a tank raises an event when it is full. The class <code>Alarm</code> handles the event. The class <code>Tank</code> contains no reference to <code>Alarm</code>.</p>
+<p class="file-name">Tank.cls</p>
+<pre data-example="main" data-file="Tank.cls"><code>Option Explicit
+
+Public Event Full(ByVal Liters As Long)
+Private mLiters As Long
+
+Public Sub Fill(ByVal Liters As Long)
+    mLiters = mLiters + Liters
+    If mLiters &gt;= 100 Then RaiseEvent Full(mLiters)
+End Sub</code></pre>
+<p class="file-name">Alarm.cls</p>
+<pre data-example="main" data-file="Alarm.cls"><code>Option Explicit
+
+Private WithEvents mTank As Tank
+
+Public Sub Watch(ByVal Other As Tank)
+    Set mTank = Other                   ' handle its events from now on
+End Sub
+
+' Runs when the tank in mTank raises the event Full
+Private Sub mTank_Full(ByVal Liters As Long)
+    Console.WriteLine "Alarm! The tank holds " &amp; Liters &amp; " liters."
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim RainTank As New Tank, Bell As New Alarm, i As Long
+
+    Console.Show
+    Bell.Watch RainTank
+    For i = 1 To 3
+        Console.WriteLine "Hour " &amp; i
+        RainTank.Fill 40
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Hour 1
+Hour 2
+Hour 3
+Alarm! The tank holds 120 liters.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/events.html">Lesson: Events</a><a href="../reference/event.html">Event</a><a href="../reference/raiseevent.html">RaiseEvent</a><a href="../objects/event-patterns.html">Event patterns</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/raiseevent.html">&larr; RaiseEvent</a><a class="next" href="../reference/class-initialize.html">Class_Initialize &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

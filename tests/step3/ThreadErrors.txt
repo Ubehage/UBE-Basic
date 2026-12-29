@@ -1,0 +1,2 @@
+tests/step3/ThreadErrors.bas(7): error: Thread cannot be made with New
+tests/step3/ThreadErrors.bas(12): error: Thread cannot be made with New

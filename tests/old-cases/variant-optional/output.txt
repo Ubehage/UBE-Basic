@@ -1,0 +1,54 @@
+missing: IsMissing=True VarType=10 TypeName=Error IsNull=False IsEmpty=False IsNumeric=False IsDate=False err=0
+  S = X: [] err=13
+  CStr: [Error 448] err=0
+  L = X: -1 err=13
+  X + 1: VarType 0 err=13
+  X & a: [] err=13
+  X = 1: VarType 0 err=13
+  W = X: VarType 10 IsMissing(W)=True err=0
+  passed on: IsMissing=True
+given 7: IsMissing=False VarType=2 TypeName=Integer IsNull=False IsEmpty=False IsNumeric=True IsDate=False err=0
+  S = X: [7] err=0
+  CStr: [7] err=0
+  L = X: 7 err=0
+  X + 1: VarType 2 err=0
+  X & a: [7a] err=0
+  X = 1: VarType 11 err=0
+  W = X: VarType 2 IsMissing(W)=False err=0
+  passed on: IsMissing=False
+given Null var: IsMissing=False VarType=1 TypeName=Null IsNull=True IsEmpty=False IsNumeric=False IsDate=False err=0
+  S = X: [] err=94
+  CStr: [] err=94
+  L = X: -1 err=94
+  X + 1: VarType 1 err=0
+  X & a: [a] err=0
+  X = 1: VarType 1 err=0
+  W = X: VarType 1 IsMissing(W)=False err=0
+  passed on: IsMissing=False
+given Null: IsMissing=False VarType=1 TypeName=Null IsNull=True IsEmpty=False IsNumeric=False IsDate=False err=0
+  S = X: [] err=94
+  CStr: [] err=94
+  L = X: -1 err=94
+  X + 1: VarType 1 err=0
+  X & a: [a] err=0
+  X = 1: VarType 1 err=0
+  W = X: VarType 1 IsMissing(W)=False err=0
+  passed on: IsMissing=False
+given Empty: IsMissing=False VarType=0 TypeName=Empty IsNull=False IsEmpty=True IsNumeric=True IsDate=False err=0
+  S = X: [] err=0
+  CStr: [] err=0
+  L = X: 0 err=0
+  X + 1: VarType 2 err=0
+  X & a: [a] err=0
+  X = 1: VarType 11 err=0
+  W = X: VarType 0 IsMissing(W)=False err=0
+  passed on: IsMissing=False
+Defaulted: X=5 VarType 2 IsMissing=False Y=a VarType 8 IsMissing=False
+Defaulted: X=9 VarType 2 IsMissing=False Y= VarType 1 IsMissing=False
+Untyped: IsMissing=True VarType=10
+Untyped: IsMissing=False VarType=2
+Typed: IsMissing(L)=False IsMissing(S)=False L=0
+ByVal: IsMissing=True VarType=10
+ByVal: IsMissing=False VarType=2
+Changed: IsMissing=False X=3
+IsNull(Null)=True IsEmpty(Empty)=True VarType(Null)=1 TypeName(Empty)=Empty IsMissing(V)=False

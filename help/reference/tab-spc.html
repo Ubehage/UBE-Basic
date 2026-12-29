@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/tab-spc.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Tab and Spc - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/tab-spc.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Tab and Spc</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Set the output column or insert spaces in Print.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Tab [(column)]
+Spc(count)</code></pre>
+<dl>
+<dt><code>column</code></dt><dd>The column in which the next item starts. The first column is 1. If omitted, <code>Tab</code> moves to the next print zone, like a <code>,</code>.</dd>
+<dt><code>count</code></dt><dd>The number of spaces to write.</dd>
+</dl>
+<p>Tab and Spc can only be used in the item lists of <a href="../reference/print-file.html">Print #</a>, <a href="../reference/write-file.html">Write #</a>, <a href="../reference/debug.html">Debug.Print</a> and the <a href="../forms/print-method.html">Print method</a> of forms and the printer. Tab aligns items in columns, and Spc inserts a fixed number of spaces between them.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the current position is already past <code>column</code>, Tab starts a new line and moves to the column there.</li>
+<li>A <code>column</code> of 0 or less is treated as 1. A negative <code>count</code> is treated as 0.</li>
+<li>If a line <a href="../reference/width-file.html">width</a> is set for the file and the argument is greater than the width, the remainder after division by the width is used.</li>
+<li>Write <code>;</code> or no separator after <code>Tab(n)</code> and <code>Spc(n)</code>. A <code>,</code> would move to the next print zone.</li>
+<li>A number that is not negative is still written with a leading space, so <code>Tab(20); 5</code> writes the digit in column 21.</li>
+<li>To align strings elsewhere, for example for <a href="../reference/console.html">Console.WriteLine</a>, use <a href="../reference/space.html">Space</a>: <code>Left$(Text &amp; Space$(20), 20)</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program writes a table of countries. The numbers are right-aligned, because their starting column is calculated from their length.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Row(ByVal Country As String, ByVal People As String)
+    ' The last digit of every number is in column 26
+    Print #1, Country; Tab(27 - Len(People)); People; Spc(2); "million"
+End Sub
+
+Sub Main()
+    Dim Text As String
+
+    Console.Show
+    Open "table.txt" For Output As #1
+    Print #1, "Country"; Tab(21); "People"
+    Row "Denmark", "6"
+    Row "Germany", "84"
+    Row "Brazil", "212"
+    Close #1
+
+    Open "table.txt" For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Text
+        Console.WriteLine Text
+    Loop
+    Close #1
+    Kill "table.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Country             People
+Denmark                  6  million
+Germany                 84  million
+Brazil                 212  million</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/print-file.html">Print #</a><a href="../reference/width-file.html">Width #</a><a href="../reference/space.html">Space</a><a href="../forms/print-method.html">Print method</a><a href="../reference/debug.html">Debug object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/width-file.html">&larr; Width #</a><a class="next" href="../reference/get-file.html">Get # &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

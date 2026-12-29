@@ -1,0 +1,6 @@
+Type=Exe
+Module=ShadowMain; ShadowMain.bas
+Module=Strings; Strings.bas
+Class=ErrObject; ErrObject.cls
+Name="Shadow"
+Console=Yes

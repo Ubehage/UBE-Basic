@@ -1,0 +1,4 @@
+# Call with an element of an array in an element's record (Call R(1).V(2)): no procedure.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(13,13): error: V is an array; its element is a value, not a statement (VB6: Expected Sub, Function, or Property).

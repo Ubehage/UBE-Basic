@@ -1,0 +1,5 @@
+# A comment after Then, #Else and #End If.
+# VB6 (measured 2026-12-23): builds; prints comment after then, end
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

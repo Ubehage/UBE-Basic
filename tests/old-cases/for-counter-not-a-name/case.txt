@@ -1,0 +1,3 @@
+# A number as the counter.
+compiler-exit = 1
+message = {source}(2,7): error:

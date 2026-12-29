@@ -1,0 +1,8 @@
+# The program's name in quotes at the start of the compiler's command line ends at the next quote, also with no space
+# after it: the next argument starts right there (CommandLineToArgvW's rules; since 0.0.302 split by the host itself,
+# SplitCommandLine). Here the quoted source follows the quoted name at once. A pin: 0.0.301 passed it too.
+# Linux: the same arguments given by the shell.
+command-line = "{compiler}"{source} {output} -target "x y"
+compiler-exit = 2
+message = Error: The system "x y" after -target is not one UBE makes programs for
+linux-arguments = {source} {output} -target 'x y'

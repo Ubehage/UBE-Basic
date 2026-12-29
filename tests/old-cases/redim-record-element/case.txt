@@ -1,0 +1,8 @@
+# T23: ReDim, ReDim Preserve and Erase of an array member of a record array's element (X(2).Arr), also
+# after a member (O(1).Inner.Arr), in a record array member of an element (O(2).Items(3).Arr), of a dynamic and
+# a two-dimensional record array; its index is worked out once; error 9 for an index outside or reversed
+# bounds; Erase of a fixed member sets it to 0. VB6 measured 2026-12-13: the output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

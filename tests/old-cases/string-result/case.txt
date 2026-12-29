@@ -1,0 +1,4 @@
+# A Function that returns a String: its value starts empty at each call, and its String can be stored, compared, measured, joined and cut.
+compiler-exit = 0
+no-message = yes
+program-exit = 127

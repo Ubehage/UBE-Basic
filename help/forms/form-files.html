@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/form-files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form files and form classes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form-files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
+<header class="page-head"><h1>Form files and form classes</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">How a form is stored, and its predeclared instance.</p>
+<!-- body -->
+<section id="overview">
+<p>A form is stored in a text file with the extension <code>.frm</code>. The first part describes the window and its controls. The rest is code, as in a <a href="../objects/classes.html">class module</a>. A visual designer is not yet implemented, so write the first part in a text editor, or use a form file that was created with Visual Basic 6.</p>
+</section>
+<section id="structure"><h2>Structure of a form file</h2>
+<pre class="syntax"><code>VERSION 5.00
+Begin VB.Form formName
+   property = value
+   Begin VB.controlType controlName
+      property = value
+   End
+End
+Attribute VB_Name = "formName"
+Attribute VB_PredeclaredId = True
+[code]</code></pre>
+<dl>
+<dt><code>formName</code></dt><dd>The name of the form. Write the same name in both places. Code refers to the form by the name after <code>VB_Name</code>.</dd>
+<dt><code>property</code></dt><dd>A property of the form or the control, one per line, in any order. If a property is omitted, it has its default value.</dd>
+<dt><code>controlType</code></dt><dd>The type of the control, for example <code>Label</code>, <code>TextBox</code> or <code>ListBox</code>. See <a href="../forms/controls.html">Overview of controls</a>.</dd>
+<dt><code>controlName</code></dt><dd>The name of the control. Each control on a form must have a different name, except the elements of a <a href="../forms/control-arrays.html">control array</a>, which have the same name and different <code>Index</code> values.</dd>
+<dt><code>code</code></dt><dd>The code after the <code>Attribute</code> lines: <code>Option Explicit</code>, variables, event procedures and other procedures.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The controls <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a>, user controls and ActiveX controls cause a compiler error. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="nesting"><h2>Containers, menus and MDI forms</h2>
+<ul>
+<li><b>Containers.</b> A <a href="../forms/frame.html">Frame</a> or <a href="../forms/picturebox.html">PictureBox</a> can contain other controls. Write their <code>Begin</code> and <code>End</code> between those of the container. <code>Left</code> and <code>Top</code> are then relative to the container.</li>
+<li><b>Menus.</b> Each item of a menu is a <code>VB.Menu</code> block, and nested blocks form submenus. See <a href="../forms/menus.html">Menus on a form</a>.</li>
+<li><b>MDI forms.</b> The file of an <a href="../forms/mdiform.html">MDI form</a> begins with <code>Begin VB.MDIForm</code>. The line <code>MDIChild = -1</code> makes a form a child form.</li>
+</ul>
+<pre><code>Begin VB.Frame fraSize
+   Caption         =   "Size"
+   Height          =   1215
+   Left            =   240
+   Top             =   240
+   Width           =   2415
+   Begin VB.OptionButton optSize
+      Caption         =   "Small"
+      Height          =   255
+      Index           =   0
+      Left            =   240
+      Top             =   360
+      Width           =   1935
+   End
+   Begin VB.OptionButton optSize
+      Caption         =   "Large"
+      Height          =   255
+      Index           =   1
+      Left            =   240
+      Top             =   720
+      Width           =   1935
+   End
+End</code></pre>
+</section>
+<section id="values"><h2>Property values</h2>
+<table>
+<thead><tr><th>Type</th><th>Format</th><th>Example</th></tr></thead>
+<tbody><tr><td>String</td><td>In quotation marks. A quotation mark in the text is doubled.</td><td><code>Caption = "Say ""hello"""</code></td></tr>
+<tr><td>Number</td><td>As in code</td><td><code>Height = 375</code></td></tr>
+<tr><td>Boolean</td><td><code>-1</code> for True, <code>0</code> for False</td><td><code>MultiLine = -1  'True</code></td></tr>
+<tr><td>Color</td><td>A hexadecimal number in the order blue, green, red</td><td><code>BackColor = &amp;H00C0FFFF&amp;</code></td></tr>
+<tr><td>Font</td><td>A separate block</td><td>See below</td></tr>
+<tr><td>Picture, icon</td><td>The name of the <code>.frx</code> file and the position of the data in it</td><td><code>Icon = "FMain.frx":0000</code></td></tr>
+<tr><td>Shortcut key</td><td>The <a href="../forms/menu.html#shortcut">notation for keys</a></td><td><code>Shortcut = ^O</code></td></tr>
+</tbody></table>
+<p>An apostrophe (<code>'</code>) outside quotation marks starts a comment. Spaces and tabs before the names and around <code>=</code> are ignored.</p>
+<pre><code>BeginProperty Font
+   Name            =   "Arial"
+   Size            =   9.75
+   Weight          =   700
+   Italic          =   -1  'True
+EndProperty</code></pre>
+<p>In a font block, <code>Weight</code> is 400 for normal and 700 for bold text. <code>Underline</code>, <code>Strikethrough</code> and <code>Charset</code> can also be specified. Each control has its own font and does not inherit the font of the form.</p>
+<h3 id="frx">The .frx file</h3>
+<p>Visual Basic 6 stores pictures, icons, strings of several lines, and the items of a list in a second file with the extension <code>.frx</code>. The form file refers to them by the name of the file and a hexadecimal position. Keep the <code>.frx</code> file in the folder of the form file. The compiler reads it and embeds the data in the program, so the file is not needed at run time.</p>
+<p>A <code>.frx</code> file is binary and cannot be created with a text editor. In a form file that you write yourself, assign these values in <code>Form_Load</code> instead, for example with <a href="../forms/loadpicture.html">LoadPicture</a> or <code>AddItem</code>.</p>
+</section>
+<section id="size"><h2>Position and size</h2>
+<p><code>ClientWidth</code> and <code>ClientHeight</code> specify the size of the client area: the inside of the window, without title bar and borders. The defaults are 4800 and 3600. <code>ClientLeft</code> and <code>ClientTop</code> specify its position on the screen, and are used only if <code>StartUpPosition</code> is 0. All four are in <a href="../about/glossary.html#twip">twips</a>.</p>
+<p>If <code>StartUpPosition</code> is 0 or omitted, the upper-left corner of the client area is placed exactly at <code>ClientLeft</code> and <code>ClientTop</code>. If these are omitted too, it is placed in the corner of the screen, and the title bar is outside the screen. In a form file that you write yourself, therefore set <code>StartUpPosition = 2</code>, which centers the window on the screen.</p>
+<p>The <code>Left</code>, <code>Top</code>, <code>Width</code> and <code>Height</code> of a control are in twips, relative to the upper-left corner of the client area. A <code>ScaleMode</code> line does not change this. Visual Basic 6 also writes <code>ScaleWidth</code> and <code>ScaleHeight</code>. They are used only with <code>ScaleMode = 0</code>, a user-defined scale; otherwise they are ignored.</p>
+<p>Some properties can be set only in the form file, because they are needed when the window is created: <code>ControlBox</code>, <code>MinButton</code>, <code>MaxButton</code> and <code>StartUpPosition</code> of a form, <code>MultiLine</code> and <code>ScrollBars</code> of a text box. The pages of the <a href="../forms/form.html">form</a> and of each control list these properties.</p>
+</section>
+<section id="object"><h2>The predeclared instance</h2>
+<p>Each form module is a class. With <code>VB_PredeclaredId = True</code>, the name of the form also refers to a <a href="../about/glossary.html#predeclared-object">predeclared object</a>, an instance that is created when it is first used. <code>FMain.Show</code> therefore works without <code>New</code>.</p>
+<p>As with any class, <code>New</code> creates further instances:</p>
+<pre><code>Dim Second As New FMain
+Second.Show</code></pre>
+<p>Each instance has its own window, controls, properties and variables. In the form's code, <code>Me</code> refers to the instance for which the code is running, whereas <code>FMain</code> always refers to the predeclared instance. In a form that can have several instances, write <code>Me.Caption</code> or <code>Caption</code> instead of <code>FMain.Caption</code>.</p>
+<p>Without <code>VB_PredeclaredId = True</code>, only instances created with <code>New</code> exist, and <code>FMain.Show</code> causes the compiler error <code>unknown name FMain</code>.</p>
+</section>
+<section id="names"><h2>Names in the form module</h2>
+<ul>
+<li>In the form's code, a property or control can be used without the name of the form: <code>Caption</code> is the caption of this form, <code>txtName</code> is one of its controls.</li>
+<li>A module-level variable or a procedure cannot have the name of a member of the form. <code>Private Caption As String</code> causes the compiler error <code>Caption is already a member of Form</code>.</li>
+<li><code>Left(s, 2)</code>, with arguments, is the string function, also in a form. <code>Left</code> without arguments is the position of the form.</li>
+<li>Other modules can use the controls and the <code>Public</code> procedures and variables of the form: <code>FMain.txtName.Text</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program creates two instances of one form. Each instance counts its own clicks.</p>
+<p class="file-name">FCounter.frm</p>
+<pre data-example="main" data-file="FCounter.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FCounter
+   ClientHeight    =   1800
+   ClientLeft      =   1500
+   ClientTop       =   1500
+   ClientWidth     =   3600
+   StartUpPosition =   0  'Manual
+   Begin VB.Label lblCount
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   14.25
+         Weight          =   700
+      EndProperty
+      Alignment       =   2
+      Caption         =   "0"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   3120
+   End
+   Begin VB.CommandButton cmdCount
+      Caption         =   "Count"
+      Height          =   435
+      Left            =   900
+      TabIndex        =   1
+      Top             =   1020
+      Width           =   1800
+   End
+End
+Attribute VB_Name = "FCounter"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Count1 As Long              ' each instance has its own Count1
+
+Private Sub cmdCount_Click()
+    Count1 = Count1 + 1
+    lblCount.Caption = Count1
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Visitors As New FCounter, Cars As New FCounter
+
+    Visitors.Caption = "Visitors"
+    Cars.Caption = "Cars"
+    Cars.Left = Visitors.Left + Visitors.Width      ' side by side
+    Visitors.Show
+    Cars.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>The windows "Visitors" and "Cars" are displayed side by side. Clicks in one window do not change the number in the other. <code>Main</code> returns immediately, and its variables are released, but a loaded form remains in memory until it is unloaded.</p>
+</section>
+<section id="messages"><h2>Compiler errors</h2>
+<table>
+<thead><tr><th>Message</th><th>Cause</th></tr></thead>
+<tbody><tr><td><code>this is not a form file (it has no line that begins with Begin VB.Form)</code></td><td>The file is not a form file, or the first part is missing.</td></tr>
+<tr><td><code>this Begin has no End</code></td><td>An <code>End</code> is missing.</td></tr>
+<tr><td><code>this BeginProperty has no EndProperty</code></td><td>An <code>EndProperty</code> is missing.</td></tr>
+<tr><td><code>a form file holds a VB.Form or a VB.MDIForm, not ...</code></td><td>The file describes a user control or another component.</td></tr>
+<tr><td><code>expected Property = value</code></td><td>A line in the first part has no <code>=</code>.</td></tr>
+<tr><td><code>FMain has no Property Let ...</code></td><td>The form or the control does not have this property, or the property is not yet implemented.</td></tr>
+<tr><td><code>unknown type ...</code></td><td>The form contains a Data or OLE control, a user control or an ActiveX control, or the type of a control is misspelled.</td></tr>
+<tr><td><code>two controls are named ..., and not each has an Index</code></td><td>Two controls have the same name, but are not elements of a control array.</td></tr>
+<tr><td><code>the controls of the array ... are of different kinds</code></td><td>All elements of a control array must have the same type.</td></tr>
+<tr><td><code>the Index of a control is a number from 0 to 32767</code></td><td>An <code>Index</code> is outside this range.</td></tr>
+<tr><td><code>unknown Shortcut: ...</code></td><td>The key is not allowed as the shortcut key of a menu item.</td></tr>
+<tr><td><code>the file FMain.frx is missing (... is in it)</code></td><td>The <code>.frx</code> file is not in the folder of the form file.</td></tr>
+</tbody></table>
+</section>
+<section id="vb6"><h2>Differences from VB6</h2>
+<p>Form files from Visual Basic 6 can be used unchanged if they contain only standard controls other than Data and OLE. The properties <code>Palette</code> and those for <a href="../forms/dde.html">DDE</a> and <a href="../forms/data-binding.html">data binding</a> of controls are not yet implemented; remove these lines. A form cannot be the <code>Startup</code> object, because every program starts in <code>Sub Main</code>. See <a href="../forms/startup.html">Showing the first form</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/first-form.html">Lesson: Your first window</a> <a href="../compiler/project-files.html">Project files</a> <a href="../forms/form.html">Form</a> <a href="../migrate/index.html">Coming from another BASIC</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/index.html">&larr; Forms and controls</a><a class="next" href="../forms/startup.html">Showing the first form &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

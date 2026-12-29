@@ -1,0 +1,11 @@
+Inner 1 m1 String
+Inner 0 m1 String
+Inner 0 2.5 Double
+Inner 0 s String
+ptr True
+Inner 1 7 Integer
+Inner 0 7 Integer
+Inner 0 8 Integer
+ptr True
+5 1
+40

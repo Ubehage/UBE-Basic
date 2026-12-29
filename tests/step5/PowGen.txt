@@ -1,0 +1,4 @@
+tests/step5/PowGen.bas(3): error: the value of the constant A cannot be worked out
+tests/step5/PowGen.bas(4): error: the value of the constant B cannot be worked out
+tests/step5/PowGen.bas(5): error: the value of the constant C cannot be worked out
+tests/step5/PowGen.bas(6): error: the value of the constant D cannot be worked out

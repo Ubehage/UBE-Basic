@@ -1,0 +1,4 @@
+# A String compared with a number compares as numbers (0.0.279, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

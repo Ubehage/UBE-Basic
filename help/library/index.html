@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/index.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Library - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/index.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a></p>
+<header class="page-head"><h1>Library</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The functions and objects of the standard library, by subject.</p>
+<!-- body -->
+<section id="overview">
+<p>The standard library contains the functions, statements and objects that are available in every UBE program. It does not have to be installed separately or added to a project. The compiler includes only the parts that a program uses.</p>
+<table>
+<tr><th>Subject</th><th>Overview</th><th>Examples</th></tr>
+<tr><td>Strings</td><td><a href="../library/text.html">String functions</a></td><td><a href="../reference/left.html">Left$</a>, <a href="../reference/mid-function.html">Mid$</a>, <a href="../reference/instr.html">InStr</a>, <a href="../reference/replace.html">Replace</a>, <a href="../reference/split.html">Split</a></td></tr>
+<tr><td>Numbers</td><td><a href="../library/numbers.html">Numeric functions</a></td><td><a href="../reference/round.html">Round</a>, <a href="../reference/int.html">Int</a>, <a href="../reference/sqr.html">Sqr</a>, <a href="../reference/sin.html">Sin</a>, <a href="../reference/rnd.html">Rnd</a></td></tr>
+<tr><td>Conversion</td><td><a href="../library/conversion.html">Converting values</a></td><td><a href="../reference/cint.html">CInt</a>, <a href="../reference/val.html">Val</a>, <a href="../reference/cstr.html">CStr</a>, <a href="../reference/hex.html">Hex$</a></td></tr>
+<tr><td>Dates and times</td><td><a href="../library/dates.html">Date functions</a></td><td><a href="../reference/now.html">Now</a>, <a href="../reference/dateadd.html">DateAdd</a>, <a href="../reference/datediff.html">DateDiff</a>, <a href="../reference/weekday.html">Weekday</a></td></tr>
+<tr><td>Formatting</td><td><a href="../library/formatting.html">Formatting values</a></td><td><a href="../reference/format.html">Format$</a>, <a href="../reference/formatcurrency.html">FormatCurrency</a></td></tr>
+<tr><td>Selection and type information</td><td><a href="../reference/iif.html">IIf</a></td><td><a href="../reference/choose.html">Choose</a>, <a href="../reference/typename.html">TypeName</a>, <a href="../reference/isnumeric.html">IsNumeric</a></td></tr>
+<tr><td>Files</td><td><a href="../library/files.html">Working with files</a></td><td><a href="../reference/open.html">Open</a>, <a href="../reference/print-file.html">Print #</a>, <a href="../reference/line-input-file.html">Line Input #</a>, <a href="../reference/get-file.html">Get #</a></td></tr>
+<tr><td>Folders and disks</td><td><a href="../library/folders.html">Files and folders on disk</a></td><td><a href="../reference/dir.html">Dir$</a>, <a href="../reference/kill.html">Kill</a>, <a href="../reference/mkdir.html">MkDir</a></td></tr>
+<tr><td>Console</td><td><a href="../library/console.html">Console programs</a></td><td><a href="../reference/console.html">Console object</a></td></tr>
+<tr><td>Messages, sound and color</td><td><a href="../reference/msgbox.html">MsgBox</a></td><td><a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/beep.html">Beep</a>, <a href="../reference/rgb.html">RGB</a></td></tr>
+<tr><td>Forms, drawing and printing (Windows)</td><td><a href="../forms/index.html">Forms and controls</a></td><td><a href="../forms/loadpicture.html">LoadPicture</a>, <a href="../forms/clipboard.html">Clipboard</a>, <a href="../forms/printer.html">Printer</a>, <a href="../forms/screen.html">Screen</a></td></tr>
+<tr><td>The program and the system</td><td><a href="../reference/app.html">App object</a></td><td><a href="../reference/command.html">Command$</a>, <a href="../reference/environ.html">Environ$</a>, <a href="../reference/shell.html">Shell</a></td></tr>
+<tr><td>Settings</td><td><a href="../library/settings.html">Program settings</a></td><td><a href="../reference/savesetting.html">SaveSetting</a>, <a href="../reference/getsetting.html">GetSetting</a></td></tr>
+<tr><td>Loans and investments</td><td><a href="../library/financial.html">Financial functions</a></td><td><a href="../reference/pmt.html">Pmt</a>, <a href="../reference/rate.html">Rate</a>, <a href="../reference/fv.html">FV</a></td></tr>
+</table>
+<p>The statements of the language, such as <code>If</code> and <code>For</code>, are described under <a href="../language/index.html">Language</a>. <a href="../threads/index.html">Threads</a> and <a href="../system/index.html">system calls</a> have their own sections.</p>
+</section>
+<section id="using"><h2>Calling a function</h2>
+<p>A function returns a value. Write its name with the arguments in parentheses wherever the value is needed, for example in a calculation or as an argument of another function:</p>
+<pre><code>area = Sqr(16) * 2
+short = Left$(Trim$(name), 10)</code></pre>
+<p>In the syntax descriptions, arguments in <code>[ ]</code> are optional. The other symbols are explained in <a href="../about/notation.html">Syntax notation</a>. To omit arguments in the middle of the list, use <a href="../reference/named-arguments.html">named arguments</a>.</p>
+</section>
+<section id="names"><h2>Name conflicts</h2>
+<p>A procedure in your program can have the same name as a library function. The name then refers to your procedure. To call the library function, use a <a href="../language/qualified-names.html">qualified name</a>. A variable cannot have the name of a library function, such as <code>Left</code> or <code>Year</code>.</p>
+</section>
+<section id="errors"><h2>Common errors</h2>
+<p>If a function cannot process its arguments, it raises an error. The most common errors are:</p>
+<table>
+<tr><th>Error</th><th>Message</th><th>Usual cause</th></tr>
+<tr><td>5</td><td>Invalid procedure call or argument</td><td>A value outside the allowed range, such as a negative length</td></tr>
+<tr><td>6</td><td>Overflow</td><td>The result does not fit in the type</td></tr>
+<tr><td>13</td><td>Type mismatch</td><td>A string that does not represent a number, where a number is required</td></tr>
+<tr><td>94</td><td>Invalid use of Null</td><td>Null where a value is required</td></tr>
+</table>
+<p><a href="../language/errors.html">How errors work</a> describes how to handle errors. The page of each function lists the errors that it raises.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../about/status.html">Implementation status</a><a href="../tables/index.html">Tables</a><a href="../language/data-types.html">Data types</a><a href="../learn/index.html">Learn UBE</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/type-libraries.html">&larr; Type libraries</a><a class="next" href="../library/text.html">String functions &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

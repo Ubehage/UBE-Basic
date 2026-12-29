@@ -1,0 +1,4 @@
+# VB6: Range has no values.
+compiler-exit = 1
+message = {source}(2,9): error:
+message = Range has no values

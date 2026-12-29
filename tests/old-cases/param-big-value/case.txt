@@ -1,0 +1,3 @@
+# An argument beyond 64 bits that does not fit is error 6.
+compiler-exit = 0
+program-exit = 4

@@ -1,0 +1,4 @@
+# #Foo.
+# VB6 (measured 2026-12-23): Line 2 : Syntax error (the build fails)
+compiler-exit = 1
+message = {source}(4,1): error: #Foo is no directive: the directives are #If, #ElseIf, #Else, #End If and #Const (VB6: Syntax error).

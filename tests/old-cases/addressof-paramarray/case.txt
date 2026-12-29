@@ -1,0 +1,4 @@
+# AddressOf (T42) of a ParamArray is refused with a message.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = X cannot be called by the system: it takes a ParamArray, which the system cannot pass.

@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/procedures.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Procedures - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/procedures.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Procedures</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Divide a program into named blocks with Sub and Function.</p>
+<!-- body -->
+<section id="overview">
+<p>As a program grows, a single <code>Main</code> becomes long and difficult to understand. A <strong>procedure</strong> is a named group of statements that performs one task. You have already used built-in procedures, such as <code>Round</code>, <code>Len</code> and <code>Console.WriteLine</code>. In this lesson you write your own.</p>
+</section>
+<section><h2 id="sub">Sub procedures</h2>
+<pre data-example="sub"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    DrawLine
+    Console.WriteLine "Shopping list"
+    DrawLine
+    Console.WriteLine "Bread"
+    Console.WriteLine "Cheese"
+    DrawLine
+End Sub
+
+Sub DrawLine()
+    Console.WriteLine String$(20, "-")
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="sub"><code>--------------------
+Shopping list
+--------------------
+Bread
+Cheese
+--------------------</code></pre>
+<p>The program still starts at <code>Main</code>. The statement <code>DrawLine</code> <strong>calls</strong> the <a href="../reference/sub.html">Sub</a> with that name: the statements in <code>DrawLine</code> are executed, and then execution continues in <code>Main</code> after the call.</p>
+<p>The statement that prints the line is written only once. To use asterisks instead of hyphens, you change one statement instead of three. In addition, <code>Main</code> now reads like a summary of the program.</p>
+<p>The order of the procedures in the file does not matter. A procedure cannot be defined inside another procedure.</p>
+</section>
+<section><h2 id="value">Parameters and arguments</h2>
+<p>A procedure can receive values from its caller. Declare a variable for each value between the parentheses:</p>
+<pre data-example="value"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    WriteTitle "Shopping list"
+    Console.WriteLine "Bread"
+    WriteTitle "Things to do"
+    Console.WriteLine "Call Karen"
+End Sub
+
+Sub WriteTitle(ByVal Title As String)
+    Console.WriteLine
+    Console.WriteLine UCase$(Title)
+    Console.WriteLine String$(Len(Title), "=")
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="value"><code>
+SHOPPING LIST
+=============
+Bread
+
+THINGS TO DO
+============
+Call Karen</code></pre>
+<p><code>Title</code> is a <strong>parameter</strong>, a variable that receives a value when the procedure is called. The value in the call is the <strong>argument</strong>. In the first call, the argument "Shopping list" is passed to <code>Title</code>, and in the second call "Things to do". <code>ByVal</code> means that the procedure receives a copy of the value; the <a href="../learn/parameters.html">next lesson</a> explains it.</p>
+<p>The arguments of a Sub are written without parentheses: <code>WriteTitle "Shopping list"</code>.</p>
+</section>
+<section><h2 id="function">Function procedures</h2>
+<p>A <a href="../reference/function.html">Function</a> is a procedure that returns a value. <code>As Double</code> after the parentheses specifies the type of the <strong>return value</strong>. To set the return value, assign it to the name of the function:</p>
+<pre data-example="function"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Warm As Double
+
+    Console.Show
+    Console.WriteLine "Water boils at " &amp; Fahrenheit(100) &amp; " F"
+    Warm = Fahrenheit(21)
+    Console.WriteLine "A nice room has " &amp; Warm &amp; " F"
+    If Fahrenheit(38) &gt; 100 Then Console.WriteLine "38 C is a fever"
+End Sub
+
+' Converts degrees Celsius to degrees Fahrenheit.
+Function Fahrenheit(ByVal Celsius As Double) As Double
+    Fahrenheit = Celsius * 9 / 5 + 32
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="function"><code>Water boils at 212 F
+A nice room has 69.8 F
+38 C is a fever</code></pre>
+<p>A function call can be used wherever a value is allowed: in a calculation, after <code>&amp;</code> or in a condition. Its arguments are enclosed in parentheses, which separate them from the rest of the expression.</p>
+<p>Inside the function, its name can be used like a variable: you can read the current return value and change it before the function ends.</p>
+<table>
+<tr><th></th><th>Sub</th><th>Function</th></tr>
+<tr><td>Purpose</td><td>Performs an action</td><td>Calculates and returns a value</td></tr>
+<tr><td>Suitable name</td><td>The action: <code>DrawLine</code>, <code>SaveList</code></td><td>The result: <code>Fahrenheit</code>, <code>Average</code></td></tr>
+<tr><td>Call</td><td><code>DrawLine</code></td><td><code>X = Fahrenheit(100)</code></td></tr>
+</table>
+</section>
+<section><h2 id="local">Local variables</h2>
+<p>A variable that is declared in a procedure is a <strong>local variable</strong>. It is created when the procedure is called, is available only there, and is destroyed when the procedure ends. In this program, both procedures have a variable <code>I</code>. The two variables are independent of each other:</p>
+<pre data-example="local"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim I As Long
+
+    Console.Show
+    For I = 1 To 3
+        Console.WriteLine I &amp; ": " &amp; Stars(I * 2)
+    Next I
+End Sub
+
+Function Stars(ByVal Count As Long) As String
+    Dim I As Long, Text As String
+
+    For I = 1 To Count
+        Text = Text &amp; "* "
+    Next I
+    Stars = Text
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="local"><code>1: * *
+2: * * * *
+3: * * * * * *</code></pre>
+<p>You can therefore call a procedure without knowing its internal details.</p>
+</section>
+<section><h2 id="exit">Exiting a procedure</h2>
+<p><a href="../reference/exit.html">Exit Sub</a> and <code>Exit Function</code> return to the caller immediately. Use them when the result is known or when there is nothing to do:</p>
+<pre data-example="exit"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Is 91 a prime number? " &amp; IsPrime(91)
+    Console.WriteLine "Is 97 a prime number? " &amp; IsPrime(97)
+End Sub
+
+Function IsPrime(ByVal Number As Long) As Boolean
+    Dim I As Long
+
+    If Number &lt; 2 Then Exit Function        ' returns False
+    For I = 2 To Int(Sqr(Number))           ' up to the square root
+        If Number Mod I = 0 Then Exit Function
+    Next I
+    IsPrime = True
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="exit"><code>Is 91 a prime number? False
+Is 97 a prime number? True</code></pre>
+<p>If no value is assigned to the name of a function, it returns the default value of its type: 0, an empty string or False.</p>
+<p>The loop needs to test divisors only up to the square root of the number. If a number has a divisor that is larger than its square root, the corresponding other factor is smaller than the square root, so the loop has already found it.</p>
+</section>
+<section><h2 id="when">When to write a procedure</h2>
+<ul>
+<li>The same statements appear in more than one place.</li>
+<li>A group of statements needs a comment that describes its purpose, such as "calculate the discount". Move the statements into a procedure with that name.</li>
+<li>A procedure is too long to fit on the screen.</li>
+</ul>
+<p>A good procedure performs one task, and its name describes that task.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a function <code>Larger</code> that returns the larger of two numbers. Separate the two parameters with a comma.</li>
+<li>Write a function <code>Reversed</code> that returns a string in reverse order. Use it to test whether "racecar" is a palindrome, a word that reads the same in both directions.</li>
+<li>In the <a href="../learn/project-guessing-game.html">guessing game</a>, move the input and validation of a guess into a function <code>AskGuess</code>.</li>
+</ul>
+<details><summary>Answers to the first two exercises</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Word As String
+
+    Console.Show
+    Console.WriteLine Larger(12, 30)
+    Word = "racecar"
+    Console.WriteLine Word &amp; " is a palindrome: " &amp; (Word = Reversed(Word))
+End Sub
+
+Function Larger(ByVal A As Double, ByVal B As Double) As Double
+    If A &gt; B Then Larger = A Else Larger = B
+End Function
+
+Function Reversed(ByVal Text As String) As String
+    Dim I As Long, Result As String
+
+    For I = Len(Text) To 1 Step -1
+        Result = Result &amp; Mid$(Text, I, 1)
+    Next I
+    Reversed = Result
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>30
+racecar is a palindrome: True</code></pre>
+<p>In <code>Larger</code>, the entire <code>If</code> statement, including <code>Else</code>, is on one line. This form is suitable when both parts are short.</p>
+</details>
+<p>Next: <a href="../learn/parameters.html">Passing arguments</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/project-guessing-game.html">&larr; Project: a guessing game</a><a class="next" href="../learn/parameters.html">Passing arguments &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

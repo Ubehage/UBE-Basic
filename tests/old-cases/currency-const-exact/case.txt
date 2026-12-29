@@ -1,0 +1,7 @@
+# 600 Currency constants (T19.6d) against the same expressions worked out while the program runs: 200 products
+# of two Currencies, 200 Doubles made a Currency (As Currency), 200 Currencies / 7 (Doubles). The products and
+# Currencies are checked against exact values (BigInteger; a script with a fixed seed, 2026-12-11), so a constant
+# has exactly the value the program gets.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

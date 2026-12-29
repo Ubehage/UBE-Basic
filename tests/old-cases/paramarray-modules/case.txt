@@ -1,0 +1,5 @@
+# A ParamArray procedure of another module, called with and without its name in front (0.0.105).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,18 @@
+left []
+ucase [] 8
+mid []
+cstr []
+times 0 2
+neg 0 2
+not -1 2
+plusstr 3 8
+vartype 0 Empty
+isempty True
+div 0
+case0 match
+casestr match
+mid concat [ab]
+iif |
+error []
+cmp True True True
+err 0

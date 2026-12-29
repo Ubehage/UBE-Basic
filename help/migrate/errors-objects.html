@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/errors-objects.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Error and object differences from VB6 - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/errors-objects.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from VB6</p>
+<header class="page-head"><h1>Error and object differences from VB6</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Changes in Err, Resume Next and late binding.</p>
+<!-- body -->
+<section id="overview">
+<p>Error handling and objects work as in VB6, including <code>On Error GoTo</code>, <code>Resume</code>, <code>Err</code>, <code>Set</code> and <code>Class_Terminate</code>. The differences on this page concern cases in which the behavior of VB6 often led to errors. Code that avoided these cases works without changes.</p>
+</section>
+<section id="tests"><h2>Errors in a condition</h2>
+<p>After <a href="../reference/on-error.html">On Error Resume Next</a>, VB6 continues with the next statement when an error occurs. If the error occurs in the condition of an <code>If</code>, the next statement is the first one in the <code>Then</code> block. VB6 therefore executed the block although the condition was never evaluated successfully:</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim FileCount As Long, Bytes As Long
+
+    Console.Show
+    On Error Resume Next
+    If Bytes / FileCount &gt; 1000 Then               ' 0 / 0: error 6
+        Console.WriteLine "Deleting large files"    ' VB6 does this
+    Else
+        Console.WriteLine "Nothing to delete"
+    End If
+    Console.WriteLine "Err: " &amp; Err.Number &amp; ", " &amp; Err.Description
+
+    Err.Number = 9                              ' changes Description too
+    Console.WriteLine "Err: " &amp; Err.Number &amp; ", " &amp; Err.Description
+
+    Err.Clear
+    Console.WriteLine "Err: " &amp; Err.Number &amp; _
+        ", LastError: " &amp; LastError.Number
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Nothing to delete
+Err: 6, Overflow
+Err: 9, Subscript out of range
+Err: 0, LastError: 6</code></pre>
+<p>In UBE, a condition that raises an error counts as False: <code>If</code> continues with its <code>Else</code> block, and a <code>Do While</code> loop ends. If the expression of a <code>Select Case</code> raises an error, <code>Case Else</code> is executed. As in VB6, <code>Err</code> contains the error.</p>
+</section>
+<section id="err"><h2>The Err object</h2>
+<ul>
+<li><strong><code>Err.Description</code> follows <code>Err.Number</code>.</strong> If you set the number, the description changes to the text of that error. In VB6, the description remained unchanged.</li>
+<li><strong><code>Err.Raise</code> without a description</strong> uses the standard text of the error number.</li>
+<li><strong><code>Err.HelpContext</code></strong> is 0 unless you set it. In VB6 it contained a topic number of the VB6 help file.</li>
+<li><strong><a href="../reference/erl.html">Erl</a></strong> supports line numbers above 65535.</li>
+<li><strong>Errors in <code>Class_Terminate</code></strong>, including those that it handles itself, do not change <code>Err</code> for the code that released the object.</li>
+<li><strong><a href="../reference/lasterror.html">LastError object</a></strong> is new. It contains the most recent error, even after <code>Err.Clear</code>.</li>
+</ul>
+<p>The error numbers and descriptions are the same as in VB6. They are listed in <a href="../tables/error-numbers.html">Error numbers</a>.</p>
+</section>
+<section id="unhandled"><h2>Unhandled errors</h2>
+<p>After an <a href="../about/glossary.html#unhandled-error">unhandled error</a>, a windowed program displays a message box and terminates, as in VB6. A <a href="../library/console.html">console program</a> writes the message to the terminal and terminates with exit code 1. It does not display a message box, so a script that started the program is not blocked.</p>
+<p>An unhandled error in a thread ends only that thread. The error is raised again in the code that calls <code>Wait</code> for the thread. See <a href="../threads/starting.html">Starting threads and waiting for them</a>.</p>
+</section>
+<section id="objects"><h2>Objects</h2>
+<ul>
+<li>The lifetime of an object is the same as in VB6: when the last reference is released, <a href="../reference/class-terminate.html">Class_Terminate</a> runs and the object is destroyed. Two objects that refer to each other are still never released automatically. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</li>
+<li><a href="../reference/callbyname.html">CallByName</a>, <a href="../reference/object-type.html">As Object</a> and default members work as in VB6, for your own classes and for <a href="../objects/com.html">COM objects</a>.</li>
+<li>Every <a href="../reference/type.html">Type</a> can be stored in a Variant and in a <a href="../reference/collection.html">Collection</a>. In VB6 this was possible only for types of ActiveX projects. Accessing the fields through the Variant is not yet implemented: <code>v.Title</code> raises error 424. Assign the value to a variable of the Type first.</li>
+<li>A 64-bit program can load only 64-bit DLLs. Creating an object of a class in a 32-bit DLL raises error 429 (ActiveX component can't create object).</li>
+<li>References to type libraries are not yet supported, so <code>Dim x As New Dictionary</code> does not compile. Use <code>Dim x As Object</code> and <code>Set x = CreateObject("Scripting.Dictionary")</code> instead. Declare the constants of the library that you use with <a href="../reference/const.html">Const</a>. Handling events of such objects is not yet implemented.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Search a VB6 program for <code>On Error Resume Next</code> followed by an <code>If</code>. Does the program depend on the <code>Then</code> block being executed after an error in the condition?</li>
+<li>Search for <code>Err.Description = ""</code> and similar statements that reset the description. They are no longer necessary.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/errors.html">How errors work</a><a href="../reference/err.html">Err object</a><a href="../reference/on-error.html">On Error</a><a href="../objects/binding.html">Early and late binding</a><a href="../objects/type-libraries.html">Type libraries</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/files.html">&larr; Files created by VB6</a><a class="next" href="../migrate/new-features.html">New in UBE &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

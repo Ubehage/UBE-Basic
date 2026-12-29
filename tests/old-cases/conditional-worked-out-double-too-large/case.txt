@@ -1,0 +1,4 @@
+# A number too large for a Double in an #If that is worked out is an error, at the number (0.0.301 fix round 1 keeps
+# such a fault on its piece and gives it only where the line is worked out: conditional-skipped-double-*).
+compiler-exit = 1
+message = {source}(5,5): error: The number 1E999 is too large for a Double (about 1.8E+308 at most).

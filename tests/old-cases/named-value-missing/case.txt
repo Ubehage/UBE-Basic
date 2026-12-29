@@ -1,0 +1,4 @@
+# A name without its value (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(7,26): error:
+message = A value was expected here

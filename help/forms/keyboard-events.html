@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/keyboard-events.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Keyboard events - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/keyboard-events.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Keyboard events</h1><div class="metadata"><span class="badge library">Event</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">KeyDown, KeyPress and KeyUp.</p>
+<!-- body -->
+<section id="overview">
+<p><code>KeyPress</code> reports the character that was typed. <code>KeyDown</code> and <code>KeyUp</code> report the key that was pressed or released, including keys that produce no character, such as F1 and the arrow keys.</p>
+<pre class="syntax"><code>Private Sub object_KeyDown(KeyCode As Integer, Shift As Integer)
+Private Sub object_KeyPress(KeyAscii As Integer)
+Private Sub object_KeyUp(KeyCode As Integer, Shift As Integer)
+form.KeyPreview [= boolean]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>The control that has the focus, or <code>Form</code>.</dd>
+<dt><code>KeyCode</code></dt><dd>The key: <code>vbKeyF1</code>, <code>vbKeyDown</code>, <code>vbKeyA</code> and so on. See <a href="../tables/key-codes.html">Key codes</a>.</dd>
+<dt><code>Shift</code></dt><dd>The modifier keys that are held down: the sum of <code>vbShiftMask</code> (1), <code>vbCtrlMask</code> (2) and <code>vbAltMask</code> (4).</dd>
+<dt><code>KeyAscii</code></dt><dd>The <a href="../about/glossary.html#character-code">character code</a>, as returned by <a href="../reference/asc.html">Asc</a>. <code>Chr(KeyAscii)</code> returns the character.</dd>
+<dt><code>KeyPreview</code></dt><dd>If <code>True</code>, each of the three events occurs first for the form and then for the control.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="which"><h2>Choosing an event</h2>
+<ul>
+<li>To process the <strong>characters</strong> that the user types, use <code>KeyPress</code>. It distinguishes uppercase and lowercase letters and follows the keyboard layout.</li>
+<li>To react to a specific <strong>key</strong>, such as a function key, an arrow key, Delete or a combination with Ctrl, use <code>KeyDown</code>.</li>
+<li>To determine how long a key is <strong>held down</strong>, for example in a game, use <code>KeyDown</code> and <code>KeyUp</code>.</li>
+</ul>
+<p><code>KeyCode</code> identifies the key and not the character: the A key returns <code>vbKeyA</code> with and without Shift.</p>
+</section>
+<section id="stop"><h2>Canceling or changing a key</h2>
+<p>If you assign another character code to <code>KeyAscii</code> in <code>KeyPress</code>, that character is entered instead. <code>KeyAscii = 0</code> cancels the character.</p>
+<p><code>KeyCode = 0</code> in <code>KeyDown</code> cancels keys such as the arrow keys and Delete. It does not cancel the character of a key; use <code>KeyPress</code> for that.</p>
+<p>If <code>KeyPreview</code> is <code>True</code>, the form processes the key first. If the form sets the code to 0, the control does not receive the key.</p>
+</section>
+<section id="shift"><h2>Shift, Ctrl and Alt</h2>
+<p>Test for a modifier key with <code>And</code>, so that the condition is also true if other modifier keys are held down:</p>
+<pre><code>If KeyCode = vbKeyS And (Shift And vbCtrlMask) &lt;&gt; 0 Then Save</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>For each key the order of events is <code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code>. While the key is held down, <code>KeyDown</code> and <code>KeyPress</code> occur repeatedly.</li>
+<li><code>KeyPress</code> also occurs for Backspace (8), Enter (13), Esc (27) and Ctrl with a letter (1 to 26). A procedure that filters characters should not cancel codes below 32, because the user could then no longer delete or copy text.</li>
+<li>Some keys do not cause these events, because the form processes them: Tab; the arrow keys while a <code>CommandButton</code>, <code>CheckBox</code> or <code>OptionButton</code> has the focus; Enter if there is a default button or a button has the focus; Esc if there is a cancel button. <code>KeyPreview</code> does not change this.</li>
+<li>Controls that cannot receive the focus, such as <code>Label</code>, <code>Image</code> and <code>Frame</code>, have no keyboard events. The form receives them if no control can have the focus, or if <code>KeyPreview</code> is <code>True</code>.</li>
+<li>For a character with a code above 32,767, such as some Chinese characters and emoji, <code>KeyAscii</code> is 63, the code of the question mark. If you do not change <code>KeyAscii</code>, the correct character is entered.</li>
+<li>Text can also be entered by pasting, which does not cause these events. A filter in <code>KeyPress</code> is therefore not sufficient; validate the text before you use it.</li>
+</ul>
+</section>
+<section id="coming"><h2>Differences from VB6</h2>
+<p><code>KeyAscii</code> is the Unicode code of the character, as returned by <code>Asc</code> in UBE. For the letters A to Z, digits and punctuation marks it is the same as in VB6.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This form contains a text box for a number of tickets. The text box accepts only digits, and the Up and Down keys increase and decrease the number.</p>
+<p class="file-name">FTickets.frm</p>
+<pre data-example="main" data-file="FTickets.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FTickets
+   Caption         =   "Tickets"
+   ClientHeight    =   1500
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblTickets
+      Caption         =   "&amp;Number of tickets:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1800
+   End
+   Begin VB.TextBox txtTickets
+      Alignment       =   1
+      Height          =   315
+      Left            =   2160
+      MaxLength       =   3
+      TabIndex        =   1
+      Text            =   "1"
+      Top             =   240
+      Width           =   1800
+   End
+   Begin VB.Label lblHelp
+      Caption         =   "Arrow up: one more. Arrow down: one less."
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   900
+      Width           =   3720
+   End
+End
+Attribute VB_Name = "FTickets"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub txtTickets_KeyPress(KeyAscii As Integer)
+    If KeyAscii &lt; 32 Then Exit Sub          ' Backspace, Ctrl+C and others
+    If KeyAscii &lt; Asc("0") Or KeyAscii &gt; Asc("9") Then KeyAscii = 0
+End Sub
+
+Private Sub txtTickets_KeyDown(KeyCode As Integer, Shift As Integer)
+    Dim Tickets As Long
+
+    Tickets = Val(txtTickets.Text)
+    Select Case KeyCode
+        Case vbKeyUp
+            If Tickets &lt; 999 Then txtTickets.Text = Tickets + 1
+            KeyCode = 0                             ' cancel the key
+        Case vbKeyDown
+            If Tickets &gt; 1 Then txtTickets.Text = Tickets - 1
+            KeyCode = 0
+    End Select
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTickets.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Typed letters are ignored and digits are entered. While you hold down the Up key, the number increases continuously.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/key-codes.html">Key codes</a> <a href="../forms/focus.html">Focus and tab order</a> <a href="../forms/mouse-events.html">Mouse events and pointer</a> <a href="../reference/asc.html">Asc</a> <a href="../reference/chr.html">Chr</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/change-click-scroll.html">&larr; Change, Click and Scroll</a><a class="next" href="../forms/mouse-events.html">Mouse events and pointer &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

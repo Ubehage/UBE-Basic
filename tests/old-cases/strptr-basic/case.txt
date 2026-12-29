@@ -1,0 +1,4 @@
+# StrPtr is the address of a String's characters (UTF-16, a 0 after them): what the variable holds.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

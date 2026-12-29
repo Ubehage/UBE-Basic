@@ -1,0 +1,3 @@
+# VB6: Resume in a procedure without a handler is error 20; in UBE the statement is skipped.
+compiler-exit = 0
+program-exit = 20

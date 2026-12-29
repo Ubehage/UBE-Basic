@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/event-patterns.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Event patterns - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/event-patterns.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Working with events</p>
+<header class="page-head"><h1>Event patterns</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Cancel an action, report progress and handle the events of many objects.</p>
+<!-- body -->
+<section id="overview">
+<p>This page shows established solutions for common tasks with events. The rules on which they are based are described in <a href="../objects/events.html">Events and event procedures</a>.</p>
+</section>
+<section><h2 id="cancel">Cancelable actions</h2>
+<p>Raise an event <strong>before</strong> the action, with a <code>ByRef</code> parameter that is initially False. If a listener sets it to True, do not perform the action. Raise a second event after the action for listeners that only need to be notified.</p>
+<p class="file-name">Document.cls</p>
+<pre data-example="cancel" data-file="Document.cls"><code>Option Explicit
+
+Public Event BeforeClose(ByRef Cancel As Boolean)
+Public Event Closed()
+
+Public Changed As Boolean
+
+Public Function TryClose() As Boolean
+    Dim Cancel As Boolean
+    RaiseEvent BeforeClose(Cancel)
+    If Cancel Then Exit Function        ' returns False
+    RaiseEvent Closed
+    TryClose = True
+End Function</code></pre>
+<p class="file-name">Guard.cls</p>
+<pre data-example="cancel" data-file="Guard.cls"><code>Option Explicit
+
+Private WithEvents mDoc As Document
+
+Public Sub Watch(ByVal Doc As Document)
+    Set mDoc = Doc
+End Sub
+
+Private Sub mDoc_BeforeClose(ByRef Cancel As Boolean)
+    If mDoc.Changed Then
+        Console.WriteLine "Not saved yet!"
+        Cancel = True                   ' do not set it to False here
+    End If
+End Sub
+
+Private Sub mDoc_Closed()
+    Console.WriteLine "Closed"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="cancel" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Letter As New Document, G As New Guard
+
+    Console.Show
+    G.Watch Letter
+    Letter.Changed = True
+    Console.WriteLine "Try 1: " &amp; Letter.TryClose
+    Letter.Changed = False
+    Console.WriteLine "Try 2: " &amp; Letter.TryClose
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="cancel"><code>Not saved yet!
+Try 1: False
+Closed
+Try 2: True</code></pre>
+<p>If there are several listeners, any one of them can cancel the action, provided that none of them sets <code>Cancel</code> to False. That would override the decision of an earlier listener.</p>
+</section>
+<section><h2 id="progress">Progress reports</h2>
+<p>A long operation can raise an event at intervals to report its progress, independently of how or whether the progress is displayed. Raise the event at reasonable intervals, not for each of a million items, and let the listener cancel the operation through a <code>ByRef</code> parameter. The page <a href="../reference/event.html">Event</a> contains an example.</p>
+</section>
+<section><h2 id="many">Handling the events of many objects</h2>
+<p>An array or a Collection cannot be declared <code>WithEvents</code>. Write a small class that handles the events of <strong>one</strong> object, and create an instance of it for each object. Each instance forwards the events to a common object and identifies the source.</p>
+<p class="file-name">Sensor.cls</p>
+<pre data-example="many" data-file="Sensor.cls"><code>Option Explicit
+
+Public Event Changed(ByVal Value As Double)
+
+Public Sub Report(ByVal Value As Double)
+    RaiseEvent Changed(Value)
+End Sub</code></pre>
+<p class="file-name">SensorEar.cls</p>
+<pre data-example="many" data-file="SensorEar.cls"><code>Option Explicit
+
+' Handles the events of one sensor and forwards them to the greenhouse
+Private WithEvents mSensor As Sensor
+Private mPlace As String
+Private mHouse As Greenhouse
+
+Public Sub Connect(ByVal S As Sensor, ByVal Place As String, _
+        ByVal House As Greenhouse)
+    Set mSensor = S
+    mPlace = Place
+    Set mHouse = House
+End Sub
+
+Private Sub mSensor_Changed(ByVal Value As Double)
+    mHouse.SensorChanged mPlace, Value
+End Sub</code></pre>
+<p class="file-name">Greenhouse.cls</p>
+<pre data-example="many" data-file="Greenhouse.cls"><code>Option Explicit
+
+Private mEars As New Collection
+
+Public Function AddSensor(ByVal Place As String) As Sensor
+    Dim Ear As New SensorEar
+    Set AddSensor = New Sensor
+    Ear.Connect AddSensor, Place, Me
+    mEars.Add Ear                       ' keeps the listener alive
+End Function
+
+' Receives the values of all sensors
+Friend Sub SensorChanged(ByVal Place As String, ByVal Value As Double)
+    Console.WriteLine Place &amp; ": " &amp; Value &amp; IIf(Value &gt; 30, " hot!", "")
+End Sub
+
+Public Sub Shut()
+    Set mEars = New Collection          ' breaks the circular reference
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="many" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim House As New Greenhouse, Door As Sensor, Roof As Sensor
+
+    Console.Show
+    Set Door = House.AddSensor("door")
+    Set Roof = House.AddSensor("roof")
+    Door.Report 18.5
+    Roof.Report 33
+    House.Shut
+    Roof.Report 40                      ' no listener any more
+    Console.WriteLine "Done"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="many"><code>door: 18.5
+roof: 33 hot!
+Done</code></pre>
+<p>The <code>Greenhouse</code> object refers to the <code>SensorEar</code> objects, and each of them refers back to the <code>Greenhouse</code> object. This is a <a href="../objects/lifetime.html#circle">circular reference</a>, which the method <code>Shut</code> breaks.</p>
+</section>
+<section><h2 id="callback">Interfaces as an alternative to events</h2>
+<p>The source can also call its listeners through an <a href="../objects/interfaces.html">interface</a>. Each listener implements the interface and passes a reference to itself to the source.</p>
+<pre><code>' Listener.cls: the interface
+Public Sub PriceChanged(ByVal Item As String, ByVal Price As Currency)
+End Sub
+
+' In the source: a Collection of listeners
+For i = 1 To mListeners.Count
+    Set L = mListeners(i)               ' L As Listener
+    L.PriceChanged Item, Price
+Next i</code></pre>
+<table>
+<tr><th></th><th>Event</th><th>Interface</th></tr>
+<tr><td>Listeners</td><td>Any number; each connects itself</td><td>Any number; the source must maintain a list</td></tr>
+<tr><td>Missing procedure</td><td>The event is ignored</td><td>Compiler error</td></tr>
+<tr><td>Unhandled error in the listener</td><td>Terminates the program</td><td>Is passed to the source</td></tr>
+<tr><td>References</td><td>The source does not keep the listener alive</td><td>The source keeps the listener alive</td></tr>
+<tr><td>Return value</td><td>Only through a <code>ByRef</code> parameter</td><td>Possible, with a Function</td></tr>
+<tr><td>Several sources, one listener</td><td>One <code>WithEvents</code> variable for each source</td><td>No additional code</td></tr>
+</table>
+<p>Use events if the source does not depend on its listeners. Use an interface if the source needs a return value, or if one object listens to many sources.</p>
+</section>
+<section><h2 id="busy">Preventing recursive events</h2>
+<p>If an event procedure changes the source, the source may raise the same event again. Use a variable to ignore events that the procedure itself causes:</p>
+<pre><code>Private Sub mCell_Changed()
+    If mBusy Then Exit Sub
+    mBusy = True
+    mCell.Text = UCase$(mCell.Text)     ' would raise Changed again
+    mBusy = False
+End Sub</code></pre>
+</section>
+<section><h2 id="names">Designing events</h2>
+<ul>
+<li>Name an event after what has happened (<code>Closed</code>, <code>Changed</code>) or is about to happen (<code>BeforeClose</code>).</li>
+<li>Raise an event at the end of a method, when the object is in a consistent state, because a listener may call any member of the object immediately.</li>
+<li>Do not raise a change event if nothing has changed.</li>
+<li>Pass the information that the listener needs as arguments. Also pass <code>Me</code> if one procedure handles the events of several sources.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../objects/events.html">Events and event procedures</a><a href="../objects/lifetime.html">The lifetime of an object</a><a href="../reference/event.html">Event</a><a href="../reference/withevents.html">WithEvents</a><a href="../learn/events.html">Lesson: Events</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/events.html">&larr; Events and event procedures</a><a class="next" href="../reference/new.html">New &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

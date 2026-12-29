@@ -1,0 +1,5 @@
+# A damaged module in the Windows part: its own message, no crash. The program calls the damaged Two (its
+# statements are read when a program first uses it, since 0.0.158).
+compiler-exit = 2
+library = lib
+message = WinBroken.bas(3,

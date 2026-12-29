@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/listbox.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ListBox - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/listbox.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>ListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A list from which the user can select one or more items.</p>
+<!-- body -->
+<section id="overview">
+<p>A ListBox displays a list of strings, from which the user can select one item or, if <code>MultiSelect</code> is set, several items. A scroll bar appears automatically if the list does not fit in the control.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Text</code></td><td>String</td><td>The text of the selected item, or an empty string. Assigning a string selects the item with that text.</td></tr>
+<tr><td><code>MultiSelect</code></td><td>Integer</td><td>0: one item can be selected. 1: several items, by clicking each one. 2: several items, with Shift and Ctrl. Default: 0. Can be set only in the form file.</td></tr>
+<tr><td><code>Selected(Index)</code></td><td>Boolean</td><td>True if the item is selected. In a list with check boxes: True if the item is checked.</td></tr>
+<tr><td><code>SelCount</code></td><td>Long</td><td>The number of selected items.</td></tr>
+<tr><td><code>Columns</code></td><td>Integer</td><td>0: one column with vertical scrolling. 1 or more: the number of visible columns, with horizontal scrolling. Default: 0.</td></tr>
+<tr><td><code>Style</code></td><td>Integer</td><td>0: a standard list. 1: each item has a check box. Default: 0. Can be set only in the form file.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with ComboBox</h3>
+<p><code>AddItem</code>, <code>RemoveItem</code>, <code>Clear</code>, <code>List</code>, <code>ListCount</code>, <code>ListIndex</code>, <code>ItemData</code>, <code>NewIndex</code>, <code>TopIndex</code>, <code>Sorted</code> and <code>IntegralHeight</code> manage the items of the list. They are described in <a href="../forms/list-members.html">List members</a>.</p>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Click()</code></td><td>The user clicks an item or selects one with the keyboard, or the program changes the selection.</td></tr>
+<tr><td><code>DblClick()</code></td><td>The user double-clicks an item. By convention, this has the same effect as selecting the item and clicking OK.</td></tr>
+<tr><td><code>ItemCheck(Item As Long)</code></td><td>The check box of an item is checked or cleared. <code>Item</code> is the index of the item. The VB6 declaration <code>Item As Integer</code> is also accepted.</td></tr>
+<tr><td><code>Scroll()</code></td><td>The list is scrolled. See <a href="../forms/change-click-scroll.html">Change, Click and Scroll</a>.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code>, <code>hWnd</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>Validate</code></td><td>Control the <a href="../about/glossary.html#focus">focus</a> and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. <code>RightToLeft</code> is stored, but has no effect yet. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDrag</code>, <code>OLEDragMode</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Single selection</h3>
+<p><code>Text</code> is the <a href="../about/glossary.html#default-member">default member</a>. <code>ListIndex</code> is the index of the selected item. The first item has the index 0; -1 means that no item is selected. <code>Text</code> returns the text of the selected item. Assigning a string to <code>Text</code> selects the item with exactly that text; the comparison is case-insensitive. If there is no such item, no item is selected.</p>
+<h3>Multiple selection</h3>
+<p>If <code>MultiSelect</code> is 1 or 2, use a loop to test which items are selected:</p>
+<pre><code>For i = 0 To lstNames.ListCount - 1
+    If lstNames.Selected(i) Then Total = Total + Amounts(i)
+Next</code></pre>
+<p>In this mode, <code>ListIndex</code> is the index of the item that has the focus, which is not necessarily selected. It is 0 as soon as the list contains items. <code>Text</code> returns the text of that item. The constants for <code>MultiSelect</code> are listed in <a href="../forms/control-constants.html">Control constants</a>.</p>
+<h3>Check boxes</h3>
+<p>If <code>Style</code> is 1, each item has a check box, and <code>Selected(i)</code> is True if the item is checked. When this value is changed by the user or by code, <code>ItemCheck</code> occurs first, followed by <code>Click</code>. The user changes the check with a click on the box, a click on the current item, or Space. <code>MultiSelect</code> is always 0 in such a list.</p>
+<h3>Click events caused by code</h3>
+<p>Assigning a value to <code>ListIndex</code>, <code>Selected</code> or <code>Text</code> raises <code>Click</code> if the selection changes. <code>AddItem</code>, <code>RemoveItem</code> and <code>Clear</code> raise no event, even if the selected item is removed. To ignore these events, for example while the program fills the list, set a variable of your own and exit the <code>Click</code> procedure if it is set.</p>
+<h3>Selection with the keyboard</h3>
+<p>If the list has the focus and the user types a letter, the next item that begins with this letter is selected. Several letters typed in succession are not combined into a search string. Home, End, Page Up, Page Down and the arrow keys also select an item. With <code>MultiSelect</code> 1, the arrow keys move the focus, and Space selects the item or cancels its selection.</p>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>380</td><td><code>ListIndex</code> is not between -1 and <code>ListCount - 1</code>, <code>TopIndex</code> is not between 0 and <code>ListCount - 1</code>, or <code>Columns</code> is changed from 0 to another number, or the reverse, at run time.</td></tr>
+<tr><td>381</td><td>The index for <code>Selected</code> or <code>ItemData</code> does not exist, or the index in an assignment to <code>List</code> is greater than <code>ListCount</code>.</td></tr>
+<tr><td>5</td><td>The index for <code>AddItem</code> or <code>RemoveItem</code> does not exist.</td></tr>
+</tbody>
+</table>
+<h3>Differences from VB6</h3>
+<p>The indexes of the items are Long, so a list can have more than 32,767 items. <code>ItemData</code> is a LongPtr.</p>
+<h3 id="missing">Not yet implemented</h3>
+<p><code>ShowWhatsThis</code> and the <a href="../forms/data-members.html">data binding</a> members (<code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code>).</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program moves names between two lists. <code>MultiSelect</code> is 2, so several names can be selected with Shift and Ctrl and moved in one step. A double-click moves a single name.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTeam.Show
+End Sub</code></pre>
+<p class="file-name">FTeam.frm</p>
+<pre data-example="main" data-file="FTeam.frm"><code>VERSION 5.00
+Begin VB.Form FTeam
+   Caption         =   "Choose a team"
+   ClientHeight    =   3000
+   ClientWidth     =   6000
+   StartUpPosition =   2
+   Begin VB.Label lblAll
+      Caption         =   "&amp;Members:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   180
+      Width           =   2040
+   End
+   Begin VB.ListBox lstAll
+      Height          =   2205
+      Left            =   240
+      MultiSelect     =   2
+      TabIndex        =   1
+      Top             =   480
+      Width           =   2040
+   End
+   Begin VB.CommandButton cmdAdd
+      Caption         =   "&amp;Add &gt;"
+      Height          =   375
+      Left            =   2520
+      TabIndex        =   2
+      Top             =   900
+      Width           =   960
+   End
+   Begin VB.CommandButton cmdRemove
+      Caption         =   "&lt; &amp;Remove"
+      Height          =   375
+      Left            =   2520
+      TabIndex        =   3
+      Top             =   1440
+      Width           =   960
+   End
+   Begin VB.Label lblTeam
+      Caption         =   "&amp;Team:"
+      Height          =   255
+      Left            =   3720
+      TabIndex        =   4
+      Top             =   180
+      Width           =   2040
+   End
+   Begin VB.ListBox lstTeam
+      Height          =   2205
+      Left            =   3720
+      MultiSelect     =   2
+      TabIndex        =   5
+      Top             =   480
+      Width           =   2040
+   End
+End
+Attribute VB_Name = "FTeam"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Dim Member As Variant
+
+    For Each Member In Array("Ada", "Bram", "Chloe", "Dimitri", "Emma", _
+                             "Farid", "Greta", "Hugo")
+        lstAll.AddItem Member
+    Next
+    ShowCount
+End Sub
+
+Private Sub cmdAdd_Click()
+    MoveSelected lstAll, lstTeam
+End Sub
+
+Private Sub cmdRemove_Click()
+    MoveSelected lstTeam, lstAll
+End Sub
+
+Private Sub lstAll_DblClick()
+    MoveSelected lstAll, lstTeam
+End Sub
+
+Private Sub lstTeam_DblClick()
+    MoveSelected lstTeam, lstAll
+End Sub
+
+Private Sub MoveSelected(Source As ListBox, Target As ListBox)
+    Dim i As Long
+
+    ' First copy in the order of the list, then remove from the end,
+    ' because each removal changes the indexes of the following items
+    For i = 0 To Source.ListCount - 1
+        If Source.Selected(i) Then Target.AddItem Source.List(i)
+    Next
+    For i = Source.ListCount - 1 To 0 Step -1
+        If Source.Selected(i) Then Source.RemoveItem i
+    Next
+    ShowCount
+End Sub
+
+Private Sub ShowCount()
+    lblTeam.Caption = "&amp;Team: " &amp; lstTeam.ListCount
+    cmdRemove.Enabled = lstTeam.ListCount &gt; 0
+End Sub</code></pre>
+<p>The left list contains eight names, and Remove is disabled because the team is empty. Click Ada, hold down Shift and click Chloe, and then click Add: the three names appear in the right list, and the text above it is "Team: 3".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/list-members.html">List members</a><a href="../forms/combobox.html">ComboBox</a><a href="../forms/control-constants.html">Control constants</a><a href="../forms/change-click-scroll.html">Change, Click and Scroll</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/frame.html">&larr; Frame</a><a class="next" href="../forms/combobox.html">ComboBox &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

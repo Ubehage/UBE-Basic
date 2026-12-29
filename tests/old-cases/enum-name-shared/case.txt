@@ -1,0 +1,5 @@
+# An Enum may have the name of a module variable (VB6, measured 2026-12-10; not of a Sub (since 0.0.203 only a Function or Sub may have the name of a function; owner, 2026-12-16)); a variable with
+# the Enum's name wins before a dot.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

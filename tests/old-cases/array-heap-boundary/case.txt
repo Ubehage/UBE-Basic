@@ -1,0 +1,3 @@
+# An array of 64 KB and one just above: both work.
+compiler-exit = 0
+program-exit = 13

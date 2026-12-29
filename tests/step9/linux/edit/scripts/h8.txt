@@ -1,0 +1,394 @@
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 14 14
+m 201 1 589842
+m 202 4 589842
+m 203 1 589842
+m 202 4 589842
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 14 14
+m 201 1 589882
+m 202 4 589882
+m 203 1 589882
+m 202 4 589882
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 14 14
+m 201 1 589930
+m 202 4 589930
+m 203 1 589930
+m 202 4 589930
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 14 14
+m 201 1 589954
+m 202 4 589954
+m 203 1 589954
+m 202 4 589954
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 0 0
+m 201 1 589842
+m 202 4 589842
+m 203 1 589842
+m 202 4 589842
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 0 0
+m 201 1 589882
+m 202 4 589882
+m 203 1 589882
+m 202 4 589882
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 0 0
+m 201 1 589930
+m 202 4 589930
+m 203 1 589930
+m 202 4 589930
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 0 0
+m 201 1 1638466
+m 202 4 1638466
+m 203 1 1638466
+m 202 4 1638466
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 7 7
+m 201 1 589842
+m 202 4 589842
+m 203 1 589842
+m 202 4 589842
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 7 7
+m 201 1 589882
+m 202 4 589882
+m 203 1 589882
+m 202 4 589882
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 7 7
+m 201 1 589890
+m 202 4 589890
+m 203 1 589890
+m 202 4 589890
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 7 7
+m 201 1 589930
+m 202 4 589930
+m 203 1 589930
+m 202 4 589930
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 7 7
+m 201 1 589842
+m 202 4 589842
+m 203 1 589842
+m 200 1 589891
+m 200 1 589931
+m 200 1 589955
+m 200 1 589827
+m 202 4 589842
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 0 0
+m 201 1 589882
+m 202 4 589882
+m 203 1 589882
+m 200 1 589843
+m 200 1 589931
+m 200 1 589955
+m 200 1 589827
+m 202 4 589882
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 0 0
+m 201 1 1638466
+m 202 4 1638466
+m 203 1 1638466
+m 200 1 589827
+m 200 1 589931
+m 200 1 589907
+m 200 1 589867
+m 202 4 1638466
+make C4 0 200 98 4 hello world abc de\r\nsecond line here
+f 1
+b 20 20
+m 201 1 1638466
+m 202 4 1638466
+m 203 1 1638466
+m 200 1 589843
+m 200 1 589827
+m 200 1 589867
+m 200 1 589931
+m 202 4 1638466
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589834
+m 202 4 589834
+m 203 1 589834
+m 202 4 589834
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589842
+m 202 4 589842
+m 203 1 589842
+m 202 4 589842
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589850
+m 202 4 589850
+m 203 1 589850
+m 202 4 589850
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589858
+m 202 4 589858
+m 203 1 589858
+m 202 4 589858
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589866
+m 202 4 589866
+m 203 1 589866
+m 202 4 589866
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589874
+m 202 4 589874
+m 203 1 589874
+m 202 4 589874
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589890
+m 202 4 589890
+m 203 1 589890
+m 202 4 589890
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589906
+m 202 4 589906
+m 203 1 589906
+m 202 4 589906
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589914
+m 202 4 589914
+m 203 1 589914
+m 202 4 589914
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589922
+m 202 4 589922
+m 203 1 589922
+m 202 4 589922
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589930
+m 202 4 589930
+m 203 1 589930
+m 202 4 589930
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589938
+m 202 4 589938
+m 203 1 589938
+m 202 4 589938
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589946
+m 202 4 589946
+m 203 1 589946
+m 202 4 589946
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589954
+m 202 4 589954
+m 203 1 589954
+m 202 4 589954
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589962
+m 202 4 589962
+m 203 1 589962
+m 202 4 589962
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589970
+m 202 4 589970
+m 203 1 589970
+m 202 4 589970
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589978
+m 202 4 589978
+m 203 1 589978
+m 202 4 589978
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 589986
+m 202 4 589986
+m 203 1 589986
+m 202 4 589986
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638402
+m 202 4 1638402
+m 203 1 1638402
+m 202 4 1638402
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638410
+m 202 4 1638410
+m 203 1 1638410
+m 202 4 1638410
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638418
+m 202 4 1638418
+m 203 1 1638418
+m 202 4 1638418
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638426
+m 202 4 1638426
+m 203 1 1638426
+m 202 4 1638426
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638434
+m 202 4 1638434
+m 203 1 1638434
+m 202 4 1638434
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638442
+m 202 4 1638442
+m 203 1 1638442
+m 202 4 1638442
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638450
+m 202 4 1638450
+m 203 1 1638450
+m 202 4 1638450
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638458
+m 202 4 1638458
+m 203 1 1638458
+m 202 4 1638458
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638466
+m 202 4 1638466
+m 203 1 1638466
+m 202 4 1638466
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638474
+m 202 4 1638474
+m 203 1 1638474
+m 202 4 1638474
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638482
+m 202 4 1638482
+m 203 1 1638482
+m 202 4 1638482
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638490
+m 202 4 1638490
+m 203 1 1638490
+m 202 4 1638490
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638514
+m 202 4 1638514
+m 203 1 1638514
+m 202 4 1638514
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638522
+m 202 4 1638522
+m 203 1 1638522
+m 202 4 1638522
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638530
+m 202 4 1638530
+m 203 1 1638530
+m 202 4 1638530
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638562
+m 202 4 1638562
+m 203 1 1638562
+m 202 4 1638562
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638570
+m 202 4 1638570
+m 203 1 1638570
+m 202 4 1638570
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638578
+m 202 4 1638578
+m 203 1 1638578
+m 202 4 1638578
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638586
+m 202 4 1638586
+m 203 1 1638586
+m 202 4 1638586
+make C4 0 200 98 4 a b\tc (a-b)  \r\n  \tsecond  line
+f 1
+b 0 0
+m 201 1 1638594
+m 202 4 1638594
+m 203 1 1638594
+m 202 4 1638594

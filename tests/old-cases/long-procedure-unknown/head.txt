@@ -1,0 +1,4 @@
+Sub Main()
+  Console.Show
+  Dim X As Long, A(1 To 10) As Long
+  X = Len(Command$)

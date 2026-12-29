@@ -1,0 +1,37 @@
+total 60
+names xyz
+names xyzw
+show 7 seven d b2 e1 p1 f 2.5 helditem2 a
+value 6
+value five!
+value fivefive 8
+show 8 seven+ d b2 e1 p1+ f 2.5 helditem2 a
+total 61
+item 100 131
+copy copy seven+ d
+  end c
+thing 42 2
+thing text
+c 7 0
+d 0 True []
+names again 0
+before end
+  bag ends seven+ again 0
+  end a
+  end b1
+  end b2
+  end d
+  end e1
+  end e2
+  end f
+after end
+  bag ends seven x 10
+  end a
+  end b1
+  end b2
+  end c
+  end d
+  end e1
+  end e2
+  end f
+done

@@ -1,0 +1,4 @@
+# An empty source file.
+source = empty
+compiler-exit = 2
+message = The source file "{source}" is empty.

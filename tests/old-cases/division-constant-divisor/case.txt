@@ -1,0 +1,6 @@
+# \ and Mod by a divisor written out as a number (worked out with the processor's division in place since 0.0.202, T34
+# b5): both signs, the smallest LongLong, by 1, an 18-digit divisor (in place) and a 19-digit one (@ube.divide),
+# Mod -1 (@ube.divide), a Const, Integer, Byte and a Double (rounded first, as VB6). Values worked out by hand.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

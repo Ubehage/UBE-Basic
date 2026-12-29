@@ -1,0 +1,16 @@
+1 [] []
+2 Subscript out of range | Subscript out of range | True 9
+3 Overflow | Division by zero | 9
+4 [Own text] 5
+5 [] [Application-defined or object-defined error] [Application-defined or object-defined error] [Application-defined or object-defined error]
+6 [Application-defined or object-defined error] [Application-defined or object-defined error] [Application-defined or object-defined error]
+7 [Return without GoSub] [Resume without error] [Sub or Function not defined] [Internal error] [Invalid use of Null] [ActiveX component can't create object]
+8 [Out of string space] [Object variable or With block variable not set] [Type mismatch] [Application-defined or object-defined error]
+9 [Out of memory] 8 8 0
+10 6 [k]
+11 6 [k]
+12 6 [k]
+13 94 [k]
+14 13 [k]
+15 []
+16 [Subscript out of range] [Subscript out of range]

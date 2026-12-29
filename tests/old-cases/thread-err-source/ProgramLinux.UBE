@@ -1,0 +1,5 @@
+Type=Exe
+Module=Module1; Module1.bas
+Module=Threads; ThreadsLinux.bas
+Startup="Sub Main"
+Name="MyProj"

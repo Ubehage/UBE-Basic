@@ -1,0 +1,4 @@
+# An empty date (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,7)
+message = is written

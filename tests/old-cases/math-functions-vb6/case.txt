@@ -1,0 +1,11 @@
+# Sqr, Exp, Log, Sin, Cos, Tan, Atn and ^ (T19.5c): a port of a VB6 measurement (2026-12-10), with VB6's
+# output as the expected text (a point for VB6's Danish comma) except where VB6's processor is not exact and
+# UBE gives the exact value, checked with 700-bit arithmetic: Exp(-745) is the smallest Double (VB6: 0), and
+# Sin(3.14159265358979) 3.23108914886517E-15, Sin(1E10) -0.487506025087511, Sin(1E18) -0.992969320740405 and
+# Tan(1.5707963267949) -286411383293069 (VB6 brings large angles and angles near pi/2 back with 66 bits of pi:
+# 3.23108510433268E-15, -0.48750602507627, -0.992816104053003, -286411217403671). Sin, Cos and Tan from 2^63
+# up are error 5, as in VB6 (the statement is skipped); the errors of Sqr, Log, Exp and ^ are VB6's.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

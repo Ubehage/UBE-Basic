@@ -1,0 +1,6 @@
+# A library without its Windows part (win-lib\UBEWin.vbp): a message that names it, no crash.
+compiler-exit = 2
+library = lib
+message = UBEWin.vbp
+# On Linux the platform part is lin-lib/UBELin.vbp.
+linux-message = UBELin.vbp

@@ -1,0 +1,5 @@
+tests/step5/NumErr.bas(8): error: abs needs a number (a T is given)
+tests/step5/NumErr.bas(12): error: the argument Number of Abs is missing
+tests/step5/NumErr.bas(16): error: too many arguments for Round
+tests/step5/NumErr.bas(20): error: int needs a number (a Long() is given)
+tests/step5/NumErr.bas(24): error: Abs takes no named arguments (as VB6)

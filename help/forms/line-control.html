@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/line-control.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Line control - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/line-control.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>Line control</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A straight line on a form.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<p>The Line control displays a straight line on a form, for example between two groups of controls. It has no events and cannot have the focus. For lines that the program calculates, use the <a href="../forms/line-method.html">Line method</a>.</p>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>X1</code>, <code>Y1</code></td><td>Single</td><td>The start point of the line, in the units of the form or other container.</td></tr>
+<tr><td><code>X2</code>, <code>Y2</code></td><td>Single</td><td>The end point of the line.</td></tr>
+<tr><td><code>BorderColor</code></td><td>Long</td><td>The color of the line. Default: <code>vbWindowText</code>.</td></tr>
+<tr><td><code>BorderStyle</code></td><td>Integer</td><td>0 none, 1 solid, 2 to 5 dashed and dotted patterns, 6 solid. Default: 1. See <a href="../forms/control-constants.html">Control constants</a>.</td></tr>
+<tr><td><code>BorderWidth</code></td><td>Integer</td><td>The width of the line in pixels, 1 to 8192. Default: 1.</td></tr>
+<tr><td><code>DrawMode</code></td><td>Integer</td><td>Determines how the color is combined with the background. Default: 13, which replaces the background. See <a href="../forms/pens-fills.html">Pen and fill properties</a>.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Visible</code></td><td>Show or hide the control. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The control has no <code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code> and <code>Move</code> members. To move or resize it, change the start point and the end point.</li>
+<li>Dashed and dotted patterns require a <code>BorderWidth</code> of 1. A wider line is always solid, and its rounded ends extend slightly beyond the two points.</li>
+<li>To adjust the line to the width of the window, set <code>X2</code> to <code>ScaleWidth</code> in <code>Form_Resize</code>.</li>
+<li><code>Visible</code> is the <a href="../about/glossary.html#default-member">default member</a>.</li>
+<li>A value that is out of range raises <a href="../tables/error-numbers.html">error 380</a>.</li>
+<li>The form draws the line itself, so it is always behind the windowed controls.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays a clock. Its three hands are Line controls: <code>X1</code> and <code>Y1</code> are the center of the clock, and a <a href="../forms/timer-control.html">Timer</a> changes only <code>X2</code> and <code>Y2</code>.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="clock" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FClock.Show
+End Sub</code></pre>
+<p class="file-name">FClock.frm</p>
+<pre data-example="clock" data-file="FClock.frm"><code>VERSION 5.00
+Begin VB.Form FClock
+   BackColor       =   &amp;H00FFFFFF&amp;
+   BorderStyle     =   1  'Fixed Single
+   Caption         =   "Clock"
+   ClientHeight    =   3000
+   ClientWidth     =   3000
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Timer tmrTick
+      Interval        =   200
+      Left            =   0
+      Top             =   0
+   End
+   Begin VB.Line linSecond
+      BorderColor     =   &amp;H000000FF&amp;
+      X1              =   1500
+      X2              =   1500
+      Y1              =   1500
+      Y2              =   300
+   End
+   Begin VB.Line linMinute
+      BorderWidth     =   3
+      X1              =   1500
+      X2              =   1500
+      Y1              =   1500
+      Y2              =   400
+   End
+   Begin VB.Line linHour
+      BorderWidth     =   6
+      X1              =   1500
+      X2              =   1500
+      Y1              =   1500
+      Y2              =   750
+   End
+   Begin VB.Shape shpFace
+      BorderWidth     =   2
+      Height          =   2760
+      Left            =   120
+      Shape           =   3  'Circle
+      Top             =   120
+      Width           =   2760
+   End
+End
+Attribute VB_Name = "FClock"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    tmrTick_Timer
+End Sub
+
+Private Sub tmrTick_Timer()
+    Dim Moment As Date
+
+    Moment = Time
+    SetHand linSecond, Second(Moment) / 60, 1200
+    SetHand linMinute, Minute(Moment) / 60, 1100
+    SetHand linHour, (Hour(Moment) Mod 12 + Minute(Moment) / 60) / 12, 750
+End Sub
+
+' Turn is the part of a full turn, clockwise from the top
+Private Sub SetHand(ByVal Hand As Line, ByVal Turn As Double, _
+        ByVal Length As Single)
+    Dim Angle As Double
+
+    Angle = Turn * 2 * 3.14159265358979
+    ' The hand starts at the center; only its other end moves
+    Hand.X2 = Hand.X1 + Length * Sin(Angle)
+    Hand.Y2 = Hand.Y1 - Length * Cos(Angle)
+End Sub</code></pre>
+<p>The window displays a circle with a thick hour hand, a longer minute hand and a thin red second hand, which moves every second. No drawing code is required: each hand is redrawn when its coordinates change.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/shape.html">Shape</a><a href="../forms/line-method.html">Line method</a><a href="../forms/scale.html">Scale members</a><a href="../forms/control-constants.html">Control constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/shape.html">&larr; Shape</a><a class="next" href="../forms/drivelistbox.html">DriveListBox &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

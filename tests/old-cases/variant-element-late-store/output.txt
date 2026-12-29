@@ -1,0 +1,13 @@
+local 0 5
+module 0 7
+record 0 8
+nested 0 9
+byref 0 109
+outside 9 109
+string 0 12
+badvalue 13 12
+empty 13
+nothing 91
+inner 0 1
+setinner 0 Thing
+deeper 0 13

@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/savepicture.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SavePicture - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/savepicture.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
+<header class="page-head"><h1>SavePicture</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Saves a picture to a file.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Pictures are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>SavePicture picture, fileName</code></pre>
+<dl>
+<dt><code>picture</code></dt><dd>A <a href="../forms/stdpicture.html">StdPicture</a>, or the <code>Picture</code> or <code>Image</code> property of a form or control.</dd>
+<dt><code>fileName</code></dt><dd>The file to write. An existing file is overwritten without a prompt.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<p>The file format is determined by the picture, not by the file name:</p>
+<table>
+<thead><tr><th>Picture</th><th>File format</th></tr></thead>
+<tbody>
+<tr><td>A bitmap, or a drawing returned by <a href="../forms/autoredraw.html">Image</a></td><td>Bitmap, .bmp</td></tr>
+<tr><td>Loaded from a JPEG, GIF or PNG file</td><td>Bitmap, .bmp; with 32 bits per pixel if a PNG picture with more than 256 colors has transparent areas. The transparent areas of a GIF picture, or of a PNG picture with a color palette, are lost.</td></tr>
+<tr><td>An icon or pointer</td><td>Icon, .ico, with all its sizes and color depths</td></tr>
+<tr><td>A metafile</td><td>Metafile, .wmf or .emf</td></tr>
+</tbody>
+</table>
+<ul>
+<li>Use the file extension that matches the format. A bitmap that is saved as <code>photo.jpg</code> is still a bitmap.</li>
+<li>To save a JPEG, GIF or PNG picture in its original format, set its property <code>KeepOriginalFormat</code> to True before you save it. To copy the file unchanged, use <a href="../reference/filecopy.html">FileCopy</a>.</li>
+<li><code>Picture</code> contains only the picture that was loaded. <code>Image</code> also contains what was drawn on the object while <code>AutoRedraw</code> was True.</li>
+</ul>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>75</td><td>The file cannot be written, for example because it is read-only.</td></tr>
+<tr><td>76</td><td>The folder does not exist.</td></tr>
+<tr><td>380</td><td><code>picture</code> is Nothing or an empty picture.</td></tr>
+</tbody>
+</table>
+<aside class="callout"><strong>Differences from VB6</strong><p>A saved icon contains all its images and colors. VB6 saved only one image of 32 by 32 pixels in 16 colors.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program records a signature that the user draws with the mouse. Save writes it to the file <code>signature.bmp</code> in the current folder, and then loads the file and displays it.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="signature" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSign.Show
+End Sub</code></pre>
+<p class="file-name">FSign.frm</p>
+<pre data-example="signature" data-file="FSign.frm"><code>VERSION 5.00
+Begin VB.Form FSign
+   Caption         =   "Signature"
+   ClientHeight    =   2700
+   ClientWidth     =   6000
+   StartUpPosition =   2
+   Begin VB.PictureBox picSign
+      AutoRedraw      =   -1
+      BackColor       =   &amp;H00FFFFFF&amp;
+      DrawWidth       =   2
+      Height          =   1500
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3600
+   End
+   Begin VB.Image imgSaved
+      BorderStyle     =   1
+      Height          =   750
+      Left            =   4080
+      Stretch         =   -1
+      Top             =   240
+      Width           =   1680
+   End
+   Begin VB.Label lblSaved
+      Height          =   495
+      Left            =   4080
+      TabIndex        =   1
+      Top             =   1200
+      Width           =   1680
+   End
+   Begin VB.CommandButton cmdSave
+      Caption         =   "&amp;Save"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   2
+      Top             =   2040
+      Width           =   1215
+   End
+   Begin VB.CommandButton cmdClear
+      Caption         =   "&amp;Clear"
+      Height          =   375
+      Left            =   1680
+      TabIndex        =   3
+      Top             =   2040
+      Width           =   1215
+   End
+End
+Attribute VB_Name = "FSign"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Const SignFile = "signature.bmp"
+
+Private Sub picSign_MouseDown(Button As Integer, Shift As Integer, _
+    X As Single, Y As Single)
+    picSign.PSet (X, Y)
+End Sub
+
+Private Sub picSign_MouseMove(Button As Integer, Shift As Integer, _
+    X As Single, Y As Single)
+    ' Continue the line from the previous position
+    If Button = vbLeftButton Then picSign.Line -(X, Y)
+End Sub
+
+Private Sub cmdSave_Click()
+    ' Image contains the drawing; Picture would be empty
+    SavePicture picSign.Image, SignFile
+    Set imgSaved.Picture = LoadPicture(SignFile)
+    lblSaved.Caption = "Saved: " &amp; FileLen(SignFile) &amp; " bytes"
+End Sub
+
+Private Sub cmdClear_Click()
+    picSign.Cls
+End Sub
+
+Private Sub Form_Unload(Cancel As Integer)
+    ' Remove this line to keep the file
+    If Dir$(SignFile) &lt;&gt; "" Then Kill SignFile
+End Sub</code></pre>
+<p>Draw in the white area with the left mouse button held down, and click Save: the small picture on the right displays the saved file, with its size in bytes below it. Clear erases the drawing, but not the file. When you close the window, the program deletes the file.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/loadpicture.html">LoadPicture</a><a href="../forms/stdpicture.html">StdPicture</a><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/loadpicture.html">&larr; LoadPicture</a><a class="next" href="../forms/stdpicture.html">StdPicture &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

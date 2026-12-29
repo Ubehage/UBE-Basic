@@ -1,0 +1,4 @@
+# The program's own PlatformCopy wins over the library's; Strings still work through the library's own.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

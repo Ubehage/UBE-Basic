@@ -1,0 +1,4 @@
+# 3000 constants, each from the one above.
+compiler-exit = 0
+program-exit = 3000
+time-limit = 20000

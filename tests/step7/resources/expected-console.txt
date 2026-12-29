@@ -1,0 +1,20 @@
+== ResNone
+326 Resource with identifier '101' not found
+326 Resource with identifier 'ABC' not found
+326 Resource with identifier '1' not found
+326 Resource with identifier '1' not found
+== ResLlvm
+Fem
+9
+hello
+1 979 x 556
+3 847 x 847
+== ResThreads
+Dansk 101, Dansk omega Ω end
+threads done, 0 wrong
+a million strings in less than two seconds: True
+== ResOwn
+3 847 x 847
+images: 2, the first is number 30001
+version 4.5.6
+hello

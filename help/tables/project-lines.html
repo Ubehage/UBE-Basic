@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/project-lines.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project file lines - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/project-lines.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Project file lines</h1><div class="metadata"><span class="badge ">Table</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">All lines that a project file can contain, and their effect.</p>
+<!-- body -->
+<section id="overview">
+<p>Each line of a <a href="../compiler/project-files.html">project file</a> has the form <code>name=value</code>. The names are case-insensitive. Strings can be enclosed in quotation marks; a quotation mark within the string is written twice.</p>
+<h2>Source files</h2>
+<table>
+<tr><th>Line</th><th>Description</th></tr>
+<tr><td><code>Module=Prices; Prices.bas</code></td><td>Adds a standard module: its name and its file name.</td></tr>
+<tr><td><code>Class=Order; Order.cls</code></td><td>Adds a class module.</td></tr>
+<tr><td><code>Form=FMain.frm</code></td><td>Adds a form. Its name is specified in the form file. Windows only.</td></tr>
+</table>
+<h2>Program settings</h2>
+<table>
+<tr><th>Line</th><th>Description</th><th>Default</th></tr>
+<tr><td><code>Name="Shop"</code></td><td>The name of the project. It is the <code>Source</code> of the errors that the program raises, and it can qualify a name, as in <code>Shop.PriceOf</code>.</td><td>The name of the project file</td></tr>
+<tr><td><code>Title="My shop"</code></td><td><a href="../reference/app.html">App.Title</a>, which is also the default title of message boxes.</td><td>The name of the project</td></tr>
+<tr><td><code>ExeName32="Shop.exe"</code></td><td>The name of the program file, if the command line does not specify one.</td><td>None: specify the name on the command line</td></tr>
+<tr><td><code>Path32="Ready"</code></td><td>The folder for the file in <code>ExeName32</code>. It must exist.</td><td>The folder of the project file</td></tr>
+<tr><td><code>Console=Yes</code></td><td>Builds a console program. The only valid values are <code>Yes</code> and <code>No</code>. This line does not exist in VB6.</td><td>A windowed program</td></tr>
+<tr><td><code>Startup="Sub Main"</code></td><td>The procedure where execution starts. The only valid values are <code>"Sub Main"</code>, <code>"(None)"</code> and an empty string.</td><td><code>Main</code></td></tr>
+<tr><td><code>CondComp="DEMO = 1 : LEVEL = 3"</code></td><td><a href="../reference/conditional-const.html">Compiler constants</a> for all modules. The values must be whole numbers. The option <code>-d</code> overrides them.</td><td>None</td></tr>
+<tr><td><code>IconForm="FMain"</code></td><td>The name of a form of the project. The <code>Icon</code> of this form becomes the icon of the program file. See <a href="../compiler/project-files.html#icon">Program icon</a>.</td><td>None: Windows displays its default icon</td></tr>
+<tr><td><code>HelpFile="Shop.chm"</code></td><td><code>App.HelpFile</code></td><td>An empty string</td></tr>
+<tr><td><code>Unattended=1</code></td><td>The program displays no message boxes and writes their text to the system log instead. For programs that run without a user.</td><td>0: message boxes are displayed</td></tr>
+</table>
+<h2 id="version">Version information</h2>
+<table>
+<tr><th>Line</th><th>Description</th></tr>
+<tr><td><code>MajorVer=2</code></td><td><code>App.Major</code>, 0 to 32767. The default is 1.</td></tr>
+<tr><td><code>MinorVer=5</code></td><td><code>App.Minor</code>, 0 to 32767. The default is 0.</td></tr>
+<tr><td><code>RevisionVer=17</code></td><td><code>App.Revision</code>, 0 to 32767. The default is 0.</td></tr>
+<tr><td><code>VersionCompanyName=</code></td><td><code>App.CompanyName</code></td></tr>
+<tr><td><code>VersionProductName=</code></td><td><code>App.ProductName</code></td></tr>
+<tr><td><code>VersionFileDescription=</code></td><td><code>App.FileDescription</code></td></tr>
+<tr><td><code>VersionLegalCopyright=</code></td><td><code>App.LegalCopyright</code></td></tr>
+<tr><td><code>VersionLegalTrademarks=</code></td><td><code>App.LegalTrademarks</code></td></tr>
+<tr><td><code>VersionComments=</code></td><td><code>App.Comments</code></td></tr>
+</table>
+<p>On Windows, each of these lines also adds version information to the properties of the program file. See <a href="../compiler/version-info.html">Version information</a>.</p>
+</section>
+<section id="details"><h2>Lines without effect</h2>
+<p>These lines are accepted <em>without a message</em> but are not yet supported and have no effect:</p>
+<table>
+<tr><th>Line</th><th>Result</th></tr>
+<tr><td><code>Type=</code></td><td>The compiler always builds a standard program (<code>Type=Exe</code>), even if the value is <code>OleDll</code>, <code>OleExe</code> or <code>Control</code>. See <a href="../forms/component-projects.html">DLLs, servers and OCX controls</a>.</td></tr>
+<tr><td><code>Reference=</code></td><td>The compiler does not recognize the classes and constants of the library. See <a href="../objects/type-libraries.html">Type libraries</a>.</td></tr>
+<tr><td><code>Object=</code></td><td>The compiler does not recognize the additional controls (OCX files). A form that contains one causes a compiler error, for example <code>unknown type MSComctlLib.ListView</code>.</td></tr>
+<tr><td><code>ResFile32=</code></td><td>The resources are not included in the program.</td></tr>
+<tr><td><code>AutoIncrementVer=</code></td><td>The compiler never changes the project file. Increase <code>RevisionVer</code> manually.</td></tr>
+</table>
+<h2>Lines that cause an error</h2>
+<p><code>UserControl=</code>, <code>PropertyPage=</code>, <code>UserDocument=</code> and <code>Designer=</code> cause a compiler error, for example "UserControl files are not supported yet".</p>
+<h2>Other lines and syntax</h2>
+<ul>
+<li>All other lines are ignored, for example the settings that VB6 writes for its development environment and its native-code options. Misspelled names are therefore also ignored: <code>Modul=</code> does not cause a message.</li>
+<li>The project ends at the first line that starts with <code>[</code>. The lines after it are not read, so add your own lines above it.</li>
+<li>Paths use <code>\</code> as the separator and are relative to the folder of the project file. On Linux, UBE converts the separator to <code>/</code>.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../compiler/command-line.html">Command line</a><a href="../reference/app.html">App object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/project-files.html">&larr; Project files</a><a class="next" href="../compiler/program-kinds.html">Console and windowed programs &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

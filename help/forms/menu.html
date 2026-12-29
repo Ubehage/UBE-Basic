@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/menu.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Menu - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/menu.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Menus</p>
+<header class="page-head"><h1>Menu</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">An item of a menu, with its properties and Click event.</p>
+<!-- body -->
+<section id="overview">
+<p>A <code>Menu</code> object is one item of a menu: a title on the menu bar, a command, or a separator line between commands. <a href="../forms/menus.html">Menus on a form</a> describes how to define menus in the form file.</p>
+<pre class="syntax"><code>menu.Caption = text
+menu.Checked = boolean
+menu.Enabled = boolean
+menu.Visible = boolean
+menu.Shortcut = key
+
+Private Sub menu_Click()</code></pre>
+<dl>
+<dt><code>menu</code></dt><dd>The name of the item in the form file.</dd>
+<dt><code>key</code></dt><dd>One of the <a href="../forms/menu-constants.html#details">MenuAccelConstants</a>, or 0 for no shortcut key. The form file uses a different notation; see <a href="#shortcut">Shortcut keys</a>.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except <code>HelpContextID</code> and <code>NegotiatePosition</code>, which have no effect yet. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="members"><h2>Members</h2>
+<table>
+<thead><tr><th>Member</th><th>Default</th><th>Description</th></tr></thead>
+<tbody><tr><td><code>Caption</code></td><td>Empty</td><td>The text of the item. <code>&amp;</code> precedes the access key. The caption <code>-</code> creates a separator line.</td></tr>
+<tr><td><code>Checked</code></td><td><code>False</code></td><td><code>True</code>: a check mark is displayed before the text.</td></tr>
+<tr><td><code>Enabled</code></td><td><code>True</code></td><td><code>False</code>: the item is dimmed and cannot be selected. <code>Enabled</code> is the default member.</td></tr>
+<tr><td><code>Visible</code></td><td><code>True</code></td><td><code>False</code>: the item is not displayed. If no item of the menu bar is visible, the form has no menu bar.</td></tr>
+<tr><td><code>Shortcut</code></td><td>0</td><td>The shortcut key, which selects the item without opening the menu.</td></tr>
+<tr><td><code>WindowList</code></td><td><code>False</code></td><td><code>True</code>: the item lists the child forms of an <a href="../forms/mdiform.html#menus">MDI form</a>. Can be set only in the form file.</td></tr>
+<tr><td><code>NegotiatePosition</code></td><td>0</td><td>The position of the item when an <a href="../forms/ole.html">OLE</a> object displays its own menu on the form. Can be set only in the form file, and code cannot read it.</td></tr>
+<tr><td><code>HelpContextID</code></td><td>0</td><td>The number of the help topic for the item. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Index</code></td><td></td><td>As for controls. <code>Parent</code> is the form.</td></tr>
+</tbody></table>
+<p>The items of a menu are elements of the <a href="../forms/controls-collection.html">Controls collection</a> of the form.</p>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody><tr><td>380 (Invalid property value)</td><td><code>Shortcut</code> is set to a value that is not one of the constants</td></tr>
+<tr><td>387</td><td><code>Checked</code> or <code>Shortcut</code> is set for a title of the menu bar, a separator line or an item with a submenu</td></tr>
+<tr><td>395</td><td><code>Caption</code> is set to <code>-</code> for a title of the menu bar or an item with a submenu</td></tr></tbody></table>
+</section>
+<section id="click"><h2>Click event</h2>
+<p><code>Click</code> occurs when the user selects the item with the mouse, the keyboard or its shortcut key. For an item with a submenu, it occurs immediately before the submenu opens.</p>
+<p>Selecting an item does not change its check mark. To toggle it, use the <code>Click</code> event:</p>
+<pre><code>Private Sub mnuBold_Click()
+    mnuBold.Checked = Not mnuBold.Checked
+    txtNote.FontBold = mnuBold.Checked
+End Sub</code></pre>
+</section>
+<section id="shortcut"><h2>Shortcut keys</h2>
+<p>The form file uses the following notation for shortcut keys: <code>^S</code> is Ctrl+S, <code>{F5}</code> is F5, <code>^{F5}</code> is Ctrl+F5, <code>+{F5}</code> is Shift+F5 and <code>+^{F5}</code> is Shift+Ctrl+F5. The following shortcut keys are allowed:</p>
+<ul>
+<li>Ctrl with a letter</li>
+<li>F1 to F12 except F10, alone or with Ctrl, Shift or both</li>
+<li>Ctrl+Insert (<code>^{INSERT}</code>) and Shift+Insert (<code>+{INSERT}</code>)</li>
+<li>Delete (<code>{DEL}</code>) and Shift+Delete (<code>+{DEL}</code>)</li>
+<li>Alt+Backspace (<code>%{BKSP}</code>)</li>
+</ul>
+<p>Any other key causes the compiler error <code>unknown Shortcut</code>. In code, use the constants: <code>mnuPrint.Shortcut = vbMenuAccelCtrlP</code>.</p>
+<p>When a shortcut key is pressed, <code>Click</code> occurs first for each menu that contains the item, from the outside to the inside, and then for the item. A shortcut key has no effect if its item, or a menu that contains the item, is disabled or hidden.</p>
+</section>
+<section id="arrays"><h2>Adding items at run time</h2>
+<p>An item with an <code>Index</code> in the form file is an element of a <a href="../forms/control-arrays.html">control array</a>. <a href="../forms/load.html">Load</a> adds an item after the elements with a lower index, and <a href="../forms/unload.html">Unload</a> removes it. The new item is a copy of the first element: it has the same <code>Caption</code>, <code>Checked</code>, <code>Enabled</code> and <code>Visible</code>, but no shortcut key. Unlike other controls, it is therefore visible immediately if the first element is visible.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays a sign for a door. The "Size" submenu has one item in the form file; <code>Form_Load</code> adds four more. The items are one control array, so a single event procedure handles all sizes.</p>
+<p class="file-name">FSign.frm</p>
+<pre data-example="main" data-file="FSign.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FSign
+   Caption         =   "Door sign"
+   ClientHeight    =   1800
+   ClientWidth     =   6000
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblSign
+      Alignment       =   2  'Center
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   12
+      EndProperty
+      Caption         =   "Back at 2 pm"
+      Height          =   900
+      Left            =   240
+      TabIndex        =   0
+      Top             =   480
+      Width           =   5520
+   End
+   Begin VB.Menu mnuText
+      Caption         =   "&amp;Text"
+      Begin VB.Menu mnuBold
+         Caption         =   "&amp;Bold"
+         Shortcut        =   ^B
+      End
+      Begin VB.Menu mnuSizes
+         Caption         =   "&amp;Size"
+         Begin VB.Menu mnuSize
+            Caption         =   "12 points"
+            Checked         =   -1  'True
+            Index           =   0
+         End
+      End
+   End
+End
+Attribute VB_Name = "FSign"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+' Adds more sizes to the submenu, which has only one in the form file
+Private Sub Form_Load()
+    Dim i As Long
+
+    For i = 1 To 4
+        Load mnuSize(i)
+        mnuSize(i).Caption = SizeOf(i) &amp; " points"
+        mnuSize(i).Checked = False      ' copied from mnuSize(0)
+    Next i
+End Sub
+
+Private Function SizeOf(ByVal Index As Long) As Single
+    SizeOf = Choose(Index + 1, 12, 16, 20, 28, 36)
+End Function
+
+Private Sub mnuBold_Click()
+    mnuBold.Checked = Not mnuBold.Checked
+    lblSign.FontBold = mnuBold.Checked
+End Sub
+
+' All sizes share this procedure; Index tells which one was selected
+Private Sub mnuSize_Click(Index As Integer)
+    Dim Item As Menu
+
+    For Each Item In mnuSize
+        Item.Checked = (Item.Index = Index)
+    Next Item
+    lblSign.FontSize = SizeOf(Index)
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSign.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Ctrl+B displays the text in bold and sets the check mark of "Bold". In the "Size" submenu, the check mark moves to the size that is selected.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/menus.html">Menus on a form</a> <a href="../forms/menu-constants.html">Menu constants</a> <a href="../forms/control-arrays.html">Control arrays</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/menus.html">&larr; Menus on a form</a><a class="next" href="../forms/event-procedures.html">Event procedures of controls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

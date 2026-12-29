@@ -1,0 +1,4 @@
+# A String in ^ is read as a number, as in the other arithmetic (0.0.279, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 8

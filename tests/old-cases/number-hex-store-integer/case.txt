@@ -1,0 +1,4 @@
+# &H8000& is 32768, too large for an Integer.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = does not fit in an Integer

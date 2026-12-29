@@ -1,0 +1,4 @@
+# An element of a dynamic String array passed ByRef locks the array: ReDim in the callee is error 10, and the
+# callee's store lands in the element (VB6, measured 2026-12-09 with Long).
+compiler-exit = 0
+program-exit = 1023

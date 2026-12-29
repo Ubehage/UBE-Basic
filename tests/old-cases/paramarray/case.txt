@@ -1,0 +1,4 @@
+# ParamArray as VB6 (0.0.105): the arguments left as an array of Variants from 0, missing ones, calls in a loop, recursion.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

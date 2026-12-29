@@ -1,0 +1,10 @@
+# Int, Fix, Abs, Sgn, Round and CCur of a Currency (T19.6c), and CDbl, CSng, CInt, CLng of one. This program
+# ran in real VB6 (2026-12-11, WriteLine printing to a file) and gave this output with commas for points (da-DK),
+# except three lines that read text: VB6 read "1.5", " 2.25 " and "2.5" by the regional settings (15, 225, 25;
+# UBE always with a point, so Int("2.5") is 2). Int, Fix, Abs and Round keep a Currency, Sgn gives an Integer; Round is half to
+# even on the exact value; places from 4 up (even 2147483647) give the number itself, below 0 error 5; Int of
+# the smallest, Abs of the smallest and a rounding past the largest are error 6. The loop checks Int, Fix and
+# Round to 2 places of every 1/10000th from -2.0001 to 2.0001 against counting.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

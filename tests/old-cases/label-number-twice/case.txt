@@ -1,0 +1,4 @@
+# VB6: a line number twice is a duplicate too.
+compiler-exit = 1
+message = {source}(3,1): error:
+message = Duplicate declaration in current scope

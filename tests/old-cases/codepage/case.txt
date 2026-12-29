@@ -1,0 +1,3 @@
+# Not UTF-8: the machine's code page (a code-page letter in a comment).
+compiler-exit = 0
+program-exit = 42

@@ -1,0 +1,9 @@
+# \, Mod, ^, Fix, Int, Abs, Sgn, Round, And, Or, Xor, Not, Eqv, Imp and Format of a Decimal (0.0.273), VB6's output
+# (measured 2026-12-19 on this Danish PC; numbers with a point, Format by the PC's settings, as UBE writes them):
+# \ and Mod round the Decimal half to even to a whole number, ^ is a Double, Fix, Int, Abs and Round stay Decimals
+# (Round half to even, keeping the scale it ends with), Sgn is an Integer, Format uses every digit (halves away
+# from zero). UBE's 64-bit rule (CLAUDE.md): where VB6 gives error 6 because a whole number does not fit a Long
+# (2147483647.5 \ 2), UBE works in 64 bits; those 45 lines are UBE's (as for a Double in a Variant).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

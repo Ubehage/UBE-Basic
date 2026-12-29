@@ -1,0 +1,4 @@
+# A DLL cannot give UBE's arrays; VB6 compiles it (measured 2026-12-13), but nothing could make sense of the value.
+compiler-exit = 1
+message = {source}(1,49): error:
+message = A procedure in a DLL cannot give an array

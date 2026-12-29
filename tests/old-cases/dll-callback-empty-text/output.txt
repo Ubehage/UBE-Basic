@@ -1,0 +1,8 @@
+main thread [abc] nested 0
+wait 0
+wait 0
+wait 0
+threads [abc] nested 0
+writers 0 0 strlen 0
+writers found 0 0 damaged
+end [abc]

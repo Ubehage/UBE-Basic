@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/loadresstring.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LoadResString - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/loadresstring.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
+<header class="page-head"><h1>LoadResString</h1><div class="metadata"><span class="badge library">Function</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Returns a string from the resources of the program.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read resource files yet.</p></aside>
+<p>Returns a string from the <a href="../forms/resources.html">resource file</a> of the program.</p>
+<h3>Syntax</h3>
+<pre class="syntax"><code>LoadResString(id)</code></pre>
+<dl>
+<dt><code>id</code></dt><dd>The number of the string, from 1 to 65535.</dd>
+</dl>
+<p>The return value is a String.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the string is available in the user's language, that version is returned. See <a href="../forms/resources.html#languages">Resources in several languages</a>.</li>
+<li>All Unicode characters are preserved.</li>
+<li>Resource strings cannot be changed at run time. To store settings, use <a href="../reference/savesetting.html">SaveSetting</a>.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>326</td><td>There is no string with this number, or the string is empty.</td></tr>
+<tr><td>5</td><td><code>id</code> is greater than 65535.</td></tr>
+</tbody>
+</table>
+<p>A form can set the captions of its labels when it is loaded:</p>
+<pre><code>lblName.Caption = LoadResString(101)
+lblTown.Caption = LoadResString(102)</code></pre>
+<p><code>LoadResStringOld</code> is a legacy version of this function with an Integer parameter.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/resources.html">Resource files</a><a href="../forms/loadrespicture.html">LoadResPicture</a><a href="../forms/loadresdata.html">LoadResData</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/resources.html">&larr; Resource files</a><a class="next" href="../forms/loadrespicture.html">LoadResPicture &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

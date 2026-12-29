@@ -1,0 +1,8 @@
+Type=Exe
+Module=EventsMain; EventsMain.bas
+Class=Src; Src.cls
+Class=Sink; Sink.cls
+Class=X; X.cls
+Class=Pub; Pub.cls
+Name="Events"
+Console=Yes

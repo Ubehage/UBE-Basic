@@ -1,0 +1,5 @@
+# Open and Print # 200 times, Open, Line Input # and Close 5000 times: no handle left open, no memory kept (T33 part 1).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 64
+linux-source = ProgramLinux.bas

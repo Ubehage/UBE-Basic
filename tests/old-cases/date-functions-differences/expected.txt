@@ -1,0 +1,10 @@
+DateSerial 30: - err 5
+DateSerial 0: - err 5
+DateSerial 99: - err 5
+DateSerial -1: - err 5
+DateSerial 99 13: -657434 err 0
+DateSerial 100 0: - err 5
+DateSerial months below 100: - err 5
+Year 3000000: - err 6
+Year -657435: - err 6
+Val D: 2026 err 0

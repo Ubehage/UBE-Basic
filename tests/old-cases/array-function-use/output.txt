@@ -1,0 +1,16 @@
+index 40 5 1
+string two zeroone
+grid 5 3 0
+sum 100
+twice twice 2 24
+grown 3
+calls 90 3
+item second
+end first
+end second
+after items
+out of range 9 1
+none 9
+dimensions 9
+bound dimension 9
+done

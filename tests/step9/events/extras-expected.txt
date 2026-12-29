@@ -1,0 +1,17 @@
+two hot keys: added True True
+Ctrl+F9: HotKey 120 2
+F9: KeyDown 120 0
+Ctrl+Shift+K: HotKey 75 3
+Ctrl+F9, minimized: HotKey 120 2
+Ctrl+F9, removed: KeyDown 120 2
+Ctrl+F8, which another program has: added False
+Ctrl+F8, which it had: added True
+the key back: AppCommand 1 KeyDown 166 0
+the key refresh, handled: AppCommand 3 KeyDown 168 0
+the side button back: AppCommand 1
+data from this program: Data 1 bytes 3 bad 2 sent True
+data for nobody: sent False False
+sent 15781, True: Data 50000000000 bytes 5 bad 0
+sent 15781, True: Data 0 bytes 0 bad 0
+sent 15781, True: Data 10000000000000000 bytes 1000000 bad 0
+sent title, True: Data -5 bytes 10 bad 0

@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/index.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Forms and controls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/index.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a></p>
+<header class="page-head"><h1>Forms and controls</h1><div class="metadata"><span class="badge ">Overview</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Forms, controls, menus and drawing, and their implementation status.</p>
+<!-- body -->
+<section id="overview">
+<p>A form is a window of a program. It contains <a href="../about/glossary.html#control">controls</a>, such as labels, text boxes and buttons. A form file describes the form and its controls, and contains the <a href="../about/glossary.html#event-procedure">event procedures</a> that run when the user clicks a button, enters text or closes the window.</p>
+<p>If you are new to forms, start with the lesson <a href="../learn/first-form.html">Your first window</a>, which creates a complete program step by step. Continue with <a href="../learn/controls.html">Buttons, labels and text boxes</a>.</p>
+<h3>Implementation status</h3>
+<table>
+<thead><tr><th>Feature</th><th>Status</th></tr></thead>
+<tbody><tr><td>Windows, dialog boxes, several forms, the lifetime of a form</td><td>Implemented: <a href="../forms/form.html">Form</a>, <a href="../forms/form-events.html">Form events</a>, <a href="../forms/dialogs.html">Dialog boxes</a></td></tr>
+<tr><td><a href="../forms/menus.html">Menus</a> and <a href="../forms/mdiform.html">MDI forms</a></td><td>Implemented</td></tr>
+<tr><td><a href="../forms/controls.html">Standard controls</a></td><td>Implemented, except <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a></td></tr>
+<tr><td><a href="../forms/control-arrays.html">Control arrays</a>, and controls that are added at run time</td><td>Implemented</td></tr>
+<tr><td>Mouse, keyboard, focus and input validation</td><td>Implemented: <a href="../forms/event-procedures.html">Event procedures of controls</a></td></tr>
+<tr><td><a href="../forms/drag-and-drop.html">Drag and drop</a>, within the program and with other programs</td><td>Implemented</td></tr>
+<tr><td>Colors, fonts, position, size and units</td><td>Implemented</td></tr>
+<tr><td><a href="../forms/drawing.html">Drawing</a> and <a href="../forms/loadpicture.html">pictures</a></td><td>Implemented</td></tr>
+<tr><td><a href="../forms/clipboard.html">Clipboard</a> and <a href="../forms/printing.html">printing</a></td><td>Implemented</td></tr>
+<tr><td><a href="../forms/data-binding.html">Data binding</a>, <a href="../forms/dde.html">DDE</a>, <a href="../forms/resources.html">resource files</a>, <a href="../forms/help-members.html">What's This help</a></td><td>Not yet implemented</td></tr>
+<tr><td><a href="../forms/own-controls.html">User controls</a>, ActiveX controls and other <a href="../forms/component-projects.html">components</a></td><td>Not yet implemented</td></tr>
+<tr><td>Visual designer</td><td>Not yet implemented: write the <a href="../forms/form-files.html">form file</a> in a text editor, or use one that was created with Visual Basic 6</td></tr>
+<tr><td>Forms on Linux</td><td>Not yet implemented: the compiler reports errors in files of the standard library, such as <code>FormData.bas</code></td></tr>
+</tbody></table>
+<p>If a program uses a member or control that is not yet implemented, the compiler reports an error. The few exceptions are described on their pages. Pages marked "Partly implemented" state what is missing, and pages marked "Not yet implemented" describe the planned feature.</p>
+<h3>Files of a program with a form</h3>
+<table>
+<thead><tr><th>File</th><th>Contents</th></tr></thead>
+<tbody><tr><td><code>FHello.frm</code></td><td>The form, its controls and their code</td></tr>
+<tr><td><code>Main.bas</code></td><td><code>Sub Main</code>, which shows the form with <code>FHello.Show</code></td></tr>
+<tr><td><code>Hello.ube</code></td><td>The project file, which lists both files</td></tr>
+</tbody></table>
+<!-- children -->
+<dl class="topic-rows">
+<div><dt>Forms</dt><dd><ul>
+<li><a href="../forms/form-files.html" title="How a form is stored, and its predeclared instance.">Form files and form classes</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/startup.html" title="Show the first form from Sub Main.">Showing the first form</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/form-life.html" title="The events of a form from Initialize to Terminate.">Lifetime of a form</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/form.html" title="A window of the program, with all its members.">Form</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/form-events.html" title="All events of a form, from Load to Unload.">Form events</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/load.html" title="Loads a form or adds an element to a control array.">Load</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/unload.html" title="Unloads a form or removes an element from a control array.">Unload</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/forms-collection.html" title="All loaded forms of the program.">Forms collection</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/mdiform.html" title="A window that contains child windows.">MDIForm</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/dialogs.html" title="Create a dialog box and return the user's input.">Dialog boxes</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+<div><dt>Menus</dt><dd><ul>
+<li><a href="../forms/menus.html" title="Create menu bars, submenus and pop-up menus.">Menus on a form</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/menu.html" title="An item of a menu, with its properties and Click event.">Menu</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+<div><dt>Using controls</dt><dd><ul>
+<li><a href="../forms/event-procedures.html" title="Write the procedures that handle the events of controls.">Event procedures of controls</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/focus.html" title="Which control receives keyboard input, and the order of the Tab key.">Focus and tab order</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/validation.html" title="Check the contents of a control before it loses the focus.">Validating input</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/control-arrays.html" title="Several controls that share a name and event procedures.">Control arrays</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/controls-collection.html" title="All controls of a form, including those that were added at run time.">Controls collection</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/control-type.html" title="A variable that can refer to any control or form.">Control</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/drag-and-drop.html" title="Drag controls, text and files within and between programs.">Drag and drop</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/data-binding.html" title="Connect controls to the fields of a database record.">Data binding</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+</ul></dd></div>
+<div><dt>Standard controls</dt><dd><ul>
+<li><a href="../forms/controls.html" title="All controls and their purpose.">Overview of controls</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/label.html" title="Displays text that the user cannot edit.">Label</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/textbox.html" title="Lets the user enter and edit text.">TextBox</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/commandbutton.html" title="A button that starts an action when it is clicked.">CommandButton</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/checkbox.html" title="An option that is on, off or undefined.">CheckBox</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/optionbutton.html" title="An option in a group of which only one can be selected.">OptionButton</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/frame.html" title="Groups controls and displays a caption for the group.">Frame</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/listbox.html" title="A list from which the user can select one or more items.">ListBox</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/combobox.html" title="A text field with a drop-down list.">ComboBox</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/scrollbars.html" title="A scroll bar for selecting a value or a position.">HScrollBar and VScrollBar</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/timer-control.html" title="Raises an event at regular intervals.">Timer control</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/picturebox.html" title="Displays pictures and drawings, and can contain other controls.">PictureBox</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/image.html" title="Displays a picture with few resources.">Image</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/shape.html" title="A rectangle, circle or rounded rectangle on a form.">Shape</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/line-control.html" title="A straight line on a form.">Line control</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/drivelistbox.html" title="A list of the drives of the computer.">DriveListBox</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/dirlistbox.html" title="A list of folders, displayed as a tree.">DirListBox</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/filelistbox.html" title="A list of the files in a folder.">FileListBox</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/data.html" title="Navigates through the records of a database.">Data</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/ole.html" title="Displays an object of another program on a form.">OLE</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+</ul></dd></div>
+<div><dt>Common members of controls</dt><dd><ul>
+<li><a href="../forms/identity.html" title="Identify a control and its container.">Name, Tag, Parent and Container</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/position.html" title="Left, Top, Width, Height, Move and Align.">Position and size</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/visible-enabled.html" title="Show or hide a control, and enable or disable it.">Visible and Enabled</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/index-property.html" title="The index of a control in a control array.">Index</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/focus-members.html" title="TabIndex, TabStop, SetFocus, GotFocus, LostFocus and Validate.">Focus members</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/appearance.html" title="BackColor, ForeColor, Appearance, BackStyle and related properties.">Colors and borders</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/font-properties.html" title="Font, FontName, FontSize, FontBold and related properties.">Font properties</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/picture-buttons.html" title="Style, Picture, DownPicture, DisabledPicture and MaskColor.">Picture buttons</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/list-members.html" title="AddItem, RemoveItem, List, ListIndex, ItemData and related members.">List members</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/change-click-scroll.html" title="The events for a changed value, a click and a moved scroll box.">Change, Click and Scroll</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/keyboard-events.html" title="KeyDown, KeyPress and KeyUp.">Keyboard events</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/mouse-events.html" title="MouseDown, MouseMove, MouseUp, MousePointer and MouseIcon.">Mouse events and pointer</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/drag-members.html" title="Drag, DragMode, DragIcon, DragDrop and DragOver.">Drag members</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/ole-drag-members.html" title="Drag data to and from other programs.">OLE drag members</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/refresh-zorder.html" title="Redraw a control, or change its position in the z-order.">Refresh and ZOrder</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/help-members.html" title="ToolTipText, HelpContextID and What's This help.">Help members</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/data-members.html" title="DataField, DataSource, DataMember, DataFormat and DataChanged.">Data binding members</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/dde.html" title="Exchange data with other programs through DDE (legacy).">DDE members</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/system-events.html" title="Events for the mouse wheel and for the pointer entering or leaving an object.">Events beyond VB6</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+<div><dt>Drawing</dt><dd><ul>
+<li><a href="../forms/drawing.html" title="Draw lines, shapes, text and pictures on a form, a picture box or the printer.">Drawing on forms</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/coordinates.html" title="Units of measurement, scale modes and high-resolution screens.">Coordinates</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/scale.html" title="Set the units and the origin of the coordinate system, and the current drawing position.">Scale members</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/line-method.html" title="Draws lines and rectangles.">Line method</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/circle.html" title="Draws circles, ellipses and arcs.">Circle</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/pset-point.html" title="Set and return the color of a pixel.">PSet and Point</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/cls.html" title="Clears the drawing area.">Cls</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/print-method.html" title="Prints text on a form, a picture box or the printer.">Print method</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/textwidth-textheight.html" title="Return the width and height of a string in the current font.">TextWidth and TextHeight</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/paintpicture.html" title="Draws a picture, optionally stretched or mirrored.">PaintPicture</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/pens-fills.html" title="DrawMode, DrawStyle, DrawWidth, FillStyle and FillColor.">Pen and fill properties</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/autoredraw.html" title="Keep a drawing when the window is covered or enlarged.">AutoRedraw and ClipControls</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+<div><dt>Pictures, fonts and resources</dt><dd><ul>
+<li><a href="../forms/loadpicture.html" title="Loads a picture from a file.">LoadPicture</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/savepicture.html" title="Saves a picture to a file.">SavePicture</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/stdpicture.html" title="An object that contains a picture.">StdPicture</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/stdfont.html" title="An object that describes a font: its name, size and style.">StdFont</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/resources.html" title="Embed strings, pictures and data in the program file.">Resource files</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/loadresstring.html" title="Returns a string from the resources of the program.">LoadResString</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/loadrespicture.html" title="Returns a picture from the resources of the program.">LoadResPicture</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/loadresdata.html" title="Returns data from the resources of the program.">LoadResData</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+</ul></dd></div>
+<div><dt>Screen, clipboard and printer</dt><dd><ul>
+<li><a href="../forms/screen.html" title="The screen: its size, its fonts and the active form.">Screen</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/clipboard.html" title="Copies and pastes text and pictures.">Clipboard</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/printer.html" title="Prints text and drawings on paper.">Printer</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/printers.html" title="All printers of the computer.">Printers</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/printing.html" title="Print a page, choose a printer and set the paper.">Printing</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+<div><dt>Constants for forms</dt><dd><ul>
+<li><a href="../forms/form-constants.html" title="Constants for showing, positioning and closing forms.">Form constants</a></li>
+<li><a href="../forms/menu-constants.html" title="Constants for pop-up menus and shortcut keys.">Menu constants</a></li>
+<li><a href="../forms/control-constants.html" title="Constants for the properties of controls.">Control constants</a></li>
+<li><a href="../forms/mouse-constants.html" title="Constants for mouse buttons, pointers and dragging.">Mouse and drag constants</a></li>
+<li><a href="../forms/drawing-constants.html" title="Constants for pens, fills, units and copying pictures.">Drawing constants</a></li>
+<li><a href="../forms/picture-constants.html" title="Constants for loading pictures and resources.">Picture constants</a></li>
+<li><a href="../forms/printer-constants.html" title="Constants for clipboard formats, paper and printing.">Clipboard and printer constants</a></li>
+<li><a href="../forms/data-constants.html" title="Constants for the Data control and DDE links.">Data and DDE constants</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/ole-constants.html" title="Constants for the OLE control.">OLE constants</a></li>
+<li><a href="../forms/component-constants.html" title="Constants for user controls.">Component constants</a></li>
+</ul></dd></div>
+<div><dt>Creating controls and components</dt><dd><ul>
+<li><a href="../forms/own-controls.html" title="Create a control in UBE and use it on a form.">User controls</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/usercontrol.html" title="The drawing area, properties and events of a user control.">UserControl</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/ambientproperties.html" title="Properties of the container that a user control can read.">AmbientProperties</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/contained-controls.html" title="The controls inside a user control, and the controls beside it.">ContainedControls and ParentControls</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/propertybag.html" title="Saves and restores the properties of an object.">PropertyBag</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/propertypage.html" title="A page for editing the properties of a control.">PropertyPage</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/userdocument.html" title="A document window that contains controls.">UserDocument</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/hyperlink.html" title="Opens web pages and navigates between documents.">Hyperlink</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/asyncread.html" title="Reads a file or URL asynchronously.">AsyncRead</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/dataobject.html" title="Contains the data of a drag-and-drop operation.">DataObject</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../forms/databindings.html" title="The connections between the properties of a control and database fields.">DataBindings</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/vbcontrolextender.html" title="A control that is added by its name at run time.">VBControlExtender</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/licenses.html" title="License keys for controls that require a license.">Licenses</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/ole-types.html" title="Types and constants that controls use.">OLE types</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+<li><a href="../forms/component-projects.html" title="Create components for other programs, and use those of others.">DLLs, servers and OCX controls</a><span class="dot planned" role="img" aria-label="Not yet implemented" title="Not yet implemented"></span></li>
+</ul></dd></div>
+</dl>
+<p class="legend"><i class="dot partial"></i><span>Partly implemented</span><i class="dot planned"></i><span>Not yet implemented</span></p>
+<!-- /children -->
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../system/assembly.html">&larr; Assembly in UBE</a><a class="next" href="../forms/form-files.html">Form files and form classes &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

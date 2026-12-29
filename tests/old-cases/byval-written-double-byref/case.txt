@@ -1,0 +1,3 @@
+# ByVal before a ByRef Long of a Declare passes a whole number as the address; a Double is refused.
+compiler-exit = 1
+message = Program.bas(13,21): error: ByVal before Src of CopyLong, a ByRef Long, passes a whole number as the address; this is a Double.

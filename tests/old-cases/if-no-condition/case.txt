@@ -1,0 +1,3 @@
+# If without a condition.
+compiler-exit = 1
+message = {source}(2,6): error:

@@ -1,0 +1,9 @@
+28
+after
+back
+big terminate 1
+small terminate k1
+big after kid 1
+big terminate 2
+small terminate k2
+big after kid 2

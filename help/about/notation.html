@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="about/notation.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Syntax notation - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#about/notation.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../about/index.html">About UBE</a></p>
+<header class="page-head"><h1>Syntax notation</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The meaning of brackets, bars and ellipses in syntax descriptions.</p>
+<!-- body -->
+<section id="overview">
+<p>Each reference page begins with a syntax description, which shows how a statement or function is written. The description contains a few symbols that are not part of the program. This is the syntax of <a href="../reference/do-loop.html">Do...Loop</a>:</p>
+<pre class="syntax"><code>Do [While condition | Until condition]
+    [statements]
+    [Exit Do]
+    [statements]
+Loop</code></pre>
+<table>
+<tr><th>Notation</th><th>Meaning</th><th>In your program</th></tr>
+<tr><td><code>Do</code>, <code>While</code></td><td>Starts with an uppercase letter: a <a href="../about/glossary.html#keyword">keyword</a></td><td>Write it as shown. Keywords are case-insensitive.</td></tr>
+<tr><td><code>condition</code></td><td>Starts with a lowercase letter: a placeholder</td><td>Replace it with a name, value or expression of your own. The list below the syntax describes each placeholder.</td></tr>
+<tr><td><code>[ ]</code></td><td>Optional part</td><td>Include or omit the part. Do not write the brackets.</td></tr>
+<tr><td><code>A | B</code></td><td>Alternatives</td><td>Write one of them, without the bar.</td></tr>
+<tr><td><code>...</code></td><td>The preceding part can be repeated</td><td>Repeat it as often as you need.</td></tr>
+</table>
+<p>All other characters, such as <code>( ) , = # "</code>, are part of the program and must be written.</p>
+</section>
+<section><h2 id="reading">Optional parts and alternatives</h2>
+<p>In the syntax above, the square brackets enclose both alternatives, so the whole part can be omitted. If you include it, choose one alternative: <code>While</code> with a condition, or <code>Until</code> with a condition. These three lines are therefore valid:</p>
+<pre class="plain"><code>Do While Count &lt; 10
+Do Until Count = 10
+Do</code></pre>
+<p>These two lines are invalid. The first contains both keywords, and the second has no condition.</p>
+<pre class="plain"><code>Do While Until Count = 10
+Do While</code></pre>
+</section>
+<section><h2 id="nested">Nested brackets</h2>
+<p>This is one form of the <a href="../reference/dim.html">Dim</a> statement, which declares an array:</p>
+<pre class="syntax"><code>Dim name([[lower To] upper [, ...]]) As type</code></pre>
+<p>Read nested brackets from the outside to the inside. The parentheses are required, but their contents are optional. If you specify the contents, <code>upper</code> is required and <code>lower To</code> is optional. After a comma, further dimensions can follow in the same form. All of these lines match the syntax:</p>
+<pre class="plain"><code>Dim Prices() As Long
+Dim Prices(9) As Long
+Dim Prices(1 To 10) As Long
+Dim Board(1 To 8, 1 To 8) As Long</code></pre>
+<p>A comma inside the brackets belongs to the optional part. For <code>Mid$(text, start [, length])</code>, write either <code>Mid$(Word, 2)</code> or <code>Mid$(Word, 2, 3)</code>.</p>
+</section>
+<section><h2 id="lines">Line breaks</h2>
+<p>A line break in the syntax is a line break in the program. The character <code>_</code> at the end of a line means that the statement continues on the next line. This line break is optional: you can also write the statement on one line. See <a href="../language/lines.html">Lines and statements</a>.</p>
+</section>
+<section><h2 id="practice">Try it yourself</h2>
+<p>Look at the syntax of <a href="../reference/for-next.html">For...Next</a>. Which parts are optional? Write the shortest loop that the syntax allows, and then one that uses every part.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../about/help.html">&larr; How to use this help</a><a class="next" href="../about/glossary.html">Glossary &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

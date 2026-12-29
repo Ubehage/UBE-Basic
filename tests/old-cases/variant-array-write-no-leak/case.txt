@@ -1,0 +1,6 @@
+# Stores into elements of arrays in Variants leave no memory behind (0.0.176): Strings, arrays, objects, nested
+# stores and failed ones, 200000 times.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

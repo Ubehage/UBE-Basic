@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/identity.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Name, Tag, Parent and Container - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/identity.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Name, Tag, Parent and Container</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Identify a control and its container.</p>
+<!-- body -->
+<section id="overview">
+<p>These properties identify a control, its form and its container. <code>Tag</code> stores additional text of your own.</p>
+<pre class="syntax"><code>object.Name
+object.Tag [= text]
+control.Parent
+[Set] control.Container [= container]
+object.hWnd</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form or a control.</dd>
+<dt><code>control</code></dt><dd>A control.</dd>
+<dt><code>container</code></dt><dd>The form, or a <a href="../forms/frame.html">Frame</a> or <a href="../forms/picturebox.html">PictureBox</a> on it.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code></td><td><code>String</code></td><td>The name from the form file. Read-only.</td></tr>
+<tr><td><code>Tag</code></td><td><code>String</code></td><td>Available for any purpose; UBE does not use it. It is empty until you set it in the form file or in code.</td></tr>
+<tr><td><code>Parent</code></td><td><code>Object</code></td><td>The form that contains the control.</td></tr>
+<tr><td><code>Container</code></td><td><code>Object</code></td><td>The object that directly contains the control: the form, a <code>Frame</code> or a <code>PictureBox</code>. Can be set.</td></tr>
+<tr><td><code>hWnd</code></td><td><code>LongPtr</code></td><td>The <a href="../about/glossary.html#handle">handle</a> of the window of the form or control, for <a href="../learn/system-calls.html">calls to the Windows API</a>. <code>Label</code>, <code>Image</code>, <code>Shape</code>, <code>Line</code>, <code>Timer</code> and <code>Menu</code> have no window and therefore no <code>hWnd</code>.</td></tr>
+</tbody>
+</table>
+<ul>
+<li><code>Name</code> is useful in messages, in procedures that accept any control as an argument, and for finding a form in <a href="../forms/forms-collection.html">Forms</a>. All instances of a form class have the same name, and so do all elements of a <a href="../forms/control-arrays.html">control array</a>; use <a href="../forms/index-property.html">Index</a> to distinguish them.</li>
+<li><code>Tag</code> is suitable for a single value that belongs to a control, such as a price, a hint or the key of a record. For more than one value, use a <a href="../reference/type.html">user-defined type</a> or a class.</li>
+<li><code>Tag</code> is a string. A number that is assigned to it is converted to a string. Convert it back with <code>Val</code>, which always expects a period as the decimal separator.</li>
+<li><code>hWnd</code> changes when the form is unloaded and loaded again. Read it each time you need it instead of storing it.</li>
+</ul>
+<h3>Moving a control into another container</h3>
+<p><code>Set txtName.Container = fraAddress</code> moves the control into the frame. The distance from the upper left corner of the container stays the same; therefore, set <code>Left</code> and <code>Top</code> afterwards if necessary. If the new container has another <a href="../forms/scale.html">ScaleMode</a>, <code>Left</code> and <code>Top</code> return the distance in the new unit.</p>
+<p>Error 425 (Invalid object use) is raised if the new container is <code>Nothing</code>, is on another form, is a control that cannot contain other controls, or is contained in the control itself.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>Each button of this cash register stores its price in <code>Tag</code>, so that one procedure can process the sale of every item.</p>
+<p class="file-name">FTill.frm</p>
+<pre data-example="main" data-file="FTill.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FTill
+   Caption         =   "Till"
+   ClientHeight    =   1800
+   ClientWidth     =   4800
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.CommandButton cmdTea
+      Caption         =   "Tea"
+      Height          =   495
+      Left            =   240
+      TabIndex        =   0
+      Tag             =   "2.50"
+      Top             =   240
+      Width           =   1320
+   End
+   Begin VB.CommandButton cmdCoffee
+      Caption         =   "Coffee"
+      Height          =   495
+      Left            =   1740
+      TabIndex        =   1
+      Tag             =   "3.00"
+      Top             =   240
+      Width           =   1320
+   End
+   Begin VB.CommandButton cmdCake
+      Caption         =   "Cake"
+      Height          =   495
+      Left            =   3240
+      TabIndex        =   2
+      Tag             =   "4.25"
+      Top             =   240
+      Width           =   1320
+   End
+   Begin VB.Label lblTotal
+      Caption         =   "Nothing sold yet."
+      Height          =   375
+      Left            =   240
+      TabIndex        =   3
+      Top             =   1080
+      Width           =   4320
+   End
+End
+Attribute VB_Name = "FTill"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Total As Double
+
+Private Sub Sell(ByVal Button As CommandButton)
+    Total = Total + Val(Button.Tag)     ' price from the form file
+    lblTotal.Caption = Button.Caption &amp; ". The total is " &amp; _
+        Format(Total, "0.00")
+End Sub
+
+Private Sub cmdTea_Click()
+    Sell cmdTea
+End Sub
+
+Private Sub cmdCoffee_Click()
+    Sell cmdCoffee
+End Sub
+
+Private Sub cmdCake_Click()
+    Sell cmdCake
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTill.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Click Tea and then Cake. The label displays "Cake. The total is 6.75", with the decimal separator of the regional settings. To change a price, only the form file has to be edited.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/control-type.html">Control</a> <a href="../forms/controls-collection.html">Controls collection</a> <a href="../forms/index-property.html">Index</a> <a href="../reference/me.html">Me</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/ole.html">&larr; OLE</a><a class="next" href="../forms/position.html">Position and size &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A false block of 20000 lines of random characters (none starts with #, none ends in " _"): never read as code.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

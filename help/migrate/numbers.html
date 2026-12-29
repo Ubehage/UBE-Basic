@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/numbers.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Numeric differences from VB6 - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/numbers.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from VB6</p>
+<header class="page-head"><h1>Numeric differences from VB6</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Overflow, 64-bit types and other changes in arithmetic.</p>
+<!-- body -->
+<section id="overview">
+<p>In VB6, the expression <code>60 * 60 * 24</code> raises error 6 (Overflow), because the result 86400 does not fit in an Integer, the type of the operands. In UBE the result is 86400. This page describes this change and the other differences in arithmetic.</p>
+</section>
+<section id="wide"><h2>64-bit whole numbers</h2>
+<p>The sum, difference or product of <a href="../reference/byte.html">Byte</a>, <a href="../reference/integer.html">Integer</a>, <a href="../reference/long.html">Long</a> or <a href="../reference/boolean.html">Boolean</a> values is a <a href="../reference/longlong.html">LongLong</a>. An intermediate result overflows only if it is greater than 9223372036854775807.</p>
+<pre data-example="wide"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Items As Integer, Cents As Integer, Total As Long, Small As Integer
+
+    Console.Show
+    Items = 300
+    Cents = 250
+    Total = Items * Cents                   ' error 6 in VB6
+    Console.WriteLine "Total: " &amp; Total
+    Console.WriteLine "Average: " &amp; (2000000000 + 2100000000) \ 2
+
+    On Error Resume Next
+    Small = Items * Cents                   ' 75000 does not fit
+    Console.WriteLine "Error " &amp; Err.Number &amp; ": " &amp; Err.Description
+    Console.WriteLine "Small is still " &amp; Small
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="wide"><code>Total: 75000
+Average: 2050000000
+Error 6: Overflow
+Small is still 0</code></pre>
+<p>The variable to which the result is assigned still has its own range. If the result does not fit, the assignment raises <a href="../tables/error-numbers.html">error 6</a> as in VB6. Incorrect results are therefore still detected; only the overflow of intermediate results no longer occurs.</p>
+<p>Conversions that prevent an overflow in VB6, such as <code>CLng(Items) * Cents</code> and <code>60&amp; * 60 * 24</code>, are no longer necessary, but they still work.</p>
+</section>
+<section id="notice"><h2>Changed result types</h2>
+<table>
+<tr><th>Expression, with <code>i As Integer</code></th><th>VB6</th><th>UBE</th></tr>
+<tr><td><code>TypeName(i + i)</code></td><td>Integer</td><td>LongLong</td></tr>
+<tr><td><code>VarType(i + i)</code></td><td>2</td><td>20</td></tr>
+<tr><td><code>Hex$(i - j)</code>, if the result is -1</td><td>FFFF</td><td>FFFFFFFFFFFFFFFF</td></tr>
+<tr><td><code>i + 1.5</code></td><td>Double</td><td>Double</td></tr>
+<tr><td><code>-i</code></td><td>Integer</td><td>LongLong</td></tr>
+<tr><td><code>i And 3</code>, <code>Not i</code></td><td>Integer</td><td>Integer</td></tr>
+</table>
+<p>If <code>Hex$</code> should return the shorter form, convert the result first: <code>Hex$(CInt(i - j))</code>.</p>
+<p>Calculations with <a href="../reference/variant.html">Variants</a> follow the rules of VB6, because the type of the value is determined at run time: the sum of two Integer values is an Integer, or a Long if it does not fit. The only difference is that a result that does not fit in a Long becomes a LongLong instead of a Double.</p>
+</section>
+<section id="literals"><h2>Large literals</h2>
+<p><code>3000000000</code> is a LongLong. In VB6 it was a Double, and the editor added a <code>#</code> to it. The new type character <code>^</code> makes any literal a LongLong, for example <code>5^</code>. The value of <code>&amp;HFFFF</code> is still -1; see <a href="../tables/bits-hex.html">Bits and hexadecimal</a>.</p>
+<p>The operators <a href="../reference/integer-division-operator.html">\</a> and <a href="../reference/mod.html">Mod</a> now accept large numbers. <code>5000000000 \ 2</code> returns 2500000000; in VB6 it raised error 6.</p>
+</section>
+<section id="sizes"><h2>Lengths, positions and counts</h2>
+<p><a href="../reference/len.html">Len</a>, <a href="../reference/instr.html">InStr</a>, <a href="../reference/lbound-ubound.html">UBound</a>, <a href="../reference/lof.html">LOF</a> and the <code>Count</code> property of a <a href="../reference/collection.html">Collection</a> return a LongLong, because strings, arrays and files can be larger than 2 GB. You can assign the result to a Long as before. The new type matters only if you pass the result to a <code>ByRef</code> parameter declared <code>As Long</code>, or store it in a Variant and check the type of the Variant.</p>
+</section>
+<section id="rounding"><h2>Rounding</h2>
+<p>If the number of decimal places is specified, <a href="../reference/round.html">Round</a> rounds a 5 away from zero. If it is omitted, <code>Round</code> rounds a 5 to the nearest even number, as in VB6.</p>
+<table>
+<tr><th>Expression</th><th>VB6</th><th>UBE</th></tr>
+<tr><td><code>Round(0.125, 2)</code></td><td>0.12</td><td>0.13</td></tr>
+<tr><td><code>Round(2.5)</code>, <code>CInt(2.5)</code>, <code>CLng(2.5)</code></td><td>2</td><td>2</td></tr>
+<tr><td><code>CLng(3.5)</code></td><td>4</td><td>4</td></tr>
+</table>
+</section>
+<section id="fractions"><h2>Floating-point precision</h2>
+<p>VB6 calculated with 80-bit registers. UBE uses 64-bit <a href="../reference/double.html">Double</a> values in all calculations, so the last digit of a long calculation can differ from VB6. In return, a program produces the same result on every computer, on Windows and on Linux. <code>Exp</code>, <code>Log</code> and <code>^</code> always return the Double that is nearest to the exact result.</p>
+<p>As in VB6, do not compare floating-point numbers with <code>=</code>: with Double values, <code>0.1 + 0.2 = 0.3</code> is False. For amounts of money, use <a href="../reference/currency.html">Currency</a> or <a href="../reference/decimal.html">Decimal</a>.</p>
+</section>
+<section id="loops"><h2>Loops up to the largest value of a type</h2>
+<p><code>For b = 0 To 255</code> works with a Byte variable. In VB6, it raised error 6 after the last iteration, because the counter could not be increased to 256. In UBE, the counter keeps the value 255 after the loop.</p>
+</section>
+<section id="decimal"><h2>Decimal and Long128</h2>
+<p>In VB6, a Decimal value could only be stored in a Variant. In UBE, you can declare a variable of this type: <code>Dim Tax As Decimal</code>. For whole numbers that do not fit in a LongLong, use <a href="../reference/long128.html">Long128</a>.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Search one of your programs for a <code>CLng(</code> or an <code>&amp;</code> that only prevents error 6. Delete it and verify that the result is the same.</li>
+<li>Search for code that relies on error 6 to detect numbers that are too large. Compare the number with a limit instead.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/arithmetic.html">Numeric calculations</a><a href="../reference/arithmetic-operators.html">+ - *</a><a href="../reference/round.html">Round</a><a href="../tables/limits.html">Limits</a><a href="../language/number-literals.html">Number literals</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/vb6-project.html">&larr; Moving a VB6 project</a><a class="next" href="../migrate/text-dates.html">String and date differences from VB6 &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# Start equal to the end runs once (VB6: 1 4).
+compiler-exit = 0
+program-exit = 14

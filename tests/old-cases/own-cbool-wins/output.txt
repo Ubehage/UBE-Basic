@@ -1,0 +1,2 @@
+own CBool of 0
+CVar is 7, CByte 200, CLngLng -5

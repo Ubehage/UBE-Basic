@@ -1,0 +1,4 @@
+# Asm (T40): no text in quotes.
+compiler-exit = 1
+message = {source}(3,12): error:
+message = quotes

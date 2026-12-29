@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/control-type.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Control - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/control-type.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>Control</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A variable that can refer to any control or form.</p>
+<!-- body -->
+<section id="overview">
+<p>A variable of type <code>Control</code> can refer to any control, and a variable of type <code>Form</code> to any form. Use these types to write procedures that work with all controls or all forms.</p>
+<pre class="syntax"><code>Dim name As Control
+Dim name As Form
+Dim name As controlType</code></pre>
+<dl>
+<dt><code>controlType</code></dt><dd>A specific control type, for example <code>Label</code>, <code>TextBox</code> or <code>PictureBox</code>. The compiler knows all members of such a variable. <a href="../forms/controls.html">Controls</a> lists the types.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The control types <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a> are not yet implemented. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Assign a control to the variable with <a href="../reference/set.html">Set</a>, receive it as a parameter, or obtain it from the <a href="../forms/controls-collection.html">Controls</a> collection.</li>
+<li>The variable contains a reference to the control on the form, not a copy. A change through the variable changes the control itself.</li>
+<li>The compiler checks the members that all controls have, such as <code>Left</code>, <code>Visible</code>, <code>Tag</code> and <code>BackColor</code>. Other members, such as <code>Text</code>, are resolved by name at run time. A misspelled name therefore causes a run-time error: error 438 (Object doesn't support this property or method).</li>
+<li><code>TypeOf c Is TextBox</code> tests the type of the control. <a href="../reference/typename.html">TypeName</a> returns the type as a string, for example <code>"TextBox"</code>. For a form, it returns the name of the form module.</li>
+<li><code>TypeOf f Is FMain</code> tests whether a form is an instance of the form module <code>FMain</code>.</li>
+<li>Controls are created by the form file, by <a href="../forms/control-arrays.html#load">Load</a> for a control array, or by <a href="../forms/controls-collection.html#add">Controls.Add</a>. For <code>New TextBox</code>, the compiler reports <code>TextBox cannot be made with New</code>. <code>New Form</code> is also rejected, but <code>New FMain</code> creates a form.</li>
+<li>The name of a control is not a variable. The compiler rejects <code>Set txtName = ...</code>.</li>
+<li>A variable can still refer to a control after the form has been unloaded. Using the control loads the form again. If the control itself was removed with <code>Controls.Remove</code>, using it raises error 364 (Object was unloaded).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program contains two procedures that accept any control. One centers the control horizontally, the other changes its text.</p>
+<p class="file-name">FAny.frm</p>
+<pre data-example="main" data-file="FAny.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FAny
+   Caption         =   "Any control"
+   ClientHeight    =   2400
+   ClientWidth     =   4800
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblOne
+      Caption         =   "A label"
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   1500
+   End
+   Begin VB.TextBox txtTwo
+      Height          =   315
+      Left            =   600
+      TabIndex        =   1
+      Text            =   "A text box"
+      Top             =   720
+      Width           =   1500
+   End
+   Begin VB.CommandButton cmdThree
+      Caption         =   "A button"
+      Height          =   435
+      Left            =   1200
+      TabIndex        =   2
+      Top             =   1200
+      Width           =   1500
+   End
+   Begin VB.CommandButton cmdCenter
+      Caption         =   "Center them"
+      Height          =   375
+      Left            =   1500
+      TabIndex        =   3
+      Top             =   1860
+      Width           =   1800
+   End
+End
+Attribute VB_Name = "FAny"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdCenter_Click()
+    Center lblOne
+    Center txtTwo
+    Center cmdThree
+    MarkControl lblOne
+    MarkControl txtTwo
+    MarkControl cmdThree
+End Sub
+
+' Centers any control horizontally on the form
+Private Sub Center(ByVal c As Control)
+    c.Left = (ScaleWidth - c.Width) / 2
+End Sub
+
+' The property for the displayed text depends on the type of the control
+Private Sub MarkControl(ByVal c As Control)
+    If TypeOf c Is TextBox Then
+        c.Text = "I am a " &amp; TypeName(c)
+    Else
+        c.Caption = "I am a " &amp; TypeName(c)
+    End If
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FAny.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Click "Center them": the three controls move to the center, and each displays its type: "I am a Label", "I am a TextBox", "I am a CommandButton".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/controls-collection.html">Controls collection</a> <a href="../reference/typeof.html">TypeOf</a> <a href="../reference/typename.html">TypeName</a> <a href="../forms/event-procedures.html">Event procedures of controls</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/controls-collection.html">&larr; Controls collection</a><a class="next" href="../forms/drag-and-drop.html">Drag and drop &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

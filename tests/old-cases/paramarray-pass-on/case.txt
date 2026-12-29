@@ -1,0 +1,4 @@
+# ParamArray (0.0.105): elements passed on, Function and element arguments, Call, many arguments, a copy of the array.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

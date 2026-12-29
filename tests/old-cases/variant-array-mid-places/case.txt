@@ -1,0 +1,5 @@
+# Mid on Variant elements in a typed array, With, a ParamArray, as VB6 (0.0.187).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

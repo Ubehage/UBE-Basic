@@ -1,0 +1,3 @@
+# A negative result outside the Long range is abandoned too.
+compiler-exit = 0
+program-exit = 3

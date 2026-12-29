@@ -1,0 +1,4 @@
+# A reserved word as a module variable (T34 a7; VB6: Expected: identifier, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(1,9): error:
+message = "Print" is a reserved word of the language; it cannot be the name of a variable (VB6: Expected: identifier).

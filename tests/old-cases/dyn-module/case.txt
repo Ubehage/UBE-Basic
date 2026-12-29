@@ -1,0 +1,3 @@
+# A modules dynamic array lives as long as the program.
+compiler-exit = 0
+program-exit = 44

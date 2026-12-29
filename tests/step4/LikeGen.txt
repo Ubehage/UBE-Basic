@@ -1,0 +1,2 @@
+tests/step4/LikeGen.bas(11): error: a user-defined type cannot be used with the operator like (a member of it can: x.Name)
+tests/step4/LikeGen.bas(16): error: a whole array cannot be used with the operator like (an element can: a(i))

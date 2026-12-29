@@ -1,0 +1,4 @@
+# Without a project, Err.Source of an error is the source file's name without its extension (owner, 2026-12-18).
+source = Tool.bas
+compiler-exit = 0
+program-exit = 0

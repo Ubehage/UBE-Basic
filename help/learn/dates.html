@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/dates.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dates and times - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/dates.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Dates and times</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Calculate with dates, format them and measure elapsed time.</p>
+<!-- body -->
+<section id="overview">
+<p>A variable of type <a href="../reference/date-type.html">Date</a> stores a date and a time. This lesson shows how to calculate with dates, display them in different formats, read them from the user and measure elapsed time.</p>
+</section>
+<section><h2 id="today">Current date and time</h2>
+<pre data-example="today" data-varies><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Today: " &amp; Date
+    Console.WriteLine "Time:  " &amp; Time
+    Console.WriteLine "Both:  " &amp; Now
+End Sub</code></pre>
+<p>The output varies. This is an example:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="today" data-varies><code>Today: 2026-12-28
+Time:  06:11:35
+Both:  2026-12-28 06:11:35</code></pre>
+<p>By default, UBE displays dates in the order year, month, day, regardless of the regional settings of the computer.</p>
+</section>
+<section><h2 id="make">Specifying a date</h2>
+<p>A date can be specified as a literal or with the function <code>DateSerial</code>:</p>
+<pre data-example="make"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Christmas As Date, Party As Date
+
+    Console.Show
+    Christmas = #12/24/2026#
+    Party = DateSerial(2026, 8, 15)
+    Console.WriteLine Christmas
+    Console.WriteLine Party
+    Console.WriteLine "Year " &amp; Year(Party) &amp; ", month " &amp; Month(Party) &amp; _
+        ", day " &amp; Day(Party)
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="make"><code>2026-12-24
+2026-08-15
+Year 2026, month 8, day 15</code></pre>
+<p>A date <strong>literal</strong>, a date written directly in the source code, is enclosed in <code>#</code> characters. The order is always <strong>month, day, year</strong>, regardless of the regional settings. The arguments of <a href="../reference/dateserial.html">DateSerial</a> are the year, the month and the day, and they can be variables. <a href="../reference/year-month-day.html">Year, Month and Day</a> return the parts of a date.</p>
+</section>
+<section><h2 id="calculate">Calculating with dates</h2>
+<p>If you add a number to a date, the result is that many days later. If you subtract one date from another, the result is the number of days between them. Months and years have different lengths, so use <a href="../reference/dateadd.html">DateAdd</a> to add them. <a href="../reference/datediff.html">DateDiff</a> returns the difference between two dates in a specified unit:</p>
+<pre data-example="calculate"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Loan As Date, Back As Date
+
+    Console.Show
+    Loan = #1/31/2026#
+    Console.WriteLine "Two weeks later: " &amp; Loan + 14
+    Console.WriteLine "A month later:   " &amp; DateAdd("m", 1, Loan)
+    Console.WriteLine "A year later:    " &amp; DateAdd("yyyy", 1, Loan)
+
+    Back = #3/2/2026#
+    Console.WriteLine "Days between:    " &amp; DateDiff("d", Loan, Back)
+    If Back &gt; Loan + 14 Then Console.WriteLine "That is too late."
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="calculate"><code>Two weeks later: 2026-02-14
+A month later:   2026-02-28
+A year later:    2027-01-31
+Days between:    30
+That is too late.</code></pre>
+<p>One month after January 31 is February 28, because February has no 31st day. The first argument of both functions specifies the unit:</p>
+<table>
+<tr><th>Argument</th><th>Unit</th><th>Argument</th><th>Unit</th></tr>
+<tr><td><code>"yyyy"</code></td><td>years</td><td><code>"h"</code></td><td>hours</td></tr>
+<tr><td><code>"m"</code></td><td>months</td><td><code>"n"</code></td><td>minutes</td></tr>
+<tr><td><code>"ww"</code></td><td>weeks</td><td><code>"s"</code></td><td>seconds</td></tr>
+<tr><td><code>"d"</code></td><td>days</td><td><code>"q"</code></td><td>quarters</td></tr>
+</table>
+<p>The abbreviation for minutes is <code>"n"</code>, because <code>"m"</code> means months.</p>
+<p>The comparison operators also work with dates. An earlier date is less than a later one.</p>
+</section>
+<section><h2 id="weekday">Day of the week</h2>
+<pre data-example="weekday"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Names() As String, Day1 As Date, I As Long
+
+    Console.Show
+    Names = Split("Mon,Tue,Wed,Thu,Fri,Sat,Sun", ",")
+    Day1 = #5/1/2026#
+    For I = 1 To 4
+        Console.WriteLine Day1 &amp; " is a " &amp; Names(Weekday(Day1, vbMonday) - 1)
+        Day1 = Day1 + 1
+    Next I
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="weekday"><code>2026-05-01 is a Fri
+2026-05-02 is a Sat
+2026-05-03 is a Sun
+2026-05-04 is a Mon</code></pre>
+<p><a href="../reference/weekday.html">Weekday</a> returns a number from 1 to 7. With <code>vbMonday</code>, Monday is 1; if the argument is omitted, Sunday is 1. Names that begin with <code>vb</code>, such as <code>vbMonday</code>, are predefined <a href="../reference/const.html">constants</a>. <a href="../reference/weekdayname.html">WeekdayName</a> and <a href="../reference/monthname.html">MonthName</a> return the names in the language of the computer.</p>
+</section>
+<section><h2 id="show">Formatting dates</h2>
+<p><a href="../reference/format.html">Format</a> converts a date to a string according to a pattern:</p>
+<pre data-example="show"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Meeting As Date
+
+    Console.Show
+    Meeting = #3/9/2026 2:30:00 PM#
+    Console.WriteLine Format(Meeting, "yyyy-mm-dd")
+    Console.WriteLine Format(Meeting, "d.m.yyyy")
+    Console.WriteLine Format(Meeting, "hh:nn")
+    Console.WriteLine "Week day number " &amp; Format(Meeting, "w")
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="show"><code>2026-03-09
+9.3.2026
+14:30
+Week day number 2</code></pre>
+<p>In a pattern, <code>n</code> represents the minutes, and <code>w</code> the number of the weekday, where Sunday is 1. <code>mmmm</code> represents the name of the month and <code>dddd</code> the name of the weekday, in the language of the computer. <a href="../tables/date-formats.html">Date format characters</a> contains the complete list.</p>
+</section>
+<section><h2 id="ask">Reading a date</h2>
+<p><a href="../reference/isdate.html">IsDate</a> returns whether a string can be converted to a date, and <a href="../reference/cdate.html">CDate</a> converts it. The order year-month-day is recognized on every computer, so specify it in the prompt:</p>
+<pre data-example="ask" data-input="soon&#10;2026-12-24"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Answer As String, Deadline As Date
+
+    Console.Show
+    Do
+        Console.WriteLine "When is it due? (year-month-day)"
+        Answer = Console.ReadLine
+    Loop Until IsDate(Answer)
+    Deadline = CDate(Answer)
+    Console.WriteLine "Start before " &amp; Deadline - 7
+End Sub</code></pre>
+<p>With the input <code>soon</code> and <code>2026-12-24</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="ask"><code>When is it due? (year-month-day)
+When is it due? (year-month-day)
+Start before 2026-12-17</code></pre>
+<p>Other orders, such as 24/12/2026, are interpreted according to the regional settings. The same input can therefore be valid on one computer and invalid on another.</p>
+</section>
+<section><h2 id="age">Calculating an age</h2>
+<p><code>DateDiff("yyyy", ...)</code> is not suitable for calculating an age, because it counts changes of the calendar year, not completed years. From December 31 to January 1, it returns 1. This function subtracts the years and then checks whether the birthday has already occurred this year:</p>
+<pre data-example="age"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine Age(#5/20/1990#, #5/19/2026#)
+    Console.WriteLine Age(#5/20/1990#, #5/20/2026#)
+End Sub
+
+Function Age(ByVal Born As Date, ByVal Today As Date) As Long
+    Dim Birthday As Date
+
+    Age = Year(Today) - Year(Born)
+    Birthday = DateSerial(Year(Today), Month(Born), Day(Born))
+    If Today &lt; Birthday Then Age = Age - 1
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="age"><code>35
+36</code></pre>
+<p>To calculate the current age, pass the current date: <code>Age(Born, Date)</code>.</p>
+</section>
+<section><h2 id="timer">Measuring elapsed time</h2>
+<p><a href="../reference/timer-function.html">Timer</a> returns the number of seconds since midnight, including fractions of a second. Store its value before an operation, and subtract it from the value afterwards:</p>
+<pre data-example="timer" data-varies><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Started As Double, I As Long, Text As String
+
+    Console.Show
+    Started = Timer
+    For I = 1 To 20000
+        Text = Text &amp; "x"
+    Next I
+    Console.WriteLine Len(Text) &amp; " letters"
+    Console.WriteLine "Seconds: " &amp; Round(Timer - Started, 3)
+End Sub</code></pre>
+<p>The time varies between computers and between runs:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="timer" data-varies><code>20000 letters
+Seconds: 0.021</code></pre>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Calculate how many days old you are today, and determine the weekday on which you were born.</li>
+<li>Print the date of every Friday the 13th in 2026.</li>
+</ul>
+<details><summary>Answer to the second exercise</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim M As Long, Day1 As Date
+
+    Console.Show
+    For M = 1 To 12
+        Day1 = DateSerial(2026, M, 13)
+        If Weekday(Day1) = vbFriday Then Console.WriteLine Day1
+    Next M
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>2026-02-13
+2026-03-13
+2026-11-13</code></pre>
+</details>
+<p>Next: <a href="../learn/variants.html">Variants</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/files.html">&larr; Reading and writing files</a><a class="next" href="../learn/variants.html">Variants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,6 @@
+Type=Exe
+Module=FixStrMain; FixStrMain.bas
+Module=FixLib; FixLib.bas
+Class=Holder; Holder.cls
+Name="FixStr"
+Console=Yes

@@ -1,0 +1,3 @@
+# A record stored into itself stays as it was.
+compiler-exit = 0
+program-exit = 7

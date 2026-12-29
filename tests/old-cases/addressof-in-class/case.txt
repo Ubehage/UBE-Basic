@@ -1,0 +1,5 @@
+# AddressOf (T42) of a class's own procedure inside the class is refused.
+source = Program.UBE
+compiler-exit = 1
+message = Class1.cls(12,21): error:
+message = Run is a procedure of a class: it works on an object, so the system cannot call it.

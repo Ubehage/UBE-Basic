@@ -1,0 +1,3 @@
+# A String passed to a ByVal Long parameter is read as a number (T10.5, owner 2026-12-09).
+compiler-exit = 0
+program-exit = 42

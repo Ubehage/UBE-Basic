@@ -1,0 +1,8 @@
+# The end of a false block is found right through the skipped blocks nested in it, whose conditions are not worked out;
+# the branch after it is taken, and a taken #ElseIf's own nested block chooses its branches.
+# VB6 (measured 2026-12-24) works out the nested conditions and fails on them (Division by zero). Changed by the owner,
+# 2026-12-23 (built in 0.0.301): only the first branch whose condition is True counts, and nothing inside a skipped
+# condition counts.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

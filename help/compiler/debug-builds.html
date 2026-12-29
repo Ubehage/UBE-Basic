@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/debug-builds.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Debug builds - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/debug-builds.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Debug builds</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Builds that include Debug.Print and Debug.Assert.</p>
+<!-- body -->
+<section id="overview">
+<p>A <a href="../about/glossary.html#debug-build">debug build</a> includes the statements that help you find errors in a program: <a href="../reference/debug.html">Debug.Print</a> writes a message, and <code>Debug.Assert</code> stops the program if a condition is False. Because neither has an effect in a normal build, you can leave them in the source code. Use the option <code>-debug</code> to create a debug build:</p>
+<pre class="plain"><code>ube Shop.ube Shop.exe -debug      debug build
+ube Shop.ube Shop.exe             normal build</code></pre>
+<table>
+<tr><th></th><th>Normal build</th><th>With <code>-debug</code></th></tr>
+<tr><td><code>Debug.Print</code></td><td>Writes nothing. Its arguments are still evaluated.</td><td>Writes the text</td></tr>
+<tr><td><code>Debug.Assert</code></td><td>Is omitted. Its condition is not evaluated.</td><td>Evaluates the condition and stops the program if it is False</td></tr>
+</table>
+</section>
+<section><h2 id="where">Output of Debug.Print</h2>
+<ul>
+<li><strong>Linux:</strong> The text is written to <a href="../about/glossary.html#standard-input-output-and-error">standard error</a> and is visible in the terminal.</li>
+<li><strong>Windows:</strong> The text is sent to the debug output of the system. It is not visible in the console; you need a debugger or a viewer for debug output to read it.</li>
+</ul>
+<p>In a console program on Windows, <code>Console.WriteLine</code> is often more practical. Enclose it in an <a href="../reference/conditional-if.html">#If</a> block that tests a compiler constant of your own, so that it is not compiled into the finished program:</p>
+<pre data-example="trace" data-flags="-d TRACE=1"><code>Option Console
+Option Explicit
+
+Function Discount(ByVal Total As Currency) As Currency
+    If Total &gt; 100 Then Discount = Total * 0.1
+    #If TRACE Then
+        Console.WriteLine "  Discount(" &amp; Total &amp; ") = " &amp; Discount
+    #End If
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "To pay: " &amp; 250 - Discount(250)
+End Sub</code></pre>
+<p>When built with <code>-d TRACE=1</code>, the program writes:</p>
+<pre class="output" data-output="trace"><code>  Discount(250) = 25
+To pay: 225</code></pre>
+</section>
+<section><h2 id="assert">Assertions</h2>
+<p>An <a href="../about/glossary.html#assertion">assertion</a> is a condition that must be True at a certain point if the program is correct. In this program the stock must never be negative. The program contains an error: <code>Sell</code> does not check whether enough pieces are left.</p>
+<pre data-example="assert" data-flags="-debug"><code>Option Console
+Option Explicit
+
+Private mStock As Long
+
+Sub Sell(ByVal Pieces As Long)
+    mStock = mStock - Pieces
+    Debug.Assert mStock &gt;= 0            ' must always be True here
+    Console.WriteLine "Sold " &amp; Pieces &amp; ", left " &amp; mStock
+End Sub
+
+Sub Main()
+    Console.Show
+    mStock = 10
+    Sell 7
+    Sell 5
+    Console.WriteLine "Done"
+End Sub</code></pre>
+<p>When built with <code>-debug</code>, the program writes:</p>
+<pre class="output" data-output="assert"><code>Sold 7, left 3
+Assertion failed in Example.Sell, line 8</code></pre>
+<p>The message contains the module, the procedure and the line. The program then terminates, as with <a href="../reference/stop.html">Stop</a>. Without <code>-debug</code>, it would continue with a negative stock. Use assertions to detect programming errors. For conditions that can occur in a correct program, such as invalid input, use <a href="../reference/if.html">If</a> and <a href="../language/errors.html">error handling</a>.</p>
+</section>
+<section><h2 id="care">Notes</h2>
+<ul>
+<li>Do not call a function with side effects in the condition of <code>Debug.Assert</code>. In a normal build the call is omitted.</li>
+<li>In a normal build, <code>Debug.Print CountAll()</code> still calls <code>CountAll</code>, as in VB6.</li>
+<li><code>-debug</code> affects only these two statements. The rest of the program is compiled in the same way as in a normal build.</li>
+<li>A source-level debugger is not yet implemented.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../reference/debug.html">Debug object</a><a href="../compiler/command-line.html">Command line</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/program-kinds.html">&larr; Console and windowed programs</a><a class="next" href="../compiler/messages.html">Compiler errors and warnings &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# A constant needs a value (VB6: Expected: As or =).
+compiler-exit = 1
+message = {source}(1,8): error:

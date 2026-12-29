@@ -1,0 +1,5 @@
+# A library project that names a missing module file.
+compiler-exit = 2
+library = nofile
+message = UBECore.vbp(2,
+message = does not exist

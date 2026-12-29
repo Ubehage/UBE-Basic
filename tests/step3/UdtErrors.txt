@@ -1,0 +1,18 @@
+tests/step3/UdtErrors.bas(29): error: a user-defined type cannot be used with the operator + (a member of it can: x.Name)
+tests/step3/UdtErrors.bas(34): error: a P2 cannot be used as a test
+tests/step3/UdtErrors.bas(39): error: a P2 cannot be used as a String
+tests/step3/UdtErrors.bas(44): error: type mismatch: an Integer cannot be assigned to a P2
+tests/step3/UdtErrors.bas(49): error: a P2 cannot be used as a Long
+tests/step3/UdtErrors.bas(54): error: type mismatch: a Q2 cannot be assigned to a P2
+tests/step3/UdtErrors.bas(59): error: the Type P2 has no member Z
+tests/step3/UdtErrors.bas(64): error: the Type P2 has no member Z
+tests/step3/UdtErrors.bas(68): error: this cannot be assigned to (it is part of a value a call gives)
+tests/step3/UdtErrors.bas(72): error: this cannot be assigned to (it is not an array, nor a property with arguments)
+tests/step3/UdtErrors.bas(77): error: Set needs an object variable
+tests/step3/UdtErrors.bas(82): error: ByRef argument type mismatch: Q2 given, P2 expected
+tests/step3/UdtErrors.bas(86): error: ByRef argument type mismatch: Integer given, P2 expected
+tests/step3/UdtErrors.bas(91): error: a fixed-size array cannot be assigned to
+tests/step3/UdtErrors.bas(96): error: the fixed-size array Fix cannot be ReDim'd
+tests/step3/UdtErrors.bas(101): error: wrong number of dimensions for Fix
+tests/step3/UdtErrors.bas(106): error: a Long is not an object
+tests/step3/UdtErrors.bas(110): error: As New needs a class

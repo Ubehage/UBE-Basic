@@ -1,0 +1,4 @@
+# A Sub of the object a Function gives, used as a value.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(9,28): error: Run is a Sub; it has no value. Only a Function gives a value.

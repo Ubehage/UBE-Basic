@@ -1,0 +1,4 @@
+# Open without As before the number (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,27): error:
+message = As was expected here: Open <file> For <mode> As #<number>.

@@ -1,0 +1,4 @@
+# Abs of a Byte 200 (VB6: 200).
+compiler-exit = 0
+no-message = yes
+program-exit = 200

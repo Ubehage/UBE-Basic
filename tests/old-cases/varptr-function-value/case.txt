@@ -1,0 +1,3 @@
+# Inside a Function, its own name is its value, a variable with an address.
+compiler-exit = 0
+program-exit = 10

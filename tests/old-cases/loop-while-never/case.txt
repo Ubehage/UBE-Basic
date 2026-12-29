@@ -1,0 +1,3 @@
+# While with a False condition never runs.
+compiler-exit = 0
+program-exit = 0

@@ -1,0 +1,4 @@
+# Left$(...) cannot take a value (VB6: only Mid has a statement).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = Left$ gives a value

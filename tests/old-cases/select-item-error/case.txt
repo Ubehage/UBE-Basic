@@ -1,0 +1,3 @@
+# A run-time error in a Case value counts as False; the next item is tried.
+compiler-exit = 0
+program-exit = 2

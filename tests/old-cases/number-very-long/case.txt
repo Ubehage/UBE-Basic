@@ -1,0 +1,3 @@
+# A number with 1000 digits.
+compiler-exit = 1
+message = {source}(2,10): error:

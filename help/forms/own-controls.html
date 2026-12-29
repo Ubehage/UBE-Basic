@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/own-controls.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>User controls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/own-controls.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>User controls</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Create a control in UBE and use it on a form.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read <code>.ctl</code> files yet. As an alternative, put the code that several forms share in a <a href="../objects/index.html">class</a> or a standard module.</p></aside>
+<p>A user control is a control that you create yourself. Create one if you need the same group of controls repeatedly, or a control that UBE does not provide. You design it on a <a href="../forms/usercontrol.html">UserControl</a>, write its code, and then place it on forms like any other control. This guide creates a small example: a label with a text box beside it.</p>
+</section>
+<section id="file"><h2>The control file</h2>
+<p>A user control is stored in a file with the extension <code>.ctl</code>. Like a form file, it contains the description of the controls, followed by the code. Add it to the project file:</p>
+<pre class="syntax"><code>UserControl=LabeledBox.ctl</code></pre>
+<p>The compiler includes the control in the program file. No additional file has to be distributed or installed on Windows or Linux.</p>
+</section>
+<section id="parts"><h2>Constituent controls</h2>
+<p>The user control in this example contains two constituent controls, a label <code>lblTitle</code> and a text box <code>txtValue</code>. They are private: a form that uses the control can access only the members that you declare as <code>Public</code>.</p>
+<p>When the size of the control changes, the <code>Resize</code> event occurs. Position the constituent controls in its event procedure:</p>
+<pre><code>Private Sub UserControl_Resize()
+    lblTitle.Move 0, 0, 1200, ScaleHeight
+    txtValue.Move 1200, 0, ScaleWidth - 1200, ScaleHeight
+End Sub</code></pre>
+<p><code>ScaleWidth - 1200</code> must not be negative. A complete control checks this first.</p>
+</section>
+<section id="properties"><h2>Properties</h2>
+<p>Declare a property in the same way as in a class; see <a href="../objects/members.html">Methods and properties</a>. This property reads and sets the caption of the label:</p>
+<pre><code>Public Property Get Title() As String
+    Title = lblTitle.Caption
+End Property
+
+Public Property Let Title(ByVal NewTitle As String)
+    lblTitle.Caption = NewTitle
+    PropertyChanged "Title"
+End Property</code></pre>
+<p><code>PropertyChanged</code> reports that the property has a new value that must be saved.</p>
+</section>
+<section id="save"><h2>Saving property values</h2>
+<p>A form file stores the property values that were set at design time. A user control determines in its code which values are saved. It uses two events and a <a href="../forms/propertybag.html">PropertyBag</a> object:</p>
+<pre><code>Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
+    PropBag.WriteProperty "Title", lblTitle.Caption, "Title"
+End Sub
+
+Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
+    lblTitle.Caption = PropBag.ReadProperty("Title", "Title")
+End Sub</code></pre>
+<p>The last argument is the default value of the property. It must be the same in both procedures. For a new control without saved values, the event <code>InitProperties</code> occurs instead of <code>ReadProperties</code>.</p>
+<p>When you build a program, the compiler raises both events for every user control on its forms: it passes the values from the form file to <code>ReadProperties</code> and stores the values that <code>WriteProperties</code> writes. If <code>WriteProperties</code> does not write a property, its value is missing in the program.</p>
+</section>
+<section id="events"><h2>Events</h2>
+<p>Declare the event and raise it with <code>RaiseEvent</code>. The form handles it in an event procedure, as it does for the events of a button:</p>
+<pre><code>Public Event Changed()
+
+Private Sub txtValue_Change()
+    RaiseEvent Changed
+End Sub</code></pre>
+</section>
+<section id="use"><h2>Using the control on a form</h2>
+<p>In a form file, the type of the control consists of the project name and the control name:</p>
+<pre class="syntax"><code>Begin Shop.LabeledBox boxTown
+   Height          =   315
+   Left            =   240
+   Title           =   "Town"
+   Top             =   240
+   Width           =   3600
+End</code></pre>
+<p>In code, use it like any other control: <code>boxTown.Title = "City"</code> and <code>Private Sub boxTown_Changed()</code>. The form adds <code>Left</code>, <code>Top</code>, <code>Visible</code>, <code>TabIndex</code> and other standard members automatically; do not declare them in the control.</p>
+</section>
+<section id="surroundings"><h2>Matching the appearance of the form</h2>
+<p>A user control should have the same colors and font as the form on which it is placed. The <code>Ambient</code> object returns them, and the event <code>AmbientChanged</code> occurs when they change. See <a href="../forms/ambientproperties.html">AmbientProperties</a>.</p>
+</section>
+<section id="more"><h2>Further information</h2>
+<table>
+<thead><tr><th>Subject</th><th>Page</th></tr></thead>
+<tbody>
+<tr><td>All members of a user control</td><td><a href="../forms/usercontrol.html">UserControl</a></td></tr>
+<tr><td>A control that can contain other controls</td><td><a href="../forms/contained-controls.html">ContainedControls and ParentControls</a></td></tr>
+<tr><td>A page for editing the properties at design time</td><td><a href="../forms/propertypage.html">PropertyPage</a></td></tr>
+<tr><td>A control for other programs</td><td><a href="../forms/component-projects.html">DLLs, servers and OCX controls</a></td></tr>
+<tr><td>A control that is bound to a database field</td><td><a href="../forms/databindings.html">DataBindings</a></td></tr>
+</tbody>
+</table>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<p>Design a control for selecting a grade from 1 to 5 with five small squares. Which properties and events does it need? What must the <code>Resize</code> procedure do?</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/propertybag.html">PropertyBag</a><a href="../forms/ambientproperties.html">AmbientProperties</a><a href="../objects/events.html">Events and event procedures</a><a href="../forms/component-projects.html">DLLs, servers and OCX controls</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/component-constants.html">&larr; Component constants</a><a class="next" href="../forms/usercontrol.html">UserControl &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

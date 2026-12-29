@@ -1,0 +1,4 @@
+# A number is no record.
+compiler-exit = 1
+message = {source}(8,5): error:
+message = ByRef argument type mismatch

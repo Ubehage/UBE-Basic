@@ -1,0 +1,26 @@
+197121 Long
+16777215
+255 65280 16711680
+neg 5 
+neg2 5 
+round 0 197122
+big 6 
+text 0 10
+badtext 13 
+huge 6 
+hugeneg 6 
+0 800000 8000 808000 80 800080 8080 C0C0C0 808080 FF0000 FF00 FFFF00 FF FF00FF FFFF FFFFFF Long
+16 5 
+-1 5 
+2.5 0 32768
+15.6 5 
+text 0 8421376
+big 6 
+huge 6 
+rgb255.5 0 16777215
+rgbmax 0 16777215
+rgb32768 6 
+rgb-0.4 0 0
+rgbnull 94 
+rgbempty 0 256
+qbnull 94 

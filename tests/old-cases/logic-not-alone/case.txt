@@ -1,0 +1,4 @@
+# Not without a value.
+compiler-exit = 1
+message = {source}(2,13): error:
+message = missing

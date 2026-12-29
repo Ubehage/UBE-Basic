@@ -1,0 +1,7 @@
+# Text for a Date constant is read as a program reads it into a Date (ISO, UBE's CDate); VB6 the same by the
+# regional settings (measured 2026-12-17: 36527, 36527,6041666667, 0,604224537037037). Each constant is shown as a
+# Double, as text, whether it equals CDate of the same text when the program runs, and its VarType. Refused before
+# 0.0.236.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

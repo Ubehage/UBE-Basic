@@ -1,0 +1,3 @@
+# Each call has its own dynamic array.
+compiler-exit = 0
+program-exit = 110

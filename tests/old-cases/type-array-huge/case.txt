@@ -1,0 +1,4 @@
+# A member array over 2 GB.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = 2 GB

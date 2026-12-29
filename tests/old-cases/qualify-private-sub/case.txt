@@ -1,0 +1,5 @@
+# A Private Sub of another module, with its module in front (VB6: Method or data member not found).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,11): error:
+message = Private

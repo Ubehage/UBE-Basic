@@ -1,0 +1,4 @@
+# Abs of a positive number and of 0 (VB6: 7, 0).
+compiler-exit = 0
+no-message = yes
+program-exit = 70

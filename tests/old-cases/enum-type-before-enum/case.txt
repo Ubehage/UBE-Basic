@@ -1,0 +1,4 @@
+# A Type member As an Enum declared below the Type (VB6, measured 2026-12-10).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,36 @@
+UCase: err=0 [HELLO, WORLD 123] len=16
+UCase$: err=0 [HELLO, WORLD 123] len=16
+LCase: err=0 [hello, world 123] len=16
+LCase$: err=0 [hello, world 123] len=16
+UCase empty: err=0 [] len=0
+LCase empty: err=0 [] len=0
+Latin-1: err=0 [198 216 230 248] len=15
+UCase sharp s: err=0 [1|223] len=5
+UCase y diaeresis: err=0 [376] len=3
+LCase I dot: err=0 [304] len=3
+UCase greek: err=0 [913 945] len=7
+UCase cyrillic: err=0 [1046 1078] len=9
+Trim: err=0 [a b] len=3
+Trim$: err=0 [a b] len=3
+LTrim: err=0 [a b  ] len=5
+LTrim$: err=0 [a b  ] len=5
+RTrim: err=0 [  a b] len=5
+RTrim$: err=0 [  a b] len=5
+Trim empty: err=0 [] len=0
+Trim spaces: err=0 [] len=0
+LTrim spaces: err=0 [] len=0
+RTrim spaces: err=0 [] len=0
+Trim tab: err=0 [5] len=1
+Trim ideographic: err=0 [1] len=1
+Space 0: err=0 [] len=0
+Space 3: err=0 [   ] len=3
+Space$ 3: err=0 [   ] len=3
+Space N: err=0 [     |] len=6
+Space 2.5: err=0 [  ] len=2
+Space 3.5: err=0 [    ] len=4
+Space -1: err=5 [kept] len=4
+Space -2: err=5 [kept] len=4
+inline: err=0 [AB cd] len=5
+argument: err=0 [XX] len=2
+element: err=0 [Q] len=1
+Err kept: err=11 [U] len=1

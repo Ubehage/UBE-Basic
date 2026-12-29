@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-doc-path="system/memory.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Memory layout - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#system/memory.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
+<header class="page-head"><h1>Memory layout</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">The size, alignment and memory layout of each type.</p>
+<!-- body -->
+<section id="overview">
+<p>This information is needed to pass data to external functions, to read binary file formats and to write <a href="../system/assembly.html">assembly code</a>. Most programs do not depend on it.</p>
+<table>
+<tr><th>Type</th><th>Bytes</th><th>Contents</th></tr>
+<tr><td><a href="../reference/byte.html">Byte</a></td><td>1</td><td>0 to 255</td></tr>
+<tr><td><a href="../reference/boolean.html">Boolean</a></td><td>2</td><td>0 for False, -1 (all bits set) for True</td></tr>
+<tr><td><a href="../reference/integer.html">Integer</a></td><td>2</td><td>Signed whole number</td></tr>
+<tr><td><a href="../reference/long.html">Long</a>, <a href="../reference/enum.html">Enum</a></td><td>4</td><td>Signed whole number</td></tr>
+<tr><td><a href="../reference/longlong.html">LongLong</a>, <a href="../reference/longptr.html">LongPtr</a></td><td>8</td><td>Signed whole number</td></tr>
+<tr><td><a href="../reference/long128.html">Long128</a></td><td>16</td><td>Signed whole number</td></tr>
+<tr><td><a href="../reference/single.html">Single</a></td><td>4</td><td>IEEE 754, like <code>float</code> in C</td></tr>
+<tr><td><a href="../reference/double.html">Double</a></td><td>8</td><td>IEEE 754, like <code>double</code> in C</td></tr>
+<tr><td><a href="../reference/date-type.html">Date</a></td><td>8</td><td>A Double: the number of days since 1899-12-30, with the time as the fractional part</td></tr>
+<tr><td><a href="../reference/currency.html">Currency</a></td><td>8</td><td>A LongLong that contains the value multiplied by 10000</td></tr>
+<tr><td><a href="../reference/decimal.html">Decimal</a></td><td>16</td><td>2 unused bytes, 1 byte for the number of decimal places (0 to 28), 1 for the sign (128 if negative), 12 for the digits</td></tr>
+<tr><td><a href="../reference/string-type.html">String</a></td><td>8</td><td>The address of the text, or 0</td></tr>
+<tr><td><a href="../reference/fixed-string.html">String * n</a></td><td>2 * n</td><td>The characters themselves, UTF-16</td></tr>
+<tr><td>Object, class</td><td>8</td><td>The address of the object, or 0</td></tr>
+<tr><td>Dynamic array</td><td>8</td><td>The address of the array descriptor, or 0</td></tr>
+<tr><td><a href="../reference/variant.html">Variant</a></td><td>24</td><td>2 bytes for the type of the value (its <a href="../reference/vartype.html">VarType</a>), 6 unused bytes, and the value from byte 8</td></tr>
+</table>
+<p>Numbers are stored with the least significant byte first (little-endian): the Long <code>&amp;H11223344</code> is stored as the bytes 44 33 22 11.</p>
+</section>
+<section><h2 id="records">Records</h2>
+<p>The fields of a <a href="../reference/type.html">user-defined type</a> are stored in the order of their declaration. Each field is <a href="../about/glossary.html#alignment">aligned</a> to a multiple of its own size (at most 8, or 16 for Long128), so there can be unused bytes, called padding, between fields. The size of the record is rounded up to a multiple of its largest field. C uses the same layout, so a user-defined type matches a <code>struct</code> of the system without additional fields.</p>
+<pre data-example="record"><code>Option Console
+Option Explicit
+
+Private Type Parcel
+    Class As Byte
+    Weight As Double
+    Label As String * 5
+    Paid As Boolean
+End Type
+
+Sub Main()
+    Dim p As Parcel
+
+    Console.Show
+    Console.WriteLine "Class   at " &amp; VarPtr(p.Class) - VarPtr(p)
+    Console.WriteLine "Weight  at " &amp; VarPtr(p.Weight) - VarPtr(p)
+    Console.WriteLine "Label   at " &amp; VarPtr(p.Label) - VarPtr(p)
+    Console.WriteLine "Paid    at " &amp; VarPtr(p.Paid) - VarPtr(p)
+    Console.WriteLine "LenB, the size in memory:  " &amp; LenB(p)
+    Console.WriteLine "Len, the size in a file:   " &amp; Len(p)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="record"><code>Class   at 0
+Weight  at 8
+Label   at 16
+Paid    at 26
+LenB, the size in memory:  32
+Len, the size in a file:   16</code></pre>
+<p>The seven bytes after <code>Class</code> and the four bytes at the end are padding. A record is often smaller if the largest fields are declared first. <code>Len</code> excludes the padding and counts one byte for each character of a <code>String * n</code>, because <a href="../reference/put-file.html">Put #</a> writes the record in this form.</p>
+</section>
+<section><h2 id="strings">Strings</h2>
+<p><a href="../reference/varptr.html">StrPtr</a> returns the address of the first character. Each UTF-16 code unit has two bytes, and a null character follows the text. The 8 bytes before the text contain its length in bytes, as a LongLong. A String in UBE is therefore not a BSTR; <a href="../reference/declare.html">Declare</a> and COM calls convert it automatically.</p>
+</section>
+<section><h2 id="arrays">Arrays</h2>
+<p>The elements are stored one after the other without gaps. In an array with several dimensions, the first index varies fastest: <code>a(0, 0)</code> is followed by <code>a(1, 0)</code>. Nested loops over a large array are therefore fastest if the inner loop uses the first index. The elements of a String array are addresses; the text is stored elsewhere.</p>
+</section>
+<section><h2 id="copy">Copying memory</h2>
+<p>Windows and Linux both have a function that copies bytes from one address to another. It can be used to interpret the bytes of a value as another type. This program displays the bits of a Single as a hexadecimal number.</p>
+<pre data-example="copy"><code>Option Console
+Option Explicit
+
+#If Linux Then
+Private Declare Sub CopyMemory Lib "libc.so.6" Alias "memmove" _
+    (Target As Any, Source As Any, ByVal Bytes As LongPtr)
+#Else
+Private Declare Sub CopyMemory Lib "kernel32" Alias "RtlMoveMemory" _
+    (Target As Any, Source As Any, ByVal Bytes As LongPtr)
+#End If
+
+Sub Main()
+    Dim Value As Single, Bits As Long, Parts(0 To 3) As Byte, i As Long
+
+    Console.Show
+    Value = 1.5
+    CopyMemory Bits, Value, 4           ' the same 4 bytes, now in a Long
+    Console.WriteLine "1.5 as a Single: &amp;H" &amp; Hex$(Bits)
+
+    CopyMemory Parts(0), Bits, 4        ' and as single bytes
+    For i = 0 To 3
+        Console.WriteText Right$("0" &amp; Hex$(Parts(i)), 2) &amp; " "
+    Next i
+    Console.WriteLine
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="copy"><code>1.5 as a Single: &amp;H3FC00000
+00 00 C0 3F</code></pre>
+<p>Write <code>ByVal</code> before a variable that contains an address: <code>CopyMemory Bits, ByVal Address, 4</code>. Never overwrite Strings, objects, Variants or dynamic arrays in this way. Two variables would then refer to the same memory, both would free it, and the program would crash.</p>
+<aside class="callout"><strong>Not yet implemented</strong><p>VB6 programs often use <code>GetMem4</code>, <code>PutMem4</code> and similar functions from <code>msvbvm60</code>. In UBE, a call to them raises error 53 (File not found). Use <code>CopyMemory</code> as shown above.</p></aside>
+</section>
+<section><h2 id="vb6">Differences from VB6</h2>
+<ul>
+<li>Addresses have 8 bytes instead of 4, so records that contain Strings, objects or handles are larger.</li>
+<li>A Double, Currency, Date or LongLong field is aligned to a multiple of 8. VB6 aligns to a multiple of 4.</li>
+<li>A Variant has 24 bytes instead of 16.</li>
+<li><code>Len</code> of a user-defined type returns the same number as in VB6, so the format of record files is unchanged.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/varptr.html">VarPtr, StrPtr and ObjPtr</a><a href="../system/passing-values.html">Passing arguments to a DLL</a><a href="../reference/len.html">Len</a><a href="../library/record-files.html">Record and binary files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/varptr.html">&larr; VarPtr, StrPtr and ObjPtr</a><a class="next" href="../system/assembly.html">Assembly in UBE &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

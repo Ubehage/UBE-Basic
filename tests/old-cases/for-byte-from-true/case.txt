@@ -1,0 +1,6 @@
+# A Byte counter from True (VB6, measured 2026-12-16: True stored in a Byte is 255). Up from 250 to True: six
+# rounds, then error 6 at Next and the counter keeps 255, as VB6. Down from True with Step -1: UBE skips the loop
+# with error 6, as for any step that does not fit a Byte (owner 2026-12-08); VB6 runs one round, then error 6.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

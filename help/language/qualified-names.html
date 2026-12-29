@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/qualified-names.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Qualified names - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/qualified-names.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Source code</p>
+<header class="page-head"><h1>Qualified names</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Specify the library or module of a name, as in VBA.Left.</p>
+<!-- body -->
+<section id="overview">
+<p>A qualified name specifies the module, project or library in which a name is declared. It is required only when the name alone is ambiguous.</p>
+<pre class="syntax"><code>moduleName.name
+projectName.name
+projectName.moduleName.name
+VBA.name
+VBA.libraryModule.name</code></pre>
+<dl>
+<dt><code>moduleName</code></dt><dd>A standard module of the program. <code>Prices.Total</code> is the variable or procedure <code>Total</code> in the module <code>Prices</code>.</dd>
+<dt><code>projectName</code></dt><dd>The name of the project, which is set in the <code>Name=</code> line of the project file.</dd>
+<dt><code>VBA</code></dt><dd>The standard library. <code>VBA.Left</code> is the library function <code>Left</code>, even if the program contains a procedure with the same name.</dd>
+<dt><code>libraryModule</code></dt><dd>A module of the library, such as <code>Strings</code> or <code>Math</code>. The table below lists them.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Modules of the program</h3>
+<ul>
+<li>Two modules can declare the same Public name. If a third module uses that name without a module name, the compiler reports <code>the name Total is in more than one module; give the module name</code>.</li>
+<li>Within a module, its own names take precedence. In <code>Prices</code>, <code>Total</code> refers to <code>Prices.Total</code>.</li>
+<li>A <a href="../reference/private.html">Private</a> name is not accessible from other modules, even with the module name.</li>
+<li>The members of an <a href="../reference/enum.html">Enum</a> can be qualified with the name of the Enum: <code>Size.Small</code> or <code>Orders.Size.Small</code>.</li>
+</ul>
+<h3>Library</h3>
+<ul>
+<li><code>VBA.</code>, <code>VB.</code>, <code>VBRUN.</code>, <code>stdole.</code> and <code>UBECore.</code> all refer to the whole library. The first four are the library names of VB6 and are supported for compatibility.</li>
+<li><code>VBA.Array</code> always returns an array with the lower bound 0, even in a module with <a href="../reference/option-base.html">Option Base</a> 1.</li>
+<li>The name of a library module can be written with or without <code>VBA.</code>: <code>VBA.Strings.Left</code> or <code>Strings.Left</code>.</li>
+<li><code>MsgBox</code>, <code>InputBox</code>, <code>AppActivate</code> and <code>SendKeys</code> cannot be qualified with <code>Interaction.</code> yet. Write <code>VBA.MsgBox</code>.</li>
+</ul>
+<table>
+<tr><th>Library module</th><th>Members, for example</th></tr>
+<tr><td><code>Strings</code></td><td><a href="../reference/left.html">Left</a>, <a href="../reference/replace.html">Replace</a>, <a href="../reference/ucase.html">UCase</a>, <a href="../reference/format.html">Format</a></td></tr>
+<tr><td><code>Conversion</code></td><td><a href="../reference/cstr.html">CStr</a>, <a href="../reference/clng.html">CLng</a>, <a href="../reference/val.html">Val</a>, <a href="../reference/hex.html">Hex</a></td></tr>
+<tr><td><code>Math</code></td><td><a href="../reference/abs.html">Abs</a>, <a href="../reference/sqr.html">Sqr</a>, <a href="../reference/round.html">Round</a>, <a href="../reference/rnd.html">Rnd</a></td></tr>
+<tr><td><code>DateTime</code></td><td><a href="../reference/now.html">Now</a>, <a href="../reference/dateadd.html">DateAdd</a>, <a href="../reference/dateserial.html">DateSerial</a></td></tr>
+<tr><td><code>Information</code></td><td><a href="../reference/isnumeric.html">IsNumeric</a>, <a href="../reference/typename.html">TypeName</a>, <a href="../reference/rgb.html">RGB</a></td></tr>
+<tr><td><code>Interaction</code></td><td><a href="../reference/iif.html">IIf</a>, <a href="../reference/shell.html">Shell</a>, <a href="../reference/environ.html">Environ</a></td></tr>
+<tr><td><code>FileSystem</code></td><td><a href="../reference/dir.html">Dir</a>, <a href="../reference/filecopy.html">FileCopy</a>, <a href="../reference/curdir.html">CurDir</a></td></tr>
+<tr><td><code>Financial</code></td><td><a href="../reference/pmt.html">Pmt</a>, <a href="../reference/rate.html">Rate</a>, <a href="../reference/fv.html">FV</a></td></tr>
+<tr><td><code>Constants</code></td><td><a href="../reference/text-constants.html">vbCrLf, vbTab and others</a></td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, two modules declare a variable <code>Total</code>, one for each department of a shop. The program also defines its own function <code>Left</code>, which returns the remaining stock.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    Toys.Total = 340
+    Books.Total = 125
+    Console.WriteLine "Toys:  " &amp; Toys.Total
+    Console.WriteLine "Books: " &amp; Books.Total
+    Console.WriteLine "Left:  " &amp; Left(500)
+    ' The library function Left, which returns part of a string
+    Console.WriteLine "Code:  " &amp; VBA.Left("BOOK-17", 4)
+End Sub
+
+Private Function Left(ByVal Stock As Long) As Long
+    Left = Stock - Toys.Total - Books.Total
+End Function</code></pre>
+<p class="file-name">Toys.bas</p>
+<pre data-example="main" data-file="Toys.bas"><code>Option Explicit
+Public Total As Long</code></pre>
+<p class="file-name">Books.bas</p>
+<pre data-example="main" data-file="Books.bas"><code>Option Explicit
+Public Total As Long</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Toys:  340
+Books: 125
+Left:  35
+Code:  BOOK</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/names.html">Names</a><a href="../language/scope.html">Scope and lifetime</a><a href="../reference/public.html">Public</a><a href="../learn/several-files.html">Lesson: Programs with several files</a><a href="../library/index.html">Library</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/names.html">&larr; Names</a><a class="next" href="../language/lines.html">Lines and statements &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# VB6: End With without With.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = no With before it

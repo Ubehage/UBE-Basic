@@ -1,0 +1,3 @@
+# ElseIf in a one-line If.
+compiler-exit = 1
+message = {source}(2,26): error:

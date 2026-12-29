@@ -1,0 +1,11 @@
+# The compile's temporary folder removed while the compile runs (0.0.300): the next LLVM tool cannot be started in it,
+# and the message says so. On Linux a clang stand-in removes the folder it runs in; the next tool's start then fails with
+# ENOENT, which until 0.0.300 read "could not be started: No such file or directory", as if the tool were missing. On
+# Windows a running program's folder cannot be removed: the case makes its program with the PC's LLVM.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-llvm = work-folder-gone
+linux-compiler-exit = 2
+linux-message = could not be started: its work folder
+linux-message = the compile's temporary folder, is gone; another program removed it while the compile ran.

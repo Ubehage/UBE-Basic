@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/classes.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Class modules - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/classes.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Class modules</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The contents of a class module, and how its members are declared.</p>
+<!-- body -->
+<section id="overview">
+<p>A class module defines a <a href="../about/glossary.html#class">class</a>: the data and the procedures that all objects of one kind have. Each class has its own file with the extension <code>.cls</code>, which is listed in the project file. If you are new to classes, start with the lesson <a href="../learn/first-class.html">Your first class</a>.</p>
+</section>
+<section><h2 id="file">Class files and projects</h2>
+<p>A class is added to a project with a <code>Class</code> line in the <a href="../compiler/project-files.html">project file</a>:</p>
+<pre class="plain"><code>Class=Account; Account.cls</code></pre>
+<p>A program that consists of a single <code>.bas</code> file cannot define classes. It can use the classes of the standard library, such as <a href="../reference/collection.html">Collection</a>.</p>
+<p>VB6 writes a header at the top of each class file. UBE reads this header but does not require it:</p>
+<pre class="plain"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Account"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False</code></pre>
+<p><code>VB_Name</code> is the name of the class. If it is missing, the name in the project file is used. <code>VB_PredeclaredId = True</code> creates a <a href="../objects/predeclared.html">predeclared object</a> of the class. <code>VB_Creatable = False</code> prevents <a href="../reference/createobject.html">CreateObject</a> from creating objects of the class. The other attributes are described in <a href="../tables/attributes.html">Attribute names</a>.</p>
+</section>
+<section><h2 id="parts">Members and declarations</h2>
+<table>
+<tr><th>Declaration</th><th>Available to</th></tr>
+<tr><td><code>Public</code> variable, Sub, Function or Property</td><td>All code that has a reference to the object</td></tr>
+<tr><td><code>Friend</code> Sub, Function or Property</td><td>All code in the project, but not through <a href="../objects/binding.html">late binding</a></td></tr>
+<tr><td><code>Private</code> variable, constant, array, Type or procedure</td><td>The code in the class</td></tr>
+<tr><td><code>Public Event</code></td><td>Classes and forms that handle the event through a <a href="../reference/withevents.html">WithEvents</a> variable</td></tr>
+<tr><td><code>Public Enum</code></td><td>The whole program; no object is needed</td></tr>
+<tr><td><code>Implements</code></td><td>See <a href="../objects/interfaces.html">Interfaces</a></td></tr>
+</table>
+<p>A procedure declared without <code>Public</code>, <code>Friend</code> or <code>Private</code> is Public. A variable declared with <code>Dim</code> is Private.</p>
+<p>The following declarations are <strong>not allowed</strong> in a class and cause a compiler error:</p>
+<ul>
+<li><code>Public Const</code>. Use a <code>Public Enum</code> or a read-only property.</li>
+<li><code>Public</code> arrays, <code>Public</code> fixed-length strings and <code>Public</code> variables of a <a href="../reference/type.html">user-defined type</a>. Declare the variable as Private and provide access through a property.</li>
+<li><code>Public Type</code>. Declare the type in a standard module.</li>
+<li><code>Public Declare</code>. Declare the procedure in a standard module.</li>
+</ul>
+</section>
+<section><h2 id="data">Instance data</h2>
+<p>Every object has its own copy of all variables declared at the top of the class. A <a href="../reference/static.html">Static</a> variable in a method also belongs to the object, so each object has its own. To share a value between all objects, declare it in a standard module.</p>
+</section>
+<section><h2 id="example">Example</h2>
+<p>This class contains most of the declarations in the table above.</p>
+<p class="file-name">Seat.cls</p>
+<pre data-example="main" data-file="Seat.cls"><code>Option Explicit
+
+Public Enum SeatClass                   ' available without an object
+    scStandard
+    scComfort
+End Enum
+
+Private Const COMFORT_EXTRA As Currency = 25
+
+Public Row As Long                      ' a separate value in each seat
+Private mKind As SeatClass
+Private mTaken As Boolean
+
+Public Property Get Kind() As SeatClass
+    Kind = mKind
+End Property
+
+Public Property Let Kind(ByVal NewKind As SeatClass)
+    mKind = NewKind
+End Property
+
+Public Function Price() As Currency
+    Price = BasePrice                   ' shared by all seats: Shared.bas
+    If mKind = scComfort Then Price = Price + COMFORT_EXTRA
+End Function
+
+Public Function Take() As Boolean       ' True if the seat was free
+    Static Asked As Long                ' a separate count in each seat
+    Asked = Asked + 1
+    Take = Not mTaken
+    mTaken = True
+    If Asked &gt; 1 Then Console.WriteLine "  row " &amp; Row &amp; ": asked " &amp; Asked
+End Function</code></pre>
+<p class="file-name">Shared.bas</p>
+<pre data-example="main" data-file="Shared.bas"><code>Option Explicit
+
+Public BasePrice As Currency</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Front As New Seat, Back As New Seat
+
+    Console.Show
+    BasePrice = 40
+    Front.Row = 1
+    Front.Kind = scComfort              ' or SeatClass.scComfort
+    Back.Row = 30
+
+    Console.WriteLine "Front " &amp; Front.Price &amp; ", back " &amp; Back.Price
+    Console.WriteLine "Front was free: " &amp; Front.Take
+    Console.WriteLine "Front was free: " &amp; Front.Take
+    Console.WriteLine "Back was free: " &amp; Back.Take
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Front 65, back 40
+Front was free: True
+  row 1: asked 2
+Front was free: False
+Back was free: True</code></pre>
+</section>
+<section><h2 id="size">Class size</h2>
+<p>A class should have a single responsibility that can be described in one sentence without "and". If its variables form two groups that are never used together, it probably consists of two classes. If it has no variables, use a standard module instead.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/first-class.html">Lesson: Your first class</a><a href="../objects/members.html">Methods and properties</a><a href="../objects/creating.html">Creating objects</a><a href="../reference/event.html">Event</a><a href="../tables/attributes.html">Attribute names</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/index.html">&larr; Classes and objects</a><a class="next" href="../objects/creating.html">Creating objects &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A Static String and a Static String array grown over 3000 calls are never given back at the end of a call:
+# each call sees the last one's (2 * 3000 + 2 * 3000 + 3000 = 15000).
+compiler-exit = 0
+program-exit = 0

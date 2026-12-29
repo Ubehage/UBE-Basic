@@ -1,0 +1,3 @@
+# VB6 (measured): a whole record into an element and out of one.
+compiler-exit = 0
+program-exit = 39

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/word-counter.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Word counter - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/word-counter.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Small programs</p>
+<header class="page-head"><h1>Word counter</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Counts the words in a string and lists the most frequent ones.</p>
+<!-- body -->
+<section id="overview">
+<p>This program splits a text into words, counts how often each word occurs and prints the most frequent ones. It uses a <a href="../learn/own-types.html">user-defined type</a>, an <a href="../learn/arrays.html">array</a> and a <a href="../reference/collection.html">Collection</a>.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+' A word and the number of times it occurs
+Private Type WordCount
+    Word As String
+    Times As Long
+End Type
+
+Private Found() As WordCount    ' every different word
+Private FoundCount As Long      ' number of elements used in Found
+Private Places As Collection    ' word -&gt; its index in Found
+
+Sub Main()
+    Dim Story As String, i As Long, Total As Long
+
+    Console.Show
+    Story = "The tide went out, and the boats lay down in the mud. " &amp; _
+            "The old man didn't mind. He mended the net, he drank " &amp; _
+            "his tea, and he waited. When the tide came back, the " &amp; _
+            "boats stood up again, and so did he."
+
+    Set Places = New Collection
+    ReDim Found(1 To 100)
+    Total = CountWords(Story)
+    SortByTimes
+
+    Console.WriteLine Total &amp; " words, " &amp; FoundCount &amp; " different ones"
+    Console.WriteLine
+    For i = 1 To 6
+        Console.WriteLine Found(i).Times &amp; "  " &amp; _
+            String$(Found(i).Times, "*") &amp; " " &amp; Found(i).Word
+    Next i
+End Sub
+
+' Examines the text one character at a time and collects letters
+' until it finds a character that is not part of a word.
+' Returns the number of words.
+Function CountWords(ByVal Text As String) As Long
+    Dim i As Long, Letter As String, Word As String
+
+    Text = LCase$(Text) &amp; " "       ' the space ends the last word
+    For i = 1 To Len(Text)
+        Letter = Mid$(Text, i, 1)
+        If IsWordLetter(Letter) Then
+            Word = Word &amp; Letter
+        ElseIf Len(Word) &gt; 0 Then
+            AddWord Word
+            CountWords = CountWords + 1
+            Word = ""
+        End If
+    Next i
+End Function
+
+' A character that has an uppercase and a lowercase form is a letter,
+' in every alphabet with case. The apostrophe is part of "didn't".
+Function IsWordLetter(ByVal Letter As String) As Boolean
+    IsWordLetter = UCase$(Letter) &lt;&gt; LCase$(Letter) Or Letter = "'"
+End Function
+
+Sub AddWord(ByVal Word As String)
+    Dim Place As Long
+
+    Place = PlaceOf(Word)
+    If Place = 0 Then               ' a new word
+        FoundCount = FoundCount + 1
+        If FoundCount &gt; UBound(Found) Then
+            ReDim Preserve Found(1 To UBound(Found) * 2)
+        End If
+        Place = FoundCount
+        Found(Place).Word = Word
+        Places.Add Place, Word      ' the word is the key
+    End If
+    Found(Place).Times = Found(Place).Times + 1
+End Sub
+
+' Returns the index of a word in Found, or 0 if it is not there yet
+Function PlaceOf(ByVal Word As String) As Long
+    On Error Resume Next            ' an unknown key raises error 5
+    PlaceOf = Places(Word)
+End Function
+
+' Puts the most frequent words first (insertion sort)
+Sub SortByTimes()
+    Dim i As Long, j As Long, Current As WordCount
+
+    For i = 2 To FoundCount
+        Current = Found(i)
+        j = i - 1
+        Do While j &gt;= 1
+            If Found(j).Times &gt;= Current.Times Then Exit Do
+            Found(j + 1) = Found(j)
+            j = j - 1
+        Loop
+        Found(j + 1) = Current
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>42 words, 29 different ones
+
+7  ******* the
+4  **** he
+3  *** and
+2  ** tide
+2  ** boats
+1  * went</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Finding the words</h3>
+<p>If the program split the text at every space with <a href="../reference/split.html">Split</a>, "out," and "out" would be two different words. <code>CountWords</code> therefore examines each character. Letters are appended to <code>Word</code>; any other character ends the current word, if there is one. The space added at the end of the text ensures that the last word is also counted.</p>
+<h3>Storing the words</h3>
+<p>The array <code>Found</code> has one element for each different word, which contains the word and its count. When the array is full, <a href="../reference/redim.html">ReDim Preserve</a> doubles its size. This is faster than adding one element at a time, because all elements are copied whenever the array is enlarged.</p>
+<p>To find out whether a word has already been stored, the program could search the whole array, but this is slow for a long text. Instead, it uses the collection <code>Places</code>, which finds an item directly by its key. The key is the word, and the item is the index of the word in the array.</p>
+<h3>Looking up a key that may not exist</h3>
+<p>A collection raises an error if a key does not exist. <code>PlaceOf</code> uses <a href="../reference/on-error.html">On Error Resume Next</a> to skip the statement that raises the error, so the function returns its initial value, 0. The error handling applies only to this function; errors elsewhere are still reported.</p>
+<h3>Sorting</h3>
+<p><code>SortByTimes</code> is an insertion sort: it takes one word after the other and moves it before all words with a lower count. Words with the same count keep their order, so "tide" is listed before "boats", because it occurs first in the text. <a href="../examples/sorting.html">Sorting methods compared</a> describes faster algorithms for long lists.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Read the text from a <a href="../library/text-files.html">file</a>, and specify the file name as a <a href="../reference/command.html">command-line argument</a>.</li>
+<li>Exclude short words such as "the" and "and".</li>
+<li>Count letters instead of words. Do you still need the collection?</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/collection.html">Collection</a><a href="../reference/redim.html">ReDim</a><a href="../reference/mid-function.html">Mid function</a><a href="../examples/sales-report.html">Sales report</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/temperature-table.html">&larr; Temperature table</a><a class="next" href="../examples/loan-plan.html">Loan amortization &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

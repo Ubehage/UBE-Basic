@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/rem.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comments - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/rem.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Source code</p>
+<header class="page-head"><h1>Comments</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Text in the source code that the compiler ignores.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>' text
+statement   ' text
+Rem text</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>Any text up to the end of the line. The compiler ignores it.</dd>
+</dl>
+<p><code>'</code> can be written anywhere on a line. <code>Rem</code> is the legacy form. It is a statement, so a colon must separate it from a preceding statement: <code>x = 1: Rem start here</code>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Inside a <a href="../language/text-literals.html">string literal</a>, an apostrophe is an ordinary character: <code>"It's late"</code>.</li>
+<li>To disable a statement temporarily, write <code>'</code> in front of it. This is called commenting out code.</li>
+<li>A comment cannot follow the <code> _</code> that continues a line. Write it above the statement or after its last line.</li>
+<li>Comments have no effect on the size or speed of the program.</li>
+<li>A comment should explain <strong>why</strong> the code does something. What it does is visible in the code itself.</li>
+</ul>
+<aside class="callout"><strong>Not yet implemented</strong><p>In VB6, a comment that ends with a space and <code>_</code> continues on the next line. UBE compiles the next line as code. Write <code>'</code> at the start of every line of a comment.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates how much paint a wall requires. The statement that subtracts the area of a window is commented out.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+' Calculates the amount of paint for a wall.
+' The coverage is stated on the label of the can.
+Sub Main()
+    Dim Area As Double
+
+    Console.Show
+    Area = 4.5 * 2.5            ' width times height, in meters
+    ' Area = Area - 1.8         ' the window has not been built yet
+    Rem One liter covers 9 square metres
+    Console.WriteLine "Liters of paint: " &amp; Area / 9
+    Console.WriteLine "An apostrophe in a text isn't a comment"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Liters of paint: 1.25
+An apostrophe in a text isn't a comment</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/lines.html">Lines and statements</a><a href="../language/text-literals.html">String literals</a><a href="../learn/first-program.html">Lesson: Your first program</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/lines.html">&larr; Lines and statements</a><a class="next" href="../language/labels.html">Labels and line numbers &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

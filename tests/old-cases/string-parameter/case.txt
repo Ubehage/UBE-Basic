@@ -1,0 +1,4 @@
+# A ByVal String parameter.
+compiler-exit = 0
+no-message = yes
+program-exit = 0

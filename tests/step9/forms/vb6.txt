@@ -1,0 +1,103 @@
+Forms.Count at first -> 0
+no active form -> True
+Forms ->  FMain
+Controls ->  Command1 Command2 Text1 Text2 Label1
+Count -> 5 5
+Controls(1), ("text2") -> Command2 Text2
+Controls("nothing") -> error 730 (Control 'nothing' not found)
+Controls(99) -> error 9 (Subscript out of range)
+Controls(-1) -> error 9 (Subscript out of range)
+Forms(5) -> error 9 (Subscript out of range)
+FMain!Text1, FMain("Text2") -> first second
+FMain.Label1 as a value -> a label
+ActiveControl is Nothing before Show -> True
+TypeName, TypeOf -> FMain TextBox True True False
+Parent, Container -> FMain FMain True
+As Form -> FMain/Main/first/1/42
+As Control -> TextBox Text2 second 1455
+late: no such member -> error 438 (Object doesn't support this property or method)
+late -> late Main
+late Move -> 100 200 300 400
+Unload | FMain.QueryUnload 1 FMain.Unload
+Forms.Count -> 0
+Text1 after another load -> first 120
+Number stays -> 2
+two new | FMain.Initialize FMain.Initialize
+each has its own -> Ain ABin BMainfirst
+Forms.Count -> 3
+A = Nothing while loaded |
+Unload B | FMain.QueryUnload 1 FMain.Unload
+B = Nothing | FMain.Terminate
+For Each: Unload | FMain.QueryUnload 1 FMain.Unload FMain.QueryUnload 1 FMain.Unload FMain.Terminate
+Forms.Count -> 0
+FMain = Nothing |
+Text1 changed | FMain.Load Text1.Change seen Watcher: seen
+Value = True | Command1.Click Value TrueTrue Watcher: Click
+Value after -> False
+Unload | FMain.QueryUnload 1 FMain.Unload Watcher: Unload w
+  inside: FMain enabled -> False
+  a modeless form from a modal one -> error 401 (Can't show non-modal form when modal form is displayed)
+FLast.Unload
+  after Hide -> False
+after a modal form that hid itself | FDialog.Activate FLast.Load
+still loaded, Answer -> 2 yes
+after one that was closed | FDialog.Activate FDialog.QueryUnload 0 FDialog.Unload
+owned form | FDialog.Activate
+Show vbModal of a visible form -> error 400 (Form already displayed; can't show modally)
+owner unloaded, the owned says no | FMain.QueryUnload 1 FDialog.QueryUnload 5
+Forms.Count, Visible -> 2 TrueTrue
+owner unloaded | FMain.QueryUnload 1 FDialog.QueryUnload 5 FDialog.Unload FMain.Unload
+Forms.Count -> 0
+Show of a form that unloads itself in Load -> error 364 (Object was unloaded)
+x | FMain.Load FMain.QueryUnload 1 FMain.Unload
+selection -> 3 4 3456
+x | Text1.Change 0123456789
+SelText = ab | Text1.Change 012ab789
+text, selection -> 012ab789 5 0
+SelStart = 100 -> 8
+SelStart = -1 -> error 380 (Invalid property value)
+SelLength = 100 -> 6
+SelLength = -1 -> error 380 (Invalid property value)
+SelText = nothing -> 01
+the same text again |
+MaxLength 5 with a longer text -> 01
+Text longer than MaxLength -> abcde
+SelText beyond MaxLength -> abcde
+MaxLength = -1 -> error 380 (Invalid property value)
+PasswordChar -> * secret
+Locked, set by code -> by code
+Alignment = 3 -> error 380 (Invalid property value)
+Alignment -> 2 by code
+WM_CHAR A | Text1.Change abcde Text1.Change secret Text1.Change by code Text1.Change first Text1.Change by code Text1.Change first Text1.Change by code Text1.KeyPress 65 Text1.Change Bby code
+text -> Bby code
+two lines in a single-line box -> 4
+two lines, MultiLine -> 4
+MultiLine = False -> error 382 (Set not supported at runtime)
+Label1 changed | Label1.Change x
+the same |
+AutoSize: smaller, left -> True 1200
+wider -> True
+AutoSize width, height -> 1725 195
+right side stays -> 0
+larger font -> 615 360
+WordWrap -> 720 780
+with a border -> 780 840
+one Default -> False True
+one Cancel -> False True
+Value = True while disabled | Command2.Click
+Value = True while invisible | Command1.Click Value TrueTrue
+in pixels -> 10,4 20 50
+in twips -> 156 300 750
+Left = 101 -> 101
+Left = 100.6 -> 101
+text boxes ->  Text1 Text2
+Tag -> t
+ValidateControls, Validate cancels -> error 380 (Invalid property value)
+Validate accepts -> 
+WM_CLOSE, cancelled | FMain.QueryUnload 0 FMain.Unload
+Visible -> True
+WM_CLOSE | FMain.QueryUnload 0 FMain.Unload
+FLast | FLast.Load
+Main ends
+FLast.Paint, after Main
+FLast.Unload

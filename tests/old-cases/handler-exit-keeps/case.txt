@@ -1,0 +1,3 @@
+# Leaving a procedure that has a handler but is not handling an error keeps Err (here from a callee without a handler, which does not reach the handler).
+compiler-exit = 0
+program-exit = 11

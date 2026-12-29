@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-doc-path="threads/index.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Threads - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#threads/index.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a></p>
+<header class="page-head"><h1>Threads</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Run parts of a program concurrently.</p>
+<!-- body -->
+<section id="overview">
+<p>A thread is an independent sequence of execution within a program. A program starts with one thread, which runs <code>Main</code>. <a href="../reference/callnew.html">CallNew</a> starts additional threads. The threads run concurrently, each on its own processor if the computer has enough of them.</p>
+<!-- children -->
+<ul class="topic-list">
+<li><a href="../threads/starting.html">Starting threads and waiting for them</a><small>Start threads, retrieve their results and handle their errors.</small></li>
+<li><a href="../threads/sharing.html">Sharing data between threads</a><small>Shared variables, race conditions and locks.</small></li>
+<li><a href="../reference/callnew.html">CallNew</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span><small>Calls a procedure on a new thread.</small></li>
+<li><a href="../reference/thread.html">Thread object</a><small>Represents a thread: waits for it and returns its result.</small></li>
+<li><a href="../reference/synclock.html">SyncLock</a><small>Executes a block that only one thread at a time can enter.</small></li>
+<li><a href="../reference/mutex.html">Mutex</a><small>A lock that a thread acquires and releases explicitly.</small></li>
+<li><a href="../reference/perthread.html">PerThread</a><small>Declares a module variable of which each thread has its own copy.</small></li>
+<li><a href="../reference/atomic.html">Atomic functions</a><small>Read and change a shared number without a lock.</small></li>
+</ul>
+<p class="legend"><i class="dot partial"></i><span>Partly implemented</span></p>
+<!-- /children -->
+</section>
+<section><h2 id="when">When to use threads</h2>
+<ul>
+<li><strong>Long calculations that can be divided.</strong> Four threads that each perform a quarter of the calculation can finish in about a quarter of the time.</li>
+<li><strong>Operations that wait.</strong> While one thread waits for a slow disk or another program, the other threads continue.</li>
+<li><strong>Programs that must remain responsive.</strong> The long operation runs on a separate thread, while the first thread remains available.</li>
+</ul>
+<p>Threads do not help if every step depends on the result of the previous one. They also do not help with very short operations, because starting a thread takes time.</p>
+</section>
+<section><h2 id="idea">A program with two threads</h2>
+<p>Two threads each add half of the numbers from 1 to 1000. <code>Main</code> waits for both threads and adds their results.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function AddUp(ByVal First As Long, ByVal Last As Long) As Long
+    Dim i As Long
+
+    For i = First To Last
+        AddUp = AddUp + i
+    Next i
+End Function
+
+Sub Main()
+    Dim Low As Thread, High As Thread
+
+    Console.Show
+    Set Low = CallNew AddUp(1, 500)         ' starts, and does not wait
+    Set High = CallNew AddUp(501, 1000)     ' both threads are now running
+    Low.Wait
+    High.Wait
+    Console.WriteLine "The sum is " &amp; Low.Result + High.Result
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The sum is 500500</code></pre>
+<p>These two threads do not share any data, so they cannot interfere with each other. If several threads change the same variable, they need a <a href="../about/glossary.html#lock">lock</a>. Read <a href="../threads/sharing.html">Sharing data between threads</a> before you write such a program.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/threads.html">Lesson: Threads</a><a href="../examples/parallel-primes.html">Prime numbers with threads</a><a href="../learn/speed.html">Lesson: Optimizing a program</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/ddb.html">&larr; DDB</a><a class="next" href="../threads/starting.html">Starting threads and waiting for them &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

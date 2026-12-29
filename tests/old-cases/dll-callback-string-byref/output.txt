@@ -1,0 +1,11 @@
+one [abc] seen [q1]
+from empty [abc] seen []
+from null [abc] seen []
+null [] True
+empty [] False
+read [q4] seen [q4]
+member [recr0]
+element [elema0]
+dynamic [dynd0]
+nested [inner+] seen [inner]
+rounds 300 27

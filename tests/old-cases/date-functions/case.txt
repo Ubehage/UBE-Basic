@@ -1,0 +1,6 @@
+# The date functions of T19.7c1: Year to Second, Weekday, DateSerial, TimeSerial, CDate, DateValue, TimeValue,
+# IsDate, and Int, Fix, Abs, Round and Sgn of a Date, with their limits and errors. This program ran in real
+# VB6 (2026-12-11, da-DK); its output with points for commas is the expected output.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

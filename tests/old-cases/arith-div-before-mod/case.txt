@@ -1,0 +1,3 @@
+# 10 Mod 4 \ 2 (VB6: 0).
+compiler-exit = 0
+program-exit = 0

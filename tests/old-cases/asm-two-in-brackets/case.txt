@@ -1,0 +1,4 @@
+# Asm (T40): one variable at most in [ ], added with +.
+compiler-exit = 1
+message = {source}(5,19): error:
+message = [ ]

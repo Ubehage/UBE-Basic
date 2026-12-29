@@ -1,0 +1,14 @@
+every month named: True err 0
+January is not February: True err 0
+every day named: True err 0
+Monday from Sunday: True err 0
+Sunday short: True err 0
+Monday from Saturday: True err 0
+0 is the default: True err 0
+with Weekday: True err 0
+MonthName 13: - err 5
+MonthName 0: - err 5
+WeekdayName 8: - err 5
+WeekdayName 0: - err 5
+WeekdayName first 8: - err 5
+WeekdayName first -1: - err 5

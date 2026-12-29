@@ -1,0 +1,6 @@
+# A minus sign inside 200 parentheses in #If is taken: the limit of 200 is on parentheses, Nots and signs after ^, which
+# are read inside each other; a row of signs is read in a loop and counts toward none (0.0.301 fix round 1; 0.0.300 and
+# 0.0.301 counted each sign and refused it).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,4 @@
+# Asm SaveAll (T40, T44): a block that says SaveAll may change every register but rsp and rbp, the flags and the
+# SSE registers: the values the procedure keeps around it (a loop's counter, a sum, a Double) stay right.
+compiler-exit = 0
+program-exit = 42

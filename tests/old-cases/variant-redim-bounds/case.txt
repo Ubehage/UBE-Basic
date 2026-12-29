@@ -1,0 +1,7 @@
+# ReDim of a Variant with bounds that give no elements (0.0.180): error 9 and the Variant keeps its value, on
+# every kind of Variant, with and without Preserve. VB6 gives 7 and empties it when the upper bound is 2 or
+# more below the lower one (lines 1, 2, 3, 7, 10, 13); UBE gives 9 there too (owner, 2026-12-14). The rest is
+# VB6's output (measured 2026-12-14), with ReDim ... As on a Variant.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

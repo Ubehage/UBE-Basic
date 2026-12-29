@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/objects.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Objects - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/objects.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Objects</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Use objects, with the Collection class as the example.</p>
+<!-- body -->
+<section id="overview">
+<p>So far, data and procedures have been separate: a list is stored in an array, and procedures elsewhere work on it. An <strong>object</strong> combines the two. It contains data, and it provides the procedures that work on that data.</p>
+<p>You have used an object since your first program: <code>Console</code> is an object, and <code>WriteLine</code> is one of its procedures. This lesson uses another one, <a href="../reference/collection.html">Collection</a>, which stores a list of values and grows as you add items.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Basket As Collection
+
+    Console.Show
+    Set Basket = New Collection         ' create the object
+    Basket.Add "bread"                  ' call one of its methods
+    Basket.Add "milk"
+    Basket.Add "apples"
+    Console.WriteLine "Things to buy: " &amp; Basket.Count
+    Console.WriteLine "The first is " &amp; Basket.Item(1)
+    Basket.Remove 2                     ' remove the second item
+    Console.WriteLine "Things to buy: " &amp; Basket.Count
+    Console.WriteLine "Now the second is " &amp; Basket.Item(2)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Things to buy: 3
+The first is bread
+Things to buy: 2
+Now the second is apples</code></pre>
+</section>
+<section><h2 id="class">Classes and objects</h2>
+<p>Two terms are important in this part of the course:</p>
+<ul>
+<li>A <strong>class</strong> is the definition of a type of object. It specifies which data the objects contain and which procedures they have. <code>Collection</code> is a class.</li>
+<li>An <strong>object</strong> is created from a class, and is also called an <strong>instance</strong> of that class. The basket above is an object. A program can create any number of collections, each with its own items.</li>
+</ul>
+<p>The class is comparable to the plan of a house, and the objects to the houses that are built from it: all have the same rooms, but each has its own contents.</p>
+</section>
+<section><h2 id="make">Creating an object</h2>
+<p>Two statements are needed:</p>
+<dl>
+<dt><code>Dim Basket As Collection</code></dt><dd>Declares an object variable that can refer to a collection. It does not create one: the value of the variable is <code>Nothing</code>, which means that it does not refer to any object.</dd>
+<dt><code>Set Basket = New Collection</code></dt><dd><code>New</code> creates the object, and <a href="../reference/set.html">Set</a> assigns it to the variable. An assignment to an object variable always requires <code>Set</code>; an assignment of a number or string does not.</dd>
+</dl>
+<p>If you omit the second statement and use the variable, error 91 (<code>Object variable or With block variable not set</code>) occurs. When you see this message, look for a missing <code>Set</code> statement.</p>
+</section>
+<section><h2 id="members">Members of an object</h2>
+<p>To use an object, write the name of the variable, a period, and the name of a <strong>member</strong> of the object. The two most common kinds of member are:</p>
+<ul>
+<li>A <strong>method</strong> performs an action: <code>Basket.Add "bread"</code>. It is a Sub or Function that belongs to the object.</li>
+<li>A <strong>property</strong> is a value of the object that you can read and, in some cases, change: <code>Basket.Count</code>.</li>
+</ul>
+<p>The rules for calling a procedure also apply to members: write the arguments without parentheses if you do not use a return value, and with parentheses if you do.</p>
+</section>
+<section><h2 id="each">Iterating over a collection</h2>
+<p>A <a href="../reference/for-each.html">For Each...Next</a> loop runs once for each item. The loop variable must be a <a href="../reference/variant.html">Variant</a> or an object variable, because a collection can contain values of any type. (<code>As Object</code>, for an object of any class, is explained in <a href="../learn/late-binding.html">Late binding</a>.)</p>
+<p>An item can also have a <strong>key</strong>, a string that identifies it. This program finds telephone extensions by name:</p>
+<pre data-example="keys"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Phones As Collection, Number As Variant, Total As Long
+
+    Console.Show
+    Set Phones = New Collection
+    Phones.Add 214, "Reception"         ' the item, then its key
+    Phones.Add 230, "Kitchen"
+    Phones.Add 251, "Workshop"
+
+    Console.WriteLine "The kitchen has number " &amp; Phones("Kitchen")
+    For Each Number In Phones
+        Console.WriteLine "In use: " &amp; Number
+        Total = Total + 1
+    Next Number
+    Console.WriteLine Total &amp; " numbers"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="keys"><code>The kitchen has number 230
+In use: 214
+In use: 230
+In use: 251
+3 numbers</code></pre>
+<p><code>Phones("Kitchen")</code> is short for <code>Phones.Item("Kitchen")</code>. <code>Item</code> is the <strong>default member</strong> of a collection: the member that is used when you do not specify one.</p>
+</section>
+<section><h2 id="variable">References to objects</h2>
+<p>An object variable does not contain the object itself. It contains a <strong>reference</strong> that identifies the object. <code>Set B = A</code> therefore copies the reference and not the object, and both variables then refer to the same object:</p>
+<pre data-example="same"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim A As Collection, B As Collection
+
+    Console.Show
+    Set A = New Collection
+    Set B = A                           ' the same object, not a copy
+    B.Add "a note"
+    Console.WriteLine "A has " &amp; A.Count &amp; " item"
+    Console.WriteLine "The same object? " &amp; (A Is B)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="same"><code>A has 1 item
+The same object? True</code></pre>
+<p>The item was added through <code>B</code>, but it is also found through <code>A</code>, because there is only one collection. The <a href="../reference/is.html">Is</a> operator tests whether two variables refer to the same object.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Delete the line <code>Set Basket = New Collection</code> from the first program and run it. Read the error message.</li>
+<li>Read <code>Phones("Garage")</code>, a key that does not exist. Which error occurs?</li>
+<li>Store several numbers in a collection and calculate their average.</li>
+</ul>
+<p>Next: <a href="../learn/first-class.html">Your first class</a>, in which you define a type of object yourself.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/project-address-book.html">&larr; Project: an address book</a><a class="next" href="../learn/first-class.html">Your first class &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

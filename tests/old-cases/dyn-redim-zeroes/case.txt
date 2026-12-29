@@ -1,0 +1,3 @@
+# ReDim without Preserve starts again at 0 (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 1

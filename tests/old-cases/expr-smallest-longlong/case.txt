@@ -1,0 +1,3 @@
+# The smallest LongLong as a number with a minus sign, on the way.
+compiler-exit = 0
+program-exit = 1

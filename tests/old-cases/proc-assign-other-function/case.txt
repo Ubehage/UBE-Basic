@@ -1,0 +1,4 @@
+# The value of a Function is set only inside it (VB6: Function call on left-hand side...).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = Five

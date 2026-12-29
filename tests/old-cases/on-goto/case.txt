@@ -1,0 +1,4 @@
+# On <value> GoTo is not supported yet.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = not supported yet

@@ -1,0 +1,3 @@
+# A list of values (VB6: 2).
+compiler-exit = 0
+program-exit = 2

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/right.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Right - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/right.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>Right</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns characters from the end of a string.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Right$(text, length)
+Right(text, length)
+RightB$(text, length)</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>The string from which characters are returned.</dd>
+<dt><code>length</code></dt><dd>The number of characters to return, counted from the end. Their order does not change.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>text</code> is shorter than <code>length</code>, the whole string is returned.</li>
+<li>If <code>length</code> is 0, an empty string is returned. If it is negative, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised.</li>
+<li><code>Right$("000" &amp; n, 4)</code> formats a number with leading zeros and a width of four characters. If the number has more than four digits, the first digits are lost, so choose a sufficient width.</li>
+<li>To return the text after a certain position, use <a href="../reference/mid-function.html">Mid$</a> without a length: <code>Mid$(text, place + 1)</code>.</li>
+<li><code>Right$</code> returns a <a href="../reference/string-type.html">String</a>. <code>Right</code> returns a <a href="../reference/variant.html">Variant</a> if <code>text</code> is a Variant. If <code>text</code> is Null, <code>Right</code> returns Null and <code>Right$</code> raises error 94 (Invalid use of Null).</li>
+<li><code>RightB$</code> and <code>RightB</code> count bytes instead of characters. Each character uses two bytes.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program formats ticket numbers with a fixed width and tests the extension of a file name.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Ticket As Long, FileName As String
+
+    Console.Show
+    For Ticket = 8 To 11
+        ' Add leading zeros and keep the last four characters
+        Console.WriteLine "Ticket " &amp; Right$("000" &amp; Ticket, 4)
+    Next Ticket
+
+    FileName = "holiday.jpg"
+    If LCase$(Right$(FileName, 4)) = ".jpg" Then
+        Console.WriteLine FileName &amp; " is a picture"
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Ticket 0008
+Ticket 0009
+Ticket 0010
+Ticket 0011
+holiday.jpg is a picture</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/left.html">Left</a><a href="../reference/mid-function.html">Mid function</a><a href="../reference/instrrev.html">InStrRev</a><a href="../reference/format.html">Format</a><a href="../reference/string-function.html">String function</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/left.html">&larr; Left</a><a class="next" href="../reference/mid-function.html">Mid function &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

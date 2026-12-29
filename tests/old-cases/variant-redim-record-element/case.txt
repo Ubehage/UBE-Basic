@@ -1,0 +1,5 @@
+# ReDim H(2).V(3): the Variant in an element of an array of records, as VB6 (0.0.186; refused before).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

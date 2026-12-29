@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/irr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IRR - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/irr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Financial functions</p>
+<header class="page-head"><h1>IRR</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the internal rate of return of an investment with varying cash flows.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>IRR(values() [, guess])</code></pre>
+<dl>
+<dt><code>values()</code></dt><dd>An array of <a href="../reference/double.html">Double</a> that contains the amount for each period, in chronological order. Payments are negative, receipts are positive.</dd>
+<dt><code>guess</code></dt><dd>The start value of the iteration. If omitted, 0.1.</dd>
+</dl>
+<p>Returns the interest rate per period that the investment yields, as a fraction. At this rate, <a href="../reference/npv.html">NPV</a> is 0.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Unlike <a href="../reference/npv.html">NPV</a>, <code>IRR</code> normally has the initial payment as the first element of the array.</li>
+<li>The array must contain at least one negative and one positive amount. Otherwise there is no solution and <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised.</li>
+<li>The function approximates the rate by iteration. If no rate is found after 40 iterations, or if <code>guess</code> is -1 or less, error 5 is raised.</li>
+<li>If the sign of the amounts changes more than once, there can be several solutions. <code>guess</code> then determines which one is found. <a href="../reference/mirr.html">MIRR</a> always has a single solution.</li>
+<li>The array must have one dimension. If its elements are not of type Double, a compiler error occurs.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>An investor puts 10,000 into a small business and receives payments over the next four years. This program calculates the yearly return.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Money(0 To 4) As Double, Yield As Double
+
+    Console.Show
+    Money(0) = -10000                   ' paid at the start
+    Money(1) = 3000: Money(2) = 4000: Money(3) = 3500: Money(4) = 2500
+    Yield = IRR(Money)
+    Console.WriteLine "Yearly return: " &amp; Round(Yield * 100, 2) &amp; " percent"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Yearly return: 11.74 percent</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/npv.html">NPV</a><a href="../reference/mirr.html">MIRR</a><a href="../reference/rate.html">Rate</a><a href="../library/financial.html">Financial functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/npv.html">&larr; NPV</a><a class="next" href="../reference/mirr.html">MIRR &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,5 @@
+# A default calls the built-in functions VB6 lets it call, nested too, Len of a String constant: the value and type
+# VB6 gives (measured 2026-12-18; its decimal comma and dates by the regional settings). Refused before 0.0.249.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

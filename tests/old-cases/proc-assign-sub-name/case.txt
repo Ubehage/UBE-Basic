@@ -1,0 +1,4 @@
+# A Sub has no value to set (VB6: Expected Function or variable).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = Sub

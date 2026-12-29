@@ -1,0 +1,3 @@
+# Left$ gives a String: stored in a Long it is read as a number (T10.5).
+compiler-exit = 0
+program-exit = 12

@@ -1,0 +1,3 @@
+# A ByVal parameter is a copy: changing it leaves the caller's variable alone (VB6: 1).
+compiler-exit = 0
+program-exit = 1

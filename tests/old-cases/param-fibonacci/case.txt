@@ -1,0 +1,3 @@
+# Two recursive calls in one expression.
+compiler-exit = 0
+program-exit = 55

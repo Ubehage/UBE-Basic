@@ -1,0 +1,4 @@
+# Names are the same in any case.
+compiler-exit = 1
+message = {source}(3,1): error:
+message = line 1

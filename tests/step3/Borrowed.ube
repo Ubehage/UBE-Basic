@@ -1,0 +1,10 @@
+Type=Exe
+Module=Borrowed; Borrowed.bas
+Class=BShape; BShape.cls
+Class=BSquare; BSquare.cls
+Class=Tracked; Tracked.cls
+Class=Tracked2; Tracked2.cls
+Class=Keeper; Keeper.cls
+Class=Selfish; Selfish.cls
+Name="Borrowed"
+Console=Yes

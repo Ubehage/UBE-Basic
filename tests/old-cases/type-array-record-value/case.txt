@@ -1,0 +1,4 @@
+# An element that is a record is no number.
+compiler-exit = 1
+message = {source}(36,7): error:
+message = a record (TA)

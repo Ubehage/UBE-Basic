@@ -1,0 +1,3 @@
+# Setting Err.Number to a number is no error: WasError stays False.
+compiler-exit = 0
+program-exit = 77

@@ -1,0 +1,4 @@
+# One argument too many.
+arguments = {source} {output} extra
+compiler-exit = 2
+message = Usage: ube <source file or project (.UBE)> <output program>

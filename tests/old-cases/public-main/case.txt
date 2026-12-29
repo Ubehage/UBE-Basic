@@ -1,0 +1,3 @@
+# Public in front of Main.
+compiler-exit = 0
+program-exit = 3

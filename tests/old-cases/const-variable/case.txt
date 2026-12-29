@@ -1,0 +1,4 @@
+# A constant's value cannot use a variable (VB6: Constant expression required).
+compiler-exit = 1
+message = {source}(3,13): error:
+message = Constant expression required

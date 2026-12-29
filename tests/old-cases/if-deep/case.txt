@@ -1,0 +1,4 @@
+# 3000 block Ifs inside each other: no recursion, so no crash.
+compiler-exit = 0
+program-exit = 3
+time-limit = 10000

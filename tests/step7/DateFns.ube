@@ -1,0 +1,4 @@
+Name="DateFns"
+Startup="Sub Main"
+Module=DateFns; DateFns.bas
+CondComp="UBE = -1"

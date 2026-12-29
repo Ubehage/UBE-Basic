@@ -1,0 +1,5 @@
+# Asm (T40): a field of an object named through its variable (H.Count) is copied in and back; a class's own
+# procedure names its field (Count) directly.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 42

@@ -1,0 +1,9 @@
+# Sin, Cos and Tan give the same bits as before T41 made them faster (0.0.243: only the sine or cosine that is
+# used is worked out, a Double's bits read without a system call): hashes over 300,000 results each, made by
+# 0.0.242. 1,000,000 Sin and Cos each take under 0.6 s (about 0.45 s; 0.83 s in 0.0.242; VB6 about 0.1 s).
+# The time-limit of its own makes it run alone, with the speed tests.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

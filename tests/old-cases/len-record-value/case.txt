@@ -1,0 +1,4 @@
+# A record is still no value next to Len (VB6: Type mismatch).
+compiler-exit = 1
+message = {source}(7,19): error:
+message = record

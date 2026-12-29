@@ -1,0 +1,4 @@
+# VB6: Function call on left-hand side of assignment must return Variant or Object.
+compiler-exit = 1
+message = {source}(4,3): error:
+message = F is a Function

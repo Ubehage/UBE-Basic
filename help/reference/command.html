@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/command.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Command - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/command.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>Command</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the command-line arguments of the program.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Command[$]</code></pre>
+<p>Returns the <a href="../about/glossary.html#command-line-arguments">command-line arguments</a> of the program as one string.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If a program is started with <code>backup C:\Work /quiet</code>, <code>Command</code> returns <code>C:\Work /quiet</code>. If there are no arguments, it returns an empty string.</li>
+<li>Quotation marks are included in the string: <code>"My files" /quiet</code>. Arguments that contain spaces are enclosed in quotation marks, so do not split the string at every space. The example shows a function that separates the arguments correctly.</li>
+<li>The return value does not change while the program runs.</li>
+<li>On Linux, the shell processes quotation marks, <code>*</code> and <code>$</code> before the program starts. UBE joins the arguments with spaces and encloses those that contain spaces in quotation marks.</li>
+<li>If a file is dropped onto the program in Windows Explorer, the argument is the path of the file, usually in quotation marks.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>The string can contain all Unicode characters.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program splits the string into separate arguments. Text in quotation marks is kept together as one argument.</p>
+<pre data-example="main" data-args="copy &quot;My files&quot; /quiet"><code>Option Console
+Option Explicit
+
+Function Arguments() As Collection
+    Dim k As Long, Letter As String, Item As String, Inside As Boolean
+
+    Set Arguments = New Collection
+    For k = 1 To Len(Command$) + 1
+        Letter = Mid$(Command$ &amp; " ", k, 1)
+        If Letter = """" Then
+            Inside = Not Inside               ' a quotation mark
+        ElseIf Letter = " " And Not Inside Then
+            If Item &lt;&gt; "" Then Arguments.Add Item
+            Item = ""
+        Else
+            Item = Item &amp; Letter
+        End If
+    Next
+End Function
+
+Sub Main()
+    Dim Item As Variant
+
+    Console.Show
+    Console.WriteLine "All of it: " &amp; Command$
+    For Each Item In Arguments()
+        Console.WriteLine "[" &amp; Item &amp; "]"
+    Next
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>All of it: copy "My files" /quiet
+[copy]
+[My files]
+[/quiet]</code></pre>
+<p>It was started with <code>Example copy "My files" /quiet</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/environ.html">Environ</a><a href="../reference/app.html">App object</a><a href="../reference/shell.html">Shell</a><a href="../reference/split.html">Split</a><a href="../language/program-start.html">How a program starts and ends</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/app-constants.html">&larr; App constants</a><a class="next" href="../reference/environ.html">Environ &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

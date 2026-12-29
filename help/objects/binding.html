@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/binding.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Early and late binding - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/binding.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Late binding and COM</p>
+<header class="page-head"><h1>Early and late binding</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">What is resolved when the program is built, and what at run time.</p>
+<!-- body -->
+<section id="overview">
+<p>Binding is the process that connects a member name in the source code, such as <code>Car.Start</code>, to the code that is executed. If the class of the object is known, the compiler does this when the program is built. This is called <strong>early binding</strong>. Otherwise, the member is looked up by its name each time the statement is executed. This is called <strong>late binding</strong>.</p>
+</section>
+<section><h2 id="which">Type of the variable</h2>
+<table>
+<tr><th>Expression</th><th>Binding</th></tr>
+<tr><td><code>As Account</code>, a class</td><td>Early</td></tr>
+<tr><td><code>As Carrier</code>, an interface</td><td>Early. The class of the object determines which code runs</td></tr>
+<tr><td><code>As Object</code></td><td>Late</td></tr>
+<tr><td>A <a href="../reference/variant.html">Variant</a>, or a variable declared without a type</td><td>Late</td></tr>
+<tr><td>A member that returns <code>Object</code> or <code>Variant</code></td><td>Early for the member itself, late for the members of its result</td></tr>
+</table>
+</section>
+<section><h2 id="compare">Comparison</h2>
+<table>
+<tr><th></th><th>Early binding</th><th>Late binding</th></tr>
+<tr><td>Misspelled member name</td><td>Compiler error</td><td>Error 438 at run time</td></tr>
+<tr><td>Wrong number of arguments</td><td>Compiler error</td><td>Error 450, or error 449 if an argument is missing</td></tr>
+<tr><td>Speed</td><td>As fast as a procedure call, or faster</td><td>Much slower for each call, because the name is looked up and values are passed as Variants</td></tr>
+<tr><td>Friend members</td><td>Available</td><td>Not available</td></tr>
+<tr><td>Class of the object</td><td>Must be known when the program is built</td><td>Any class, including classes of other programs</td></tr>
+</table>
+<p>A late-bound call takes well under a millionth of a second. The difference is noticeable only in loops with many thousands of iterations.</p>
+</section>
+<section><h2 id="rules">Rules for late binding</h2>
+<ul>
+<li>Member names are case-insensitive for objects of your program.</li>
+<li>Only Public members are available: Subs, Functions, properties and Public variables. Accessing a Private or Friend member raises error 438. The same applies to the members of an <a href="../objects/interfaces.html">interface</a>, because the class implements them as private procedures.</li>
+<li><a href="../reference/named-arguments.html">Named arguments</a> and optional arguments are supported.</li>
+<li>An argument for a <code>ByVal</code> parameter is converted to the type of the parameter. A variable passed to a <code>ByRef</code> parameter must have exactly the type of the parameter; otherwise, error 13 is raised.</li>
+<li>The <a href="../objects/default-members.html">default member</a>, <code>( )</code>, <code>!</code> and <code>For Each</code> work as they do with early binding.</li>
+</ul>
+<h3>Errors</h3>
+<table>
+<tr><th>Error</th><th>Cause</th></tr>
+<tr><td>91</td><td>The variable is <code>Nothing</code></td></tr>
+<tr><td>424</td><td>The Variant does not contain an object</td></tr>
+<tr><td>438</td><td>The object has no such member, or the member cannot be used in this way</td></tr>
+<tr><td>448</td><td>The member has no parameter with the specified name</td></tr>
+<tr><td>449</td><td>A required argument is missing</td></tr>
+<tr><td>450</td><td>Wrong number of arguments</td></tr>
+<tr><td>451</td><td>The property is read-only</td></tr>
+<tr><td>13</td><td>An argument has the wrong type</td></tr>
+</table>
+</section>
+<section><h2 id="late">Converting to early binding</h2>
+<p>If an object is available only as <code>Object</code> or Variant but you know its class, assign it to a variable of the class. Calls through this variable use early binding. This program tests the class with <a href="../reference/typeof.html">TypeOf</a> first:</p>
+<p class="file-name">Circle.cls</p>
+<pre data-example="main" data-file="Circle.cls"><code>Option Explicit
+
+Public Radius As Double
+
+Public Function Area() As Double
+    Area = 3.14159265358979 * Radius ^ 2
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim C As New Circle, Things As New Collection
+
+    Console.Show
+    C.Radius = 2
+    Things.Add C
+    Things.Add "a loose note"
+    Show Things(1)
+    Show Things(2)
+End Sub
+
+Sub Show(ByVal Thing As Variant)
+    Dim C As Circle
+
+    If Not IsObject(Thing) Then
+        Console.WriteLine "Not an object: " &amp; Thing
+    ElseIf TypeOf Thing Is Circle Then
+        Set C = Thing                   ' early binding from here on
+        Console.WriteLine "A circle of " &amp; Round(C.Area, 2)
+    End If
+
+    On Error Resume Next
+    Console.WriteLine Thing.Diameter    ' late: not checked by compiler
+    Console.WriteLine "Error " &amp; Err.Number &amp; ": " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>A circle of 12.57
+Error 438: Object doesn't support this property or method
+Not an object: a loose note
+Error 424: Object required</code></pre>
+</section>
+<section><h2 id="names">Member names in strings</h2>
+<p>With late binding, the member name is still written in the source code. <a href="../reference/callbyname.html">CallByName</a> takes the name from a string, so that it can be read from a file or entered by the user.</p>
+</section>
+<section><h2 id="limits">Current limitations</h2>
+<p><a href="../reference/callnew.html">CallNew</a> requires an object whose class is known when the program is built. It cannot start a method through a variable declared <code>As Object</code>.</p>
+<p>If a method is called with late binding and has an optional parameter such as <code>Optional Size As Long</code>, the parameter must be declared <code>ByVal</code>: <code>Optional ByVal Size As Long</code>. Otherwise, the program currently cannot be built. This limitation does not apply to methods that are called with early binding.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/late-binding.html">Lesson: Late binding</a><a href="../reference/object-type.html">Object</a><a href="../reference/callbyname.html">CallByName</a><a href="../objects/interfaces.html">Interfaces</a><a href="../objects/com.html">Using COM objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/isobject.html">&larr; IsObject</a><a class="next" href="../objects/com.html">Using COM objects &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

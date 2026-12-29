@@ -1,0 +1,16 @@
+# Console.ColorRGB on a console (owner, 2026-12-16): the console takes ANSI's sequences only while RGB colors are
+# used (its mode before 0, during 4, after ResetColor 0 again), and the text gets the RGB values; the console
+# reports each such cell as the nearest of its own 16 colors (QBColor(14) on QBColor(1) is 1E, RGB(250, 10, 10) is
+# 0C). A color left out stays, also an RGB one (Color 3 on QBColor(1)'s blue: 13); Color 15, 0 after RGB colors
+# sets the console's own again; ResetColor gives back 07. What a user sees on the screen is checked in a VM.
+compiler-exit = 0
+program-exit = 1
+program-console = yes
+program-console-colors = yes
+program-output = expected.txt
+# A console program (Console=Yes): it runs in a console of its own, with no window.
+source = Program.UBE
+# Linux: ProgramLinux.UBE (no console mode to check there); the nearest of the 16 without COLORTERM, the RGB values with COLORTERM=truecolor.
+# A colour the program has not set yet is left out of the sequence (0.0.293; it was 49, the terminal's own).
+linux-source = ProgramLinux.UBE
+linux-program-output = output-linux.txt

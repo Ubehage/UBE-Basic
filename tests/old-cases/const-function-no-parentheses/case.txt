@@ -1,0 +1,4 @@
+# A Function without () in a constant's value.
+compiler-exit = 1
+message = {source}(5,13): error:
+message = Constant expression required

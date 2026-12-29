@@ -1,0 +1,4 @@
+# Asm Uses (T44) names whole registers: ebx, a part of rbx, is an error at it.
+compiler-exit = 1
+message = {source}(2,12): error:
+message = ebx is not one of them

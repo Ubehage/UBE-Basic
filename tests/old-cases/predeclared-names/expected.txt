@@ -1,0 +1,9 @@
+name from other
+twice 42
+late from other 8
+local True
+  term local
+after from other
+type Kid
+end
+  term from other

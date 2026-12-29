@@ -1,0 +1,48 @@
+start True Nothing True
+kid Kid True True
+other from kid True err 13
+other Other Kid
+other from other True err 0
+kid from other k err 13
+nothing Nothing
+  end other 
+  end other given
+kid from function k err 13
+  end kid k
+kid from function g err 0
+array Kid Other True
+kid from element g err 13
+kid from pick g err 0
+dynamic Other True
+erased
+  end other 
+erased dynamic
+record Other True
+  end other 
+record emptied
+variant 9 Kid True
+from variant True
+from number True err 424
+  takekid nothing
+takekid nothing err 0
+  takekid g
+takekid kid err 0
+takekid other err 13
+  takeobject Kid
+  takeobject Other
+  takeobject Nothing
+  end other 
+  kidref Kid
+  end kid 
+kidref Kid err 0
+  end kid fromref
+kidref other Other err 13
+setnew Other Kid
+field Other
+  end other 
+field self True
+shared Kid False
+  end other 
+  end other 
+end of main
+  end kid g

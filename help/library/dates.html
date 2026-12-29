@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/dates.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Date functions - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/dates.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Date functions</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The functions for dates and times, by task.</p>
+<!-- body -->
+<section id="overview">
+<p>A <a href="../reference/date-type.html">Date</a> value contains a date and a time of day. Dates can be compared, subtracted, and increased by a number of days with <code>+</code>. The functions on this page perform all other operations.</p>
+<table><thead><tr><th>Task</th><th>Use</th></tr></thead><tbody>
+<tr><td>Get the current date or time</td><td><a href="../reference/now.html">Now</a>, <a href="../reference/date-function.html">Date function</a>, <a href="../reference/time-function.html">Time function</a></td></tr>
+<tr><td>Create a date or time from numbers</td><td><a href="../reference/dateserial.html">DateSerial</a>, <a href="../reference/timeserial.html">TimeSerial</a></td></tr>
+<tr><td>Convert a string to a date or time</td><td><a href="../reference/datevalue.html">DateValue</a>, <a href="../reference/timevalue.html">TimeValue</a>, <a href="../reference/cdate.html">CDate</a></td></tr>
+<tr><td>Test whether a string represents a date</td><td><a href="../reference/isdate.html">IsDate</a></td></tr>
+<tr><td>Get the parts of a date</td><td><a href="../reference/year-month-day.html">Year, Month and Day</a>, <a href="../reference/hour-minute-second.html">Hour, Minute and Second</a>, <a href="../reference/weekday.html">Weekday</a>, <a href="../reference/datepart.html">DatePart</a></td></tr>
+<tr><td>Add months, weeks, hours or other intervals</td><td><a href="../reference/dateadd.html">DateAdd</a></td></tr>
+<tr><td>Calculate the interval between two dates</td><td><a href="../reference/datediff.html">DateDiff</a></td></tr>
+<tr><td>Format a date for display</td><td><a href="../reference/format.html">Format</a>, <a href="../reference/formatdatetime.html">FormatDateTime</a></td></tr>
+<tr><td>Get the name of a month or weekday</td><td><a href="../reference/monthname.html">MonthName</a>, <a href="../reference/weekdayname.html">WeekdayName</a></td></tr>
+<tr><td>Measure the duration of an operation</td><td><a href="../reference/timer-function.html">Timer function</a></td></tr>
+<tr><td>Set the system clock</td><td><a href="../reference/date-statement.html">Date statement</a>, <a href="../reference/time-statement.html">Time statement</a></td></tr>
+<tr><td>Use the Hijri calendar</td><td><a href="../reference/calendar.html">Calendar</a></td></tr>
+</tbody></table>
+<p>A constant date is written in the source code as a literal between number signs: <code>#2026-12-24#</code>. See <a href="../language/date-literals.html">Date literals</a>.</p>
+</section>
+<section><h2 id="number">Date storage</h2>
+<p>A date is stored as a <a href="../about/glossary.html#floating-point-number">floating-point number</a> of days. The whole part represents the day, and the fractional part represents the time: 0.5 is noon. Day 0 is 30 December 1899, and 28 December 2026 is day 46384. As a result:</p>
+<ul>
+<li><code>d + 1</code> is the same time on the next day, and <code>d2 - d1</code> is the number of days between two dates, which can have a fractional part.</li>
+<li>A date and a time are combined with <code>+</code>: <code>DateSerial(2026, 12, 24) + TimeSerial(18, 0, 0)</code>.</li>
+<li><code>d1 &lt; d2</code> is True if <code>d1</code> is earlier than <code>d2</code>.</li>
+<li>A date without a time represents midnight at the start of that day. A time without a date belongs to day 0.</li>
+<li><code>Int(d)</code> removes the time and returns the date (for dates from 1899 on).</li>
+</ul>
+<p>The range is 1 January of the year 1 to 31 December 9999. If the result of a function is outside this range, the function raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). If a calculation with <code>+</code> or <code>-</code> results in a value outside the range, it raises error 6 (Overflow).</p>
+</section>
+<section><h2 id="text">Date strings</h2>
+<p>When a string is converted to a date, UBE accepts the following forms. They have the same meaning on every computer, regardless of the <a href="../about/glossary.html#regional-settings">regional settings</a>.</p>
+<table><thead><tr><th>Form</th><th>Examples</th></tr></thead><tbody>
+<tr><td>Year-month-day</td><td><code>2026-12-24</code>, <code>2026-1-5</code></td></tr>
+<tr><td>Day, English month name, year</td><td><code>24 Dec 2026</code>, <code>24-dec-2026</code>, <code>24 December 2026</code></td></tr>
+<tr><td>English month name, day, year</td><td><code>Dec 24 2026</code>, <code>December 24, 2026</code></td></tr>
+<tr><td>Time in 24-hour format</td><td><code>18:00</code>, <code>7:05</code>, <code>18:00:30</code></td></tr>
+<tr><td>Date, one space, time</td><td><code>2026-12-24 18:00</code></td></tr>
+</tbody></table>
+<p>All other forms are rejected, for example <code>24/12/2026</code>, because the order of day and month differs between countries. Two-digit years and AM/PM are also rejected. These rules apply to <a href="../reference/cdate.html">CDate</a>, <a href="../reference/isdate.html">IsDate</a> and all functions that accept a string as a date argument. A numeric string such as <code>"45000"</code> is interpreted as a number of days, except by <code>IsDate</code>, <a href="../reference/datevalue.html">DateValue</a> and <a href="../reference/timevalue.html">TimeValue</a>, which do not accept it.</p>
+<p>When a date is converted to a string automatically, as in <code>"Today is " &amp; Date</code>, the result has the form <code>2026-12-24 18:00:00</code>. The time is omitted if it is midnight, and the date is omitted if it is day 0. To format a date according to the regional settings, use <a href="../reference/format.html">Format</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the times of a flight. It combines a date and a time, adds a number of hours, and calculates the number of days until departure.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Departure As Date, Arrival As Date, Booked As Date
+
+    Console.Show
+    Booked = #2026-12-28#
+    Departure = DateSerial(2027, 2, 13) + TimeSerial(22, 45, 0)
+    Arrival = DateAdd("h", 9, Departure)
+
+    Console.WriteLine "Departure: " &amp; Departure
+    Console.WriteLine "Arrival:   " &amp; Arrival
+    Console.WriteLine "Days to wait: " &amp; DateDiff("d", Booked, Departure)
+    If Int(Arrival) &gt; Int(Departure) Then
+        Console.WriteLine "You arrive on another day."
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Departure: 2027-02-13 22:45:00
+Arrival:   2027-02-14 07:45:00
+Days to wait: 47
+You arrive on another day.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/dates.html">Lesson: Dates and times</a><a href="../reference/date-type.html">Date</a><a href="../language/date-literals.html">Date literals</a><a href="../library/formatting.html">Formatting values</a><a href="../reference/date-constants.html">Date constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/macid.html">&larr; MacID</a><a class="next" href="../reference/now.html">Now &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

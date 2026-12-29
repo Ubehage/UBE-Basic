@@ -1,0 +1,4 @@
+# A parameter named Second (T34 a7; owner, 2026-12-16).
+compiler-exit = 1
+message = {source}(1,16): error:
+message = Second is the name of one of the language's functions; a parameter cannot have a function's name

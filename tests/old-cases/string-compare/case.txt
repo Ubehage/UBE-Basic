@@ -1,0 +1,4 @@
+# Comparing Strings works (since 0.0.36): an empty String is not "a".
+compiler-exit = 0
+no-message = yes
+program-exit = 0

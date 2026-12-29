@@ -1,0 +1,6 @@
+# Empty in expressions, string functions, comparisons, Select Case and IIf: an empty Variant, with the types VB6
+# gives (measured 2026-12-18: Empty * 2 an Integer 0, Empty + "3" the String "3", Not Empty -1).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

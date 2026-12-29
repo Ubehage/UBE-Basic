@@ -1,0 +1,4 @@
+# Arrays of records of different Types do not mix (VB6 compiles B = A, and the program crashes: measured 2026-12-16).
+compiler-exit = 1
+message = {source}(11,3): error:
+message = only an array of Two can be stored in it; A is an array of One (VB6 compiles it, and the program crashes when it runs).

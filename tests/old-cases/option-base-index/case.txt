@@ -1,0 +1,3 @@
+# With Option Base 1, element 0 is outside the array (error 9); the elements are side by side from 1.
+compiler-exit = 0
+program-exit = 9258

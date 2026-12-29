@@ -1,0 +1,8 @@
+# Constants of Singles and Doubles (0.0.79), VB6's output (scratchpad fnm/r17-const, 2026-12-10) but for: Hex$ of a
+# negative Long gives 16 digits in UBE; 2 ^ 0.5 and 1E+308 * 10 / 10 left out (cases const-power-fraction,
+# const-double-overflow); and DD = 0.1 + 0.2 - 0.3: UBE works in Doubles step by step as a program does (5.55E-17),
+# VB6 folds in the x87's wider precision (2.78E-17). F! and H# are written with type characters, as in VB6, since
+# 0.0.80 (As Single and As Double before).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

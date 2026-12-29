@@ -1,0 +1,4 @@
+# A two-digit year: VB6 reads it by a Windows setting (on this PC 30 is 2030, 99 is 1999), so UBE wants four digits; the VB6 IDE always writes four.
+compiler-exit = 1
+message = {source}(4,7)
+message = four digits

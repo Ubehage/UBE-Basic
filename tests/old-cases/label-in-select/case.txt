@@ -1,0 +1,3 @@
+# GoTo out of a Select Case, and a label in a Case.
+compiler-exit = 0
+program-exit = 30

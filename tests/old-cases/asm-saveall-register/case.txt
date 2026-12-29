@@ -1,0 +1,4 @@
+# Asm SaveAll (T44) saves every register, so it names none: a register after it is an error.
+compiler-exit = 1
+message = {source}(2,15): error:
+message = SaveAll stands alone after Asm

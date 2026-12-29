@@ -1,0 +1,6 @@
+# The library's LockEnter (T43) is no name of a program: without a procedure of its own of that name the
+# program calls none.
+source = Program.bas
+compiler-exit = 1
+message = Program.bas(7,3): error:
+message = There is no Sub or Function called "LockEnter".

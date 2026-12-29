@@ -1,0 +1,4 @@
+# A variable with the name of a parameter (VB6: Duplicate declaration).
+compiler-exit = 1
+message = {source}(2,7): error:
+message = already declared

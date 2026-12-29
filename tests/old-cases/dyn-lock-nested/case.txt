@@ -1,0 +1,3 @@
+# Two locks (an element passed on through two calls): ReDim inside is error 10; both end with the calls.
+compiler-exit = 0
+program-exit = 1004

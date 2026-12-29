@@ -1,0 +1,4 @@
+# A type that does not exist.
+compiler-exit = 1
+message = {source}(2,12): error:
+message = Strin

@@ -1,0 +1,9 @@
+Type=Exe
+Module=LateUse; LateUse.bas
+Class=LateItem; LateItem.cls
+Class=LateShape; LateShape.cls
+Class=LateOther; LateOther.cls
+Startup="Sub Main"
+Name="LateUse"
+ExeName32="LateUse.exe"
+Console=Yes

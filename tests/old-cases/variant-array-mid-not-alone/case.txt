@@ -1,0 +1,3 @@
+# Mid((W(0)), 1, 1) = "x": in parentheses the element is a value, not the String that changes (VB6: Variable required) (0.0.187).
+compiler-exit = 1
+message = {source}(5,8): error: The Mid statement needs a String variable as its first argument

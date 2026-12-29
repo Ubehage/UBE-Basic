@@ -1,0 +1,6 @@
+r|track 150,900,384 F|dn rt
+s|pre 150,900,384 B|dn dn esc
+t|track 150,300,384 E|dn dn rt dn lf ent
+u|track 150,300,386 E|mv:E.0 rd ru
+v|track 150,300,384 E|'x 'q esc
+w|trackl 150,300,384 E|mv:E.0 lu

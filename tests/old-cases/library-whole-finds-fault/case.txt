@@ -1,0 +1,6 @@
+# -whole-library (0.0.276): every procedure of the library is read, checked and written, so a mistake in one
+# no program calls is found (without it such a procedure is not read: library-damaged-unused).
+arguments = {source} {output} -whole-library
+compiler-exit = 2
+library = lib
+message = Extra.bas(7,7): error: A value was expected here.

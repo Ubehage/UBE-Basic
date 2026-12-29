@@ -1,0 +1,4 @@
+# A type character that does not fit, refused (LBound(V%) on a Variant; VB6: Type-declaration character does not match declared data type; T34).
+compiler-exit = 1
+message = {source}(5,33): error:
+message = V is not an Integer, so it takes no %; write V

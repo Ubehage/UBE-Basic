@@ -1,0 +1,4 @@
+# Private Dim (VB6: Expected: identifier).
+compiler-exit = 1
+message = {source}(1,9): error:
+message = keyword

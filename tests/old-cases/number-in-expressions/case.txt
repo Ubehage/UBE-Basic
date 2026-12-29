@@ -1,0 +1,3 @@
+# Hex and type characters in expressions as the compiler's source writes them.
+compiler-exit = 0
+program-exit = 100

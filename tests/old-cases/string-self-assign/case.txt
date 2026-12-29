@@ -1,0 +1,4 @@
+# S = S keeps the value (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 5

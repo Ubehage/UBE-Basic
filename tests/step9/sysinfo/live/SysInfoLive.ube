@@ -1,0 +1,7 @@
+Type=Exe
+Module=SysInfoLive; SysInfoLive.bas
+Class=Watcher; Watcher.cls
+Form=LiveForm.frm
+Startup="Sub Main"
+Name="SysInfoLive"
+Console=Yes

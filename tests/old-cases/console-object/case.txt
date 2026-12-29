@@ -1,0 +1,10 @@
+# The console as an object (0.0.129; owner, 2026-12-12): Console is a predeclared object of the library's class
+# Console; it is used only after Show, before it and after Close every member is error 91 (silent, as every
+# run-time error: the statement is skipped, ReadLine leaves its target as it was). Each object needs its own Show
+# (Dim C As New Console, New Console through As Object); Set Console = Nothing gives a new object that is not
+# shown. Color checks its numbers once shown (error 5). Its methods take named arguments (Text:=).
+source = Program.bas
+compiler-exit = 0
+program-exit = 0
+program-input = input.txt
+program-output = expected.txt

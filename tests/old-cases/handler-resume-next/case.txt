@@ -1,0 +1,3 @@
+# VB6: Resume Next goes on after the statement that failed.
+compiler-exit = 0
+program-exit = 212

@@ -1,0 +1,7 @@
+Name="M133"
+Startup="Sub Main"
+Module=ComCalls; ComCalls.bas
+Class=ComThing; ComThing.cls
+Module=Report; ../../vb6-lang/measure/m133-com-objects/Report.bas
+CondComp="UBE = -1"
+Console=Yes

@@ -1,0 +1,3 @@
+# PokeInteger -1 writes &HFFFF.
+compiler-exit = 0
+program-exit = 65535

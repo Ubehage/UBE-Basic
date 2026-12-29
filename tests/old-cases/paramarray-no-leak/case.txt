@@ -1,0 +1,4 @@
+# ParamArray (0.0.105): no String of the array a call makes is left behind, also when an argument fails.
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

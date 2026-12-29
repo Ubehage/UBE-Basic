@@ -1,0 +1,7 @@
+V=CVar(K) 2 438
+Set V=CVar(K) 9 0
+VarType(CVar(K)) 9 0
+IsObject(CVar(K)) True 0
+V=CVar(Nothing) 2 91
+Set V=CVar(Nothing) 9 0
+Set O=CVar(K) True 0

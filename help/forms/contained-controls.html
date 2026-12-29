@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/contained-controls.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ContainedControls and ParentControls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/contained-controls.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>ContainedControls and ParentControls</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">The controls inside a user control, and the controls beside it.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>User controls are not yet supported.</p></aside>
+<p><code>ContainedControls</code> and <code>ParentControls</code> are two collections of a <a href="../forms/usercontrol.html">UserControl</a>. <code>ContainedControls</code> contains the controls that a form places <strong>on</strong> the user control. <code>ParentControls</code> contains the controls of the form <strong>around</strong> it.</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>ContainedControls(index)</code>, <code>ParentControls(index)</code></td><td>Returns one item. The index starts at 0.</td></tr>
+<tr><td><code>Count</code></td><td>Long: the number of items.</td></tr>
+<tr><td><code>ParentControls.ParentControlsType</code></td><td>Integer: 1 (default) returns each control with the members that its form adds, such as <code>Name</code> and <code>Left</code>. 0 returns the controls without these members.</td></tr>
+</tbody>
+</table>
+<p>Both collections support <a href="../reference/for-each.html">For Each...Next</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>ContainedControls</h3>
+<ul>
+<li>The collection is available only if the setting <code>ControlContainer</code> of the user control is True. Controls can then be placed on it, as on a <a href="../forms/frame.html">Frame</a>.</li>
+<li>The contained controls belong to the form, not to the user control. The form handles their events.</li>
+<li>The collection cannot be used in <code>Initialize</code>, because the controls have not yet been created.</li>
+<li>The constituent controls of the user control are not included. They are in the <a href="../forms/controls-collection.html">Controls</a> collection.</li>
+</ul>
+<p>These statements move all contained controls down to make room for a title:</p>
+<pre><code>Dim One As Object
+
+For Each One In ContainedControls
+    One.Top = One.Top + 300
+Next</code></pre>
+<h3>ParentControls</h3>
+<ul>
+<li>The first item is the form itself. It is followed by the controls of the form, including the user control itself.</li>
+<li>To exclude the user control itself, compare each item with <code>Extender</code>: <code>If Not One Is Extender Then</code>.</li>
+<li>If <code>ParentControlsType</code> is 0, user controls in the collection have no <code>Name</code> property.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/controls-collection.html">Controls collection</a><a href="../forms/component-constants.html">Component constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/ambientproperties.html">&larr; AmbientProperties</a><a class="next" href="../forms/propertybag.html">PropertyBag &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

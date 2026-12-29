@@ -1,0 +1,3 @@
+# A parameter without ByVal is ByRef, as in VB6 (VB6: 7).
+compiler-exit = 0
+program-exit = 7

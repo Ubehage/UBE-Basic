@@ -1,0 +1,6 @@
+# Late binding: a member that calls itself through late binding without end runs out of stack: error 28 (VB6:
+# Out of stack space) reaches the caller, and the program goes on; never a crash.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

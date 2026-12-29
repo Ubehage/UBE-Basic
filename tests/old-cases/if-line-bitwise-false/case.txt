@@ -1,0 +1,3 @@
+# 2 And 1 is 0, so False (VB6: 2).
+compiler-exit = 0
+program-exit = 2

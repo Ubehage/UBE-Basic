@@ -1,0 +1,4 @@
+# Each call has its own String; recursion 1000 deep.
+compiler-exit = 0
+no-message = yes
+program-exit = 3000

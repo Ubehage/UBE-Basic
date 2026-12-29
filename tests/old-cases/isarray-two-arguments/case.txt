@@ -1,0 +1,4 @@
+# IsArray takes one argument (VB6, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(8,26): error:
+message = IsArray takes one argument, as in IsArray(A); 2 are given here (VB6: Wrong number of arguments or invalid property assignment).

@@ -1,0 +1,3 @@
+# CDecl after Lib (VB6, measured 2026-12-16: Expected: end of statement; before Lib it is taken).
+compiler-exit = 1
+message = {source}(1,35): error: CDecl comes before Lib, as in Declare Function F CDecl Lib "x.dll" () As Long (VB6: Expected: end of statement).

@@ -1,0 +1,6 @@
+Type=Exe
+Form=FButton.frm
+Form=FM1.frm
+Module=Main1; Main1.bas
+Startup="Sub Main"
+Name="ButtonOnMdi"

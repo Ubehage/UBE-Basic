@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/list-members.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>List members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/list-members.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>List members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">AddItem, RemoveItem, List, ListIndex, ItemData and related members.</p>
+<!-- body -->
+<section id="overview">
+<p>These members fill the list of a <a href="../forms/listbox.html">ListBox</a> or <a href="../forms/combobox.html">ComboBox</a>, read its items and set or return the selection. The file controls (<a href="../forms/drivelistbox.html">DriveListBox</a>, <a href="../forms/dirlistbox.html">DirListBox</a> and <a href="../forms/filelistbox.html">FileListBox</a>) have the members for reading, but fill their lists themselves.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all members on this page work. Forms are not yet implemented on Linux.</p></aside>
+<pre class="syntax"><code>list.AddItem text [, index]
+list.RemoveItem index
+list.Clear
+list.List(index) [= text]
+list.ListCount
+list.ListIndex [= index]
+list.ItemData(index) [= number]
+list.NewIndex
+list.TopIndex [= index]
+list.Sorted
+list.IntegralHeight</code></pre>
+<dl>
+<dt><code>list</code></dt><dd>A list box or combo box.</dd>
+<dt><code>index</code></dt><dd>The index of an item. The first item has index 0, the last <code>ListCount - 1</code>.</dd>
+<dt><code>text</code></dt><dd>The text of an item.</dd>
+<dt><code>number</code></dt><dd>A <code>LongPtr</code> that is stored with the item.</dd>
+</dl>
+</section>
+<section id="members"><h2>Members</h2>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>AddItem</code></td><td>Adds an item at the end of the list, or inserts it at <code>index</code>. In a sorted list, the item is inserted at its sorted position.</td></tr>
+<tr><td><code>RemoveItem</code></td><td>Removes an item. The indexes of the following items decrease by one.</td></tr>
+<tr><td><code>Clear</code></td><td>Removes all items.</td></tr>
+<tr><td><code>List</code></td><td>The text of an item. <code>List(ListCount) = text</code> adds an item. Replacing the text of an item keeps its <code>ItemData</code> and its selection, but does not sort it again.</td></tr>
+<tr><td><code>ListCount</code></td><td>The number of items.</td></tr>
+<tr><td><code>ListIndex</code></td><td>The index of the selected item, or -1 if none is selected. Setting it selects an item and causes a <code>Click</code> event if the index changes.</td></tr>
+<tr><td><code>ItemData</code></td><td>A number that you assign to an item, for example a customer number. It stays with the item when the list is sorted.</td></tr>
+<tr><td><code>NewIndex</code></td><td>The index of the item that was added last, or -1 after <code>RemoveItem</code> or <code>Clear</code>. Use it to set <code>ItemData</code> in a sorted list.</td></tr>
+<tr><td><code>TopIndex</code></td><td>The index of the first visible item. Setting it scrolls the list and causes a <code>Scroll</code> event.</td></tr>
+<tr><td><code>Sorted</code></td><td>If <code>True</code>, the items are sorted alphabetically by the rules of the regional settings, case-insensitive. Default: <code>False</code>. Can be set only in the form file.</td></tr>
+<tr><td><code>IntegralHeight</code></td><td>If <code>True</code>, the height of the control is reduced so that only complete lines are displayed. Default: <code>True</code>. Can be set only in the form file.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="use"><h2>Using ItemData</h2>
+<pre><code>lstCustomers.AddItem "Miller"
+lstCustomers.ItemData(lstCustomers.NewIndex) = 1027     ' customer number
+
+' In the Click event of the list
+If lstCustomers.ListIndex &gt;= 0 Then
+    ShowCustomer lstCustomers.ItemData(lstCustomers.ListIndex)
+End If</code></pre>
+<p>To remove several items in a loop, start with the last one. Otherwise the indexes of the remaining items change while the loop runs.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>All indexes are of type <code>Long</code>. VB6 was limited to 32,767 items.</li>
+<li>Reading <code>List</code> with an index outside the list returns an empty string and does not raise an error.</li>
+<li>An invalid index raises error 5 (Invalid procedure call or argument) with <code>AddItem</code> and <code>RemoveItem</code>, error 380 (Invalid property value) with <code>ListIndex</code> and <code>TopIndex</code>, and error 381 (Invalid property array index) with <code>ItemData</code> and an assignment to <code>List</code>.</li>
+<li>If the selected item is removed, <code>ListIndex</code> becomes -1. If an item before it is removed, <code>ListIndex</code> decreases by one. Neither causes an event.</li>
+<li><code>Sorted</code> and <code>IntegralHeight</code> can be read at run time. The compiler rejects an assignment.</li>
+<li>In the file controls, <code>List</code> is read-only, and <code>AddItem</code>, <code>RemoveItem</code>, <code>Clear</code>, <code>ItemData</code>, <code>NewIndex</code>, <code>Sorted</code> and <code>IntegralHeight</code> do not exist. The indexes of a <a href="../forms/dirlistbox.html">DirListBox</a> can be negative.</li>
+<li><code>AddItem</code> with an index inserts the item at that position even in a sorted list, which is then no longer in order.</li>
+<li>At first, no item is selected. Therefore always check whether <code>ListIndex</code> is -1.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program manages a telephone list. The list box is sorted, and the extension of each person is stored in <code>ItemData</code>.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FPhones.Show
+End Sub</code></pre>
+<p class="file-name">FPhones.frm</p>
+<pre data-example="main" data-file="FPhones.frm"><code>VERSION 5.00
+Begin VB.Form FPhones
+   Caption         =   "Telephone list"
+   ClientHeight    =   3300
+   ClientWidth     =   4800
+   StartUpPosition =   2
+   Begin VB.ListBox lstNames
+      Height          =   2790
+      Left            =   240
+      Sorted          =   -1
+      TabIndex        =   0
+      Top             =   240
+      Width           =   2160
+   End
+   Begin VB.Label lblNumber
+      Height          =   300
+      Left            =   2640
+      TabIndex        =   1
+      Top             =   240
+      Width           =   1920
+   End
+   Begin VB.CommandButton cmdAdd
+      Caption         =   "&amp;Add..."
+      Height          =   375
+      Left            =   2640
+      TabIndex        =   2
+      Top             =   720
+      Width           =   1920
+   End
+   Begin VB.CommandButton cmdRename
+      Caption         =   "&amp;Rename..."
+      Height          =   375
+      Left            =   2640
+      TabIndex        =   3
+      Top             =   1200
+      Width           =   1920
+   End
+   Begin VB.CommandButton cmdRemove
+      Caption         =   "R&amp;emove"
+      Height          =   375
+      Left            =   2640
+      TabIndex        =   4
+      Top             =   1680
+      Width           =   1920
+   End
+End
+Attribute VB_Name = "FPhones"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    AddEntry "Moreau, Claire", 204
+    AddEntry "Berg, Ole", 117
+    AddEntry "Tanaka, Yui", 350
+    lstNames.ListIndex = 0
+End Sub
+
+Private Sub AddEntry(ByVal Who As String, ByVal Extension As Long)
+    lstNames.AddItem Who
+    ' The list is sorted: NewIndex returns the position of the new item
+    lstNames.ItemData(lstNames.NewIndex) = Extension
+End Sub
+
+Private Sub lstNames_Click()
+    If lstNames.ListIndex &lt; 0 Then Exit Sub
+    lblNumber.Caption = "Extension " &amp; lstNames.ItemData(lstNames.ListIndex)
+End Sub
+
+Private Sub cmdAdd_Click()
+    Dim Who As String, Extension As String
+
+    Who = InputBox("Name:")
+    If Who = "" Then Exit Sub
+    Extension = InputBox("Extension of " &amp; Who &amp; ":")
+    If Not IsNumeric(Extension) Then Exit Sub
+    AddEntry Who, CLng(Extension)
+    lstNames.ListIndex = lstNames.NewIndex
+End Sub
+
+Private Sub cmdRename_Click()
+    Dim i As Long, Who As String, Extension As Long
+
+    i = lstNames.ListIndex
+    If i &lt; 0 Then Exit Sub
+    Who = InputBox("New name:", , lstNames.List(i))
+    If Who = "" Then Exit Sub
+    ' Remove the item and add it again, so that it is sorted correctly
+    Extension = lstNames.ItemData(i)
+    lstNames.RemoveItem i
+    AddEntry Who, Extension
+    lstNames.ListIndex = lstNames.NewIndex
+End Sub
+
+Private Sub cmdRemove_Click()
+    If lstNames.ListIndex &lt; 0 Then Exit Sub
+    lstNames.RemoveItem lstNames.ListIndex
+    lblNumber.Caption = ""
+End Sub</code></pre>
+<p>The names are displayed in alphabetical order, although they are added in a different order. A click on a name displays the extension. After Rename, the item is at its new sorted position, and its extension is the same.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/listbox.html">ListBox</a> <a href="../forms/combobox.html">ComboBox</a> <a href="../forms/change-click-scroll.html">Change, Click and Scroll</a> <a href="../forms/control-constants.html">Control constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/picture-buttons.html">&larr; Picture buttons</a><a class="next" href="../forms/change-click-scroll.html">Change, Click and Scroll &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

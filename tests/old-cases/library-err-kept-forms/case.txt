@@ -1,0 +1,17 @@
+# A library procedure that succeeds or recovers keeps the program's Err (owner, 2026-12-20: "Keep Err, like VB6"; 0.0.302).
+# A test library (lib\Keep.bas, lib\Keeper.cls) has procedures whose only On Error is GoTo 0 or GoTo -1
+# (lines 1, 2 and 11: in earlier builds of 0.0.302 they cleared the program's Err, line 1 and 2 gave 0 0), Resume-Next-always ones
+# that read no Err with their own error, a callee's, Err.Raise and all three (lines 3-6 and 12-15: their own errors are
+# left out, DropUnreadErrors), one with a handler that reads Err after such a callee (line 7: 0, as VB6 code reads after
+# its own On Error), ones that read Err after an On Error that comes after other statements (lines 8, 9 and 16: in earlier
+# builds the library could read Err only where the first statement is On Error, and the compile stopped), and a class
+# whose Class_Terminate gets an error of its own and reads it (lines 10 and 17: 9; the program's Err stays, as
+# @ube.obj.terminate keeps it around Class_Terminate, which now keeps no copy of its own). The program has
+# error 1234 with help context 77 before each call of lines 1-10, none in 11-17, and writes: line, result, Err.Number,
+# Err.HelpContext. Linux: ProgramLinux.bas writes with libc's write and LF line ends (output-linux.txt).
+library = lib
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

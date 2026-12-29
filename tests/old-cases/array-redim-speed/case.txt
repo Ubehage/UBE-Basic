@@ -1,0 +1,5 @@
+# 1,000,000 ReDim of a small array take well under 1.5 s (about 0.12 s since 0.0.77; 3.2 s before, when every
+# array's memory came from VirtualAlloc).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,11 @@
+# long-procedure-strings with 4000 If blocks. Each block's X Mod 7 and X Mod 10 were calls of @ube.divide, which
+# LLVM's early constant folding (IPSCCP) cannot see into; JumpThreading then did that work block by block, and at
+# 4000 blocks clang itself crashed after about 110 s (UBE: "Internal error ... clang.exe failed", 0.0.201). Since
+# 0.0.202 a divisor written as a number is divided in place (T34 b5, measured 2026-12-16).
+source-head = head.txt
+source-prefix = line.txt
+source-prefix-repeat = 4000
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+time-limit = 30000

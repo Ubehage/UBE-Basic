@@ -1,0 +1,4 @@
+# A fixed array cannot take a String (VB6: Can't assign to array).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = B is an array; only its elements can be given a value

@@ -1,0 +1,4 @@
+# Main has no parameters.
+compiler-exit = 1
+message = {source}(1,15): error:
+message = Main

@@ -1,0 +1,9 @@
+describe b!
+fill 5 s5 10 s5x
+fill 3 s3 6 s3x
+inner other nothing
+other o o!
+  end o!
+other gone
+  end b!
+end of main

@@ -1,0 +1,523 @@
+# VB6 measuring run 2026-12-28 13:17:44, LCID 1030, M153OleDrag
+## Txt1 1 2
+## Txt2 0 2
+## Txt3 0 1
+## Lst1 1 1
+## Pic1 1 0
+## Pic2 0 2
+## Img1 1 0
+## Img2 0 2
+## Lab1 none 1
+## Cmd1 none 1
+## Cmb1 1 1
+## Fil1 1 0
+## Txt4 1 2
+## Txt5 0 0
+## FO 1
+TextBox OLEDropMode = 0 -> Integer 0
+TextBox OLEDragMode = 0 -> Integer 0
+CommandButton OLEDropMode = 0 -> Integer 0
+Form OLEDropMode = 0 -> Integer 0
+ListBox OLEDropMode = 0 -> Integer 0
+Label OLEDropMode = 0 -> Integer 0
+TextBox OLEDropMode = 1 -> Integer 1
+TextBox OLEDragMode = 1 -> Integer 1
+CommandButton OLEDropMode = 1 -> Integer 1
+Form OLEDropMode = 1 -> Integer 1
+ListBox OLEDropMode = 1 -> Integer 1
+Label OLEDropMode = 1 -> Integer 1
+TextBox OLEDropMode = 2 -> Integer 2
+TextBox OLEDragMode = 2 -> error 380 (Invalid property value)
+CommandButton OLEDropMode = 2 -> error 380 (Invalid property value)
+Form OLEDropMode = 2 -> error 380 (Invalid property value)
+ListBox OLEDropMode = 2 -> error 380 (Invalid property value)
+Label OLEDropMode = 2 -> error 380 (Invalid property value)
+TextBox OLEDropMode = 3 -> error 380 (Invalid property value)
+TextBox OLEDragMode = 3 -> error 380 (Invalid property value)
+CommandButton OLEDropMode = 3 -> error 380 (Invalid property value)
+Form OLEDropMode = 3 -> error 380 (Invalid property value)
+ListBox OLEDropMode = 3 -> error 380 (Invalid property value)
+Label OLEDropMode = 3 -> error 380 (Invalid property value)
+TextBox OLEDropMode = -1 -> error 380 (Invalid property value)
+TextBox OLEDragMode = -1 -> error 380 (Invalid property value)
+CommandButton OLEDropMode = -1 -> error 380 (Invalid property value)
+Form OLEDropMode = -1 -> error 380 (Invalid property value)
+ListBox OLEDropMode = -1 -> error 380 (Invalid property value)
+Label OLEDropMode = -1 -> error 380 (Invalid property value)
+CreateObject -> error 429 (ActiveX component can't create object)
+## shown | Pic1.change
+##    [first second third] 0,0 [abcdef] 0,0 [] 0,0 [combo text] 0,0
+## Txt1 to Txt2, automatic | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt2.change Txt1.change Txt1.complete(2)
+##    [first  third] 6,0 [abcdsecondef] 4,6 [line one
+line two] 0,0 [combo text] 0,0
+## with Ctrl | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(1,True) Txt1.feed(1,True) Txt1.feed(1,True) Txt1.feed(1,True) Txt1.feed(1,True) Txt1.feed(1,True) Txt2.change Txt1.complete(1)
+##    [first second third] 6,6 [abcdsecondef] 4,6 [line one
+line two] 0,0 [combo text] 0,0
+## with Shift | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt2.change Txt1.change Txt1.complete(2)
+##    [first  third] 6,0 [abcdsecondef] 4,6 [line one
+line two] 0,0 [combo text] 0,0
+## Txt1 to itself | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.change Txt1.complete(2)
+##    [firsecondst  third] 3,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## Txt1 to the combo box | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Cmb1.over(3,1,0,300,105,0) Txt1.feed(3,True) Cmb1.over(3,1,0,300,105,2) Txt1.feed(3,True) Cmb1.over(3,1,0,330,135,2) Txt1.feed(3,True) Cmb1.DROP(3,0,0,330,135 has 1 13) Txt1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## Txt1 to the lines | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt4.change Txt1.change Txt1.complete(2)
+##    [first  third] 6,0 [abcdef] 0,0 [line one
+linseconde two] 13,6 [combo text] 0,0
+## Txt1 to Txt5, which takes nothing | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(0,True) Txt1.feed(0,True) Txt1.feed(0,True) Txt1.feed(0,True) Txt1.feed(0,True) Txt1.complete(0)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## with Esc | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.complete(0)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## with the right button too | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.complete(0)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## a click on the selection | Txt1.down(1) Txt1.up(1) Txt1.click
+##    [first second third] 11,0 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## a press beside the selection | Txt1.down(1) Txt1.up(1) Txt1.click
+##    [first second third] 3,8 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## Txt1 to Txt3, manual | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt3.over(3,1,0,120,120,0) Txt1.feed(3,True) Txt3.over(3,1,0,120,120,2) Txt1.feed(3,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(3,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(3,True) Txt3.over(3,1,0,195,180,2) Txt1.feed(3,True) Txt3.DROP(3,0,0,195,180 has 1 13) Txt1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) String "second" (len 6)
+##    GetData(13) Byte() (1 To 14)
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## the same, asked | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt3.over(3,1,0,120,120,0) Txt1.feed(3,True) Txt3.over(3,1,0,120,120,2) Txt1.feed(3,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(3,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(3,True) Txt3.over(3,1,0,195,180,2) Txt1.feed(3,True) Txt3.DROP(3,0,0,195,180 has 1 13) Txt1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## DragOver gives 0 | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt3.over(3,1,0,120,120,0) Txt1.feed(0,True) Txt3.over(3,1,0,120,120,2) Txt1.feed(0,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(0,True) Txt3.over(0,1,0,0,0,1) Txt1.complete(0)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## DragOver gives 2 | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt3.over(3,1,0,120,120,0) Txt1.feed(2,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(2,True) Txt3.DROP(3,0,0,150,150 has 1 13) Txt1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## DragDrop gives 0 | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt3.over(3,1,0,120,120,0) Txt1.feed(1,True) Txt3.over(3,1,0,120,120,2) Txt1.feed(1,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(1,True) Txt3.DROP(3,0,0,150,150 has 1 13) Txt1.complete(0)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## DragDrop gives 2 | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt3.over(3,1,0,120,120,0) Txt1.feed(1,True) Txt3.over(3,1,0,120,120,2) Txt1.feed(1,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(1,True) Txt3.DROP(3,0,0,150,150 has 1 13) Txt1.change Txt1.complete(2)
+##    [first  third] 6,0 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## Txt1 over the label, the button, the form | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Lab1.over(3,1,0,75,75,0) Txt1.feed(3,True) Lab1.over(3,1,0,75,75,2) Txt1.feed(3,True) Lab1.over(3,1,0,150,105,2) Txt1.feed(3,True) Lab1.over(3,1,0,150,105,2) Txt1.feed(3,True) Lab1.over(0,1,0,0,0,1) Cmd1.over(3,1,0,150,150,0) Txt1.feed(3,True) Cmd1.over(3,1,0,150,150,2) Txt1.feed(3,True) Cmd1.over(3,1,0,180,180,2) Txt1.feed(3,True) Cmd1.over(3,1,0,180,180,2) Txt1.feed(3,True) Cmd1.over(0,1,0,0,0,1) Form.over(3,1,0,1800,3225,0) Txt1.feed(3,True) Form.over(3,1,0,1800,3225,2) Txt1.feed(3,True) Form.over(3,1,0,1830,3255,2) Txt1.feed(3,True) Form.DROP(3,0,0,1830,3255 has 1 13) Txt1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## Txt1 outside | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(3,True) Txt1.feed(-2147483648,True) Txt1.feed(-2147483648,True) Txt1.complete(0)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## the list to Txt3 | Lst1.down(1) Lst1.click Lst1.up(1)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## the list with two selected | Lst1.start(1 has 1 13) Txt3.over(1,1,0,120,120,0) Lst1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lst1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lst1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 1 13) Lst1.complete(1)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## Pic1 to Pic2 | Pic1.start(3 has 2 8) Pic1.feed(2,True) Pic1.feed(2,True) Pic1.feed(2,True) Pic1.feed(2,True) Pic1.feed(2,True) Pic2.change Pic1.change Pic1.complete(2)
+   Pic2 has -> Integer 1
+## Pic1 to Txt3 | Pic1.down(1) Pic1.up(1)
+## Img1 to Img2 | Img1.start(3 has 2 8) Img1.feed(2,True) Img1.feed(2,True) Img1.feed(2,True) Img1.feed(2,True) Img1.feed(2,True) Img1.complete(2)
+   Img2 has -> Integer 1
+## the combo box to Txt2 |
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,10
+## the file list to Txt3 | Fil1.down(1) Fil1.click Fil1.up(1)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## the label, OLEDrag without data | Lab1.down(1) { Lab1.start(0 has) } Lab1.up(1)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) String "given text" (len 10)
+##    GetData(13) Byte() (1 To 22)
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## the label gives text | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(3,1,0,75,150,0) Lab1.feed(3,True) Lab1.over(3,1,0,75,150,2) Lab1.feed(3,True) Lab1.over(0,1,0,0,0,1) Txt3.over(3,1,0,120,120,0) Lab1.feed(3,True) Txt3.over(3,1,0,120,120,2) Lab1.feed(3,True) Txt3.over(3,1,0,150,150,2) Lab1.feed(3,True) Txt3.DROP(3,0,0,150,150 has 1 13) Lab1.complete(3) }
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## the label gives text to Txt2 | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(3,1,0,75,150,0) Lab1.feed(3,True) Lab1.over(3,1,0,75,150,2) Lab1.feed(3,True) Lab1.over(0,1,0,0,0,1) Lab1.feed(2,True) Lab1.feed(2,True) Lab1.feed(2,True) Txt2.change Lab1.complete(2) }
+##    [first second third] 6,6 [abcdegiven textf] 5,10 [line one
+line two] 0,0 [combo text] 0,0
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) String "late text" (len 9)
+##    GetData(13) Byte() (1 To 20)
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## the label promises text | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 1 13) Lab1.set(1) Lab1.complete(1) }
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) String "late text" (len 9)
+##    GetData(13) Byte() (1 To 20)
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## the label promises text without a format | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 1 13) Lab1.set(1) Lab1.complete(1) }
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) error 676 Requested data was not supplied to the DataObject during the OLESetData event.
+##    GetData(13) error 676 Requested data was not supplied to the DataObject during the OLESetData event.
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## the label promises text and gives none | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 1 13) Lab1.set(1) Lab1.set(1) Lab1.complete(1) }
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+   Files.Count -> Long 2
+   Files(1) -> String "C:\ubetest\rgb24.bmp" (len 20)
+   Files(0) -> error 9 (Subscript out of range)
+   Files(99) -> error 9 (Subscript out of range)
+##       file C:\ubetest\rgb24.bmp
+##       file C:\nothing.txt
+##    GetData(1) error 461 Specified format doesn't match format of data
+##    GetData(13) error 461 Specified format doesn't match format of data
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 15
+## the label gives files | Lab1.down(1) { Lab1.start(0 has) {gave 15} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 15) Lab1.complete(1) }
+   Files.Count -> Long 2
+   Files(1) -> String "C:\ubetest\rgb24.bmp" (len 20)
+   Files(0) -> error 9 (Subscript out of range)
+   Files(99) -> error 9 (Subscript out of range)
+##       file C:\ubetest\rgb24.bmp
+##       file C:\nothing.txt
+##    GetData(1) error 461 Specified format doesn't match format of data
+##    GetData(13) error 461 Specified format doesn't match format of data
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 15
+## the label gives files, SetData first | Lab1.down(1) { Lab1.start(0 has) {gave 15} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 15) Lab1.complete(1) }
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) error 461 Specified format doesn't match format of data
+##    GetData(13) error 461 Specified format doesn't match format of data
+##    GetData(2) Object Picture
+##    GetData(8) Object Picture
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 2 8
+## the label gives a picture | Lab1.down(1) { Lab1.start(0 has) {gave 2 8} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 2 8) Lab1.complete(1) }
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) String "AB" (len 2)
+##    GetData(13) Byte() (1 To 6)
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## the label gives bytes | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(2,1,0,75,150,0) Lab1.feed(2,True) Lab1.over(2,1,0,75,150,2) Lab1.feed(2,True) Lab1.over(0,1,0,0,0,1) Txt3.over(2,1,0,120,120,0) Lab1.feed(2,True) Txt3.over(2,1,0,120,120,2) Lab1.feed(2,True) Txt3.over(2,1,0,150,150,2) Lab1.feed(2,True) Txt3.DROP(2,0,0,150,150 has 1 13) Lab1.complete(2) }
+## the label clears | Lab1.down(1) { Lab1.start(0 has) {gave} } Lab1.up(1)
+## the label allows nothing | Lab1.down(1) { Lab1.start(0 has) {gave} } Lab1.up(1)
+   SetData a String as 1 -> Empty
+   SetData a String as 2 -> error 461 (Specified format doesn't match format of data)
+   SetData a String as 13 -> error 675 (Non-intrinsic OLE drag and drop formats used with SetData require Byte array data.  GetData may return more bytes than were given to SetData.)
+   SetData a String as 15 -> error 461 (Specified format doesn't match format of data)
+   SetData a String as -16639 -> Empty
+   SetData a String as -15600 -> error 460 (Invalid Clipboard format)
+   SetData a String as 0 -> Empty
+   SetData a String as 3 -> error 461 (Specified format doesn't match format of data)
+   SetData a String as 8 -> error 461 (Specified format doesn't match format of data)
+   SetData a String as 9 -> error 461 (Specified format doesn't match format of data)
+   SetData a String as 14 -> error 461 (Specified format doesn't match format of data)
+   SetData a number as 1 -> Empty
+   SetData bytes as 1 -> Empty
+   SetData a picture as 1 -> error 461 (Specified format doesn't match format of data)
+   SetData a number as 2 -> error 461 (Specified format doesn't match format of data)
+   SetData bytes as 2 -> error 461 (Specified format doesn't match format of data)
+   SetData a picture as 2 -> Empty
+   SetData a number as 15 -> error 461 (Specified format doesn't match format of data)
+   SetData bytes as 15 -> error 461 (Specified format doesn't match format of data)
+   SetData a picture as 15 -> error 461 (Specified format doesn't match format of data)
+   SetData a number as -16639 -> Empty
+   SetData bytes as -16639 -> Empty
+   SetData a picture as -16639 -> error 461 (Specified format doesn't match format of data)
+   SetData a number as -15600 -> error 460 (Invalid Clipboard format)
+   SetData bytes as -15600 -> error 460 (Invalid Clipboard format)
+   SetData a picture as -15600 -> error 460 (Invalid Clipboard format)
+   SetData a String -> Empty
+   SetData bytes -> Empty
+   SetData a number -> Empty
+   SetData -> error 673 (Expected at least one argument.)
+## all kinds of SetData | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 1 13) Lab1.complete(1) }
+   Files.Add before 1 -> Long 3
+##       c
+##       a
+##       b
+   Files.Add before 9 -> error 9 (Subscript out of range)
+   Files.Remove 1 -> Long 2
+   Files.Remove 9 -> error 9 (Subscript out of range)
+##       a
+##       b
+## Files | Lab1.down(1) { Lab1.start(0 has) {gave 15} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 15) Lab1.complete(1) }
+## the button, OLEDrag | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Cmd1.over(3,1,0,150,150,0) Txt1.feed(3,True) Cmd1.over(3,1,0,150,150,2) Txt1.feed(3,True) Cmd1.over(3,1,0,180,180,2) Txt1.feed(3,True) Cmd1.DROP(3,0,0,180,180 has 1 13) Txt1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## the button gives text | Cmd1.down(1) { Cmd1.start(0 has) {gave 1 13} Cmd1.over(3,1,0,150,150,0) Cmd1.feed(3,True) Cmd1.over(3,1,0,150,150,2) Cmd1.feed(3,True) Cmd1.over(0,1,0,0,0,1) Txt3.over(3,1,0,120,120,0) Cmd1.feed(3,True) Txt3.over(3,1,0,120,120,2) Cmd1.feed(3,True) Txt3.over(3,1,0,150,150,2) Cmd1.feed(3,True) Txt3.DROP(3,0,0,150,150 has 1 13) Cmd1.complete(3) }
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## with the right button | Lab1.down(2) { Lab1.start(0 has) {gave 1 13} Lab1.over(3,2,0,75,150,0) Lab1.feed(3,True) Lab1.over(3,2,0,75,150,2) Lab1.feed(3,True) Lab1.over(0,2,0,0,0,1) Txt3.over(3,2,0,120,120,0) Lab1.feed(3,True) Txt3.over(3,2,0,120,120,2) Lab1.feed(3,True) Txt3.over(3,2,0,150,150,2) Lab1.feed(3,True) Txt3.DROP(3,0,0,150,150 has 1 13) Lab1.complete(3) }
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## without the usual pointers | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(3,1,0,75,150,0) Lab1.feed(3,True) Lab1.over(3,1,0,75,150,2) Lab1.feed(3,True) Lab1.over(0,1,0,0,0,1) Txt3.over(3,1,0,120,120,0) Lab1.feed(3,True) Txt3.over(3,1,0,120,120,2) Lab1.feed(3,True) Txt3.over(3,1,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,1,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,1,0,150,150,2) Lab1.feed(3,True) Txt3.DROP(3,0,0,150,150 has 1 13) Lab1.complete(3) }
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## the DataObject kept | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt3.over(3,1,0,120,120,0) Txt1.feed(3,True) Txt3.over(3,1,0,120,120,2) Txt1.feed(3,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(3,True) Txt3.over(3,1,0,150,150,2) Txt1.feed(3,True) Txt3.over(3,1,0,195,180,2) Txt1.feed(3,True) Txt3.DROP(3,0,0,195,180 has 1 13) Txt1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+   Files.Count -> error 425 (Invalid object use)
+   Files(1) -> error 425 (Invalid object use)
+   Files(0) -> error 425 (Invalid object use)
+   Files(99) -> error 425 (Invalid object use)
+##    GetData(1) error 425 Invalid object use
+##    GetData(13) error 425 Invalid object use
+##    GetData(2) error 425 Invalid object use
+##    GetData(8) error 425 Invalid object use
+##    GetData(3) error 425 Invalid object use
+##    GetData(15) error 425 Invalid object use
+##    GetData(-16639) error 425 Invalid object use
+##    GetData(49999) error 425 Invalid object use
+##    GetData(0) error 425 Invalid object use
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+## lists
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) String "item 2" (len 6)
+##    GetData(13) Byte() (1 To 14)
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## the list, a selected item | Lst1.start(1 has 1 13) Lst1.over(1,1,0,195,495,0) Lst1.feed(1,True) Lst1.over(1,1,0,195,495,2) Lst1.feed(1,True) Lst1.over(1,1,0,195,495,2) Lst1.feed(1,True) Lst1.over(1,1,0,195,495,2) Lst1.feed(1,True) Lst1.over(1,1,0,195,495,2) Lst1.feed(1,True) Lst1.over(1,1,0,195,495,2) Lst1.feed(1,True) Lst1.over(1,1,0,195,495,2) Lst1.feed(1,True) Lst1.over(1,1,0,195,495,2) Lst1.feed(1,True) Lst1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lst1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lst1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lst1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 1 13) Lst1.complete(1)
+## a click on a selected item | Lst1.down(1) Lst1.click Lst1.up(1)
+##    0
+## OLEDrag in the list's MouseDown | Lst1.down(1) { Lst1.start(0 has) {gave 1 13} Lst1.over(3,1,0,120,300,0) Lst1.feed(3,True) Lst1.over(3,1,0,120,300,2) Lst1.feed(3,True) Lst1.over(3,1,0,150,330,2) Lst1.feed(3,True) Lst1.over(3,1,0,150,330,2) Lst1.feed(3,True) Lst1.over(0,1,0,0,0,1) Txt3.over(3,1,0,120,120,0) Lst1.feed(3,True) Txt3.over(3,1,0,120,120,2) Lst1.feed(3,True) Txt3.over(3,1,0,150,150,2) Lst1.feed(3,True) Txt3.DROP(3,0,0,150,150 has 1 13) Lst1.complete(3) }
+   Files.Count -> Long 1
+   Files(1) -> String "C:\ubetest\drawing.bmp" (len 22)
+   Files(0) -> error 9 (Subscript out of range)
+   Files(99) -> error 9 (Subscript out of range)
+##       file C:\ubetest\drawing.bmp
+##    GetData(1) error 461 Specified format doesn't match format of data
+##    GetData(13) error 461 Specified format doesn't match format of data
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 15
+## the file list, a selected file | Fil1.start(1 has 15) Txt3.over(1,1,0,120,120,0) Fil1.feed(1,True) Txt3.over(1,1,0,120,120,2) Fil1.feed(1,True) Txt3.over(1,1,0,150,150,2) Fil1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 15) Fil1.complete(1)
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) String "combo" (len 5)
+##    GetData(13) Byte() (1 To 12)
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## the combo box, selected text | Cmb1.start(3 has 1 13) Txt3.over(3,1,0,120,120,0) Cmb1.feed(3,True) Txt3.over(3,1,0,120,120,2) Cmb1.feed(3,True) Txt3.over(3,1,0,150,150,2) Cmb1.feed(3,True) Txt3.DROP(3,0,0,150,150 has 1 13) Cmb1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,5
+## the combo box to Txt2 | Cmb1.start(3 has 1 13) Cmb1.feed(2,True) Cmb1.feed(2,True) Cmb1.feed(2,True) Txt2.change Cmb1.change Cmb1.complete(2)
+##    [first second third] 6,6 [abcdecombof] 5,5 [line one
+line two] 0,0 [ text] 0,0
+## who has the focus | Txt1.down(1) Txt1.up(1)
+##    Txt1
+##    [first second third] 11,7 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## a click on a selection without the focus | Txt1.down(1) Txt1.up(1) Txt1.click
+##    Txt1
+##    [first second third] 11,0 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## a target with MaxLength | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt1.feed(2,True) Txt2.change Txt1.change Txt1.complete(2)
+##    [first  third] 6,0 [abcdesef] 5,2 [line one
+line two] 0,0 [combo text] 0,0
+## a locked target | Txt1.down(1) Txt1.up(1)
+##    [first] 5,0 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+## a locked source | Txt1.start(1 has 1 13) Txt1.feed(0,True) Txt1.feed(0,True) Txt1.feed(1,True) Txt1.feed(1,True) Txt1.feed(1,True) Txt2.change Txt1.complete(1)
+##    [first second third] 6,6 [abcdesecondf] 5,6 [line one
+line two] 0,0 [combo text] 0,0
+## a disabled target | Txt1.start(3 has 1 13) Txt1.feed(2,True) Txt1.feed(2,True) Form.over(3,1,0,3000,300,0) Txt1.feed(3,True) Form.over(3,1,0,3000,300,2) Txt1.feed(3,True) Form.over(3,1,0,3030,330,2) Txt1.feed(3,True) Form.DROP(3,0,0,3030,330 has 1 13) Txt1.complete(3)
+##    [first second third] 6,6 [abcdef] 0,0 [line one
+line two] 0,0 [combo text] 0,0
+##    the registered format: True Byte() (1 To 4)
+##    GetData(1): error 676 Requested data was not supplied to the DataObject during the OLESetData event.
+## a registered format | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 1 13) Lab1.set(1) Lab1.complete(1) }
+   SetData an icon -> error 461 (Specified format doesn't match format of data)
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) error 461 Specified format doesn't match format of data
+##    GetData(13) error 461 Specified format doesn't match format of data
+##    GetData(2) Object Picture
+##    GetData(8) Object Picture
+##    GetData(3) Object Picture
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 2 3 8
+## pictures as 2 and 3 | Lab1.down(1) { Lab1.start(0 has) {gave 2 3 8} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 2 3 8) Lab1.complete(1) }
+## a picture as 8 to Pic2 | Lab1.down(1) { Lab1.start(0 has) {gave 2 8} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Lab1.feed(1,True) Lab1.feed(1,True) Lab1.feed(1,True) Pic2.change Lab1.complete(1) }
+   Pic2 has -> Integer 1
+   Files.Count -> error 461 (Specified format doesn't match format of data)
+   Files(1) -> error 461 (Specified format doesn't match format of data)
+   Files(0) -> error 461 (Specified format doesn't match format of data)
+   Files(99) -> error 461 (Specified format doesn't match format of data)
+##    GetData(1) String "ab[0000]cd[0416]" (len 6)
+##    GetData(13) Byte() (1 To 14)
+##    GetData(2) error 461 Specified format doesn't match format of data
+##    GetData(8) error 461 Specified format doesn't match format of data
+##    GetData(3) error 461 Specified format doesn't match format of data
+##    GetData(15) error 5 Invalid procedure call or argument
+##    GetData(-16639) error 461 Specified format doesn't match format of data
+##    GetData(49999) error 461 Specified format doesn't match format of data
+##    GetData(0) error 461 Specified format doesn't match format of data
+   SetData -> error 425 (Invalid object use)
+   Files.Add -> error 425 (Invalid object use)
+   Files.Clear -> error 425 (Invalid object use)
+   Clear -> error 425 (Invalid object use)
+##    then it has 1 13
+## text with a NUL and a letter outside ANSI | Lab1.down(1) { Lab1.start(0 has) {gave 1 13} Lab1.over(1,1,0,75,150,0) Lab1.feed(1,True) Lab1.over(1,1,0,75,150,2) Lab1.feed(1,True) Lab1.over(0,1,0,0,0,1) Txt3.over(1,1,0,120,120,0) Lab1.feed(1,True) Txt3.over(1,1,0,120,120,2) Lab1.feed(1,True) Txt3.over(1,1,0,150,150,2) Lab1.feed(1,True) Txt3.DROP(1,0,0,150,150 has 1 13) Lab1.complete(1) }
+OLEDrag without a button -> Empty
+## that gave | Lab1.start(0 has)
+OLEDrag without a button, with text -> Empty
+## that gave | Lab1.start(0 has) {gave 1 13} Txt3.over(3,0,0,150,150,0) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(3,0,0,150,150,2) Lab1.feed(3,True) Txt3.over(0,0,0,0,0,1) Lab1.complete(0)
+## Esc |
+# end

@@ -1,0 +1,4 @@
+# With another module in front, that module's Sub is called, not the own one of the same name.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

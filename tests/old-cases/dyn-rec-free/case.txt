@@ -1,0 +1,5 @@
+# The Strings of the records of a dynamic array are given back by ReDim, ReDim Preserve (the records it drops),
+# Erase, when the procedure ends, and by ReDim through a parameter: 2000 rounds of 4 MB in 64 MB.
+compiler-exit = 0
+program-exit = 2000
+program-memory-limit = 64

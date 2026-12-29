@@ -1,0 +1,13 @@
+z00 F
+za F
+zl00 F
+l00 T
+d00 T
+zsz F
+lit0sz T
+lit0sa F
+zsa F
+zlt T
+zp T
+s00u F
+ue T

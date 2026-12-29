@@ -1,0 +1,11 @@
+Type=Exe
+Module=ResOwn; ResOwn.bas
+Form=WithIcon.frm
+IconForm="WithIcon"
+ResFile32="good.res"
+Startup="Sub Main"
+Name="ResOwnProject"
+MajorVer=4
+MinorVer=5
+RevisionVer=6
+Console=Yes

@@ -1,0 +1,4 @@
+# The Mid statement on a Variant, its element and member, as VB6 (0.0.106; measured 2026-12-12).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

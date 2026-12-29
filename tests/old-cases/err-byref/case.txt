@@ -1,0 +1,3 @@
+# Err passed to a ByRef parameter is a copy.
+compiler-exit = 0
+program-exit = 13

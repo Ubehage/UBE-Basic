@@ -1,0 +1,6 @@
+# Type characters VB6 takes on its built-in functions (measured 2026-12-17 for 122 of them): any on those the
+# language handles itself (Len@, CInt@, Abs%), only the one of the declared type on the others (Asc%, Val#,
+# Rnd!, InStrRev&). The expected output is VB6's, with a point for the decimal (a Danish PC writes 2,5).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

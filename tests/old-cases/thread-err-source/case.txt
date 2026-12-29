@@ -1,0 +1,6 @@
+# Err.Source, Err.HelpFile and Err.HelpContext on 8 threads at once (0.0.251): each thread keeps its own. Main
+# returns 1 when the threads could not run, 2 when a thread saw a source or help that was not its own.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0

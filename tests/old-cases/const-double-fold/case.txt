@@ -1,0 +1,6 @@
+# 400 random constants a + - * / b of Doubles (also subnormal, and cancelling), Singles and whole numbers, each
+# worked out again when the program runs: the compiler's exact rounding gives the same bits as the processor's
+# (scratchpad cbulk/gen.ps1 -Seed 1; 5000 more checked the same way, 2026-12-10).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

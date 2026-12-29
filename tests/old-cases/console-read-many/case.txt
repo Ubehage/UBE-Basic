@@ -1,0 +1,6 @@
+# 100000 lines and one line of 100000 characters (longer than every piece the input is read in) in time:
+# 488895 digits and 100000 x.
+compiler-exit = 0
+program-exit = 0
+program-input = input.txt
+program-output = expected.txt

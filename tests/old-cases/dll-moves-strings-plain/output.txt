@@ -1,0 +1,2 @@
+moved: True [c] [d10000] [t] [y10000]
+own Strings: [changed] [d10000] [c] [other] [one] [y10000]

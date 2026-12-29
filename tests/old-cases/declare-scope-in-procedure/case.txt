@@ -1,0 +1,3 @@
+# Public Declare inside a procedure: the same message as a Declare there.
+compiler-exit = 1
+message = {source}(2,10): error: A Declare cannot be inside a procedure; it belongs before the first Sub or Function of the module.

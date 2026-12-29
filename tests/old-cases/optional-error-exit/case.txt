@@ -1,0 +1,5 @@
+# A statement whose call leaves out a String argument fails before the call (error 11): the
+# default's copy is freed by the error exit; with On Error Resume Next the program goes on.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,6 @@
+# In a module named Err, Err.Number names a member of the module (T34 a8; VB6: Method or data member not found,
+# measured 2026-12-16); the message says the module hides Err.
+source = Err.bas
+compiler-exit = 1
+message = Err.bas(3,30): error:
+message = The module Err has no Sub, Function or module variable called "Number": here Err is the program's module, which hides VB6's Err

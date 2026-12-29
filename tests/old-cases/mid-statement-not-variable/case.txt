@@ -1,0 +1,4 @@
+# The Mid$ statement needs a String variable (VB6: Variable required).
+compiler-exit = 1
+message = {source}(2,8): error:
+message = needs a String variable

@@ -1,0 +1,4 @@
+# A length far past the end puts what fits (VB6 gives error 5 at 2147483647, a 32-bit limit).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

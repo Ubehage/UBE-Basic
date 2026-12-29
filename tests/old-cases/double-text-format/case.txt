@@ -1,0 +1,8 @@
+# CStr of Doubles and Singles, checked against real VB6 (2026-12-10; this program, with WriteLine printing to
+# a file, gave this output in VB6 with a comma, the Danish decimal point: UBE always writes a point, owner
+# 2026-12-10): 15 significant digits (a Single 7), halves away from zero, E from 1E+15 (1E+07) up and when a
+# small number would need more places after the point; the largest and smallest numbers, -0.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

@@ -1,0 +1,5 @@
+# A Long128 with other types: LongLong * LongLong stays 64 bits (error 6 beyond, even when stored into a Long128),
+# a Long128 * LongLong is 128 bits; with a Double a Double (both ways, error 6 beyond a Long128), with a Currency a
+# Currency, stored into a Long128 rounded half to even; / a Double.
+compiler-exit = 0
+program-exit = 255

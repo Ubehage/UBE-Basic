@@ -1,0 +1,52 @@
+left-function: ube: made temp/names/n.exe
+left-dollar: ube: made temp/names/n.exe
+left-value: ube: made temp/names/n.exe
+private-sub: Form1.frm(21): error: Caption is already a member of Form, which Form1 extends
+private-var: Form1.frm(21): error: Caption is already a member of Form, which Form1 extends
+public-var: Form1.frm(21): error: Caption is already a member of Form, which Form1 extends
+own-method: Form1.frm(21): error: Refresh is already a member of Form, which Form1 extends
+own-const: Form1.frm(21): error: Width is already a member of Form, which Form1 extends
+local-var: ube: made temp/names/n.exe
+parameter: ube: made temp/names/n.exe
+own-type: ube: made temp/names/n.exe
+control-name-var: Form1.frm(9): error: the name Command1 is declared twice in this module
+control-name-sub: Form1.frm(9): error: the name Command1 is declared twice in this module
+control-name-local: ube: made temp/names/n.exe
+load-wrong: Form1.frm(21): error: Form_Load does not match the event Form.Load (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+load-function: Form1.frm(21): error: Form_Load does not match the event Form.Load (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+click-wrong: Form1.frm(21): error: Command1_Click does not match the event CommandButton.Click (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+mouse-byval: Form1.frm(21): error: Command1_MouseDown does not match the event CommandButton.MouseDown (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+no-event: ube: made temp/names/n.exe
+no-event-form: ube: made temp/names/n.exe
+set-control: Form1.frm(22): error: Command1 is a control of Form1: it cannot be assigned to
+new-control: Form1.frm(22): error: CommandButton cannot be made with New
+new-form: Form1.frm(23): error: Form cannot be made with New
+late-form: ube: made temp/names/n.exe
+late-control: ube: made temp/names/n.exe
+no-member: Form1.frm(22): error: CommandButton has no Property Let Text
+no-member-me: Form1.frm(22): error: Form1 has no Property Let Text
+readonly: Form1.frm(22): error: Form1 has no Property Let MaxButton
+name-let: Form1.frm(22): error: CommandButton has no Property Let Name
+print-name: ube: made temp/names/n.exe
+withevents: ube: made temp/names/n.exe
+withevents-form: ube: made temp/names/n.exe
+withevents-control: ube: made temp/names/n.exe
+let-default: ube: made temp/names/n.exe
+initialize: ube: made temp/names/n.exe
+implements-form: Form1.frm(21): error: Form cannot be implemented: it is a form or a control
+mouse-right: ube: made temp/names/n.exe
+form-mouse-byval: Form1.frm(21): error: Form_MouseDown does not match the event Form.MouseDown (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+empty-wrong: ube: made temp/names/n.exe
+empty-remark: ube: made temp/names/n.exe
+form1-load: ube: made temp/names/n.exe
+public-handler: ube: made temp/names/n.exe
+index-handler: Form1.frm(21): error: Command1_Click does not match the event CommandButton.Click (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+call-handler: ube: made temp/names/n.exe
+withevents-hidden: ube: made temp/names/n.exe
+me-caption-sub: Form1.frm(21): error: Left is a function; a parameter cannot have the same name
+control-local-call: ube: made temp/names/n.exe
+own-function-like-std: ube: made temp/names/n.exe
+tag-type: ube: made temp/names/n.exe
+handler-from-module-name: ube: made temp/names/n.exe
+end-with-print: ube: made temp/names/n.exe
+print-me: ube: made temp/names/n.exe

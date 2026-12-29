@@ -1,0 +1,3 @@
+# An array of Strings in a Type: a copied record has copies of them (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 3

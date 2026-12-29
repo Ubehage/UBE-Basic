@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/reset.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reset - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/reset.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Reset</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Closes every open file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Reset</code></pre>
+<p>Closes all files opened with <a href="../reference/open.html">Open</a>, like <a href="../reference/close.html">Close</a> without a file number, and makes the operating system write their data to the disk immediately.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The operating system usually keeps written data in memory for some seconds before it writes the data to the disk. When Reset returns, the data is on the disk and is not lost if the power fails.</li>
+<li>Reset takes longer than Close. Use it when the data must be on the disk, for example before you ask the user to remove a USB drive.</li>
+<li>Files opened by other <a href="../reference/thread.html">threads</a> are also closed, because open files belong to the whole program.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program writes a receipt and confirms that it is saved only after the data is on the disk.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Text As String
+
+    Console.Show
+    Open "receipt.txt" For Output As #1
+    Print #1, "Paid: 125.00"
+    Open "journal.txt" For Append As #2
+    Print #2, "Receipt 1 written"
+    Reset                                   ' close both files, write to disk
+    Console.WriteLine "The receipt is saved. Files open: " &amp; (FreeFile - 1)
+
+    Open "receipt.txt" For Input As #1
+    Line Input #1, Text
+    Console.WriteLine Text
+    Close #1
+    Kill "receipt.txt"
+    Kill "journal.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The receipt is saved. Files open: 0
+Paid: 125.00</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/close.html">Close</a><a href="../reference/flush.html">Flush</a><a href="../reference/open.html">Open</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/close.html">&larr; Close</a><a class="next" href="../reference/freefile.html">FreeFile &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

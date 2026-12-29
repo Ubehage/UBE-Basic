@@ -1,0 +1,3 @@
+# Left to right in a condition too (VB6 native: True; UBE: False, 6 <> 51).
+compiler-exit = 0
+program-exit = 2

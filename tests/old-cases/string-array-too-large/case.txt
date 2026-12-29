@@ -1,0 +1,4 @@
+# A String array of more than 2 GB (8 bytes an element) is not supported yet.
+compiler-exit = 1
+message = {source}(2,7): error:
+message = not supported yet

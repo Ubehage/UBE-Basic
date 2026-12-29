@@ -1,0 +1,3 @@
+# An argument that does not fit stops the later arguments.
+compiler-exit = 0
+program-exit = 1

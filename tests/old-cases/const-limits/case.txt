@@ -1,0 +1,3 @@
+# The smallest values of the types fit (VB6: -32768 As Integer).
+compiler-exit = 0
+program-exit = 100

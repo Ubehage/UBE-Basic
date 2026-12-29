@@ -1,0 +1,9 @@
+init o1
+init o2
+init o3
+init o4
+main end
+term o4
+term o3
+term o2
+term o1

@@ -1,0 +1,4 @@
+# An undeclared name in a Case.
+compiler-exit = 1
+message = {source}(4,10): error:
+message = not declared

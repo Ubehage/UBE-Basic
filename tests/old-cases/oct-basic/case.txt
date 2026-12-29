@@ -1,0 +1,5 @@
+# Oct$ and Oct of whole numbers: a LongLong (and a number written or calculated, owner's rule for Hex) shows 22
+# digits when negative; a constant counts as written.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

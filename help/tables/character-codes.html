@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/character-codes.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Character codes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/character-codes.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../tables/index.html">Tables</a></p>
+<header class="page-head"><h1>Character codes</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Character codes 0 to 255, and selected Unicode characters.</p>
+<!-- body -->
+<section id="overview">
+<p>A character is stored as a number, its <a href="../about/glossary.html#character-code">character code</a>. <a href="../reference/asc.html">Asc</a> returns the code of a character, and <a href="../reference/chr.html">Chr</a> returns the character with a given code. The codes are those of <strong>Unicode</strong> and are the same on every computer, regardless of its regional settings. Codes 0 to 127 are identical to ASCII, an older standard that almost all other character sets include.</p>
+<p><a href="#control">Codes 0 to 31</a> are control characters. They are followed by the <a href="#ascii">ASCII characters</a>, the <a href="#latin">characters of Western European languages</a>, <a href="#more">selected characters above 255</a> and the <a href="#windows-1252">Windows-1252 codes</a>.</p>
+</section>
+<section id="control"><h2>Control characters: codes 0 to 31 and 127</h2>
+<p>These codes have no visible character. They control terminals, printers and the layout of text. The table lists the ones that are in common use; for most of them there is a <a href="../reference/text-constants.html">constant</a>.</p>
+<table>
+<tr><th>Code</th><th>Hex</th><th>Constant</th><th>Meaning</th></tr>
+<tr><td>0</td><td>00</td><td><code>vbNullChar</code></td><td>Null character: ends a string in the language C</td></tr>
+<tr><td>7</td><td>07</td><td></td><td>Bell: a terminal can play a sound</td></tr>
+<tr><td>8</td><td>08</td><td><code>vbBack</code></td><td>Backspace</td></tr>
+<tr><td>9</td><td>09</td><td><code>vbTab</code></td><td>Tab</td></tr>
+<tr><td>10</td><td>0A</td><td><code>vbLf</code></td><td>Line feed: the line ending on Linux</td></tr>
+<tr><td>11</td><td>0B</td><td><code>vbVerticalTab</code></td><td>Vertical tab</td></tr>
+<tr><td>12</td><td>0C</td><td><code>vbFormFeed</code></td><td>Form feed: starts a new page on a printer</td></tr>
+<tr><td>13</td><td>0D</td><td><code>vbCr</code></td><td>Carriage return: the Enter key</td></tr>
+<tr><td>13 and 10</td><td>0D 0A</td><td><code>vbCrLf</code></td><td>The line ending on Windows</td></tr>
+<tr><td>26</td><td>1A</td><td></td><td>Ctrl+Z: the end of a file in legacy programs. UBE treats it as an ordinary character.</td></tr>
+<tr><td>27</td><td>1B</td><td></td><td>Escape: the Esc key, and the start of a terminal control sequence</td></tr>
+<tr><td>127</td><td>7F</td><td></td><td>Delete</td></tr>
+</table>
+</section>
+<section id="ascii"><h2>ASCII: codes 32 to 126</h2>
+<p>The code of a lowercase letter is 32 higher than the code of the uppercase letter: <code>A</code> is 65 and <code>a</code> is 97. The code of the digit 0 is 48, so the value of a digit is its code minus 48.</p>
+<table>
+<tr><th>Code</th><th>Hex</th><th></th><th>Code</th><th>Hex</th><th></th><th>Code</th><th>Hex</th><th></th><th>Code</th><th>Hex</th><th></th><th>Code</th><th>Hex</th><th></th></tr>
+<tr><td>32</td><td>20</td><td><strong>space</strong></td><td>51</td><td>33</td><td><strong>3</strong></td><td>70</td><td>46</td><td><strong>F</strong></td><td>89</td><td>59</td><td><strong>Y</strong></td><td>108</td><td>6C</td><td><strong>l</strong></td></tr>
+<tr><td>33</td><td>21</td><td><strong>!</strong></td><td>52</td><td>34</td><td><strong>4</strong></td><td>71</td><td>47</td><td><strong>G</strong></td><td>90</td><td>5A</td><td><strong>Z</strong></td><td>109</td><td>6D</td><td><strong>m</strong></td></tr>
+<tr><td>34</td><td>22</td><td><strong>"</strong></td><td>53</td><td>35</td><td><strong>5</strong></td><td>72</td><td>48</td><td><strong>H</strong></td><td>91</td><td>5B</td><td><strong>[</strong></td><td>110</td><td>6E</td><td><strong>n</strong></td></tr>
+<tr><td>35</td><td>23</td><td><strong>#</strong></td><td>54</td><td>36</td><td><strong>6</strong></td><td>73</td><td>49</td><td><strong>I</strong></td><td>92</td><td>5C</td><td><strong>\</strong></td><td>111</td><td>6F</td><td><strong>o</strong></td></tr>
+<tr><td>36</td><td>24</td><td><strong>$</strong></td><td>55</td><td>37</td><td><strong>7</strong></td><td>74</td><td>4A</td><td><strong>J</strong></td><td>93</td><td>5D</td><td><strong>]</strong></td><td>112</td><td>70</td><td><strong>p</strong></td></tr>
+<tr><td>37</td><td>25</td><td><strong>%</strong></td><td>56</td><td>38</td><td><strong>8</strong></td><td>75</td><td>4B</td><td><strong>K</strong></td><td>94</td><td>5E</td><td><strong>^</strong></td><td>113</td><td>71</td><td><strong>q</strong></td></tr>
+<tr><td>38</td><td>26</td><td><strong>&amp;</strong></td><td>57</td><td>39</td><td><strong>9</strong></td><td>76</td><td>4C</td><td><strong>L</strong></td><td>95</td><td>5F</td><td><strong>_</strong></td><td>114</td><td>72</td><td><strong>r</strong></td></tr>
+<tr><td>39</td><td>27</td><td><strong>'</strong></td><td>58</td><td>3A</td><td><strong>:</strong></td><td>77</td><td>4D</td><td><strong>M</strong></td><td>96</td><td>60</td><td><strong>`</strong></td><td>115</td><td>73</td><td><strong>s</strong></td></tr>
+<tr><td>40</td><td>28</td><td><strong>(</strong></td><td>59</td><td>3B</td><td><strong>;</strong></td><td>78</td><td>4E</td><td><strong>N</strong></td><td>97</td><td>61</td><td><strong>a</strong></td><td>116</td><td>74</td><td><strong>t</strong></td></tr>
+<tr><td>41</td><td>29</td><td><strong>)</strong></td><td>60</td><td>3C</td><td><strong>&lt;</strong></td><td>79</td><td>4F</td><td><strong>O</strong></td><td>98</td><td>62</td><td><strong>b</strong></td><td>117</td><td>75</td><td><strong>u</strong></td></tr>
+<tr><td>42</td><td>2A</td><td><strong>*</strong></td><td>61</td><td>3D</td><td><strong>=</strong></td><td>80</td><td>50</td><td><strong>P</strong></td><td>99</td><td>63</td><td><strong>c</strong></td><td>118</td><td>76</td><td><strong>v</strong></td></tr>
+<tr><td>43</td><td>2B</td><td><strong>+</strong></td><td>62</td><td>3E</td><td><strong>&gt;</strong></td><td>81</td><td>51</td><td><strong>Q</strong></td><td>100</td><td>64</td><td><strong>d</strong></td><td>119</td><td>77</td><td><strong>w</strong></td></tr>
+<tr><td>44</td><td>2C</td><td><strong>,</strong></td><td>63</td><td>3F</td><td><strong>?</strong></td><td>82</td><td>52</td><td><strong>R</strong></td><td>101</td><td>65</td><td><strong>e</strong></td><td>120</td><td>78</td><td><strong>x</strong></td></tr>
+<tr><td>45</td><td>2D</td><td><strong>-</strong></td><td>64</td><td>40</td><td><strong>@</strong></td><td>83</td><td>53</td><td><strong>S</strong></td><td>102</td><td>66</td><td><strong>f</strong></td><td>121</td><td>79</td><td><strong>y</strong></td></tr>
+<tr><td>46</td><td>2E</td><td><strong>.</strong></td><td>65</td><td>41</td><td><strong>A</strong></td><td>84</td><td>54</td><td><strong>T</strong></td><td>103</td><td>67</td><td><strong>g</strong></td><td>122</td><td>7A</td><td><strong>z</strong></td></tr>
+<tr><td>47</td><td>2F</td><td><strong>/</strong></td><td>66</td><td>42</td><td><strong>B</strong></td><td>85</td><td>55</td><td><strong>U</strong></td><td>104</td><td>68</td><td><strong>h</strong></td><td>123</td><td>7B</td><td><strong>{</strong></td></tr>
+<tr><td>48</td><td>30</td><td><strong>0</strong></td><td>67</td><td>43</td><td><strong>C</strong></td><td>86</td><td>56</td><td><strong>V</strong></td><td>105</td><td>69</td><td><strong>i</strong></td><td>124</td><td>7C</td><td><strong>|</strong></td></tr>
+<tr><td>49</td><td>31</td><td><strong>1</strong></td><td>68</td><td>44</td><td><strong>D</strong></td><td>87</td><td>57</td><td><strong>W</strong></td><td>106</td><td>6A</td><td><strong>j</strong></td><td>125</td><td>7D</td><td><strong>}</strong></td></tr>
+<tr><td>50</td><td>32</td><td><strong>2</strong></td><td>69</td><td>45</td><td><strong>E</strong></td><td>88</td><td>58</td><td><strong>X</strong></td><td>107</td><td>6B</td><td><strong>k</strong></td><td>126</td><td>7E</td><td><strong>~</strong></td></tr>
+</table>
+</section>
+<section id="latin"><h2>Western Europe: codes 160 to 255</h2>
+<p>Codes 128 to 159 are also control characters. They are rarely used.</p>
+<table>
+<tr><th>Code</th><th>Hex</th><th></th><th>Code</th><th>Hex</th><th></th><th>Code</th><th>Hex</th><th></th><th>Code</th><th>Hex</th><th></th></tr>
+<tr><td>160</td><td>A0</td><td><strong>no-break space</strong></td><td>184</td><td>B8</td><td><strong>¸</strong></td><td>208</td><td>D0</td><td><strong>Ð</strong></td><td>232</td><td>E8</td><td><strong>è</strong></td></tr>
+<tr><td>161</td><td>A1</td><td><strong>¡</strong></td><td>185</td><td>B9</td><td><strong>¹</strong></td><td>209</td><td>D1</td><td><strong>Ñ</strong></td><td>233</td><td>E9</td><td><strong>é</strong></td></tr>
+<tr><td>162</td><td>A2</td><td><strong>¢</strong></td><td>186</td><td>BA</td><td><strong>º</strong></td><td>210</td><td>D2</td><td><strong>Ò</strong></td><td>234</td><td>EA</td><td><strong>ê</strong></td></tr>
+<tr><td>163</td><td>A3</td><td><strong>£</strong></td><td>187</td><td>BB</td><td><strong>»</strong></td><td>211</td><td>D3</td><td><strong>Ó</strong></td><td>235</td><td>EB</td><td><strong>ë</strong></td></tr>
+<tr><td>164</td><td>A4</td><td><strong>¤</strong></td><td>188</td><td>BC</td><td><strong>¼</strong></td><td>212</td><td>D4</td><td><strong>Ô</strong></td><td>236</td><td>EC</td><td><strong>ì</strong></td></tr>
+<tr><td>165</td><td>A5</td><td><strong>¥</strong></td><td>189</td><td>BD</td><td><strong>½</strong></td><td>213</td><td>D5</td><td><strong>Õ</strong></td><td>237</td><td>ED</td><td><strong>í</strong></td></tr>
+<tr><td>166</td><td>A6</td><td><strong>¦</strong></td><td>190</td><td>BE</td><td><strong>¾</strong></td><td>214</td><td>D6</td><td><strong>Ö</strong></td><td>238</td><td>EE</td><td><strong>î</strong></td></tr>
+<tr><td>167</td><td>A7</td><td><strong>§</strong></td><td>191</td><td>BF</td><td><strong>¿</strong></td><td>215</td><td>D7</td><td><strong>×</strong></td><td>239</td><td>EF</td><td><strong>ï</strong></td></tr>
+<tr><td>168</td><td>A8</td><td><strong>¨</strong></td><td>192</td><td>C0</td><td><strong>À</strong></td><td>216</td><td>D8</td><td><strong>Ø</strong></td><td>240</td><td>F0</td><td><strong>ð</strong></td></tr>
+<tr><td>169</td><td>A9</td><td><strong>©</strong></td><td>193</td><td>C1</td><td><strong>Á</strong></td><td>217</td><td>D9</td><td><strong>Ù</strong></td><td>241</td><td>F1</td><td><strong>ñ</strong></td></tr>
+<tr><td>170</td><td>AA</td><td><strong>ª</strong></td><td>194</td><td>C2</td><td><strong>Â</strong></td><td>218</td><td>DA</td><td><strong>Ú</strong></td><td>242</td><td>F2</td><td><strong>ò</strong></td></tr>
+<tr><td>171</td><td>AB</td><td><strong>«</strong></td><td>195</td><td>C3</td><td><strong>Ã</strong></td><td>219</td><td>DB</td><td><strong>Û</strong></td><td>243</td><td>F3</td><td><strong>ó</strong></td></tr>
+<tr><td>172</td><td>AC</td><td><strong>¬</strong></td><td>196</td><td>C4</td><td><strong>Ä</strong></td><td>220</td><td>DC</td><td><strong>Ü</strong></td><td>244</td><td>F4</td><td><strong>ô</strong></td></tr>
+<tr><td>173</td><td>AD</td><td><strong>soft hyphen</strong></td><td>197</td><td>C5</td><td><strong>Å</strong></td><td>221</td><td>DD</td><td><strong>Ý</strong></td><td>245</td><td>F5</td><td><strong>õ</strong></td></tr>
+<tr><td>174</td><td>AE</td><td><strong>®</strong></td><td>198</td><td>C6</td><td><strong>Æ</strong></td><td>222</td><td>DE</td><td><strong>Þ</strong></td><td>246</td><td>F6</td><td><strong>ö</strong></td></tr>
+<tr><td>175</td><td>AF</td><td><strong>¯</strong></td><td>199</td><td>C7</td><td><strong>Ç</strong></td><td>223</td><td>DF</td><td><strong>ß</strong></td><td>247</td><td>F7</td><td><strong>÷</strong></td></tr>
+<tr><td>176</td><td>B0</td><td><strong>°</strong></td><td>200</td><td>C8</td><td><strong>È</strong></td><td>224</td><td>E0</td><td><strong>à</strong></td><td>248</td><td>F8</td><td><strong>ø</strong></td></tr>
+<tr><td>177</td><td>B1</td><td><strong>±</strong></td><td>201</td><td>C9</td><td><strong>É</strong></td><td>225</td><td>E1</td><td><strong>á</strong></td><td>249</td><td>F9</td><td><strong>ù</strong></td></tr>
+<tr><td>178</td><td>B2</td><td><strong>²</strong></td><td>202</td><td>CA</td><td><strong>Ê</strong></td><td>226</td><td>E2</td><td><strong>â</strong></td><td>250</td><td>FA</td><td><strong>ú</strong></td></tr>
+<tr><td>179</td><td>B3</td><td><strong>³</strong></td><td>203</td><td>CB</td><td><strong>Ë</strong></td><td>227</td><td>E3</td><td><strong>ã</strong></td><td>251</td><td>FB</td><td><strong>û</strong></td></tr>
+<tr><td>180</td><td>B4</td><td><strong>´</strong></td><td>204</td><td>CC</td><td><strong>Ì</strong></td><td>228</td><td>E4</td><td><strong>ä</strong></td><td>252</td><td>FC</td><td><strong>ü</strong></td></tr>
+<tr><td>181</td><td>B5</td><td><strong>µ</strong></td><td>205</td><td>CD</td><td><strong>Í</strong></td><td>229</td><td>E5</td><td><strong>å</strong></td><td>253</td><td>FD</td><td><strong>ý</strong></td></tr>
+<tr><td>182</td><td>B6</td><td><strong>¶</strong></td><td>206</td><td>CE</td><td><strong>Î</strong></td><td>230</td><td>E6</td><td><strong>æ</strong></td><td>254</td><td>FE</td><td><strong>þ</strong></td></tr>
+<tr><td>183</td><td>B7</td><td><strong>·</strong></td><td>207</td><td>CF</td><td><strong>Ï</strong></td><td>231</td><td>E7</td><td><strong>ç</strong></td><td>255</td><td>FF</td><td><strong>ÿ</strong></td></tr>
+</table>
+</section>
+<section id="more"><h2>Selected characters above 255</h2>
+<p>Use <code>ChrW$(9472)</code> or <code>ChrW$(&amp;H2500)</code>, or enter the character directly in the source code, because source files are encoded in <a href="../language/source-files.html">UTF-8</a>. Whether a character is displayed correctly depends on the font of the terminal or window.</p>
+<h3>Lines and boxes</h3>
+<table>
+<tr><th></th><th>Code</th><th>Hex</th><th>Name</th><th></th><th>Code</th><th>Hex</th><th>Name</th></tr>
+<tr><td><strong>─</strong></td><td>9472</td><td>2500</td><td>horizontal line</td><td><strong>║</strong></td><td>9553</td><td>2551</td><td>double vertical line</td></tr>
+<tr><td><strong>│</strong></td><td>9474</td><td>2502</td><td>vertical line</td><td><strong>╔</strong></td><td>9556</td><td>2554</td><td>double corner, top left</td></tr>
+<tr><td><strong>┌</strong></td><td>9484</td><td>250C</td><td>corner, top left</td><td><strong>╗</strong></td><td>9559</td><td>2557</td><td>double corner, top right</td></tr>
+<tr><td><strong>┐</strong></td><td>9488</td><td>2510</td><td>corner, top right</td><td><strong>╚</strong></td><td>9562</td><td>255A</td><td>double corner, bottom left</td></tr>
+<tr><td><strong>└</strong></td><td>9492</td><td>2514</td><td>corner, bottom left</td><td><strong>╝</strong></td><td>9565</td><td>255D</td><td>double corner, bottom right</td></tr>
+<tr><td><strong>┘</strong></td><td>9496</td><td>2518</td><td>corner, bottom right</td><td><strong>█</strong></td><td>9608</td><td>2588</td><td>full block</td></tr>
+<tr><td><strong>├</strong></td><td>9500</td><td>251C</td><td>branch to the right</td><td><strong>▀</strong></td><td>9600</td><td>2580</td><td>upper half block</td></tr>
+<tr><td><strong>┤</strong></td><td>9508</td><td>2524</td><td>branch to the left</td><td><strong>▄</strong></td><td>9604</td><td>2584</td><td>lower half block</td></tr>
+<tr><td><strong>┬</strong></td><td>9516</td><td>252C</td><td>branch down</td><td><strong>░</strong></td><td>9617</td><td>2591</td><td>light shade</td></tr>
+<tr><td><strong>┴</strong></td><td>9524</td><td>2534</td><td>branch up</td><td><strong>▒</strong></td><td>9618</td><td>2592</td><td>medium shade</td></tr>
+<tr><td><strong>┼</strong></td><td>9532</td><td>253C</td><td>crossing</td><td><strong>▓</strong></td><td>9619</td><td>2593</td><td>dark shade</td></tr>
+<tr><td><strong>═</strong></td><td>9552</td><td>2550</td><td>double horizontal line</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<h3>Arrows and symbols</h3>
+<table>
+<tr><th></th><th>Code</th><th>Hex</th><th>Name</th><th></th><th>Code</th><th>Hex</th><th>Name</th></tr>
+<tr><td><strong>←</strong></td><td>8592</td><td>2190</td><td>arrow left</td><td><strong>●</strong></td><td>9679</td><td>25CF</td><td>circle</td></tr>
+<tr><td><strong>↑</strong></td><td>8593</td><td>2191</td><td>arrow up</td><td><strong>■</strong></td><td>9632</td><td>25A0</td><td>square</td></tr>
+<tr><td><strong>→</strong></td><td>8594</td><td>2192</td><td>arrow right</td><td><strong>✓</strong></td><td>10003</td><td>2713</td><td>check mark</td></tr>
+<tr><td><strong>↓</strong></td><td>8595</td><td>2193</td><td>arrow down</td><td><strong>✗</strong></td><td>10007</td><td>2717</td><td>cross</td></tr>
+<tr><td><strong>▲</strong></td><td>9650</td><td>25B2</td><td>triangle up</td><td><strong>★</strong></td><td>9733</td><td>2605</td><td>star</td></tr>
+<tr><td><strong>►</strong></td><td>9658</td><td>25BA</td><td>pointer right</td><td><strong>♪</strong></td><td>9834</td><td>266A</td><td>note</td></tr>
+<tr><td><strong>▼</strong></td><td>9660</td><td>25BC</td><td>triangle down</td><td><strong>♥</strong></td><td>9829</td><td>2665</td><td>heart</td></tr>
+<tr><td><strong>◄</strong></td><td>9668</td><td>25C4</td><td>pointer left</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<h3>Mathematical and other symbols</h3>
+<table>
+<tr><th></th><th>Code</th><th>Hex</th><th>Name</th><th></th><th>Code</th><th>Hex</th><th>Name</th></tr>
+<tr><td><strong>€</strong></td><td>8364</td><td>20AC</td><td>euro sign</td><td><strong>√</strong></td><td>8730</td><td>221A</td><td>square root</td></tr>
+<tr><td><strong>≠</strong></td><td>8800</td><td>2260</td><td>not equal</td><td><strong>∑</strong></td><td>8721</td><td>2211</td><td>sum</td></tr>
+<tr><td><strong>≤</strong></td><td>8804</td><td>2264</td><td>less than or equal</td><td><strong>π</strong></td><td>960</td><td>03C0</td><td>pi</td></tr>
+<tr><td><strong>≥</strong></td><td>8805</td><td>2265</td><td>greater than or equal</td><td><strong>−</strong></td><td>8722</td><td>2212</td><td>minus</td></tr>
+<tr><td><strong>≈</strong></td><td>8776</td><td>2248</td><td>approximately equal</td><td><strong>‰</strong></td><td>8240</td><td>2030</td><td>per thousand</td></tr>
+<tr><td><strong>∞</strong></td><td>8734</td><td>221E</td><td>infinity</td><td><strong>′</strong></td><td>8242</td><td>2032</td><td>prime (minutes, feet)</td></tr>
+</table>
+<p>A character with a code above 65535, such as an emoji, occupies two positions in a string. See <a href="../language/unicode.html">Characters and bytes</a>.</p>
+</section>
+<section id="windows-1252"><h2>Windows-1252: codes 128 to 159</h2>
+<p>VB6 and other legacy programs in Western countries used the <a href="../about/glossary.html#code-page">code page</a> Windows-1252, often called "ANSI". In this range, its characters differ from Unicode; codes 0 to 127 and 160 to 255 are identical. <a href="../reference/chr.html">ChrA</a> and <a href="../reference/asc.html">AscA</a> use this code page. For example, <code>ChrA$(128)</code> returns €, for which <a href="../reference/asc.html">Asc</a> returns the Unicode code 8364.</p>
+<table>
+<tr><th>ChrA</th><th></th><th>Unicode</th><th>Hex</th><th>ChrA</th><th></th><th>Unicode</th><th>Hex</th><th>ChrA</th><th></th><th>Unicode</th><th>Hex</th></tr>
+<tr><td>128</td><td><strong>€</strong></td><td>8364</td><td>20AC</td><td>139</td><td><strong>‹</strong></td><td>8249</td><td>2039</td><td>150</td><td><strong>–</strong></td><td>8211</td><td>2013</td></tr>
+<tr><td>129</td><td><strong></strong></td><td>not used</td><td></td><td>140</td><td><strong>Œ</strong></td><td>338</td><td>152</td><td>151</td><td><strong>—</strong></td><td>8212</td><td>2014</td></tr>
+<tr><td>130</td><td><strong>‚</strong></td><td>8218</td><td>201A</td><td>141</td><td><strong></strong></td><td>not used</td><td></td><td>152</td><td><strong>˜</strong></td><td>732</td><td>2DC</td></tr>
+<tr><td>131</td><td><strong>ƒ</strong></td><td>402</td><td>192</td><td>142</td><td><strong>Ž</strong></td><td>381</td><td>17D</td><td>153</td><td><strong>™</strong></td><td>8482</td><td>2122</td></tr>
+<tr><td>132</td><td><strong>„</strong></td><td>8222</td><td>201E</td><td>143</td><td><strong></strong></td><td>not used</td><td></td><td>154</td><td><strong>š</strong></td><td>353</td><td>161</td></tr>
+<tr><td>133</td><td><strong>…</strong></td><td>8230</td><td>2026</td><td>144</td><td><strong></strong></td><td>not used</td><td></td><td>155</td><td><strong>›</strong></td><td>8250</td><td>203A</td></tr>
+<tr><td>134</td><td><strong>†</strong></td><td>8224</td><td>2020</td><td>145</td><td><strong>‘</strong></td><td>8216</td><td>2018</td><td>156</td><td><strong>œ</strong></td><td>339</td><td>153</td></tr>
+<tr><td>135</td><td><strong>‡</strong></td><td>8225</td><td>2021</td><td>146</td><td><strong>’</strong></td><td>8217</td><td>2019</td><td>157</td><td><strong></strong></td><td>not used</td><td></td></tr>
+<tr><td>136</td><td><strong>ˆ</strong></td><td>710</td><td>2C6</td><td>147</td><td><strong>“</strong></td><td>8220</td><td>201C</td><td>158</td><td><strong>ž</strong></td><td>382</td><td>17E</td></tr>
+<tr><td>137</td><td><strong>‰</strong></td><td>8240</td><td>2030</td><td>148</td><td><strong>”</strong></td><td>8221</td><td>201D</td><td>159</td><td><strong>Ÿ</strong></td><td>376</td><td>178</td></tr>
+<tr><td>138</td><td><strong>Š</strong></td><td>352</td><td>160</td><td>149</td><td><strong>•</strong></td><td>8226</td><td>2022</td><td></td><td></td><td></td><td></td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program draws a frame around a string, with characters from the tables above.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Text As String, Bar As String
+
+    Console.Show
+    Text = " 20 " &amp; ChrW$(176) &amp; "C is fine "          ' 176: degree sign
+    Bar = String$(Len(Text), 9552)                     ' double line
+    Console.WriteLine ChrW$(9556) &amp; Bar &amp; ChrW$(9559)
+    Console.WriteLine ChrW$(9553) &amp; Text &amp; ChrW$(9553)
+    Console.WriteLine ChrW$(9562) &amp; Bar &amp; ChrW$(9565)
+    Console.WriteLine "The code of the sign is " &amp; Asc(Mid$(Text, 5, 1))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>╔═══════════════╗
+║ 20 °C is fine ║
+╚═══════════════╝
+The code of the sign is 176</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/chr.html">Chr</a><a href="../reference/asc.html">Asc</a><a href="../language/unicode.html">Characters and bytes</a><a href="../reference/text-constants.html">String constants</a><a href="../tables/console-keys.html">Console key codes</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/index.html">&larr; Tables</a><a class="next" href="../tables/key-codes.html">Key codes &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

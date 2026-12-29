@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/qbcolor.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QBColor - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/qbcolor.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Messages, sound and color</p>
+<header class="page-head"><h1>QBColor</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the color value of one of the 16 QuickBASIC colors.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>QBColor(number)</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>The number of a QuickBASIC color, from 0 to 15.</dd>
+</dl>
+<p>Returns the color as a <a href="../reference/long.html">Long</a>, in the same format as <a href="../reference/rgb.html">RGB</a>.</p>
+<table>
+<tr><th>Number</th><th>Color</th><th>Red, green, blue</th><th>Number</th><th>Color</th><th>Red, green, blue</th></tr>
+<tr><td>0</td><td>Black</td><td>0, 0, 0</td><td>8</td><td>Dark gray</td><td>128, 128, 128</td></tr>
+<tr><td>1</td><td>Dark blue</td><td>0, 0, 128</td><td>9</td><td>Blue</td><td>0, 0, 255</td></tr>
+<tr><td>2</td><td>Dark green</td><td>0, 128, 0</td><td>10</td><td>Green</td><td>0, 255, 0</td></tr>
+<tr><td>3</td><td>Dark cyan</td><td>0, 128, 128</td><td>11</td><td>Cyan</td><td>0, 255, 255</td></tr>
+<tr><td>4</td><td>Dark red</td><td>128, 0, 0</td><td>12</td><td>Red</td><td>255, 0, 0</td></tr>
+<tr><td>5</td><td>Dark magenta</td><td>128, 0, 128</td><td>13</td><td>Magenta</td><td>255, 0, 255</td></tr>
+<tr><td>6</td><td>Dark yellow</td><td>128, 128, 0</td><td>14</td><td>Yellow</td><td>255, 255, 0</td></tr>
+<tr><td>7</td><td>Light gray</td><td>192, 192, 192</td><td>15</td><td>White</td><td>255, 255, 255</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>number</code> is not in the range 0 to 15, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised.</li>
+<li><a href="../reference/console.html">Console.Color</a> requires the color number itself, not the return value of <code>QBColor</code>. <code>Console.ColorRGB</code> accepts the return value of <code>QBColor</code>.</li>
+<li>A terminal can display different shades for the 16 colors of <code>Console.Color</code>. <code>QBColor</code> always returns the values in the table.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the 16 colors as color codes for web pages, which have red first.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function WebColor(ByVal Tone As Long) As String
+    ' red and blue are swapped
+    WebColor = "#" &amp; Right$("0" &amp; Hex$(Tone Mod 256), 2) _
+        &amp; Right$("0" &amp; Hex$(Tone \ 256 Mod 256), 2) _
+        &amp; Right$("0" &amp; Hex$(Tone \ 65536), 2)
+End Function
+
+Sub Main()
+    Dim k As Long
+
+    Console.Show
+    For k = 0 To 15
+        Console.WriteText k &amp; " " &amp; WebColor(QBColor(k))
+        If k Mod 4 = 3 Then Console.WriteLine Else Console.WriteText ", "
+    Next
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>0 #000000, 1 #000080, 2 #008000, 3 #008080
+4 #800000, 5 #800080, 6 #808000, 7 #C0C0C0
+8 #808080, 9 #0000FF, 10 #00FF00, 11 #00FFFF
+12 #FF0000, 13 #FF00FF, 14 #FFFF00, 15 #FFFFFF</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/rgb.html">RGB</a><a href="../reference/console.html">Console.Color</a><a href="../tables/colors.html">Colors</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/rgb.html">&larr; RGB</a><a class="next" href="../reference/app.html">App object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

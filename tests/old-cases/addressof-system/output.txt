@@ -1,0 +1,6 @@
+enum 5 77 0
+class yes
+window yes 1 42
+direct 12
+destroyed yes yes
+timer yes 3 yes 0

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/drawing.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Drawing on forms - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drawing.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>Drawing on forms</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Draw lines, shapes, text and pictures on a form, a picture box or the printer.</p>
+<!-- body -->
+<section id="overview">
+<p>A program can draw lines, circles, points, text and pictures on a form. The same methods draw on a <a href="../forms/picturebox.html">PictureBox</a> and on the <a href="../forms/printer.html">Printer</a>.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="words"><h2>Drawing methods and properties</h2>
+<table>
+<thead><tr><th>Member</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/line-method.html">Line method</a></td><td>Draws a line, a rectangle or a filled rectangle.</td></tr>
+<tr><td><a href="../forms/circle.html">Circle</a></td><td>Draws a circle, an ellipse, an arc or a pie slice.</td></tr>
+<tr><td><a href="../forms/pset-point.html">PSet and Point</a></td><td>Set and return the color of a point.</td></tr>
+<tr><td><a href="../forms/print-method.html">Print method</a></td><td>Prints text.</td></tr>
+<tr><td><a href="../forms/paintpicture.html">PaintPicture</a></td><td>Draws a picture or a part of one.</td></tr>
+<tr><td><a href="../forms/cls.html">Cls</a></td><td>Clears everything that was drawn.</td></tr>
+<tr><td><a href="../forms/textwidth-textheight.html">TextWidth and TextHeight</a></td><td>Return the size of a string in the current font.</td></tr>
+<tr><td><a href="../forms/pens-fills.html">Pen and fill properties</a></td><td>Set the width and pattern of lines, and the fill pattern and color.</td></tr>
+<tr><td><a href="../forms/scale.html">Scale members</a></td><td>Set the units, the origin and the current drawing position.</td></tr>
+<tr><td><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a></td><td>Determine whether a drawing is preserved.</td></tr>
+</tbody>
+</table>
+<p>The Printer has no <code>Point</code>, <code>Cls</code> and <code>AutoRedraw</code>. An <a href="../forms/mdiform.html">MDI form</a> has no drawing methods. <a href="../forms/usercontrol.html">User controls</a>, which will have all of these members, are not yet implemented. For a line or a shape that is displayed without drawing code, use a <a href="../forms/line-control.html">Line control</a> or a <a href="../forms/shape.html">Shape</a>.</p>
+</section>
+<section id="where"><h2>Coordinates</h2>
+<p>A position is written as two numbers in parentheses, the horizontal coordinate followed by the vertical one. <code>(0, 0)</code> is the upper left corner of the inner area of the form. The default unit is the <a href="../about/glossary.html#twip">twip</a>, 1440 to an inch. <code>ScaleMode = vbPixels</code> selects pixels, and <a href="../forms/scale.html">Scale</a> defines your own units, for example 0 to 100. <a href="../forms/coordinates.html">Coordinates</a> explains the units.</p>
+<p><code>ScaleWidth</code> and <code>ScaleHeight</code> return the size of the area. Use them instead of fixed numbers, so that the drawing fits when the user resizes the window:</p>
+<pre><code>Line (0, 0)-(ScaleWidth, ScaleHeight)</code></pre>
+<p>Each drawing method also changes the current position, which is stored in <code>CurrentX</code> and <code>CurrentY</code>. <code>Print</code> starts at this position, and coordinates after <code>Step</code> are relative to it.</p>
+</section>
+<section id="color"><h2>Colors and fills</h2>
+<p>Lines and text are drawn in the <code>ForeColor</code> of the form. <code>Line</code>, <code>Circle</code> and <code>PSet</code> also accept a color as an argument: <code>Line (0, 0)-(500, 500), vbRed</code>. Use <a href="../reference/rgb.html">RGB</a> for other colors. Rectangles and circles are not filled unless you set <code>FillStyle</code> to <code>vbFSSolid</code>; they are then filled with <code>FillColor</code>.</p>
+</section>
+<section id="when"><h2>Preserving a drawing</h2>
+<p>By default, a drawing is not stored. If the user minimizes or enlarges the form, or if another window covers it, the drawing can be lost. There are two ways to preserve it:</p>
+<ul>
+<li><strong>Draw in the <code>Paint</code> event.</strong> It occurs each time a part of the form must be redrawn. Put all drawing code in this procedure, and call <code>Refresh</code> when the underlying data has changed.</li>
+<li><strong>Set <code>AutoRedraw</code> to True.</strong> The form then stores a copy of the drawing and redraws it automatically. You can draw at any time, including in <code>Form_Load</code>. This requires more memory, and <code>Paint</code> does not occur.</li>
+</ul>
+<p>Use <code>Paint</code> for a drawing that is calculated from data, such as a chart. Use <code>AutoRedraw</code> for a drawing that is built up step by step, for example with the mouse. Without either of them, a drawing made in <code>Form_Load</code> is never visible, because the form is not on the screen yet.</p>
+<p>During <code>Paint</code>, only the part of the form that must be redrawn is changed. If the drawing depends on the size of the form, call <code>Refresh</code> in <code>Form_Resize</code>. The example on this page does this.</p>
+</section>
+<section id="layers"><h2>Drawing layers</h2>
+<p>From back to front, a form displays:</p>
+<ol>
+<li>the <code>Picture</code> of the form, and the drawing stored by <code>AutoRedraw</code></li>
+<li>the drawing made in <code>Paint</code></li>
+<li><code>Label</code>, <code>Image</code>, <code>Shape</code> and <code>Line</code> controls</li>
+<li>the controls that have a window, such as buttons and text boxes</li>
+</ol>
+<p>A drawing therefore never covers a button. If the controls must not cover the drawing either, use a separate <a href="../forms/picturebox.html">PictureBox</a> for it. If you draw outside <code>Paint</code> without <code>AutoRedraw</code>, the drawing covers labels, images, shapes and lines until these are redrawn.</p>
+</section>
+<section id="systems"><h2>Windows and Linux</h2>
+<p>When forms are implemented on Linux, a drawing will be identical on both systems, pixel by pixel, except for text, because different fonts are installed on Linux.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program draws a house in <code>Form_Paint</code>. The coordinates are 0 to 100 in both directions, so the house always fills the window.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="house" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FHouse.Show
+End Sub</code></pre>
+<p class="file-name">FHouse.frm</p>
+<pre data-example="house" data-file="FHouse.frm"><code>VERSION 5.00
+Begin VB.Form FHouse
+   BackColor       =   &amp;H00FFE0B0&amp;
+   Caption         =   "House"
+   ClientHeight    =   3600
+   ClientWidth     =   4800
+   FillStyle       =   0  'Solid
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FHouse"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+' Occurs whenever a part of the form must be redrawn
+Private Sub Form_Paint()
+    ' 0 to 100 in both directions, increasing to the right and upward
+    Scale (0, 100)-(100, 0)
+    ' The ground: a rectangle filled with the color of the line
+    Line (0, 0)-(100, 15), RGB(90, 170, 80), BF
+    ' The wall and the door: filled with FillColor, black outline
+    FillColor = vbWhite
+    Line (25, 15)-(65, 50), , B
+    FillColor = RGB(150, 90, 50)
+    Line (40, 15)-Step(10, 22), , B
+    ' The roof: each line starts where the previous one ended
+    Line (20, 50)-(45, 75)
+    Line -(70, 50)
+    Line -(20, 50)
+    ' The sun
+    FillColor = vbYellow
+    Circle (85, 85), 6
+    ' The house number
+    CurrentX = 43
+    CurrentY = 34
+    Print 7
+End Sub
+
+Private Sub Form_Resize()
+    ' Redraw the whole form in the new size
+    Refresh
+End Sub</code></pre>
+<p>The window displays a white house with a brown door and the number 7, green ground and a yellow sun. When you resize or maximize the window, the house is resized with it. The number keeps its size, because the size of text is determined by the font and not by the scale. The sun remains round, because the radius of a circle is measured in horizontal units only.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<p>Add a chimney and a window to the house, and fill the roof with diagonal lines. An outline of three lines cannot be filled, so draw the roof as a series of lines from the ridge to the lower edge.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/coordinates.html">Coordinates</a><a href="../forms/scale.html">Scale members</a><a href="../forms/line-method.html">Line method</a><a href="../forms/picturebox.html">PictureBox</a><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a><a href="../forms/printing.html">Printing</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/system-events.html">&larr; Events beyond VB6</a><a class="next" href="../forms/coordinates.html">Coordinates &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

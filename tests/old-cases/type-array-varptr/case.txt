@@ -1,0 +1,3 @@
+# PokeLong through VarPtr of an element.
+compiler-exit = 0
+program-exit = 77

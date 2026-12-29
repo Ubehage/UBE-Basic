@@ -1,0 +1,4 @@
+# Asm Uses (T44): rsp and rbp hold the frame and must be as they were at End Asm; naming one is an error.
+compiler-exit = 1
+message = {source}(2,12): error:
+message = rsp holds the procedure's frame

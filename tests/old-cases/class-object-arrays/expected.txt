@@ -1,0 +1,86 @@
+== fixed
+init o1
+init o2
+True False False
+a2 2
+  a2x
+== replace
+init o3
+term a2x
+== nothing
+  a1 still in A(3)
+term a1
+== byref
+term a2new
+  Nothing
+== order of index and value
+  index 1
+init o4
+== erase fixed
+init o5
+init o6
+term ord
+term e2
+term e3
+  Nothing
+== dynamic
+init o7
+init o8
+init o9
+== preserve smaller
+term d2
+term d3
+  d1
+== preserve larger
+  d1
+  Nothing
+== redim
+term d1
+  Nothing
+== fill
+init o10
+init o11
+== copy
+True True
+== erase copy
+term f1
+term f2
+== errors
+  9
+  91
+  9
+  9
+== temporary
+init o12
+  t
+== field of element
+init o13
+init o14
+  mo
+== locals
+init o15
+init o16
+init o17
+init o18
+init o19
+init o20
+locals end
+term la
+term lb1
+term lb2
+term lc
+term ld0
+term ld1
+== module
+init o21
+init o22
+init o23
+init o24
+main end
+term t
+term m
+term mo
+term h0
+term h1
+term k1
+term k2

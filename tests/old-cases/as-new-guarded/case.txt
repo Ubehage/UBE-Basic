@@ -1,0 +1,8 @@
+# Never crash: the place an As New object is made for outlives its Class_Initialize. An element of a dynamic
+# array: the array is locked meanwhile, so a ReDim or Erase of it in Class_Initialize is error 10 (as for an
+# element passed ByRef; by UBE's silent rule that statement of Initialize is skipped). A field of an object that
+# Class_Initialize lets go of: the object is kept to the statement's end, then it ends with its field's object.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

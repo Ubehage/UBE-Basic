@@ -1,0 +1,13 @@
+fiber 2: 28 True
+fiber 2: 28 True
+fiber 2: 28 True
+fiber 1: 28 True
+fiber 1: 28 True
+fiber 1: 28 True
+fiber 2: 28 True
+fiber 2: 28 True
+fiber 2: 28 True
+fiber 1: 28 True
+fiber 1: 28 True
+fiber 1: 28 True
+main 28 True

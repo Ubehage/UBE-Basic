@@ -1,0 +1,4 @@
+# An element after an element of an array of numbers (VB6: Type mismatch, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(9,11): error:
+message = A(...) gives no array, so it has no elements to choose with (...) after it (VB6: Type mismatch).

@@ -1,0 +1,10 @@
+# An empty line read is an empty text, not the null String (T45 item 8, 0.0.287): Line Input # from a UTF-8 file and
+# from one in the PC's code page (the data files utf8.txt and ansi.txt hold their bytes on purpose; expects
+# Windows-1252), into a String and a Variant, and Console.ReadLine (input.txt). VB6, measured 2026-12-20
+# (scratchpad b287 m5): Line Input of an empty line gives an empty text (StrPtr not 0); until 0.0.287 UBE gave the
+# null String.
+source = Program.UBE
+program-input = input.txt
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

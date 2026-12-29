@@ -1,0 +1,6 @@
+# ReDim Preserve that adds one element at a time grows the array where it is (T34 a10): 200,000 Longs and
+# 200,000 Strings take well under 1.5 s (VB6 about 0.15 s for 160,000; UBE 0.0.205 copied the whole array each
+# time, 4.9 s for 80,000).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

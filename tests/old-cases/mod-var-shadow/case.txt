@@ -1,0 +1,3 @@
+# A local variable with the name of a module variable wins in its procedure (VB6: 100, count 2).
+compiler-exit = 0
+program-exit = 102

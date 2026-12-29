@@ -1,0 +1,14 @@
+optional 4500 750 3250 7000
+boolean TFTF
+byref 1500 2
+static 500 750
+loop 2 0
+logic -1 0 2 3
+index 7 7
+strings bc B |FE
+record 750 3000
+stores 12 5
+raise 6
+err 52
+for 3 2
+discard 0

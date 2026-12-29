@@ -1,0 +1,3 @@
+# Changing the counter inside the loop counts (VB6: 5 11).
+compiler-exit = 0
+program-exit = 511

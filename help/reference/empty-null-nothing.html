@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/empty-null-nothing.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Empty, Null, Nothing and Missing - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/empty-null-nothing.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Empty, Null, Nothing and Missing</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">The special values for a missing or unknown value.</p>
+<!-- body -->
+<section id="overview">
+<p>Four special values represent the absence of a value. They have different meanings:</p>
+<table>
+<tr><th>Value</th><th>Meaning</th><th>Occurs in</th><th>Test</th></tr>
+<tr><td><code>Empty</code></td><td>No value has been assigned</td><td><a href="../reference/variant.html">Variant</a></td><td><a href="../reference/isempty.html">IsEmpty</a></td></tr>
+<tr><td><code>Null</code></td><td>The value is unknown</td><td><a href="../reference/variant.html">Variant</a></td><td><a href="../reference/isnull.html">IsNull</a></td></tr>
+<tr><td><code>Nothing</code></td><td>No object is referred to</td><td>Object variables, Variant</td><td><a href="../reference/is.html"><code>Is Nothing</code></a></td></tr>
+<tr><td>Missing</td><td>The argument was omitted</td><td>An <a href="../reference/optional.html">Optional</a> Variant parameter</td><td><a href="../reference/ismissing.html">IsMissing</a></td></tr>
+</table>
+<pre class="syntax"><code>variable = Empty
+variable = Null
+Set objectVariable = Nothing</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Empty</h3>
+<p>The initial value of every Variant is Empty. In a calculation it is treated as 0, and as a string it is <code>""</code>. Both <code>v = 0</code> and <code>v = ""</code> are therefore True for it; only <code>IsEmpty(v)</code> distinguishes it from an assigned 0. <code>v = Empty</code> resets the variable to Empty.</p>
+<h3>Null</h3>
+<ul>
+<li>Null propagates through expressions: <code>Null + 1</code> is Null. Only <code>&amp;</code> treats it as an empty string. See <a href="../language/null.html">Null in expressions</a>.</li>
+<li>A comparison with Null returns Null, including <code>v = Null</code>. An <a href="../reference/if.html">If</a> statement treats Null as False, so the statements after <code>If v = Null Then</code> are never executed. Use <code>If IsNull(v) Then</code>.</li>
+<li>Null can only be stored in a Variant. Assigning it to a variable of another type raises <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null).</li>
+</ul>
+<h3>Nothing</h3>
+<ul>
+<li>An object variable is Nothing before the first <a href="../reference/set.html">Set</a> and after <code>Set x = Nothing</code>. Using a member then raises error 91 (Object variable or With block variable not set).</li>
+<li><code>x = Nothing</code> is not a valid test. Write <code>If x Is Nothing Then</code>.</li>
+<li>When no variable refers to an object any longer, the object is <a href="../objects/lifetime.html">destroyed</a>.</li>
+</ul>
+<h3>Missing</h3>
+<p>The language has no keyword for this value. An Optional parameter of the type Variant contains it if the argument is omitted. An Optional parameter of another type receives its default value instead, and <code>IsMissing</code> returns False for it.</p>
+<h3>Empty strings</h3>
+<p>An empty string, <code>""</code>, is none of these special values. It is a <a href="../reference/string-type.html">String</a> with no characters.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the temperatures measured by a weather station. Null marks a day without a measurement, which is different from a temperature of 0.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Celsius(1 To 4) As Variant, i As Long
+    Dim Total As Double, Days As Long
+
+    Console.Show
+    Celsius(1) = 0
+    Celsius(2) = Null                    ' not known
+    Celsius(3) = 6
+    ' No value is assigned to Celsius(4), so it is Empty
+
+    For i = 1 To 4
+        If IsNull(Celsius(i)) Then
+            Console.WriteLine "Day " &amp; i &amp; ": not measured"
+        ElseIf IsEmpty(Celsius(i)) Then
+            Console.WriteLine "Day " &amp; i &amp; ": not entered yet"
+        Else
+            Console.WriteLine "Day " &amp; i &amp; ": " &amp; Celsius(i) &amp; " degrees"
+            Total = Total + Celsius(i)
+            Days = Days + 1
+        End If
+    Next i
+    Console.WriteLine "Average: " &amp; Total / Days
+    Console.WriteLine "0 + Null is Null: " &amp; IsNull(Celsius(1) + Celsius(2))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Day 1: 0 degrees
+Day 2: not measured
+Day 3: 6 degrees
+Day 4: not entered yet
+Average: 3
+0 + Null is Null: True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/null.html">Null in expressions</a><a href="../reference/variant.html">Variant</a><a href="../reference/isempty.html">IsEmpty</a><a href="../reference/isnull.html">IsNull</a><a href="../reference/ismissing.html">IsMissing</a><a href="../reference/set.html">Set</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/true-false.html">&larr; True and False</a><a class="next" href="../language/conversions.html">Conversion rules &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

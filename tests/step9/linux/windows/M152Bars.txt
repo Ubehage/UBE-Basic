@@ -1,0 +1,67 @@
+# VB6 measuring run 2026-12-28 13:16:54, LCID 1030, M152Bars
+## F00 max True min True style 6000000 40000 |
+##    opened |
+## F01 max False min True style 6000000 40000 |
+##    opened |
+## F02 max True min False style 6000000 40000 |
+##    opened |
+## F03 max False min False style 6000000 40000 |
+##    opened |
+## F10 max True min True style 6CB0000 40100 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F020/0 F030/0 -/3 F060/0
+## F11 max False min True style 6CA0000 40100 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F020/0 -/3 F060/0
+## F12 max True min False style 6C90000 40100 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F030/0 -/3 F060/0
+## F13 max False min False style 6C80000 40100 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F010/0 -/3 F060/0
+## F20 max True min True style 6CF0000 40100 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+## F21 max False min True style 6CE0000 40100 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F000/0 F020/0 -/3 F060/0
+## F22 max True min False style 6CD0000 40100 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F000/0 F030/0 -/3 F060/0
+## F23 max False min False style 6CC0000 40100 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F010/0 F000/0 -/3 F060/0
+## F30 max True min True style 6C80080 40101 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F010/0 -/3 F060/0
+## F31 max False min True style 6C80080 40101 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F010/0 -/3 F060/0
+## F32 max True min False style 6C80080 40101 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F010/0 -/3 F060/0
+## F33 max False min False style 6C80080 40101 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F010/0 -/3 F060/0
+## F40 max True min True style 6CB0000 40180 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F020/0 F030/0 -/3 F060/0
+## F41 max False min True style 6CA0000 40180 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F020/0 -/3 F060/0
+## F42 max True min False style 6C90000 40180 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F030/0 -/3 F060/0
+## F43 max False min False style 6C80000 40180 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F010/0 -/3 F060/0
+## F50 max True min True style 6CF0000 40180 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+## F51 max False min True style 6CE0000 40180 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F000/0 F020/0 -/3 F060/0
+## F52 max True min False style 6CD0000 40180 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F120/0 F010/0 F000/0 F030/0 -/3 F060/0
+## F53 max False min False style 6CC0000 40180 | F120/0 F010/0 F000/0 F020/0 F030/0 -/3 F060/0
+##    opened | F010/0 F000/0 -/3 F060/0
+## as it is made: Windows has 0 to 32767 page 0 at 0
+## Max 200, LargeChange 100: Windows has 0 to 299 page 100 at 0
+## LargeChange = 1: Windows has 0 to 32767 page 0 at 0
+## LargeChange = 2: Windows has 0 to 32768 page 2 at 0
+## LargeChange = 1: Windows has 0 to 32767 page 0 at 0
+## Max = 10: Windows has 0 to 10 page 1 at 0
+## LargeChange = 3: Windows has 0 to 12 page 3 at 0
+## Value = 10: Windows has 0 to 12 page 3 at 10
+## LargeChange = 1: Windows has 0 to 10 page 1 at 10
+## LargeChange = 100: Windows has 0 to 109 page 100 at 10
+## LargeChange = 10: Windows has 0 to 19 page 10 at 10
+## LargeChange = 11: Windows has 0 to 20 page 11 at 10
+## from 20 to 10: Windows has 0 to 14 page 5 at 10
+## from -5: Windows has 0 to 19 page 5 at 15
+## nothing between: Windows has 0 to 4 page 5 at 0
+## LargeChange = 1: Windows has 0 to 0 page 1 at 0
+## all: Windows has 0 to 98301 page 32767 at 32763
+# end

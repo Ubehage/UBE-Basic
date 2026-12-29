@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/conversions.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Conversion rules - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/conversions.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Conversion rules</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">When a value is converted implicitly, and how it is rounded.</p>
+<!-- body -->
+<section id="overview">
+<p>When a value is assigned to a variable of another type, UBE converts it implicitly. The same applies to arguments and to operands in expressions. If the value cannot be converted, an <a href="../language/errors.html">error</a> occurs and the variable keeps its previous value.</p>
+<pre><code>Dim Pieces As Long, Label As String
+Pieces = "12"            ' the string is converted to 12
+Pieces = 7.8             ' rounded: 8
+Label = Pieces           ' the number is converted to "8"</code></pre>
+<p>For an explicit conversion, use a function such as <a href="../reference/clng.html">CLng</a> or <a href="../reference/cstr.html">CStr</a>. <a href="../library/conversion.html">Converting values</a> lists all of them. They follow the same rules and make the conversion visible in the code.</p>
+</section>
+<section><h2 id="rules">Conversion rules</h2>
+<table>
+<tr><th>From</th><th>To</th><th>Result</th></tr>
+<tr><td>Number with a fractional part</td><td>Whole number</td><td>Rounded to the nearest whole number. A half is rounded to the even one: 0.5 becomes 0, 1.5 becomes 2, 2.5 becomes 2</td></tr>
+<tr><td>Any number</td><td>Smaller type</td><td>Error 6 (Overflow) if the value does not fit</td></tr>
+<tr><td>Number</td><td><a href="../reference/currency.html">Currency</a></td><td>Rounded to four decimal places</td></tr>
+<tr><td>Number</td><td><a href="../reference/boolean.html">Boolean</a></td><td>0 becomes False, every other number True</td></tr>
+<tr><td><a href="../reference/boolean.html">Boolean</a></td><td>Number</td><td>True becomes -1, False becomes 0. In a <a href="../reference/byte.html">Byte</a>, True becomes 255</td></tr>
+<tr><td>Number</td><td><a href="../reference/date-type.html">Date</a></td><td>The number is the number of days since 30 December 1899</td></tr>
+<tr><td><a href="../reference/date-type.html">Date</a></td><td>Number</td><td>The number of days since 30 December 1899</td></tr>
+<tr><td>Number, Date, Boolean</td><td>String</td><td>See <a href="../language/values-as-text.html">Conversion to strings</a></td></tr>
+<tr><td>String</td><td>Number</td><td>The number, if the string contains a valid one (see below). Otherwise error 13 (Type mismatch)</td></tr>
+<tr><td>String</td><td><a href="../reference/date-type.html">Date</a></td><td>The date, if it is written like <code>"2026-12-24"</code> or <code>"24 Dec 2026"</code>. Otherwise error 13</td></tr>
+<tr><td><a href="../reference/empty-null-nothing.html">Empty</a></td><td>Any type</td><td>0, <code>""</code> or False</td></tr>
+<tr><td><a href="../reference/empty-null-nothing.html">Null</a></td><td>Any type except Variant</td><td>Error 94 (Invalid use of Null)</td></tr>
+<tr><td>Object</td><td>Value</td><td>The value of its <a href="../objects/default-members.html">default member</a>, or an error if it has none</td></tr>
+</table>
+</section>
+<section><h2 id="text">Converting strings to numbers</h2>
+<ul>
+<li>Leading and trailing spaces are ignored. The decimal separator is always a period and the thousands separator a comma, regardless of the <a href="../platforms/locale.html">regional settings</a>: <code>"1,234.5"</code> is 1234.5.</li>
+<li>As a consequence, <code>"1,5"</code> is converted to 15, not to 1.5.</li>
+<li>Exponents and hexadecimal numbers are recognized: <code>"1E3"</code> is 1000 and <code>"&amp;H10"</code> is 16.</li>
+<li>An empty string is not a number: <code>n = ""</code> raises error 13.</li>
+<li><a href="../reference/isnumeric.html">IsNumeric</a> tests whether a string can be converted. <a href="../reference/val.html">Val</a> converts the number at the start of a string and returns 0 if there is none.</li>
+</ul>
+</section>
+<section><h2 id="operators">Conversions in expressions</h2>
+<ul>
+<li><code>&amp;</code> converts both operands to strings: <code>1 &amp; 2</code> is <code>"12"</code>.</li>
+<li><code>+</code> with a string and a number adds: <code>"1" + 2</code> is 3. With two strings it concatenates: <code>"1" + "2"</code> is <code>"12"</code>.</li>
+<li><code>-</code>, <code>*</code> and <code>/</code> convert strings to numbers even if both operands are strings: <code>"5" * "3"</code> is 15.</li>
+<li>When a string is compared with a number, the string is converted to a number: <code>"10" &gt; 9</code> is True. Two strings are compared character by character: <code>"10" &gt; "9"</code> is False. <a href="../reference/variant.html">A different rule</a> applies to two Variants.</li>
+<li><a href="../language/arithmetic.html">Numeric calculations</a> describes the type of the result.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program converts the entries of an order form from strings to numbers and handles the error that occurs if an entry cannot be converted.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Order "3", "19.95"
+    Order " 12 ", "1,250"
+    Order "a few", "5"
+End Sub
+
+Sub Order(ByVal Pieces As String, ByVal Price As String)
+    Dim n As Long, UnitPrice As Currency
+
+    On Error GoTo Wrong
+    n = Pieces                           ' String to Long
+    UnitPrice = Price                        ' String to Currency
+    Console.WriteLine n &amp; " x " &amp; UnitPrice &amp; " = " &amp; n * UnitPrice
+    Exit Sub
+Wrong:
+    Console.WriteLine """" &amp; Pieces &amp; """: " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>3 x 19.95 = 59.85
+12 x 1250 = 15000
+"a few": Type mismatch</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/conversion.html">Converting values</a><a href="../language/values-as-text.html">Conversion to strings</a><a href="../language/arithmetic.html">Numeric calculations</a><a href="../reference/isnumeric.html">IsNumeric</a><a href="../platforms/locale.html">Regional settings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/empty-null-nothing.html">&larr; Empty, Null, Nothing and Missing</a><a class="next" href="../language/values-as-text.html">Conversion to strings &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

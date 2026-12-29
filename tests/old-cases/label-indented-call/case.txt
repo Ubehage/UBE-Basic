@@ -1,0 +1,3 @@
+# Also when the line is indented, inside a block: Bump: is a label, then Bump is called once (VB6: 1; before labels this was refused).
+compiler-exit = 0
+program-exit = 1

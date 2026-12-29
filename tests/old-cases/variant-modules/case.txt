@@ -1,0 +1,6 @@
+# Variants between modules (0.0.95): a Public Variant, a Function without a type and ByVal and ByRef Variant
+# parameters of another module; each module has its own copy of the library's Variant record.
+source = p.vbp
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

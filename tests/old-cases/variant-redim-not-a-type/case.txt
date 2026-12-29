@@ -1,0 +1,3 @@
+# ReDim V(2) As Nothing names no type (0.0.180).
+compiler-exit = 1
+message = Nothing is no type that the array a Variant holds can have

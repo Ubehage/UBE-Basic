@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/ole-types.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OLE types - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/ole-types.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>OLE types</h1><div class="metadata"><span class="badge ">Table</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Types and constants that controls use.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not recognize these names yet. Use the type in the second column instead.</p></aside>
+<p>VB6 programs and controls use these type names to indicate the purpose of a value. A property declared <code>As OLE_COLOR</code>, for example, is a Long, but the name causes a form designer to display a color picker for it.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Types</h3>
+<table>
+<thead><tr><th>Name</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>OLE_COLOR</code></td><td>Long</td><td>A color, as returned by <a href="../reference/rgb.html">RGB</a>, or a <a href="../tables/colors.html">system color</a>.</td></tr>
+<tr><td><code>OLE_HANDLE</code></td><td>LongPtr</td><td>The <a href="../about/glossary.html#handle">handle</a> of a picture or a font.</td></tr>
+<tr><td><code>OLE_TRISTATE</code></td><td>Long</td><td>One of the three values below.</td></tr>
+<tr><td><code>OLE_OPTEXCLUSIVE</code></td><td>Boolean</td><td>The value of a control that behaves like an <a href="../forms/optionbutton.html">OptionButton</a>: when it is set to True for one control, it is set to False for the others in the group.</td></tr>
+<tr><td><code>OLE_CANCELBOOL</code></td><td>Boolean</td><td>An argument that cancels an operation when it is set to True.</td></tr>
+<tr><td><code>OLE_ENABLEDEFAULTBOOL</code></td><td>Boolean</td><td>Specifies whether the control can currently be the default button.</td></tr>
+</tbody>
+</table>
+<h3>Positions and sizes</h3>
+<table>
+<thead><tr><th>Names</th><th>Type</th><th>Unit</th></tr></thead>
+<tbody>
+<tr><td><code>OLE_XPOS_PIXELS</code>, <code>OLE_YPOS_PIXELS</code>, <code>OLE_XSIZE_PIXELS</code>, <code>OLE_YSIZE_PIXELS</code></td><td>Long</td><td>Pixels</td></tr>
+<tr><td><code>OLE_XPOS_HIMETRIC</code>, <code>OLE_YPOS_HIMETRIC</code>, <code>OLE_XSIZE_HIMETRIC</code>, <code>OLE_YSIZE_HIMETRIC</code></td><td>Long</td><td>1/100 millimeter</td></tr>
+<tr><td><code>OLE_XPOS_CONTAINER</code>, <code>OLE_YPOS_CONTAINER</code>, <code>OLE_XSIZE_CONTAINER</code>, <code>OLE_YSIZE_CONTAINER</code></td><td>Single</td><td>The unit of the form</td></tr>
+</tbody>
+</table>
+<p>X stands for horizontal and Y for vertical; POS is a position and SIZE is a length. When a control raises an event with arguments of the CONTAINER types, the values are converted to the unit of the form.</p>
+<h3>OLE_TRISTATE</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>Unchecked</code></td><td>0</td><td>Not checked.</td></tr>
+<tr><td><code>Checked</code></td><td>1</td><td>Checked.</td></tr>
+<tr><td><code>Gray</code></td><td>2</td><td>Grayed: neither checked nor unchecked.</td></tr>
+</tbody>
+</table>
+<h3>LoadPictureConstants</h3>
+<p>For the picture function of the <code>stdole</code> library. <a href="../forms/loadpicture.html">LoadPicture</a> uses different constants; see <a href="../forms/picture-constants.html">Picture constants</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>Default</code></td><td>0</td><td>The best color depth for the screen.</td></tr>
+<tr><td><code>Monochrome</code></td><td>1</td><td>2 colors.</td></tr>
+<tr><td><code>VgaColor</code></td><td>2</td><td>16 colors.</td></tr>
+<tr><td><code>Color</code></td><td>4</td><td>256 colors.</td></tr>
+</tbody>
+</table>
+<p>The names <code>Default</code> and <code>Color</code> can conflict with other names. Qualify them: <code>LoadPictureConstants.Default</code> and <code>LoadPictureConstants.Color</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/stdpicture.html">StdPicture</a><a href="../forms/stdfont.html">StdFont</a><a href="../forms/usercontrol.html">UserControl</a><a href="../tables/colors.html">Colors</a><a href="../language/data-types.html">Data types</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/licenses.html">&larr; Licenses</a><a class="next" href="../forms/component-projects.html">DLLs, servers and OCX controls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

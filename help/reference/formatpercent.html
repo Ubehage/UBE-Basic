@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/formatpercent.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FormatPercent - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/formatpercent.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>FormatPercent</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Formats a number as a percentage.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>FormatPercent(value [, decimals [, leadingDigit [, parentheses [, groupDigits]]]])</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>The number to format, where 1 represents 100 percent: 0.25 is formatted as 25 percent.</dd>
+<dt><code>decimals</code></dt><dd>The number of decimal places. If omitted or -1, the number in the regional settings is used.</dd>
+<dt><code>leadingDigit</code></dt><dd>Whether a zero is displayed before the decimal separator when the percentage is less than 1: <code>vbTrue</code>, <code>vbFalse</code> or <code>vbUseDefault</code>.</dd>
+<dt><code>parentheses</code></dt><dd>Whether negative numbers are enclosed in parentheses instead of being preceded by a minus sign.</dd>
+<dt><code>groupDigits</code></dt><dd>Whether the thousands separator is used.</dd>
+</dl>
+<p>The last three arguments are <a href="../reference/format-constants.html">Format constants</a>. If they are omitted or <code>vbUseDefault</code>, the <a href="../platforms/locale.html">regional settings</a> apply. Returns a <a href="../reference/string-type.html">String</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The function multiplies the value by 100. If the number is already a percentage, such as 25, use <a href="../reference/formatnumber.html">FormatNumber</a> and append the percent sign: <code>FormatNumber(p, 1) &amp; "%"</code>.</li>
+<li>The percentage is rounded, with halves rounded away from zero.</li>
+<li>If <code>value</code> is Null or Empty, the result is an empty string. A string that does not represent a number raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the result of a vote. The output was produced with Danish regional settings, in which the decimal separator is a comma.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Yes As Long, No As Long, Blank As Long, Votes As Long
+
+    Console.Show
+    Yes = 412: No = 268: Blank = 21
+    Votes = Yes + No + Blank
+    Console.WriteLine "Yes:   " &amp; FormatPercent(Yes / Votes)
+    Console.WriteLine "No:    " &amp; FormatPercent(No / Votes)
+    Console.WriteLine "Blank: " &amp; FormatPercent(Blank / Votes, 0)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Yes:   58,77%
+No:    38,23%
+Blank: 3%</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/formatnumber.html">FormatNumber</a><a href="../reference/format.html">Format</a><a href="../reference/format-constants.html">Format constants</a><a href="../reference/division-operator.html">/</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/formatcurrency.html">&larr; FormatCurrency</a><a class="next" href="../reference/formatdatetime.html">FormatDateTime &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

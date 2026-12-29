@@ -1,0 +1,3 @@
+# A zero byte (NUL) in a garbage line of a false block is refused: the rest of the line is not checked, as in VB6.
+compiler-exit = 1
+message = {source}(4,3): error: The character U+0000 is invisible or a special space; it is never allowed in UBE source.

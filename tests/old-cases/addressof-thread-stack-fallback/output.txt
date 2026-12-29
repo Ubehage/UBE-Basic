@@ -1,0 +1,6 @@
+main thread: environment block = GetCurrentThreadStackLimits True
+the system's lookup: last error after the first callback 4711, after the second 4712
+the system's lookup: error 28, stopped at the limit True
+lookup refused by the stand-in: last error after the first callback 4711, after the second 4712
+lookup refused by the stand-in: error 28, stopped at the limit True
+lookups the stand-in refused: 2

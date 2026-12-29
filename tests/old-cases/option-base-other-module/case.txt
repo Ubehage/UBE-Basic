@@ -1,0 +1,4 @@
+# VB6 (measured): Option Base belongs to its module.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 130

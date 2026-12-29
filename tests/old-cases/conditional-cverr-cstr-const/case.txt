@@ -1,0 +1,5 @@
+# CStr of an error value in a #Const.
+# VB6 (measured 2026-12-23): builds; prints end
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

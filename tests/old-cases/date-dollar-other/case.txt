@@ -1,0 +1,3 @@
+# Only UBE's names take the type character $ (Date$, Time$); Now$ is refused with the list.
+compiler-exit = 1
+message = {source}(4,7): error: Now gives no String, so it takes no $; write Now without it. Of the built-in functions, these take $: Mid$, Left$, Right$, Chr$, ChrW$, ChrA$, String$, Hex$, Oct$, Str$, UCase$, LCase$, Trim$, LTrim$, RTrim$, Space$, StrReverse$, Replace$, Environ$, Command$, Format$, Error$, Date$ and Time$.

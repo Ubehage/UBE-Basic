@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/find-files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Finding files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/find-files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Files and data</p>
+<header class="page-head"><h1>Finding files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Searches a folder and its subfolders for files.</p>
+<!-- body -->
+<section id="overview">
+<p>This program searches a folder and all its subfolders, and lists the files whose names match a pattern. It uses a <a href="../learn/recursion.html">recursive</a> procedure, which is a procedure that calls itself.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p>The program expects a folder and a pattern as command-line arguments: <code>search C:\Texts *.txt</code>. Without arguments, it creates a few folders and files, searches them and deletes them again.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private FileCount As Long           ' totals of the files found
+Private ByteCount As LongLong
+
+Sub Main()
+    Dim Place As Long, Folder As String, Pattern As String
+
+    Console.Show
+    Place = InStrRev(Command$, " ")     ' the pattern is the last argument
+    If Place = 0 Then
+        MakeExample
+        Search "demo", "*.txt"
+        RemoveExample
+    Else
+        Folder = Replace(Left$(Command$, Place - 1), """", "")
+        Pattern = Mid$(Command$, Place + 1)
+        Search Folder, Pattern
+    End If
+    Console.WriteLine FileCount &amp; " files, " &amp; ByteCount &amp; " bytes"
+End Sub
+
+' Lists the files in Folder that match Pattern, then does the same
+' for each of its subfolders
+Sub Search(ByVal Folder As String, ByVal Pattern As String)
+    Dim Item As String, Path As String, Inside As Collection
+    Dim NextOne As Variant
+
+    Set Inside = New Collection
+    Item = Dir(Folder &amp; "/*", vbDirectory)
+    Do While Len(Item) &gt; 0
+        Path = Folder &amp; "/" &amp; Item
+        If Item = "." Or Item = ".." Then
+            ' the current folder and its parent: skip
+        ElseIf (GetAttr(Path) And vbDirectory) &lt;&gt; 0 Then
+            Inside.Add Path             ' search it after the loop
+        ElseIf LCase$(Item) Like LCase$(Pattern) Then
+            FileCount = FileCount + 1
+            ByteCount = ByteCount + FileLen(Path)
+            Console.WriteLine Path &amp; "  (" &amp; FileLen(Path) &amp; " bytes)"
+        End If
+        Item = Dir                      ' the next name
+    Loop
+    ' The Dir search is complete, so Search can call Dir again
+    For Each NextOne In Inside
+        Search NextOne, Pattern
+    Next NextOne
+End Sub
+
+Sub MakeExample()
+    MkDir "demo"
+    MkDir "demo/letters"
+    MkDir "demo/letters/old"
+    WriteFile "demo/readme.txt", "Start here."
+    WriteFile "demo/picture.bmp", "(no picture)"
+    WriteFile "demo/letters/anna.txt", "Dear Anna, thank you for the cake."
+    WriteFile "demo/letters/old/bank.txt", "Dear bank,"
+End Sub
+
+Sub WriteFile(ByVal FileName As String, ByVal Text As String)
+    Dim FileNo As Integer
+
+    FileNo = FreeFile
+    Open FileName For Output As #FileNo
+    Print #FileNo, Text;                ' the ; suppresses the line break
+    Close #FileNo
+End Sub
+
+Sub RemoveExample()
+    Kill "demo/letters/old/*.*"         ' a folder must be empty
+    RmDir "demo/letters/old"            ' before it can be removed
+    Kill "demo/letters/*.*"
+    RmDir "demo/letters"
+    Kill "demo/*.*"
+    RmDir "demo"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>demo/readme.txt  (11 bytes)
+demo/letters/anna.txt  (34 bytes)
+demo/letters/old/bank.txt  (10 bytes)
+3 files, 55 bytes</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Listing one folder</h3>
+<p><a href="../reference/dir.html">Dir</a> with a path returns the first matching name. Each call of <code>Dir</code> without arguments returns the next one, and an empty string when there are no more. With <code>vbDirectory</code>, it returns folders as well as files. <a href="../reference/getattr.html">GetAttr</a> then determines whether a name is a folder.</p>
+<h3>Subfolders</h3>
+<p>Subfolders can be nested to any depth. Because each of them can be searched in the same way as the first folder, <code>Search</code> calls itself for each one. The call for a folder without subfolders returns directly, and the search continues in the folder above it.</p>
+<h3>Collecting the subfolders first</h3>
+<p><code>Dir</code> maintains only one search at a time. If <code>Search</code> called itself inside the loop, the inner search would replace the outer one. The loop therefore only adds the subfolders to a <a href="../reference/collection.html">Collection</a>. After it has finished, a second loop searches them. <code>Inside</code> is a local variable, so each call has its own list.</p>
+<h3>The pattern</h3>
+<p><a href="../reference/like.html">Like</a> compares a name with a pattern in which <code>*</code> matches any number of characters and <code>?</code> matches one character. Both strings are converted to lowercase first, so that <code>*.TXT</code> also finds <code>readme.txt</code> on Linux.</p>
+<h3>Paths</h3>
+<p>Both <code>/</code> and <code>\</code> work as path separators on Windows and Linux. See <a href="../platforms/paths.html">Paths and files</a>.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Display the date of each file with <a href="../reference/filedatetime.html">FileDateTime</a>.</li>
+<li>Search the content of the files: list only those that contain a certain word.</li>
+<li>Access to some folders is denied. Use <a href="../reference/on-error.html">On Error</a> to print their names and continue.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/folders.html">Files and folders on disk</a><a href="../reference/dir.html">Dir</a><a href="../reference/getattr.html">GetAttr</a><a href="../reference/like.html">Like</a><a href="../learn/recursion.html">Lesson: Recursion</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/sales-report.html">&larr; Sales report</a><a class="next" href="../examples/hex-viewer.html">Hex viewer &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

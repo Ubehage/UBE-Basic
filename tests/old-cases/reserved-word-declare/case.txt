@@ -1,0 +1,4 @@
+# A Declare named DefInt (T34 a7; VB6: Expected: identifier, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(1,13): error:
+message = "DefInt" is a reserved word of the language; it cannot be the name of a Sub (VB6: Expected: identifier).

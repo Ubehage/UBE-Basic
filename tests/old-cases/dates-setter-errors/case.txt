@@ -1,0 +1,5 @@
+# Date = D and Date$ = text pass the setter's error up to the statement (T38, 0.0.223): a year before 1601 is
+# error 5, found before the system is asked (the clock is never touched); before, the handler never ran.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

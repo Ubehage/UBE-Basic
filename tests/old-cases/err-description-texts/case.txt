@@ -1,0 +1,5 @@
+# VB6's texts for its error numbers (measured 2026-12-10, 1 to 65535): the first, the last, the longest, and
+# numbers between them that have none.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,6 @@
+empty 0 [] 0 0 True 0 0 False 0 [] 0
+set 16 bc 9 variant pair77 1234567890123 255 True 12 3 4
+items 2 az 3
+objects kept made
+ends made
+ends kept

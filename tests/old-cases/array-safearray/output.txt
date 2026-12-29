@@ -1,0 +1,10 @@
+two dims 2 size 4 (-2 To 3) (5 To 10)
+element 0 True
+preserve dims 2 size 4 (-2 To 3) (5 To 20)
+locked 10 20
+unlocked 2
+variant dims 1 size 24 (0 To 2)
+bytes dims 1 size 1 (0 To 5)
+split dims 1 size 8 (0 To 3)
+large 5000000000 5000000002
+erased True

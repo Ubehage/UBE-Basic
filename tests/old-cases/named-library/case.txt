@@ -1,0 +1,5 @@
+# A named argument of Abs, whose arguments VB6 never lets be named (VB6: Syntax error, measured 2026-12-13); until
+# 0.0.155 every function of UBE's library refused them. (Until 0.0.129 this was Console.WriteLine Text:=; Console is a class now, whose methods take named arguments.)
+compiler-exit = 1
+message = {source}(7,25): error:
+message = Abs takes its arguments only in order; VB6 does not let them be named (VB6: Syntax error).

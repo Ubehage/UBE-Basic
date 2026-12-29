@@ -1,0 +1,20 @@
+init o1
+  IsNumeric False 0
+  Len 0 438
+  case else
+  Select 438
+  IsEmpty False 0
+  IsNull False 0
+  IsDate False 0
+  CStr 438
+  If 438
+  Left$ 438
+term o1
+  IsNumeric Nothing False 0
+  Len Nothing 0 91
+  W = V Nothing 0 91
+  N = V Nothing 91
+  a & V Nothing 91
+  V + 1 Nothing 91
+  V = V Nothing 91
+end

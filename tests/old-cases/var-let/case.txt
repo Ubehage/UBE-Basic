@@ -1,0 +1,3 @@
+# Let before an assignment.
+compiler-exit = 0
+program-exit = 3

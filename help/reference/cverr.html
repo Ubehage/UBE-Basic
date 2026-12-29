@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/cverr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CVErr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/cverr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Errors</p>
+<header class="page-head"><h1>CVErr</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns a Variant that contains an error value.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = CVErr(number)</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>A number from 0 to 65535 that identifies the problem. Any other number raises error 5 (Invalid procedure call or argument).</dd>
+<dt><code>result</code></dt><dd>A <a href="../reference/variant.html">Variant</a> that contains an error value.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>An error value is ordinary data; creating or returning it does not raise an error. The caller tests for it with <a href="../reference/iserror.html">IsError</a>.</li>
+<li><a href="../reference/clng.html">CLng</a> converts an error value to its number: <code>CLng(CVErr(7))</code> is 7. <a href="../reference/cstr.html">CStr</a> returns the string "Error 7".</li>
+<li>Using an error value in a calculation, concatenating it with <code>&amp;</code>, or assigning it to a variable that is not a Variant raises error 13 (Type mismatch).</li>
+<li>Two error values can be compared: <code>v = CVErr(7)</code>. Comparing an error value with a number raises error 13.</li>
+<li>Alternatively, report a problem by raising an error with <a href="../reference/err.html">Err.Raise</a>, which the caller cannot overlook.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The function in this program returns the price of an item. For an unknown item, it returns an error value, because 0 is a valid price.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function PriceOf(ByVal Item As String) As Variant
+    Select Case Item
+    Case "bread": PriceOf = 3.2
+    Case "water": PriceOf = 0            ' free
+    Case Else: PriceOf = CVErr(404)      ' the code for "unknown"
+    End Select
+End Function
+
+Sub Main()
+    Dim Item As Variant, Price As Variant
+
+    Console.Show
+    For Each Item In Array("bread", "water", "gold")
+        Price = PriceOf(Item)
+        If IsError(Price) Then
+            Console.WriteLine Item &amp; ": no price, code " &amp; CLng(Price)
+        Else
+            Console.WriteLine Item &amp; ": " &amp; Price
+        End If
+    Next Item
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>bread: 3.2
+water: 0
+gold: no price, code 404</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/iserror.html">IsError</a><a href="../reference/err.html">Err object</a><a href="../reference/variant.html">Variant</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/erl.html">&larr; Erl</a><a class="next" href="../reference/iserror.html">IsError &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

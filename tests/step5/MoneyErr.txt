@@ -1,0 +1,5 @@
+tests/step5/MoneyErr.bas(21): error: unexpected character '@'
+tests/step5/MoneyErr.bas(5): error: the number 922337203685477.5808 is too large for a Currency, found '922337203685477.5808@'
+tests/step5/MoneyErr.bas(9): error: the number 1E+15 is too large for a Currency, found '1E+15@'
+tests/step5/MoneyErr.bas(13): error: the number 922337203685477.5809 is too large for a Currency, found '922337203685477.5809@'
+tests/step5/MoneyErr.bas(17): error: the number 1E+999999999 is too large for a Currency, found '1E+999999999@'

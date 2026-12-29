@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/conditional-if.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>#If...#End If - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/conditional-if.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditional compilation</p>
+<header class="page-head"><h1>#If...#End If</h1><div class="metadata"><span class="badge language">Directive</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Compiles statements depending on a condition.</p>
+<!-- body -->
+<section id="overview">
+<p>These directives select which parts of the source code are compiled, for example one part for Windows and another for Linux. They are evaluated when the program is built, not when it runs.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>#If condition Then
+    [lines]
+[#ElseIf condition Then
+    [lines]]
+...
+[#Else
+    [lines]]
+#End If</code></pre>
+<dl>
+<dt><code>condition</code></dt><dd>An expression that consists of <a href="../tables/compiler-constants.html">compiler constants</a>, numbers, strings and operators.</dd>
+<dt><code>lines</code></dt><dd>Any source lines, including declarations and whole procedures.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Only the first block whose condition is true is compiled. The other blocks are not checked, so they can contain code that is valid only on another system or in another compiler. A string literal in them must still have its closing quotation mark.</li>
+<li>The condition cannot contain variables, constants or functions of the program, because it is evaluated before the program runs. To test a condition at run time, use <a href="../reference/if.html">If</a>.</li>
+<li>Compiler constants are defined by <a href="../reference/conditional-const.html">#Const</a>, in the project file, or on the command line. Some are <a href="../tables/compiler-constants.html">predefined</a>.</li>
+<li>An undefined name has the value 0, and the compiler does not report it. Check the spelling of the names.</li>
+<li>Arithmetic, comparison and logical operators are supported. <a href="../reference/like.html">Like</a> and <a href="../reference/is.html">Is</a> are not.</li>
+<li>String comparisons are case-sensitive.</li>
+<li>There is no single-line form. <code>#EndIf</code> can also be written as one word.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program contains two versions of the function <code>SystemName</code>, one for each operating system. Both have the same name, so the code that calls the function is identical on both systems.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+#Const TRIAL = 1
+
+#If Linux Then
+Private Function SystemName() As String
+    SystemName = "Linux"
+End Function
+#Else
+Private Function SystemName() As String
+    SystemName = "Windows"
+End Function
+#End If
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Built for " &amp; SystemName()
+#If TRIAL Then
+    Console.WriteLine "Trial version"
+#Else
+    Console.WriteLine "Full version"
+#End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Built for Windows
+Trial version</code></pre>
+<p>When the program is built for Linux, the first line is <code>Built for Linux</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/conditional-const.html">#Const</a><a href="../tables/compiler-constants.html">Compiler constants</a><a href="../platforms/portable-code.html">Writing for both systems</a><a href="../reference/if.html">If...Then...Else</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/attributes.html">&larr; Attribute names</a><a class="next" href="../reference/conditional-const.html">#Const &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

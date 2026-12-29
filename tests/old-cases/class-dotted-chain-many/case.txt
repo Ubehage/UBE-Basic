@@ -1,0 +1,9 @@
+# Objects in the middle of references written with dots (T19.12 step 3), many of them, in a job that lets
+# the program commit only 16 MB: a million rounds of Lets, Gets, a store and a call through chains of fields,
+# Property Gets and a Function without parentheses (else Main returns 1, or 2 for the last value); four
+# million objects made by Fresh and used through chains (Fresh.NextOne.Name = "x"; else 3), and every object
+# ended (else 4): the references kept to each statement's end are given back. Main's value tells.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 16

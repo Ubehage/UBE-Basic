@@ -1,0 +1,10 @@
+# Constants and built-in functions give the null String or an empty text as in VB6 (T45 item 8, 0.0.287): a
+# constant made from vbNullString alone (also As String, also through another such constant, also an Optional
+# default) is null, vbNullString & "" an empty text, and StrPtr of Const K4 = "" its address (allowed anywhere, as StrPtr("")); Format of "", Empty, Null or vbNullString is null, an empty
+# result of another value an empty text; Error$ of no error and Join of no elements null; Command$, Environ$ of no
+# variable, LCase$/LTrim$/RTrim$/Right$/Mid$ of null, String$ 0, null & null and CStr(Empty) an empty text;
+# StrReverse keeps null as null. VB6, measured 2026-12-20 (scratchpad b287 m2, m3, m6 and m7; in parentheses too): the same lines. Until
+# 0.0.287 the constants, Format's empty results, Environ$ of no variable and StrReverse of null differed.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

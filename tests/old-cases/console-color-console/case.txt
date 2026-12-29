@@ -1,0 +1,12 @@
+# Console.Color Fore, Back with QBasic's 16 numbers (14 yellow on 1 blue is 1E, as the console's own colors);
+# a number outside 0 to 15 is error 5 and changes nothing; ResetColor goes back to the console's colors (07)
+# (owner, 2026-12-09, "Color 14, 1").
+compiler-exit = 0
+program-exit = 1
+program-console = yes
+program-console-colors = yes
+program-output = expected.txt
+# A console program (Console=Yes, since 0.0.130): it runs in a console of its own, or with no window at all.
+source = Program.UBE
+# Linux: the terminal gets ANSI's colour sequences (14 on 1: ESC [93;44m; ResetColor: ESC [0m) and CR LF.
+linux-program-output = output-linux.txt

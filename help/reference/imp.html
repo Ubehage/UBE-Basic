@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/imp.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Imp - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/imp.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Imp</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Logical implication; also combines numbers bit by bit.</p>
+<!-- body -->
+<section id="overview">
+<p><code>A Imp B</code> tests a rule of the form "if A, then B". The result is <code>False</code> only if A is true and B is false.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = value1 Imp value2</code></pre>
+<table>
+<tr><th><code>value1</code></th><th><code>value2</code></th><th>Result </th></tr>
+<tr><td><code>True</code></td><td><code>True</code></td><td><code>True</code> </td></tr>
+<tr><td><code>True</code></td><td><code>False</code></td><td><code>False</code> </td></tr>
+<tr><td><code>False</code></td><td><code>True</code></td><td><code>True</code> </td></tr>
+<tr><td><code>False</code></td><td><code>False</code></td><td><code>True</code> </td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>value1</code> is <code>False</code>, the rule does not apply, so the result is <code>True</code>.</li>
+<li><code>A Imp B</code> is equivalent to <code>(Not A) Or B</code>. With whole numbers, it is a <a href="../about/glossary.html#bitwise-operation">bitwise operation</a>: <code>12 Imp 10</code> is -5.</li>
+<li><code>False Imp Null</code> and <code>Null Imp True</code> are <code>True</code>. All other combinations with <a href="../language/null.html">Null</a> return Null.</li>
+<li><code>Imp</code> has the lowest <a href="../tables/precedence.html">precedence</a> of all operators.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program tests the rule that a person who drives must have a license. A person who does not drive satisfies the rule with or without one.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Sub Check(ByVal Who As String, ByVal Drives As Boolean, _
+        ByVal Licence As Boolean)
+    If Drives Imp Licence Then
+        Console.WriteLine Who &amp; ": fine"
+    Else
+        Console.WriteLine Who &amp; ": must not drive"
+    End If
+End Sub
+
+Sub Main()
+    Console.Show
+    Check "Anna", True, True
+    Check "Bo", True, False
+    Check "Carl", False, False
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Anna: fine
+Bo: must not drive
+Carl: fine</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/or.html">Or</a><a href="../reference/not.html">Not</a><a href="../reference/eqv.html">Eqv</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/eqv.html">&larr; Eqv</a><a class="next" href="../language/arithmetic.html">Numeric calculations &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

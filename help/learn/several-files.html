@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/several-files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Programs with several files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/several-files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Programs with several files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Divide a program into modules and list them in a project file.</p>
+<!-- body -->
+<section id="overview">
+<p>A single file with thousands of lines is difficult to navigate. Larger programs are therefore divided into several source files, called <strong>modules</strong>, each for one subject. A <strong>project file</strong>, which is a short text file, lists the modules and the settings of the program.</p>
+</section>
+<section><h2 id="example">Example: a program with two modules</h2>
+<p>This program separates the calculation of prices from the output. Create a new folder with these two files:</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="shop" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Lamp:  " &amp; WithTax(200)
+    Console.WriteLine "Chair: " &amp; WithTax(480.5)
+    Console.WriteLine "(" &amp; TaxPercent &amp; " percent tax included)"
+End Sub</code></pre>
+<p class="file-name">Money.bas</p>
+<pre data-example="shop" data-file="Money.bas"><code>Option Explicit
+
+Public Const TaxPercent = 25
+
+Public Function WithTax(ByVal Amount As Currency) As Currency
+    WithTax = Rounded(Amount * (100 + TaxPercent) / 100)
+End Function
+
+Private Function Rounded(ByVal Amount As Currency) As Currency
+    Rounded = Round(Amount, 2)
+End Function</code></pre>
+<p>The third file is the project file, <code>Shop.ube</code>:</p>
+<pre class="plain"><code>Type=Exe
+Module=Main; Main.bas
+Module=Money; Money.bas
+Startup="Sub Main"
+Name="Shop"
+ExeName32="Shop.exe"
+Console=Yes</code></pre>
+<p>To build the program, specify the project file instead of a source file. The compiler reads all modules and creates one program from them:</p>
+<pre class="plain"><code>ube Shop.ube</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="shop"><code>Lamp:  250
+Chair: 600.63
+(25 percent tax included)</code></pre>
+</section>
+<section><h2 id="project">Contents of the project file</h2>
+<table>
+<tr><th>Line</th><th>Meaning</th></tr>
+<tr><td><code>Type=Exe</code></td><td>The project is built as an executable program</td></tr>
+<tr><td><code>Module=Money; Money.bas</code></td><td>The name of a module and its file</td></tr>
+<tr><td><code>Startup="Sub Main"</code></td><td>Execution starts at <code>Main</code></td></tr>
+<tr><td><code>Name="Shop"</code></td><td>The name of the project</td></tr>
+<tr><td><code>ExeName32="Shop.exe"</code></td><td>The name of the program file. You can specify a different name on the command line: <code>ube Shop.ube Test.exe</code></td></tr>
+<tr><td><code>Console=Yes</code></td><td>The program is a console program. In a project, this line replaces <code>Option Console</code>, which is not allowed in the modules.</td></tr>
+</table>
+<p>Only one module contains a procedure <code>Main</code>. When you add a module, add a <code>Module=</code> line for it, because the compiler reads only the files that are listed in the project file. <a href="../compiler/project-files.html">Project files</a> describes all settings and the use of project files from Visual Basic 6.</p>
+</section>
+<section><h2 id="public">Public and Private</h2>
+<p><code>Main</code> can call <code>WithTax</code>, although the function is in another module. The keyword before a declaration determines its scope:</p>
+<ul>
+<li><a href="../reference/public.html">Public</a>: the procedure, variable or constant can be used in every module of the program.</li>
+<li><a href="../reference/private.html">Private</a>: it can be used only in the module that contains it.</li>
+</ul>
+<p>If neither keyword is specified, a Sub or Function is Public, and a variable that is declared with <code>Dim</code> at the top of a module is Private.</p>
+<p><code>Rounded</code> is an internal function of the module <code>Money</code>, so it is Private. If <code>Main</code> calls it, the compiler reports an error:</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="refused" data-file="Main.bas" data-fails="unknown procedure"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine Rounded(10.255)
+End Sub</code></pre>
+<p class="file-name">Money.bas</p>
+<pre data-example="refused" data-file="Money.bas"><code>Option Explicit
+
+Private Function Rounded(ByVal Amount As Currency) As Currency
+    Rounded = Round(Amount, 2)
+End Function</code></pre>
+<p class="file-name">Compiler error</p>
+<pre class="output" data-output="refused" data-varies><code>Main.bas(5): error: unknown procedure Rounded</code></pre>
+<p>This restriction is useful. You can change a Private procedure without affecting other modules, because no other module can call it. Declare every procedure Private unless other modules need it.</p>
+<p>If two modules contain a Public procedure with the same name, specify the module in the call: <code>Money.WithTax(200)</code>.</p>
+</section>
+<section><h2 id="types">Sharing types and data</h2>
+<p>A <code>Public Type</code> or <code>Public Enum</code> can be used in all modules. The data itself is often better kept in a Private array of one module, which provides Public procedures to access it. This program stores a list of names in the module <code>NameList</code>:</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="names" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim I As Long
+
+    Console.Show
+    AddName "Karen"
+    AddName "Bo"
+    For I = 1 To NameCount
+        Console.WriteLine I &amp; ". " &amp; NameAt(I)
+    Next I
+End Sub</code></pre>
+<p class="file-name">NameList.bas</p>
+<pre data-example="names" data-file="NameList.bas"><code>Option Explicit
+
+Private mNames() As String
+Private mCount As Long
+
+Public Sub AddName(ByVal NewName As String)
+    mCount = mCount + 1
+    ReDim Preserve mNames(1 To mCount)
+    mNames(mCount) = NewName
+End Sub
+
+Public Function NameCount() As Long
+    NameCount = mCount
+End Function
+
+Public Function NameAt(ByVal Index As Long) As String
+    NameAt = mNames(Index)
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="names"><code>1. Karen
+2. Bo</code></pre>
+<p><code>Main</code> does not depend on how the names are stored. If you later store them in a file, you have to change only <code>NameList.bas</code>.</p>
+</section>
+<section><h2 id="divide">Dividing a program into modules</h2>
+<ul>
+<li>Create one module for each subject and name it after the subject: <code>Money</code>, <code>NameList</code>, <code>Reports</code>.</li>
+<li>Separate input and output from calculations. You can then use the module with the calculations in other programs.</li>
+<li>If you cannot describe the purpose of a module in a few words, divide it further.</li>
+</ul>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Add a third module <code>Texts</code> to the shop program, with a function that returns a title followed by a line of hyphens. Remember to add the module to the project file.</li>
+<li>Move the sort procedure from <a href="../learn/arrays.html">Arrays</a> to a module <code>Sorting.bas</code>, and use it in two programs. A <code>Module=</code> line can specify a file in another folder, such as <code>..\Shared\Sorting.bas</code>.</li>
+</ul>
+<p>Next: <a href="../learn/project-address-book.html">Project: an address book</a>, which combines the subjects of the previous lessons.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/variants.html">&larr; Variants</a><a class="next" href="../learn/project-address-book.html">Project: an address book &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

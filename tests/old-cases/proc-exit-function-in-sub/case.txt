@@ -1,0 +1,4 @@
+# Exit Function in a Sub (VB6: Exit Function not allowed in Sub).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = Exit Function

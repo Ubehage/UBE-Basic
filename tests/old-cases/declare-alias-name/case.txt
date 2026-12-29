@@ -1,0 +1,4 @@
+# The Alias is a string too.
+compiler-exit = 1
+message = {source}(1,41): error:
+message = in quotes

@@ -1,0 +1,41 @@
+Left(V, 2) | String [He] err=0
+Left$(V, 2) | String [He] err=0
+Right(V, 3) | String [llo] err=0
+Mid(V, 2, 3) | String [ell] err=0
+Mid(V, 2) | String [ello] err=0
+Left(Null, 1) | Null | err=0
+Left$(Null, 1) | Integer [5] err=94
+Mid(Null, 2) | Null | err=0
+Mid(S, V(2), 3) | String [bcd] err=0
+InStr(Hello, V) | Long [3] err=0
+InStr(2, Hello, V) | Long [3] err=0
+InStr(Null, x) | Null | err=0
+StrComp(V, abc) | Integer [1] err=0
+StrComp(Null, abc) | Null | err=0
+String(V(3), x) | String [xxx] err=0
+String(2, V(ab)) | String [aa] err=0
+String(2, Null) | Null | err=0
+Hex(Integer -1) | String [FFFF] err=0
+Hex(Byte 255) | String [FF] err=0
+Hex$(255) | String [FF] err=0
+Hex(Null) | Null | err=0
+CStr(1.5) | String [1.5] err=0
+CStr(True) | String [True] err=0
+CStr(Null) | String [True] err=94
+CLng(Str 2.5) | Long [2] err=0
+CLng(3.5) | Long [4] err=0
+CLng(3E9) | Long [4] err=6
+CLng(Null) | Long [4] err=94
+Len(V) | Long [5] err=0
+Len(Null) | Null | err=0
+LenB(V) | Long [10] err=0
+Len(Empty) | Long [0] err=0
+ChrW(V(65)) | String [A] err=0
+AscW(V(A)) | Long [65] err=0
+S = Left(V & bc, 2): Ab
+L = Len(V) + 1: 6
+WriteLine Mid(V, 2): ello
+Arr(V): 7
+Arr(V 2.5): 7
+Arr(V Str 2) = 9: 9
+Arr(Null): err=94 L=1

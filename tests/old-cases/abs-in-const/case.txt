@@ -1,0 +1,3 @@
+# A call in a Const is refused (VB6: Constant expression required).
+compiler-exit = 1
+message = {source}(1,11): error:

@@ -1,0 +1,63 @@
+start
+  init k1
+with w 4
+  run w
+with after nothing w
+  end w
+after end with
+  init k2
+  run k2
+  end k2
+after with new
+  init k3
+  run k3
+  end k3
+after with make
+with nothing a
+with nothing run err 91
+with nothing b
+with nothing end err 0
+  init k4
+  run o
+with object missing err 438
+  end o
+  init k5
+  run k5
+  end k5
+  init k6
+  run k6
+  end k6
+  init k7
+  init k8
+  run k8
+inner nothing
+inner run err 91
+  end k7
+  end k8
+with end
+  init k9
+  run k9
+  end k9
+after with exit
+with number a
+with number run err 424
+with empty run err 424
+  init k10
+  init k11
+with holds k10 k k11
+  end k10
+after with
+  end k11
+  init k12
+  init k13
+partner p True
+  run p
+  end p
+partner gone True
+  run k12
+pair 3 k12
+  run a
+element held a
+  end a
+members end
+end of main

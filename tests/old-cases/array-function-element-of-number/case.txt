@@ -1,0 +1,4 @@
+# An element after a call of a Function that gives no array (VB6: Type mismatch, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(11,12): error:
+message = One(...) gives no array, so it has no elements to choose with (...) after it (VB6: Type mismatch).

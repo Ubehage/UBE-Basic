@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="platforms/linux.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UBE on Linux - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#platforms/linux.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../platforms/index.html">Windows and Linux</a></p>
+<header class="page-head"><h1>UBE on Linux</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Requirements and system functions that UBE programs use on Linux.</p>
+<!-- body -->
+<section id="overview">
+<p>A UBE program for Linux is a single file. It requires an x86-64 processor and version 2.34 or later of glibc, the C library of most distributions. Distributions have included this version since about 2021. UBE is tested on Linux Mint 22, which is based on Ubuntu 24.04. UBE programs do not run on distributions with a different C library, such as Alpine.</p>
+<p>To display the installed version of glibc, run <code>ldd --version</code>.</p>
+</section>
+<section><h2 id="works">Supported features</h2>
+<p>The whole language and the standard library are supported, except for the features that display or control windows. The following are not yet implemented on Linux: <a href="../forms/index.html">forms and controls</a>, <a href="../forms/stdpicture.html">pictures</a>, the <a href="../forms/clipboard.html">Clipboard</a> and the <a href="../forms/printer.html">printer</a>, <a href="../reference/msgbox.html">MsgBox</a>, <a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/appactivate.html">AppActivate</a> and <a href="../reference/sendkeys.html">SendKeys</a>. If a program uses them, the compiler reports an error. Use the <a href="../library/console.html">console</a> for input and output instead.</p>
+</section>
+<section><h2 id="start">Starting a program</h2>
+<ul>
+<li>Type <code>./Shop</code> in the folder of the program. The prefix <code>./</code> refers to the current folder, which Linux does not search for programs.</li>
+<li>A file that was copied from another computer must be marked as executable once: <code>chmod +x Shop</code>.</li>
+<li>The shell replaces a pattern such as <code>*.txt</code> with the names of the matching files before it starts the program. <a href="../reference/command.html">Command</a> therefore returns the file names, not the pattern.</li>
+</ul>
+</section>
+<section><h2 id="places">Storage locations</h2>
+<table>
+<tr><th>Data</th><th>Location</th></tr>
+<tr><td>Settings written by <a href="../reference/savesetting.html">SaveSetting</a></td><td>A text file for each program: <code>~/.config/vb-program-settings/</code><em>name</em><code>.ini</code></td></tr>
+<tr><td>Folder of the program</td><td><a href="../reference/app.html">App.Path</a></td></tr>
+<tr><td>Temporary files</td><td><code>/tmp</code></td></tr>
+<tr><td>Home folder of the user</td><td><code>Environ$("HOME")</code></td></tr>
+</table>
+<p>If the environment variable <code>XDG_CONFIG_HOME</code> is set, the settings are stored in that folder instead of <code>~/.config</code>.</p>
+</section>
+<section><h2 id="same">Differences from Windows</h2>
+<ul>
+<li><strong>Paths:</strong> UBE accepts <code>\</code> and drive letters, and finds a file even if the case of its name differs. See <a href="../platforms/paths.html">Paths and files</a>.</li>
+<li><strong>Text files</strong> are written with the same line endings as on Windows. <a href="../reference/line-input-file.html">Line Input #</a> reads Windows and Linux line endings.</li>
+<li><strong>Environment variables</strong> have different names, and the names are case-sensitive: <code>Environ$("HOME")</code>, not <code>"Home"</code>.</li>
+<li><strong>Regional settings</strong> are read from <code>LANG</code> and related environment variables. See <a href="../platforms/locale.html">Regional settings</a>.</li>
+<li><strong><a href="../reference/shell.html">Shell</a></strong> starts Linux programs. The window style is ignored.</li>
+<li><strong>Exit codes</strong> range from 0 to 255.</li>
+<li><strong>Recursion depth:</strong> The <a href="../about/glossary.html#stack">stack</a> of <code>Main</code> is smaller than on Windows, usually 8 MB instead of 16 MB. The stack of a <a href="../reference/callnew.html">thread</a> is 16 MB on both systems.</li>
+<li><strong><a href="../reference/lock-unlock.html">File locks</a></strong> are respected only by other UBE programs. Linux does not enforce them for other programs.</li>
+</ul>
+</section>
+<section><h2 id="libraries">Calling Linux functions</h2>
+<p>Use <a href="../reference/declare.html">Declare</a> to call functions in <a href="../about/glossary.html#shared-library">shared libraries</a>. The functions of the C library are in <code>libc.so.6</code>:</p>
+<pre class="plain"><code>Private Declare Function getpid Lib "libc.so.6" () As Long</code></pre>
+<p>Strings are passed as UTF-8. If a call fails, <a href="../reference/err.html">Err.LastDllError</a> contains the value of <code>errno</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/linux-target.html">Building for Linux</a><a href="../platforms/windows.html">UBE on Windows</a><a href="../learn/portable.html">Lesson: Portable programs</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../platforms/windows.html">&larr; UBE on Windows</a><a class="next" href="../platforms/paths.html">Paths and files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

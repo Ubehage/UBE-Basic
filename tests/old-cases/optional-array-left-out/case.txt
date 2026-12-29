@@ -1,0 +1,4 @@
+# An array's last index left out (VB6: Syntax error): a value is wanted before the ).
+compiler-exit = 1
+message = {source}(3,27): error:
+message = A value was expected here.

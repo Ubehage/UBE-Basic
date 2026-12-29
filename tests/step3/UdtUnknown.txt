@@ -1,0 +1,3 @@
+tests/step3/UdtUnknown.bas(9): error: unknown type NoSuchType
+tests/step3/UdtUnknown.bas(14): error: P2 is a Type, not a class
+tests/step3/UdtUnknown.bas(17): error: unknown type NoSuchType

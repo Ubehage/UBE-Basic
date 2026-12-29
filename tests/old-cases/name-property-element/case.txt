@@ -1,0 +1,4 @@
+# A store into an element of an array named Property (0.0.178): VB6 Syntax error.
+compiler-exit = 1
+message = {source}(6,3): error:
+message = can only give it a value

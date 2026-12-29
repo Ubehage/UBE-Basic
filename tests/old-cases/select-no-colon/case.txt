@@ -1,0 +1,3 @@
+# A statement right after a Case value without a colon (VB6: syntax error).
+compiler-exit = 1
+message = {source}(4,12): error:

@@ -1,0 +1,6 @@
+# A source file named Left.bas makes a module Left, which hides VB6's Left$ too (T34 a8; VB6: Expected variable or
+# procedure, not module, measured 2026-12-16); the message says the name comes from the file.
+source = Left.bas
+compiler-exit = 1
+message = Left.bas(3,21): error:
+message = This module is named Left after its file, Left.bas (it has no Attribute VB_Name), so it hides VB6's Left$ here; rename the file

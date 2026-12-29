@@ -1,0 +1,4 @@
+# A number or a Boolean given as the description becomes a String (any store converts, owner 2026-12-09); "" is a description too.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

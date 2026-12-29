@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/perthread.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PerThread - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/perthread.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
+<header class="page-head"><h1>PerThread</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares a module variable of which each thread has its own copy.</p>
+<!-- body -->
+<section id="overview">
+<p>A module-level variable is normally shared by all <a href="../threads/index.html">threads</a>. With <code>PerThread</code>, each thread has its own copy.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Private | Public | Dim PerThread name[([bounds])] [As [New] type]</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of the variable. In each thread, it refers to the thread's own copy.</dd>
+<dt><code>type</code></dt><dd>Any data type, including a <a href="../reference/type.html">user-defined type</a> or a class. The variable can also be an array.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>PerThread</code> can be used only at module level in a standard module. In a procedure or a class, it causes the compiler error "PerThread is for a variable of a standard module". It cannot be used for a constant.</li>
+<li>It must be preceded by <code>Private</code>, <code>Public</code> or <code>Dim</code>.</li>
+<li>In a new thread, the variable has its initial value (0, "" or <code>Nothing</code>), regardless of its value in the thread that started the new one.</li>
+<li>The copy is destroyed when the thread ends, and object references in it are released.</li>
+<li>The variable needs no lock, because no other thread can access the copy.</li>
+</ul>
+<p>Use it if several procedures of a thread need the same value, and passing it as an argument to each of them is impractical.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>Each thread counts its steps in its own copy of <code>mSteps</code>. The procedure <code>TakeStep</code> does not need to know which thread it runs on.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private PerThread mSteps As Long        ' one copy for each thread
+
+Sub TakeStep()
+    mSteps = mSteps + 1
+End Sub
+
+Function Walk(ByVal Steps As Long) As String
+    Dim i As Long
+
+    For i = 1 To Steps
+        TakeStep
+    Next i
+    Walk = "walked " &amp; mSteps &amp; " steps"
+End Function
+
+Sub Main()
+    Dim Ann As Thread, Bob As Thread
+
+    Console.Show
+    TakeStep                            ' counts for Main's own thread
+    Set Ann = CallNew Walk(3000)
+    Set Bob = CallNew Walk(50)
+    Ann.Wait
+    Bob.Wait
+    Console.WriteLine "Ann " &amp; Ann.Result
+    Console.WriteLine "Bob " &amp; Bob.Result
+    Console.WriteLine "Main has " &amp; mSteps
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Ann walked 3000 steps
+Bob walked 50 steps
+Main has 1</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/sharing.html">Sharing data between threads</a><a href="../reference/static.html">Static</a><a href="../language/scope.html">Scope and lifetime</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/mutex.html">&larr; Mutex</a><a class="next" href="../reference/atomic.html">Atomic functions &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

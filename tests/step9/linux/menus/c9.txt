@@ -1,0 +1,8 @@
+a|keys|f10 rt rt rt rt rt rt
+b|keys|f10 lf lf lf rt rt
+c|keys|alt dn dn up up up 'o 'o
+d|keys|alt dn dn up 'z
+e|keys|alt dn end home pgdn pgup 'z
+f|keys|alt dn dn up up up end home pgdn pgup 'z
+g|keys|alt dn lf lf rt dn dn
+h|keys|alt 'e rt rt rt rt rt lf lf

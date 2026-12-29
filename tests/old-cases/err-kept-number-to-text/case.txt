@@ -1,0 +1,5 @@
+# A number made text keeps Err ("Keep Err, like VB6": a built-in conversion that succeeds keeps it): after Err.Raise 13
+# under On Error Resume Next, "x" & L, CStr(L) and "x" & D leave Err.Number at 13 (T1; 0.0.299 cleared it, 0.0.300 keeps it).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

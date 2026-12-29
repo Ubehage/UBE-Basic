@@ -1,0 +1,4 @@
+# Year, one of VB6's functions, as a module variable (T34 a7; owner, 2026-12-16).
+compiler-exit = 1
+message = {source}(1,9): error:
+message = Year is the name of one of the language's functions; a variable cannot have a function's name

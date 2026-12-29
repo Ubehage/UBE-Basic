@@ -1,0 +1,4 @@
+# An element of an array of objects given a value without Set (VB6 would use the default member).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,3): error: An element of A holds an object: it is given an object with Set (Set <target> = <object>), as in VB6.

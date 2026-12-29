@@ -1,0 +1,4 @@
+# Line Input # into a number, not a variable (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,18): error:
+message = A String or Variant variable was expected here: Line Input #<number>, <variable>.

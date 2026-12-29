@@ -1,0 +1,3 @@
+# Labels in Sub Main.
+compiler-exit = 0
+program-exit = 0

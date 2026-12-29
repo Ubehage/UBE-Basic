@@ -1,0 +1,3 @@
+# Exit Loop in a single While leaves it.
+compiler-exit = 0
+program-exit = 3

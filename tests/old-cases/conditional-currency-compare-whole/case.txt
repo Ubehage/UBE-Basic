@@ -1,0 +1,6 @@
+# In #If, a whole number compared with a Currency is compared exactly, in 1/10000ths, as in code: a LongLong past the
+# Currency's range is larger or smaller, every operator, both orders, the edges of the range, a ten-thousandth apart,
+# Boolean and Byte. Until 0.0.301 the whole number was made a Currency first: an Overflow at the #If.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

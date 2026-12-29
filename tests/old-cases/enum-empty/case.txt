@@ -1,0 +1,4 @@
+# An Enum without members (VB6: Enum without members not allowed).
+compiler-exit = 1
+message = {source}(1,6): error:
+message = no members

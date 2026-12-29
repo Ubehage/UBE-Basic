@@ -1,0 +1,3 @@
+e 0; flush 100 loc 0; both 150 20; all 153 23; call 156; mixed 24; again 156
+not open 0; 0 0; 600 52; -1 52; text 13; null 94; 4 700 5: 52 159 27; err kept 5 162
+input 0 18; closed 162 27; none open 0

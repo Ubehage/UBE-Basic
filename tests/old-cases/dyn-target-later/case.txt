@@ -1,0 +1,6 @@
+# An element stored into is found when the value is stored, after its indexes and the value are worked out:
+# a value that ReDims the array cannot make the store land in given-back memory. VB6 finds the element before
+# the value and writes into its old memory (measured 2026-12-09: no error); UBE gives error 9 when the element
+# is gone, and stores into the new elements when it is there.
+compiler-exit = 0
+program-exit = 91035019

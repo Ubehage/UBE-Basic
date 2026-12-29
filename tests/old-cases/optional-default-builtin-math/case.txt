@@ -1,0 +1,6 @@
+# Abs, Fix, Int and Sgn in a default keep the type of their argument (a Boolean an Integer, a Date a Date), as VB6
+# (measured 2026-12-18). CInt(32767) + 1 and Abs(CInt(-32768)): VB6 says Overflow when compiling; UBE widens a
+# whole number that does not fit its type, as its programs do in a Variant (LANGUAGE.md), to a Long.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

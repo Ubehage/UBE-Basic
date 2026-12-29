@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/linked-list.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Linked list and stack - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/linked-list.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Classes</p>
+<header class="page-head"><h1>Linked list and stack</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Data structures that consist of linked objects.</p>
+<!-- body -->
+<section id="overview">
+<p>An array stores its elements next to each other in memory. A linked list stores each element in a separate object that refers to the next one, so an element can be added at either end without moving the others. This example uses linked objects to implement two common data structures: a stack, which returns the item added last first, and a queue, which returns the items in the order in which they were added.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p class="file-name">Link.cls</p>
+<pre data-example="main" data-file="Link.cls"><code>Option Explicit
+
+' One element of the list
+Public Item As Variant
+Public Following As Link</code></pre>
+<p class="file-name">Stack.cls</p>
+<pre data-example="main" data-file="Stack.cls"><code>Option Explicit
+
+' Last in, first out: like a stack of plates
+Private mTop As Link
+Private mCount As Long
+
+Public Property Get Count() As Long
+    Count = mCount
+End Property
+
+Public Sub Push(ByVal Item As Variant)
+    Dim Added As New Link
+
+    Added.Item = Item
+    Set Added.Following = mTop      ' the previous top follows it
+    Set mTop = Added
+    mCount = mCount + 1
+End Sub
+
+Public Function Pop() As Variant
+    If mTop Is Nothing Then Err.Raise 5, , "The stack is empty."
+    Pop = mTop.Item
+    Set mTop = mTop.Following       ' releases the previous top
+    mCount = mCount - 1
+End Function
+
+' Releases the links one at a time
+Private Sub Class_Terminate()
+    Do Until mTop Is Nothing
+        Set mTop = mTop.Following
+    Loop
+End Sub</code></pre>
+<p class="file-name">Queue.cls</p>
+<pre data-example="main" data-file="Queue.cls"><code>Option Explicit
+
+' First in, first out: like a line in a shop
+Private mFirst As Link
+Private mLast As Link
+Private mCount As Long
+
+Public Property Get Count() As Long
+    Count = mCount
+End Property
+
+Public Sub Enter(ByVal Item As Variant)
+    Dim Added As New Link
+
+    Added.Item = Item
+    If mFirst Is Nothing Then
+        Set mFirst = Added
+    Else
+        Set mLast.Following = Added
+    End If
+    Set mLast = Added
+    mCount = mCount + 1
+End Sub
+
+Public Function Leave() As Variant
+    If mFirst Is Nothing Then Err.Raise 5, , "Nobody is waiting."
+    Leave = mFirst.Item
+    Set mFirst = mFirst.Following
+    If mFirst Is Nothing Then Set mLast = Nothing
+    mCount = mCount - 1
+End Function
+
+' Returns all items as one string, without changing the queue
+Public Function Names() As String
+    Dim Current As Link
+
+    Set Current = mFirst
+    Do Until Current Is Nothing
+        If Len(Names) &gt; 0 Then Names = Names &amp; ", "
+        Names = Names &amp; Current.Item
+        Set Current = Current.Following
+    Loop
+End Function
+
+Private Sub Class_Terminate()
+    Set mLast = Nothing
+    Do Until mFirst Is Nothing
+        Set mFirst = mFirst.Following
+    Loop
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    UseQueue
+    UseStack
+    Console.WriteLine
+    CheckBrackets "(a + b) * [c - (d / 2)]"
+    CheckBrackets "(a + b] * c"
+    CheckBrackets "((a + b) * c"
+End Sub
+
+Sub UseQueue()
+    Dim Shop As New Queue
+
+    Shop.Enter "Anna"
+    Shop.Enter "Boris"
+    Shop.Enter "Chen"
+    Console.WriteLine "Waiting: " &amp; Shop.Names
+    Console.WriteLine Shop.Leave &amp; " is served"
+    Shop.Enter "Dina"
+    Console.WriteLine "Waiting: " &amp; Shop.Names
+End Sub
+
+Sub UseStack()
+    Dim Steps As New Stack
+
+    Steps.Push "typed a title"
+    Steps.Push "deleted a line"
+    Steps.Push "changed the font"
+    Do While Steps.Count &gt; 0
+        Console.WriteLine "Undo: " &amp; Steps.Pop
+    Loop
+End Sub
+
+' Every opening bracket needs a closing bracket of the same kind,
+' and the bracket opened last must be closed first
+Sub CheckBrackets(ByVal Text As String)
+    Dim Opened As New Stack, i As Long, Letter As String
+
+    For i = 1 To Len(Text)
+        Letter = Mid$(Text, i, 1)
+        Select Case Letter
+            Case "(": Opened.Push ")"       ' the expected bracket
+            Case "[": Opened.Push "]"
+            Case ")", "]"
+                If Opened.Count = 0 Then Exit For
+                If Opened.Pop &lt;&gt; Letter Then Exit For
+        End Select
+    Next i
+    If i &lt;= Len(Text) Then
+        Console.WriteLine Text &amp; "   wrong at character " &amp; i
+    ElseIf Opened.Count &gt; 0 Then
+        Console.WriteLine Text &amp; "   needs " &amp; Opened.Pop
+    Else
+        Console.WriteLine Text &amp; "   is fine"
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Waiting: Anna, Boris, Chen
+Anna is served
+Waiting: Boris, Chen, Dina
+Undo: changed the font
+Undo: deleted a line
+Undo: typed a title
+
+(a + b) * [c - (d / 2)]   is fine
+(a + b] * c   wrong at character 7
+((a + b) * c   needs )</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Linked objects</h3>
+<p>A <code>Link</code> object stores one item and, in <code>Following</code>, a <a href="../learn/objects.html">reference</a> to the next link. In the last link, <code>Following</code> is <code>Nothing</code>. All links can be reached from the first one, as <code>Names</code> shows: it starts at the first link and follows the references until it reaches <code>Nothing</code>.</p>
+<pre class="plain"><code>mFirst                                  mLast
+  |                                       |
+[Anna | o--]--&gt; [Boris | o--]--&gt; [Chen | Nothing]</code></pre>
+<h3>The stack</h3>
+<p><code>Push</code> inserts a new link before the top. <code>Pop</code> returns the item of the top link and makes the next link the new top. No reference to the old link remains, so UBE releases it automatically; see <a href="../objects/lifetime.html">The lifetime of an object</a>.</p>
+<h3>The queue</h3>
+<p>Items are removed at the front and added at the end. Because <code>mLast</code> refers to the last link, <code>Enter</code> does not have to follow all links to find the end.</p>
+<h3>Releasing a long list</h3>
+<p>When the first link is released, it releases the second, which releases the third, and so on. Each release is nested in the one before. With millions of links, this needs more <a href="../tables/limits.html">stack</a> than is available, and the program terminates. The <a href="../reference/class-terminate.html">Class_Terminate</a> procedures avoid this by following the list and releasing one link at a time.</p>
+<h3>Checking brackets</h3>
+<p>A stack is suitable whenever the most recent item must be processed first. For every opening bracket, <code>CheckBrackets</code> pushes the matching closing bracket. Each closing bracket in the text must match the top of the stack. If the stack is not empty at the end, a closing bracket is missing.</p>
+</section>
+<section id="choose"><h2>Choosing a data structure</h2>
+<table>
+<tr><th>Task</th><th>Suitable structure</th></tr>
+<tr><td>Access any element by its index</td><td><a href="../language/arrays.html">Array</a></td></tr>
+<tr><td>Find an item by its key</td><td><a href="../reference/collection.html">Collection</a></td></tr>
+<tr><td>Process the newest item first</td><td>Stack</td></tr>
+<tr><td>Process the oldest item first</td><td>Queue</td></tr>
+</table>
+<p>A <code>Collection</code> can also serve as a stack or a queue, with its methods <code>Add</code> and <code>Remove</code>. Your own class shows how such structures work, and has exactly the members that you need.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Add a method <code>Peek</code> to <code>Stack</code> that returns the top item without removing it.</li>
+<li>Extend <code>CheckBrackets</code> to support <code>{ }</code>.</li>
+<li>To store an object in <code>Item</code>, the class must use <a href="../reference/set.html">Set</a>. Use <a href="../reference/isobject.html">IsObject</a> in <code>Push</code> and <code>Pop</code> to support both objects and other values.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../objects/lifetime.html">The lifetime of an object</a><a href="../reference/class-terminate.html">Class_Terminate</a><a href="../reference/collection.html">Collection</a><a href="../learn/own-collection.html">Lesson: Writing a collection class</a><a href="../examples/formula-calculator.html">Formula calculator</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/alarm-clock.html">&larr; Alarm clock</a><a class="next" href="../examples/text-adventure.html">Text adventure &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

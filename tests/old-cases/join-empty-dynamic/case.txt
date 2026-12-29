@@ -1,0 +1,5 @@
+# Join of a dynamic array without elements (never ReDimmed, or Erased) gives "" and no error (VB6, measured
+# 2026-12-10).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

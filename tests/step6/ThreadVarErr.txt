@@ -1,0 +1,17 @@
+tests/step6/ThreadVarErr.bas(25): error: the argument S of LenA is missing
+tests/step6/ThreadVarErr.bas(29): error: the argument A must be a Long() (an Integer is given)
+tests/step6/ThreadVarErr.bas(33): error: the argument R must be a Rec (an Other is given)
+tests/step6/ThreadVarErr.bas(37): error: the argument B of Two is missing
+tests/step6/ThreadVarErr.bas(41): error: too many arguments for Two
+tests/step6/ThreadVarErr.bas(49): error: Thread has no member Nope
+tests/step6/ThreadVarErr.bas(53): error: Thread has no member ID
+tests/step6/ThreadVarErr.bas(57): error: a Variant cannot be given to the ParamArray of a Declare: say what to pass with CLng, CDbl or CStr
+tests/step6/ThreadVarErr.bas(61): error: an argument for the ParamArray of a Declare cannot be left out
+tests/step6/ThreadVarErr.bas(65): error: type mismatch: a whole array cannot be given here (as VB6; give its first element)
+tests/step6/ThreadVarErr.bas(69): error: Thread has no Property Let Result
+tests/step6/ThreadVarErr.bas(73): error: the argument A of Two is not Optional and cannot be left out
+tests/step6/ThreadVarErr.bas(77): error: unknown procedure NoSuch
+tests/step6/ThreadVarErr.bas(81): error: Two has no argument named C
+tests/step6/ThreadVarErr.bas(85): error: an Other is not an object (a Thread is needed)
+tests/step6/ThreadVarErr.bas(89): error: an Integer is not an object (a Thread is needed)
+tests/step6/ThreadVarErr.bas(93): error: unknown procedure o

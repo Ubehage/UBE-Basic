@@ -1,0 +1,5 @@
+# An array of records cannot be stored in a Variant (VB6: Only user-defined types defined in public object modules
+# can be coerced to or from a variant; measured 2026-12-14).
+compiler-exit = 1
+message = {source}(7,7): error:
+message = An array of records (R) cannot be stored in a Variant

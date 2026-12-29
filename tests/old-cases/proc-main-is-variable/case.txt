@@ -1,0 +1,4 @@
+# A variable named Main in another procedure is allowed, but Main must still be a procedure.
+compiler-exit = 1
+message = {source}: error:
+message = Main

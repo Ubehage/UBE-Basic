@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/rate.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rate - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/rate.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Financial functions</p>
+<header class="page-head"><h1>Rate</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the interest rate per period.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Rate(nPer, payment, presentValue [, futureValue [, due [, guess]]])</code></pre>
+<dl>
+<dt><code>nPer</code></dt><dd>The number of payments.</dd>
+<dt><code>payment</code></dt><dd>The payment in each period, negative if you pay it.</dd>
+<dt><code>presentValue</code></dt><dd>The amount at the start, such as the loan.</dd>
+<dt><code>futureValue</code></dt><dd>The amount after the last payment. If omitted, 0.</dd>
+<dt><code>due</code></dt><dd>0 if payments are due at the end of each period, 1 if they are due at the beginning. If omitted, 0.</dd>
+<dt><code>guess</code></dt><dd>The start value of the iteration. If omitted, 0.1.</dd>
+</dl>
+<p>Returns the interest rate per period, as a fraction. With monthly payments, multiply it by 12 to get the yearly rate.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The rate cannot be calculated with a formula, so the function approximates it by iteration. If no rate is found after 40 iterations, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised.</li>
+<li>The most common cause of error 5 is a wrong sign: the loan and the payments must have opposite signs. If the signs are correct, specify a <code>guess</code> close to the expected rate.</li>
+<li>If <code>nPer</code> is 0 or less, error 5 is also raised.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In VB6 the last digits of the result depend on <code>guess</code>, and a rate of exactly 0 is not found. UBE returns the exact result in both cases.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>A shop sells a television for 800, or for 24 monthly payments of 39. This program calculates the interest rate of the payment plan.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Monthly As Double
+
+    Console.Show
+    Monthly = Rate(24, -39, 800)
+    Console.WriteLine "Paid in all: " &amp; 24 * 39
+    Console.WriteLine "Each month:  " &amp; Round(Monthly * 100, 2) &amp; " percent"
+    Console.WriteLine "Each year:   " &amp; _
+        Round(Monthly * 12 * 100, 1) &amp; " percent"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Paid in all: 936
+Each month:  1.3 percent
+Each year:   15.6 percent</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/pmt.html">Pmt</a><a href="../reference/nper.html">NPer</a><a href="../reference/irr.html">IRR</a><a href="../library/financial.html">Financial functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/nper.html">&larr; NPer</a><a class="next" href="../reference/pv.html">PV &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

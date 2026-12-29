@@ -1,0 +1,6 @@
+Type=Exe
+Module=SysInfoWin; SysInfoWin.bas
+Class=Watcher; Watcher.cls
+Startup="Sub Main"
+Name="SysInfoWin"
+Console=Yes

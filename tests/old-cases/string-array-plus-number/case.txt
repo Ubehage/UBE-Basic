@@ -1,0 +1,4 @@
+# An element of a String array + a number reads it as a number, as a String variable (0.0.279, VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 5

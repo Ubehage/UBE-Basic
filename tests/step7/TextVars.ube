@@ -1,0 +1,6 @@
+Name="TextVars"
+Startup="Sub Main"
+Module=TextVars; TextVars.bas
+Module=Report; ../../vb6-lang/measure/common/Report.bas
+CondComp="UBE = -1"
+Console=Yes

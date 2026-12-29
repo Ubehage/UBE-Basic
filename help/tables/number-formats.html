@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/number-formats.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Number format characters - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/number-formats.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>Number format characters</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Format characters for numbers in the Format function.</p>
+<!-- body -->
+<section id="overview">
+<p>These characters define how <a href="../reference/format.html">Format</a> displays a number.</p>
+<table><thead><tr><th>Character</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>0</code></td><td>Digit placeholder. Displays 0 if the number has no digit in this position.</td></tr>
+<tr><td><code>#</code></td><td>Digit placeholder. Displays nothing if the number has no digit in this position.</td></tr>
+<tr><td><code>.</code></td><td>Decimal separator. The result contains the character from the regional settings.</td></tr>
+<tr><td><code>,</code></td><td>Between digit placeholders: inserts thousands separators. Immediately before the decimal separator or after the last digit placeholder: divides the number by 1000, once for each comma.</td></tr>
+<tr><td><code>%</code></td><td>Multiplies the number by 100 and displays a percent sign.</td></tr>
+<tr><td><code>E+</code> <code>E-</code> <code>e+</code> <code>e-</code></td><td>Scientific notation. <code>E+</code> always displays the sign of the exponent, <code>E-</code> only a minus sign. The number of zeros that follow is the minimum number of digits in the exponent.</td></tr>
+<tr><td><code>\</code></td><td>Displays the next character literally.</td></tr>
+<tr><td><code>"text"</code></td><td>Displays the text literally. In a string literal in source code, double each quotation mark: <code>"0 ""pieces"""</code>.</td></tr>
+<tr><td><code>;</code></td><td>Separates the sections of the pattern: positive numbers, negative numbers, zero and Null, in this order.</td></tr>
+</tbody></table>
+<p>Other characters, such as a space, <code>-</code>, <code>+</code>, <code>$</code>, <code>(</code>, <code>)</code> and letters after the first <code>0</code> or <code>#</code>, are displayed literally.</p>
+<h3>Examples of patterns</h3>
+<p>These results were produced with English (US) regional settings.</p>
+<table><thead><tr><th>Value</th><th>Pattern</th><th>Result</th></tr></thead><tbody>
+<tr><td>1234.5</td><td><code>0</code></td><td><code>1235</code></td></tr>
+<tr><td>1234.5</td><td><code>0.00</code></td><td><code>1234.50</code></td></tr>
+<tr><td>1234.5</td><td><code>#,##0.00</code></td><td><code>1,234.50</code></td></tr>
+<tr><td>5</td><td><code>000</code></td><td><code>005</code></td></tr>
+<tr><td>0.5</td><td><code>#.##</code></td><td><code>.5</code></td></tr>
+<tr><td>0</td><td><code>###</code></td><td>(empty string)</td></tr>
+<tr><td>0.256</td><td><code>0.0%</code></td><td><code>25.6%</code></td></tr>
+<tr><td>1234567</td><td><code>#,##0,</code></td><td><code>1,235</code></td></tr>
+<tr><td>1234567</td><td><code>0,,</code></td><td><code>1</code></td></tr>
+<tr><td>12345</td><td><code>0.00E+00</code></td><td><code>1.23E+04</code></td></tr>
+<tr><td>5551234567</td><td><code>(000) 000-0000</code></td><td><code>(555) 123-4567</code></td></tr>
+<tr><td>-5</td><td><code>$0</code></td><td><code>-$5</code></td></tr>
+<tr><td>-5</td><td><code>0;(0);zero</code></td><td><code>(5)</code></td></tr>
+<tr><td>0</td><td><code>0;(0);zero</code></td><td><code>zero</code></td></tr>
+<tr><td>Null</td><td><code>0;0;0;none</code></td><td><code>none</code></td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>All digits before the decimal separator are displayed, even if the pattern has fewer placeholders. Digits after the decimal separator are rounded to the number of placeholders, with halves rounded away from zero.</li>
+<li>If the pattern has a section for negative numbers, no minus sign is added automatically. Include it in the section: <code>0;-0</code>. If a section is empty, as in <code>0;;zero</code>, the first section is used, with a minus sign.</li>
+<li>A number that is rounded to zero is displayed without a minus sign: <code>Format(-0.001, "0.00")</code> returns zero.</li>
+<li>The decimal separator is always displayed if it is in the pattern: <code>5</code> with the pattern <code>0.##</code> returns <code>5.</code>, including the point.</li>
+<li>A pattern that starts with letters can be interpreted as a <a href="../tables/date-formats.html">date pattern</a>. Enclose words in quotation marks. See <a href="../reference/format.html">Format</a>.</li>
+<li><code>*</code> and the character that follows it, and any text enclosed in <code>[ ]</code>, are ignored.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the entries of an account. The third section of the pattern displays a dash instead of zero. The output was produced with Danish regional settings.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Const MONEY As String = "#,##0.00;(#,##0.00);-"
+    Dim Amounts As Variant, Item As Variant
+
+    Console.Show
+    Amounts = Array(12500, -830.5, 0, 1499.995)
+    For Each Item In Amounts
+        Console.WriteLine Right$(Space$(14) &amp; Format(Item, MONEY), 14)
+    Next Item
+    Console.WriteLine "In thousands: " &amp; Format(12500000, "#,##0,")
+    Console.WriteLine "Invoice " &amp; Format(417, "0000")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>     12.500,00
+      (830,50)
+             -
+      1.500,00
+In thousands: 12.500
+Invoice 0417</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/format.html">Format</a><a href="../tables/named-formats.html">Named formats</a><a href="../reference/formatnumber.html">FormatNumber</a><a href="../reference/round.html">Round</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/named-formats.html">&larr; Named formats</a><a class="next" href="../tables/date-formats.html">Date format characters &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

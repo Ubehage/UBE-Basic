@@ -1,0 +1,3 @@
+# Several variables in one Dim.
+compiler-exit = 0
+program-exit = 6

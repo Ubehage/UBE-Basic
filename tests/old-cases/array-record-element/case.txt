@@ -1,0 +1,6 @@
+# T23: an array member of a record array's element as a whole array: X(2).Arr = Y, passed ByRef to an array
+# parameter (its change is seen), X(1).Arr = X(2).Arr, Y = X(1).Arr. VB6 measured 2026-12-13: the output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

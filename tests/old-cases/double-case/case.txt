@@ -1,0 +1,4 @@
+# A Case with a Double for a Long Select Case is made a Long, rounded half to even (VB6, measured 2026-12-10).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

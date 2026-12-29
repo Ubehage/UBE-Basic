@@ -1,0 +1,4 @@
+Type=Exe
+Module=Module1; Module1.bas
+Form=Form1.frm
+Startup="Sub Main"

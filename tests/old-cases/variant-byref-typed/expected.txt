@@ -1,0 +1,133 @@
+long
+  in 3 Long [5]
+after 6
+  store 0 3
+  now [7]
+after 7
+  store 13 3
+  now [7]
+after 7
+  store 6 3
+  now [7]
+after 7
+  store 0 3
+  now [2]
+after 2
+  store 0 3
+  now [4]
+after 4
+  store 94 3
+  now [4]
+after 4
+  store 0 3
+  now [0]
+after 0
+  store 0 3
+  now [-1]
+after -1
+  twice 3
+twice 3
+  copy 8 3 [3]
+byval 3
+parens 3
+call 4
+passon 5
+back 8 1
+optional 9
+  end 
+  set object 13 3
+after 9
+  set nothing 13 3
+after 9
+  mid 13 3
+after 456
+module 2
+static 3
+  alias [99]
+  alias G 5
+G 5
+integer
+  in 2 Integer [1]
+  store 0 2
+  now [2]
+after 2
+  store 6 2
+  now [2]
+after 2
+string
+  in 8 String [s]
+after sx
+  store 0 8
+  now [12]
+after 12
+  store 94 8
+  now [12]
+after 12
+  store 0 8
+  now [True]
+after True
+  mid 0 8
+after xbc
+double
+  in 5 Double [1]
+after 2
+  store 13 5
+  now [2]
+after 2
+boolean
+  in 11 Boolean [False]
+  store 0 11
+  now [True]
+after True
+  store 13 11
+  now [True]
+after True
+after False
+byte
+  in 17 Byte [250]
+  store 6 17
+  now [250]
+after 250
+  store 6 17
+  now [250]
+after 250
+after 251
+currency
+  in 6 Currency [1]
+  store 0 6
+  now [2]
+after 2
+date
+  in 7
+after 3
+  quiet 7
+after 1900 4
+element
+  in 3 Long [10]
+after 11
+after nx
+  twice 3
+after 23
+field
+after 4 px
+object
+vartype 9 Kid
+  set kid 9 Kid
+  end k
+after new
+  let 438 9
+after new
+  set nothing 0 9
+  end new
+after True
+field of object 4
+method 11
+property 11
+variant
+after 6
+  store 0 8
+  now [abc]
+after abc 8
+no trap
+  not here
+after 1 13

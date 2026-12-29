@@ -1,0 +1,3 @@
+# A value outside the range.
+compiler-exit = 0
+program-exit = 0

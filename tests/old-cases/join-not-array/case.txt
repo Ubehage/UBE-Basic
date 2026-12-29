@@ -1,0 +1,4 @@
+# Join needs the name of a String array, not a String.
+compiler-exit = 1
+message = {source}(3,12): error:
+message = Join needs the name of an array of Strings or Variants as its first argument, as in Join(A, ",").

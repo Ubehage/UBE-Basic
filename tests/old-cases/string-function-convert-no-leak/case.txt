@@ -1,0 +1,6 @@
+# Text read as a string function's number and numbers made a string function's text free their temporary Strings
+# (0.0.282): also when the text is no number (error 13) or the call fails (error 5); 300000 rounds in 32 MB. Exit 1
+# when every round matched and the last error is 13.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

@@ -1,0 +1,5 @@
+# The target locked (an element passed ByRef): error 10; a fixed array passed to the array parameter that is
+# the target: error 13 (VB6, measured 2026-12-10); the target keeps its elements.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

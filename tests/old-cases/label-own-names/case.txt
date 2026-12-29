@@ -1,0 +1,3 @@
+# VB6: labels have names of their own; a variable and a label may share the name (not a Sub (since 0.0.203 only a Function or Sub may have the name of a function; owner, 2026-12-16)).
+compiler-exit = 0
+program-exit = 7

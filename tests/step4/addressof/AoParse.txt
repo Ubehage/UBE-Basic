@@ -1,0 +1,7 @@
+tests/step4/addressof/AoParse.bas(10): error: AddressOf takes the name of a procedure, without parentheses or arguments, found '('
+tests/step4/addressof/AoParse.bas(11): error: AddressOf takes the name of a procedure, without parentheses or arguments, found '('
+tests/step4/addressof/AoParse.bas(12): error: expected the name of a procedure after AddressOf, found '5'
+tests/step4/addressof/AoParse.bas(13): error: expected the name of a procedure after AddressOf, found the end of the line
+tests/step4/addressof/AoParse.bas(14): error: expected the name of a procedure after the module's name, found the end of the line
+tests/step4/addressof/AoParse.bas(15): error: expected the end of the statement, found '.5'
+tests/step4/addressof/AoParse.bas(16): error: expected the name of a procedure after AddressOf, found 'Cb%'

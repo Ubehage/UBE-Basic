@@ -1,0 +1,4 @@
+# A left-out argument of LBound (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(3,28): error:
+message = can be left out only for an Optional parameter

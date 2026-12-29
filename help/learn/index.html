@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/index.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Learn UBE - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/index.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a></p>
+<header class="page-head"><h1>Learn UBE</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">A course from the first program to classes, threads and windows.</p>
+<!-- body -->
+<section id="overview">
+<p>This course teaches programming with UBE and requires no previous experience. It starts with a program of six lines and progresses in small steps to programs with files, classes and threads. Each lesson explains one subject, builds on the previous lessons and ends with exercises.</p>
+<p><strong>New to UBE?</strong> Start with <a href="../learn/install.html">Install UBE</a>, and then write <a href="../learn/first-program.html">your first program</a>.</p>
+</section>
+<section><h2 id="taste">Example program</h2>
+<p>Much of a UBE program can be read like English. The following program contains a <a href="../learn/loops.html">loop</a> and a <a href="../learn/decisions.html">condition</a>. Try to predict what it prints before you look at the output:</p>
+<pre data-example="taste"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Number As Long
+
+    Console.Show
+    For Number = 1 To 10
+        If Number Mod 2 = 0 Then
+            Console.WriteLine Number &amp; " is even"
+        End If
+    Next Number
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="taste"><code>2 is even
+4 is even
+6 is even
+8 is even
+10 is even</code></pre>
+<p>The program prints the even numbers from 1 to 10.</p>
+</section>
+<section><h2 id="path">Course outline</h2>
+<table>
+<tr><th>Part</th><th>Subjects</th><th>Project</th></tr>
+<tr><td><strong>1. <a href="../learn/install.html">First steps</a></strong></td><td>Variables, numbers, strings, user input, conditions, loops and debugging</td><td><a href="../learn/project-guessing-game.html">A guessing game</a></td></tr>
+<tr><td><strong>2. <a href="../learn/procedures.html">Building programs</a></strong></td><td>Procedures, arrays, user-defined types, error handling, files and dates</td><td><a href="../learn/project-address-book.html">An address book</a> that stores its data in a file</td></tr>
+<tr><td><strong>3. <a href="../learn/objects.html">Objects and classes</a></strong></td><td>Objects, classes, properties, events and interfaces</td><td><a href="../learn/project-bank.html">A small bank</a></td></tr>
+<tr><td><strong>4. <a href="../learn/threads.html">Going further</a></strong></td><td>Threads, system functions, optimization, and portable programs for Windows and Linux</td><td>None</td></tr>
+<tr><td><strong>5. <a href="../learn/first-form.html">Windows and controls</a></strong></td><td>Forms, buttons and text boxes, menus and dialog boxes, drawing. Windows only.</td><td>None</td></tr>
+</table>
+<p>Take parts 1 to 3 in this order. Parts 4 and 5 both require the first three parts, but not each other. The lessons of part 4 are independent and can be taken in any order. In part 5, each lesson builds on the previous one.</p>
+</section>
+<section><h2 id="how">How to use the lessons</h2>
+<ul>
+<li><strong>Type the examples yourself</strong> instead of copying them. You remember the syntax better.</li>
+<li><strong>Change the examples.</strong> Before you run a program, predict its output. Then change a value or a statement, and predict again.</li>
+<li><strong>Do the exercises</strong> at the end of each lesson before you open the answers. Not every exercise has an answer, and there is often more than one good solution.</li>
+<li><strong>Expect errors.</strong> They are a normal part of programming. The programs in this course cannot damage your computer.</li>
+<li><strong>Use the links in the code.</strong> Every colored word in an example leads to its page in the reference.</li>
+</ul>
+<aside class="callout"><strong>If you already know how to program</strong><p>If you know Visual Basic 6, begin with <a href="../migrate/vb6-differences.html">Differences from VB6</a>; if you know QuickBASIC, with <a href="../migrate/quickbasic.html">Differences from QuickBASIC</a>. If you know another language, skim the examples of parts 1 and 2, and read <a href="../learn/parameters.html">Passing arguments</a> and <a href="../learn/errors.html">Error handling</a> in full. The exact rules are in <a href="../language/index.html">Language</a>.</p></aside>
+</section>
+<section><h2 id="lessons">All lessons</h2>
+<!-- children -->
+<dl class="topic-rows">
+<div><dt>First steps</dt><dd><ul>
+<li><a href="../learn/install.html" title="Requirements on Windows and Linux, and how to verify the installation.">Install UBE</a></li>
+<li><a href="../learn/first-program.html" title="Write, build and run a program that prints a line of text.">Your first program</a></li>
+<li><a href="../learn/variables.html" title="Declare variables, assign values and use them.">Variables</a></li>
+<li><a href="../learn/numbers.html" title="Use arithmetic operators, choose a numeric type and round results.">Numbers and calculations</a></li>
+<li><a href="../learn/text.html" title="Join, split, search and compare strings.">Working with strings</a></li>
+<li><a href="../learn/input.html" title="Read strings and numbers from the keyboard and validate them.">Reading user input</a></li>
+<li><a href="../learn/decisions.html" title="Execute statements depending on a condition with If and Select Case.">Conditional statements</a></li>
+<li><a href="../learn/loops.html" title="Repeat statements with For and Do.">Loops</a></li>
+<li><a href="../learn/debugging.html" title="Read compiler errors and trace the execution of a program.">Debugging</a></li>
+<li><a href="../learn/project-guessing-game.html" title="Combine variables, loops and conditions in a small game.">Project: a guessing game</a></li>
+</ul></dd></div>
+<div><dt>Building programs</dt><dd><ul>
+<li><a href="../learn/procedures.html" title="Divide a program into named blocks with Sub and Function.">Procedures</a></li>
+<li><a href="../learn/parameters.html" title="Pass arguments by value and by reference.">Passing arguments</a></li>
+<li><a href="../learn/arrays.html" title="Store many values in one variable and iterate over them with For and For Each.">Arrays</a></li>
+<li><a href="../learn/recursion.html" title="Solve a problem with a procedure that calls itself.">Recursion</a></li>
+<li><a href="../learn/own-types.html" title="Group related values with Type and name constants with Enum.">User-defined types and enumerations</a></li>
+<li><a href="../learn/scope.html" title="Which code can use a variable, and how long the variable keeps its value.">Scope and lifetime of variables</a></li>
+<li><a href="../learn/errors.html" title="Handle run-time errors with On Error and Resume.">Error handling</a></li>
+<li><a href="../learn/files.html" title="Store data in text files and read it back.">Reading and writing files</a></li>
+<li><a href="../learn/dates.html" title="Calculate with dates, format them and measure elapsed time.">Dates and times</a></li>
+<li><a href="../learn/variants.html" title="Variables that can hold a value of any type, and when to use them.">Variants</a></li>
+<li><a href="../learn/several-files.html" title="Divide a program into modules and list them in a project file.">Programs with several files</a></li>
+<li><a href="../learn/project-address-book.html" title="A complete program with a menu, a list and a data file.">Project: an address book</a></li>
+</ul></dd></div>
+<div><dt>Objects and classes</dt><dd><ul>
+<li><a href="../learn/objects.html" title="Use objects, with the Collection class as the example.">Objects</a></li>
+<li><a href="../learn/first-class.html" title="Define a class and create instances of it.">Your first class</a></li>
+<li><a href="../learn/properties.html" title="Control access to the data of an object with property procedures.">Properties</a></li>
+<li><a href="../learn/object-life.html" title="When an object is created, how references keep it alive and when it is destroyed.">Lifetime of objects</a></li>
+<li><a href="../learn/events.html" title="Raise events in one object and handle them in another.">Events</a></li>
+<li><a href="../learn/interfaces.html" title="Use objects of different classes through one interface with Implements.">Interfaces and polymorphism</a></li>
+<li><a href="../learn/own-collection.html" title="Write a class that contains objects and supports For Each.">Writing a collection class</a></li>
+<li><a href="../learn/late-binding.html" title="Call members by name at run time, including those of COM objects.">Late binding</a></li>
+<li><a href="../learn/project-bank.html" title="Classes, an interface, events and a collection class in one program.">Project: a small bank</a></li>
+</ul></dd></div>
+<div><dt>Going further</dt><dd><ul>
+<li><a href="../learn/threads.html" title="Start threads with CallNew, wait for them and share data safely.">Threads</a></li>
+<li><a href="../learn/system-calls.html" title="Call functions of Windows or Linux with Declare.">Calling system functions</a></li>
+<li><a href="../learn/speed.html" title="Measure the run time, then improve types, string operations and arrays.">Optimizing a program</a></li>
+<li><a href="../learn/portable.html" title="Write a program that runs on both Windows and Linux.">Portable programs</a></li>
+</ul></dd></div>
+<div><dt>Windows and controls</dt><dd><ul>
+<li><a href="../learn/first-form.html" title="Create a form and show it from Sub Main.">Your first window</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../learn/controls.html" title="Place controls on a form and handle their events.">Buttons, labels and text boxes</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../learn/menus-dialogs.html" title="Add a menu and a dialog box to a program.">Menus and dialogs</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../learn/drawing.html" title="Draw shapes, a bar chart and lines that follow the mouse.">Drawing on a form</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+</dl>
+<p class="legend"><i class="dot partial"></i><span>Partly implemented</span></p>
+<!-- /children -->
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../about/glossary.html">&larr; Glossary</a><a class="next" href="../learn/install.html">Install UBE &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

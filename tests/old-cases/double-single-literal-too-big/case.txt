@@ -1,0 +1,4 @@
+# A Single literal (!) beyond the largest Single.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = The number 3.5E+38! is too large for a Single (about

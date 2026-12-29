@@ -1,0 +1,3 @@
+# Format of a Long128: without a format and with digit formats and leading zeros, in full (no separators or point: they are regional).
+compiler-exit = 0
+program-exit = 7

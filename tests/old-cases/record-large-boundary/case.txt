@@ -1,0 +1,5 @@
+# T26: records of 65532, 65536 and 65540 bytes (on the stack up to 64 KB, from the system above it) as locals and
+# Function values, 10 calls deep, all 0 at each call, Len; 500 rounds (5000 calls) in 64 MB.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

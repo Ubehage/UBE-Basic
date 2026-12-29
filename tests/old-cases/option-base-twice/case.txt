@@ -1,0 +1,4 @@
+# VB6 (measured): Option Base twice is "Duplicate Option statement".
+compiler-exit = 1
+message = {source}(2,1): error:
+message = (VB6: Duplicate Option statement)

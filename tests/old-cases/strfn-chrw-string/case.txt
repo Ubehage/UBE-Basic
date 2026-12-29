@@ -1,0 +1,4 @@
+# ChrW$ of text reads it as a number when the program runs, as VB6 does (0.0.282; refused until then): "A" is no
+# number, error 13.
+compiler-exit = 0
+program-exit = 13

@@ -1,0 +1,4 @@
+# AddressOf (T42) of a Declare (VB6: Invalid use of AddressOf operator, measured 2026-12-18) is refused with a message.
+compiler-exit = 1
+message = {source}(5,17): error:
+message = GetTickCount is a procedure of a DLL (Declare); AddressOf takes a Sub or Function of the program's own (VB6: Invalid use of AddressOf operator).

@@ -1,0 +1,4 @@
+# A constant is no statement (VB6: Expected procedure, not variable).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = cannot be called

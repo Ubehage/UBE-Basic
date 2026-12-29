@@ -1,0 +1,3 @@
+# Err.Raise with a source and a description (a source was refused until 0.0.251).
+compiler-exit = 0
+program-exit = 0

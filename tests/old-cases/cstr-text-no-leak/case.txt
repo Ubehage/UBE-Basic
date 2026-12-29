@@ -1,0 +1,4 @@
+# CStr of a String and of a Boolean give their Strings back: a million rounds in 64 MB.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

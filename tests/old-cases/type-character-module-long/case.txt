@@ -1,0 +1,4 @@
+# A type character that does not fit, refused (VB6: Type-declaration character does not match declared data type; T34).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = A is a Long, and % is the type character of an Integer; write A or A&

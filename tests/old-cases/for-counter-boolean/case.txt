@@ -1,0 +1,3 @@
+# A Boolean counter is refused, as VB6 refuses it (Type mismatch, measured 2026-12-17; until 0.0.233 "not supported yet").
+compiler-exit = 1
+message = {source}(3,7): error: B is a Boolean; only a variable of a number type can be the counter of a For (VB6: Type mismatch).

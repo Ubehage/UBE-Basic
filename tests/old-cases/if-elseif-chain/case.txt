@@ -1,0 +1,3 @@
+# The first True ElseIf runs, no other (VB6: 2).
+compiler-exit = 0
+program-exit = 2

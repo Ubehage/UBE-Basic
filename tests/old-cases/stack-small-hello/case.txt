@@ -1,0 +1,7 @@
+# A program runs with a small stack: on Linux, started with a stack limit of 256 KB (soft and hard), it keeps a quarter of
+# the stack free below its limit, as another thread does, and works (0.0.300 fix round 4: it kept 1 MB, more than there
+# was, and error 28 ended every program with less than about 2 MB).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-stack-limit = 256

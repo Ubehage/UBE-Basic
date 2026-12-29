@@ -1,0 +1,12 @@
+# A DLL gives back two texts and the first is too large to be taken with the memory left: error 7, the first place
+# keeps its value, the second still gets its new text, nothing leaks. Records of Strings and of Variants, a String
+# array, a Variant holding a Variant array (0.0.288, review rev288e; 0.0.287 and the reviewed 0.0.288 crashed on the
+# Variant array, the DLL writing into the program's own elements). Exit 1 when all rounds were so.
+# Linux: 107 MB (address space, plus the runner's 16 MB) and texts of 35 MB and more, which glibc's malloc gives back
+# to the system when freed: with the Windows sizes in 64 MB, memory freed in one round served the next one or not by a
+# few MB (exit 1 or 2 by the locale loaded).
+linux-program-memory-limit = 107
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

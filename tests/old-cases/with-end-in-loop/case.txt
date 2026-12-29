@@ -1,0 +1,4 @@
+# A With must end before its loop does.
+compiler-exit = 1
+message = {source}(18,3): error:
+message = no With before it

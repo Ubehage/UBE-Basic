@@ -1,0 +1,4 @@
+# IsArray() without its argument (VB6, measured 2026-12-16: Argument not optional; before 0.0.215 UBE gave LBound's message).
+compiler-exit = 1
+message = {source}(5,7): error:
+message = IsArray needs the value it tests, as in IsArray(A) (VB6: Argument not optional).

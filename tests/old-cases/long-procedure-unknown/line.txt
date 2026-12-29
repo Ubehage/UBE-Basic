@@ -1,0 +1,6 @@
+  If X > 3 Then
+    X = X Mod 7
+  Else
+    A((X Mod 10) + 1) = A((X Mod 10) + 1) + 1
+    X = X + 1
+  End If

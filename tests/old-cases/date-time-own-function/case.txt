@@ -1,0 +1,3 @@
+# A Function of the program's own named Time is set only inside it, as any Function; not the clock.
+compiler-exit = 1
+message = {source}(3,3): error: Time is a Function; its value can only be set inside it.

@@ -1,0 +1,3 @@
+# A type character on a variable's name (Dim A%) gives its type, as in VB6 (unsupported before 0.0.197; T34).
+compiler-exit = 0
+program-exit = 0

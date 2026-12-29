@@ -1,0 +1,7 @@
+# T23: an element of an array in a record that an element of an array in a record gives (O(2).Items(3).Arr(4)),
+# read and written, dynamic and fixed: each element has its own indexes (0.0.143 gave Arr both lists:
+# "2 indexes are given", or a fault in the IR). VB6 measured 2026-12-13: the output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

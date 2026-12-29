@@ -1,0 +1,4 @@
+# Me in a module, not a class (VB6: Invalid use of Me keyword).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(7,3): error: Me is the object a class's procedure runs for; a module has none (VB6: Invalid use of Me keyword).

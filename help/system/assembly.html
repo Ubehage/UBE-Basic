@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-doc-path="system/assembly.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Assembly in UBE - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#system/assembly.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
+<header class="page-head"><h1>Assembly in UBE</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Use Asm with variables, on Windows and Linux.</p>
+<!-- body -->
+<section id="overview">
+<p>Instructions for the processor can be written between <a href="../reference/asm.html">Asm</a> and <code>End Asm</code>, in Intel syntax, and can use the variables of the procedure by name. This page assumes that you know x86-64 assembly language.</p>
+<p>The compiler already generates fast code, so measure before you write assembly. It is useful in two cases: for instructions that have no equivalent in Basic, and for processing several values with one instruction (SIMD).</p>
+</section>
+<section><h2 id="variables">Variables</h2>
+<p>The name of a local variable, a parameter or a module-level variable refers to its location in memory. The type of the variable determines the operand size: <code>mov eax, Count</code> reads a Long. This function counts the bits that are set in a number with a single processor instruction.</p>
+<pre data-example="popcnt"><code>Option Console
+Option Explicit
+
+Function BitsSet(ByVal Number As LongLong) As Long
+    Dim Count As Long
+
+    Asm
+        popcnt rax, Number              ' Number is a LongLong: 8 bytes
+        mov Count, eax                  ' Count is a Long: 4 bytes
+    End Asm
+    BitsSet = Count
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "7 has " &amp; BitsSet(7) &amp; " bits set"
+    Console.WriteLine "-1 has " &amp; BitsSet(-1) &amp; " bits set"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="popcnt"><code>7 has 3 bits set
+-1 has 64 bits set</code></pre>
+<ul>
+<li>An instruction can access memory only once. <code>mov A, B</code> with two variables causes a compiler error; copy the value through a register.</li>
+<li>The register must have the same size as the variable. For a Byte or Integer, use <code>movzx</code> or <code>movsx</code>.</li>
+<li>Array elements and fields of records cannot be accessed by name. Obtain their address with <a href="../reference/varptr.html">VarPtr</a> before the block.</li>
+</ul>
+</section>
+<section><h2 id="loops">Loops and arrays</h2>
+<p>Labels can be used inside the block. This function calculates the sum of an array, given the address of its first element.</p>
+<pre data-example="sum"><code>Option Console
+Option Explicit
+
+Function SumOf(ByVal First As LongPtr, ByVal Count As Long) As Long
+    Dim Total As Long
+
+    Asm
+        mov rax, First                  ' rax: address of the next element
+        mov ecx, Count
+        xor edx, edx                    ' edx: the sum
+    again:
+        test ecx, ecx
+        jz done
+        add edx, [rax]
+        add rax, 4                      ' a Long has 4 bytes
+        dec ecx
+        jmp again
+    done:
+        mov Total, edx
+    End Asm
+    SumOf = Total
+End Function
+
+Sub Main()
+    Dim Stock(1 To 4) As Long
+
+    Console.Show
+    Stock(1) = 12: Stock(2) = 40: Stock(3) = 7: Stock(4) = 100
+    Console.WriteLine "In stock: " &amp; SumOf(VarPtr(Stock(1)), 4)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="sum"><code>In stock: 159</code></pre>
+<p>Array bounds are not checked. If the count is too large, the function reads memory outside the array.</p>
+</section>
+<section><h2 id="simd">Processing several values at a time (SIMD)</h2>
+<p>The registers <code>xmm0</code> to <code>xmm15</code> can each contain four Singles. This program increases four prices with one multiplication.</p>
+<pre data-example="simd"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Prices(0 To 3) As Single, Factor As Single
+    Dim Address As LongPtr, i As Long
+
+    Console.Show
+    Prices(0) = 10: Prices(1) = 20: Prices(2) = 50: Prices(3) = 80
+    Factor = 1.5
+    Address = VarPtr(Prices(0))
+    Asm
+        mov rax, Address
+        movss xmm1, Factor
+        shufps xmm1, xmm1, 0            ' copy the factor to all four elements
+        movups xmm0, [rax]              ' four prices
+        mulps xmm0, xmm1
+        movups [rax], xmm0
+    End Asm
+    For i = 0 To 3
+        Console.WriteText Prices(i) &amp; " "
+    Next i
+    Console.WriteLine
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="simd"><code>15 30 75 120</code></pre>
+</section>
+<section><h2 id="registers">Register usage on Windows and Linux</h2>
+<table>
+<tr><th>Registers</th><th>Windows</th><th>Linux</th></tr>
+<tr><td><code>rax rcx rdx r8 r9 r10 r11</code>, <code>xmm0</code> to <code>xmm5</code></td><td>Can be changed</td><td>Can be changed</td></tr>
+<tr><td><code>rsi rdi</code>, <code>xmm6</code> to <code>xmm15</code></td><td>Must be preserved</td><td>Can be changed</td></tr>
+<tr><td><code>rbx r12 r13 r14 r15</code></td><td>Must be preserved</td><td>Must be preserved</td></tr>
+<tr><td><code>rsp rbp</code></td><td colspan="2">Must not be changed, because the variables are accessed through them</td></tr>
+</table>
+<p>The compiler detects which registers the block names, and saves and restores those that must be preserved. Write <code>Asm Uses rbx, rsi</code> if an instruction changes a register without naming it, or to document the registers that are used. <code>Asm SaveAll</code> saves all registers.</p>
+<p>The instructions are the same on Windows and Linux, so a block that only calculates works on both. System calls differ; use <a href="../reference/declare.html">Declare</a> for them.</p>
+</section>
+<section><h2 id="mistakes">Errors in assembly code</h2>
+<p>An invalid instruction causes a compiler error that includes the line number:</p>
+<pre data-example="wrong" data-fails="unknown instruction"><code>Option Console
+
+Sub Main()
+    Dim Count As Long
+    Asm
+        movv eax, Count
+    End Asm
+End Sub</code></pre>
+<pre class="output" data-output="wrong" data-varies><code>Example.bas:6:1: error: invalid instruction mnemonic 'movv'
+movv eax, dword ptr [rbp - 8]
+^~~~
+error: cannot compile inline asm
+1 error generated.
+ube: error: clang failed on C:\Temp\ube-23996\m0-Example.ll</code></pre>
+<p>The first number after the file name is the line number. The second line of the message shows the instruction with the memory location of the variable substituted. Logic errors in valid instructions are not detected: the program crashes or calculates wrong results. An error handler cannot catch such a crash.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/asm.html">Asm</a><a href="../system/memory.html">Memory layout</a><a href="../learn/speed.html">Lesson: Optimizing a program</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../system/memory.html">&larr; Memory layout</a><a class="next" href="../forms/index.html">Forms and controls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

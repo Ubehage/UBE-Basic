@@ -1,0 +1,5 @@
+# With Option Base 1, a constant index 0 is outside the bounds.
+compiler-exit = 1
+message = {source}(4,5): error:
+message = outside
+message = 1 To 3

@@ -1,0 +1,4 @@
+# Case after Case Else (VB6: Case without Select Case).
+compiler-exit = 1
+message = {source}(5,5): error:
+message = Case Else

@@ -1,0 +1,8 @@
+# Errors of the file statements that need no shortage of memory reach the program (T38 (d), 0.0.226): Close
+# and FreeFile with text or Null, Spc and Tab with text, Print # of an object or Nothing. Before, they were lost
+# inside the library. As VB6, measured: each number of a Close is closed as by a Close of its own, and Print #
+# writes the items before an object or Nothing.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

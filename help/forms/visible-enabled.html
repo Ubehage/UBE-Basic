@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/visible-enabled.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Visible and Enabled - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/visible-enabled.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Visible and Enabled</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Show or hide a control, and enable or disable it.</p>
+<!-- body -->
+<section id="overview">
+<p><code>Visible</code> shows or hides a form or control. <code>Enabled</code> enables or disables it: a disabled control is visible but cannot be used.</p>
+<pre class="syntax"><code>object.Visible [= boolean]
+object.Enabled [= boolean]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form or a control. For a control, both properties are <code>True</code> by default.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A disabled control displays its text in gray. It does not respond to the mouse or the keyboard, and the Tab key skips it.</li>
+<li>A mouse click on a disabled control is received by its container: for a control on the form, <code>Form_Click</code> runs.</li>
+<li>A <a href="../forms/frame.html">Frame</a> or <a href="../forms/picturebox.html">PictureBox</a> affects the controls in it: if it is hidden, they are hidden, and if it is disabled, they do not respond to input. Their own properties do not change: <code>Visible</code> and <code>Enabled</code> still return <code>True</code>, and the text of the controls is not gray.</li>
+<li>Code can still change a hidden or disabled control. <code>cmdSave.Value = True</code> runs the <code>Click</code> procedure of a button even if the button is disabled.</li>
+<li><code>SetFocus</code> on a hidden or disabled control, or on a control in a hidden or disabled container, raises error 5 (Invalid procedure call or argument).</li>
+<li>If you hide or disable the control that has the focus, its <a href="../forms/validation.html">Validate</a> event occurs, and then the focus moves to the next control.</li>
+<li><code>Visible</code> of a control returns the setting of the control itself. It can be <code>True</code> while the form is not visible.</li>
+<li>For a form, <code>Visible = True</code> is equivalent to <code>Show</code>, and <code>Visible = False</code> is equivalent to <code>Hide</code>. A form with <code>Enabled = False</code> does not respond to any user input.</li>
+<li><a href="../forms/line-control.html">Line</a> and <a href="../forms/shape.html">Shape</a> have no <code>Enabled</code> property. <a href="../forms/timer-control.html">Timer</a> has no <code>Visible</code> property; its <code>Enabled</code> property starts and stops it.</li>
+<li>While a <a href="../forms/dialogs.html">modal form</a> is open, the other forms do not respond to input, but their <code>Enabled</code> property still returns <code>True</code>.</li>
+</ul>
+</section>
+<section id="choose"><h2>Hiding or disabling a control</h2>
+<p>Disable a control that is temporarily unavailable, for example a Save button when nothing has changed. The user can then see that the function exists. Hide a control that is not relevant in the current situation. To let the user read and copy text but not change it, set <code>Locked</code> of the <a href="../forms/textbox.html">TextBox</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The OK button of this form is enabled only when a name has been entered. The More button shows a second field.</p>
+<p class="file-name">FNew.frm</p>
+<pre data-example="main" data-file="FNew.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FNew
+   BorderStyle     =   3  'Fixed Dialog
+   Caption         =   "New member"
+   ClientHeight    =   2100
+   ClientWidth     =   4500
+   MaxButton       =   0   'False
+   MinButton       =   0   'False
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblName
+      Caption         =   "&amp;Name:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1200
+   End
+   Begin VB.TextBox txtName
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   1
+      Top             =   240
+      Width           =   2700
+   End
+   Begin VB.Label lblPhone
+      Caption         =   "&amp;Telephone:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   780
+      Visible         =   0   'False
+      Width           =   1200
+   End
+   Begin VB.TextBox txtPhone
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   3
+      Top             =   720
+      Visible         =   0   'False
+      Width           =   2700
+   End
+   Begin VB.CommandButton cmdMore
+      Caption         =   "&amp;More"
+      Height          =   435
+      Left            =   240
+      TabIndex        =   4
+      Top             =   1380
+      Width           =   1260
+   End
+   Begin VB.CommandButton cmdOK
+      Caption         =   "OK"
+      Default         =   -1  'True
+      Enabled         =   0   'False
+      Height          =   435
+      Left            =   3000
+      TabIndex        =   5
+      Top             =   1380
+      Width           =   1260
+   End
+End
+Attribute VB_Name = "FNew"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub txtName_Change()
+    cmdOK.Enabled = (Trim(txtName.Text) &lt;&gt; "")
+End Sub
+
+Private Sub cmdMore_Click()
+    Dim Show2 As Boolean
+
+    Show2 = Not txtPhone.Visible
+    lblPhone.Visible = Show2
+    txtPhone.Visible = Show2
+    cmdMore.Caption = IIf(Show2, "&amp;Less", "&amp;More")
+End Sub
+
+Private Sub cmdOK_Click()
+    MsgBox "Welcome, " &amp; Trim(txtName.Text) &amp; "."
+    Unload Me
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FNew.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>OK is disabled at first. It is enabled when you type the first character of the name, and disabled again when you delete the name. More shows the field for the telephone number, and its caption changes to "Less".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/form.html">Form</a> <a href="../forms/focus.html">Focus and tab order</a> <a href="../forms/position.html">Position and size</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/position.html">&larr; Position and size</a><a class="next" href="../forms/index-property.html">Index &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,7 @@
+# Library procedures are read and checked when a program first uses them (since 0.0.158; T27): a Static
+# Function (1, then 2), a Static variable (20, then 40), a module constant and a Private helper reached only
+# through Tally, and its own Const. 1 + 2 + 20 + 40 = 63.
+compiler-exit = 0
+library = lib
+no-message = yes
+program-exit = 63

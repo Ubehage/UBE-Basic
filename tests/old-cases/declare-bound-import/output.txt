@@ -1,0 +1,6 @@
+block True size 100
+value 12345
+freed True
+last error 1234
+GetLastError 1234 1234
+slept

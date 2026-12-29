@@ -1,0 +1,10 @@
+R.V 0 Variant()
+UBound 9 -1
+With RA(1) 9 -1 Variant()
+RA(0).V 9 -1 Variant()
+Mod2.GT.V 9 -1 Variant()
+Mod2.GV 9 -1 Variant()
+holds 5 13 Integer 5
+holds text 13 String text
+ReDim after 0 3
+class 0 Variant() -1

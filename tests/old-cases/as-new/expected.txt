@@ -1,0 +1,93 @@
+start 0
+newunused
+newlocal start
+  init k1
+  run k1
+newlocal end
+  end k1
+  init k2
+is nothing False
+  end k2
+after nothing
+  init k3
+name k3
+  init k4
+  end k3
+typename Kid
+same True
+  end k4
+  init k5
+set from new k5
+  end k5
+  init k6
+  byval k6
+  end k6
+  init k7
+  byref False
+  end k7
+  init k8
+array k8
+  init k9
+array again k8 False
+  end k8
+  end k9
+  init k10
+dynamic k10
+  end k10
+erased
+  init k11
+fail init err 5
+  init k12
+after fail k12
+  end k12
+  init k13
+typeof new True
+  end k13
+  init k14
+field store field
+  end field
+  init k15
+  init k16
+set field k16
+  end k15
+  end k16
+  init k17
+  describe
+described described
+  end described
+lifetime end
+record start
+  init k18
+record name k18
+copy same True
+copy cleared
+  init k19
+array record k19
+  init k20
+array record store stored
+  end stored
+  end k19
+  end k18
+record end
+  init k21
+a1 k21
+  init k22
+a1 again k21 a3 k22
+  end k21
+  end k22
+after redim
+  init k23
+  run k23
+  end k23
+arrays end
+holder made
+  init k24
+holder inner k24
+  end k24
+  init k25
+holder again k25
+  end k25
+  init k26
+common k26
+end of main
+  end k26

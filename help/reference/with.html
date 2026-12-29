@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/with.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>With - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/with.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>With</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Executes statements that refer to one object or record without repeating its name.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>With object
+    [.member = value]
+    [.method]
+    [statements]
+End With</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>An object or a variable of a <a href="../reference/type.html">user-defined type</a>. It can be any expression that returns one, such as <code>Rooms(5)</code> or <code>New Collection</code>.</dd>
+<dt><code>.member</code></dt><dd>A member of <code>object</code>. The leading dot stands for <code>object</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>object</code> is evaluated once, at the start of the block. If you assign another object to the variable inside the block, <code>.member</code> still refers to the original object.</li>
+<li><code>With</code> blocks can be nested. A leading dot refers to the innermost <code>With</code>; to access a member of an outer object, write its full name.</li>
+<li>If the object is <a href="../reference/empty-null-nothing.html">Nothing</a>, accessing a member raises error 91 (Object variable or With block variable not set).</li>
+<li><code>With List(i)</code>, where <code>List</code> is a dynamic array of a user-defined type, locks the array until <code>End With</code>: <a href="../reference/redim.html">ReDim</a> inside the block raises error 10.</li>
+<li>Using a number or a string as <code>object</code> is a compiler error.</li>
+<li>Jumping into the block from outside with <a href="../reference/goto.html">GoTo</a> is a compiler error.</li>
+</ul>
+<h3>Not yet implemented</h3>
+<p>A value of a user-defined type that is stored in a <a href="../reference/variant.html">Variant</a> cannot be used with <code>With</code>; it raises error 424. Copy it to a variable of its type first.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program sets the fields of a record and adds items to a collection. Each <code>With</code> block names its object once.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Type Room
+    Title As String
+    Length As Double
+    Width1 As Double
+End Type
+
+Sub Main()
+    Dim Rooms(1 To 2) As Room
+
+    Console.Show
+    With Rooms(1)
+        .Title = "Kitchen"
+        .Length = 4.5
+        .Width1 = 3
+        Console.WriteLine .Title &amp; ": " &amp; .Length * .Width1 &amp; " m2"
+    End With
+
+    With New Collection                  ' not stored in a variable
+        .Add "table"
+        .Add "chair"
+        Console.WriteLine "Things to buy: " &amp; .Count
+    End With
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Kitchen: 13.5 m2
+Things to buy: 2</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/type.html">Type</a><a href="../reference/set.html">Set</a><a href="../learn/objects.html">Lesson: Objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/while-wend.html">&larr; While...Wend</a><a class="next" href="../reference/exit.html">Exit &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

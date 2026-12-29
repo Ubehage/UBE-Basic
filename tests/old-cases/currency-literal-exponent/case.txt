@@ -1,0 +1,4 @@
+# A Currency number written with an exponent that is too large.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = The number 1E+15@ is too large for a Currency

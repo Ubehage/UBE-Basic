@@ -1,0 +1,3 @@
+# Ten million characters become twenty million bytes at once.
+compiler-exit = 0
+program-exit = 1

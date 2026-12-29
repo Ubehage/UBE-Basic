@@ -1,0 +1,4 @@
+# An error in a continued line is reported at its own line and column.
+compiler-exit = 1
+message = {source}(3,10): error:
+message = Nope

@@ -1,0 +1,294 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  Persistable = 0  'NotPersistable
+  DataBindingBehavior = 0  'vbNone
+  DataSourceBehavior  = 0  'vbNone
+  MTSTransactionMode  = 0  'NotAnMTSObject
+END
+Attribute VB_Name = "ProjectFile"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' The modules of a program: read from a project file (.ube, or VB6's .vbp; owner, 2026-12-26) or taken
+' from a single .bas file. std-lib's own project files are read the same way.
+Option Explicit
+
+Public Name As String            ' the project's Name= (the program's name for Err.Source)
+Public Console As Boolean        ' Console=Yes
+Public Component As Boolean      ' Type=OleDll: a library whose Public classes others use
+Public Description As String      ' what others see of it
+Public CondComp As String        ' CondComp="A = 1 : B = 2": the project's compiler constants
+Public Title As String           ' App.Title; the project's name when the file has none
+Public HelpFile As String
+Public Unattended As Boolean     ' Unattended=1: no boxes, MsgBox and InputBox write to the log
+Public ExeName As String         ' ExeName32=: the program to make when the command line names none
+Public Major As Long             ' the version of the program (App.Major ...)
+Public Minor As Long
+Public Revision As Long
+Public Comments As String
+Public CompanyName As String
+Public FileDescription As String
+Public LegalCopyright As String
+Public LegalTrademarks As String
+Public ProductName As String
+Public IconForm As String         ' the form whose icon the program file gets
+Public HasVersion As Boolean     ' the file has a line about the version: the program gets a version resource
+Public ResPath As String         ' ResFile32=: the .res file with the program's resources, and the line that names it
+Public ResLine As Long
+Public Warnings As String        ' the same for warnings
+Public Faults As String          ' errors in lines of the project file: "file(line): error: text", one per line
+
+Public RefCount As Long          ' the Reference= lines: what each says, and its place ("file(line): warning: ")
+Private mRef() As String
+Private mRefPlace() As String
+
+Private mModName() As String
+Private mModPath() As String
+Private mModLibrary() As Boolean
+Private mModInternal() As Boolean
+Private mModClass() As Boolean
+Private mModForm() As Boolean
+Private mModOuter() As Boolean
+Private mCount As Long
+
+Private Sub Class_Initialize()
+    ReDim mModName(0 To 15): ReDim mModPath(0 To 15): ReDim mModLibrary(0 To 15): ReDim mModInternal(0 To 15)
+    ReDim mModClass(0 To 15): ReDim mModForm(0 To 15): ReDim mModOuter(0 To 15)
+    ReDim mRef(0 To 15): ReDim mRefPlace(0 To 15)
+    Major = 1
+End Sub
+
+Public Property Get Count() As Long
+    Count = mCount
+End Property
+
+Public Property Get Reference(ByVal i As Long) As String
+    Reference = mRef(i)
+End Property
+
+Public Property Get ReferencePlace(ByVal i As Long) As String
+    ReferencePlace = mRefPlace(i)
+End Property
+
+Public Property Get ModName(ByVal i As Long) As String
+    ModName = mModName(i)
+End Property
+
+Public Property Get ModPath(ByVal i As Long) As String
+    ModPath = mModPath(i)
+End Property
+
+Public Property Get ModLibrary(ByVal i As Long) As Boolean
+    ModLibrary = mModLibrary(i)
+End Property
+
+Public Property Get ModInternal(ByVal i As Long) As Boolean
+    ModInternal = mModInternal(i)
+End Property
+
+Public Property Get ModClass(ByVal i As Long) As Boolean
+    ModClass = mModClass(i)
+End Property
+
+' The module is a form's file, or that of a UserControl.
+Public Property Get ModForm(ByVal i As Long) As Boolean
+    ModForm = mModForm(i)
+End Property
+
+' The module has no file: it is what the forms see of the UserControl before it (compiler/DESIGN.md "UserControls").
+Public Property Get ModOuter(ByVal i As Long) As Boolean
+    If i < mCount Then ModOuter = mModOuter(i)
+End Property
+
+' "|name|name|": the program's UserControls.
+Public Property Get ControlNames() As String
+    Dim i As Long
+    ControlNames = "|"
+    For i = 1 To mCount - 1
+        If mModOuter(i) Then ControlNames = ControlNames & mModName(i - 1) & "|"
+    Next
+End Property
+
+Public Sub AddModule(ByVal ModuleName As String, ByVal Path As String, ByVal IsLibrary As Boolean, ByVal Internal As Boolean, _
+    ByVal IsClass As Boolean)
+    If mCount > UBound(mModName) Then
+        Dim k As Long
+        k = mCount * 2 + 1
+        ReDim Preserve mModName(0 To k): ReDim Preserve mModPath(0 To k)
+        ReDim Preserve mModLibrary(0 To k): ReDim Preserve mModInternal(0 To k): ReDim Preserve mModClass(0 To k): ReDim Preserve mModForm(0 To k)
+        ReDim Preserve mModOuter(0 To k)
+    End If
+    mModName(mCount) = ModuleName
+    mModPath(mCount) = Path
+    mModLibrary(mCount) = IsLibrary
+    mModInternal(mCount) = Internal
+    mModClass(mCount) = IsClass
+    mCount = mCount + 1
+End Sub
+
+' Reads a project file and adds its modules. Returns "" or an error message.
+' Lines used: Module=Name; path   Class=Name; path   Name="..."   Console=Yes   CondComp="A = 1 : B = 2"
+' Title= HelpFile= Startup= ExeName32= Path32= Unattended= MajorVer= MinorVer= RevisionVer= Version...=
+' Form=path, UserControl=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
+' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
+' skipped.
+Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
+    Dim text As String, lines() As String, i As Long, ln As String, key As String, value As String
+    Dim folder As String, p As Long, internalList As String, first As Long, outFolder As String, compatLine As Long
+    If Not FileExists(Path) Then Load = "the project file " & Path & " was not found": Exit Function
+    text = ReadTextFile(Path)
+    text = Replace(text, vbCrLf, vbLf)
+    text = Replace(text, vbCr, vbLf)
+    lines = Split(text, vbLf)
+    folder = FolderOf(Path)
+    first = mCount
+    For i = 0 To UBound(lines)
+        ln = Trim$(lines(i))
+        If Left$(ln, 1) = "[" Then Exit For      ' VB6's own sections ([VBCompiler] ...) end the list
+        p = InStr(ln, "=")
+        If p > 1 Then
+            key = LCase$(Trim$(Left$(ln, p - 1)))
+            value = Trim$(Mid$(ln, p + 1))
+            Select Case key
+            Case "module", "class"
+                Dim sc As String, nm As String, fp As String
+                p = InStr(value, ";")
+                If p = 0 Then Load = Path & ": a " & key & "= line needs ""Name; file""": Exit Function
+                nm = Trim$(Left$(value, p - 1))
+                fp = Trim$(Mid$(value, p + 1))
+                ' a project file's folders are written with "\" (as VB6 writes them); Linux needs "/"
+                If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
+                If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
+                AddModule nm, fp, IsLibrary, False, (key = "class")
+            Case "form", "usercontrol"
+                fp = value
+                If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
+                If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
+                nm = fp
+                If FileExists(fp) Then nm = ModuleNameOf(fp)
+                AddModule nm, fp, IsLibrary, False, True
+                mModForm(mCount - 1) = True
+                If key = "usercontrol" Then
+                    AddModule nm & "@", fp, IsLibrary, False, True
+                    mModOuter(mCount - 1) = True
+                End If
+            Case "propertypage", "userdocument", "designer"
+                Load = Path & ": " & Trim$(Left$(ln, InStr(ln, "=") - 1)) & " files are not supported yet"
+                Exit Function
+            Case "type"
+                If Not IsLibrary Then
+                    Select Case LCase$(Unquote(value))
+                    Case "exe"
+                    Case "oledll": Component = True
+                    Case "oleexe": Warning Path, i, "an ActiveX EXE cannot be made yet: this makes an ordinary program, whose classes other programs cannot use"
+                    Case "control": Warning Path, i, "an ActiveX control cannot be made yet: this makes an ordinary program"
+                    Case Else: Warning Path, i, "unknown Type " & Unquote(value) & ": this makes an ordinary program"
+                    End Select
+                End If
+            Case "reference"
+                If Not IsLibrary Then
+                    If RefCount > UBound(mRef) Then ReDim Preserve mRef(0 To RefCount * 2): ReDim Preserve mRefPlace(0 To RefCount * 2)
+                    mRef(RefCount) = value
+                    mRefPlace(RefCount) = Path & "(" & CStr(i + 1) & "): warning: "
+                    RefCount = RefCount + 1
+                End If
+            Case "object"
+                If Not IsLibrary Then
+                    nm = Trim$(Mid$(value, InStrRev(value, ";") + 1))
+                    ' (that one is built in)
+                    If LCase$(nm) <> "sysinfo.ocx" Then Warning Path, i, "the controls of " & nm & " cannot be used yet"
+                End If
+            Case "name"
+                If Not IsLibrary Then Name = Unquote(value)
+            Case "console"
+                If Not IsLibrary Then
+                    Console = (LCase$(Unquote(value)) = "yes")
+                    If Not Console And LCase$(Unquote(value)) <> "no" Then Fault Path, i, "Console takes Yes (a console program) or No (a windowed one), not " & Unquote(value)
+                End If
+            Case "startup"
+                ' Main is the only start of a program (owner, 2026-12-26)
+                value = Unquote(value)
+                If Not IsLibrary And value <> "" And LCase$(value) <> "sub main" And LCase$(value) <> "(none)" Then
+                    Fault Path, i, "a program starts in Sub Main, not in " & value & ": write Startup=""Sub Main"" and, in a module, " & _
+                        "Sub Main with the lines " & value & ".Show and End Sub"
+                End If
+            Case "compatiblemode": If Not IsLibrary And Unquote(value) = "2" Then compatLine = i + 1
+            Case "title": Title = Unquote(value)
+            Case "description": If Not IsLibrary Then Description = Unquote(value)
+            Case "resfile32"
+                fp = Unquote(value)
+                If fp = "" Then Fault Path, i, "ResFile32 names no file"
+                If PathSeparator() = "/" Then fp = Replace(fp, "\", "/")
+                If Not IsAbsolute(fp) Then fp = folder & PathSeparator() & fp
+                If Not IsLibrary Then ResPath = fp: ResLine = i + 1
+            Case "iconform": IconForm = Unquote(value)
+            Case "helpfile": HelpFile = Unquote(value)
+            Case "exename32": ExeName = Unquote(value)
+            Case "path32": outFolder = Unquote(value)
+            Case "unattended": Unattended = (Val(value) <> 0)
+            Case "majorver": Major = VersionPart(Path, i, value): HasVersion = True
+            Case "minorver": Minor = VersionPart(Path, i, value): HasVersion = True
+            Case "revisionver": Revision = VersionPart(Path, i, value): HasVersion = True
+            Case "versioncomments": Comments = Unquote(value): HasVersion = True
+            Case "versioncompanyname": CompanyName = Unquote(value): HasVersion = True
+            Case "versionfiledescription": FileDescription = Unquote(value): HasVersion = True
+            Case "versionlegalcopyright": LegalCopyright = Unquote(value): HasVersion = True
+            Case "versionlegaltrademarks": LegalTrademarks = Unquote(value): HasVersion = True
+            Case "versionproductname": ProductName = Unquote(value): HasVersion = True
+            Case "condcomp"
+                If Not IsLibrary Then CondComp = Unquote(value)
+            Case "internal"
+                internalList = internalList & "," & LCase$(Replace(Unquote(value), " ", "")) & ","
+            End Select
+        End If
+    Next
+    If Component And compatLine > 0 Then Warning Path, compatLine - 1, "the component does not take over the numbers of the older one that CompatibleEXE32 names: " & _
+        "programs that were compiled for that one must be compiled again"
+    If internalList <> "" Then
+        For i = first To mCount - 1
+            If InStr(internalList, "," & LCase$(mModName(i)) & ",") > 0 Then mModInternal(i) = True
+        Next
+    End If
+    If ExeName <> "" And Not IsLibrary Then
+        If PathSeparator() = "/" Then outFolder = Replace(outFolder, "\", "/")
+        If outFolder <> "" Then
+            If Not IsAbsolute(outFolder) Then outFolder = folder & PathSeparator() & outFolder
+        Else
+            outFolder = folder
+        End If
+        ExeName = outFolder & PathSeparator() & ExeName
+    End If
+End Function
+
+Private Sub Warning(ByVal Path As String, ByVal Index As Long, ByVal Text As String)
+    Warnings = Warnings & Path & "(" & CStr(Index + 1) & "): warning: " & Text & vbLf
+End Sub
+
+Private Sub Fault(ByVal Path As String, ByVal Index As Long, ByVal Text As String)
+    Faults = Faults & Path & "(" & CStr(Index + 1) & "): error: " & Text & vbLf
+End Sub
+
+' A number of the version, 0 to 32767 (VB6's own box takes 0 to 9999).
+Private Function VersionPart(ByVal Path As String, ByVal Index As Long, ByVal Value As String) As Long
+    Dim d As Double
+    d = Val(Value)
+    If d < 0 Or d > 32767 Or d <> Int(d) Then Fault Path, Index, "a number of the version is 0 to 32767" Else VersionPart = d
+End Function
+
+Private Function Unquote(ByVal s As String) As String
+    If Len(s) >= 2 And Left$(s, 1) = """" And Right$(s, 1) = """" Then s = Replace(Mid$(s, 2, Len(s) - 2), """""", """")
+    Unquote = s
+End Function
+
+Public Function FolderOf(ByVal Path As String) As String
+    Dim p As Long
+    p = InStrRev(Path, "\")
+    If InStrRev(Path, "/") > p Then p = InStrRev(Path, "/")
+    If p = 0 Then FolderOf = "." Else FolderOf = Left$(Path, p - 1)
+End Function
+
+Private Function IsAbsolute(ByVal Path As String) As Boolean
+    IsAbsolute = (Mid$(Path, 2, 1) = ":") Or (Left$(Path, 1) = "\") Or (Left$(Path, 1) = "/")
+End Function

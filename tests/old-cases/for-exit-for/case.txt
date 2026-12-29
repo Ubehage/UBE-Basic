@@ -1,0 +1,3 @@
+# Exit For (VB6: 4 4).
+compiler-exit = 0
+program-exit = 44

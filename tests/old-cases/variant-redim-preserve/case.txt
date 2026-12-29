@@ -1,0 +1,9 @@
+# ReDim Preserve of a Variant (0.0.180): As of another type is 13 and V is kept; Preserve on a number is 13 after
+# the bounds are worked out (Bump runs once) and before a bounds error; the last dimension's lower bound may
+# change and the elements keep their places; fewer elements give back the rest (Strings, objects); As Object,
+# a class, Date, Currency, Single, Boolean (False elements), Integer, Double; ReDim of a record's Variant member;
+# another number of dimensions is 9. VB6's output, measured 2026-12-14 (Collection replaced by a class).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

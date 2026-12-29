@@ -1,0 +1,9 @@
+Type=Exe
+Module=Report; Report.bas
+Module=Tests; Main.bas
+Form=Source.frm
+Form=Target.frm
+Module=Api; Api.bas
+Form=FKeep.frm
+Startup="Sub Main"
+Name="OleTwo"

@@ -1,0 +1,4 @@
+# Too many arguments (VB6: Wrong number of arguments).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = 1 argument

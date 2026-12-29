@@ -1,0 +1,5 @@
+# Whole-number results between steps must fit 64 bits, or the statement fails with error 6 (owner, 2026-12-14:
+# "accept 64bit as the limit"): +, -, * beyond 64 bits, the smallest LongLong negated or \ -1. Mod -1 and steps
+# that fit stay fine. Each bit of the exit code is one statement that behaved so.
+compiler-exit = 0
+program-exit = 255

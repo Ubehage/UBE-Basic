@@ -1,0 +1,4 @@
+# Asm (T44): an instruction on the line of Asm is an error at it; the instructions follow on the lines after it.
+compiler-exit = 1
+message = {source}(2,7): error:
+message = After Asm its line holds nothing, Uses

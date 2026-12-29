@@ -1,0 +1,5 @@
+# The smallest and largest Long, and the member after the smallest (VB6, measured 2026-12-10); hex
+# values as VB6 reads them (&HFFFFFFFF is -1).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

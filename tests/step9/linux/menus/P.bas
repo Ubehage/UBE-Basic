@@ -1,0 +1,20 @@
+Attribute VB_Name = "P"
+Option Explicit
+Option Console
+Const M1 = "A2=A longer item|&Due^Del~cg" & vbLf & "A=&Open^Ctrl+O|&Save~g|Chec&ked^Shift+Ctrl+F12~c|-|&More~>A2|&Other~rc|Gray more~g>A2" & vbLf & "B=One &item~d|bar break~b|break~n|after" & vbLf & "bar=&File~>A|&Edit~>B|&Gray~g>B|&Run"
+Const M2 = "S=1 a|2 b|3 c|4 d|5 e|6 f|7 g~c|8 h|9 i|10 j|11 k|-|12 l" & vbLf & "T=First|&Second|-|-|&Third~>S|S&econd|Last~>S" & vbLf & "bar=T~>T|S~>S|A long title that needs room~>T|Another &one~>S|One && more|Last~>T"
+Sub Main()
+    Dim f As String, s As String, a() As String
+    a = Split(Command$ & " 0  ", " ")
+    MenuStart "out/p.txt", Val(a(1))
+    MenuBench.mTrace = Len(Trim$(a(2))) > 0
+    Open a(0) For Input As #5
+    Do Until EOF(5)
+        Line Input #5, s
+        a = Split(s, "|")
+        ReDim Preserve a(0 To 3)
+        If a(3) = "" Then a(3) = "100,100,400,300"
+        If a(2) <> "" Then MenuBench.Compare a(0), IIf(Left$(a(0), 1) = "2", M2, M1), a(1), a(2), a(3)
+    Loop
+    MenuEnd
+End Sub

@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/drag-members.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Drag members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drag-members.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Drag members</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Drag, DragMode, DragIcon, DragDrop and DragOver.</p>
+<!-- body -->
+<section id="overview">
+<p>These members let the user drag a control of the program and drop it on another control or on a form. <a href="../forms/drag-and-drop.html">Drag and drop</a> explains how they work together.</p>
+<pre class="syntax"><code>control.DragMode [= mode]
+Set control.DragIcon = picture
+control.Drag [action]
+
+Private Sub target_DragOver(Source As Control, X As Single, Y As Single, _
+    State As Integer)
+Private Sub target_DragDrop(Source As Control, X As Single, Y As Single)</code></pre>
+<dl>
+<dt><code>control</code></dt><dd>The control to drag. All controls except <code>Line</code>, <code>Shape</code>, <code>Timer</code> and <code>Menu</code> have these members.</dd>
+<dt><code>mode</code></dt><dd><code>vbManual</code> (0, the default): dragging is started only by <code>Drag</code>. <code>vbAutomatic</code> (1): pressing the left mouse button on the control starts dragging.</dd>
+<dt><code>picture</code></dt><dd>An icon that is displayed as the pointer during dragging. If omitted, a gray outline of the control follows the pointer.</dd>
+<dt><code>action</code></dt><dd><code>vbCancel</code> (0) cancels dragging, <code>vbBeginDrag</code> (1) starts it, <code>vbEndDrag</code> (2) drops the control. If omitted, <code>vbBeginDrag</code>.</dd>
+<dt><code>target</code></dt><dd>The control or form under the pointer.</dd>
+<dt><code>Source</code></dt><dd>The control that is being dragged.</dd>
+<dt><code>X</code>, <code>Y</code></dt><dd>The position of the pointer in the target, in the same unit as in <a href="../forms/mouse-events.html">MouseMove</a>.</dd>
+<dt><code>State</code></dt><dd><code>vbEnter</code> (0): the pointer has entered the target. <code>vbLeave</code> (1): it has left the target. <code>vbOver</code> (2): it is moving over the target.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="order"><h2>Order of the events</h2>
+<table>
+<thead><tr><th>Action</th><th>Events</th></tr></thead>
+<tbody>
+<tr><td>Dragging starts</td><td><code>DragOver</code> of the source itself with <code>vbEnter</code>, because the pointer is over it</td></tr>
+<tr><td>The pointer moves to another target</td><td><code>DragOver</code> of the previous target with <code>vbLeave</code>, then <code>DragOver</code> of the new target with <code>vbEnter</code></td></tr>
+<tr><td>The button is released</td><td><code>DragDrop</code> of the target. <code>DragOver</code> with <code>vbLeave</code> does not occur.</td></tr>
+<tr><td>The button is released outside the forms of the program, or dragging is canceled</td><td>No <code>DragDrop</code></td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Dropping a control does not move it. The <code>DragDrop</code> procedure of the target determines what happens.</li>
+<li>With <code>vbAutomatic</code>, the control receives no <code>MouseDown</code>, <code>MouseUp</code> or <code>Click</code> for the left button, and a click does not set the focus to it. A click without movement drops the control on itself. If you need both, use <code>vbManual</code> and call <code>Drag</code> in <code>MouseDown</code> or <code>MouseMove</code>.</li>
+<li>If <code>Drag</code> is called in <code>MouseDown</code>, <code>MouseUp</code> and <code>Click</code> do not occur.</li>
+<li><code>Source</code> can be any control. Test it with <code>TypeOf</code>, or compare its name or <code>Tag</code>, before you use it.</li>
+<li>A disabled control cannot be a target. Its container, for example the form, receives the events instead.</li>
+<li>Pressing Esc does not cancel dragging. To provide this, call <code>Drag vbCancel</code>, for example in a <code>Timer</code> event. During dragging, no keyboard events occur.</li>
+<li><code>Drag vbCancel</code> and <code>Drag vbEndDrag</code> have no effect if the control is not being dragged.</li>
+<li>These members work only within the program. To exchange data with other programs, use the <a href="../forms/ole-drag-members.html">OLE drag members</a>.</li>
+</ul>
+</section>
+<section id="errors"><h2>Errors</h2>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>5 (Invalid procedure call or argument)</td><td><code>action</code> is not 0, 1 or 2.</td></tr>
+<tr><td>380 (Invalid property value)</td><td><code>mode</code> is not 0 or 1, or <code>picture</code> is not an icon.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program is a floor plan of a restaurant. The tables are labels that can be dragged to another position. <code>MouseDown</code> stores the point at which the table was grabbed, so that the table is dropped exactly where its outline was displayed. The four tables use one event procedure, because they are a <a href="../forms/control-arrays.html">control array</a>.</p>
+<p class="file-name">FPlan.frm</p>
+<pre data-example="main" data-file="FPlan.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FPlan
+   Caption         =   "Floor plan"
+   ClientHeight    =   3900
+   ClientWidth     =   6000
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblTable
+      Alignment       =   2
+      BackColor       =   &amp;H0080C0FF&amp;
+      BorderStyle     =   1
+      Height          =   750
+      Index           =   0
+      Left            =   300
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1200
+   End
+   Begin VB.Label lblStatus
+      Alignment       =   2
+      Caption         =   "Drag the tables to arrange the room."
+      Height          =   255
+      Left            =   0
+      TabIndex        =   1
+      Top             =   3540
+      Width           =   6000
+   End
+End
+Attribute VB_Name = "FPlan"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private GrabX As Single, GrabY As Single       ' offset in the table
+
+Private Sub Form_Load()
+    Dim i As Integer
+
+    For i = 0 To 3
+        If i &gt; 0 Then Load lblTable(i)
+        lblTable(i).Caption = "Table " &amp; i + 1
+        lblTable(i).Left = 300 + 1400 * i
+        lblTable(i).Visible = True
+    Next i
+End Sub
+
+Private Sub lblTable_MouseDown(Index As Integer, Button As Integer, _
+        Shift As Integer, X As Single, Y As Single)
+    If Button &lt;&gt; vbLeftButton Then Exit Sub
+    GrabX = X
+    GrabY = Y
+    lblTable(Index).Drag vbBeginDrag
+End Sub
+
+Private Sub Form_DragDrop(Source As Control, X As Single, Y As Single)
+    Source.Move X - GrabX, Y - GrabY
+    lblStatus.Caption = Source.Caption &amp; " was moved."
+End Sub
+
+Private Sub lblTable_DragDrop(Index As Integer, Source As Control, _
+        X As Single, Y As Single)
+    If Source.Index &lt;&gt; Index Then
+        lblStatus.Caption = "This place is taken by " &amp; _
+            lblTable(Index).Caption &amp; "."
+    End If
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FPlan.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Four orange tables are displayed in a row. Drag a table: an outline follows the pointer, and the table moves there when you release the button. If you release it over another table, that table is the target, and the dragged table stays at its position.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drag-and-drop.html">Drag and drop</a> <a href="../forms/ole-drag-members.html">OLE drag members</a> <a href="../forms/mouse-constants.html">Mouse and drag constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/mouse-events.html">&larr; Mouse events and pointer</a><a class="next" href="../forms/ole-drag-members.html">OLE drag members &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

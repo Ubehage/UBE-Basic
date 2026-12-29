@@ -1,0 +1,4 @@
+# A number or a Boolean stored in a String becomes its decimal digits, or "True"/"False" (VB6, measured
+# 2026-12-09, also on a Danish PC); beyond a LongLong it is error 6 and the String is kept.
+compiler-exit = 0
+program-exit = 13

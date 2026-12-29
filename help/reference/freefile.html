@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/freefile.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FreeFile - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/freefile.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>FreeFile</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns an unused file number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>FreeFile [(range)]</code></pre>
+<dl>
+<dt><code>range</code></dt><dd>The range from which the number is selected. If 0 or omitted, the range is 1 to 255. With any other value, it is 256 to 32767.</dd>
+</dl>
+<p>Returns the lowest <a href="../about/glossary.html#file-number">file number</a> that is not in use, as an <a href="../reference/integer.html">Integer</a>. Use it in procedures that open files, so that they do not depend on which file numbers the rest of the program uses.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>FreeFile does not reserve the number. The number is in use only after a file has been opened with it, so call FreeFile again <strong>after</strong> each <a href="../reference/open.html">Open</a>. Two consecutive calls return the same number.</li>
+<li>If all numbers in the range are in use, <a href="../tables/error-numbers.html">error 67</a> (Too many files) is raised.</li>
+<li>If several <a href="../threads/index.html">threads</a> open files, two of them can receive the same number. Enclose FreeFile and Open in a <a href="../reference/synclock.html">SyncLock</a> block, or use a separate range of numbers for each thread.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program copies the lines of a file to another file and adds line numbers. FreeFile returns a separate file number for each file.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub NumberLines(ByVal Source As String, ByVal Target As String)
+    Dim FileIn As Integer, FileOut As Integer, Text As String, Num As Long
+
+    FileIn = FreeFile
+    Open Source For Input As #FileIn
+    FileOut = FreeFile                    ' after Open; otherwise the same
+    Open Target For Output As #FileOut
+    Console.WriteLine "Using #" &amp; FileIn &amp; " and #" &amp; FileOut
+    Do Until EOF(FileIn)
+        Line Input #FileIn, Text
+        Num = Num + 1
+        Print #FileOut, Num &amp; ". " &amp; Text
+    Loop
+    Close #FileIn, #FileOut
+End Sub
+
+Sub Main()
+    Dim Text As String
+
+    Console.Show
+    Open "steps.txt" For Output As #1
+    Print #1, "Boil the water"
+    Print #1, "Add the tea"
+    Close #1
+
+    Open "other.txt" For Output As #1     ' number 1 is now in use
+    NumberLines "steps.txt", "numbered.txt"
+    Close #1
+
+    Open "numbered.txt" For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Text
+        Console.WriteLine Text
+    Loop
+    Close #1
+    Kill "steps.txt"
+    Kill "numbered.txt"
+    Kill "other.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Using #2 and #3
+1. Boil the water
+2. Add the tea</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/open.html">Open</a><a href="../reference/close.html">Close</a><a href="../library/files.html">Working with files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/reset.html">&larr; Reset</a><a class="next" href="../reference/print-file.html">Print # &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

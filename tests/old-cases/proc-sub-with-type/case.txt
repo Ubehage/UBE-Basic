@@ -1,0 +1,3 @@
+# A Sub has no type (VB6: Expected: end of statement).
+compiler-exit = 1
+message = {source}(1,9): error:

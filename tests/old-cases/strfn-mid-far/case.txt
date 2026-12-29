@@ -1,0 +1,4 @@
+# Mid$ far past the end: "" and the rest, no error (VB6 gives error 5 at 2147483646 and up, a 32-bit limit).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

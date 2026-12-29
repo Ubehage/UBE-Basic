@@ -1,0 +1,3 @@
+# An element of a String array is 8 bytes: the address of its characters, 0 while it is empty.
+compiler-exit = 0
+program-exit = 7

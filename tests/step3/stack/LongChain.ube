@@ -1,0 +1,4 @@
+Type=Exe
+Class=Node; Node.cls
+Module=M; Main.bas
+Console=Yes

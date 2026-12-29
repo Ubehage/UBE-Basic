@@ -1,0 +1,5 @@
+Type=Exe
+Module=UdtLeak; UdtLeak.bas
+Class=UdtObj; UdtObj.cls
+Name="UdtLeak"
+Console=Yes

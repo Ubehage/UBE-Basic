@@ -1,0 +1,5 @@
+# String arrays are copied String by String; arrays in a record, as the compiler's own name tables grow
+# (OldKeys = Names.Keys).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

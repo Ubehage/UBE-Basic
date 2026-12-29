@@ -1,0 +1,4 @@
+# A number too large for its member is refused when compiling.
+compiler-exit = 1
+message = {source}(6,9): error:
+message = does not fit

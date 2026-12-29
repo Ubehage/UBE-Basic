@@ -1,0 +1,3 @@
+# =< is not an operator.
+compiler-exit = 1
+message = {source}(2,13): error:

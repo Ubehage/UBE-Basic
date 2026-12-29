@@ -1,0 +1,22 @@
+record variant rv 4
+record object rv 6
+record object name ro
+record object count 4
+module kept kept
+variant element a1 8
+variant element name a1b
+empty element err 424
+object element b2
+object element count 3
+nothing element err 91
+function f 10
+  end f
+  end g
+chain a1b 12
+chain name chained
+many 1000003
+  end b2
+  end chained
+  end ro
+end of main
+  end kept

@@ -1,0 +1,4 @@
+# A negative number alone cannot fit in a Byte.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = does not fit in a Byte

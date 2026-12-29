@@ -1,0 +1,68 @@
+# VB6 measuring run 2026-12-28 13:17:11, LCID 1030, MdiUse
+## the MDI form alone |
+##    title [Frame] caption [Frame] active none, 2 forms
+##    menu  [&File]10{ [&New]0 }
+ActiveForm Is Nothing -> Boolean True
+## b maximized | Resize 0 7140x3495 Resize 0 7140x3495 Resize 2 8940x5640
+##    title [Frame - [Doc]] caption [Frame] active b, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Edit]10{ [&Copy]0 } []4 []4 []4
+## another title in b |
+##    title [Frame - [Doc]] caption [Frame] active b, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Change]10{ [&Copy]0 } []4 []4 []4
+## one more title in b |
+##    title [Frame - [Doc]] caption [Frame] active b, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Change]10{ [&Copy]0 } [E&xtra]0 []4 []4 []4
+## the first one hidden |
+##    title [Frame - [Doc]] caption [Frame] active b, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [E&xtra]0 []4 []4 []4
+## b maximized, its bar changed | <shot 1>
+## no title left |
+##    title [Frame - [Doc]] caption [Frame] active b, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } []4 []4 []4
+## and there again |
+##    title [Frame - [Doc]] caption [Frame] active b, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Change]10{ [&Copy]0 } []4 []4 []4
+## the MDI form's own menu changed |
+##    title [Frame - [Doc]] caption [Frame] active b, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Change]10{ [&Copy]0 } []4 []4 []4
+## a active, also maximized | Resize 0 7140x3495 Resize 2 8940x5640
+##    title [Frame - [Doc]] caption [Frame] active a, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Edit]10{ [&Copy]0 } []4 []4 []4
+## b.WindowState = 0 |
+##    title [Frame - [Doc]] caption [Frame] active a, 4 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Edit]10{ [&Copy]0 } []4 []4 []4
+## a unloaded while maximized | Unload a Resize 2 8940x5640
+##    title [Frame - [Doc]] caption [Frame] active b, 3 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Change]10{ [&Copy]0 } []4 []4 []4
+## b alone | <shot 2>
+## the dialog is open; active form FAsk |
+## dialog over the MDI form | <shot 3>
+Show vbModal, b -> Empty
+## after the dialog |
+##    title [Frame - [Doc]] caption [Frame] active b, 3 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Change]10{ [&Copy]0 } []4 []4 []4
+the focus is back on b -> Boolean True
+## b hidden | Resize 2 7140x3495
+##    title [Frame] caption [Frame] active none, 3 forms
+##    menu  [&Datei]10{ [&New]0 }
+ActiveForm Is Nothing -> Boolean True
+## b shown again | Resize 2 8940x5640
+##    title [Frame - [Doc]] caption [Frame] active b, 3 forms
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&Change]10{ [&Copy]0 } []4 []4 []4
+## a picture behind, b minimized | Resize 1 0x0
+##    title [Frame] caption [Frame] active b, 3 forms
+##    menu  [&Change]10{ [&Copy]0 }
+## the picture | <shot 4>
+Left of a minimized one -> error 384 (A form can't be moved or sized while minimized or maximized)
+Controls.Add of a menu -> error 720 ('Menu' is not a valid control type)
+Controls.Add of a label -> error 726 (Control 'Label' does not have the align property, so it cannot be placed directly on the MDI form)
+Controls.Add of a picture box -> Integer 1
+## a side bar | Resize 0 7140x3495
+##    title [Frame] caption [Frame] active b, 3 forms
+##    menu  [&Change]10{ [&Copy]0 }
+## with a side bar | <shot 5>
+ScaleWidth -> Single 7440
+## FFrame loaded again by looking at it | Unload b
+##    title [Frame] caption [Frame] active none, 2 forms
+##    menu  [&File]10{ [&New]0 }
+# end

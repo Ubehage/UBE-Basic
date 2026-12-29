@@ -1,0 +1,6 @@
+# A recursive Function that returns a record with Strings: every level's Strings are freed, 100 times 1000
+# deep, in 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

@@ -1,0 +1,9 @@
+# While a DLL call holds a record's dynamic array (the record, the array, or an element of it), the callback copies
+# another record over the record holding it or Erases a fixed array of such records: no error, the program's new
+# value stays and the array the call held is given back after it (VB6, measured for a ByRef element: dyn-type-lock).
+# ReDim, Erase or an array assigned to the array of records it is in (now locked during the call), or ReDim of the
+# held array: error 10, nothing changed. 0.0.288; 0.0.287 crashed (0xC0000005).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

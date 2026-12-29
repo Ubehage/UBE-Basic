@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/quiz.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Quiz - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/quiz.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Small programs</p>
+<header class="page-head"><h1>Quiz</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Reads questions from a file and counts the correct answers.</p>
+<!-- body -->
+<section id="overview">
+<p>This quiz program reads its questions from a file, so they can be changed with a text editor without changing the program. It demonstrates <a href="../library/text-files.html">text files</a>, arrays of <a href="../learn/own-types.html">user-defined types</a> and validation of user input.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p>Each line of the file contains a question, the correct answer and two wrong answers, separated by vertical bars (<code>|</code>). To make the example complete, the program first creates the file.</p>
+<pre data-example="main" data-input="1&#10;3&#10;hello&#10;2&#10;"><code>Option Console
+Option Explicit
+
+Private Type Question
+    Text As String
+    Answers(1 To 3) As String
+    RightOne As Long            ' index of the correct answer
+End Type
+
+Const FILE_NAME = "quiz.txt"
+
+Sub Main()
+    Dim Questions() As Question, i As Long, Points As Long
+
+    Console.Show
+    WriteQuestions
+    ReadQuestions Questions
+    For i = LBound(Questions) To UBound(Questions)
+        Console.WriteLine "Question " &amp; i &amp; ": " &amp; Questions(i).Text
+        If Ask(Questions(i)) Then
+            Points = Points + 1
+            Console.WriteLine "Right!"
+        Else
+            Console.WriteLine "No, it is " &amp; _
+                Questions(i).Answers(Questions(i).RightOne) &amp; "."
+        End If
+        Console.WriteLine
+    Next i
+    Console.WriteLine "You have " &amp; Points &amp; " of " &amp; _
+        UBound(Questions) &amp; " points."
+    Select Case Points / UBound(Questions)
+        Case 1:         Console.WriteLine "Perfect!"
+        Case Is &gt;= 0.5: Console.WriteLine "Well done."
+        Case Else:      Console.WriteLine "Try again tomorrow."
+    End Select
+    Kill FILE_NAME
+End Sub
+
+' Shows the answers and reads a choice. Returns True if it is correct.
+Function Ask(ByRef Item As Question) As Boolean
+    Dim i As Long, Reply As String
+
+    For i = 1 To 3
+        Console.WriteLine "  " &amp; i &amp; ") " &amp; Item.Answers(i)
+    Next i
+    Do
+        Console.WriteText "Your answer: "
+        Reply = Trim$(Console.ReadLine)
+        If Reply Like "[1-3]" Then Exit Do
+        Console.WriteLine "Please type 1, 2 or 3."
+    Loop
+    Console.WriteLine
+    Ask = (CLng(Reply) = Item.RightOne)
+End Function
+
+' Reads the file into an array, one element for each line
+Sub ReadQuestions(ByRef Questions() As Question)
+    Dim FileNo As Integer, Row As String, Parts() As String, Total As Long
+    Dim i As Long, Place As Long
+
+    FileNo = FreeFile
+    Open FILE_NAME For Input As #FileNo
+    Do Until EOF(FileNo)
+        Line Input #FileNo, Row
+        Parts = Split(Row, "|")
+        If UBound(Parts) = 3 Then       ' skip invalid lines
+            Total = Total + 1
+            ReDim Preserve Questions(1 To Total)
+            With Questions(Total)
+                .Text = Parts(0)
+                ' Vary the position of the correct answer
+                .RightOne = Total Mod 3 + 1
+                For i = 0 To 2
+                    Place = (.RightOne - 1 + i) Mod 3 + 1
+                    .Answers(Place) = Parts(i + 1)
+                Next i
+            End With
+        End If
+    Loop
+    Close #FileNo
+End Sub
+
+Sub WriteQuestions()
+    Dim FileNo As Integer
+
+    FileNo = FreeFile
+    Open FILE_NAME For Output As #FileNo
+    Print #FileNo, "How many legs has a spider?|8|6|10"
+    Print #FileNo, "Which planet is closest to the sun?|Mercury|Venus|Mars"
+    Print #FileNo, "What is 7 * 8?|56|54|63"
+    Close #FileNo
+End Sub</code></pre>
+<h3>Output</h3>
+<p>The user entered <code>1</code>, <code>3</code>, <code>hello</code> and <code>2</code>. In a terminal the input is also visible; it is not part of the output shown here.</p>
+<pre class="output" data-output="main"><code>Question 1: How many legs has a spider?
+  1) 10
+  2) 8
+  3) 6
+Your answer:
+No, it is 8.
+
+Question 2: Which planet is closest to the sun?
+  1) Venus
+  2) Mars
+  3) Mercury
+Your answer:
+Right!
+
+Question 3: What is 7 * 8?
+  1) 56
+  2) 54
+  3) 63
+Your answer: Please type 1, 2 or 3.
+Your answer:
+No, it is 56.
+
+You have 1 of 3 points.
+Try again tomorrow.</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<ul>
+<li><strong>The type <code>Question</code></strong> groups the data of one question: the text, the three answers and the index of the correct one. The array contains one such record for each question.</li>
+<li><strong><a href="../reference/line-input-file.html">Line Input #</a></strong> reads a whole line, whatever characters it contains. <a href="../reference/split.html">Split</a> divides it at the vertical bars. The first element has the index 0, so a valid line results in the elements 0 to 3. Empty and invalid lines are skipped.</li>
+<li><strong>Position of the correct answer.</strong> In the file the correct answer is always first, which makes the file simple to write. The program places it at position 2, then 3, then 1. <code>Mod 3</code> makes the positions repeat, so that 1 follows 3.</li>
+<li><strong>Input validation.</strong> <a href="../reference/like.html">Like "[1-3]"</a> is True for exactly one character from 1 to 3. For any other input, <code>Ask</code> displays a message and repeats the prompt. Always validate user input before you use it.</li>
+<li><strong>The final message</strong> depends on the points divided by the number of questions, so it remains appropriate when questions are added to the file.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Remove <code>WriteQuestions</code> and <code>Kill</code>, and write your own <code>quiz.txt</code>.</li>
+<li>Choose the position of the correct answer with <a href="../reference/rnd.html">Rnd</a>. Call <a href="../reference/randomize.html">Randomize</a> first.</li>
+<li>Give the user a second attempt, worth half a point.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/files.html">Lesson: Reading and writing files</a><a href="../reference/split.html">Split</a><a href="../reference/like.html">Like</a><a href="../examples/sales-report.html">Sales report</a><a href="../learn/project-guessing-game.html">Lesson: Project: a guessing game</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/number-converter.html">&larr; Number converter</a><a class="next" href="../examples/sales-report.html">Sales report &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

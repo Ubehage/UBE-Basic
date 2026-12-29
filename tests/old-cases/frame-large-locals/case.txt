@@ -1,0 +1,3 @@
+# Four local records of 16 KB: copied (memcpy), cleared at the start (memset), a 64 KB frame (__chkstk).
+compiler-exit = 0
+program-exit = 12

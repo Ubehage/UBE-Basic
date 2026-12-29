@@ -1,0 +1,6 @@
+z0 T
+zlt T
+b0 F
+bf T
+tt T
+w32 T

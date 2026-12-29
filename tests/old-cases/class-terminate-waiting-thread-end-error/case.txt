@@ -1,0 +1,10 @@
+# An error that leaves the Class_Terminate of an object that waited for room and ends as its thread ends ends the
+# program there, with the message and exit code 1: Main does not go on (0.0.300 fix round 5, from the fifth review's
+# probe).
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+program-arguments = fail
+compiler-exit = 0
+program-exit = 1
+program-output = output.txt
+program-error = error.txt

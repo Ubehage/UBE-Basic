@@ -1,0 +1,4 @@
+# A variable with () is not a Function.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = variable

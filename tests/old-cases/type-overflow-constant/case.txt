@@ -1,0 +1,3 @@
+# A member too large for another member is error 6 when the program runs.
+compiler-exit = 0
+program-exit = 6

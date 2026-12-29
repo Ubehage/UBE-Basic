@@ -1,0 +1,3 @@
+# Arithmetic mixes types in 64 bits and more.
+compiler-exit = 0
+program-exit = -8355840

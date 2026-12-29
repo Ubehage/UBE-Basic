@@ -1,0 +1,6 @@
+Type=Exe
+Module=NamedMain; NamedMain.bas
+Module=NamedLib; NamedLib.bas
+Class=Shape; Shape.cls
+Name="Named"
+Console=Yes

@@ -1,0 +1,3 @@
+# A LongLong counter up to the largest value (VB6 with Long: 3, top value, error 6).
+compiler-exit = 0
+program-exit = 37

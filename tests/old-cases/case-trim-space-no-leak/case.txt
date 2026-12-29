@@ -1,0 +1,4 @@
+# UCase, LCase, Trim, LTrim, RTrim and Space free their Strings, also given Variants and when they fail (0.0.107).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

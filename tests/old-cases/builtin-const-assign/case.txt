@@ -1,0 +1,4 @@
+# A built-in constant cannot be given a value (VB6 refuses it too).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = constant

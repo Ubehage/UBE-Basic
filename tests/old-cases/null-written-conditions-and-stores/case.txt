@@ -1,0 +1,8 @@
+# Null written alone as the condition of If or Do or as a Select Case's value, and Null in an expression stored into a
+# typed variable, work as VB6 (the lead's decision under the owner's authority, 2026-12-24, audit item O7): If Null Then
+# is False, Select Case Null matches only Case Else, Do While Null runs nothing, L = -Null and L = Null + 1 fail when they
+# run with Invalid use of Null (94) and keep L, S = Null & "x" is "x". VB6 (measured 2026-12-24, scratchpad
+# t301\fix1\vb6\nul1) printed exactly this. Until 0.0.301's fix round 1 each was refused when compiling.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

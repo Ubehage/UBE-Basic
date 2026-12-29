@@ -1,0 +1,5 @@
+Type=Exe
+Name="P"
+Console=Yes
+Module=M1; M1.bas
+Module=W; W.bas

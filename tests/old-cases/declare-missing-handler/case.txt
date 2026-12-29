@@ -1,0 +1,3 @@
+# A missing DLL reaches the handler.
+compiler-exit = 0
+program-exit = 54

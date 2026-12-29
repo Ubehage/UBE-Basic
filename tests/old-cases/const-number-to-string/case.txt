@@ -1,0 +1,6 @@
+# A number or Boolean for a String constant is its text as CStr writes it in a program (VB6 the same by the regional
+# settings, measured 2026-12-17: 0,333333333333333, 1E+20, 2,5, False, 7); & of a Single or Double the same. Each
+# constant is shown with whether it equals the run-time CStr of the same value. Refused before 0.0.235.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

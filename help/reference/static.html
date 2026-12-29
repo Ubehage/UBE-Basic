@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/static.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Static - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/static.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Static</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares local variables that keep their value between calls.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Static name [As [New] type] [, ...]
+Static name([[lower To] upper [, ...]]) As type
+
+[Public | Private] Static Sub | Function | Property ...</code></pre>
+<dl>
+<dt><code>name</code>, <code>type</code> and other parts</dt><dd>As described for <a href="../reference/dim.html">Dim</a>.</dd>
+</dl>
+<p>A Static variable is available only in its procedure, like a variable declared with <a href="../reference/dim.html">Dim</a>, but it keeps its value from one call to the next.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The variable is initialized once, when the program starts, to 0, an empty string or the initial value of its type.</li>
+<li><code>Static</code> before <code>Sub</code>, <code>Function</code> or <code>Property</code> makes all local variables of the procedure Static.</li>
+<li><code>Static</code> variables can only be declared inside a procedure. At the top of a module use <a href="../reference/private.html">Private</a>; module variables always keep their values.</li>
+<li>In a <a href="../objects/classes.html">class</a>, each object has its own copy of the variable.</li>
+<li>If a procedure <a href="../learn/recursion.html">calls itself</a>, all calls share the Static variables.</li>
+<li><a href="../threads/sharing.html">Threads</a> also share them. If several threads call the procedure, protect the variables with <a href="../reference/synclock.html">SyncLock</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The function in this program returns consecutive queue numbers. A Static variable stores the last number between calls; a variable declared with <code>Dim</code> is shown for comparison.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim i As Long
+
+    Console.Show
+    For i = 1 To 3
+        Console.WriteLine "Your number is " &amp; NextNumber()
+    Next i
+End Sub
+
+Function NextNumber() As Long
+    Static Last As Long                  ' 0 at the first call only
+    Dim Forgetful As Long                ' 0 at every call
+
+    Last = Last + 1
+    Forgetful = Forgetful + 1
+    Console.WriteText "(Static " &amp; Last &amp; ", Dim " &amp; Forgetful &amp; ") "
+    NextNumber = Last
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>(Static 1, Dim 1) Your number is 1
+(Static 2, Dim 1) Your number is 2
+(Static 3, Dim 1) Your number is 3</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/dim.html">Dim</a><a href="../reference/private.html">Private</a><a href="../language/scope.html">Scope and lifetime</a><a href="../reference/sub.html">Sub</a><a href="../reference/perthread.html">PerThread</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/private.html">&larr; Private</a><a class="next" href="../reference/const.html">Const &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

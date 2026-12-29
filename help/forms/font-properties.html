@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/font-properties.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Font properties - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/font-properties.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Font properties</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Font, FontName, FontSize, FontBold and related properties.</p>
+<!-- body -->
+<section id="overview">
+<p>Every form and control has a font. Set it in the form file, or change it at run time.</p>
+<pre class="syntax"><code>object.FontName [= name]
+object.FontSize [= points]
+object.FontBold [= boolean]
+object.FontItalic [= boolean]
+object.FontUnderline [= boolean]
+object.FontStrikethru [= boolean]
+object.FontTransparent [= boolean]
+object.Font.member [= value]
+Set object.Font = font</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of a font, for example <code>"Arial"</code>.</dd>
+<dt><code>points</code></dt><dd>The size in points, a <code>Single</code>. 72 points are one inch.</dd>
+<dt><code>member</code></dt><dd><code>Name</code>, <code>Size</code>, <code>Bold</code>, <code>Italic</code>, <code>Underline</code>, <code>Strikethrough</code>, <code>Weight</code> or <code>Charset</code>.</dd>
+<dt><code>font</code></dt><dd>A <a href="../forms/stdfont.html">StdFont</a> object.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>FontBold</code> and <code>Font.Bold</code> are two names for the same setting. Note the different spelling of <code>FontStrikethru</code> and <code>Font.Strikethrough</code>.</li>
+<li>The default font of every form and control is MS Sans Serif, size 8.25. It is a small bitmap font; Segoe UI, size 9, matches the current Windows user interface.</li>
+<li>Each control has its own font. Changing the font of the form does not change its controls.</li>
+<li>The size is rounded to a whole number of pixels, so the property can return a slightly different value than you set: at a display scale of 100 %, Arial 10 becomes 9.75. MS Sans Serif exists only in a few sizes, of which the nearest is used.</li>
+<li>If <code>FontName</code> is set to a font that is not installed, error 380 (Invalid property value) is raised. <code>Font.Name</code> accepts any name, and Windows substitutes a similar font.</li>
+<li>A size of 0 or less raises error 380.</li>
+<li><code>Set txtA.Font = lblB.Font</code> makes both controls refer to <strong>the same</strong> font object, so that a change to one affects both. To copy only the settings, assign the individual properties.</li>
+<li><code>FontTransparent</code> is a member of forms, <a href="../forms/picturebox.html">PictureBox</a> and <a href="../forms/printer.html">Printer</a>, and applies to the <a href="../forms/print-method.html">Print method</a>. If it is True (default), the background remains visible between the characters. If it is False, the area behind the text is filled with <code>BackColor</code>.</li>
+<li>On a form or picture box, a new font affects only the text that is printed afterwards.</li>
+<li>A label with <code>AutoSize</code> adjusts to the size of its text. Other controls keep their size, so make them large enough.</li>
+</ul>
+<p>In a form file, the font is a separate block:</p>
+<pre><code>BeginProperty Font
+   Name            =   "Segoe UI"
+   Size            =   9
+EndProperty</code></pre>
+</section>
+<section id="example"><h2>Example</h2>
+<p>Four buttons change the font of the text above them.</p>
+<p class="file-name">FFont.frm</p>
+<pre data-example="main" data-file="FFont.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FFont
+   Caption         =   "Font"
+   ClientHeight    =   2700
+   ClientWidth     =   5100
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblSample
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   18
+         Weight          =   400
+      EndProperty
+      Alignment       =   2
+      BorderStyle     =   1
+      Caption         =   "Hamburg 1234"
+      Height          =   1200
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   4620
+   End
+   Begin VB.CommandButton cmdSmaller
+      Caption         =   "Smaller"
+      Height          =   435
+      Left            =   240
+      TabIndex        =   1
+      Top             =   1980
+      Width           =   1080
+   End
+   Begin VB.CommandButton cmdLarger
+      Caption         =   "Larger"
+      Height          =   435
+      Left            =   1410
+      TabIndex        =   2
+      Top             =   1980
+      Width           =   1080
+   End
+   Begin VB.CommandButton cmdBold
+      Caption         =   "Bold"
+      Height          =   435
+      Left            =   2580
+      TabIndex        =   3
+      Top             =   1980
+      Width           =   1080
+   End
+   Begin VB.CommandButton cmdItalic
+      Caption         =   "Italic"
+      Height          =   435
+      Left            =   3750
+      TabIndex        =   4
+      Top             =   1980
+      Width           =   1110
+   End
+   Begin VB.Label lblSize
+      Alignment       =   2
+      Height          =   255
+      Left            =   240
+      TabIndex        =   5
+      Top             =   1560
+      Width           =   4620
+   End
+End
+Attribute VB_Name = "FFont"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    ShowSize
+End Sub
+
+Private Sub cmdSmaller_Click()
+    If lblSample.FontSize &gt; 8 Then lblSample.FontSize = lblSample.FontSize - 3
+    ShowSize
+End Sub
+
+Private Sub cmdLarger_Click()
+    If lblSample.FontSize &lt; 40 Then lblSample.FontSize = lblSample.FontSize + 3
+    ShowSize
+End Sub
+
+Private Sub cmdBold_Click()
+    lblSample.FontBold = Not lblSample.FontBold
+End Sub
+
+Private Sub cmdItalic_Click()
+    lblSample.FontItalic = Not lblSample.FontItalic
+End Sub
+
+Private Sub ShowSize()
+    lblSize.Caption = lblSample.FontName &amp; ", " &amp; lblSample.FontSize &amp; " points"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FFont.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Smaller and Larger change the size of "Hamburg 1234" by 3 points per click. Bold and Italic are toggles: a second click removes the style.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/stdfont.html">StdFont</a> <a href="../forms/appearance.html">Colors and borders</a> <a href="../forms/label.html">Label</a> <a href="../forms/screen.html">Screen</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/appearance.html">&larr; Colors and borders</a><a class="next" href="../forms/picture-buttons.html">Picture buttons &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,5 @@
+# An empty String gives an array without elements, bounds 0 To -1, and no error (VB6, measured 2026-12-10);
+# reading an element is error 9; ReDim Preserve and Erase work on it.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

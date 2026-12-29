@@ -1,0 +1,3 @@
+# No memory at address 0: run-time error 5, and the statement is abandoned (X keeps 7).
+compiler-exit = 0
+program-exit = 507

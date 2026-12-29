@@ -1,0 +1,4 @@
+# An element of the array a Function gives, alone as a statement (VB6: Syntax error, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(8,13): error:
+message = An element of the array Numbers gives is a value, not a statement (VB6: Syntax error).

@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/label.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Label - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/label.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>Label</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Displays text that the user cannot edit.</p>
+<!-- body -->
+<section id="overview">
+<p>A Label displays text on a form. The program can change the text at any time, but the user cannot edit it. Use labels for headings, field names and results.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Caption</code></td><td>String</td><td>The displayed text. An <code>&amp;</code> before a letter makes that letter the <a href="../forms/focus.html#alt">access key</a>; <code>&amp;&amp;</code> displays one <code>&amp;</code>.</td></tr>
+<tr><td><code>Alignment</code></td><td>Integer</td><td>The alignment of the text: 0 left, 1 right, 2 centered. See <a href="../forms/control-constants.html">Control constants</a>.</td></tr>
+<tr><td><code>AutoSize</code></td><td>Boolean</td><td>True: the size of the label adjusts to its text whenever the text changes.</td></tr>
+<tr><td><code>WordWrap</code></td><td>Boolean</td><td>True, with <code>AutoSize</code>: the label keeps its width and adjusts only its height.</td></tr>
+<tr><td><code>BackStyle</code></td><td>Integer</td><td>0: transparent. 1: the background is filled with <code>BackColor</code>.</td></tr>
+<tr><td><code>BorderStyle</code></td><td>Integer</td><td>0: no border. 1: a border, sunken or flat depending on <code>Appearance</code>.</td></tr>
+<tr><td><code>UseMnemonic</code></td><td>Boolean</td><td>False: an <code>&amp;</code> in the text is displayed and does not define an access key.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Change()</code></td><td>The program assigns a different text to <code>Caption</code>.</td></tr>
+<tr><td><code>Click()</code>, <code>DblClick()</code></td><td>The user clicks or double-clicks the label. See <a href="../forms/change-click-scroll.html">Change, Click and Scroll</a>.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>TabIndex</code></td><td>The position in the tab order. The control cannot have the focus; its access key moves the focus to the next control that can. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. <code>RightToLeft</code> is stored, but has no effect yet. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDrag</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. <code>WhatsThisHelpID</code> is stored, but has no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Caption</code> is the <a href="../about/glossary.html#default-member">default member</a>: <code>lblTotal = "12.50"</code> is equivalent to <code>lblTotal.Caption = "12.50"</code>.</li>
+<li>The defaults are an empty <code>Caption</code>, <code>Alignment</code> 0, <code>AutoSize</code> False, <code>WordWrap</code> False, <code>BackStyle</code> 1, <code>BorderStyle</code> 0 and <code>UseMnemonic</code> True.</li>
+<li>Text that is wider than the label is wrapped between words. A single word that is too wide is cut off at the edge. <code>vbCrLf</code>, <code>vbCr</code> and <code>vbLf</code> each start a new line. A tab character has no width.</li>
+<li>When <code>AutoSize</code> changes the width, the edge specified by <code>Alignment</code> keeps its position: a right-aligned label grows to the left.</li>
+<li>If <code>Alignment</code> is set to a value other than 0, 1 or 2, or <code>BackStyle</code> or <code>BorderStyle</code> to a value other than 0 or 1, <a href="../tables/error-numbers.html">error 380</a> (Invalid property value) is raised.</li>
+<li>Changing <code>Appearance</code> at run time also sets the default colors: 0 a white background with <code>vbWindowText</code>, 1 <code>vbButtonFace</code> with <code>vbButtonText</code>.</li>
+<li>Assigning the current text to <code>Caption</code> does not raise <code>Change</code>.</li>
+<li>If <code>Enabled</code> is False, the text is gray.</li>
+</ul>
+<h3>Access keys for text boxes</h3>
+<p>A label cannot have the focus. When the user presses Alt and the access key of the label, the focus moves to the next control in the <a href="../forms/focus.html">tab order</a> that can have it. To provide an access key for a text box, set the <code>TabIndex</code> of its label to the value directly before that of the text box.</p>
+<p>Set <code>UseMnemonic</code> to False if the label displays text that is not known in advance, such as the name of a customer. Otherwise, "Smith &amp; Sons" is displayed without the <code>&amp;</code>.</p>
+<h3>Windowless control</h3>
+<p>The form draws its labels itself. A label therefore has no <code>hWnd</code> and is always behind the controls that are windows, such as text boxes and buttons. <code>ZOrder</code> changes its position only among the windowless controls: labels, images, shapes and lines. A label in a <a href="../forms/frame.html">Frame</a> or <a href="../forms/picturebox.html">PictureBox</a> is drawn by that container.</p>
+<h3 id="missing">Not yet implemented</h3>
+<p><code>ShowWhatsThis</code>, the <a href="../forms/data-members.html">data binding</a> members (<code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code>), and the <a href="../forms/dde.html">DDE</a> members. <code>Refresh</code> can be called, but has no effect yet. If a procedure changes a label while it is running for a long time, call <a href="../reference/doevents.html">DoEvents</a> to display the change.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays a name badge. The large label shows the text that is entered in the text box. Alt+N moves the focus to the text box, because the label "Name:" directly precedes it in the tab order.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="badge" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FBadge.Show
+End Sub</code></pre>
+<p class="file-name">FBadge.frm</p>
+<pre data-example="badge" data-file="FBadge.frm"><code>VERSION 5.00
+Begin VB.Form FBadge
+   Caption         =   "Name badge"
+   ClientHeight    =   1800
+   ClientWidth     =   4800
+   StartUpPosition =   2
+   Begin VB.Label lblName
+      Caption         =   "&amp;Name:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   855
+   End
+   Begin VB.TextBox txtName
+      Height          =   315
+      Left            =   1200
+      TabIndex        =   1
+      Top             =   240
+      Width           =   3360
+   End
+   Begin VB.Label lblBadge
+      Alignment       =   2
+      BackColor       =   &amp;H00FFFFFF&amp;
+      BorderStyle     =   1
+      Height          =   735
+      Left            =   240
+      TabIndex        =   2
+      Top             =   840
+      UseMnemonic     =   0
+      Width           =   4320
+   End
+End
+Attribute VB_Name = "FBadge"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    lblBadge.FontSize = 24
+    lblBadge.Caption = "(your name)"
+End Sub
+
+' Runs after each change of the text
+Private Sub txtName_Change()
+    If Trim$(txtName.Text) = "" Then
+        lblBadge.Caption = "(your name)"
+    Else
+        lblBadge.Caption = txtName.Text
+    End If
+End Sub</code></pre>
+<p>The window contains a text box for the name and, below it, a white label with a sunken border. The label displays "(your name)" in large type until you enter a name. It then displays the name, centered.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/textbox.html">TextBox</a><a href="../forms/controls.html">Overview of controls</a><a href="../forms/font-properties.html">Font properties</a><a href="../forms/appearance.html">Colors and borders</a><a href="../forms/control-constants.html">Control constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/controls.html">&larr; Overview of controls</a><a class="next" href="../forms/textbox.html">TextBox &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

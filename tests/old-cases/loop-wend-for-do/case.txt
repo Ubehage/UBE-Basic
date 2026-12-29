@@ -1,0 +1,4 @@
+# Wend ending a Do (VB6: Wend without While).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = Wend

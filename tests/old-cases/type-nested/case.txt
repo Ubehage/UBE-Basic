@@ -1,0 +1,3 @@
+# Records three deep: each member keeps its own place.
+compiler-exit = 0
+program-exit = 123

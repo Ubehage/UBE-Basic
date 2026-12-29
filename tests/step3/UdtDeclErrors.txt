@@ -1,0 +1,3 @@
+tests/step3/UdtDeclErrors.bas(21): error: a user-defined type is passed ByRef only (as VB6): p
+tests/step3/UdtDeclErrors.bas(24): error: a user-defined type cannot be Optional (as VB6): p
+tests/step3/UdtDeclErrors.bas(9): error: the Type Loop1 contains itself

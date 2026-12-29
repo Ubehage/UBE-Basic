@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/pens-fills.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Pen and fill properties - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/pens-fills.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>Pen and fill properties</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">DrawMode, DrawStyle, DrawWidth, FillStyle and FillColor.</p>
+<!-- body -->
+<section id="overview">
+<p>These properties set the line width, line pattern, color mixing and fill that <a href="../forms/line-method.html">Line method</a>, <a href="../forms/circle.html">Circle</a> and <a href="../forms/pset-point.html">PSet</a> use. They are members of forms, <a href="../forms/picturebox.html">PictureBox</a> and <a href="../forms/printer.html">Printer</a>.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>DrawWidth</code></td><td>Integer</td><td>The width of lines and points in pixels, 1 to 32767. The default is 1.</td></tr>
+<tr><td><code>DrawStyle</code></td><td>Integer</td><td>The pattern of lines. The default is 0 (solid).</td></tr>
+<tr><td><code>DrawMode</code></td><td>Integer</td><td>How the color is combined with the existing drawing. The default is 13 (replace).</td></tr>
+<tr><td><code>FillStyle</code></td><td>Integer</td><td>The fill pattern of rectangles and circles. The default is 1 (none).</td></tr>
+<tr><td><code>FillColor</code></td><td>Long</td><td>The color of the fill. The default is black.</td></tr>
+</tbody>
+</table>
+<p><code>ForeColor</code> sets the color of lines; see <a href="../forms/appearance.html">Colors and borders</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<p>A change affects only what is drawn afterwards.</p>
+<h3>DrawStyle</h3>
+<table>
+<thead><tr><th>Value</th><th>Constant</th><th>Line</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><code>vbSolid</code></td><td>Solid.</td></tr>
+<tr><td>1</td><td><code>vbDash</code></td><td>Dashes.</td></tr>
+<tr><td>2</td><td><code>vbDot</code></td><td>Dots.</td></tr>
+<tr><td>3</td><td><code>vbDashDot</code></td><td>Alternating dashes and dots.</td></tr>
+<tr><td>4</td><td><code>vbDashDotDot</code></td><td>A dash followed by two dots, repeated.</td></tr>
+<tr><td>5</td><td><code>vbInvisible</code></td><td>None. Use it to draw a filled shape without an outline.</td></tr>
+<tr><td>6</td><td><code>vbInsideSolid</code></td><td>Solid. A wide outline is drawn entirely inside the shape.</td></tr>
+</tbody>
+</table>
+<p>The patterns 1 to 4 require a <code>DrawWidth</code> of 1. Wider lines are always solid. The background is visible between the dashes and dots.</p>
+<h3>FillStyle</h3>
+<table>
+<thead><tr><th>Value</th><th>Constant</th><th>Fill</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><code>vbFSSolid</code></td><td>Solid.</td></tr>
+<tr><td>1</td><td><code>vbFSTransparent</code></td><td>None.</td></tr>
+<tr><td>2</td><td><code>vbHorizontalLine</code></td><td>Horizontal lines.</td></tr>
+<tr><td>3</td><td><code>vbVerticalLine</code></td><td>Vertical lines.</td></tr>
+<tr><td>4</td><td><code>vbUpwardDiagonal</code></td><td>Diagonal lines from the upper left to the lower right (\\\).</td></tr>
+<tr><td>5</td><td><code>vbDownwardDiagonal</code></td><td>Diagonal lines from the lower left to the upper right (///).</td></tr>
+<tr><td>6</td><td><code>vbCross</code></td><td>Horizontal and vertical lines.</td></tr>
+<tr><td>7</td><td><code>vbDiagonalCross</code></td><td>Diagonal lines in both directions.</td></tr>
+</tbody>
+</table>
+<p>The two diagonal patterns slant in the opposite direction to what the names of their constants suggest. The lines of the patterns 2 to 7 are drawn in <code>FillColor</code>, 8 pixels apart, and the background is visible between them.</p>
+<p><code>Line</code> with <code>BF</code> ignores <code>FillStyle</code> and always fills the rectangle with the color of the line.</p>
+<h3>DrawMode</h3>
+<p><a href="../forms/drawing-constants.html">Drawing constants</a> lists the 16 modes. Two are used frequently:</p>
+<ul>
+<li><code>vbCopyPen</code> (13) replaces the existing pixels with the color.</li>
+<li><code>vbInvert</code> (6) inverts the existing colors. Drawing the same line a second time restores the original pixels. This is useful for a frame that follows the mouse: draw the frame a second time at its old position to remove it, and then draw it at the new position.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>380 (Invalid property value)</td><td><code>DrawWidth</code> is less than 1, <code>FillColor</code> is not a valid color, or another property is set to a value that is not in its table.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The user of this program draws rectangles by dragging the mouse. While the mouse button is pressed, a dotted frame shows the size of the rectangle. It is drawn with <code>vbInvert</code>, so that it can be removed without damaging the drawing under it.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="boxes" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FBoxes.Show
+End Sub</code></pre>
+<p class="file-name">FBoxes.frm</p>
+<pre data-example="boxes" data-file="FBoxes.frm"><code>VERSION 5.00
+Begin VB.Form FBoxes
+   AutoRedraw      =   -1  'True
+   BackColor       =   &amp;H00FFFFFF&amp;
+   Caption         =   "Draw rectangles with the mouse"
+   ClientHeight    =   3600
+   ClientWidth     =   5400
+   FillColor       =   &amp;H00C00000&amp;
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FBoxes"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private StartX As Single, StartY As Single
+Private EndX As Single, EndY As Single
+Private Pattern As Long
+
+Private Sub Form_MouseDown(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button &lt;&gt; vbLeftButton Then Exit Sub
+    StartX = X: StartY = Y
+    EndX = X: EndY = Y
+    ' A dotted frame that inverts the colors under it
+    DrawWidth = 1
+    DrawStyle = vbDot
+    DrawMode = vbInvert
+    FillStyle = vbFSTransparent
+    DrawFrame
+End Sub
+
+Private Sub Form_MouseMove(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button &lt;&gt; vbLeftButton Then Exit Sub
+    DrawFrame                   ' removes the frame at the old position
+    EndX = X: EndY = Y
+    DrawFrame
+End Sub
+
+Private Sub Form_MouseUp(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button &lt;&gt; vbLeftButton Then Exit Sub
+    DrawFrame
+    ' The final rectangle: a wide outline and the next fill pattern
+    DrawWidth = 3
+    DrawStyle = vbInsideSolid
+    DrawMode = vbCopyPen
+    FillStyle = vbHorizontalLine + Pattern
+    Pattern = (Pattern + 1) Mod 6
+    DrawFrame
+End Sub
+
+Private Sub DrawFrame()
+    Line (StartX, StartY)-(EndX, EndY), , B
+End Sub</code></pre>
+<p>When the mouse button is released, the frame is replaced by a rectangle with a black outline, three pixels wide, and a blue pattern. The first rectangle has horizontal lines, the second vertical lines, and each further rectangle the next pattern.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/line-method.html">Line method</a><a href="../forms/circle.html">Circle</a><a href="../forms/appearance.html">Colors and borders</a><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/drawing-constants.html">Drawing constants</a><a href="../forms/shape.html">Shape</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/paintpicture.html">&larr; PaintPicture</a><a class="next" href="../forms/autoredraw.html">AutoRedraw and ClipControls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

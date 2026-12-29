@@ -1,0 +1,4 @@
+# A Double literal beyond the largest Double (VB6: Overflow when typed).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = The number 1.5E+309 is too large for a Double (about

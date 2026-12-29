@@ -1,0 +1,5 @@
+# A Dim, Static, Function and parameter without a type are Variants (0.0.95); ByRef and ByVal Variant
+# parameters; a typed value passed to a Variant parameter (VarType(I)), as VB6 (measured 2026-12-11).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

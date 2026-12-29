@@ -1,0 +1,6 @@
+# Year, Month, Day, Hour, Minute, Second and Weekday of a Null written out give Null, as in VB6 (measured 2026-12-24,
+# scratchpad t301\fix2\vb6\u1: each is Null, VarType 1), as they do for a Variant holding Null. 0.0.301 fix round 1
+# refused them when compiling.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

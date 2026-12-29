@@ -1,0 +1,3 @@
+# A whole number too large for a LongLong is a Long128 (UBE), up to its largest and smallest values.
+compiler-exit = 0
+program-exit = 15

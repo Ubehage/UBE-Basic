@@ -1,0 +1,9 @@
+tests/step4/enumuse\EnumUse.bas(10): error: the Enum Shade has no member Pink
+tests/step4/enumuse\EnumUse.bas(14): error: a constant cannot be changed
+tests/step4/enumuse\EnumUse.bas(18): error: a constant cannot be changed
+tests/step4/enumuse\EnumUse.bas(22): error: the name Same is in more than one module; give the module name
+tests/step4/enumuse\EnumUse.bas(26): error: the Enum Twin is in more than one module; give the module name
+tests/step4/enumuse\EnumUse.bas(32): error: EnumUse2 has no Hidden
+tests/step4/enumuse\EnumUse.bas(36): error: EnumUse2 has no Priv
+tests/step4/enumuse\EnumUse.bas(41): error: Shade is an Enum, not a value (one of its members is: Shade.Member)
+tests/step4/enumuse\EnumUse.bas(45): error: a constant cannot be changed

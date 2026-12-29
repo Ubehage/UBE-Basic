@@ -1,0 +1,924 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Constants by name - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../tables/index.html">Tables</a></p>
+<header class="page-head"><h1>Constants by name</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">All groups of constants, and the pages that list them.</p>
+<!-- body -->
+<section id="overview">
+<p>The library defines constants for numbers and strings that its procedures use. In source code, <code>vbYesNo</code> is easier to understand than 4. The constants are available in every program without a declaration. This page lists all groups, and then all constants in alphabetical order.</p>
+<p>Each group is an <a href="../reference/enum.html">Enum</a>. A constant can be qualified with the name of its group: <code>VbMsgBoxResult.vbYes</code>. This selects the intended constant if a name occurs in two groups, as <code>vbNormal</code> and <code>vbCancel</code> do. Without a group name, <code>vbCancel</code> is the return value 2 of <a href="../reference/msgbox.html">MsgBox</a>.</p>
+</section>
+<section id="groups"><h2>Groups</h2>
+<table>
+<tr><th>Group</th><th>Constants</th><th>Page</th></tr>
+<tr><td><code>AlignConstants</code></td><td>5</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+<tr><td><code>AlignmentConstants</code></td><td>3</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>ApplicationStartConstants</code></td><td>2</td><td><a href="../reference/app-constants.html">App constants</a></td></tr>
+<tr><td><code>AsyncReadConstants</code></td><td>5</td><td><a href="../forms/component-constants.html">Component constants</a></td></tr>
+<tr><td><code>AsyncStatusCodeConstants</code></td><td>13</td><td><a href="../forms/component-constants.html">Component constants</a></td></tr>
+<tr><td><code>AsyncTypeConstants</code></td><td>3</td><td><a href="../forms/component-constants.html">Component constants</a></td></tr>
+<tr><td><code>BorderStyleConstants</code></td><td>7</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>ButtonConstants</code></td><td>2</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>CheckBoxConstants</code></td><td>3</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>ClipBoardConstants</code></td><td>9</td><td><a href="../forms/printer-constants.html">Clipboard and printer constants</a></td></tr>
+<tr><td><code>ColorConstants</code></td><td>8</td><td><a href="../tables/colors.html">Colors</a></td></tr>
+<tr><td><code>ComboBoxConstants</code></td><td>3</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>DataBOFconstants</code></td><td>2</td><td><a href="../forms/data-constants.html">Data and DDE constants</a></td></tr>
+<tr><td><code>DataEOFConstants</code></td><td>3</td><td><a href="../forms/data-constants.html">Data and DDE constants</a></td></tr>
+<tr><td><code>DataErrorConstants</code></td><td>2</td><td><a href="../forms/data-constants.html">Data and DDE constants</a></td></tr>
+<tr><td><code>DataValidateConstants</code></td><td>12</td><td><a href="../forms/data-constants.html">Data and DDE constants</a></td></tr>
+<tr><td><code>DefaultCursorTypeConstants</code></td><td>3</td><td><a href="../forms/data-constants.html">Data and DDE constants</a></td></tr>
+<tr><td><code>DragConstants</code></td><td>3</td><td><a href="../forms/mouse-constants.html">Mouse and drag constants</a></td></tr>
+<tr><td><code>DragModeConstants</code></td><td>2</td><td><a href="../forms/mouse-constants.html">Mouse and drag constants</a></td></tr>
+<tr><td><code>DragOverConstants</code></td><td>3</td><td><a href="../forms/mouse-constants.html">Mouse and drag constants</a></td></tr>
+<tr><td><code>DrawModeConstants</code></td><td>16</td><td><a href="../forms/drawing-constants.html">Drawing constants</a></td></tr>
+<tr><td><code>DrawStyleConstants</code></td><td>7</td><td><a href="../forms/drawing-constants.html">Drawing constants</a></td></tr>
+<tr><td><code>FillStyleConstants</code></td><td>8</td><td><a href="../forms/drawing-constants.html">Drawing constants</a></td></tr>
+<tr><td><code>FormArrangeConstants</code></td><td>4</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+<tr><td><code>FormBorderStyleConstants</code></td><td>7</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+<tr><td><code>FormShowConstants</code></td><td>2</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+<tr><td><code>FormWindowStateConstants</code></td><td>3</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+<tr><td><code>HitResultConstants</code></td><td>4</td><td><a href="../forms/component-constants.html">Component constants</a></td></tr>
+<tr><td><code>KeyCodeConstants</code></td><td>100</td><td><a href="../tables/key-codes.html">Key codes</a></td></tr>
+<tr><td><code>LinkErrorConstants</code></td><td>4</td><td><a href="../forms/data-constants.html">Data and DDE constants</a></td></tr>
+<tr><td><code>LinkModeConstants</code></td><td>5</td><td><a href="../forms/data-constants.html">Data and DDE constants</a></td></tr>
+<tr><td><code>ListBoxConstants</code></td><td>2</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>LoadPictureColorConstants</code></td><td>4</td><td><a href="../forms/picture-constants.html">Picture constants</a></td></tr>
+<tr><td><code>LoadPictureSizeConstants</code></td><td>5</td><td><a href="../forms/picture-constants.html">Picture constants</a></td></tr>
+<tr><td><code>LoadResConstants</code></td><td>3</td><td><a href="../forms/picture-constants.html">Picture constants</a></td></tr>
+<tr><td><code>LogEventTypeConstants</code></td><td>3</td><td><a href="../reference/app-constants.html">App constants</a></td></tr>
+<tr><td><code>LogModeConstants</code></td><td>6</td><td><a href="../reference/app-constants.html">App constants</a></td></tr>
+<tr><td><code>MenuAccelConstants</code></td><td>75</td><td><a href="../forms/menu-constants.html">Menu constants</a></td></tr>
+<tr><td><code>MenuControlConstants</code></td><td>5</td><td><a href="../forms/menu-constants.html">Menu constants</a></td></tr>
+<tr><td><code>MouseButtonConstants</code></td><td>3</td><td><a href="../forms/mouse-constants.html">Mouse and drag constants</a></td></tr>
+<tr><td><code>MousePointerConstants</code></td><td>17</td><td><a href="../forms/mouse-constants.html">Mouse and drag constants</a></td></tr>
+<tr><td><code>MultiSelectConstants</code></td><td>3</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>OldLinkModeConstants</code></td><td>3</td><td><a href="../forms/data-constants.html">Data and DDE constants</a></td></tr>
+<tr><td><code>OLEContainerConstants</code></td><td>34</td><td><a href="../forms/ole-constants.html">OLE constants</a></td></tr>
+<tr><td><code>OLEDragConstants</code></td><td>2</td><td><a href="../forms/mouse-constants.html">Mouse and drag constants</a></td></tr>
+<tr><td><code>OLEDropConstants</code></td><td>3</td><td><a href="../forms/mouse-constants.html">Mouse and drag constants</a></td></tr>
+<tr><td><code>OLEDropEffectConstants</code></td><td>4</td><td><a href="../forms/mouse-constants.html">Mouse and drag constants</a></td></tr>
+<tr><td><code>PaletteModeConstants</code></td><td>6</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+<tr><td><code>ParentControlsType</code></td><td>2</td><td><a href="../forms/component-constants.html">Component constants</a></td></tr>
+<tr><td><code>PictureTypeConstants</code></td><td>5</td><td><a href="../forms/picture-constants.html">Picture constants</a></td></tr>
+<tr><td><code>PrinterObjectConstants</code></td><td>65</td><td><a href="../forms/printer-constants.html">Clipboard and printer constants</a></td></tr>
+<tr><td><code>QueryUnloadConstants</code></td><td>6</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+<tr><td><code>RasterOpConstants</code></td><td>13</td><td><a href="../forms/drawing-constants.html">Drawing constants</a></td></tr>
+<tr><td><code>ScaleModeConstants</code></td><td>11</td><td><a href="../forms/drawing-constants.html">Drawing constants</a></td></tr>
+<tr><td><code>ScrollBarConstants</code></td><td>4</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>ShapeConstants</code></td><td>6</td><td><a href="../forms/control-constants.html">Control constants</a></td></tr>
+<tr><td><code>ShiftConstants</code></td><td>3</td><td><a href="../tables/key-codes.html">Key codes</a></td></tr>
+<tr><td><code>StartUpPositionConstants</code></td><td>4</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+<tr><td><code>SystemColorConstants</code></td><td>29</td><td><a href="../tables/colors.html">Colors</a></td></tr>
+<tr><td><code>VariantTypeConstants</code></td><td>9</td><td><a href="../reference/vartype-constants.html">VarType constants</a></td></tr>
+<tr><td><code>VbAppWinStyle</code></td><td>6</td><td><a href="../reference/system-constants.html">Shell and IME constants</a></td></tr>
+<tr><td><code>VbCalendar</code></td><td>2</td><td><a href="../reference/date-constants.html">Date constants</a></td></tr>
+<tr><td><code>VbCallType</code></td><td>4</td><td><a href="../reference/callbyname-constants.html">CallByName constants</a></td></tr>
+<tr><td><code>VbCompareMethod</code></td><td>3</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>VbDateTimeFormat</code></td><td>5</td><td><a href="../reference/format-constants.html">Format constants</a></td></tr>
+<tr><td><code>VbDayOfWeek</code></td><td>8</td><td><a href="../reference/date-constants.html">Date constants</a></td></tr>
+<tr><td><code>VbFileAttribute</code></td><td>8</td><td><a href="../reference/file-constants.html">File attribute constants</a></td></tr>
+<tr><td><code>VbFirstWeekOfYear</code></td><td>4</td><td><a href="../reference/date-constants.html">Date constants</a></td></tr>
+<tr><td><code>VbIMEStatus</code></td><td>20</td><td><a href="../reference/system-constants.html">Shell and IME constants</a></td></tr>
+<tr><td><code>VbMsgBoxResult</code></td><td>7</td><td><a href="../reference/msgbox-constants.html">MsgBox constants</a></td></tr>
+<tr><td><code>VbMsgBoxStyle</code></td><td>20</td><td><a href="../reference/msgbox-constants.html">MsgBox constants</a></td></tr>
+<tr><td><code>VbStrConv</code></td><td>9</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>VbTriState</code></td><td>3</td><td><a href="../reference/format-constants.html">Format constants</a></td></tr>
+<tr><td><code>VbVarType</code></td><td>20</td><td><a href="../reference/vartype-constants.html">VarType constants</a></td></tr>
+<tr><td><code>ZOrderConstants</code></td><td>2</td><td><a href="../forms/form-constants.html">Form constants</a></td></tr>
+</table>
+<p>The <a href="../reference/text-constants.html">String constants</a> such as <code>vbCrLf</code>, and the constant <code>vbObjectError</code>, do not belong to a group.</p>
+</section>
+<section id="all"><h2>All constants</h2>
+<p><a href="#l-0-9">0-9</a> <a href="#l-a">A</a> <a href="#l-b">B</a> <a href="#l-c">C</a> <a href="#l-d">D</a> <a href="#l-e">E</a> <a href="#l-f">F</a> <a href="#l-g">G</a> <a href="#l-h">H</a> <a href="#l-i">I</a> <a href="#l-k">K</a> <a href="#l-l">L</a> <a href="#l-m">M</a> <a href="#l-n">N</a> <a href="#l-o">O</a> <a href="#l-p">P</a> <a href="#l-q">Q</a> <a href="#l-r">R</a> <a href="#l-s">S</a> <a href="#l-t">T</a> <a href="#l-u">U</a> <a href="#l-v">V</a> <a href="#l-w">W</a> <a href="#l-x">X</a> <a href="#l-y">Y</a></p>
+<h3 id="l-0-9">0-9</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vb3DDKShadow</code></td><td>-2147483627</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vb3DFace</code></td><td>-2147483633</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vb3DHighlight</code></td><td>-2147483628</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vb3DLight</code></td><td>-2147483626</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vb3DShadow</code></td><td>-2147483632</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+</table>
+<h3 id="l-a">A</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbAbort</code></td><td>3</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxResult</a></td></tr>
+<tr><td><code>vbAbortRetryIgnore</code></td><td>2</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbActiveBorder</code></td><td>-2147483638</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbActiveTitleBar</code></td><td>-2147483646</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbActiveTitleBarText</code></td><td>-2147483639</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbAddNew</code></td><td>2</td><td><a href="../forms/data-constants.html">DataEOFConstants</a></td></tr>
+<tr><td><code>vbAlias</code></td><td>64</td><td><a href="../reference/file-constants.html">VbFileAttribute</a></td></tr>
+<tr><td><code>vbAlignBottom</code></td><td>2</td><td><a href="../forms/form-constants.html">AlignConstants</a></td></tr>
+<tr><td><code>vbAlignLeft</code></td><td>3</td><td><a href="../forms/form-constants.html">AlignConstants</a></td></tr>
+<tr><td><code>vbAlignNone</code></td><td>0</td><td><a href="../forms/form-constants.html">AlignConstants</a></td></tr>
+<tr><td><code>vbAlignRight</code></td><td>4</td><td><a href="../forms/form-constants.html">AlignConstants</a></td></tr>
+<tr><td><code>vbAlignTop</code></td><td>1</td><td><a href="../forms/form-constants.html">AlignConstants</a></td></tr>
+<tr><td><code>vbAltMask</code></td><td>4</td><td><a href="../tables/key-codes.html">ShiftConstants</a></td></tr>
+<tr><td><code>vbApplicationModal</code></td><td>0</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbApplicationWorkspace</code></td><td>-2147483636</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbAppTaskManager</code></td><td>3</td><td><a href="../forms/form-constants.html">QueryUnloadConstants</a></td></tr>
+<tr><td><code>vbAppWindows</code></td><td>2</td><td><a href="../forms/form-constants.html">QueryUnloadConstants</a></td></tr>
+<tr><td><code>vbArchive</code></td><td>32</td><td><a href="../reference/file-constants.html">VbFileAttribute</a></td></tr>
+<tr><td><code>vbArrangeIcons</code></td><td>3</td><td><a href="../forms/form-constants.html">FormArrangeConstants</a></td></tr>
+<tr><td><code>vbArray</code></td><td>8192</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbArrow</code></td><td>1</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbArrowHourglass</code></td><td>13</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbArrowQuestion</code></td><td>14</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbAsyncReadForceUpdate</code></td><td>16</td><td><a href="../forms/component-constants.html">AsyncReadConstants</a></td></tr>
+<tr><td><code>vbAsyncReadGetFromCacheIfNetFail</code></td><td>524288</td><td><a href="../forms/component-constants.html">AsyncReadConstants</a></td></tr>
+<tr><td><code>vbAsyncReadOfflineOperation</code></td><td>8</td><td><a href="../forms/component-constants.html">AsyncReadConstants</a></td></tr>
+<tr><td><code>vbAsyncReadResynchronize</code></td><td>512</td><td><a href="../forms/component-constants.html">AsyncReadConstants</a></td></tr>
+<tr><td><code>vbAsyncReadSynchronousDownload</code></td><td>1</td><td><a href="../forms/component-constants.html">AsyncReadConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeBeginDownloadData</code></td><td>4</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeBeginSyncOperation</code></td><td>15</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeCacheFileNameAvailable</code></td><td>14</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeConnecting</code></td><td>2</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeDownloadingData</code></td><td>5</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeEndDownloadData</code></td><td>6</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeEndSyncOperation</code></td><td>16</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeError</code></td><td>0</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeFindingResource</code></td><td>1</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeMIMETypeAvailable</code></td><td>13</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeRedirecting</code></td><td>3</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeSendingRequest</code></td><td>11</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncStatusCodeUsingCachedCopy</code></td><td>10</td><td><a href="../forms/component-constants.html">AsyncStatusCodeConstants</a></td></tr>
+<tr><td><code>vbAsyncTypeByteArray</code></td><td>2</td><td><a href="../forms/component-constants.html">AsyncTypeConstants</a></td></tr>
+<tr><td><code>vbAsyncTypeFile</code></td><td>1</td><td><a href="../forms/component-constants.html">AsyncTypeConstants</a></td></tr>
+<tr><td><code>vbAsyncTypePicture</code></td><td>0</td><td><a href="../forms/component-constants.html">AsyncTypeConstants</a></td></tr>
+<tr><td><code>vbAutomatic</code></td><td>1</td><td><a href="../forms/mouse-constants.html">DragModeConstants</a></td></tr>
+</table>
+<h3 id="l-b">B</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbBack</code></td><td>Chr(8)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbBeginDrag</code></td><td>1</td><td><a href="../forms/mouse-constants.html">DragConstants</a></td></tr>
+<tr><td><code>vbBinaryCompare</code></td><td>0</td><td><a href="../reference/text-constants.html">VbCompareMethod</a></td></tr>
+<tr><td><code>vbBlack</code></td><td>0</td><td><a href="../tables/colors.html">ColorConstants</a></td></tr>
+<tr><td><code>vbBlackness</code></td><td>1</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbBlue</code></td><td>16711680</td><td><a href="../tables/colors.html">ColorConstants</a></td></tr>
+<tr><td><code>vbBOF</code></td><td>1</td><td><a href="../forms/data-constants.html">DataBOFconstants</a></td></tr>
+<tr><td><code>vbBoolean</code></td><td>11</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbBoth</code></td><td>3</td><td><a href="../forms/control-constants.html">ScrollBarConstants</a></td></tr>
+<tr><td><code>vbBringToFront</code></td><td>0</td><td><a href="../forms/form-constants.html">ZOrderConstants</a></td></tr>
+<tr><td><code>vbBSDash</code></td><td>2</td><td><a href="../forms/control-constants.html">BorderStyleConstants</a></td></tr>
+<tr><td><code>vbBSDashDot</code></td><td>4</td><td><a href="../forms/control-constants.html">BorderStyleConstants</a></td></tr>
+<tr><td><code>vbBSDashDotDot</code></td><td>5</td><td><a href="../forms/control-constants.html">BorderStyleConstants</a></td></tr>
+<tr><td><code>vbBSDot</code></td><td>3</td><td><a href="../forms/control-constants.html">BorderStyleConstants</a></td></tr>
+<tr><td><code>vbBSInsideSolid</code></td><td>6</td><td><a href="../forms/control-constants.html">BorderStyleConstants</a></td></tr>
+<tr><td><code>vbBSNone</code></td><td>0</td><td><a href="../forms/form-constants.html">FormBorderStyleConstants</a></td></tr>
+<tr><td><code>vbBSSolid</code></td><td>1</td><td><a href="../forms/control-constants.html">BorderStyleConstants</a></td></tr>
+<tr><td><code>vbButtonFace</code></td><td>-2147483633</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbButtonGraphical</code></td><td>1</td><td><a href="../forms/control-constants.html">ButtonConstants</a></td></tr>
+<tr><td><code>vbButtonShadow</code></td><td>-2147483632</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbButtonStandard</code></td><td>0</td><td><a href="../forms/control-constants.html">ButtonConstants</a></td></tr>
+<tr><td><code>vbButtonText</code></td><td>-2147483630</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbByte</code></td><td>17</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+</table>
+<h3 id="l-c">C</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbCalGreg</code></td><td>0</td><td><a href="../reference/date-constants.html">VbCalendar</a></td></tr>
+<tr><td><code>vbCalHijri</code></td><td>1</td><td><a href="../reference/date-constants.html">VbCalendar</a></td></tr>
+<tr><td><code>vbCancel</code></td><td>0</td><td><a href="../forms/mouse-constants.html">DragConstants</a></td></tr>
+<tr><td><code>vbCancel</code></td><td>2</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxResult</a></td></tr>
+<tr><td><code>vbCascade</code></td><td>0</td><td><a href="../forms/form-constants.html">FormArrangeConstants</a></td></tr>
+<tr><td><code>vbCenter</code></td><td>2</td><td><a href="../forms/control-constants.html">AlignmentConstants</a></td></tr>
+<tr><td><code>vbCentimeters</code></td><td>7</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbCFBitmap</code></td><td>2</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCFDIB</code></td><td>8</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCFEMetafile</code></td><td>14</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCFFiles</code></td><td>15</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCFLink</code></td><td>-16640</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCFMetafile</code></td><td>3</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCFPalette</code></td><td>9</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCFRTF</code></td><td>-16639</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCFText</code></td><td>1</td><td><a href="../forms/printer-constants.html">ClipBoardConstants</a></td></tr>
+<tr><td><code>vbCharacters</code></td><td>4</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbChecked</code></td><td>1</td><td><a href="../forms/control-constants.html">CheckBoxConstants</a></td></tr>
+<tr><td><code>vbCold</code></td><td>2</td><td><a href="../forms/data-constants.html">OldLinkModeConstants</a></td></tr>
+<tr><td><code>vbComboDropdown</code></td><td>0</td><td><a href="../forms/control-constants.html">ComboBoxConstants</a></td></tr>
+<tr><td><code>vbComboDropdownList</code></td><td>2</td><td><a href="../forms/control-constants.html">ComboBoxConstants</a></td></tr>
+<tr><td><code>vbComboSimple</code></td><td>1</td><td><a href="../forms/control-constants.html">ComboBoxConstants</a></td></tr>
+<tr><td><code>vbContainerPosition</code></td><td>9</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbContainerSize</code></td><td>10</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbCopyPen</code></td><td>13</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbCr</code></td><td>Chr(13)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbCritical</code></td><td>16</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbCrLf</code></td><td>Chr(13) &amp; Chr(10)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbCross</code></td><td>6</td><td><a href="../forms/drawing-constants.html">FillStyleConstants</a></td></tr>
+<tr><td><code>vbCrosshair</code></td><td>2</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbCtrlMask</code></td><td>2</td><td><a href="../tables/key-codes.html">ShiftConstants</a></td></tr>
+<tr><td><code>vbCurrency</code></td><td>6</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbCustom</code></td><td>99</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbCyan</code></td><td>16776960</td><td><a href="../tables/colors.html">ColorConstants</a></td></tr>
+</table>
+<h3 id="l-d">D</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbDash</code></td><td>1</td><td><a href="../forms/drawing-constants.html">DrawStyleConstants</a></td></tr>
+<tr><td><code>vbDashDot</code></td><td>3</td><td><a href="../forms/drawing-constants.html">DrawStyleConstants</a></td></tr>
+<tr><td><code>vbDashDotDot</code></td><td>4</td><td><a href="../forms/drawing-constants.html">DrawStyleConstants</a></td></tr>
+<tr><td><code>vbDataActionAddNew</code></td><td>5</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionBookmark</code></td><td>9</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionCancel</code></td><td>0</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionClose</code></td><td>10</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionDelete</code></td><td>7</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionFind</code></td><td>8</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionMoveFirst</code></td><td>1</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionMoveLast</code></td><td>4</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionMoveNext</code></td><td>3</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionMovePrevious</code></td><td>2</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionUnload</code></td><td>11</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDataActionUpdate</code></td><td>6</td><td><a href="../forms/data-constants.html">DataValidateConstants</a></td></tr>
+<tr><td><code>vbDatabaseCompare</code></td><td>2</td><td><a href="../reference/text-constants.html">VbCompareMethod</a></td></tr>
+<tr><td><code>vbDataErrContinue</code></td><td>0</td><td><a href="../forms/data-constants.html">DataErrorConstants</a></td></tr>
+<tr><td><code>vbDataErrDisplay</code></td><td>1</td><td><a href="../forms/data-constants.html">DataErrorConstants</a></td></tr>
+<tr><td><code>vbDataObject</code></td><td>13</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbDataTransferFailed</code></td><td>8</td><td><a href="../forms/data-constants.html">LinkErrorConstants</a></td></tr>
+<tr><td><code>vbDate</code></td><td>7</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbDDESourceClosed</code></td><td>6</td><td><a href="../forms/data-constants.html">LinkErrorConstants</a></td></tr>
+<tr><td><code>vbDecimal</code></td><td>14</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbDefault</code></td><td>0</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbDefaultButton1</code></td><td>0</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbDefaultButton2</code></td><td>256</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbDefaultButton3</code></td><td>512</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbDefaultButton4</code></td><td>768</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbDesktop</code></td><td>-2147483647</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbDiagonalCross</code></td><td>7</td><td><a href="../forms/drawing-constants.html">FillStyleConstants</a></td></tr>
+<tr><td><code>vbDirectory</code></td><td>16</td><td><a href="../reference/file-constants.html">VbFileAttribute</a></td></tr>
+<tr><td><code>vbDot</code></td><td>2</td><td><a href="../forms/drawing-constants.html">DrawStyleConstants</a></td></tr>
+<tr><td><code>vbDouble</code></td><td>5</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbDownwardDiagonal</code></td><td>5</td><td><a href="../forms/drawing-constants.html">FillStyleConstants</a></td></tr>
+<tr><td><code>vbDropEffectCopy</code></td><td>1</td><td><a href="../forms/mouse-constants.html">OLEDropEffectConstants</a></td></tr>
+<tr><td><code>vbDropEffectMove</code></td><td>2</td><td><a href="../forms/mouse-constants.html">OLEDropEffectConstants</a></td></tr>
+<tr><td><code>vbDropEffectNone</code></td><td>0</td><td><a href="../forms/mouse-constants.html">OLEDropEffectConstants</a></td></tr>
+<tr><td><code>vbDropEffectScroll</code></td><td>-2147483648</td><td><a href="../forms/mouse-constants.html">OLEDropEffectConstants</a></td></tr>
+<tr><td><code>vbDstInvert</code></td><td>5570569</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+</table>
+<h3 id="l-e">E</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbEmpty</code></td><td>0</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbEndDrag</code></td><td>2</td><td><a href="../forms/mouse-constants.html">DragConstants</a></td></tr>
+<tr><td><code>vbEnter</code></td><td>0</td><td><a href="../forms/mouse-constants.html">DragOverConstants</a></td></tr>
+<tr><td><code>vbEOF</code></td><td>1</td><td><a href="../forms/data-constants.html">DataEOFConstants</a></td></tr>
+<tr><td><code>vbError</code></td><td>10</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbExclamation</code></td><td>48</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbExtender</code></td><td>1</td><td><a href="../forms/component-constants.html">ParentControlsType</a></td></tr>
+</table>
+<h3 id="l-f">F</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbFalse</code></td><td>0</td><td><a href="../reference/format-constants.html">VbTriState</a></td></tr>
+<tr><td><code>vbFirstFourDays</code></td><td>2</td><td><a href="../reference/date-constants.html">VbFirstWeekOfYear</a></td></tr>
+<tr><td><code>vbFirstFullWeek</code></td><td>3</td><td><a href="../reference/date-constants.html">VbFirstWeekOfYear</a></td></tr>
+<tr><td><code>vbFirstJan1</code></td><td>1</td><td><a href="../reference/date-constants.html">VbFirstWeekOfYear</a></td></tr>
+<tr><td><code>vbFixedDialog</code></td><td>3</td><td><a href="../forms/form-constants.html">FormBorderStyleConstants</a></td></tr>
+<tr><td><code>vbFixedDouble</code></td><td>3</td><td><a href="../forms/form-constants.html">FormBorderStyleConstants</a></td></tr>
+<tr><td><code>vbFixedSingle</code></td><td>1</td><td><a href="../forms/form-constants.html">FormBorderStyleConstants</a></td></tr>
+<tr><td><code>vbFixedToolWindow</code></td><td>4</td><td><a href="../forms/form-constants.html">FormBorderStyleConstants</a></td></tr>
+<tr><td><code>vbFormCode</code></td><td>1</td><td><a href="../forms/form-constants.html">QueryUnloadConstants</a></td></tr>
+<tr><td><code>vbFormControlMenu</code></td><td>0</td><td><a href="../forms/form-constants.html">QueryUnloadConstants</a></td></tr>
+<tr><td><code>vbFormFeed</code></td><td>Chr(12)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbFormMDIForm</code></td><td>4</td><td><a href="../forms/form-constants.html">QueryUnloadConstants</a></td></tr>
+<tr><td><code>vbFormOwner</code></td><td>5</td><td><a href="../forms/form-constants.html">QueryUnloadConstants</a></td></tr>
+<tr><td><code>vbFriday</code></td><td>6</td><td><a href="../reference/date-constants.html">VbDayOfWeek</a></td></tr>
+<tr><td><code>vbFromUnicode</code></td><td>128</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbFSSolid</code></td><td>0</td><td><a href="../forms/drawing-constants.html">FillStyleConstants</a></td></tr>
+<tr><td><code>vbFSTransparent</code></td><td>1</td><td><a href="../forms/drawing-constants.html">FillStyleConstants</a></td></tr>
+</table>
+<h3 id="l-g">G</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbGeneralDate</code></td><td>0</td><td><a href="../reference/format-constants.html">VbDateTimeFormat</a></td></tr>
+<tr><td><code>VbGet</code></td><td>2</td><td><a href="../reference/callbyname-constants.html">VbCallType</a></td></tr>
+<tr><td><code>vbGrayed</code></td><td>2</td><td><a href="../forms/control-constants.html">CheckBoxConstants</a></td></tr>
+<tr><td><code>vbGrayText</code></td><td>-2147483631</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbGreen</code></td><td>65280</td><td><a href="../tables/colors.html">ColorConstants</a></td></tr>
+</table>
+<h3 id="l-h">H</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbHidden</code></td><td>2</td><td><a href="../reference/file-constants.html">VbFileAttribute</a></td></tr>
+<tr><td><code>vbHide</code></td><td>0</td><td><a href="../reference/system-constants.html">VbAppWinStyle</a></td></tr>
+<tr><td><code>vbHighlight</code></td><td>-2147483635</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbHighlightText</code></td><td>-2147483634</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbHimetric</code></td><td>8</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbHiragana</code></td><td>32</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbHitResultClose</code></td><td>2</td><td><a href="../forms/component-constants.html">HitResultConstants</a></td></tr>
+<tr><td><code>vbHitResultHit</code></td><td>3</td><td><a href="../forms/component-constants.html">HitResultConstants</a></td></tr>
+<tr><td><code>vbHitResultOutside</code></td><td>0</td><td><a href="../forms/component-constants.html">HitResultConstants</a></td></tr>
+<tr><td><code>vbHitResultTransparent</code></td><td>1</td><td><a href="../forms/component-constants.html">HitResultConstants</a></td></tr>
+<tr><td><code>vbHorizontal</code></td><td>1</td><td><a href="../forms/control-constants.html">ScrollBarConstants</a></td></tr>
+<tr><td><code>vbHorizontalLine</code></td><td>2</td><td><a href="../forms/drawing-constants.html">FillStyleConstants</a></td></tr>
+<tr><td><code>vbHot</code></td><td>1</td><td><a href="../forms/data-constants.html">OldLinkModeConstants</a></td></tr>
+<tr><td><code>vbHourglass</code></td><td>11</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+</table>
+<h3 id="l-i">I</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbIbeam</code></td><td>3</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbIconPointer</code></td><td>4</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbIgnore</code></td><td>5</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxResult</a></td></tr>
+<tr><td><code>vbIMEAlphaDbl</code></td><td>7</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEAlphaSng</code></td><td>8</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEDisable</code></td><td>3</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEHiragana</code></td><td>4</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEKatakanaDbl</code></td><td>5</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEKatakanaSng</code></td><td>6</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeAlpha</code></td><td>8</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeAlphaFull</code></td><td>7</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeDisable</code></td><td>3</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeHangul</code></td><td>10</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeHangulFull</code></td><td>9</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeHiragana</code></td><td>4</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeKatakana</code></td><td>5</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeKatakanaHalf</code></td><td>6</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeNoControl</code></td><td>0</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeOff</code></td><td>2</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEModeOn</code></td><td>1</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMENoOp</code></td><td>0</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEOff</code></td><td>2</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbIMEOn</code></td><td>1</td><td><a href="../reference/system-constants.html">VbIMEStatus</a></td></tr>
+<tr><td><code>vbInactiveBorder</code></td><td>-2147483637</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbInactiveCaptionText</code></td><td>-2147483629</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbInactiveTitleBar</code></td><td>-2147483645</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbInactiveTitleBarText</code></td><td>-2147483629</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbInches</code></td><td>5</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbInfoBackground</code></td><td>-2147483624</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbInformation</code></td><td>64</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbInfoText</code></td><td>-2147483625</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbInsideSolid</code></td><td>6</td><td><a href="../forms/drawing-constants.html">DrawStyleConstants</a></td></tr>
+<tr><td><code>vbInteger</code></td><td>2</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbInvert</code></td><td>6</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbInvisible</code></td><td>5</td><td><a href="../forms/drawing-constants.html">DrawStyleConstants</a></td></tr>
+</table>
+<h3 id="l-k">K</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbKatakana</code></td><td>16</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbKey0</code></td><td>48</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey1</code></td><td>49</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey2</code></td><td>50</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey3</code></td><td>51</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey4</code></td><td>52</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey5</code></td><td>53</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey6</code></td><td>54</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey7</code></td><td>55</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey8</code></td><td>56</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKey9</code></td><td>57</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyA</code></td><td>65</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyAdd</code></td><td>107</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyB</code></td><td>66</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyBack</code></td><td>8</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyC</code></td><td>67</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyCancel</code></td><td>3</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyCapital</code></td><td>20</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyClear</code></td><td>12</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyControl</code></td><td>17</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyD</code></td><td>68</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyDecimal</code></td><td>110</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyDelete</code></td><td>46</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyDivide</code></td><td>111</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyDown</code></td><td>40</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyE</code></td><td>69</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyEnd</code></td><td>35</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyEscape</code></td><td>27</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyExecute</code></td><td>43</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF</code></td><td>70</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF1</code></td><td>112</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF10</code></td><td>121</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF11</code></td><td>122</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF12</code></td><td>123</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF13</code></td><td>124</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF14</code></td><td>125</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF15</code></td><td>126</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF16</code></td><td>127</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF2</code></td><td>113</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF3</code></td><td>114</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF4</code></td><td>115</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF5</code></td><td>116</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF6</code></td><td>117</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF7</code></td><td>118</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF8</code></td><td>119</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyF9</code></td><td>120</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyG</code></td><td>71</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyH</code></td><td>72</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyHelp</code></td><td>47</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyHome</code></td><td>36</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyI</code></td><td>73</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyInsert</code></td><td>45</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyJ</code></td><td>74</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyK</code></td><td>75</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyL</code></td><td>76</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyLButton</code></td><td>1</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyLeft</code></td><td>37</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyM</code></td><td>77</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyMButton</code></td><td>4</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyMenu</code></td><td>18</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyMultiply</code></td><td>106</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyN</code></td><td>78</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumlock</code></td><td>144</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad0</code></td><td>96</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad1</code></td><td>97</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad2</code></td><td>98</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad3</code></td><td>99</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad4</code></td><td>100</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad5</code></td><td>101</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad6</code></td><td>102</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad7</code></td><td>103</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad8</code></td><td>104</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyNumpad9</code></td><td>105</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyO</code></td><td>79</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyP</code></td><td>80</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyPageDown</code></td><td>34</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyPageUp</code></td><td>33</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyPause</code></td><td>19</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyPrint</code></td><td>42</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyQ</code></td><td>81</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyR</code></td><td>82</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyRButton</code></td><td>2</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyReturn</code></td><td>13</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyRight</code></td><td>39</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyS</code></td><td>83</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyScrollLock</code></td><td>145</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeySelect</code></td><td>41</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeySeparator</code></td><td>108</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyShift</code></td><td>16</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeySnapshot</code></td><td>44</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeySpace</code></td><td>32</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeySubtract</code></td><td>109</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyT</code></td><td>84</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyTab</code></td><td>9</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyU</code></td><td>85</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyUp</code></td><td>38</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyV</code></td><td>86</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyW</code></td><td>87</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyX</code></td><td>88</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyY</code></td><td>89</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+<tr><td><code>vbKeyZ</code></td><td>90</td><td><a href="../tables/key-codes.html">KeyCodeConstants</a></td></tr>
+</table>
+<h3 id="l-l">L</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbLeave</code></td><td>1</td><td><a href="../forms/mouse-constants.html">DragOverConstants</a></td></tr>
+<tr><td><code>vbLeftButton</code></td><td>1</td><td><a href="../forms/mouse-constants.html">MouseButtonConstants</a></td></tr>
+<tr><td><code>vbLeftJustify</code></td><td>0</td><td><a href="../forms/control-constants.html">AlignmentConstants</a></td></tr>
+<tr><td><code>VbLet</code></td><td>4</td><td><a href="../reference/callbyname-constants.html">VbCallType</a></td></tr>
+<tr><td><code>vbLf</code></td><td>Chr(10)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbLinkAutomatic</code></td><td>1</td><td><a href="../forms/data-constants.html">LinkModeConstants</a></td></tr>
+<tr><td><code>vbLinkManual</code></td><td>2</td><td><a href="../forms/data-constants.html">LinkModeConstants</a></td></tr>
+<tr><td><code>vbLinkNone</code></td><td>0</td><td><a href="../forms/data-constants.html">LinkModeConstants</a></td></tr>
+<tr><td><code>vbLinkNotify</code></td><td>3</td><td><a href="../forms/data-constants.html">LinkModeConstants</a></td></tr>
+<tr><td><code>vbLinkSource</code></td><td>1</td><td><a href="../forms/data-constants.html">LinkModeConstants</a></td></tr>
+<tr><td><code>vbListBoxCheckbox</code></td><td>1</td><td><a href="../forms/control-constants.html">ListBoxConstants</a></td></tr>
+<tr><td><code>vbListBoxStandard</code></td><td>0</td><td><a href="../forms/control-constants.html">ListBoxConstants</a></td></tr>
+<tr><td><code>vbLogAuto</code></td><td>0</td><td><a href="../reference/app-constants.html">LogModeConstants</a></td></tr>
+<tr><td><code>vbLogEventTypeError</code></td><td>1</td><td><a href="../reference/app-constants.html">LogEventTypeConstants</a></td></tr>
+<tr><td><code>vbLogEventTypeInformation</code></td><td>4</td><td><a href="../reference/app-constants.html">LogEventTypeConstants</a></td></tr>
+<tr><td><code>vbLogEventTypeWarning</code></td><td>2</td><td><a href="../reference/app-constants.html">LogEventTypeConstants</a></td></tr>
+<tr><td><code>vbLogOff</code></td><td>1</td><td><a href="../reference/app-constants.html">LogModeConstants</a></td></tr>
+<tr><td><code>vbLogOverwrite</code></td><td>16</td><td><a href="../reference/app-constants.html">LogModeConstants</a></td></tr>
+<tr><td><code>vbLogThreadID</code></td><td>32</td><td><a href="../reference/app-constants.html">LogModeConstants</a></td></tr>
+<tr><td><code>vbLogToFile</code></td><td>2</td><td><a href="../reference/app-constants.html">LogModeConstants</a></td></tr>
+<tr><td><code>vbLogToNT</code></td><td>3</td><td><a href="../reference/app-constants.html">LogModeConstants</a></td></tr>
+<tr><td><code>vbLong</code></td><td>3</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbLong128</code></td><td>128</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbLongDate</code></td><td>1</td><td><a href="../reference/format-constants.html">VbDateTimeFormat</a></td></tr>
+<tr><td><code>vbLongLong</code></td><td>20</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbLongTime</code></td><td>3</td><td><a href="../reference/format-constants.html">VbDateTimeFormat</a></td></tr>
+<tr><td><code>vbLowerCase</code></td><td>2</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbLPColor</code></td><td>3</td><td><a href="../forms/picture-constants.html">LoadPictureColorConstants</a></td></tr>
+<tr><td><code>vbLPCustom</code></td><td>4</td><td><a href="../forms/picture-constants.html">LoadPictureSizeConstants</a></td></tr>
+<tr><td><code>vbLPDefault</code></td><td>0</td><td><a href="../forms/picture-constants.html">LoadPictureColorConstants</a></td></tr>
+<tr><td><code>vbLPLarge</code></td><td>1</td><td><a href="../forms/picture-constants.html">LoadPictureSizeConstants</a></td></tr>
+<tr><td><code>vbLPLargeShell</code></td><td>3</td><td><a href="../forms/picture-constants.html">LoadPictureSizeConstants</a></td></tr>
+<tr><td><code>vbLPMonochrome</code></td><td>1</td><td><a href="../forms/picture-constants.html">LoadPictureColorConstants</a></td></tr>
+<tr><td><code>vbLPSmall</code></td><td>0</td><td><a href="../forms/picture-constants.html">LoadPictureSizeConstants</a></td></tr>
+<tr><td><code>vbLPSmallShell</code></td><td>2</td><td><a href="../forms/picture-constants.html">LoadPictureSizeConstants</a></td></tr>
+<tr><td><code>vbLPVGAColor</code></td><td>2</td><td><a href="../forms/picture-constants.html">LoadPictureColorConstants</a></td></tr>
+</table>
+<h3 id="l-m">M</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbMagenta</code></td><td>16711935</td><td><a href="../tables/colors.html">ColorConstants</a></td></tr>
+<tr><td><code>vbManual</code></td><td>0</td><td><a href="../forms/mouse-constants.html">DragModeConstants</a></td></tr>
+<tr><td><code>vbMaskNotPen</code></td><td>3</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbMaskPen</code></td><td>9</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbMaskPenNot</code></td><td>5</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbMaximized</code></td><td>2</td><td><a href="../forms/form-constants.html">FormWindowStateConstants</a></td></tr>
+<tr><td><code>vbMaximizedFocus</code></td><td>3</td><td><a href="../reference/system-constants.html">VbAppWinStyle</a></td></tr>
+<tr><td><code>vbMenuAccelAltBksp</code></td><td>75</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlA</code></td><td>1</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlB</code></td><td>2</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlC</code></td><td>3</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlD</code></td><td>4</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlE</code></td><td>5</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF</code></td><td>6</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF1</code></td><td>38</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF11</code></td><td>47</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF12</code></td><td>48</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF2</code></td><td>39</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF3</code></td><td>40</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF4</code></td><td>41</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF5</code></td><td>42</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF6</code></td><td>43</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF7</code></td><td>44</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF8</code></td><td>45</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlF9</code></td><td>46</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlG</code></td><td>7</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlH</code></td><td>8</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlI</code></td><td>9</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlIns</code></td><td>71</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlJ</code></td><td>10</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlK</code></td><td>11</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlL</code></td><td>12</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlM</code></td><td>13</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlN</code></td><td>14</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlO</code></td><td>15</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlP</code></td><td>16</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlQ</code></td><td>17</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlR</code></td><td>18</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlS</code></td><td>19</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlT</code></td><td>20</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlU</code></td><td>21</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlV</code></td><td>22</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlW</code></td><td>23</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlX</code></td><td>24</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlY</code></td><td>25</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelCtrlZ</code></td><td>26</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelDel</code></td><td>73</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF1</code></td><td>27</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF11</code></td><td>36</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF12</code></td><td>37</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF2</code></td><td>28</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF3</code></td><td>29</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF4</code></td><td>30</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF5</code></td><td>31</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF6</code></td><td>32</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF7</code></td><td>33</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF8</code></td><td>34</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelF9</code></td><td>35</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShfitF2</code></td><td>50</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF1</code></td><td>60</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF11</code></td><td>69</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF12</code></td><td>70</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF2</code></td><td>61</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF3</code></td><td>62</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF4</code></td><td>63</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF5</code></td><td>64</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF6</code></td><td>65</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF7</code></td><td>66</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF8</code></td><td>67</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF9</code></td><td>68</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftDel</code></td><td>74</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF1</code></td><td>49</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF11</code></td><td>58</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF12</code></td><td>59</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF3</code></td><td>51</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF4</code></td><td>52</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF5</code></td><td>53</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF6</code></td><td>54</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF7</code></td><td>55</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF8</code></td><td>56</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftF9</code></td><td>57</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuAccelShiftIns</code></td><td>72</td><td><a href="../forms/menu-constants.html">MenuAccelConstants</a></td></tr>
+<tr><td><code>vbMenuBar</code></td><td>-2147483644</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbMenuText</code></td><td>-2147483641</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbMergeCopy</code></td><td>12583114</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbMergeNotPen</code></td><td>12</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbMergePaint</code></td><td>12255782</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbMergePen</code></td><td>15</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbMergePenNot</code></td><td>14</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>VbMethod</code></td><td>1</td><td><a href="../reference/callbyname-constants.html">VbCallType</a></td></tr>
+<tr><td><code>vbMiddleButton</code></td><td>4</td><td><a href="../forms/mouse-constants.html">MouseButtonConstants</a></td></tr>
+<tr><td><code>vbMillimeters</code></td><td>6</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbMinimized</code></td><td>1</td><td><a href="../forms/form-constants.html">FormWindowStateConstants</a></td></tr>
+<tr><td><code>vbMinimizedFocus</code></td><td>2</td><td><a href="../reference/system-constants.html">VbAppWinStyle</a></td></tr>
+<tr><td><code>vbMinimizedNoFocus</code></td><td>6</td><td><a href="../reference/system-constants.html">VbAppWinStyle</a></td></tr>
+<tr><td><code>vbModal</code></td><td>1</td><td><a href="../forms/form-constants.html">FormShowConstants</a></td></tr>
+<tr><td><code>vbModeless</code></td><td>0</td><td><a href="../forms/form-constants.html">FormShowConstants</a></td></tr>
+<tr><td><code>vbMonday</code></td><td>2</td><td><a href="../reference/date-constants.html">VbDayOfWeek</a></td></tr>
+<tr><td><code>vbMoveFirst</code></td><td>0</td><td><a href="../forms/data-constants.html">DataBOFconstants</a></td></tr>
+<tr><td><code>vbMoveLast</code></td><td>0</td><td><a href="../forms/data-constants.html">DataEOFConstants</a></td></tr>
+<tr><td><code>vbMsgBoxHelpButton</code></td><td>16384</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbMsgBoxRight</code></td><td>524288</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbMsgBoxRtlReading</code></td><td>1048576</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbMsgBoxSetForeground</code></td><td>65536</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbMultiSelectExtended</code></td><td>2</td><td><a href="../forms/control-constants.html">MultiSelectConstants</a></td></tr>
+<tr><td><code>vbMultiSelectNone</code></td><td>0</td><td><a href="../forms/control-constants.html">MultiSelectConstants</a></td></tr>
+<tr><td><code>vbMultiSelectSimple</code></td><td>1</td><td><a href="../forms/control-constants.html">MultiSelectConstants</a></td></tr>
+</table>
+<h3 id="l-n">N</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbNarrow</code></td><td>8</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbNewLine</code></td><td>Chr(13) &amp; Chr(10)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbNo</code></td><td>7</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxResult</a></td></tr>
+<tr><td><code>vbNoDrop</code></td><td>12</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbNoExtender</code></td><td>0</td><td><a href="../forms/component-constants.html">ParentControlsType</a></td></tr>
+<tr><td><code>vbNop</code></td><td>11</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbNormal</code></td><td>0</td><td><a href="../forms/form-constants.html">FormWindowStateConstants</a></td></tr>
+<tr><td><code>vbNormal</code></td><td>0</td><td><a href="../reference/file-constants.html">VbFileAttribute</a></td></tr>
+<tr><td><code>vbNormalFocus</code></td><td>1</td><td><a href="../reference/system-constants.html">VbAppWinStyle</a></td></tr>
+<tr><td><code>vbNormalNoFocus</code></td><td>4</td><td><a href="../reference/system-constants.html">VbAppWinStyle</a></td></tr>
+<tr><td><code>vbNotCopyPen</code></td><td>4</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbNotMaskPen</code></td><td>8</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbNotMergePen</code></td><td>2</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbNotSrcCopy</code></td><td>3342344</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbNotSrcErase</code></td><td>1114278</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbNotXorPen</code></td><td>10</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbNull</code></td><td>1</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbNullChar</code></td><td>Chr(0)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbNullString</code></td><td>a text without characters</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+</table>
+<h3 id="l-o">O</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbObject</code></td><td>9</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbObjectError</code></td><td>-2147221504</td><td><a href="../reference/err.html">Err object</a></td></tr>
+<tr><td><code>vbOK</code></td><td>1</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxResult</a></td></tr>
+<tr><td><code>vbOKCancel</code></td><td>1</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbOKOnly</code></td><td>0</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbOLEActivateAuto</code></td><td>3</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEActivateDoubleclick</code></td><td>2</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEActivateGetFocus</code></td><td>1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEActivateManual</code></td><td>0</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEAutomatic</code></td><td>0</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEChanged</code></td><td>0</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEClosed</code></td><td>2</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEDiscardUndoState</code></td><td>-6</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEDisplayContent</code></td><td>0</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEDisplayIcon</code></td><td>1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEDragAutomatic</code></td><td>1</td><td><a href="../forms/mouse-constants.html">OLEDragConstants</a></td></tr>
+<tr><td><code>vbOLEDragManual</code></td><td>0</td><td><a href="../forms/mouse-constants.html">OLEDragConstants</a></td></tr>
+<tr><td><code>vbOLEDropAutomatic</code></td><td>2</td><td><a href="../forms/mouse-constants.html">OLEDropConstants</a></td></tr>
+<tr><td><code>vbOLEDropManual</code></td><td>1</td><td><a href="../forms/mouse-constants.html">OLEDropConstants</a></td></tr>
+<tr><td><code>vbOLEDropNone</code></td><td>0</td><td><a href="../forms/mouse-constants.html">OLEDropConstants</a></td></tr>
+<tr><td><code>vbOLEEither</code></td><td>2</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEEmbedded</code></td><td>1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEFlagChecked</code></td><td>8</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEFlagDisabled</code></td><td>2</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEFlagGrayed</code></td><td>1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEFlagSeparator</code></td><td>2048</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEFrozen</code></td><td>1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEHide</code></td><td>-3</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEInPlaceActivate</code></td><td>-5</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLELinked</code></td><td>0</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEManual</code></td><td>2</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEMiscFlagDisableInPlace</code></td><td>2</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEMiscFlagMemStorage</code></td><td>1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLENone</code></td><td>3</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEOpen</code></td><td>-2</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEPrimary</code></td><td>0</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLERenamed</code></td><td>3</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLESaved</code></td><td>1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEShow</code></td><td>-1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLESizeAutoSize</code></td><td>2</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLESizeClip</code></td><td>0</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLESizeStretch</code></td><td>1</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLESizeZoom</code></td><td>3</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOLEUIActivate</code></td><td>-4</td><td><a href="../forms/ole-constants.html">OLEContainerConstants</a></td></tr>
+<tr><td><code>vbOver</code></td><td>2</td><td><a href="../forms/mouse-constants.html">DragOverConstants</a></td></tr>
+</table>
+<h3 id="l-p">P</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbPaletteModeContainer</code></td><td>3</td><td><a href="../forms/form-constants.html">PaletteModeConstants</a></td></tr>
+<tr><td><code>vbPaletteModeCustom</code></td><td>2</td><td><a href="../forms/form-constants.html">PaletteModeConstants</a></td></tr>
+<tr><td><code>vbPaletteModeHalftone</code></td><td>0</td><td><a href="../forms/form-constants.html">PaletteModeConstants</a></td></tr>
+<tr><td><code>vbPaletteModeNone</code></td><td>4</td><td><a href="../forms/form-constants.html">PaletteModeConstants</a></td></tr>
+<tr><td><code>vbPaletteModeObject</code></td><td>5</td><td><a href="../forms/form-constants.html">PaletteModeConstants</a></td></tr>
+<tr><td><code>vbPaletteModeUseZOrder</code></td><td>1</td><td><a href="../forms/form-constants.html">PaletteModeConstants</a></td></tr>
+<tr><td><code>vbPatCopy</code></td><td>15728673</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbPatInvert</code></td><td>5898313</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbPatPaint</code></td><td>16452105</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbPicTypeBitmap</code></td><td>1</td><td><a href="../forms/picture-constants.html">PictureTypeConstants</a></td></tr>
+<tr><td><code>vbPicTypeEMetafile</code></td><td>4</td><td><a href="../forms/picture-constants.html">PictureTypeConstants</a></td></tr>
+<tr><td><code>vbPicTypeIcon</code></td><td>3</td><td><a href="../forms/picture-constants.html">PictureTypeConstants</a></td></tr>
+<tr><td><code>vbPicTypeMetafile</code></td><td>2</td><td><a href="../forms/picture-constants.html">PictureTypeConstants</a></td></tr>
+<tr><td><code>vbPicTypeNone</code></td><td>0</td><td><a href="../forms/picture-constants.html">PictureTypeConstants</a></td></tr>
+<tr><td><code>vbPixels</code></td><td>3</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbPoints</code></td><td>2</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbPopupMenuCenterAlign</code></td><td>4</td><td><a href="../forms/menu-constants.html">MenuControlConstants</a></td></tr>
+<tr><td><code>vbPopupMenuLeftAlign</code></td><td>0</td><td><a href="../forms/menu-constants.html">MenuControlConstants</a></td></tr>
+<tr><td><code>vbPopupMenuLeftButton</code></td><td>0</td><td><a href="../forms/menu-constants.html">MenuControlConstants</a></td></tr>
+<tr><td><code>vbPopupMenuRightAlign</code></td><td>8</td><td><a href="../forms/menu-constants.html">MenuControlConstants</a></td></tr>
+<tr><td><code>vbPopupMenuRightButton</code></td><td>2</td><td><a href="../forms/menu-constants.html">MenuControlConstants</a></td></tr>
+<tr><td><code>vbPRBNAuto</code></td><td>7</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNCassette</code></td><td>14</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNEnvelope</code></td><td>5</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNEnvManual</code></td><td>6</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNLargeCapacity</code></td><td>11</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNLargeFmt</code></td><td>10</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNLower</code></td><td>2</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNManual</code></td><td>4</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNMiddle</code></td><td>3</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNSmallFmt</code></td><td>9</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNTractor</code></td><td>8</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRBNUpper</code></td><td>1</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRCMColor</code></td><td>2</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRCMMonochrome</code></td><td>1</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRDPHorizontal</code></td><td>2</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRDPSimplex</code></td><td>1</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRDPVertical</code></td><td>3</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbProperCase</code></td><td>3</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbPRORLandscape</code></td><td>2</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRORPortrait</code></td><td>1</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPQDraft</code></td><td>-1</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPQHigh</code></td><td>-4</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPQLow</code></td><td>-2</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPQMedium</code></td><td>-3</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPS10x14</code></td><td>16</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPS11x17</code></td><td>17</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSA3</code></td><td>8</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSA4</code></td><td>9</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSA4Small</code></td><td>10</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSA5</code></td><td>11</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSB4</code></td><td>12</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSB5</code></td><td>13</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSCSheet</code></td><td>24</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSDSheet</code></td><td>25</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnv10</code></td><td>20</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnv11</code></td><td>21</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnv12</code></td><td>22</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnv14</code></td><td>23</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnv9</code></td><td>19</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvB4</code></td><td>33</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvB5</code></td><td>34</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvB6</code></td><td>35</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvC3</code></td><td>29</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvC4</code></td><td>30</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvC5</code></td><td>28</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvC6</code></td><td>31</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvC65</code></td><td>32</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvDL</code></td><td>27</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvItaly</code></td><td>36</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvMonarch</code></td><td>37</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSEnvPersonal</code></td><td>38</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSESheet</code></td><td>26</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSExecutive</code></td><td>7</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSFanfoldLglGerman</code></td><td>41</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSFanfoldStdGerman</code></td><td>40</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSFanfoldUS</code></td><td>39</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSFolio</code></td><td>14</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSLedger</code></td><td>4</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSLegal</code></td><td>5</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSLetter</code></td><td>1</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSLetterSmall</code></td><td>2</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSNote</code></td><td>18</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSQuarto</code></td><td>15</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSStatement</code></td><td>6</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSTabloid</code></td><td>3</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+<tr><td><code>vbPRPSUser</code></td><td>256</td><td><a href="../forms/printer-constants.html">PrinterObjectConstants</a></td></tr>
+</table>
+<h3 id="l-q">Q</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbQuestion</code></td><td>32</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+</table>
+<h3 id="l-r">R</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbReadOnly</code></td><td>1</td><td><a href="../reference/file-constants.html">VbFileAttribute</a></td></tr>
+<tr><td><code>vbRed</code></td><td>255</td><td><a href="../tables/colors.html">ColorConstants</a></td></tr>
+<tr><td><code>vbResBitmap</code></td><td>0</td><td><a href="../forms/picture-constants.html">LoadResConstants</a></td></tr>
+<tr><td><code>vbResCursor</code></td><td>2</td><td><a href="../forms/picture-constants.html">LoadResConstants</a></td></tr>
+<tr><td><code>vbResIcon</code></td><td>1</td><td><a href="../forms/picture-constants.html">LoadResConstants</a></td></tr>
+<tr><td><code>vbRetry</code></td><td>4</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxResult</a></td></tr>
+<tr><td><code>vbRetryCancel</code></td><td>5</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbRightButton</code></td><td>2</td><td><a href="../forms/mouse-constants.html">MouseButtonConstants</a></td></tr>
+<tr><td><code>vbRightJustify</code></td><td>1</td><td><a href="../forms/control-constants.html">AlignmentConstants</a></td></tr>
+</table>
+<h3 id="l-s">S</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbSaturday</code></td><td>7</td><td><a href="../reference/date-constants.html">VbDayOfWeek</a></td></tr>
+<tr><td><code>vbSBNone</code></td><td>0</td><td><a href="../forms/control-constants.html">ScrollBarConstants</a></td></tr>
+<tr><td><code>vbScrollBars</code></td><td>-2147483648</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbSendToBack</code></td><td>1</td><td><a href="../forms/form-constants.html">ZOrderConstants</a></td></tr>
+<tr><td><code>vbServer</code></td><td>1</td><td><a href="../forms/data-constants.html">OldLinkModeConstants</a></td></tr>
+<tr><td><code>VbSet</code></td><td>8</td><td><a href="../reference/callbyname-constants.html">VbCallType</a></td></tr>
+<tr><td><code>vbShapeCircle</code></td><td>3</td><td><a href="../forms/control-constants.html">ShapeConstants</a></td></tr>
+<tr><td><code>vbShapeOval</code></td><td>2</td><td><a href="../forms/control-constants.html">ShapeConstants</a></td></tr>
+<tr><td><code>vbShapeRectangle</code></td><td>0</td><td><a href="../forms/control-constants.html">ShapeConstants</a></td></tr>
+<tr><td><code>vbShapeRoundedRectangle</code></td><td>4</td><td><a href="../forms/control-constants.html">ShapeConstants</a></td></tr>
+<tr><td><code>vbShapeRoundedSquare</code></td><td>5</td><td><a href="../forms/control-constants.html">ShapeConstants</a></td></tr>
+<tr><td><code>vbShapeSquare</code></td><td>1</td><td><a href="../forms/control-constants.html">ShapeConstants</a></td></tr>
+<tr><td><code>vbShiftMask</code></td><td>1</td><td><a href="../tables/key-codes.html">ShiftConstants</a></td></tr>
+<tr><td><code>vbShortDate</code></td><td>2</td><td><a href="../reference/format-constants.html">VbDateTimeFormat</a></td></tr>
+<tr><td><code>vbShortTime</code></td><td>4</td><td><a href="../reference/format-constants.html">VbDateTimeFormat</a></td></tr>
+<tr><td><code>vbSingle</code></td><td>4</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbSizable</code></td><td>2</td><td><a href="../forms/form-constants.html">FormBorderStyleConstants</a></td></tr>
+<tr><td><code>vbSizableToolWindow</code></td><td>5</td><td><a href="../forms/form-constants.html">FormBorderStyleConstants</a></td></tr>
+<tr><td><code>vbSizeAll</code></td><td>15</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbSizeNESW</code></td><td>6</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbSizeNS</code></td><td>7</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbSizeNWSE</code></td><td>8</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbSizePointer</code></td><td>5</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbSizeWE</code></td><td>9</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbSModeAutomation</code></td><td>1</td><td><a href="../reference/app-constants.html">ApplicationStartConstants</a></td></tr>
+<tr><td><code>vbSModeStandalone</code></td><td>0</td><td><a href="../reference/app-constants.html">ApplicationStartConstants</a></td></tr>
+<tr><td><code>vbSolid</code></td><td>0</td><td><a href="../forms/drawing-constants.html">DrawStyleConstants</a></td></tr>
+<tr><td><code>vbSrcAnd</code></td><td>8913094</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbSrcCopy</code></td><td>13369376</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbSrcErase</code></td><td>4457256</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbSrcInvert</code></td><td>6684742</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbSrcPaint</code></td><td>15597702</td><td><a href="../forms/drawing-constants.html">RasterOpConstants</a></td></tr>
+<tr><td><code>vbStartUpManual</code></td><td>0</td><td><a href="../forms/form-constants.html">StartUpPositionConstants</a></td></tr>
+<tr><td><code>vbStartUpOwner</code></td><td>1</td><td><a href="../forms/form-constants.html">StartUpPositionConstants</a></td></tr>
+<tr><td><code>vbStartUpScreen</code></td><td>2</td><td><a href="../forms/form-constants.html">StartUpPositionConstants</a></td></tr>
+<tr><td><code>vbStartUpWindowsDefault</code></td><td>3</td><td><a href="../forms/form-constants.html">StartUpPositionConstants</a></td></tr>
+<tr><td><code>vbString</code></td><td>8</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbSunday</code></td><td>1</td><td><a href="../reference/date-constants.html">VbDayOfWeek</a></td></tr>
+<tr><td><code>vbSystem</code></td><td>4</td><td><a href="../reference/file-constants.html">VbFileAttribute</a></td></tr>
+<tr><td><code>vbSystemModal</code></td><td>4096</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+</table>
+<h3 id="l-t">T</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbTab</code></td><td>Chr(9)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbTextCompare</code></td><td>1</td><td><a href="../reference/text-constants.html">VbCompareMethod</a></td></tr>
+<tr><td><code>vbThursday</code></td><td>5</td><td><a href="../reference/date-constants.html">VbDayOfWeek</a></td></tr>
+<tr><td><code>vbTileHorizontal</code></td><td>1</td><td><a href="../forms/form-constants.html">FormArrangeConstants</a></td></tr>
+<tr><td><code>vbTileVertical</code></td><td>2</td><td><a href="../forms/form-constants.html">FormArrangeConstants</a></td></tr>
+<tr><td><code>vbTitleBarText</code></td><td>-2147483639</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbTooManyLinks</code></td><td>7</td><td><a href="../forms/data-constants.html">LinkErrorConstants</a></td></tr>
+<tr><td><code>vbTransparent</code></td><td>0</td><td><a href="../forms/control-constants.html">BorderStyleConstants</a></td></tr>
+<tr><td><code>vbTrue</code></td><td>-1</td><td><a href="../reference/format-constants.html">VbTriState</a></td></tr>
+<tr><td><code>vbTuesday</code></td><td>3</td><td><a href="../reference/date-constants.html">VbDayOfWeek</a></td></tr>
+<tr><td><code>vbTwips</code></td><td>1</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+</table>
+<h3 id="l-u">U</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbUnchecked</code></td><td>0</td><td><a href="../forms/control-constants.html">CheckBoxConstants</a></td></tr>
+<tr><td><code>vbUnicode</code></td><td>64</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbUpArrow</code></td><td>10</td><td><a href="../forms/mouse-constants.html">MousePointerConstants</a></td></tr>
+<tr><td><code>vbUpperCase</code></td><td>1</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbUpwardDiagonal</code></td><td>4</td><td><a href="../forms/drawing-constants.html">FillStyleConstants</a></td></tr>
+<tr><td><code>vbUseDefault</code></td><td>-2</td><td><a href="../reference/format-constants.html">VbTriState</a></td></tr>
+<tr><td><code>vbUseDefaultCursor</code></td><td>0</td><td><a href="../forms/data-constants.html">DefaultCursorTypeConstants</a></td></tr>
+<tr><td><code>vbUseODBCCursor</code></td><td>1</td><td><a href="../forms/data-constants.html">DefaultCursorTypeConstants</a></td></tr>
+<tr><td><code>vbUser</code></td><td>0</td><td><a href="../forms/drawing-constants.html">ScaleModeConstants</a></td></tr>
+<tr><td><code>vbUserDefinedType</code></td><td>36</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbUseServersideCursor</code></td><td>2</td><td><a href="../forms/data-constants.html">DefaultCursorTypeConstants</a></td></tr>
+<tr><td><code>vbUseSystem</code></td><td>0</td><td><a href="../reference/date-constants.html">VbFirstWeekOfYear</a></td></tr>
+<tr><td><code>vbUseSystemDayOfWeek</code></td><td>0</td><td><a href="../reference/date-constants.html">VbDayOfWeek</a></td></tr>
+</table>
+<h3 id="l-v">V</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbVariant</code></td><td>12</td><td><a href="../reference/vartype-constants.html">VbVarType</a></td></tr>
+<tr><td><code>vbVCurrency</code></td><td>6</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+<tr><td><code>vbVDate</code></td><td>7</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+<tr><td><code>vbVDouble</code></td><td>5</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+<tr><td><code>vbVEmpty</code></td><td>0</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+<tr><td><code>vbVertical</code></td><td>2</td><td><a href="../forms/control-constants.html">ScrollBarConstants</a></td></tr>
+<tr><td><code>vbVerticalLine</code></td><td>3</td><td><a href="../forms/drawing-constants.html">FillStyleConstants</a></td></tr>
+<tr><td><code>vbVerticalTab</code></td><td>Chr(11)</td><td><a href="../reference/text-constants.html">String constants</a></td></tr>
+<tr><td><code>vbVInteger</code></td><td>2</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+<tr><td><code>vbVLong</code></td><td>3</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+<tr><td><code>vbVNull</code></td><td>1</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+<tr><td><code>vbVolume</code></td><td>8</td><td><a href="../reference/file-constants.html">VbFileAttribute</a></td></tr>
+<tr><td><code>vbVSingle</code></td><td>4</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+<tr><td><code>vbVString</code></td><td>8</td><td><a href="../reference/vartype-constants.html">VariantTypeConstants</a></td></tr>
+</table>
+<h3 id="l-w">W</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbWednesday</code></td><td>4</td><td><a href="../reference/date-constants.html">VbDayOfWeek</a></td></tr>
+<tr><td><code>vbWhite</code></td><td>16777215</td><td><a href="../tables/colors.html">ColorConstants</a></td></tr>
+<tr><td><code>vbWhiteness</code></td><td>16</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+<tr><td><code>vbWide</code></td><td>4</td><td><a href="../reference/text-constants.html">VbStrConv</a></td></tr>
+<tr><td><code>vbWindowBackground</code></td><td>-2147483643</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbWindowFrame</code></td><td>-2147483642</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbWindowText</code></td><td>-2147483640</td><td><a href="../tables/colors.html">SystemColorConstants</a></td></tr>
+<tr><td><code>vbWrongFormat</code></td><td>1</td><td><a href="../forms/data-constants.html">LinkErrorConstants</a></td></tr>
+</table>
+<h3 id="l-x">X</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbXorPen</code></td><td>7</td><td><a href="../forms/drawing-constants.html">DrawModeConstants</a></td></tr>
+</table>
+<h3 id="l-y">Y</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Group and page</th></tr>
+<tr><td><code>vbYellow</code></td><td>65535</td><td><a href="../tables/colors.html">ColorConstants</a></td></tr>
+<tr><td><code>vbYes</code></td><td>6</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxResult</a></td></tr>
+<tr><td><code>vbYesNo</code></td><td>4</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+<tr><td><code>vbYesNoCancel</code></td><td>3</td><td><a href="../reference/msgbox-constants.html">VbMsgBoxStyle</a></td></tr>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/const.html">Const</a><a href="../reference/enum.html">Enum</a><a href="../tables/key-codes.html">Key codes</a><a href="../tables/colors.html">Colors</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/bits-hex.html">&larr; Bits and hexadecimal</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

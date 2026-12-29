@@ -1,0 +1,3 @@
+# A module array of 40 MB.
+compiler-exit = 0
+program-exit = 4

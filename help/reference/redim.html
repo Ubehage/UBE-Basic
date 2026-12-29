@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/redim.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ReDim - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/redim.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Arrays</p>
+<header class="page-head"><h1>ReDim</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Allocates a dynamic array or changes its size.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>ReDim [Preserve] name([lower To] upper [, ...]) [As type] [, ...]</code></pre>
+<dl>
+<dt><code>Preserve</code></dt><dd>Keeps the existing values of the elements.</dd>
+<dt><code>name</code></dt><dd>A dynamic <a href="../language/arrays.html">array</a>, declared with empty parentheses, or a <a href="../reference/variant.html">Variant</a>.</dd>
+<dt><code>lower</code>, <code>upper</code></dt><dd>The new lower and upper bound of a dimension. Any numeric expression is allowed. The default of <code>lower</code> is 0.</dd>
+<dt><code>type</code></dt><dd>Not required if the array is already declared. It cannot change the type of the array, except in a Variant.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Without <code>Preserve</code>, all elements are reset to 0, <code>""</code> or the initial value of their type. The number of dimensions can also change.</li>
+<li>With <code>Preserve</code>, only the <strong>last</strong> upper bound can change. Any other change raises <a href="../tables/error-numbers.html">error 9</a> (Subscript out of range) and leaves the array unchanged. If the array becomes smaller, the elements at the end are lost.</li>
+<li>With <code>Preserve</code>, specify the lower bound if it is not 0. If the bounds of <code>a</code> are 1 to 4, <code>ReDim Preserve a(5)</code> requests the bounds 0 to 5 and raises error 9. Write <code>ReDim Preserve a(1 To 5)</code>.</li>
+<li><code>ReDim a(0 To -1)</code> creates an array without elements. <code>UBound</code> then returns -1, and a loop from 0 to <code>UBound(a)</code> is not executed. This is a suitable initial state for a list.</li>
+<li>If the upper bound is more than one below the lower bound, error 9 occurs.</li>
+<li>A fixed array cannot be resized. The attempt causes a compiler error.</li>
+<li><code>ReDim</code> raises error 10 (This array is fixed or temporarily locked) while the array is in use: in a <a href="../reference/for-each.html">For Each</a> loop over the array, in a <a href="../reference/with.html">With</a> block on one of its records, or while one of its elements is passed ByRef to a running procedure.</li>
+<li><code>ReDim</code> of an undeclared name declares a new local array.</li>
+<li>If <code>v</code> is a Variant, <code>ReDim v(1 To 3)</code> assigns a new array to it.</li>
+</ul>
+<aside class="callout"><strong>Growing a list efficiently</strong><p>Every <code>ReDim Preserve</code> copies the whole array. For a long list, enlarge the array in large steps, for example to twice its size, and count the elements in use. Alternatively, use a <a href="../reference/collection.html">Collection</a>.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program collects the even numbers from a list. Because their number is not known in advance, the array grows with each number found.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Even() As Long, Number As Variant, i As Long
+
+    Console.Show
+    ReDim Even(0 To -1)                  ' no elements yet
+    For Each Number In Array(3, 8, 5, 12, 40, 7)
+        If Number Mod 2 = 0 Then
+            ReDim Preserve Even(UBound(Even) + 1)
+            Even(UBound(Even)) = Number
+        End If
+    Next Number
+
+    Console.WriteLine "Found: " &amp; UBound(Even) + 1
+    For i = 0 To UBound(Even)
+        Console.WriteLine "  " &amp; Even(i)
+    Next i
+
+    ReDim Even(2)                        ' without Preserve: all are 0
+    Console.WriteLine "After ReDim: " &amp; Even(0) &amp; Even(1) &amp; Even(2)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Found: 3
+  8
+  12
+  40
+After ReDim: 000</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/arrays.html">Arrays</a><a href="../reference/lbound-ubound.html">LBound and UBound</a><a href="../reference/erase.html">Erase</a><a href="../reference/collection.html">Collection</a><a href="../learn/speed.html">Lesson: Optimizing a program</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/arrays.html">&larr; Arrays</a><a class="next" href="../reference/erase.html">Erase &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

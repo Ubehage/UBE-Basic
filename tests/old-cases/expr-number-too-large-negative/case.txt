@@ -1,0 +1,4 @@
+# A number with a minus sign larger than the smallest Long128.
+compiler-exit = 1
+message = {source}(2,15): error:
+message = too large

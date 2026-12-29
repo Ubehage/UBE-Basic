@@ -1,0 +1,5 @@
+# VB6's Error function: Error and Error$ alone as Err.Description (owner, 2026-12-14), Error(n) and Error$(n) VB6's
+# text for n, its errors 13, 94 and 6 (0.0.179). VB6's output, measured 2026-12-14.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

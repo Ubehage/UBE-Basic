@@ -1,0 +1,4 @@
+# The module's own Public variable wins over one of the same name in another module (VB6: compiles).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

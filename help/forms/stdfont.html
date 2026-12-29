@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/stdfont.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StdFont - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/stdfont.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
+<header class="page-head"><h1>StdFont</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">An object that describes a font: its name, size and style.</p>
+<!-- body -->
+<section id="overview">
+<p>The <code>Font</code> property of every form and control refers to a <code>StdFont</code>. You can also create one and assign it to several controls. The type names <code>Font</code>, <code>IFont</code> and <code>IFontDisp</code> have the same meaning as <code>StdFont</code>.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Members not yet implemented</a>. Fonts and forms are not yet implemented on Linux.</p></aside>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code></td><td>String</td><td>The name of the font, for example <code>"Arial"</code>. This is the default member.</td></tr>
+<tr><td><code>Size</code></td><td>Currency</td><td>The size in points, 72 to an inch.</td></tr>
+<tr><td><code>Bold</code></td><td>Boolean</td><td>Bold text.</td></tr>
+<tr><td><code>Italic</code></td><td>Boolean</td><td>Italic text.</td></tr>
+<tr><td><code>Underline</code></td><td>Boolean</td><td>Underlined text.</td></tr>
+<tr><td><code>Strikethrough</code></td><td>Boolean</td><td>Text with a line through it.</td></tr>
+<tr><td><code>Weight</code></td><td>Integer</td><td>The thickness of the strokes: 400 is normal, 700 is bold.</td></tr>
+<tr><td><code>Charset</code></td><td>Integer</td><td>The character set. The default is 0, and it rarely needs to be changed.</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>FontChanged(ByVal PropertyName As String)</code></td><td>A property was changed. <code>PropertyName</code> is the name of the property.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A new font is MS Sans Serif, 8.25 points, not bold.</li>
+<li><strong>Size:</strong> the font uses the nearest size that the screen can display, and <code>Size</code> returns that value. At a display scale of 100 %, Arial with 10 points becomes 9.75. MS Sans Serif exists only in a few sizes, for example 8.25, 9.75, 12 and 13.5.</li>
+<li><strong>Weight:</strong> only two values are used. A value up to 550 becomes 400, and a greater value becomes 700. <code>Bold</code> and <code>Weight</code> always change together.</li>
+<li>Setting <code>Name</code> to a font that is not installed does not raise an error; Windows displays another font instead. Setting <code>FontName</code> of a form or control to such a name raises error 380. See <a href="../forms/font-properties.html">Font properties</a>.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>380</td><td><code>Size</code> is 0 or less.</td></tr>
+</tbody>
+</table>
+<h3>Sharing a font</h3>
+<p><code>Set</code> does not copy the font. After the following lines, both labels refer to the same object, so a change to it affects both:</p>
+<pre><code>Set lblName.Font = Heading
+Set lblTown.Font = Heading
+Heading.Size = 14</code></pre>
+<p><code>Set lblTown.Font = lblName.Font</code> has the same effect. If only one of the labels is to change, create a separate <code>StdFont</code> for it.</p>
+<h3>The FontChanged event</h3>
+<p>To handle <code>FontChanged</code>, declare the variable with <code>WithEvents</code> in a class or a form. The parameter of your event procedure must also be declared <code>ByVal</code>. See <a href="../objects/events.html">Events and event procedures</a>.</p>
+<h3 id="missing">Members not yet implemented</h3>
+<p>The compiler rejects the following names.</p>
+<p><code>Clone</code> creates a copy, and <code>IsEqual</code> compares two fonts. <code>hFont</code> is the Windows handle of the font, a LongPtr; <code>AddRefHfont</code> and <code>ReleaseHfont</code> keep it valid while other code uses it, and <code>SetRatio</code> changes its scale. All of them are members of <code>IFont</code>. <code>FontEvents</code> and <code>IFontEventsDisp</code> are the names of the event interface.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This console program shows how the size, the weight and the style affect each other.</p>
+<pre data-example="font"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Heading As StdFont
+
+    Console.Show
+    Set Heading = New StdFont
+    Report "New", Heading
+    Heading.Name = "Arial"
+    Heading.Size = 24
+    Heading.Bold = True
+    Report "Changed", Heading
+    ' A weight of up to 550 becomes 400
+    Heading.Weight = 500
+    Report "Weight 500", Heading
+End Sub
+
+Private Sub Report(ByVal When As String, ByVal One As StdFont)
+    Console.WriteLine When &amp; ": " &amp; One.Name &amp; ", bold: " &amp; One.Bold &amp; _
+        ", weight: " &amp; One.Weight
+    Console.WriteLine "    Size over 20: " &amp; (One.Size &gt; 20)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="font"><code>New: MS Sans Serif, bold: False, weight: 400
+    Size over 20: False
+Changed: Arial, bold: True, weight: 700
+    Size over 20: True
+Weight 500: Arial, bold: False, weight: 400
+    Size over 20: True</code></pre>
+<p>Setting <code>Bold</code> changed <code>Weight</code>, and setting <code>Weight</code> changed <code>Bold</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/font-properties.html">Font properties</a><a href="../forms/screen.html">Screen</a><a href="../objects/events.html">Events and event procedures</a><a href="../forms/textwidth-textheight.html">TextWidth and TextHeight</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/stdpicture.html">&larr; StdPicture</a><a class="next" href="../forms/resources.html">Resource files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

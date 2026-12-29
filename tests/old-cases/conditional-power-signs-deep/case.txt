@@ -1,0 +1,4 @@
+# 201 signs after ^ inside each other in #If (2 ^ -2 ^ -2 ...): each is read inside the one before, so more than 200
+# are refused with a message (never a crash), as in code (power-signs-deep).
+compiler-exit = 1
+message = This expression has more than 200 parentheses, Nots or signs after ^ inside each other.

@@ -1,0 +1,8 @@
+# A String stored in a Double or Single (T19.5b): StringToWhole's rules with the fraction kept, always a point
+# (owner 2026-12-10); the nearest Double or Single, halves to even, also at the last bit (2^53 + 1, 2^24 + 1),
+# below the smallest Double and with more digits than decide it; too large error 6, too small 0 (VB6), bad
+# text error 13 (VB6 also takes 1d5 and reads by the regional settings; UBE does not).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

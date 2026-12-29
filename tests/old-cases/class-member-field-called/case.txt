@@ -1,0 +1,4 @@
+# A field of an object called.
+source = Program.UBE
+compiler-exit = 1
+message = Name is a field of X's object; it cannot be called.

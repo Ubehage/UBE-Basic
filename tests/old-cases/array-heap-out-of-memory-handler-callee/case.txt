@@ -1,0 +1,4 @@
+# The callee's own handler does not see its error 7: it has not started yet.
+compiler-exit = 0
+program-exit = 75
+program-memory-limit = 100

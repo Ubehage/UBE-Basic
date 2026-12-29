@@ -1,0 +1,4 @@
+# Property as a name, as VB6 takes it (0.0.178). VB6's output, measured 2026-12-14.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,3 @@
+# A statement after ElseIf ... Then on its line (VB6: 5).
+compiler-exit = 0
+program-exit = 5

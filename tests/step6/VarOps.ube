@@ -1,0 +1,4 @@
+Name="VarOps"
+Startup="Sub Main"
+Module=VarOps; VarOps.bas
+Class=Thing; Thing.cls

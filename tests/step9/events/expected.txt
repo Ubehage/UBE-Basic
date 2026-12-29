@@ -1,0 +1,45 @@
+hover: form: Form.Hover 0 4500,4050
+hover: still there:
+hover: label: Label1.Hover 0 300,150
+hover: picture: Picture1.Hover 0 420,270
+hover: label on the picture: Label2.Hover 0 270,120
+hover: text: Text1.Hover 0 1470,270
+hover: button: Command1.Hover 0 600,195
+side 1: picture: Picture1.Down 8 Picture1.Up 8
+side 2: label on the picture: Label2.Down 16 Label2.Up 16
+side 1: text: Text1.Down 8 Text1.Up 8
+side 2: form: Form.Down 16 Form.Up 16
+menu: form: Form.Down 2 Form.Up 2 Form.Context 4500,4050
+menu: label: Label1.Down 2 Label1.Up 2 Label1.Context 300,150 Form.Context 600,300
+menu: label on the picture: Label2.Down 2 Label2.Up 2 Label2.Context 270,120 Picture1.Context 1620,720 Form.Context 1800,1350
+menu: button: Command1.Down 2 Command1.Up 2 Command1.Context 600,195 Form.Context 900,2700
+menu: text, cancelled: Text1.Down 2 Text1.Up 2 Text1.Context 1470,270
+menu key: text, cancelled: Text1.Hover 0 1470,270 Text1.Context -1,-1
+Shift+F10: text, cancelled: Text1.Context -1,-1
+F1: text, cancelled: Text1.Help
+F1: text: Text1.Help Form.Help
+Ctrl+X, nothing selected:
+Ctrl+C, cancelled: Text1.Copy
+Ctrl+X, cancelled: Text1.Cut
+Ctrl+C: Text1.Copy
+Ctrl+X: Text1.Cut Text1.Change
+Ctrl+V: Text1.Paste Text1.Change
+Ctrl+Z: Text1.Undo Text1.Change
+Ctrl+Z again: Text1.Undo Text1.Change
+page down: Text1.Scroll
+line down:
+Q kept away, R not: Text1.WM_CHAR 113 Text1.WM_CHAR 114 Text1.Change
+Ctrl+C in the combo box: Combo1.Copy
+a dialog while the button is down on the picture: Picture2.Down dialog over Picture2.Up
+a dialog while the middle button is down on the form: Form.Down 4 Form.Cancel
+menu bar: MenuOpen mnuFile.Highlight
+down: mnuOpen.Highlight
+down again: mnuMore.Highlight
+right: mnuDeep.Highlight
+Esc: mnuMore.Highlight
+all closed: mnuFile.Highlight MenuClose
+moved by its title: SizeMoveBegin Sizing Move Sizing Move Sizing Move Sizing Move Sizing Move Sizing Move Sizing Move Sizing Move SizeMoveEnd
+wider by its right edge: SizeMoveBegin Sizing Resize Sizing Resize Sizing Resize Sizing Resize Sizing Resize Sizing Resize Sizing Resize Sizing Resize SizeMoveEnd
+wider by its left edge, up to 9000: SizeMoveBegin Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing Move Resize Sizing SizeMoveEnd
+then: width 9000
+moved by the program: Move

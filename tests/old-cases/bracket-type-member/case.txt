@@ -1,0 +1,3 @@
+# A member of a Type named in brackets is refused, as in VB6 (measured 2026-12-17).
+compiler-exit = 1
+message = {source}(2,3): error: A name in brackets ([A b]) cannot be the name of a member of a Type; only an Enum, its members and line labels can be declared with one (VB6: Expected: expression or end of statement).

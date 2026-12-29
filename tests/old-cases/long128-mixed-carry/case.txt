@@ -1,0 +1,5 @@
+# Long128s mixed with whole numbers of 64 bits and less (carried in 64 bits since 0.0.209): a Long128 For counter
+# with Long start, end and step; a Byte counter with a Long128 end that does not fit (error 6, loop skipped) and
+# one that does; \, Mod and * of a Long128 with a Long; a Long128 stored in a Long, fitting and not.
+compiler-exit = 0
+program-exit = 255

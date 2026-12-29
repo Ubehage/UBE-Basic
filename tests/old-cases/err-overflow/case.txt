@@ -1,0 +1,3 @@
+# Err holds 6 after a value that does not fit.
+compiler-exit = 0
+program-exit = 6

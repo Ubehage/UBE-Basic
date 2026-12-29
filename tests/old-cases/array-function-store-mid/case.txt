@@ -1,0 +1,7 @@
+# Mid$ on an element of the array a Function gives (VB6 measured 2026-12-13): the indexes, the call, the
+# value, the element, then Start and Length; error 5 for a start past the end or 0, and for an empty
+# element. The output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

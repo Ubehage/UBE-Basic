@@ -1,0 +1,5 @@
+# Now, Date, Time, Timer, Date$ and Time$, VB6's functions of the PC's clock (Date is a keyword, Date$ and
+# Time$ Strings): how they fit together, on any PC at any time (Date$ is mm-dd-yyyy on every PC, as in VB6).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

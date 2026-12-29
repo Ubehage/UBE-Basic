@@ -1,0 +1,3 @@
+# An object for As Any: a DLL cannot take the program's objects.
+compiler-exit = 1
+message = Program.bas(13,14): error: This is an object; a DLL (Declare) cannot take the program's objects

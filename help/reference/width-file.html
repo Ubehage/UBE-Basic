@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/width-file.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Width # - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/width-file.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Width #</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Sets the maximum line width of a file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Width #fileNumber, columns</code></pre>
+<dl>
+<dt><code>fileNumber</code></dt><dd>The number of an open file.</dd>
+<dt><code>columns</code></dt><dd>The maximum number of characters in a line, from 0 to 32767. The default is 0, which means that the length is not limited.</dd>
+</dl>
+<p>Sets the line width of a file. <a href="../reference/print-file.html">Print #</a> then starts a new line if the next item does not fit on the current line.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>An item is never split. If it is longer than the line width, it is written in full on a separate line.</li>
+<li>If the argument of <code>Tab(n)</code> or <code>Spc(n)</code> is greater than the line width, the remainder after division by the width is used. See <a href="../reference/tab-spc.html">Tab and Spc</a>.</li>
+<li>A <code>,</code> starts a new line if the current line has no room for another complete print zone of 14 columns.</li>
+<li>A width less than 0 or greater than 32767 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). If the file is not open, <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) is raised.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>The width can be up to 32767 instead of 255.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program writes the numbers from 1 to 20 in lines of at most 24 characters.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim k As Long, Text As String
+
+    Console.Show
+    Open "numbers.txt" For Output As #1
+    Width #1, 24
+    For k = 1 To 20
+        Print #1, k;                  ' ; continues the line until
+    Next                              ' the width is reached
+    Print #1,
+    Close #1
+
+    Open "numbers.txt" For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Text
+        Console.WriteLine Text
+    Loop
+    Close #1
+    Kill "numbers.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code> 1  2  3  4  5  6  7  8
+ 9  10  11  12  13  14
+ 15  16  17  18  19  20</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/print-file.html">Print #</a><a href="../reference/tab-spc.html">Tab and Spc</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/input-function.html">&larr; Input function</a><a class="next" href="../reference/tab-spc.html">Tab and Spc &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

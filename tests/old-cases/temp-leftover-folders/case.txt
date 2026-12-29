@@ -1,0 +1,4 @@
+# Left work folders of ended compilers are removed; others are kept (temp-leftovers, see run-tests.ps1).
+compiler-exit = 0
+program-exit = 7
+temp-leftovers = yes

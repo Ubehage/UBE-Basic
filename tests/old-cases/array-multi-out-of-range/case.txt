@@ -1,0 +1,3 @@
+# Any index outside its bounds is error 9.
+compiler-exit = 0
+program-exit = 3

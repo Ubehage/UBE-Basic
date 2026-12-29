@@ -1,0 +1,9 @@
+== TwoMdi
+tests/step9/mdi/errors/FM2.frm(1): error: a project has one MDI form, and FM1 is it already
+== ButtonOnMdi
+tests/step9/mdi/errors/FButton.frm(4): error: a CommandButton cannot stand on an MDI form itself, only on a PictureBox there
+== NoMdi
+made
+Show: 366 No MDI Form available to load
+Caption: 366 No MDI Form available to load
+loaded: 0

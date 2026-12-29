@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/help-members.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Help members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/help-members.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Help members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">ToolTipText, HelpContextID and What's This help.</p>
+<!-- body -->
+<section id="overview">
+<p>These members display a short description of a control at the pointer, or open the relevant topic of a help file.</p>
+<pre class="syntax"><code>control.ToolTipText [= text]
+object.HelpContextID [= topic]
+object.WhatsThisHelpID [= topic]
+control.ShowWhatsThis
+form.WhatsThisHelp
+form.WhatsThisButton
+form.WhatsThisMode</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>A short description that is displayed when the pointer rests on the control.</dd>
+<dt><code>topic</code></dt><dd>The number of a topic in the help file of the program. 0 means none.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p><code>ToolTipText</code> works on Windows. The members for help files do not open any help yet: <code>HelpContextID</code>, <code>WhatsThisHelpID</code>, <code>WhatsThisHelp</code> and <code>WhatsThisButton</code> can be set, but have no effect or no function, and the compiler rejects <code>ShowWhatsThis</code> and <code>WhatsThisMode</code>. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="tip"><h2>Tooltips</h2>
+<p>The tooltip in <code>ToolTipText</code> is displayed after about half a second. It disappears after some seconds or when the pointer moves on. Use it, for example, to describe a button that shows only a picture.</p>
+<ul>
+<li>The property can be set in the form file and in code. An empty string means that no tooltip is displayed.</li>
+<li>To display several lines, separate them with <code>vbCrLf</code>. Lines are not wrapped automatically.</li>
+<li>A disabled control displays no tooltip.</li>
+<li><code>Timer</code> and <code>Menu</code> do not have the property. <code>Line</code> and <code>Shape</code> have it, but never display a tooltip. A form has no tooltip.</li>
+<li>Do not put essential information in a tooltip, because it is not displayed to users who work without a mouse. A label can describe the field that has the focus; <a href="../forms/focus-members.html">Focus members</a> has an example.</li>
+</ul>
+</section>
+<section id="f1"><h2>F1</h2>
+<p>This feature is not yet implemented. When the user presses F1, the help file will open at the topic of the control that has the focus. If <code>HelpContextID</code> of the control is 0, the value of its container is used, and so on up to the form. <code>App.HelpFile</code> specifies the help file; see <a href="../reference/app.html">App</a>.</p>
+<p>Until then, handle F1 in <a href="../forms/keyboard-events.html">KeyDown</a> of the form with <code>KeyPreview = True</code> and <code>KeyCode = vbKeyF1</code>.</p>
+</section>
+<section id="whatsthis"><h2>What's This help</h2>
+<p>This feature is not yet implemented. This legacy kind of help displays the description of a single control in a small window. If <code>WhatsThisHelp = -1</code> is set in the form file, F1 will display the topic specified by <code>WhatsThisHelpID</code> in this way.</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>WhatsThisButton</code></td><td>If <code>True</code>, the title bar has a question mark button. The user clicks it and then a control. The form must not have minimize and maximize buttons. Can be set only in the form file. The button is displayed, but has no function yet.</td></tr>
+<tr><td><code>WhatsThisMode</code></td><td>Starts the same mode from code: the next click on a control displays its description.</td></tr>
+<tr><td><code>ShowWhatsThis</code></td><td>Displays the description of a control immediately.</td></tr>
+</tbody>
+</table>
+<p>On Linux, title bars have no such button. The other methods will work there.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The buttons of this counter are labeled only with symbols, so each has a tooltip. The tooltip of the third button also states the current value and is updated with it.</p>
+<p class="file-name">FCounter.frm</p>
+<pre data-example="main" data-file="FCounter.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FCounter
+   Caption         =   "Visitors"
+   ClientHeight    =   1500
+   ClientWidth     =   3600
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblCount
+      Alignment       =   2
+      Caption         =   "0"
+      Height          =   300
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3120
+   End
+   Begin VB.CommandButton cmdPlus
+      Caption         =   "+"
+      Height          =   450
+      Left            =   240
+      TabIndex        =   1
+      ToolTipText     =   "One visitor enters"
+      Top             =   720
+      Width           =   960
+   End
+   Begin VB.CommandButton cmdMinus
+      Caption         =   "-"
+      Height          =   450
+      Left            =   1320
+      TabIndex        =   2
+      ToolTipText     =   "One visitor leaves"
+      Top             =   720
+      Width           =   960
+   End
+   Begin VB.CommandButton cmdReset
+      Caption         =   "0"
+      Height          =   450
+      Left            =   2400
+      TabIndex        =   3
+      Top             =   720
+      Width           =   960
+   End
+End
+Attribute VB_Name = "FCounter"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Visitors As Long
+
+Private Sub Form_Load()
+    ShowCount 0
+End Sub
+
+Private Sub cmdPlus_Click()
+    ShowCount Visitors + 1
+End Sub
+
+Private Sub cmdMinus_Click()
+    If Visitors &gt; 0 Then ShowCount Visitors - 1
+End Sub
+
+Private Sub cmdReset_Click()
+    ShowCount 0
+End Sub
+
+Private Sub ShowCount(ByVal NewCount As Long)
+    Visitors = NewCount
+    lblCount.Caption = "Visitors: " &amp; Visitors
+    cmdReset.ToolTipText = "Set the counter back from " &amp; _
+        Visitors &amp; " to 0" &amp; vbCrLf &amp; "This cannot be undone"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FCounter.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Click the first button twice, and then rest the pointer on the third button: a tooltip with two lines is displayed. The first line is "Set the counter back from 2 to 0".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/app.html">App</a> <a href="../forms/form.html">Form</a> <a href="../forms/focus-members.html">Focus members</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/refresh-zorder.html">&larr; Refresh and ZOrder</a><a class="next" href="../forms/data-members.html">Data binding members &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

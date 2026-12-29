@@ -1,0 +1,4 @@
+# Input$: Input is part of VB6 but not supported by UBE yet (before 0.0.197 the $ was refused as not supported).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = "Input" is part of VB6 but not supported by UBE yet.

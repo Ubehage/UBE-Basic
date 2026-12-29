@@ -1,0 +1,3 @@
+# CVar of a record: a record cannot be a Variant. (0.0.138)
+compiler-exit = 1
+message = Program.bas(8,12): error: A record (Rec) cannot be passed as a Variant (VB6: Only user-defined types defined in public object modules can be coerced to or from a variant).

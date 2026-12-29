@@ -1,0 +1,4 @@
+# A CondComp name that is a word of the language is an error.
+source = Program.UBE
+compiler-exit = 1
+message = {source}(4,11): error: In CondComp, If is a word of the language; a constant needs another name.

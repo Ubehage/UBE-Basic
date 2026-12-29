@@ -1,0 +1,3 @@
+# Without a handler, Err.Raise leaves the Sub at once; the caller goes on with Err set.
+compiler-exit = 0
+program-exit = 1105

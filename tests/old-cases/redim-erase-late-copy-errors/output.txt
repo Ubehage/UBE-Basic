@@ -1,0 +1,19 @@
+ReDim VV.V 10 2
+ReDim Preserve VV.V 10 2
+Erase VV.V 10 2
+Erase O.V 10 2
+Erase O.M 13 7
+Erase O.Nope 438
+ReDim VV.Nope 438
+ReDim VV.M 10 7
+ReDim VV.PG 10 1
+Erase O.K.V 10 0
+With O Erase .V 10 2
+ReDim A(1).V 10 2
+Erase A(1).V 10 2
+ReDim VV.V(1E+30) 6 1
+ReDim 5.V 424
+Erase 5.V 424
+ReDim Nothing.V 91
+Erase Nothing.V 91
+end Variant() 2

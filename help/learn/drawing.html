@@ -1,0 +1,263 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/drawing.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Drawing on a form - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/drawing.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Windows and controls</p>
+<header class="page-head"><h1>Drawing on a form</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Draw shapes, a bar chart and lines that follow the mouse.</p>
+<!-- body -->
+<section id="overview">
+<p>In addition to controls, a form can display graphics that the program draws: lines, rectangles, circles, points and text. You can use them for charts, games and calculated images. In this lesson, you write three programs: the first draws a few shapes, the second a bar chart, and the third lets the user draw with the mouse.</p>
+<p>This lesson requires <a href="../learn/first-form.html">Your first window</a>, which explains the project file and how to build a program with a form. All three programs use the same <code>Main.bas</code>; only the name of the form differs.</p>
+<aside class="callout"><strong>Windows only</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="shapes"><h2>Lines, rectangles and circles</h2>
+<p>This form displays a house:</p>
+<p class="file-name">FHouse.frm</p>
+<pre data-example="house" data-file="FHouse.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FHouse
+   BackColor       =   &amp;H00FFFFFF&amp;
+   Caption         =   "A house"
+   ClientHeight    =   4050
+   ClientWidth     =   5400
+   ScaleMode       =   3  'Pixel
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FHouse"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Paint()
+    ' The walls: a filled rectangle, and its outline
+    Line (90, 120)-(270, 230), RGB(255, 235, 190), BF
+    Line (90, 120)-(270, 230), vbBlack, B
+
+    ' The roof: each line starts where the previous one ended
+    DrawWidth = 3
+    Line (75, 120)-(180, 40), vbRed
+    Line -(285, 120), vbRed
+    Line -(75, 120), vbRed
+    DrawWidth = 1
+
+    ' The door and a window
+    Line (205, 165)-(240, 230), RGB(120, 70, 30), BF
+    Line (115, 145)-(165, 185), vbBlue, B
+    Line (140, 145)-(140, 185), vbBlue
+
+    ' The sun: a circle that is filled with FillColor
+    FillStyle = vbFSSolid
+    FillColor = vbYellow
+    Circle (320, 45), 22, RGB(255, 165, 0)
+    FillStyle = vbFSTransparent
+
+    ' Some text below the house
+    CurrentX = 90
+    CurrentY = 240
+    Print "Our house"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="house" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FHouse.Show
+End Sub</code></pre>
+<p>The window displays a house with yellowish walls, a red roof, a brown door and a blue window. A yellow sun is at the top right, and the text "Our house" is below the house.</p>
+<h3 id="place">Coordinates</h3>
+<p>Two <b>coordinates</b> in parentheses specify a point. The first, X, is the distance from the left edge of the client area, and the second, Y, is the distance from the top edge. Y therefore increases downward.</p>
+<p>The default unit is the <a href="../about/glossary.html#twip">twip</a>. For drawing, pixels are often more convenient, so this form contains the line <code>ScaleMode = 3</code>. <a href="../forms/coordinates.html">Coordinates</a> explains all units.</p>
+<h3 id="methods">Drawing methods</h3>
+<table>
+<thead><tr><th>Statement</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>Line (90, 120)-(270, 230), vbBlack</code></td><td>A line between the two points</td></tr>
+<tr><td><code>Line -(285, 120), vbRed</code></td><td>A line that starts where the previous drawing method ended</td></tr>
+<tr><td><code>Line (90, 120)-(270, 230), vbBlack, B</code></td><td>A rectangle with these two opposite corners. B stands for box.</td></tr>
+<tr><td><code>Line (90, 120)-(270, 230), vbBlack, BF</code></td><td>The same rectangle, filled with the color</td></tr>
+<tr><td><code>Circle (320, 45), 22, vbRed</code></td><td>A circle with this center and radius</td></tr>
+<tr><td><code>PSet (320, 45), vbRed</code></td><td>A single point</td></tr>
+<tr><td><code>Print "Our house"</code></td><td>Text at the current position. <code>CurrentX</code> and <code>CurrentY</code> set this position.</td></tr>
+</tbody></table>
+<p>A shape that is drawn later covers the earlier ones. The program therefore draws the walls before the door.</p>
+<h3 id="color">Colors, line width and fill</h3>
+<p>The color is the argument after the coordinates. Use a constant such as <code>vbRed</code>, or <a href="../reference/rgb.html">RGB</a> for any other color. If no color is specified, the <code>ForeColor</code> of the form is used, which is black by default. <code>Print</code> always uses <code>ForeColor</code>.</p>
+<p><code>DrawWidth</code> sets the width of lines in pixels. <code>FillStyle</code> and <code>FillColor</code> specify how circles and rectangles are filled; by default they are not. These properties keep their value until the program changes them, which is why the program sets <code>DrawWidth</code> and <code>FillStyle</code> back after use. See <a href="../forms/pens-fills.html">Pen and fill properties</a>.</p>
+</section>
+<section id="again"><h2>The Paint event</h2>
+<p>Windows does not store what a program has drawn. When the window is opened, enlarged or restored after it was minimized, its contents must be redrawn. Controls such as labels redraw themselves. For your own drawing, there are two solutions:</p>
+<ul>
+<li><b>Draw in the event procedure <code>Form_Paint</code>.</b> The <code>Paint</code> event occurs whenever the window must be redrawn. This is suitable for a drawing that can be repeated at any time, such as the house or a chart.</li>
+<li><b>Set <code>AutoRedraw</code> to <code>True</code>.</b> The form then stores the drawing in memory and redraws it automatically, and the <code>Paint</code> event does not occur. This is suitable for a drawing that develops while the program runs, as in the <a href="../learn/drawing.html#mouse">third program</a>.</li>
+</ul>
+<p>Do not draw in <code>Form_Load</code> without <code>AutoRedraw</code>. The window is not visible at that time, so the drawing is lost.</p>
+</section>
+<section id="chart"><h2>A bar chart</h2>
+<p>The second program displays the number of steps that a person walked on each day of a week. The chart adapts to the size of the window.</p>
+<p class="file-name">FSteps.frm</p>
+<pre data-example="chart" data-file="FSteps.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FSteps
+   BackColor       =   &amp;H00FFFFFF&amp;
+   Caption         =   "Steps in one week"
+   ClientHeight    =   4200
+   ClientWidth     =   6300
+   ScaleMode       =   3  'Pixel
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FSteps"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Const Margin = 30                   ' pixels above and below the bars
+
+Private Days As Variant, Steps As Variant   ' two arrays of the same size
+
+Private Sub Form_Load()
+    Days = Array("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+    Steps = Array(6200, 8100, 4300, 9700, 7400, 12500, 3900)
+End Sub
+
+Private Sub Form_Paint()
+    Dim i As Long, Largest As Long, Tone As Long
+    Dim Slot As Single, Bottom As Single, Top As Single
+
+    For i = 0 To UBound(Steps)
+        If Steps(i) &gt; Largest Then Largest = Steps(i)
+    Next
+
+    Slot = ScaleWidth / (UBound(Steps) + 1)     ' the width for each day
+    Bottom = ScaleHeight - Margin
+    For i = 0 To UBound(Steps)
+        ' The largest value reaches the upper margin
+        Top = Bottom - (Bottom - Margin) * Steps(i) / Largest
+        Tone = RGB(150, 180, 210)
+        If Steps(i) = Largest Then Tone = RGB(30, 90, 160)
+        Line (Slot * (i + 0.15), Top)-(Slot * (i + 0.85), Bottom), Tone, BF
+
+        PrintCentered CStr(Steps(i)), Slot * (i + 0.5), Top - 18
+        PrintCentered CStr(Days(i)), Slot * (i + 0.5), Bottom + 6
+    Next
+    Line (0, Bottom)-(ScaleWidth, Bottom), vbBlack
+End Sub
+
+' Prints text with its center at X
+Private Sub PrintCentered(ByVal Text As String, ByVal X As Single, _
+        ByVal Y As Single)
+    CurrentX = X - TextWidth(Text) / 2
+    CurrentY = Y
+    Print Text
+End Sub
+
+' The size has changed: draw the whole chart again
+Private Sub Form_Resize()
+    Refresh
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="chart" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSteps.Show
+End Sub</code></pre>
+<p>The window contains seven light blue bars, each with its value above it and the day below it. The highest bar, Saturday, is dark blue. If you resize the window, the bars become wider or higher.</p>
+<ul>
+<li><code>ScaleWidth</code> and <code>ScaleHeight</code> return the size of the client area in the units of the form. All positions are calculated from them, so the chart always fits.</li>
+<li>The height of a bar is calculated with a proportion: its value divided by the largest value, multiplied by the available height. Because Y increases downward, the height is subtracted from the lower edge.</li>
+<li><code>TextWidth</code> returns the width of a string in the current font. Subtracting half of it centers the text.</li>
+<li><code>Refresh</code> clears the form and raises the <code>Paint</code> event. Without it, Windows redraws only the added part of a window that becomes larger.</li>
+</ul>
+</section>
+<section id="mouse"><h2>Drawing with the mouse</h2>
+<p>In the third program, the user draws. The program cannot repeat this drawing in a <code>Paint</code> event, because it does not store the movements of the mouse. The form therefore uses <code>AutoRedraw</code>.</p>
+<p class="file-name">FSketch.frm</p>
+<pre data-example="sketch" data-file="FSketch.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FSketch
+   AutoRedraw      =   -1  'True
+   BackColor       =   &amp;H00FFFFFF&amp;
+   Caption         =   "Sketch"
+   ClientHeight    =   4800
+   ClientWidth     =   6000
+   DrawWidth       =   3
+   ScaleMode       =   3  'Pixel
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.CommandButton cmdClear
+      Caption         =   "&amp;Clear"
+      Height          =   420
+      Left            =   120
+      TabIndex        =   0
+      Top             =   120
+      Width           =   1080
+   End
+   Begin VB.CommandButton cmdSave
+      Caption         =   "&amp;Save"
+      Height          =   420
+      Left            =   1320
+      TabIndex        =   1
+      Top             =   120
+      Width           =   1080
+   End
+End
+Attribute VB_Name = "FSketch"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Drawing As Boolean          ' True between MouseDown and MouseUp
+
+' A press of a mouse button sets the start of the line
+Private Sub Form_MouseDown(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    CurrentX = X
+    CurrentY = Y
+    Drawing = True
+End Sub
+
+' While a button is held, each movement adds a short line
+Private Sub Form_MouseMove(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Not Drawing Then Exit Sub
+    If Button = vbLeftButton Then Line -(X, Y), vbBlue
+    If Button = vbRightButton Then Line -(X, Y), vbRed
+End Sub
+
+Private Sub Form_MouseUp(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    Drawing = False
+End Sub
+
+Private Sub cmdClear_Click()
+    Cls
+End Sub
+
+Private Sub cmdSave_Click()
+    SavePicture Image, App.Path &amp; "\sketch.bmp"
+    MsgBox "The drawing was saved as sketch.bmp."
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="sketch" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSketch.Show
+End Sub</code></pre>
+<p>Hold down the left mouse button and move the mouse to draw a blue line. The right button draws a red line. Clear deletes the drawing, and Save stores it in the file <code>sketch.bmp</code> in the folder of the program. Minimize and restore the window: the drawing is still there.</p>
+<ul>
+<li>In a form file, the positions and sizes of controls are always in twips, regardless of <code>ScaleMode</code>. In code, they are in the units of the form.</li>
+<li>The arguments <code>X</code> and <code>Y</code> of the mouse events contain the position of the mouse pointer in the units of the form. <code>Button</code> specifies the button that is pressed. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</li>
+<li><code>MouseMove</code> occurs many times while the mouse is moved. Each time, <code>Line -(X, Y)</code> connects the previous position with the new one. The short lines form a curve.</li>
+<li>The variable <code>Drawing</code> ensures that a line is drawn only if the mouse button was pressed on the form. Without it, a double-click on the title bar, which maximizes the window, could add a line.</li>
+<li><code>Cls</code> clears everything that was drawn.</li>
+<li><code>Image</code> returns the stored drawing as a picture, and <a href="../forms/savepicture.html">SavePicture</a> writes it to a file.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Add a chimney and a tree to the house.</li>
+<li>In the bar chart, draw a dashed line at 8000 steps. Set <code>DrawStyle = vbDash</code> before the line and <code>DrawStyle = vbSolid</code> after it.</li>
+<li>Let the user of the sketch program select the color in a menu. <a href="../learn/menus-dialogs.html">Menus and dialogs</a> explains menus.</li>
+<li>Draw a starry sky: 500 points with <code>PSet</code> at random positions, which <a href="../reference/rnd.html">Rnd</a> calculates.</li>
+</ul>
+<p>This is the last lesson of the course. <a href="../forms/index.html">Forms and controls</a> describes all controls, <a href="../forms/drawing.html">Drawing on forms</a> all drawing methods, and the <a href="../examples/index.html">examples</a> are complete programs that you can read and change.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drawing.html">Drawing on forms</a> <a href="../forms/line-method.html">Line method</a> <a href="../forms/circle.html">Circle</a> <a href="../forms/print-method.html">Print method</a> <a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a> <a href="../tables/colors.html">Colors</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/menus-dialogs.html">&larr; Menus and dialogs</a><a class="next" href="../language/index.html">Language &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/form.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
+<header class="page-head"><h1>Form</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A window of the program, with all its members.</p>
+<!-- body -->
+<section id="overview">
+<p>A form is a window of the program. It contains controls, and its module contains the code that handles their events.</p>
+<pre class="syntax"><code>form.Show [modal] [, owner]
+form.Hide
+form.Move left [, top] [, width] [, height]
+form.SetFocus
+form.Refresh
+form.ZOrder [position]
+form.ValidateControls
+form.PopupMenu menu [, flags] [, x] [, y] [, defaultMenu]
+form.PrintForm
+Load form
+Unload form</code></pre>
+<dl>
+<dt><code>form</code></dt><dd>The name of a form, an object variable that refers to a form, or <code>Me</code>. It can be omitted in the form's own code.</dd>
+<dt><code>modal</code></dt><dd><code>vbModal</code> (1): <code>Show</code> does not return until the form is hidden or closed, and the other forms do not accept input. <code>vbModeless</code> (0), the default: <code>Show</code> returns immediately.</dd>
+<dt><code>owner</code></dt><dd>The form that owns this form. An owned form always stays above its owner and is closed with it.</dd>
+<dt><code>left</code>, <code>top</code>, <code>width</code>, <code>height</code></dt><dd>The position on the screen and the size of the whole window, in <a href="../about/glossary.html#twip">twips</a>.</dd>
+<dt><code>position</code></dt><dd><code>vbBringToFront</code> (0), the default, places the form in front of the others; <code>vbSendToBack</code> (1) places it behind them.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="properties"><h2>Window properties</h2>
+<p>"Form file" means that the property can be set only in the form file. Code can read it, unless noted otherwise.</p>
+<table>
+<thead><tr><th>Property</th><th>Value</th><th>Set in</th></tr></thead>
+<tbody><tr><td><code>Caption</code></td><td>The text of the title bar</td><td>Form file, code</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code></td><td>The position on the screen and the size of the whole window, in twips</td><td>Code</td></tr>
+<tr><td><code>ClientLeft</code>, <code>ClientTop</code>, <code>ClientWidth</code>, <code>ClientHeight</code></td><td>The position and size of the client area, the inside of the window</td><td>Form file. Code cannot read them; use <code>ScaleWidth</code> and <code>ScaleHeight</code></td></tr>
+<tr><td><code>Icon</code></td><td>The icon in the title bar and on the taskbar: a <a href="../forms/stdpicture.html">picture</a> that <a href="../forms/loadpicture.html">LoadPicture</a> loads from an <code>.ico</code> file. By default, Windows displays a standard icon</td><td>Form file (in a <a href="../forms/form-files.html#frx">.frx file</a>), code</td></tr>
+<tr><td><code>WindowState</code></td><td><code>vbNormal</code> (0), <code>vbMinimized</code> (1), <code>vbMaximized</code> (2)</td><td>Form file, code</td></tr>
+<tr><td><code>Visible</code></td><td><code>True</code> if the form is shown</td><td>Form file, code</td></tr>
+<tr><td><code>StartUpPosition</code></td><td>0: at <code>ClientLeft</code> and <code>ClientTop</code>; 1: centered on the owner; 2: centered on the screen; 3: chosen by Windows</td><td>Form file</td></tr>
+<tr><td><code>BorderStyle</code></td><td>See the next table. The default is 2</td><td>Form file</td></tr>
+<tr><td><code>ControlBox</code></td><td><code>True</code>: the title bar has a system menu and a close button</td><td>Form file</td></tr>
+<tr><td><code>MinButton</code>, <code>MaxButton</code></td><td><code>True</code>: the title bar has a minimize or maximize button</td><td>Form file</td></tr>
+<tr><td><code>Moveable</code></td><td><code>False</code>: the user cannot move the window</td><td>Form file</td></tr>
+<tr><td><code>ShowInTaskbar</code></td><td><code>False</code>: the window has no button on the taskbar</td><td>Form file</td></tr>
+<tr><td><code>MDIChild</code></td><td><code>True</code>: the form is a child form of the <a href="../forms/mdiform.html">MDI form</a></td><td>Form file</td></tr>
+</tbody></table>
+<table>
+<thead><tr><th><code>BorderStyle</code></th><th>Constant</th><th>Appearance</th></tr></thead>
+<tbody><tr><td>0</td><td><code>vbBSNone</code></td><td>No border and no title bar</td></tr>
+<tr><td>1</td><td><code>vbFixedSingle</code></td><td>Title bar; fixed size</td></tr>
+<tr><td>2</td><td><code>vbSizable</code></td><td>Title bar; the user can resize the window</td></tr>
+<tr><td>3</td><td><code>vbFixedDialog</code></td><td>Same as 1; for dialog boxes</td></tr>
+<tr><td>4</td><td><code>vbFixedToolWindow</code></td><td>Small title bar with only a close button; fixed size</td></tr>
+<tr><td>5</td><td><code>vbSizableToolWindow</code></td><td>Same as 4, but the user can resize the window</td></tr>
+</tbody></table>
+<p>When you selected style 3, 4 or 5, the designer of Visual Basic set <code>MinButton</code>, <code>MaxButton</code> and <code>ShowInTaskbar</code> to <code>False</code>. In a form file that you write yourself, add these lines.</p>
+</section>
+<section id="others"><h2>Other properties</h2>
+<table>
+<thead><tr><th>Property</th><th>Description</th></tr></thead>
+<tbody><tr><td><code>KeyPreview</code></td><td><code>True</code>: the form receives the <a href="../forms/keyboard-events.html">keyboard events</a> before the control that has the focus.</td></tr>
+<tr><td><code>ActiveControl</code></td><td>The control that has the focus, or <code>Nothing</code>.</td></tr>
+<tr><td><code>Controls</code>, <code>Count</code></td><td>The <a href="../forms/controls-collection.html">controls of the form</a> and their number. <code>Controls</code> is the default member, so <code>FMain("txtName")</code> returns the control with this name.</td></tr>
+<tr><td><code>hWnd</code></td><td>The window <a href="../about/glossary.html#handle">handle</a>, a <code>LongPtr</code>, for <a href="../learn/system-calls.html">calls to Windows functions</a>.</td></tr>
+<tr><td><code>Picture</code></td><td>A <a href="../forms/stdpicture.html">picture</a> that is displayed in the upper-left corner of the form, behind the controls. It keeps its original size.</td></tr>
+<tr><td><code>Enabled</code>, <code>BackColor</code>, <code>MousePointer</code>, <code>MouseIcon</code>, <code>Tag</code>, <code>Name</code></td><td>As for controls: <a href="../forms/visible-enabled.html">Visible and Enabled</a>, <a href="../forms/appearance.html">Colors and borders</a>, <a href="../forms/mouse-events.html">Mouse events and pointer</a>, <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>ScaleMode</code>, <code>ScaleWidth</code>, <code>ScaleHeight</code> and others</td><td>The coordinate system of the form. See <a href="../forms/scale.html">Scale members</a>.</td></tr>
+<tr><td><code>Font</code>, <code>ForeColor</code></td><td>The font and color for drawing on the form. Controls have their own.</td></tr>
+<tr><td><code>AutoRedraw</code>, <code>ClipControls</code>, <code>hDC</code>, <code>HasDC</code>, <code>Image</code></td><td>Determine how a drawing is kept, and return it as a picture. See <a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a>.</td></tr>
+<tr><td><code>DrawMode</code>, <code>DrawStyle</code>, <code>DrawWidth</code>, <code>FillStyle</code>, <code>FillColor</code></td><td>The pen and the fill for drawing. See <a href="../forms/pens-fills.html">Pen and fill properties</a>.</td></tr>
+<tr><td><code>OLEDropMode</code></td><td>Specifies whether data of other programs can be dropped on the form. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>PaletteMode</code></td><td>Stored, but has no effect. See <a href="../forms/form-constants.html">Form constants</a>.</td></tr>
+</tbody></table>
+</section>
+<section id="methods"><h2>Methods described on other pages</h2>
+<table>
+<thead><tr><th>Method</th><th>Description</th></tr></thead>
+<tbody><tr><td><code>PopupMenu</code></td><td>Displays a <a href="../forms/menus.html#popup">pop-up menu</a>.</td></tr>
+<tr><td><code>PrintForm</code></td><td>Prints the client area of the form, including the controls, on the default printer. The form need not be visible. See <a href="../forms/printing.html">Printing</a>.</td></tr>
+<tr><td><code>Line</code>, <code>Circle</code>, <code>PSet</code>, <code>Print</code>, <code>PaintPicture</code>, <code>Cls</code>, <code>Point</code>, <code>TextWidth</code>, <code>TextHeight</code></td><td>Draw on the form and measure text. See <a href="../forms/drawing.html">Drawing on forms</a>.</td></tr>
+<tr><td><code>Scale</code>, <code>ScaleX</code>, <code>ScaleY</code></td><td>Set and convert coordinates. See <a href="../forms/scale.html">Scale members</a>.</td></tr>
+<tr><td><code>OLEDrag</code></td><td>Starts dragging data to other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr></tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Show</code> loads the form if necessary. If the form is already visible, <code>Show</code> brings it to the front.</li>
+<li><code>Hide</code> is equivalent to <code>Visible = False</code>. When a modal form is hidden, execution continues after its <code>Show</code>.</li>
+<li><code>Left</code>, <code>Top</code>, <code>Width</code> and <code>Height</code> include the title bar and the borders. <code>ScaleWidth</code> and <code>ScaleHeight</code> return the size of the client area.</li>
+<li><code>Width</code> and <code>Height</code> cannot be smaller than the minimum size that Windows sets for a window with a title bar.</li>
+<li>If code assigns a value to <code>BorderStyle</code>, the property returns the new value, but the border of the window does not change.</li>
+<li><code>ValidateControls</code> raises the <code>Validate</code> event of the control that has the focus. See <a href="../forms/validation.html">Validating input</a>.</li>
+<li>All these members load the form if it is not loaded.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody><tr><td>5</td><td><code>SetFocus</code> on a form that is hidden, disabled or behind a modal form; <code>ZOrder</code> with a value other than 0 or 1; loading a form on a thread other than the one that loaded the first form</td></tr>
+<tr><td>364 (Object was unloaded)</td><td><code>Show</code> for a form that unloads itself in <code>Form_Load</code></td></tr>
+<tr><td>380 (Invalid property value)</td><td>A value that is not listed above, or a negative width or height</td></tr>
+<tr><td>380</td><td><code>ValidateControls</code>, if the <code>Validate</code> event was canceled</td></tr>
+<tr><td>384</td><td>Moving or resizing a form that is minimized or maximized</td></tr>
+<tr><td>400</td><td><code>Show vbModal</code> for a form that is already visible</td></tr>
+<tr><td>401</td><td>Showing a form without <code>vbModal</code> while a modal form is open</td></tr>
+<tr><td>404</td><td><code>Show vbModal</code> for a child form of an <a href="../forms/mdiform.html">MDI form</a></td></tr>
+<tr><td>427, 428</td><td><code>PopupMenu</code> with an object that is not a menu, or with a menu that has no items</td></tr>
+<tr><td>451</td><td>Setting a property that can be set only in the form file through a variable of type <code>Form</code> or <code>Object</code>. If the type of the variable is the form module, the compiler reports <code>FMain has no Property Let ...</code></td></tr>
+</tbody></table>
+<h3 id="missing">Not yet implemented</h3>
+<ul>
+<li>The property <code>Palette</code> and the method <code>WhatsThisMode</code>, which cause a compiler error.</li>
+<li><a href="../forms/help-members.html">Help</a>: <code>HelpContextID</code>, <code>WhatsThisHelp</code> and <code>WhatsThisButton</code> are stored, but F1 and What's This help do not work.</li>
+<li><a href="../forms/dde.html">DDE</a>: <code>LinkMode</code> and <code>LinkTopic</code> are stored, but have no effect.</li>
+<li><code>RightToLeft</code> is stored, but has no effect. <code>NegotiateMenus</code> is accepted in the form file and ignored.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program is a small notepad. The text box always fills the window, the title bar shows the number of characters, and Esc closes the window.</p>
+<p class="file-name">FNotes.frm</p>
+<pre data-example="main" data-file="FNotes.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FNotes
+   Caption         =   "Notes"
+   ClientHeight    =   3600
+   ClientWidth     =   5400
+   KeyPreview      =   -1  'True
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.TextBox txtNotes
+      Height          =   3600
+      Left            =   0
+      MultiLine       =   -1  'True
+      ScrollBars      =   2
+      TabIndex        =   0
+      Top             =   0
+      Width           =   5400
+   End
+End
+Attribute VB_Name = "FNotes"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+' Occurs when the form is shown and whenever its size changes
+Private Sub Form_Resize()
+    If WindowState = vbMinimized Then Exit Sub      ' no client area
+    txtNotes.Move 0, 0, ScaleWidth, ScaleHeight
+End Sub
+
+Private Sub txtNotes_Change()
+    Caption = "Notes (" &amp; Len(txtNotes.Text) &amp; " characters)"
+End Sub
+
+' KeyPreview is True, so the form receives the key first
+Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
+    If KeyCode = vbKeyEscape Then Unload Me
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FNotes.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>The text box has the focus when the window opens. If you resize or maximize the window, the text box is resized with it.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/form-files.html">Form files and form classes</a> <a href="../forms/form-life.html">Lifetime of a form</a> <a href="../forms/form-events.html">Form events</a> <a href="../forms/dialogs.html">Dialog boxes</a> <a href="../forms/form-constants.html">Form constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/form-life.html">&larr; Lifetime of a form</a><a class="next" href="../forms/form-events.html">Form events &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

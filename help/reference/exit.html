@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/exit.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Exit - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/exit.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>Exit</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Leaves a loop or procedure immediately.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Exit For
+Exit Do
+Exit Sub
+Exit Function
+Exit Property</code></pre>
+<dl>
+<dt><code>Exit For</code></dt><dd>Leaves the innermost <a href="../reference/for-next.html">For...Next</a> or <a href="../reference/for-each.html">For Each...Next</a> loop. Execution continues after its <code>Next</code>.</dd>
+<dt><code>Exit Do</code></dt><dd>Leaves the innermost <a href="../reference/do-loop.html">Do...Loop</a>. Execution continues after its <code>Loop</code>.</dd>
+<dt><code>Exit Sub</code>, <code>Exit Function</code>, <code>Exit Property</code></dt><dd>Returns from the procedure. Execution continues in the caller.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Each <code>Exit</code> statement leaves only one loop of its kind. In nested <code>For</code> loops, <code>Exit For</code> leaves the inner loop and execution continues in the outer one. To leave both, put the loops in a procedure and use <code>Exit Sub</code>.</li>
+<li><code>Exit For</code> in a <code>Do</code> loop that is nested in a <code>For</code> loop leaves both loops, because execution continues after <code>Next</code>.</li>
+<li>A <a href="../reference/function.html">Function</a> returns the value that was last assigned to its name. Assign it before <code>Exit Function</code>.</li>
+<li><code>Exit For</code> outside a <code>For</code> loop and <code>Exit Do</code> outside a <code>Do</code> loop are compiler errors. There is no <code>Exit</code> statement for <a href="../reference/while-wend.html">While...Wend</a>.</li>
+<li>Use the form that matches the procedure: <code>Exit Sub</code> in a Sub, <code>Exit Function</code> in a Function.</li>
+<li>Place <code>Exit Sub</code> before the <a href="../reference/on-error.html">error handler</a> of a procedure, so that the handler is not executed when no error has occurred. Leaving the procedure from inside the handler clears <a href="../reference/err.html">Err</a>.</li>
+<li>To terminate the program, return from <code>Main</code> or use <a href="../reference/end.html">End</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program searches rows of seats for a free one. The function returns as soon as it finds one, which leaves both loops.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+' Returns the first free seat, such as 2B, or an empty string
+Private Function FreeSeat(ByVal Rows As String) As String
+    Dim Row() As String, r As Long, s As Long
+
+    Row = Split(Rows, " ")
+    For r = 0 To UBound(Row)
+        For s = 1 To Len(Row(r))
+            If Mid(Row(r), s, 1) = "-" Then
+                FreeSeat = r + 1 &amp; Chr(64 + s)
+                Exit Function            ' out of both loops
+            End If
+        Next s
+    Next r
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Free: " &amp; FreeSeat("XXXX X-X- ----")
+    If FreeSeat("XX XX") = "" Then
+        Console.WriteLine "The other bus is full."
+        Exit Sub
+    End If
+    Console.WriteLine "This line is not reached."
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Free: 2B
+The other bus is full.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/for-next.html">For...Next</a><a href="../reference/do-loop.html">Do...Loop</a><a href="../reference/function.html">Function</a><a href="../reference/end.html">End</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/with.html">&larr; With</a><a class="next" href="../reference/goto.html">GoTo &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

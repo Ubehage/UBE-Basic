@@ -1,0 +1,3 @@
+# A million calls with an element: every lock ends, and ReDim works after them.
+compiler-exit = 0
+program-exit = 1000002

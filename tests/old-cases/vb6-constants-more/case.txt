@@ -1,0 +1,9 @@
+# The constants of VB6's library module Constants that UBE lacked until 0.0.154: vbNewLine (CR LF), vbBack,
+# vbFormFeed, vbVerticalTab, vbNullString (UBE's empty String, a null pointer: StrPtr 0, as VB6's) and
+# vbObjectError (Long -2147221504); in Const expressions, Variants, Err.Raise, Select Case and Hex$. VB6's
+# output (measured 2026-12-13), except the last line: VB6 gives "Hex 80040000", but in UBE a constant's Hex$
+# counts as a LongLong (16 digits; owner, 2026-12-10, LANGUAGE.md "Strings").
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,41 @@
+clip x
+make 80 200 200 25 4 hello world
+f 1
+b 0 5
+k 67 3 2
+k 35 0 0
+k 86 22 2
+clip ab\r\ncd
+k 86 22 2
+b 0 3
+k 88 24 2
+k 36 0 0
+k 45 0 1
+b 2 4
+k 46 0 1
+k 45 0 1
+b 0 2
+k 45 0 2
+m 302 0 0
+m 304 0 0
+m CF 1 0
+m 302 0 0
+m 300 0 0
+m CF 0 0
+m CC 42 0
+b 0 3
+m 301 0 0
+m 300 0 0
+m 302 0 0
+make 200044 200 200 90 4 hello world\r\nab
+f 1
+clip x\r\ny\r\n
+b 2 4
+k 86 22 2
+m 304 0 0
+b 0 9999
+k 88 24 2
+m 302 0 0
+m 302 0 0
+m C5 20 0
+m 302 0 0

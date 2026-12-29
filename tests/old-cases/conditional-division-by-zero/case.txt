@@ -1,0 +1,4 @@
+# Division by zero.
+# VB6 (measured 2026-12-23): Line 1 : Division by zero (the build fails)
+compiler-exit = 1
+message = {source}(3,14): error: Division by zero.

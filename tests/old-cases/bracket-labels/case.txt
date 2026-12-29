@@ -1,0 +1,5 @@
+# Line labels in brackets, as VB6 takes them (measured 2026-12-17): [L]: defines L, GoTo [M] and On Error GoTo
+# [Handler] jump to labels written without; [X]&"a" is a concatenation. The expected output is VB6's.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

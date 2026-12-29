@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/option-base.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Option Base - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/option-base.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Arrays</p>
+<header class="page-head"><h1>Option Base</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Sets the default lower bound of arrays to 0 or 1.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Option Base 0 | 1</code></pre>
+<p>Sets the lower bound of arrays that are declared without <code>To</code>. The default is 0.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The statement must be placed at the top of the module, before the first array declaration, and applies only to that module.</li>
+<li>With <code>Option Base 1</code>, <code>Dim a(3)</code> declares the elements 1, 2 and 3. Otherwise it declares four elements, 0 to 3.</li>
+<li>It affects <a href="../reference/dim.html">Dim</a>, <a href="../reference/redim.html">ReDim</a> and the function <a href="../reference/array.html">Array</a>.</li>
+<li>It does not affect arrays with an explicit lower bound (<code>1 To 3</code>), nor the arrays created by <a href="../reference/split.html">Split</a>, <code>VBA.Array</code> and <a href="../reference/paramarray.html">ParamArray</a>, whose lower bound is 0.</li>
+<li>Only 0 and 1 are allowed.</li>
+</ul>
+<aside class="callout"><strong>Alternative: explicit lower bounds</strong><p><code>Dim a(1 To 3)</code> specifies the lower bound in the declaration itself. The declaration can be understood without the top of the module, and keeps its meaning when it is copied to another module.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the bounds of two arrays in a module with <code>Option Base 1</code>.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+Option Base 1
+
+Sub Main()
+    Dim Months(12) As String, Seasons As Variant
+
+    Console.Show
+    Months(1) = "January": Months(12) = "December"
+    Console.WriteLine "Months:  " &amp; LBound(Months) &amp; " to " &amp; UBound(Months)
+
+    Seasons = Array("spring", "summer", "autumn", "winter")
+    Console.WriteLine "Seasons: " &amp; LBound(Seasons) &amp; " to " &amp; UBound(Seasons)
+    Console.WriteLine "The first is " &amp; Seasons(1)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Months:  1 to 12
+Seasons: 1 to 4
+The first is spring</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/arrays.html">Arrays</a><a href="../reference/dim.html">Dim</a><a href="../reference/lbound-ubound.html">LBound and UBound</a><a href="../reference/option-explicit.html">Option Explicit</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/isarray.html">&larr; IsArray</a><a class="next" href="../reference/let.html">Let &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,8 @@
+# A Decimal where any number goes (0.0.273): math functions (as a Double), Oct and Hex (rounded half to even), an
+# array index and string lengths (rounded), Select Case, If, IIf and Not, conversions to every type, and text,
+# Dates, Booleans and Empty mixed in (a Decimal). VB6's output (measured 2026-12-19), but for four lines where VB6
+# reads text by the Danish PC's comma and UBE by a point on every PC (LANGUAGE.md): Val("2.25") is 2.25, 2.25 +
+# "1.5" is 3.75 both ways round, and 2.25 = "2.25" is True.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

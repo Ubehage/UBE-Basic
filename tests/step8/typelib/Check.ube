@@ -1,0 +1,8 @@
+Type=Exe
+Module=Check; Check.bas
+Module=Host; ..\..\..\host\windows\HostWin.bas
+Module=Types; ..\..\..\compiler\Types.bas
+Class=TypeLibrary; ..\..\..\compiler\TypeLibrary.cls
+Startup="Sub Main"
+Name="TypelibCheck"
+Console=Yes

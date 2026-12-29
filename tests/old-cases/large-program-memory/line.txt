@@ -1,0 +1,19 @@
+Function Work{n}(ByVal N As Long, ByVal T As String) As String
+  Dim S As String
+  Dim D As Double
+  Dim K As Long
+  S = T & "-{n}-"
+  For K = 1 To N
+    D = D + (K * 1.5) / ({n} + 1)
+    If (K Mod 3) = 0 Then S = S & CStr(K) Else S = S & "x"
+  Next K
+  If D > 100 Then
+    S = Left$(S, 10) & Mid$(S, 3, 4)
+  ElseIf D > 10 Then
+    S = UCase$(S)
+  Else
+    S = S & Format$(D * 100, "0")
+  End If
+  Work{n} = S & Str$(Len(S))
+End Function
+

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/date-type.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Date - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/date-type.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Date</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A date and time in one value.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As Date</code></pre>
+<table>
+<tr><td>Values</td><td>1 January of the year 1 to 31 December 9999, with a time of day</td></tr>
+<tr><td>Size</td><td>8 bytes</td></tr>
+<tr><td>Initial value</td><td>0, which is midnight on 30 December 1899</td></tr>
+<tr><td>Conversion</td><td><a href="../reference/cdate.html">CDate</a></td></tr>
+</table>
+<p>A Date contains both a date and a time of day. A <a href="../language/date-literals.html">date literal</a> is enclosed in <code>#</code> characters: <code>#2026-12-24 18:30#</code>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A Date is stored as a number: the number of days since 30 December 1899. The fractional part is the time of day, so 0.5 is noon. Dates can therefore be used in calculations:</li>
+</ul>
+<table>
+<tr><th>Expression</th><th>Result</th></tr>
+<tr><td><code>d + 1</code></td><td>The next day at the same time</td></tr>
+<tr><td><code>d + 1 / 24</code></td><td>One hour later</td></tr>
+<tr><td><code>d2 - d1</code></td><td>The number of days between the dates, as a <a href="../reference/double.html">Double</a></td></tr>
+<tr><td><code>Int(d)</code></td><td>The date without the time (midnight)</td></tr>
+</table>
+<ul>
+<li>To add or count months and years, use <a href="../reference/dateadd.html">DateAdd</a> and <a href="../reference/datediff.html">DateDiff</a>, because months differ in length.</li>
+<li>Dates can be compared. The earlier date is the smaller value.</li>
+<li>When converted to a string, a Date on day 0 (30 December 1899) is written as a time only, and a Date at midnight as a date only.</li>
+<li>The string form of a Date is always year-month-day, <code>2026-12-24 18:30:00</code>, regardless of the <a href="../platforms/locale.html">regional settings</a>. Use <a href="../reference/format.html">Format</a> for other formats.</li>
+<li>A string can be assigned to a Date if the year comes first or if it contains an English month name: <code>"24 Dec 2026"</code>. Other strings, such as <code>"24/12/2026"</code>, raise <a href="../tables/error-numbers.html">error 13</a> (Type mismatch). See <a href="../reference/cdate.html">CDate</a>.</li>
+<li>A date outside the range raises error 6 (Overflow).</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>The conversion between dates and strings does not depend on the regional settings. The years 1 to 99 are supported; in VB6 the first year is 100.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the due date of a 30-day library loan and the number of days by which it was exceeded.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Borrowed As Date, Due As Date, Returned As Date
+
+    Console.Show
+    Borrowed = #2026-12-15#
+    Due = Borrowed + 30
+    Returned = #2027-01-18 16:45#
+    Console.WriteLine "Borrowed: " &amp; Borrowed
+    Console.WriteLine "Due:      " &amp; Due
+    Console.WriteLine "Returned: " &amp; Returned
+    If Int(Returned) &gt; Due Then
+        Console.WriteLine Int(Returned) - Due &amp; " days late"
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Borrowed: 2026-12-15
+Due:      2027-01-14
+Returned: 2027-01-18 16:45:00
+4 days late</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/date-literals.html">Date literals</a><a href="../library/dates.html">Date functions</a><a href="../reference/now.html">Now</a><a href="../reference/dateadd.html">DateAdd</a><a href="../reference/format.html">Format</a><a href="../reference/cdate.html">CDate</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/decimal.html">&larr; Decimal</a><a class="next" href="../reference/string-type.html">String &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

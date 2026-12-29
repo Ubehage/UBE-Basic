@@ -1,0 +1,4 @@
+# The handler reads the description; Resume clears Err and with it the description.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

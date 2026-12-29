@@ -1,0 +1,4 @@
+# ReDim of a new array with a reserved word's name (T34 a7; VB6: Syntax error, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(2,9): error:
+message = "Put" is a reserved word of the language; it cannot be the name of a variable (VB6: Syntax error).

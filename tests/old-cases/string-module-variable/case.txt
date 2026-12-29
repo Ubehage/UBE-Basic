@@ -1,0 +1,4 @@
+# A module String keeps its value between calls (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 3

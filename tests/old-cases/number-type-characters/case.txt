@@ -1,0 +1,3 @@
+# Type characters % (Integer), & (Long) and && (LongLong, UBE) on decimal numbers.
+compiler-exit = 0
+program-exit = 100

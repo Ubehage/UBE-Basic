@@ -1,0 +1,4 @@
+# A reserved word of the language as a local variable (T34 a7; VB6: Syntax error, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(2,7): error:
+message = "Open" is a reserved word of the language; it cannot be the name of a variable (VB6: Syntax error).

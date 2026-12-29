@@ -1,0 +1,24 @@
+make 8000D0 0 93 30 4 five. hello        bc VAV W mmmm        iiix-y  
+k 32 32 0
+k 90 26 2
+k 39 0 3
+k 38 0 0
+k 65 32 0
+k 35 0 3
+m C7 0 0
+make 1E2 200 177 26 4 five.bc iii(a) (a) 
+k 65 120 0
+k 32 32 0
+k 39 0 2
+k 37 0 0
+k 32 32 0
+k 65 120 0
+k 37 0 1
+k 32 32 0
+k 36 0 3
+k 90 26 2
+make 9000C4 0 121 79 4 (a) a\r\n       x-y  To  \r\n\r\ndef\r\nbc W VAVWorlda\r\n    W fjord \r\nax-ymmmm1,234five. (a)\r\n      hello 1,234a abcdefghijklmnopqrstafive. a Wz
+k 35 0 3
+k 13 13 0
+b 0 0
+m 201 1 3014723

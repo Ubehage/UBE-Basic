@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/format-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Format constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/format-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>Format constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for FormatDateTime, FormatNumber and related functions.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined and can be used anywhere in a program instead of their numeric values.</p>
+<h3>Date formats (VbDateTimeFormat)</h3>
+<p>Used for the second argument of <a href="../reference/formatdatetime.html">FormatDateTime</a>.</p>
+<table><thead><tr><th>Name</th><th>Value</th><th>Format</th></tr></thead><tbody>
+<tr><td><code>vbGeneralDate</code></td><td>0</td><td>The short date and the long time. The date is omitted if the value has no date part, and the time is omitted if it is midnight.</td></tr>
+<tr><td><code>vbLongDate</code></td><td>1</td><td>The long date format in the <a href="../platforms/locale.html">regional settings</a></td></tr>
+<tr><td><code>vbShortDate</code></td><td>2</td><td>The short date format in the regional settings</td></tr>
+<tr><td><code>vbLongTime</code></td><td>3</td><td>The time format in the regional settings, with seconds</td></tr>
+<tr><td><code>vbShortTime</code></td><td>4</td><td>Hours and minutes on the 24-hour clock</td></tr>
+</tbody></table>
+<h3>Number options (VbTriState)</h3>
+<p>Used for the last three arguments of <a href="../reference/formatnumber.html">FormatNumber</a>, <a href="../reference/formatcurrency.html">FormatCurrency</a> and <a href="../reference/formatpercent.html">FormatPercent</a>.</p>
+<table><thead><tr><th>Name</th><th>Value</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>vbUseDefault</code></td><td>-2</td><td>Use the regional settings</td></tr>
+<tr><td><code>vbTrue</code></td><td>-1</td><td>Yes</td></tr>
+<tr><td><code>vbFalse</code></td><td>0</td><td>No</td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>vbTrue</code> and <code>vbFalse</code> are <a href="../reference/long.html">Long</a> constants with the same values as <a href="../reference/true-false.html">True and False</a>, so <code>True</code> and <code>False</code> can be used instead.</li>
+<li>Any other value raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a number with each setting for the thousands separator. The output was produced with Danish regional settings.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Const PEOPLE As Long = 5982117
+
+    Console.Show
+    Console.WriteLine "vbTrue:       " &amp; FormatNumber(PEOPLE, 0, , , vbTrue)
+    Console.WriteLine "vbFalse:      " &amp; FormatNumber(PEOPLE, 0, , , vbFalse)
+    Console.WriteLine "vbUseDefault: " &amp; _
+        FormatNumber(PEOPLE, 0, , , vbUseDefault)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>vbTrue:       5.982.117
+vbFalse:      5982117
+vbUseDefault: 5.982.117</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/formatnumber.html">FormatNumber</a><a href="../reference/formatcurrency.html">FormatCurrency</a><a href="../reference/formatpercent.html">FormatPercent</a><a href="../reference/formatdatetime.html">FormatDateTime</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/text-formats.html">&larr; String format characters</a><a class="next" href="../reference/iif.html">IIf &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

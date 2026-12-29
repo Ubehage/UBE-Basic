@@ -1,0 +1,4 @@
+# An argument beyond 64 bits does not fit Sgn's parameter: error 6.
+compiler-exit = 0
+no-message = yes
+program-exit = 6

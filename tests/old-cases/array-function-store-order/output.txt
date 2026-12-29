@@ -1,0 +1,8 @@
+a mismatch and range F err 9
+b string index ivF err 0
+c bad index ivF err 13
+d bad value ivF err 13
+e two ijvF err 0
+f call in value vmFnF err 0
+g halves ivF err 0
+done

@@ -1,0 +1,3 @@
+# A program's own Sub called Abs wins: Abs is then a Sub, with no value.
+compiler-exit = 1
+message = {source}(6,10): error:

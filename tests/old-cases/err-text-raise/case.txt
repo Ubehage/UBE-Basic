@@ -1,0 +1,4 @@
+# Err.Raise with a description of its own (owner, 2026-12-10: "allow for full customization"); the caller reads it.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

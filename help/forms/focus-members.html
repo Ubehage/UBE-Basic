@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/focus-members.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Focus members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/focus-members.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Focus members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">TabIndex, TabStop, SetFocus, GotFocus, LostFocus and Validate.</p>
+<!-- body -->
+<section id="overview">
+<p>These members determine which control receives keyboard input, and report when the focus changes. <a href="../forms/focus.html">Focus and tab order</a> explains how they work together.</p>
+<pre class="syntax"><code>control.TabIndex [= number]
+control.TabStop [= boolean]
+control.CausesValidation [= boolean]
+object.SetFocus
+
+Private Sub object_GotFocus()
+Private Sub object_LostFocus()
+Private Sub control_Validate(Cancel As Boolean)</code></pre>
+<dl>
+<dt><code>TabIndex</code></dt><dd>The position in the tab order, starting at 0.</dd>
+<dt><code>TabStop</code></dt><dd>If <code>False</code>, the Tab key skips the control.</dd>
+<dt><code>CausesValidation</code></dt><dd>If <code>False</code>, moving the focus to this control does not cause the <code>Validate</code> event of the control that loses it.</dd>
+<dt><code>SetFocus</code></dt><dd>Moves the focus to a control or a form.</dd>
+<dt><code>GotFocus</code>, <code>LostFocus</code></dt><dd>Occur when the control receives the focus or loses it to another control.</dd>
+<dt><code>Validate</code></dt><dd>Occurs when the user is about to leave the control. <code>Cancel = True</code> keeps the focus on it.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<table>
+<thead><tr><th>Object</th><th><code>TabIndex</code></th><th><code>TabStop</code>, <code>CausesValidation</code></th><th><code>SetFocus</code>, <code>GotFocus</code>, <code>LostFocus</code></th><th><code>Validate</code></th></tr></thead>
+<tbody>
+<tr><td><code>TextBox</code>, <code>CheckBox</code>, <code>OptionButton</code>, <code>ListBox</code>, <code>ComboBox</code>, <code>PictureBox</code>, scroll bars, file controls</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td><code>CommandButton</code></td><td>yes</td><td>yes</td><td>yes</td><td>no</td></tr>
+<tr><td><code>Label</code>, <code>Frame</code></td><td>yes</td><td>no</td><td>no</td><td>no</td></tr>
+<tr><td><code>Image</code>, <code>Shape</code>, <code>Line</code>, <code>Timer</code>, <code>Menu</code></td><td>no</td><td>no</td><td>no</td><td>no</td></tr>
+<tr><td>Form</td><td>no</td><td>no</td><td>yes; the events occur only if no control can receive the focus</td><td>no</td></tr>
+</tbody>
+</table>
+<ul>
+<li><code>TabIndex</code> is a <code>Long</code>. If you change it, the other controls are renumbered so that the values are always consecutive: 0, 1, 2 and so on. If the value is too large, the control becomes the last one. A negative value raises error 380 (Invalid property value).</li>
+<li>A label or frame has a <code>TabIndex</code> because its access key moves the focus to the control that follows it in the tab order.</li>
+<li><code>SetFocus</code> requires a visible, enabled control on a visible form. Otherwise it raises error 5 (Invalid procedure call or argument).</li>
+<li>When the user moves from one control to another, the order of events is <code>Validate</code> and <code>LostFocus</code> of the first control, then <code>GotFocus</code> of the second. Calling <code>SetFocus</code> does not cause <code>Validate</code>.</li>
+<li><code>LostFocus</code> and <code>GotFocus</code> do not occur during the call to <code>SetFocus</code>, but after the running procedure has ended. <code>ActiveControl</code> changes immediately.</li>
+<li>Neither event occurs when the user switches to another program and back, or when a message box is displayed.</li>
+<li>When the focus moves from one form to another, the order is <code>LostFocus</code>, <code>Form_Deactivate</code>, <code>Form_Activate</code>, <code>GotFocus</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>A label at the bottom of this form describes the field that has the focus. The text of a field is selected when the field receives the focus.</p>
+<p class="file-name">FCar.frm</p>
+<pre data-example="main" data-file="FCar.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FCar
+   Caption         =   "Car"
+   ClientHeight    =   2100
+   ClientWidth     =   4800
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblMake
+      Caption         =   "&amp;Make:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1200
+   End
+   Begin VB.TextBox txtMake
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   1
+      Text            =   "Volvo"
+      Top             =   240
+      Width           =   3000
+   End
+   Begin VB.Label lblPlate
+      Caption         =   "&amp;Plate:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   780
+      Width           =   1200
+   End
+   Begin VB.TextBox txtPlate
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   3
+      Text            =   "AB 12 345"
+      Top             =   720
+      Width           =   3000
+   End
+   Begin VB.Label lblHint
+      BorderStyle     =   1
+      Height          =   360
+      Left            =   0
+      TabIndex        =   4
+      Top             =   1740
+      Width           =   4800
+   End
+End
+Attribute VB_Name = "FCar"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub txtMake_GotFocus()
+    Explain "The company that made the car, for example Volvo."
+    SelectAll txtMake
+End Sub
+
+Private Sub txtPlate_GotFocus()
+    Explain "The letters and numbers on the plate."
+    SelectAll txtPlate
+End Sub
+
+Private Sub Explain(ByVal Hint As String)
+    lblHint.Caption = Hint
+End Sub
+
+Private Sub SelectAll(ByVal Box As TextBox)
+    Box.SelStart = 0
+    Box.SelLength = Len(Box.Text)       ' typing replaces the selected text
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FCar.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Press Tab a few times: the description changes with each field, and the entire text of the field is selected.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/focus.html">Focus and tab order</a> <a href="../forms/validation.html">Validating input</a> <a href="../forms/keyboard-events.html">Keyboard events</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/index-property.html">&larr; Index</a><a class="next" href="../forms/appearance.html">Colors and borders &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

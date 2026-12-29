@@ -1,0 +1,4 @@
+# A program's own Replace wins over UBE's (0.0.135); its variable is no longer named StrReverse (since 0.0.203 only a Function or Sub may have the name of a function; owner, 2026-12-16).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

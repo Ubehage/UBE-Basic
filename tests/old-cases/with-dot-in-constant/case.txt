@@ -1,0 +1,4 @@
+# A constant cannot use a member.
+compiler-exit = 1
+message = {source}(17,15): error:
+message = constant

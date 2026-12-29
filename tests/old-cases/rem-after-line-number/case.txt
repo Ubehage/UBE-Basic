@@ -1,0 +1,5 @@
+# Rem after a line number starts a comment, also after a continuation, in any case.
+# VB6 (measured 2026-12-24): 10 Rem x y z, 20 Rem and 10 _ / Rem x build and run (until 0.0.301: "Rem" is not supported yet).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

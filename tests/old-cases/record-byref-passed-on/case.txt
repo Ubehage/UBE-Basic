@@ -1,0 +1,3 @@
+# A record parameter passed on to another procedure is still the caller's record.
+compiler-exit = 0
+program-exit = 3

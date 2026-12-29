@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/propertypage.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PropertyPage - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/propertypage.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>PropertyPage</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">A page for editing the properties of a control.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>User controls are not yet supported.</p></aside>
+<p>A property page is a form-like page for editing the properties of a <a href="../forms/usercontrol.html">user control</a>. A form designer displays it at design time. Use a property page for properties that are difficult to enter as a single value, such as a list of columns.</p>
+<p>A property page is stored in a file with the extension <code>.pag</code>. The property <code>PropertyPages</code> of the control contains the names of its pages.</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>SelectedControls(index)</code></td><td>The controls that are selected in the designer. The index starts at 0, and <code>Count</code> returns their number.</td></tr>
+<tr><td><code>Changed</code></td><td>Boolean: set it to True when the user has changed a value. This enables the Apply button.</td></tr>
+<tr><td><code>Caption</code></td><td>String: the title of the page.</td></tr>
+<tr><td><code>Width</code>, <code>Height</code></td><td>Single: the size of the page. Read-only.</td></tr>
+</tbody>
+</table>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>SelectionChanged()</code></td><td>The selection in the designer has changed. Load the properties of the selected controls into the page.</td></tr>
+<tr><td><code>ApplyChanges()</code></td><td>The user clicked OK or Apply. Assign the values to the controls.</td></tr>
+<tr><td><code>EditProperty(PropertyName As String)</code></td><td>The page was opened to edit one property. Move the focus to its field.</td></tr>
+</tbody>
+</table>
+<p>A property page also has the members of a form: controls, colors, mouse and keyboard events, and the <a href="../forms/drawing.html">drawing methods</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<p>This code edits the property <code>Title</code> of a user control. It loads the value, detects changes and applies them:</p>
+<pre><code>Private Sub PropertyPage_SelectionChanged()
+    txtTitle.Text = SelectedControls(0).Title
+    Changed = False
+End Sub
+
+Private Sub txtTitle_Change()
+    Changed = True
+End Sub
+
+Private Sub PropertyPage_ApplyChanges()
+    Dim One As Object
+
+    For Each One In SelectedControls
+        One.Title = txtTitle.Text
+    Next
+End Sub</code></pre>
+<ul>
+<li>Setting the <code>Text</code> property of a text box raises its <code>Change</code> event. For this reason, <code>SelectionChanged</code> sets <code>Changed</code> to False after it has loaded the value.</li>
+<li>Several controls can be selected at the same time. Apply the changes to all of them.</li>
+<li>A property page is intended for the developer who designs a form. For settings in the finished program, use a dialog box; see <a href="../forms/dialogs.html">Dialog boxes</a>.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/own-controls.html">User controls</a><a href="../forms/dialogs.html">Dialog boxes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/propertybag.html">&larr; PropertyBag</a><a class="next" href="../forms/userdocument.html">UserDocument &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

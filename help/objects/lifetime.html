@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/lifetime.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The lifetime of an object - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/lifetime.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>The lifetime of an object</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Reference counting, and when an object is destroyed.</p>
+<!-- body -->
+<section id="overview">
+<p>An object exists as long as at least one <a href="../about/glossary.html#reference">reference</a> to it exists. When the last reference is released, the object is destroyed immediately, not at some later time. A program can therefore rely on <a href="../reference/class-terminate.html">Class_Terminate</a> to release resources: a file that is closed there is closed as soon as the last reference to the object is released.</p>
+</section>
+<section><h2 id="count">Reference counting</h2>
+<p>Every object has a reference count. The following references are counted:</p>
+<ul>
+<li>object variables of every type, and Variants that contain an object,</li>
+<li>array elements, items of a <a href="../reference/collection.html">Collection</a>, and variables inside other objects,</li>
+<li>the object of a <a href="../reference/with.html">With</a> block, of a <a href="../reference/for-each.html">For Each...Next</a> loop and of a method call, during its execution,</li>
+<li>the object and the arguments of a <a href="../reference/callnew.html">CallNew</a>, until the thread has ended.</li>
+</ul>
+<p>The following are not counted:</p>
+<ul>
+<li>the connection from an object that raises events to its listeners, so an event source does not keep its listeners alive. A listener does keep the source alive, because its <code>WithEvents</code> variable is also an ordinary object variable. See <a href="../objects/events.html">Events and event procedures</a>,</li>
+<li>an address returned by <a href="../reference/varptr.html">ObjPtr</a>.</li>
+</ul>
+</section>
+<section><h2 id="when">When a reference is released</h2>
+<ul>
+<li><code>Set x = Nothing</code>, or assigning another object to <code>x</code>, releases the reference in <code>x</code>.</li>
+<li>When a procedure ends, its local variables are released in the order in which they were declared. <code>Static</code> variables keep their references.</li>
+<li><a href="../reference/erase.html">Erase</a> and <a href="../reference/redim.html">ReDim</a> release the references in an array, and <code>Remove</code> releases the reference in a collection.</li>
+<li>When an object is destroyed, the references in its variables are released.</li>
+</ul>
+<p><code>Set x = y</code> adds the new reference before it releases the old one. <code>Set x = x</code> is therefore safe.</p>
+</section>
+<section><h2 id="end">Destruction</h2>
+<ol>
+<li><a href="../reference/class-terminate.html">Class_Terminate</a> runs. All variables of the object still have their values.</li>
+<li>The references in the object's variables are released. Objects that have no other references are destroyed in the same way.</li>
+<li>The memory of the object is freed.</li>
+</ol>
+<p>When the program terminates normally, the variables of <code>Main</code> are released first. <code>Class_Terminate</code> then runs for every object that still exists, the newest first. After <a href="../reference/end.html">End</a>, <a href="../reference/stop.html">Stop</a> or an unhandled error, it does not run.</p>
+</section>
+<section><h2 id="circle">Circular references</h2>
+<p>If object A refers to B, and B refers to A, neither reference count reaches zero, even if the rest of the program no longer refers to either of them. Both objects stay in memory until the program terminates. This is called a memory leak. A few such objects are harmless, but a program that runs for days and creates thousands of them uses more and more memory.</p>
+<p>A common case is a parent object whose child objects refer back to it. There are three solutions.</p>
+<p><strong>Break the circular reference.</strong> Give the parent a method that releases the references between it and its children, and call this method when the objects are no longer needed:</p>
+<p class="file-name">Folder.cls</p>
+<pre data-example="main" data-file="Folder.cls"><code>Option Explicit
+
+Public Title As String
+Public Parent As Folder
+Private mChildren As New Collection
+
+Public Function AddFolder(ByVal Title As String) As Folder
+    Set AddFolder = New Folder
+    AddFolder.Title = Title
+    Set AddFolder.Parent = Me           ' the child refers to its parent
+    mChildren.Add AddFolder             ' the parent refers to its child
+End Function
+
+Public Function Path() As String
+    If Not Parent Is Nothing Then Path = Parent.Path &amp; "/"
+    Path = Path &amp; Title
+End Function
+
+Public Sub CloseAll()
+    Dim Child As Folder
+    For Each Child In mChildren
+        Child.CloseAll                    ' its children first
+        Set Child.Parent = Nothing
+    Next Child
+    Set mChildren = New Collection
+End Sub
+
+Private Sub Class_Terminate()
+    Console.WriteLine "  " &amp; Title &amp; " ends"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Without closing"
+    Work "lost", False
+    Console.WriteLine "With closing"
+    Work "tidy", True
+    Console.WriteLine "End of Main"
+End Sub
+
+Sub Work(ByVal Title As String, ByVal CloseIt As Boolean)
+    Dim Root As Folder
+    Set Root = New Folder
+    Root.Title = Title
+    Console.WriteLine "  " &amp; Root.AddFolder("photos").Path
+    If CloseIt Then Root.CloseAll
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Without closing
+  lost/photos
+With closing
+  tidy/photos
+  photos ends
+  tidy ends
+End of Main
+  photos ends
+  lost ends</code></pre>
+<p>The folders created in the first call are destroyed only when the program terminates. Those created in the second call are destroyed when <code>Work</code> ends.</p>
+<p><strong>Do not store a reference to the parent.</strong> Often the child does not need its parent, or a method can receive the parent as an argument.</p>
+<p><strong>Use an event.</strong> The child raises an event, and the parent handles it. Because an event source has no counted reference to its listeners, there is no circular reference. See <a href="../objects/event-patterns.html">Event patterns</a>.</p>
+</section>
+<section><h2 id="copy">Copying an object</h2>
+<p>UBE has no statement that copies an object, because only the class can define what a copy must contain. A copied order, for example, can refer to the same customer or to a copy of the customer. Write a method that creates the copy:</p>
+<pre><code>Public Function Copy() As Order
+    Set Copy = New Order
+    Copy.Number = Number                ' a value is copied
+    Set Copy.Customer = Customer        ' refers to the same customer
+End Function</code></pre>
+<p>If you need only a group of values that is copied with <code>=</code>, use a <a href="../reference/type.html">user-defined type</a> instead of a class.</p>
+</section>
+<section><h2 id="find">Finding a memory leak</h2>
+<p>Count the objects of the class: increase a module-level variable in <code>Class_Initialize</code> and decrease it in <code>Class_Terminate</code>. Print the variable at a point in the program where the correct number is known. A higher number indicates a leak.</p>
+</section>
+<section><h2 id="threads">Threads</h2>
+<p>Reference counting is thread-safe, so several threads can use the same object. <code>Class_Terminate</code> runs on the thread that releases the last reference.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/object-life.html">Lesson: Lifetime of objects</a><a href="../reference/class-terminate.html">Class_Terminate</a><a href="../reference/set.html">Set</a><a href="../reference/empty-null-nothing.html">Empty, Null, Nothing and Missing</a><a href="../objects/errors.html">Errors in objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/creating.html">&larr; Creating objects</a><a class="next" href="../objects/members.html">Methods and properties &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

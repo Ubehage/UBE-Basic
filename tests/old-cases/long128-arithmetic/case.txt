@@ -1,0 +1,4 @@
+# Long128 arithmetic (owner, 2026-12-14): + - * \ Not And in 128 bits when a Long128 takes part, error 6
+# beyond 128 bits; a Long128 stored into a LongLong must fit 64 bits. Each bit of the exit code is one check.
+compiler-exit = 0
+program-exit = 511

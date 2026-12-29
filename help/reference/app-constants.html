@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/app-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>App constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/app-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>App constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for App.StartLogging, App.LogEvent and App.StartMode.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are used by members of the <a href="../reference/app.html">App object</a>.</p>
+<h3>LogModeConstants: App.StartLogging and App.LogMode</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>vbLogAuto</code></td><td>0</td><td>Writes to the system log. <code>LogMode</code> then returns 3</td></tr>
+<tr><td><code>vbLogOff</code></td><td>1</td><td>Turns logging off</td></tr>
+<tr><td><code>vbLogToFile</code></td><td>2</td><td>Writes to a file</td></tr>
+<tr><td><code>vbLogToNT</code></td><td>3</td><td>Writes to the system log: the event log on Windows, syslog on Linux</td></tr>
+<tr><td><code>vbLogOverwrite</code></td><td>16</td><td>Combined with <code>vbLogToFile</code>, deletes the existing content of the file first</td></tr>
+<tr><td><code>vbLogThreadID</code></td><td>32</td><td>Accepted, but has no effect: the thread ID is always written</td></tr>
+</table>
+<h3>LogEventTypeConstants: App.LogEvent</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>vbLogEventTypeError</code></td><td>1</td><td>Error</td></tr>
+<tr><td><code>vbLogEventTypeWarning</code></td><td>2</td><td>Warning</td></tr>
+<tr><td><code>vbLogEventTypeInformation</code></td><td>4</td><td>Information (default)</td></tr>
+</table>
+<h3>ApplicationStartConstants: App.StartMode</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>vbSModeStandalone</code></td><td>0</td><td>The program was started as a stand-alone program</td></tr>
+<tr><td><code>vbSModeAutomation</code></td><td>1</td><td>The program was started by another program that requested an object from it. Not yet implemented</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>LogMode</code> is 1 until the program calls <code>StartLogging</code>. During this time, entries are nevertheless written to the system log.</li>
+<li>Any other mode or event type raises <a href="../tables/error-numbers.html">error 380</a> (Invalid property value).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program shows how <code>StartLogging</code> changes <code>LogMode</code>, and that no entry is written while logging is off.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "At the start:  " &amp; App.LogMode
+    App.StartLogging "work.log", vbLogToFile
+    Console.WriteLine "To a file:     " &amp; App.LogMode
+    App.LogEvent "One entry"
+    Console.WriteLine "File has text: " &amp; (FileLen("work.log") &gt; 0)
+    Kill "work.log"
+
+    App.StartLogging "", vbLogOff
+    Console.WriteLine "Turned off:    " &amp; App.LogMode
+    App.LogEvent "Nobody sees this"
+    Console.WriteLine "File is there: " &amp; (Dir("work.log") &lt;&gt; "")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>At the start:  1
+To a file:     2
+File has text: True
+Turned off:    1
+File is there: False</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/app.html">App object</a><a href="../tables/constants.html">Constants by name</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/app.html">&larr; App object</a><a class="next" href="../reference/command.html">Command &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

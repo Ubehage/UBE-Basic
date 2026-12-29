@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/formula-calculator.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Formula calculator - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/formula-calculator.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Advanced</p>
+<header class="page-head"><h1>Formula calculator</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Parses and evaluates a formula with recursion.</p>
+<!-- body -->
+<section id="overview">
+<p>This program evaluates formulas that the user enters as text, such as <code>2 + 3 * (4 - 1)</code>. It supports operator precedence, parentheses, functions and variables. Its parser, the part that analyzes the formula, consists of five short procedures that call each other. Compilers analyze expressions in a similar way.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p class="file-name">Calculator.cls</p>
+<pre data-example="main" data-file="Calculator.cls" data-input="2 + 3 * (4 - 1)&#10;-2 ^ 2&#10;2 ^ 3 ^ 2&#10;r = 1.5&#10;area = pi * r ^ 2&#10;sqr(area / pi)&#10;(1 + 2&#10;3 + * 4&#10;5 / 0&#10;"><code>Option Explicit
+
+' Evaluates formulas. The rules, from lowest to highest precedence:
+'   Sum      = Product  { + or -  Product }
+'   Product  = Sign     { * or /  Sign }
+'   Sign     = [-] Power
+'   Power    = Value    [ ^ Sign ]
+'   Value    = number | name | name ( Sum ) | ( Sum )
+
+Private mText As String             ' the formula
+Private mPlace As Long              ' the current position
+Private mNames As New Collection    ' the variables
+
+Private Sub Class_Initialize()
+    Remember "pi", 4 * Atn(1)
+End Sub
+
+' Evaluates a line: a formula, or name = formula
+Public Function Calculate(ByVal Text As String) As Double
+    Dim Title As String
+
+    mText = Text
+    mPlace = 1
+    Title = ReadName()
+    If Len(Title) &gt; 0 And Peek() = "=" Then
+        mPlace = mPlace + 1             ' skip the =
+    Else
+        Title = ""                      ' not an assignment: start again
+        mPlace = 1
+    End If
+
+    Calculate = Sum()
+    If Len(Peek()) &gt; 0 Then Complain "I do not understand '" &amp; Peek() &amp; "'"
+    If Len(Title) &gt; 0 Then Remember Title, Calculate
+End Function
+
+Private Function Sum() As Double
+    Sum = Product()
+    Do
+        Select Case Peek()
+            Case "+": mPlace = mPlace + 1: Sum = Sum + Product()
+            Case "-": mPlace = mPlace + 1: Sum = Sum - Product()
+            Case Else: Exit Do
+        End Select
+    Loop
+End Function
+
+Private Function Product() As Double
+    Dim Divisor As Double
+
+    Product = Sign()
+    Do
+        Select Case Peek()
+            Case "*": mPlace = mPlace + 1: Product = Product * Sign()
+            Case "/"
+                mPlace = mPlace + 1
+                Divisor = Sign()
+                If Divisor = 0 Then Complain "I cannot divide by zero"
+                Product = Product / Divisor
+            Case Else: Exit Do
+        End Select
+    Loop
+End Function
+
+Private Function Sign() As Double
+    If Peek() = "-" Then
+        mPlace = mPlace + 1
+        Sign = -Sign()
+    Else
+        Sign = Power()
+    End If
+End Function
+
+Private Function Power() As Double
+    Power = Value()
+    If Peek() = "^" Then
+        mPlace = mPlace + 1
+        Power = Power ^ Sign()          ' 2 ^ 3 ^ 2 is 2 ^ (3 ^ 2)
+    End If
+End Function
+
+Private Function Value() As Double
+    Dim Title As String
+
+    Select Case True
+        Case Peek() = "("
+            Value = InBrackets()
+        Case Peek() Like "[0-9.]"
+            Value = ReadNumber()
+        Case Peek() Like "[A-Za-z]"
+            Title = ReadName()
+            If Peek() = "(" Then
+                Value = Apply(Title, InBrackets())
+            Else
+                Value = Recall(Title)
+            End If
+        Case Else
+            Complain "A number is missing"
+    End Select
+End Function
+
+' Evaluates a formula in parentheses
+Private Function InBrackets() As Double
+    mPlace = mPlace + 1
+    InBrackets = Sum()                  ' recursive call
+    If Peek() &lt;&gt; ")" Then Complain "A ) is missing"
+    mPlace = mPlace + 1
+End Function
+
+Private Function Apply(ByVal Title As String, ByVal X As Double) As Double
+    Select Case LCase$(Title)
+        Case "sqr": Apply = Sqr(X)
+        Case "sin": Apply = Sin(X)
+        Case "cos": Apply = Cos(X)
+        Case "abs": Apply = Abs(X)
+        Case "log": Apply = Log(X)
+        Case Else:  Complain "I do not know the function " &amp; Title
+    End Select
+End Function
+
+' Returns the next character that is not a space, or "" at the end.
+' The current position does not move past it.
+Private Function Peek() As String
+    Do While Mid$(mText, mPlace, 1) = " "
+        mPlace = mPlace + 1
+    Loop
+    Peek = Mid$(mText, mPlace, 1)
+End Function
+
+Private Function ReadNumber() As Double
+    Dim Start As Long
+
+    Start = mPlace
+    Do While Mid$(mText, mPlace, 1) Like "[0-9.]"
+        mPlace = mPlace + 1
+    Loop
+    ReadNumber = Val(Mid$(mText, Start, mPlace - Start))
+End Function
+
+Private Function ReadName() As String
+    If Not Peek() Like "[A-Za-z]" Then Exit Function
+    Do While Mid$(mText, mPlace, 1) Like "[A-Za-z0-9]"
+        ReadName = ReadName &amp; Mid$(mText, mPlace, 1)
+        mPlace = mPlace + 1
+    Loop
+End Function
+
+Private Sub Remember(ByVal Title As String, ByVal Number As Double)
+    On Error Resume Next
+    mNames.Remove Title                 ' if it exists already
+    On Error GoTo 0
+    mNames.Add Number, Title
+End Sub
+
+Private Function Recall(ByVal Title As String) As Double
+    On Error GoTo Unknown
+    Recall = mNames(Title)
+    Exit Function
+Unknown:
+    Complain "I do not know " &amp; Title
+End Function
+
+' Cancels the calculation from any level of nesting
+Private Sub Complain(ByVal Message As String)
+    Err.Raise vbObjectError + 1, "Calculator", _
+        Message &amp; " (at character " &amp; mPlace &amp; ")"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Machine As New Calculator, Formula As String, Answer As Double
+
+    Console.Show
+    Do Until Console.AtEnd
+        Console.WriteText "? "
+        Formula = Console.ReadLine
+        If Len(Trim$(Formula)) = 0 Then Exit Do
+        On Error Resume Next
+        Answer = Machine.Calculate(Formula)
+        If Err.Number = 0 Then
+            Console.WriteLine "= " &amp; Answer
+        Else
+            Console.WriteLine Err.Description
+        End If
+        On Error GoTo 0
+    Loop
+End Sub</code></pre>
+<h3>Output</h3>
+<p>The user entered the lines <code>2 + 3 * (4 - 1)</code>, <code>-2 ^ 2</code>, <code>2 ^ 3 ^ 2</code>, <code>r = 1.5</code>, <code>area = pi * r ^ 2</code>, <code>sqr(area / pi)</code>, <code>(1 + 2</code>, <code>3 + * 4</code> and <code>5 / 0</code>. In a terminal the input is also visible; it is not part of the output shown here.</p>
+<pre class="output" data-output="main"><code>? = 11
+? = -4
+? = 512
+? = 1.5
+? = 7.06858347057703
+? = 1.5
+? A ) is missing (at character 7)
+? A number is missing (at character 5)
+? I cannot divide by zero (at character 6)
+?</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>One procedure for each rule</h3>
+<p>The comment at the top of <code>Calculator</code> defines the syntax of a formula. A sum consists of products with + or - between them. A product consists of signed values with * or / between them. The class contains one function for each rule, and its code follows the rule directly.</p>
+<h3>Operator precedence</h3>
+<p><code>Sum</code> calls <code>Product</code> for each operand, and <code>Product</code> evaluates all multiplications and divisions before it returns. In <code>2 + 3 * 4</code>, the second call therefore returns 12, not 3. The precedence of the operators needs no separate code, because it follows from the order of the calls. The rules of the UBE language itself are listed in <a href="../tables/precedence.html">Operator precedence</a>.</p>
+<h3>Recursion</h3>
+<p>Parentheses can contain any formula, including one with further parentheses. <code>InBrackets</code> therefore calls <code>Sum</code>, the function with which the evaluation starts. This is <a href="../learn/recursion.html">recursion</a> through several procedures. Each call has its own local variables and continues where it was after the inner call returns.</p>
+<h3>Evaluation from left to right or right to left</h3>
+<p><code>10 - 3 - 2</code> means (10 - 3) - 2, so <code>Sum</code> uses a loop that evaluates from left to right. For powers, the mathematical convention is the opposite: <code>2 ^ 3 ^ 2</code> is 2 to the ninth power. <code>Power</code> calls <code>Sign</code>, which calls <code>Power</code>, so the last power is evaluated first. In UBE code, however, <code>2 ^ 3 ^ 2</code> is evaluated from left to right and returns 64; see <a href="../reference/power-operator.html">^</a>.</p>
+<h3>Errors in the formula</h3>
+<p>If the parser finds an error in a deeply nested call, all calls must end. <code>Complain</code> therefore raises an <a href="../language/errors.html">error</a>, which is passed up through all calling procedures to <code>Main</code>. The variables of the calculator are preserved, so the user can continue with the next line.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Add the functions <code>int</code> and <code>exp</code>, and the constant <code>e</code>.</li>
+<li>Add the operator <code>mod</code>. To which rule does it belong?</li>
+<li>Support functions with two arguments, such as <code>max(3, 7)</code>.</li>
+<li>Instead of calculating the result directly, build a tree of objects from the formula. The program can then evaluate the same formula for many values of <code>x</code> without parsing it again.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/recursion.html">Lesson: Recursion</a><a href="../tables/precedence.html">Operator precedence</a><a href="../language/errors.html">How errors work</a><a href="../reference/like.html">Like</a><a href="../examples/linked-list.html">Linked list and stack</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/com-dictionary.html">&larr; Using a COM object</a><a class="next" href="../examples/temperature-converter.html">Temperature converter &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

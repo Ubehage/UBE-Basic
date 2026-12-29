@@ -1,0 +1,4 @@
+# IsNumeric, IsDate and the VarType constants, as VB6 (0.0.102).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

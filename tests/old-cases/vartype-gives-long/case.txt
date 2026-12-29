@@ -1,0 +1,5 @@
+# VarType gives a Long, as in VB6 (measured 2026-12-24, scratchpad t301\fix2\vb6\u1: VarType(5) is VarType 3,
+# TypeName(VarType(5)) "Long"). 0.0.301 fix round 1 gave an Integer.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

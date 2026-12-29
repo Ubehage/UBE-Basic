@@ -1,0 +1,148 @@
+make C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 0
+m C7 0 0
+make C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 1
+m C7 0 0
+make C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 2
+m C7 0 0
+make C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 3
+m C7 0 0
+make 8C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 0
+m C7 0 0
+make 8C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 1
+m C7 0 0
+make 8C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 2
+m C7 0 0
+make 8C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 3
+m C7 0 0
+make C0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 0
+m C7 0 0
+make C0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 1
+m C7 0 0
+make C0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 2
+m C7 0 0
+make C0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 3
+m C7 0 0
+make 8C0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 0
+m C7 0 0
+make 8C0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 1
+m C7 0 0
+make 8C0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 2
+m C7 0 0
+make 8C0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 3
+m C7 0 0
+make E0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 0
+m C7 0 0
+make E0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 1
+m C7 0 0
+make E0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 2
+m C7 0 0
+make E0 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 3
+m C7 0 0
+make 1C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 0
+m C7 0 0
+make 1C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 1
+m C7 0 0
+make 1C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 2
+m C7 0 0
+make 1C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 3
+m C7 0 0
+make 20C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 0
+m C7 0 0
+make 20C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 1
+m C7 0 0
+make 20C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 2
+m C7 0 0
+make 20C4 0 200 60 4 abc def
+f 1
+b 1 3
+k 9 0 3
+m C7 0 0
+make C4 0 200 60 4 abc def
+b 1 3
+k 9 0 2
+make C4 0 200 60 4 abc def
+m C5 7 0
+f 1
+k 9 0 2
+k 9 0 2

@@ -1,0 +1,5 @@
+# A Long128 as an index of a fixed, a dynamic and a Variant array and as UBound's dimension: the element it
+# names, and error 9 when it is beyond 64 bits (as a LongLong out of range). 0.0.209 failed in clang (an i128
+# taken as an i64) for the fixed array and UBound's dimension.
+compiler-exit = 0
+program-exit = 127

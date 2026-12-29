@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/databindings.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DataBindings - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/databindings.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>DataBindings</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">The connections between the properties of a control and database fields.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The controls and objects for databases are not yet supported.</p></aside>
+<p>This page is for developers of a <a href="../forms/usercontrol.html">UserControl</a> or a class that works with a database. To display fields in standard controls, see <a href="../forms/data-binding.html">Data binding</a> and <a href="../forms/data-members.html">Data binding members</a>.</p>
+<p>A standard control such as a text box has one property that can be bound to a database field. A user control can have several. The <code>DataBindings</code> collection contains one <code>DataBinding</code> object for each of these properties, which specifies the field to which the property is bound.</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>DataBindings(index)</code></td><td>Returns one item, by number or by the name of the property.</td></tr>
+<tr><td><code>DataBindings.Count</code></td><td>Long: the number of items.</td></tr>
+<tr><td><code>PropertyName</code></td><td>String: the name of the bound property.</td></tr>
+<tr><td><code>DataField</code></td><td>String: the name of the field.</td></tr>
+<tr><td><code>DataSource</code></td><td>Object: the source of the records.</td></tr>
+<tr><td><code>DataSourceName</code></td><td>String: the name of the data source.</td></tr>
+<tr><td><code>DataMember</code></td><td>String: the name of the set of records, if the source provides several.</td></tr>
+<tr><td><code>DataFormat</code></td><td>Object: the format in which the value is displayed, a <code>StdDataFormat</code>.</td></tr>
+<tr><td><code>DataChanged</code></td><td>Boolean: True if the value was changed and has not yet been saved.</td></tr>
+<tr><td><code>IsBindable</code></td><td>Boolean: True if the property can be bound to a field.</td></tr>
+<tr><td><code>IsDataSource</code></td><td>Boolean: True if the property is itself a data source.</td></tr>
+</tbody>
+</table>
+<pre><code>boxTown.DataBindings("Title").DataField = "TownName"</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Bindable properties</h3>
+<p>Mark the property as bindable in the control file. When its value changes, call <code>PropertyChanged</code> so that the record is saved:</p>
+<pre><code>Public Property Let Title(ByVal NewTitle As String)
+    If CanPropertyChange("Title") Then
+        lblTitle.Caption = NewTitle
+        PropertyChanged "Title"
+    End If
+End Property</code></pre>
+<p>The value is written to the database when the user moves to another record, not immediately.</p>
+<h3>Data source classes</h3>
+<p>To make a class or user control a data source, set <code>DataSourceBehavior = 1</code> at the top of its file. It then has these members:</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>DataMembers</code></td><td>The names of the sets of records that the source provides. Fill the collection with <code>DataMembers.Add</code> in <code>Initialize</code>.</td></tr>
+<tr><td><code>GetDataMember(DataMember As String, Data As Object)</code></td><td>Event: a consumer requests the records. Set <code>Data</code> to the object that contains them.</td></tr>
+<tr><td><code>DataMemberChanged name</code></td><td>Reports that new records are available.</td></tr>
+</tbody>
+</table>
+<h3>Data-bound classes</h3>
+<p>If <code>DataBindingBehavior</code> is 1 or 2, the class has the methods <code>PropertyChanged</code> and <code>CanPropertyChange</code>.</p>
+<h3>Requirements</h3>
+<p>On Windows, the records are provided by an ADO Recordset. ADO is part of Windows. <code>StdDataFormat</code> belongs to a library that was distributed with VB6. If the library is missing, <code>DataFormat</code> is Nothing and values are converted in the standard way. Neither library exists on Linux.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-binding.html">Data binding</a><a href="../forms/data-members.html">Data binding members</a><a href="../forms/data.html">Data</a><a href="../forms/usercontrol.html">UserControl</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/dataobject.html">&larr; DataObject</a><a class="next" href="../forms/vbcontrolextender.html">VBControlExtender &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

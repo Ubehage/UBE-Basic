@@ -1,0 +1,3 @@
+# A result beyond 64 bits on the way is error 6: the statement is abandoned.
+compiler-exit = 0
+program-exit = 7

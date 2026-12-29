@@ -1,0 +1,5 @@
+# MonthName and WeekdayName in the PC's language (the owner's choice, as VB6): what holds in any language,
+# the first day of the week (0 the PC's, as without it), and VB6's error 5.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

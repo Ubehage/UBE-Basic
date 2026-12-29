@@ -1,0 +1,43 @@
+Str 10 < Str 9 | Boolean [True] err=0
+Int 10 < Str 9 (Variants) | Boolean [True] err=0
+Int 10 > Str 9 (Variants) | Boolean [False] err=0
+Int 10 < Str abc (Variants) | Boolean [True] err=0
+Int 10 = Str 10 (Variants) | Boolean [False] err=0
+V(10) < literal 9 | Boolean [True] err=0
+V(10) = literal 10 | Boolean [True] err=0
+V(10) < literal abc | Boolean [True] err=0
+V(10) > literal 9 | Boolean [False] err=0
+V(10) < literal 1 | Boolean [False] err=0
+V(10) > literal 1 | Boolean [True] err=0
+literal 10 < V(Str 9) | Boolean [False] err=0
+Long 10 < V(Str 9) | Boolean [False] err=0
+Long 10 > V(Str 9) | Boolean [True] err=0
+Long 10 < V(Str abc) | Boolean [True] err=0
+literal 10 = V(Str abc) | Boolean [False] err=0
+literal 10 = V(Str 10) | Boolean [True] err=0
+V(Str 10) < String 9 | Boolean [True] err=0
+V(10) < String 1 | Boolean [False] err=0
+V(10) > String 1 | Boolean [True] err=0
+Int 10 < Int 9 | Boolean [False] err=0
+Int 10 < Dbl 9.5 | Boolean [False] err=0
+abc = ABC | Boolean [False] err=0
+Empty < Str empty | Boolean [False] err=0
+Empty < 1 | Boolean [True] err=0
+V(Empty) < V(Str a) | Boolean [True] err=0
+Null = Null | Null | err=0
+1 < Null | Null | err=0
+Null And False | Boolean [False] err=0
+Null And True | Null | err=0
+Null Or True | Boolean [True] err=0
+Null Or False | Null | err=0
+Not Null | Null | err=0
+Null & Null | Null | err=0
+Null & x | String [x] err=0
+True And True | Boolean [True] err=0
+Int 12 And Int 10 | Integer [8] err=0
+Not Byte 5 | Byte [250] err=0
+Not Empty | Integer [-1] err=0
+5 > 3 as a condition
+Null = 1 is not True
+Not Null is not True
+chain ok

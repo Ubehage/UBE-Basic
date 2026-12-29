@@ -1,0 +1,4 @@
+# End Select while an If inside it is open.
+compiler-exit = 1
+message = {source}(6,3): error:
+message = End Select

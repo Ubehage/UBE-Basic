@@ -1,0 +1,4 @@
+# Hex$ as the compiler's own source uses it (modText.CodePointName).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,4 @@
+# Console. reaches every procedure of the console, in any case (input is empty, so AtEnd is True).
+compiler-exit = 0
+program-exit = 3
+program-output = expected.txt

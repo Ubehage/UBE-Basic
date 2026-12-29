@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/program-start.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How a program starts and ends - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/program-start.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Procedures</p>
+<header class="page-head"><h1>How a program starts and ends</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The Main procedure, command-line arguments, termination and exit codes.</p>
+<!-- body -->
+<section id="overview">
+<h2>Program start</h2>
+<p>Execution starts at the procedure <code>Main</code>. Every program must contain exactly one, declared without parameters in a standard module, in one of these forms:</p>
+<pre class="syntax"><code>Sub Main()
+    [statements]
+End Sub
+
+Function Main() As Long
+    [statements]
+    Main = exitCode
+End Function</code></pre>
+<p>Use <code>Function Main</code> if the program returns an <a href="#exit-code">exit code</a>. A windowed program also starts with <code>Main</code>, which then <a href="../forms/startup.html">shows the first form</a>.</p>
+<p>The <a href="../about/glossary.html#command-line-arguments">command-line arguments</a> are available through the <a href="../reference/command.html">Command</a> function.</p>
+</section>
+<section id="end"><h2>Program termination</h2>
+<p>A program normally terminates when <code>Main</code> has returned and no form is loaded. All remaining objects are then released, which runs their <a href="../reference/class-terminate.html">Class_Terminate</a> procedures. A program can also terminate early:</p>
+<table>
+<tr><th>Cause</th><th>Effect</th><th>Exit code</th></tr>
+<tr><td><code>Main</code> returns and no form is loaded</td><td>Objects are released, then the program terminates</td><td>The return value of <code>Function Main</code>; with <code>Sub Main</code>, <code>App.ExitCode</code> (default 0)</td></tr>
+<tr><td><a href="../reference/end.html">End</a> statement</td><td>The program terminates immediately; no further code runs, including <code>Class_Terminate</code></td><td><code>App.ExitCode</code> (default 0)</td></tr>
+<tr><td><a href="../reference/stop.html">Stop</a> statement</td><td>Writes a message, then terminates like <code>End</code></td><td><code>App.ExitCode</code> (default 0)</td></tr>
+<tr><td><a href="../about/glossary.html#unhandled-error">Unhandled error</a></td><td>Reports the error, then terminates</td><td><code>App.ExitCode</code> if it was set, otherwise 1</td></tr>
+</table>
+<p>A console program writes an unhandled error to standard error, for example <code>Run-time error 11: Division by zero</code>. A windowed program displays it in a message box.</p>
+</section>
+<section id="exit-code"><h2>Exit code</h2>
+<p>The exit code is a number that a program returns to the process that started it. By convention, 0 means success and any other value indicates an error. Scripts can read it from <code>%ERRORLEVEL%</code> in a Windows batch file and from <code>$?</code> in a Linux shell.</p>
+<ul>
+<li>In <code>Function Main</code>, assign the exit code to the function name: <code>Main = 3</code>.</li>
+<li>In a program with <code>Sub Main</code>, set <a href="../reference/app.html">App.ExitCode</a>. It can be set in any procedure.</li>
+<li>If a program with <code>Function Main</code> also sets <code>App.ExitCode</code>, the return value of <code>Main</code> takes precedence, even if no value was assigned to it and it is 0. If the program terminates with <code>End</code>, <code>App.ExitCode</code> is used.</li>
+<li>Linux uses only the lowest 8 bits of the exit code. Use values from 0 to 255 in programs that also run there.</li>
+</ul>
+</section>
+<section id="mistakes"><h2>Compiler errors</h2>
+<table>
+<tr><th>Cause</th><th>Message</th></tr>
+<tr><td>The program has no <code>Main</code></td><td><code>the program has no Sub Main() or Function Main() As Long</code> </td></tr>
+<tr><td><code>Sub Main(x As Long)</code></td><td><code>Main has no parameters</code> </td></tr>
+<tr><td><code>Function Main() As Integer</code></td><td><code>Main is Sub Main() or Function Main() As Long</code> </td></tr>
+</table>
+<h3>Differences from VB6</h3>
+<p>A form cannot be the startup object of a project. Write a <code>Sub Main</code> that shows the form instead. Programs built with VB6 always return the exit code 0.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program checks whether the number in its command-line argument exceeds a limit. It reports the result as text and as an exit code: 0 for a valid amount, 1 for an amount over the limit and 2 for an invalid argument. Here it was started with the argument <code>250</code>.</p>
+<pre data-example="main" data-args="250"><code>Option Console
+Option Explicit
+
+Function Main() As Long
+    Dim Amount As Double
+
+    Console.Show
+    If Not IsNumeric(Command) Then
+        Console.WriteLine "Usage: check number"
+        Main = 2
+        Exit Function
+    End If
+
+    Amount = CDbl(Command)
+    If Amount &gt; 200 Then
+        Console.WriteLine Amount &amp; " is over the limit"
+        Main = 1
+    Else
+        Console.WriteLine Amount &amp; " is fine"
+    End If
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>250 is over the limit</code></pre>
+<p>The exit code of this run is 1.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/app.html">App object</a><a href="../reference/command.html">Command</a><a href="../compiler/program-kinds.html">Console and windowed programs</a><a href="../reference/end.html">End</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/procedures.html">&larr; Procedures and arguments</a><a class="next" href="../reference/sub.html">Sub &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

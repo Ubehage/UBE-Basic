@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/iserror.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IsError - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/iserror.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Errors</p>
+<header class="page-head"><h1>IsError</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns True if a Variant contains an error value.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = IsError(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>Any expression, typically a <a href="../reference/variant.html">Variant</a> returned by a function.</dd>
+<dt><code>result</code></dt><dd><code>True</code> if <code>value</code> is an error value created by <a href="../reference/cverr.html">CVErr</a>, otherwise <code>False</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>IsError</code> does not detect whether a run-time error has occurred. To do that, test <a href="../reference/err.html">Err.Number</a>.</li>
+<li><a href="../reference/empty-null-nothing.html">Empty and Null</a> are not error values; for them, the result is <code>False</code>.</li>
+<li>Test a value before you use it. Using an error value in a calculation or concatenation raises error 13 (Type mismatch).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the average of an array of measurements and skips the one that is an error value.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Measured As Variant, Value As Variant
+    Dim Sum As Double, Count As Long
+
+    Console.Show
+    Measured = Array(20.5, 21.5, CVErr(1), 24)
+    For Each Value In Measured
+        If IsError(Value) Then
+            Console.WriteLine "One measurement is missing."
+        Else
+            Sum = Sum + Value
+            Count = Count + 1
+        End If
+    Next Value
+    Console.WriteLine "Average of " &amp; Count &amp; ": " &amp; Sum / Count
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>One measurement is missing.
+Average of 3: 22</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/cverr.html">CVErr</a><a href="../reference/isnull.html">IsNull</a><a href="../reference/isempty.html">IsEmpty</a><a href="../reference/vartype.html">VarType</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/cverr.html">&larr; CVErr</a><a class="next" href="../tables/error-numbers.html">Error numbers &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

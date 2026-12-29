@@ -1,0 +1,4 @@
+# Whole numbers in & are written in decimal (VB6: x5, x-5, x255, x-32768).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

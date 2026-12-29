@@ -1,0 +1,4 @@
+Name="FileFns"
+Startup="Sub Main"
+Module=FileFns; FileFns.bas
+CondComp="UBE = -1"

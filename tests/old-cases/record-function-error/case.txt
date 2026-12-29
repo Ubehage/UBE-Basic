@@ -1,0 +1,3 @@
+# An error inside the Function stays there: the caller gets the record the Function returns (UBE; VB6 passes the error up).
+compiler-exit = 0
+program-exit = 69

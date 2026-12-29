@@ -1,0 +1,3 @@
+wrong: 0
+sum of Val: 149250
+grown, fast: 2000000

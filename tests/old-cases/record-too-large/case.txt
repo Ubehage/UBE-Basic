@@ -1,0 +1,5 @@
+# T26: a record over 2 GB is refused at the member that makes it so, as an array over 2 GB is (sizes stay below
+# 2^31 in the compiler).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = With B, TX would have more than 2 GB; a record that large is not supported yet.

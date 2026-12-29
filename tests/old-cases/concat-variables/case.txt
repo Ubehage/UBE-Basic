@@ -1,0 +1,4 @@
+# & joins Strings; the operands stay as they were.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/timer-control.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Timer control - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/timer-control.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>Timer control</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Raises an event at regular intervals.</p>
+<!-- body -->
+<section id="overview">
+<p>A Timer control raises an event at regular intervals. Use it, for example, to display a clock, to run a small animation or to check periodically whether a file exists. The control is not visible to the user.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Interval</code></td><td>Long</td><td>The time between two events in milliseconds; 1000 is one second. 0: the timer raises no events. Default: 0.</td></tr>
+<tr><td><code>Enabled</code></td><td>Boolean</td><td>False stops the timer. Default: True.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Timer()</code></td><td>The interval has elapsed.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The default of <code>Interval</code> is 0, so a timer raises no events until <code>Interval</code> is set. <code>Enabled</code> is the <a href="../about/glossary.html#default-member">default member</a>.</li>
+<li>The maximum <code>Interval</code> is 2,147,483,647, which is more than 24 days. A negative value raises <a href="../tables/error-numbers.html">error 380</a>.</li>
+<li>The timer runs from the time its form is loaded until the form is unloaded, even if the form is not visible.</li>
+<li>To restart the interval, set <code>Enabled</code> to False and then to True.</li>
+<li>A new <code>Interval</code> takes effect after the next event. The pending event still occurs at the original time, even after <code>Interval = 0</code>. To stop the timer immediately, set <code>Enabled</code> to False. In the <code>Timer</code> procedure itself, no event is pending, so a new <code>Interval</code> takes effect immediately.</li>
+<li>In the form file, a timer can have the properties <code>Left</code> and <code>Top</code>, which VB6 writes. A program cannot use these properties.</li>
+</ul>
+<h3>Accuracy</h3>
+<p>The timer is not suitable for exact time measurement. Intervals of less than 10 milliseconds are treated as 10, and Windows rounds each interval up to a multiple of about 16 milliseconds. The event is also delayed while other events are being processed.</p>
+<ul>
+<li>A <code>Timer</code> procedure is never called again while it is still running.</li>
+<li>The next interval begins when the procedure has ended. If the procedure takes 100 milliseconds and <code>Interval</code> is 200, the event occurs about every 300 milliseconds.</li>
+<li>Events that could not occur are discarded; they are not queued.</li>
+</ul>
+<p>For a clock, display the current time from <a href="../reference/now.html">Now</a> at each event. Do not count the events to measure time, because the count would soon fall behind.</p>
+<h3>Differences from VB6</h3>
+<p><code>Interval</code> is not limited to 65,535. Longer intervals, such as five minutes, do not require a counter.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program is a stopwatch. The timer updates the display ten times per second, but the time itself is calculated with the <a href="../reference/timer-function.html">Timer function</a>. The display is therefore correct even if an event is delayed.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FWatch.Show
+End Sub</code></pre>
+<p class="file-name">FWatch.frm</p>
+<pre data-example="main" data-file="FWatch.frm"><code>VERSION 5.00
+Begin VB.Form FWatch
+   Caption         =   "Stopwatch"
+   ClientHeight    =   2700
+   ClientWidth     =   4200
+   StartUpPosition =   2
+   Begin VB.Timer tmrWatch
+      Enabled         =   0
+      Interval        =   100
+      Left            =   3600
+      Top             =   240
+   End
+   Begin VB.Label lblTime
+      Alignment       =   2
+      Height          =   600
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3720
+   End
+   Begin VB.CommandButton cmdStart
+      Caption         =   "&amp;Start"
+      Default         =   -1
+      Height          =   375
+      Left            =   240
+      TabIndex        =   1
+      Top             =   1080
+      Width           =   1140
+   End
+   Begin VB.CommandButton cmdLap
+      Caption         =   "&amp;Lap"
+      Enabled         =   0
+      Height          =   375
+      Left            =   1530
+      TabIndex        =   2
+      Top             =   1080
+      Width           =   1140
+   End
+   Begin VB.CommandButton cmdReset
+      Caption         =   "&amp;Reset"
+      Height          =   375
+      Left            =   2820
+      TabIndex        =   3
+      Top             =   1080
+      Width           =   1140
+   End
+   Begin VB.Label lblLaps
+      Height          =   900
+      Left            =   240
+      TabIndex        =   4
+      Top             =   1680
+      Width           =   3720
+   End
+End
+Attribute VB_Name = "FWatch"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Began As Double     ' the time of the last start
+Private Total As Double     ' seconds measured before the last start
+
+Private Sub Form_Load()
+    lblTime.FontSize = 24
+    ShowTime
+End Sub
+
+Private Sub cmdStart_Click()
+    If tmrWatch.Enabled Then
+        Total = Elapsed()
+        tmrWatch.Enabled = False
+        cmdStart.Caption = "&amp;Start"
+    Else
+        Began = Timer
+        tmrWatch.Enabled = True
+        cmdStart.Caption = "&amp;Stop"
+    End If
+    cmdLap.Enabled = tmrWatch.Enabled
+    ShowTime
+End Sub
+
+Private Sub tmrWatch_Timer()
+    ' Do not count the events: they can be late. Read the clock instead
+    ShowTime
+End Sub
+
+Private Sub cmdLap_Click()
+    lblLaps.Caption = lblLaps.Caption &amp; Format$(Elapsed(), "0.0") &amp; "   "
+End Sub
+
+Private Sub cmdReset_Click()
+    Total = 0
+    Began = Timer
+    lblLaps.Caption = ""
+    ShowTime
+End Sub
+
+Private Function Elapsed() As Double
+    Elapsed = Total
+    If tmrWatch.Enabled Then Elapsed = Total + Timer - Began
+End Function
+
+Private Sub ShowTime()
+    lblTime.Caption = Format$(Elapsed(), "0.0")
+End Sub</code></pre>
+<p>The time 0.0 is displayed in large type. Press Enter: the time increases, the button Start is now called Stop, and Lap is enabled. Each click on Lap adds the current time to the line at the bottom. Enter stops the time, and another Enter continues it.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/timer-function.html">Timer function</a><a href="../reference/doevents.html">DoEvents</a><a href="../forms/startup.html">Showing the first form</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/scrollbars.html">&larr; HScrollBar and VScrollBar</a><a class="next" href="../forms/picturebox.html">PictureBox &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

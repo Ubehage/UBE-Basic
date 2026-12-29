@@ -1,0 +1,6 @@
+# True into a Byte is 255, as VB6 (owner's choice, 2026-12-13); -1 is error 6; " TRUE " into a Boolean is True
+# (owner's choice; VB6 error 13). (0.0.138)
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

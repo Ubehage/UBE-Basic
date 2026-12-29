@@ -1,0 +1,3 @@
+# A Type of a thousand members (time).
+compiler-exit = 0
+program-exit = 42

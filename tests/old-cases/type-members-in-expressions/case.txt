@@ -1,0 +1,3 @@
+# Members work wherever a value does: arithmetic, If, Select Case, For bounds.
+compiler-exit = 0
+program-exit = 49

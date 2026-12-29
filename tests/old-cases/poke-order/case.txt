@@ -1,0 +1,3 @@
+# An address that does not fit stops the statement before the value is worked out (Bump is not called).
+compiler-exit = 0
+program-exit = 60

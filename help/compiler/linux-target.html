@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/linux-target.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Building for Linux - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/linux-target.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Building for Linux</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Build Linux programs on Windows, and Windows programs on Linux.</p>
+<!-- body -->
+<section id="overview">
+<p>The compiler can build programs for Windows and for Linux on either system. Specify the target system with the option <code>-target</code>:</p>
+<pre class="plain"><code>ube Hello.bas Hello -target linux         on Windows: a Linux program
+ube Hello.bas Hello.exe -target windows   on Linux: a Windows program</code></pre>
+<p>If <code>-target</code> is omitted, the compiler builds for the system it runs on. Building for the other system requires no additional tools or libraries, only LLVM, as every build does.</p>
+</section>
+<section><h2 id="run">Running the program on Linux</h2>
+<ol>
+<li>Build the program on Windows: <code>ube Hello.bas Hello -target linux</code>. Linux programs have no file name extension.</li>
+<li>Copy the file <code>Hello</code> to the Linux computer.</li>
+<li>Mark the file as executable, because this permission is lost when a file is copied from Windows. In a terminal, run <code>chmod +x Hello</code>. This is necessary only once.</li>
+<li>Start the program with <code>./Hello</code>. The prefix <code>./</code> is required because Linux does not search the current folder for programs.</li>
+</ol>
+<p>The computer must have an x86-64 processor and glibc 2.34 or later, which distributions have included since about 2021. See <a href="../platforms/linux.html">UBE on Linux</a>.</p>
+</section>
+<section><h2 id="differ">Conditional compilation for each system</h2>
+<p>Most programs can be built for both systems without changes. Where the systems differ, use <a href="../reference/conditional-if.html">#If</a>: the compiler constant <code>Linux</code> is True when the target is Linux, and <code>Win64</code> is True when the target is Windows. The constants depend on the target system, not on the system on which you build.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    #If Linux Then
+        Console.WriteLine "Made for Linux"
+    #ElseIf Win64 Then
+        Console.WriteLine "Made for Windows"
+    #End If
+End Sub</code></pre>
+<h3>Output on Windows</h3>
+<pre class="output" data-output="main"><code>Made for Windows</code></pre>
+<p><a href="../platforms/portable-code.html">Writing for both systems</a> describes how to limit the number of such places.</p>
+</section>
+<section><h2 id="not">Not yet supported on Linux</h2>
+<ul>
+<li>Programs with <a href="../forms/index.html">forms</a>, and <a href="../forms/clipboard.html">Clipboard</a>, <a href="../forms/printer.html">Printer</a>, <a href="../forms/screen.html">Screen</a>, <a href="../forms/loadpicture.html">LoadPicture</a> and <a href="../forms/stdfont.html">StdFont</a>: errors in files of the standard library, such as "FormData.bas(36): error: unknown name Win32".</li>
+<li><a href="../reference/msgbox.html">MsgBox</a>, <a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/appactivate.html">AppActivate</a> and <a href="../reference/sendkeys.html">SendKeys</a>: "unknown procedure MsgBox".</li>
+</ul>
+<p>The compiler reports these as errors when you build. Programs that use COM objects, for example through <a href="../reference/createobject.html">CreateObject</a>, can be built but raise error 429 at run time, because Linux has no COM.</p>
+</section>
+<section><h2 id="test">Testing on Linux</h2>
+<p>A successful build does not prove that the program works on Linux. Run it there before you distribute it, especially if it works with <a href="../platforms/paths.html">files and folders</a>. A virtual machine is sufficient.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/portable.html">Lesson: Portable programs</a><a href="../compiler/command-line.html">Command line</a><a href="../tables/compiler-constants.html">Compiler constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/what-is-included.html">&larr; Contents of a program file</a><a class="next" href="../compiler/other-tools.html">Using UBE from other tools &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/com-out.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Passing objects to COM - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/com-out.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Late binding and COM</p>
+<header class="page-head"><h1>Passing objects to COM</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">How scripts and other programs use the objects of your program.</p>
+<!-- body -->
+<section id="overview">
+<p>An object of your program can be passed to a COM component, a script or another program. To the receiver it is an ordinary COM object: it can call the members through late binding, read the properties and iterate through the items. This requires no additional code in the class. This page describes which members are available and how errors and references are handled. It applies only to Windows.</p>
+</section>
+<section><h2 id="see">Available members</h2>
+<ul>
+<li>All <strong>Public</strong> members are available: Subs, Functions, properties and Public variables. Private and Friend members are not.</li>
+<li>The <a href="../objects/default-members.html">default member</a> is used when the receiver uses the object as a value.</li>
+<li>The items can be enumerated if the class has a <a href="../objects/enumeration.html">NewEnum</a> member.</li>
+<li><a href="../reference/collection.html">Collection</a> objects can be passed in the same way.</li>
+</ul>
+</section>
+<section><h2 id="example">Example: a script that uses an object</h2>
+<p>Windows includes an HTML component that can run JavaScript. This program passes a shopping cart object to a script. The script adds items to it, reads the total and passes a function that the program calls.</p>
+<p class="file-name">Cart.cls</p>
+<pre data-example="main" data-file="Cart.cls" data-target="windows"><code>Option Explicit
+
+Private mItems As New Collection
+Private mTotal As Double
+
+Public Sub Add(ByVal Title As String, ByVal Price As Double)
+    If Price &lt; 0 Then Err.Raise 5, "Cart", "The price is below 0"
+    mItems.Add Title
+    mTotal = mTotal + Price
+    Console.WriteLine "Cart: " &amp; Title
+End Sub
+
+Public Property Get Total() As Double
+Attribute Total.VB_UserMemId = 0
+    Total = mTotal
+End Property
+
+' Calls a script function for each item
+Public Sub ForAll(ByVal Action As Object)
+    Dim Title As Variant
+    For Each Title In mItems
+        Console.WriteLine "Script says: " &amp; Action(Title)
+    Next Title
+End Sub
+
+Public Property Get NewEnum() As IUnknown
+Attribute NewEnum.VB_UserMemId = -4
+    Set NewEnum = mItems.[_NewEnum]
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Page As Object, Script As Object, Mine As New Cart
+
+    Console.Show
+    Set Page = CreateObject("htmlfile")
+    Page.write "&lt;script&gt;" &amp; _
+        "function fill(cart) {" &amp; _
+        "  cart.Add('tea', 4.5); cart.Add('cake', 3);" &amp; _
+        "  try { cart.Add('trick', -9); }" &amp; _
+        "  catch (e) { return e.message; } }" &amp; _
+        "function shout(cart) {" &amp; _
+        "  cart.ForAll(function (t) { return t.toUpperCase(); }); }" &amp; _
+        "function list(cart) { var s = '';" &amp; _
+        "  for (var e = new Enumerator(cart); !e.atEnd(); e.moveNext())" &amp; _
+        "    s += e.item() + ';';" &amp; _
+        "  return s + ' total ' + cart; }" &amp; _
+        "&lt;/script&gt;"
+    Set Script = Page.parentWindow
+
+    Console.WriteLine "Refused: " &amp; Script.fill(Mine)
+    Script.shout Mine
+    Console.WriteLine Script.list(Mine)
+    Console.WriteLine "The program agrees: " &amp; Mine.Total
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Cart: tea
+Cart: cake
+Refused: The price is below 0
+Script says: TEA
+Script says: CAKE
+tea;cake; total 7.5
+The program agrees: 7.5</code></pre>
+<p><code>Action(Title)</code> calls the script function. A script function is an object whose default member executes the function.</p>
+</section>
+<section><h2 id="errors">Errors</h2>
+<p>If your method does not handle an error, the error is passed to the caller with its number, source and description. A script can handle it with <code>try</code> and <code>catch</code>. If the script does not handle it, the error is raised in the statement of your program that called the script, often with a less specific number.</p>
+<p>For standard errors, the caller receives the error number plus <code>&amp;H800A0000</code>: error 5 becomes <code>&amp;H800A0005</code>. Numbers from <code>vbObjectError</code> upward are passed unchanged.</p>
+<h3>Differences from VB6</h3>
+<p>In VB6, an error in such an object bypasses the script and is raised directly in the program. In UBE, the script can handle it.</p>
+</section>
+<section><h2 id="arguments">Arguments</h2>
+<ul>
+<li>An argument for a <code>ByVal</code> parameter is converted to the type of the parameter.</li>
+<li>A <code>ByRef</code> parameter can return a value only if the caller passes a variable by reference. JavaScript never does. VBScript does, but always passes a Variant, so declare the parameter <code>As Variant</code>.</li>
+<li>A Function can return objects, including new ones. They exist as long as the caller has a reference to them.</li>
+</ul>
+</section>
+<section><h2 id="life">Lifetime</h2>
+<p>References in other programs and scripts are counted like those in variables of your program. The object is destroyed when all of them have been released. JavaScript releases its references only when its garbage collection runs, which can be much later than expected. Do not rely on <a href="../reference/class-terminate.html">Class_Terminate</a> running at a specific time for an object that has been passed to a script.</p>
+</section>
+<section><h2 id="limits">Current limitations</h2>
+<ul>
+<li>A description of your classes is not available to other programs. In a script, <code>TypeName</code> returns "Object".</li>
+<li>Other programs cannot handle the events of your objects. Provide a method that accepts a function instead, such as <code>ForAll</code> in the example above.</li>
+<li>Other programs cannot create objects of your classes. Your program must pass the objects to them.</li>
+</ul>
+<p>Support for descriptions and events is planned together with <a href="../objects/type-libraries.html">type libraries</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../objects/com.html">Using COM objects</a><a href="../objects/binding.html">Early and late binding</a><a href="../objects/default-members.html">Default members</a><a href="../objects/enumeration.html">Supporting For Each</a><a href="../system/callbacks.html">Callbacks</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/com.html">&larr; Using COM objects</a><a class="next" href="../reference/createobject.html">CreateObject &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

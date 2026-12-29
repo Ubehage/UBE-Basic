@@ -1,0 +1,10 @@
+# An element of an array given ByRef to a DLL gives the DLL that one element, a copy of the call's own merged back
+# after the call, the array locked through it (the owner's decision, 2026-12-20; it replaces dll-element-gives-rest,
+# where an earlier 0.0.288 gave the elements from it to the array's end). Fixed and dynamic arrays of Strings, a
+# callback assigning the element (its value stays; the DLL reads its copy), in-place and pointed changes, a record
+# array's element, a callback's ReDim (error 10), "" in an element (an empty text of the call's own), and an element
+# given ByVal (its characters, changed in place). The cost of one element: dll-element-one-cost.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

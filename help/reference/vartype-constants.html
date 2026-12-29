@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/vartype-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VarType constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/vartype-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Selecting and testing values</p>
+<header class="page-head"><h1>VarType constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for the return values of VarType.</p>
+<!-- body -->
+<section id="overview">
+<p><a href="../reference/vartype.html">VarType</a> returns one of these values.</p>
+<h3>VbVarType</h3>
+<table><thead><tr><th>Name</th><th>Value</th><th>Data type</th></tr></thead><tbody>
+<tr><td><code>vbEmpty</code></td><td>0</td><td><a href="../reference/empty-null-nothing.html">Empty</a>: a Variant to which no value has been assigned</td></tr>
+<tr><td><code>vbNull</code></td><td>1</td><td><a href="../reference/empty-null-nothing.html">Null</a></td></tr>
+<tr><td><code>vbInteger</code></td><td>2</td><td><a href="../reference/integer.html">Integer</a></td></tr>
+<tr><td><code>vbLong</code></td><td>3</td><td><a href="../reference/long.html">Long</a></td></tr>
+<tr><td><code>vbSingle</code></td><td>4</td><td><a href="../reference/single.html">Single</a></td></tr>
+<tr><td><code>vbDouble</code></td><td>5</td><td><a href="../reference/double.html">Double</a></td></tr>
+<tr><td><code>vbCurrency</code></td><td>6</td><td><a href="../reference/currency.html">Currency</a></td></tr>
+<tr><td><code>vbDate</code></td><td>7</td><td><a href="../reference/date-type.html">Date</a></td></tr>
+<tr><td><code>vbString</code></td><td>8</td><td><a href="../reference/string-type.html">String</a></td></tr>
+<tr><td><code>vbObject</code></td><td>9</td><td><a href="../reference/object-type.html">Object</a></td></tr>
+<tr><td><code>vbError</code></td><td>10</td><td>An error value created with <a href="../reference/cverr.html">CVErr</a></td></tr>
+<tr><td><code>vbBoolean</code></td><td>11</td><td><a href="../reference/boolean.html">Boolean</a></td></tr>
+<tr><td><code>vbVariant</code></td><td>12</td><td><a href="../reference/variant.html">Variant</a>; returned only in combination with <code>vbArray</code></td></tr>
+<tr><td><code>vbDataObject</code></td><td>13</td><td>An object that does not support Automation. UBE programs do not create such values.</td></tr>
+<tr><td><code>vbDecimal</code></td><td>14</td><td><a href="../reference/decimal.html">Decimal</a></td></tr>
+<tr><td><code>vbByte</code></td><td>17</td><td><a href="../reference/byte.html">Byte</a></td></tr>
+<tr><td><code>vbLongLong</code></td><td>20</td><td><a href="../reference/longlong.html">LongLong</a> or <a href="../reference/longptr.html">LongPtr</a></td></tr>
+<tr><td><code>vbUserDefinedType</code></td><td>36</td><td>A record of a <a href="../reference/type.html">user-defined type</a></td></tr>
+<tr><td><code>vbLong128</code></td><td>128</td><td><a href="../reference/long128.html">Long128</a></td></tr>
+<tr><td><code>vbArray</code></td><td>8192</td><td>An array. The value of the element type is added to it.</td></tr>
+</tbody></table>
+<h3>VariantTypeConstants</h3>
+<p>These constants are alternative names for the first nine values. They exist for compatibility with VB6, which uses them with its data objects. In new programs, use the names above.</p>
+<table><thead><tr><th>Name</th><th>Value</th><th>Name</th><th>Value</th><th>Name</th><th>Value</th></tr></thead><tbody>
+<tr><td><code>vbVEmpty</code></td><td>0</td><td><code>vbVLong</code></td><td>3</td><td><code>vbVCurrency</code></td><td>6</td></tr>
+<tr><td><code>vbVNull</code></td><td>1</td><td><code>vbVSingle</code></td><td>4</td><td><code>vbVDate</code></td><td>7</td></tr>
+<tr><td><code>vbVInteger</code></td><td>2</td><td><code>vbVDouble</code></td><td>5</td><td><code>vbVString</code></td><td>8</td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>To get the element type of an array, subtract <code>vbArray</code>: <code>VarType(a) - vbArray</code>.</li>
+<li><code>vbLongLong</code> and <code>vbLong128</code> are not available in VB6.</li>
+<li>Do not confuse the constants <code>vbNull</code> and <code>vbEmpty</code> with the values Null and Empty. <code>x = vbNull</code> assigns the number 1 to <code>x</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program tests whether a variable is an array and determines its element type.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Scores(1 To 3) As Long, Kind As Long
+
+    Console.Show
+    Kind = VarType(Scores)
+    Console.WriteLine "VarType: " &amp; Kind
+    Console.WriteLine "An array: " &amp; ((Kind And vbArray) &lt;&gt; 0)
+    Console.WriteLine "Of Longs: " &amp; (Kind - vbArray = vbLong)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>VarType: 8195
+An array: True
+Of Longs: True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/vartype.html">VarType</a><a href="../reference/typename.html">TypeName</a><a href="../reference/variant.html">Variant</a><a href="../language/data-types.html">Data types</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/vartype.html">&larr; VarType</a><a class="next" href="../reference/isempty.html">IsEmpty &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

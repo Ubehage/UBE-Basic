@@ -1,0 +1,4 @@
+# The Mid$ statement puts characters into a String; its length never changes (VB6, measured).
+compiler-exit = 0
+no-message = yes
+program-exit = 8

@@ -1,0 +1,7 @@
+Empty Empty True
+Double
+in S: Integer
+String
+String Integer
+2 8 8 5 Integer Boolean 7 Byte Long
+False False Long

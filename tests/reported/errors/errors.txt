@@ -1,0 +1,14 @@
+== SameIndex/Example.ube
+tests/reported/errors/SameIndex/F1.frm(14): error: two controls a have the Index 1
+== ExitKind.bas
+tests/reported/errors/ExitKind.bas(4): error: Exit Function is not allowed in a Sub or Property (as VB6), found 'Function'
+tests/reported/errors/ExitKind.bas(7): error: Exit Sub is not allowed in a Function or Property (as VB6), found 'Sub'
+== MeInModule.bas
+tests/reported/errors/MeInModule.bas(4): error: Me is the object that a class's or form's code belongs to; a standard module has none (as VB6), found 'Me'
+== LibraryModule.bas
+made
+== OtherLines.vbp
+tests/reported/errors/OtherLines.vbp(1): warning: an ActiveX DLL cannot be made yet: this makes an ordinary program
+tests/reported/errors/OtherLines.vbp(3): warning: the type library Microsoft Scripting Runtime is not read yet: use its classes with CreateObject and As Object
+tests/reported/errors/OtherLines.vbp(4): warning: the controls of MSCOMCTL.OCX cannot be used yet
+made

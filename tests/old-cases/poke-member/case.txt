@@ -1,0 +1,3 @@
+# PokeLong into a member of a record.
+compiler-exit = 0
+program-exit = 94

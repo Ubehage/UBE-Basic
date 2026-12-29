@@ -1,0 +1,4 @@
+# Sgn of the smallest and largest LongLong (no error).
+compiler-exit = 0
+no-message = yes
+program-exit = 2

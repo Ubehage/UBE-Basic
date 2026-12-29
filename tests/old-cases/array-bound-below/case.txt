@@ -1,0 +1,4 @@
+# A procedure's constant counts from its line on.
+compiler-exit = 1
+message = {source}(2,9): error:
+message = not declared

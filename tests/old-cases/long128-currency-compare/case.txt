@@ -1,0 +1,6 @@
+# A Long128 compared with a Currency compares as Doubles (LANGUAGE.md, Long128): typed and in Variants (each way), every
+# operator, both orders, beyond and on both sides of a Currency's range, negative too. Before 0.0.299 fix 3 a typed one
+# made the Long128 a Currency: error 6 beyond its range, and the statement failed (constants: long128-currency-compare-const).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

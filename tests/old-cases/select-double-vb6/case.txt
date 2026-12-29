@@ -1,0 +1,8 @@
+# Select Case with Singles and Doubles (0.0.79): each Case item is made the Select value's type (VB6, scratchpad
+# fnm/r16-select, 2026-12-10). VB6's output but for two lines, by UBE's Select rules (LANGUAGE.md): an error in a
+# Case item (1E20 for a Long) means no match (VB6's Resume Next goes into that Case), and a whole-number Select
+# compares in 128 bits (Case 100000.5 for an Integer is no match, VB6 error 6). Then an error in the value, a
+# Single range, and Select Case L / 2 in a loop.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,8 @@
+# Static variables in a class (T19.12), in a job that lets the program commit only 64 MB: a million objects
+# that each keep a String of over 100 characters in a Static (given back when the object ends), then a million
+# that each hold themselves in a Static object and a Static Variant, a cycle through their Statics that the
+# collector finds (VB6 would keep them all to the end). Main returns 1 or 2 when they were not given back.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 64

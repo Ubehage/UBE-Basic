@@ -1,0 +1,5 @@
+# 30000 constants written as numbers: decimal, hex (negative Longs) and above 32 bits (LongLong); each
+# number's value is worked out once (0.0.141: 6.1 s, 0.0.142: 2.3 s).
+compiler-exit = 0
+program-exit = 133
+time-limit = 5000

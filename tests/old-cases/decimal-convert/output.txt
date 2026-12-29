@@ -1,0 +1,37 @@
+whole 2.5: 2/0 2/0 2/0
+whole 3.5: 4/0 4/0 4/0
+whole -2.5: -2/0 -2/0
+whole -3.5: -4/0 -4/0
+whole 0.5: 0/0 0/0 0/0
+whole 1.5: 2/0 2/0 2/0
+whole -0.5: 0/0 0/0 0/0
+whole 255.5: 256/0 256/0
+whole 254.5: 254/0 254/0 254/0
+whole 32767.5: 32768/0
+whole -32768.5: -32768/0 -32768/0
+whole 2147483647.5:
+whole 2.4999999999999999999999999999: 2/0 2/0 2/0
+whole 2.5000000000000000000000000001: 3/0 3/0 3/0
+to 2.5 2.5 2.5 True 1900-01-01 12:00:00 2.5
+bool False True True
+currency 2 2.0002 2.0001 -2 -2.0002 922337203685477.5807
+currency2 6 0
+currency3 6 0
+double True True 7.92281625142643E+28 -1E-28
+single 0.1 True True 7.922816E+28
+date 2000-01-02 06:00:00 1899-12-29
+date2 6
+stores 8 -8 1234568 0.25 0.1 1.2346 1900-01-01 -0.5 True
+store over 6 7
+store over2 6 9
+equal True True True False True False True True
+order True True True False False True True
+empty True True True
+null True True
+text True True False
+large True True True True
+if true
+if false
+case 2.5
+hex FF 10 100 FFFFFFFF 100000000
+concat 0.5|-2|x1.1

@@ -1,0 +1,4 @@
+named ba 1000 named text
+number 1001 Application-defined or object-defined error
+mixed 1002 mixed
+overflow ba 6

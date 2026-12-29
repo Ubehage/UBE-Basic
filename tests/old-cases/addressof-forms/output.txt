@@ -1,0 +1,9 @@
+same yes yes yes
+call 42 10
+variant 20 yes 20
+record yes 8
+args yes yes
+sum 8
+other yes 15 21 yes
+main yes yes
+integer 5 6

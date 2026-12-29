@@ -1,0 +1,10 @@
+# A recursion whose every level calls a chain of 400 procedures with 4 KB frames (never inlined, so the frames
+# really stack) and no cycle (1.6 MB): the checks left cover the chain with what LLVM adds to each frame
+# (StackSlack), so it ends with error 28 (VB6: Out of stack space), never a crash (0.0.166). VB6 itself crashes on
+# endless recursion, so this is UBE's rule.
+# It must also compile fast: LLVM inlines the chain into procedures of about 180, and while every error exit set
+# Err with three stores of its own, LLVM's DSE made it take 22.9 s in all (0.0.200); with a call of
+# @ube.seterror instead, 8.3 s (0.0.201, T34 b3).
+compiler-exit = 0
+program-exit = 28
+time-limit = 15000

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/app.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>App object - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/app.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>App object</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Provides information about the program, such as its path and version.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>App.member</code></pre>
+<p>The App object provides information about the running program, such as its path, name and version. It is a <a href="../about/glossary.html#predeclared-object">predeclared object</a>, so you do not create it.</p>
+<table>
+<tr><th>Member</th><th>Type</th><th>Description</th></tr>
+<tr><td><code>Path</code></td><td><a href="../reference/string-type.html">String</a></td><td>The folder that contains the program, without a trailing <code>\</code></td></tr>
+<tr><td><code>EXEName</code></td><td>String</td><td>The file name of the program, without <code>.exe</code></td></tr>
+<tr><td><code>Title</code></td><td>String, can be set</td><td>The display name of the program. <a href="../reference/msgbox.html">MsgBox</a> uses it as the default title</td></tr>
+<tr><td><code>Major</code>, <code>Minor</code>, <code>Revision</code></td><td><a href="../reference/integer.html">Integer</a></td><td>The version number</td></tr>
+<tr><td><code>ProductName</code>, <code>CompanyName</code>, <code>FileDescription</code>, <code>Comments</code>, <code>LegalCopyright</code>, <code>LegalTrademarks</code></td><td>String</td><td>Descriptive information about the program</td></tr>
+<tr><td><code>PrevInstance</code></td><td><a href="../reference/boolean.html">Boolean</a></td><td>True if another instance of the program was already running when it started</td></tr>
+<tr><td><code>ProcessorCount</code></td><td><a href="../reference/long.html">Long</a></td><td>The number of processors that the program can use</td></tr>
+<tr><td><code>ExitCode</code></td><td>Long, can be set</td><td>The <a href="../about/glossary.html#exit-code">exit code</a> of the program</td></tr>
+<tr><td><code>HelpFile</code></td><td>String, can be set</td><td>The name of the help file in the project. The program does not open it automatically yet</td></tr>
+<tr><td><code>StartLogging</code>, <code>LogEvent</code></td><td>Methods</td><td>Write to a log; see <a href="#log">Logging</a></td></tr>
+<tr><td><code>LogMode</code>, <code>LogPath</code></td><td>Long, String</td><td>The current log mode and the path of the log file</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Program path</h3>
+<ul>
+<li><code>Path</code> is the folder that contains the program file, regardless of the <a href="../reference/curdir.html">current folder</a>. It ends with <code>\</code> only if it is the root folder of a drive: <code>C:\</code>.</li>
+<li>Use <code>Path</code> to locate files that belong to the program: <code>App.Path &amp; "\settings.txt"</code>.</li>
+<li>If the program file is renamed, <code>EXEName</code> returns the new name.</li>
+</ul>
+<h3>Title and version</h3>
+<ul>
+<li><code>Title</code>, the version and the descriptive information are defined in the <a href="../tables/project-lines.html">project file</a>. If it contains no title, <code>Title</code> is the name of the project or of the source file. The default version is 1.0.0.</li>
+<li>A value assigned to <code>Title</code> applies until the program terminates.</li>
+<li>Only <code>Title</code>, <code>HelpFile</code>, <code>ExitCode</code>, <code>TaskVisible</code> and the members that begin with <code>Ole</code> can be set. See <a href="../compiler/version-info.html">Version information</a>.</li>
+</ul>
+<h3>PrevInstance</h3>
+<ul>
+<li>The value is determined once, when the program starts, and does not change afterwards.</li>
+<li>Only instances of the same program file are counted. A copy of the program in another folder is a different program.</li>
+</ul>
+<h3>ExitCode</h3>
+<ul>
+<li>The process that started the program can read the exit code after the program has terminated. By convention, 0 means success.</li>
+<li>An unhandled error terminates the program with the exit code 1, unless <code>ExitCode</code> was set before.</li>
+<li>In a program with <a href="../language/program-start.html">Function Main</a>, the return value of <code>Main</code> is the exit code and takes precedence over <code>ExitCode</code>.</li>
+</ul>
+<h3 id="log">Logging</h3>
+<p><code>App.LogEvent text [, eventType]</code> writes one log entry. <code>App.StartLogging path, mode</code> specifies the destination of the entries:</p>
+<table>
+<tr><th>Mode</th><th>Destination</th></tr>
+<tr><td><code>vbLogToFile</code></td><td>The file <code>path</code>; entries are appended</td></tr>
+<tr><td><code>vbLogToFile Or vbLogOverwrite</code></td><td>The file <code>path</code>; its existing content is deleted first</td></tr>
+<tr><td><code>vbLogToNT</code>, <code>vbLogAuto</code></td><td>The system log: the event log on Windows, syslog on Linux</td></tr>
+<tr><td><code>vbLogOff</code></td><td>None; entries are discarded</td></tr>
+</table>
+<ul>
+<li><strong>If StartLogging has not been called</strong>, or was called without a <code>path</code>, <code>LogEvent</code> writes to the system log.</li>
+<li>Each entry contains the event type, the path of the log, the thread ID and your text. It does not contain the time; include <a href="../reference/now.html">Now</a> in your text if you need it.</li>
+<li>An invalid mode or event type raises <a href="../tables/error-numbers.html">error 380</a> (Invalid property value). If the folder does not exist, <a href="../tables/error-numbers.html">error 76</a> (Path not found) is raised. The values are listed in <a href="../reference/app-constants.html">App constants</a>.</li>
+</ul>
+<h3>Other members</h3>
+<table>
+<tr><th>Member</th><th>Description</th></tr>
+<tr><td><code>hInstance</code></td><td>The instance <a href="../about/glossary.html#handle">handle</a> of the program, a <a href="../reference/longptr.html">LongPtr</a>, for <a href="../reference/declare.html">calls to system functions</a></td></tr>
+<tr><td><code>ThreadID</code></td><td>The system's ID of the current thread</td></tr>
+<tr><td><code>UnattendedApp</code></td><td>True if the project file contains the line <code>Unattended=1</code>, which suppresses message boxes</td></tr>
+<tr><td><code>StartMode</code></td><td>Always 0, <code>vbSModeStandalone</code></td></tr>
+<tr><td><code>NonModalAllowed</code></td><td>Always True</td></tr>
+<tr><td><code>RetainedProject</code></td><td>Always False</td></tr>
+<tr><td><code>TaskVisible</code></td><td>Can be set, but has no effect yet</td></tr>
+<tr><td><code>OleServerBusyTimeout</code>, <code>OleServerBusyMsgTitle</code>, <code>OleServerBusyMsgText</code>, <code>OleServerBusyRaiseError</code>, <code>OleRequestPendingTimeout</code>, <code>OleRequestPendingMsgTitle</code>, <code>OleRequestPendingMsgText</code></td><td>Settings for calls to objects of other programs. They can be set and read, but have no effect yet</td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays information about itself and writes a short log. It was built from a source file named <code>Example.bas</code>, which determines its title.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Text As String
+
+    Console.Show
+    Console.WriteLine App.Title &amp; " " &amp; App.Major &amp; "." &amp; App.Minor
+    Console.WriteLine "In the folder: " &amp; (Dir(App.Path &amp; "\Example*") &lt;&gt; "")
+    If App.PrevInstance Then
+        Console.WriteLine "It is running already"
+        App.ExitCode = 1
+        Exit Sub
+    End If
+
+    App.StartLogging "example.log", vbLogToFile Or vbLogOverwrite
+    App.LogEvent "Started"
+    App.LogEvent "The disk is nearly full", vbLogEventTypeWarning
+    Open App.LogPath For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Text
+        ' the event type, and the text at the end
+        Console.WriteLine Left$(Text, 12) &amp; _
+            Mid$(Text, InStr(Text, "Logged: ") + 8)
+    Loop
+    Close #1
+    Kill App.LogPath
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Example 1.0
+In the folder: True
+Information Started
+Warning     The disk is nearly full</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/app-constants.html">App constants</a><a href="../compiler/project-files.html">Project files</a><a href="../compiler/version-info.html">Version information</a><a href="../reference/command.html">Command</a><a href="../reference/curdir.html">CurDir</a><a href="../reference/end.html">End</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/qbcolor.html">&larr; QBColor</a><a class="next" href="../reference/app-constants.html">App constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

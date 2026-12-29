@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/private.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Private - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/private.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Private</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares names that are available only in their own module.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Private name [As [New] type] [, ...]
+Private name([[lower To] upper [, ...]]) As type
+Private WithEvents name As class
+Private Const | Type | Enum | Declare ...
+Private [Static] Sub | Function | Property ...</code></pre>
+<dl>
+<dt><code>name</code>, <code>type</code> and other parts</dt><dd>As described for <a href="../reference/dim.html">Dim</a>.</dd>
+</dl>
+<p>A name that is declared Private at the top of a module can be used only in that module.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Private</code> is only allowed at module level. Inside a procedure, use <a href="../reference/dim.html">Dim</a>.</li>
+<li>For variables at module level, <code>Private</code> and <code>Dim</code> have the same effect. <code>Private</code> states the scope explicitly.</li>
+<li>Other modules can use the same name for their own declarations.</li>
+<li>Calling a Private procedure of another module causes a compiler error.</li>
+<li>In a <a href="../objects/classes.html">class</a>, Private variables contain the internal data of the object. Only the procedures of the class can change them, so the class can ensure that they remain valid.</li>
+<li><a href="../objects/events.html">Event procedures</a> are usually Private.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The counter in this program is private to its module. Other modules can increment and read it through procedures, but cannot assign a value to it.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    PassGate
+    PassGate
+    PassGate
+    Console.WriteLine "Visitors: " &amp; Visitors()
+End Sub</code></pre>
+<p class="file-name">Gate.bas</p>
+<pre data-example="main" data-file="Gate.bas"><code>Option Explicit
+
+Private Passed As Long                   ' available only in this module
+
+Public Sub PassGate()
+    Passed = Passed + 1
+End Sub
+
+Public Function Visitors() As Long
+    Visitors = Passed
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Visitors: 3</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/public.html">Public</a><a href="../reference/friend.html">Friend</a><a href="../reference/dim.html">Dim</a><a href="../language/scope.html">Scope and lifetime</a><a href="../objects/classes.html">Class modules</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/public.html">&larr; Public</a><a class="next" href="../reference/static.html">Static &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# VB6 (measured): a record inside; TQ elements are 12 bytes apart.
+compiler-exit = 0
+program-exit = 612

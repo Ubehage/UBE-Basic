@@ -1,0 +1,6 @@
+# PerThread (T43): a module variable declared PerThread, on one thread, works as any module variable and starts
+# empty: every kind of variable, from another module, objects that end at the program's end.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

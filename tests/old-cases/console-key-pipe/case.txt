@@ -1,0 +1,6 @@
+# From a pipe or a file every character is a key (a character above U+FFFF is its two halves, CR and LF are
+# keys); InKey gives "" at the end and ReadKey error 62, the target kept.
+compiler-exit = 0
+program-exit = 0
+program-input = input.txt
+program-output = expected.txt

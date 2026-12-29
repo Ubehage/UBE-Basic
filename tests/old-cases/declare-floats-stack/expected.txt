@@ -1,0 +1,5 @@
+startup 0
+create 0 True
+get 0
+elements 1.5 2.5 3.5 4.5 5.5 6.5
+delete 0

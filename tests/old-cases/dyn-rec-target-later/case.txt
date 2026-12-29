@@ -1,0 +1,5 @@
+# A member of a dynamic array's element that a value is stored into is found after the value (VB6, measured
+# 2026-12-09: A(1).L = Grow() stores into the grown array); when the element is gone it is error 9 (VB6: no
+# error for a member, 9 for a whole record). The Mid$ statement likewise.
+compiler-exit = 0
+program-exit = 121207991

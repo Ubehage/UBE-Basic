@@ -1,0 +1,6 @@
+# Array, Erase of a Variant, a Variant back into a typed array, Join of a Variant's array (0.0.174), as VB6
+# (measured 2026-12-14): Array from 0; Erase keeps the VarType; only the same type (else 13, the array kept); Join of
+# a Long() is error 5, of no array 13.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

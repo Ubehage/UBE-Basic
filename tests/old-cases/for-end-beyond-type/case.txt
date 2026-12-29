@@ -1,0 +1,3 @@
+# An end that does not fit the counter: the loop is skipped (owner 2026-12-08; VB6: error 6).
+compiler-exit = 0
+program-exit = 7

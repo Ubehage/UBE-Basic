@@ -1,0 +1,4 @@
+# Long128 and Currency: a Long128 stored into a Currency (error 6 beyond its range), a Currency into a
+# Long128 (rounded half to even, 12.5 to 12), and arithmetic of the two gives a Currency.
+compiler-exit = 0
+program-exit = 15

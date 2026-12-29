@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/parallel-primes.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Prime numbers with threads - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/parallel-primes.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Advanced</p>
+<header class="page-head"><h1>Prime numbers with threads</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Divides a long calculation among several threads.</p>
+<!-- body -->
+<section id="overview">
+<p>This program counts the prime numbers below two hundred million, first with one thread and then with several. The <a href="../threads/index.html">threads</a> divide the work among the processors of the computer. The program displays how much faster this is.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const LIMIT = 200000000              ' count the primes below this
+Const PIECE = 100000                ' numbers in one unit of work
+Const MAX_THREADS = 8
+
+Private NextPiece As Long           ' shared by all threads
+
+Sub Main()
+    Dim Helpers As Long, OneTime As Double, ManyTime As Double
+
+    Console.Show
+    Helpers = App.ProcessorCount
+    If Helpers &gt; MAX_THREADS Then Helpers = MAX_THREADS
+
+    OneTime = CountWith(1)
+    ManyTime = CountWith(Helpers)
+    Console.WriteLine
+    Console.WriteLine Helpers &amp; " threads were " &amp; _
+        Format$(OneTime / ManyTime, "0.0") &amp; " times as fast as one."
+End Sub
+
+' Counts all primes with several threads and returns the seconds
+Function CountWith(ByVal Helpers As Long) As Double
+    Dim Threads() As Thread, i As Long, Total As Long, Started As Double
+
+    Started = Timer
+    NextPiece = 0
+    ReDim Threads(1 To Helpers)
+    For i = 1 To Helpers
+        Set Threads(i) = CallNew Worker()   ' does not wait for it
+    Next i
+    For i = 1 To Helpers
+        Threads(i).Wait                     ' until it has ended
+        Total = Total + Threads(i).Result
+    Next i
+    CountWith = Timer - Started
+    Console.WriteLine Helpers &amp; " thread(s): " &amp; Total &amp; " primes, " &amp; _
+        Format$(CountWith, "0.00") &amp; " seconds"
+End Function
+
+' Every thread runs this function: it takes a piece, counts its
+' primes and takes the next piece, until none is left
+Function Worker() As Long
+    Dim Number As Long, First As Long
+
+    Do
+        ' No two threads can receive the same number
+        Number = AtomicAdd(NextPiece, 1)
+        First = (Number - 1) * PIECE
+        If First &gt;= LIMIT Then Exit Do
+        Worker = Worker + PrimesFrom(First, First + PIECE - 1)
+    Loop
+End Function
+
+' Counts the primes from First to Last with a sieve: strikes out
+' the multiples of all small numbers and counts the remaining ones
+Function PrimesFrom(ByVal First As Long, ByVal Last As Long) As Long
+    Dim Struck() As Boolean, Divisor As Long, i As Long
+
+    If Last &gt;= LIMIT Then Last = LIMIT - 1
+    ReDim Struck(First To Last)
+    Divisor = 2
+    Do While Divisor * Divisor &lt;= Last
+        ' The first multiple in this piece, but not the number itself
+        i = ((First + Divisor - 1) \ Divisor) * Divisor
+        If i &lt; Divisor * Divisor Then i = Divisor * Divisor
+        For i = i To Last Step Divisor
+            Struck(i) = True
+        Next i
+        Divisor = Divisor + 1
+        If Divisor Mod 2 = 0 Then Divisor = Divisor + 1  ' 3, 5, 7, ...
+    Loop
+    For i = First To Last
+        If Not Struck(i) And i &gt; 1 Then PrimesFrom = PrimesFrom + 1
+    Next i
+End Function</code></pre>
+<h3>Output</h3>
+<p>The times depend on the computer and on the other programs that are running.</p>
+<pre class="output" data-output="main" data-varies><code>1 thread(s): 11078937 primes, 2,62 seconds
+8 thread(s): 11078937 primes, 0,43 seconds
+
+8 threads were 6,1 times as fast as one.</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Dividing the work</h3>
+<p>The numbers are divided into 2000 pieces of 100000 numbers each. If each thread received a fixed share of the pieces, some threads would finish early and wait for the slowest one, because large numbers take longer than small ones and a processor may also be busy with other programs. Instead, each thread takes a new piece as soon as it has finished one, so all threads are busy until the end.</p>
+<h3>Taking the next piece</h3>
+<p><code>NextPiece</code> is a <a href="../learn/scope.html">module-level variable</a>, which all threads share. If two threads executed <code>NextPiece = NextPiece + 1</code> at the same time, both could read 5 and both could store 6. One piece would then be counted twice. <a href="../reference/atomic.html">AtomicAdd</a> reads, adds and stores in one <a href="../about/glossary.html#atomic-operation">atomic operation</a>, which no other thread can interrupt.</p>
+<h3>Local variables</h3>
+<p>All other data, such as <code>Struck</code>, <code>First</code> and the count, is in local variables. Each thread has its own copy, so this data needs no protection. Threads run fastest when they share as little data as possible.</p>
+<h3>Starting threads and collecting results</h3>
+<p><a href="../reference/callnew.html">CallNew</a> starts <code>Worker</code> in a new thread and returns a <a href="../reference/thread.html">Thread object</a>. <code>Wait</code> waits until the thread has ended, and <code>Result</code> contains the return value of the function. If an unhandled error occurred in the thread, <code>Wait</code> raises <a href="../threads/starting.html">that error</a> in the waiting thread.</p>
+<h3>The sieve</h3>
+<p>To find prime numbers, the program strikes out all multiples of 2, 3, 5 and so on. The remaining numbers have no divisor and are therefore prime. Divisors above the square root of the last number do not need to be tested. The parentheses in the first assignment to <code>i</code> are necessary: without them, <code>*</code> would be evaluated before <code>\</code> (see <a href="../tables/precedence.html">Operator precedence</a>). Each piece needs only an array of its own size, which is small enough for the fast cache memory of the processor.</p>
+</section>
+<section id="speed"><h2>Limits of the speedup</h2>
+<p>Eight threads are rarely eight times as fast as one. Starting a thread takes time, and the processors share the memory. In many computers the processors also have different speeds, and run a little slower when all of them are in use. Threads are most useful for large tasks that can be divided into independent parts.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Run the program with 2 threads, then with 4, and compare the times in a diagram.</li>
+<li>Set <code>PIECE</code> to 1000, then to 10000000. Why is the program slower in both cases?</li>
+<li>Find the largest prime number below the limit. How can the threads return their results?</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/threads.html">Lesson: Threads</a><a href="../threads/sharing.html">Sharing data between threads</a><a href="../reference/callnew.html">CallNew</a><a href="../reference/atomic.html">Atomic functions</a><a href="../reference/thread.html">Thread object</a><a href="../learn/speed.html">Lesson: Optimizing a program</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/sorting.html">&larr; Sorting methods compared</a><a class="next" href="../examples/game-of-life.html">Game of Life &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,12 @@
+# Exp, Log and ^ give the nearest Double (T41 part 3, 0.0.248): 300 Exp (every size, tiny numbers, near 0, results
+# below the normal numbers), 300 Log (every size including below the normal numbers, near 1) and 400 ^ (random: every
+# size, near 1 with huge powers, whole powers -40 to 40 with negative bases, results below the normal numbers), each
+# printed as the bits of X, Y and the result, then each ^ as a constant compared bit for bit with the run time. The
+# expected bits were worked out exactly with 60 digits and rounded to the nearest Double, ties to even (scratchpad
+# cr/gen.pl seed 248 and cr/exactref.pl; the ^ inputs are every fifth of the handover's inrand.txt). 0.0.247
+# gave 997 of them: 2 Exp and 1 ^ were a bit off.
+# VB6 (measured 2026-12-18) is one last bit off in 70 of the 1000 (30 Exp, 1 Log, 39 ^); UBE does it right.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

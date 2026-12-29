@@ -1,0 +1,3 @@
+# VB6 (measured): LBound and UBound of 0 To 10, 1 To 5, -3 To 3.
+compiler-exit = 0
+program-exit = 10501

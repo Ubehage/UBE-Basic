@@ -1,0 +1,3 @@
+# Names of procedures in any case.
+compiler-exit = 0
+program-exit = 10

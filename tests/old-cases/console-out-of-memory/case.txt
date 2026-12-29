@@ -1,0 +1,9 @@
+# The Console's statements fail with error 7 with the memory full (T38, 0.0.225): before, the first WriteLine
+# left its line end out without an error, ReadKey gave "" (no key) and the error was lost. Its standard input is
+# input.txt (memory-limited runs read it since 0.0.225). The exit code is 100000 plus a bit for each check that
+# does not hold.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64
+program-input = input.txt

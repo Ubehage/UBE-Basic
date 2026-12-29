@@ -1,0 +1,12 @@
+# Format's FirstDayOfWeek and FirstWeekOfYear (T19.11 part 6), VB6 measured 2026-12-13 on this Danish PC: w and ww
+# for 23 days around new year with every first day (0 the PC's: Monday) and first week (0 the PC's: the first
+# four-day week); without them vbSunday and vbFirstJan1; a value outside them is error 5 on every call, Null 94,
+# "x" 13, "2" and 2.6 work. The output is VB6's, except where VB6 has its week-53 fault, which UBE corrects as
+# DatePart does (owner, 2026-12-11): with the first four-day week a day in the next year's week 1 is week 1
+# (2003-12-29, 2007-12-31, 2019-12-30 with Monday or the PC's first day, 2027-12-31 with Friday); VB6 says 53.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+# Linux: glibc's Danish day abbreviations ("man", "tir") and no long date (LANGUAGE.md "Linux").
+linux-program-output = output-linux.txt

@@ -1,0 +1,3 @@
+# Two records of one Type are separate.
+compiler-exit = 0
+program-exit = 21

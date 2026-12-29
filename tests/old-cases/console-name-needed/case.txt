@@ -1,0 +1,4 @@
+# The console's procedures are reached only through Console (owner, 2026-12-11: "Its methods cannot be reached
+# without directly naming the object."): alone, WriteLine is a name the compiler does not know.
+compiler-exit = 1
+message = {source}(3,3): error: There is no Sub or Function called "WriteLine".

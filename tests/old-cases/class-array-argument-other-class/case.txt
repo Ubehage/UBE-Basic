@@ -1,0 +1,4 @@
+# An array of objects of another class passed to an array parameter (VB6: Type mismatch).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(9,8): error: Type mismatch: B is an array of Class2, but A of Fill is an array of Class1 (VB6: Type mismatch: array or user-defined type expected).

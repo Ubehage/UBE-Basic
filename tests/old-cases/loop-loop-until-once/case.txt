@@ -1,0 +1,3 @@
+# Loop Until runs at least once (VB6: 11).
+compiler-exit = 0
+program-exit = 11

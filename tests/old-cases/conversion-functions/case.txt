@@ -1,0 +1,6 @@
+# CBool, CByte and CVar as VB6 (measured 2026-12-13), with the owner's choices: True into a Byte is 255, spaces
+# around "True" are allowed, a point in text on every PC. (0.0.138)
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

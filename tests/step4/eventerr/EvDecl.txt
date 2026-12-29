@@ -1,0 +1,3 @@
+tests/step4/eventerr\DSrc.cls(14): error: the event Twice is declared twice
+tests/step4/eventerr\DSrc.cls(15): error: an event cannot take a user-defined type (as VB6): P
+tests/step4/eventerr\DSrc.cls(16): error: an event cannot take a user-defined type (as VB6): Ps

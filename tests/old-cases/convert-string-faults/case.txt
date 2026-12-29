@@ -1,0 +1,5 @@
+# A String that is no number is error 13, one too large error 6, and the variable keeps its value (VB6,
+# measured 2026-12-09; "1,5", "(5)" and "5-" read through the regional settings there, refused on every PC
+# here, owner 2026-12-09).
+compiler-exit = 0
+program-exit = 41

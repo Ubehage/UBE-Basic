@@ -1,0 +1,6 @@
+# Single and Double For counters (0.0.79): ByRef, module and Static counters, GoTo into the loop (end 0, step 1),
+# Resume Next in the body, nested loops with Exit For, 10 million rounds, a start, end or step too large for a
+# Single (error 6, the counter kept), a Single step for a Double counter, whole-number bounds.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

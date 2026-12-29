@@ -1,0 +1,43 @@
+Option Explicit
+Const K6 As Byte = 5
+Sub Main()
+  Dim X As Variant, I As Integer, L As Long, B As Byte, LL As LongLong
+  I = -2: L = -40000: B = 3: LL = -5000000000&&
+  Console.Show
+  X = Abs(-2)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(-40000)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(True)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Int(5)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Fix(True)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Int(40000)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(Len("ab") - 5)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(CByte(2))
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Int(CByte(2))
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Fix(K6)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(I)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(L)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(CInt(-32768))
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Fix(I) + 1
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Int(B)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(-B)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = Abs(LL)
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+  X = TypeName(Abs(I))
+  Console.WriteLine TypeName(X) & " " & CStr(X)
+End Sub

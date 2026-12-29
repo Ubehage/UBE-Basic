@@ -1,0 +1,5 @@
+# Locks through members: an element of R.V passed ByRef locks R.V (ReDim, Erase: error 10); R = O meanwhile
+# gives R a copy without an error, as in VB6 (measured 2026-12-09; the element passed stays valid). With on
+# an element of R.Q locks R.Q until End With. A member element stored into is found after the value.
+compiler-exit = 0
+program-exit = 73314101

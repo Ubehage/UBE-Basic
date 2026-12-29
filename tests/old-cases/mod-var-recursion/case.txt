@@ -1,0 +1,3 @@
+# Recursion that stops by itself, counted in a module variable.
+compiler-exit = 0
+program-exit = 100

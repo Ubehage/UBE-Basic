@@ -1,0 +1,4 @@
+# A constant of a procedure used above its line (VB6: Variable not defined).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = not declared

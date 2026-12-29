@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/ole.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OLE - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/ole.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>OLE</h1><div class="metadata"><span class="badge library">Control</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Displays an object of another program on a form.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>If a form file contains this control, the compiler reports the error <code>unknown type OLE</code>. To use a document of another program now, access its objects from code with <a href="../reference/createobject.html">CreateObject</a>. They are not displayed on your form.</p></aside>
+<p>An OLE control displays an object of another program on a form, such as an Excel worksheet, a drawing or a Word document. The control shows an image of the object. When the user activates the object, the program that created it does the editing.</p>
+<p>The object is either <strong>embedded</strong>, which means that your program stores its data, or <strong>linked</strong>, which means that the data stays in its own file, where other programs can change it.</p>
+<h3>Creating an object</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>CreateEmbed file [, class]</code></td><td>Embeds a copy of a file. If the file name is empty, creates a new object of the given class, for example <code>"Excel.Sheet"</code>.</td></tr>
+<tr><td><code>CreateLink file [, item]</code></td><td>Links to a file or to a part of it.</td></tr>
+<tr><td><code>Paste</code></td><td>Inserts the object from the clipboard. <code>PasteOK</code> returns whether the clipboard contains one.</td></tr>
+<tr><td><code>InsertObjDlg</code>, <code>PasteSpecialDlg</code></td><td>Display the standard Windows dialog boxes in which the user selects an object.</td></tr>
+<tr><td><code>Delete</code></td><td>Deletes the object from the control.</td></tr>
+<tr><td><code>Class</code>, <code>SourceDoc</code>, <code>SourceItem</code></td><td>The class, the source file and the linked part of the file.</td></tr>
+<tr><td><code>OLETypeAllowed</code></td><td>Integer: 0 linked only, 1 embedded only, 2 both (default).</td></tr>
+<tr><td><code>OLEDropAllowed</code></td><td>Boolean: if True, the user can drop an object on the control.</td></tr>
+<tr><td><code>OLEType</code></td><td>Integer: the type of the current object. 0 linked, 1 embedded, 3 none.</td></tr>
+<tr><td><code>object</code></td><td>A reference to the object, for use in code.</td></tr>
+<tr><td><code>LpOleObject</code></td><td>LongPtr: the address of the object, for calls to the Windows API.</td></tr>
+</tbody>
+</table>
+<h3>Activation</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>DoVerb [verb]</code></td><td>Executes a verb, which is an action that the object supports. 0 is the action of a double-click, -1 shows the object, -2 opens it in a separate window and -3 hides it.</td></tr>
+<tr><td><code>AutoActivate</code></td><td>Integer: what activates the object. 0 only code, 1 receiving the focus, 2 a double-click (default), 3 determined by the object.</td></tr>
+<tr><td><code>AutoVerbMenu</code></td><td>Boolean: if True, a right-click displays a menu of the verbs.</td></tr>
+<tr><td><code>ObjectVerbs(i)</code>, <code>ObjectVerbFlags(i)</code>, <code>ObjectVerbsCount</code></td><td>The verbs that the object supports, and whether each is currently available.</td></tr>
+<tr><td><code>FetchVerbs</code></td><td>Updates the list of verbs.</td></tr>
+<tr><td><code>Verb</code></td><td>Integer: the verb that <code>Action = 7</code> executes.</td></tr>
+<tr><td><code>Close</code></td><td>Ends editing and closes the object.</td></tr>
+<tr><td><code>AppIsRunning</code></td><td>Boolean: whether the program that created the object is running. Set it to True to start the program in advance.</td></tr>
+<tr><td><code>HostName</code></td><td>String: the name that the other program displays for your program.</td></tr>
+</tbody>
+</table>
+<h3>Display</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>SizeMode</code></td><td>Integer: 0 clips the image, 1 stretches it, 2 resizes the control to fit the object, 3 enlarges or reduces the image as far as it fits, with its proportions preserved.</td></tr>
+<tr><td><code>DisplayType</code></td><td>Integer: 0 displays the content, 1 an icon.</td></tr>
+<tr><td><code>BackStyle</code>, <code>BorderStyle</code></td><td>Integer. <code>BackStyle</code>: 0 transparent, 1 filled with <code>BackColor</code>. <code>BorderStyle</code>: 0 no border, 1 a border.</td></tr>
+<tr><td><code>Picture</code></td><td>The image that is currently displayed. Read-only.</td></tr>
+<tr><td><code>MiscFlags</code></td><td>Integer: 1 keeps the data in memory, 2 disables editing within the form.</td></tr>
+</tbody>
+</table>
+<h3>Linked objects</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>UpdateOptions</code></td><td>Integer: when the image is updated. 0 after each change (default), 1 when the other program saves the file, 2 only by <code>Update</code>.</td></tr>
+<tr><td><code>Update</code></td><td>Retrieves the current data.</td></tr>
+</tbody>
+</table>
+<h3>Saving and loading</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>SaveToFile number</code></td><td>Writes the object to a file that was opened <a href="../reference/open.html">For Binary</a>.</td></tr>
+<tr><td><code>ReadFromFile number</code></td><td>Reads the object from such a file.</td></tr>
+<tr><td><code>SaveToOle1File number</code></td><td>Writes the object in the legacy OLE 1 format.</td></tr>
+<tr><td><code>FileNumber</code></td><td>Integer: the file number that was used last.</td></tr>
+</tbody>
+</table>
+<h3>Data formats</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Format</code></td><td>String: the name of a clipboard format.</td></tr>
+<tr><td><code>Data</code>, <code>DataText</code></td><td>The data in that format, as a handle or as a string.</td></tr>
+<tr><td><code>Copy</code></td><td>Copies the object to the clipboard.</td></tr>
+<tr><td><code>ObjectAcceptFormats(i)</code>, <code>ObjectAcceptFormatsCount</code></td><td>The formats that the object accepts.</td></tr>
+<tr><td><code>ObjectGetFormats(i)</code>, <code>ObjectGetFormatsCount</code></td><td>The formats that the object provides.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Updated(Code As Integer)</code></td><td>The object was changed (0), saved (1), closed (2) or renamed (3).</td></tr>
+<tr><td><code>Resize(HeightNew As Single, WidthNew As Single)</code></td><td>The object requests another size.</td></tr>
+<tr><td><code>ObjectMove(Left As Single, Top As Single, Width As Single, Height As Single)</code></td><td>The user moved or resized the object while editing it.</td></tr>
+<tr><td><code>Click()</code>, <code>DblClick()</code></td><td>The user clicked or double-clicked the control. By default, a double-click also activates the object.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code>, <code>hWnd</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a control array. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>Validate</code></td><td>Control the focus and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>Appearance</code></td><td>Set the background color and a flat or 3D border. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the z-order. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>HelpContextID</code>, <code>WhatsThisHelpID</code>, <code>ShowWhatsThis</code></td><td>Provide help on the control. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+<tr><td><code>DataField</code>, <code>DataChanged</code></td><td>Bind the control to a field of a record. See <a href="../forms/data-members.html">Data binding members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The program that created the object must be installed on the computer. A 64-bit UBE program can use a 32-bit program, such as an old version of Word, but not an object that is implemented only in a 32-bit DLL.</li>
+<li>The numeric values above have named constants; see <a href="../forms/ole-constants.html">OLE constants</a>.</li>
+<li>To change a worksheet from code, activate it and use its object: <code>OLE1.object.Worksheets(1).Range("A1").Value = 5</code>.</li>
+<li>An object that is embedded in the form file is stored in the accompanying <code>.frx</code> file.</li>
+</ul>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>31004</td><td>The control contains no object.</td></tr>
+<tr><td>31021</td><td><code>Action</code> was set to an invalid value.</td></tr>
+<tr><td>31023</td><td>The class is unknown.</td></tr>
+<tr><td>31031</td><td>The file to link to does not exist.</td></tr>
+<tr><td>31039</td><td>The file to embed does not exist.</td></tr>
+</tbody>
+</table>
+<h3>Action</h3>
+<p>Legacy code assigns a number to <code>Action</code> instead of calling a method. <code>Action</code> is write-only, and it is the default member.</p>
+<table>
+<thead><tr><th>Value</th><th>Equivalent method</th></tr></thead>
+<tbody>
+<tr><td>0, 1</td><td><code>CreateEmbed</code>, <code>CreateLink</code></td></tr>
+<tr><td>4, 5</td><td><code>Copy</code>, <code>Paste</code></td></tr>
+<tr><td>6</td><td><code>Update</code></td></tr>
+<tr><td>7</td><td><code>DoVerb</code>, with <code>Verb</code></td></tr>
+<tr><td>9, 10</td><td><code>Close</code>, <code>Delete</code></td></tr>
+<tr><td>11, 12</td><td><code>SaveToFile</code>, <code>ReadFromFile</code>, with <code>FileNumber</code></td></tr>
+<tr><td>14, 15</td><td><code>InsertObjDlg</code>, <code>PasteSpecialDlg</code></td></tr>
+<tr><td>17</td><td><code>FetchVerbs</code></td></tr>
+<tr><td>18</td><td><code>SaveToOle1File</code></td></tr>
+</tbody>
+</table>
+<h3>Linux</h3>
+<p>OLE does not exist on Linux. A form can contain the control, and the control keeps its settings, but <code>OLEType</code> is 3 and <code>object</code> is Nothing. Every operation that requires an object raises error 429.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/ole-constants.html">OLE constants</a><a href="../reference/createobject.html">CreateObject</a><a href="../objects/com.html">Using COM objects</a><a href="../forms/clipboard.html">Clipboard</a><a href="../forms/picturebox.html">PictureBox</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/data.html">&larr; Data</a><a class="next" href="../forms/identity.html">Name, Tag, Parent and Container &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

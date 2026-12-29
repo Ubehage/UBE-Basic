@@ -1,0 +1,5 @@
+# Storing into a member of an element of a Function's record (MakeR(1).A(2).L = 3): VB6 calls the Function and
+# the store goes into the record it gave, which is dropped (VB6 compiles and runs it, measured 2026-12-18).
+# Refused until 0.0.255.
+compiler-exit = 0
+program-exit = 0

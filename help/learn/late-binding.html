@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/late-binding.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Late binding - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/late-binding.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Late binding</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Call members by name at run time, including those of COM objects.</p>
+<!-- body -->
+<section id="overview">
+<p>So far, every object variable was declared with a class, such as <code>Dim B As Book</code>. The compiler therefore knew the members of <code>B</code> and could report a misspelled name. This is called <strong>early binding</strong>. Sometimes the class is not known until the program runs. In that case, declare the variable <a href="../reference/object-type.html">As Object</a>: it can refer to an object of any class, and its members are looked up at run time. This is called <strong>late binding</strong>.</p>
+</section>
+<section><h2 id="example">Calling members at run time</h2>
+<p class="file-name">Duck.cls</p>
+<pre data-example="main" data-file="Duck.cls"><code>Option Explicit
+
+Public Function Speak() As String
+    Speak = "Quack"
+End Function</code></pre>
+<p class="file-name">Robot.cls</p>
+<pre data-example="main" data-file="Robot.cls"><code>Option Explicit
+
+Public Function Speak() As String
+    Speak = "Beep"
+End Function
+
+Public Sub Charge()
+    Console.WriteLine "Charging"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Things As Collection, Thing As Object
+
+    Console.Show
+    Set Things = New Collection
+    Things.Add New Duck
+    Things.Add New Robot
+
+    For Each Thing In Things
+        Console.WriteLine TypeName(Thing) &amp; " says " &amp; Thing.Speak
+    Next Thing
+
+    On Error Resume Next
+    For Each Thing In Things
+        Thing.Charge                    ' Duck has no such method
+        If Err.Number &lt;&gt; 0 Then
+            Console.WriteLine TypeName(Thing) &amp; ": " &amp; Err.Description
+            Err.Clear
+        End If
+    Next Thing
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Duck says Quack
+Robot says Beep
+Duck: Object doesn't support this property or method
+Charging</code></pre>
+<p>The two classes are not related and do not implement a common interface; they only have a method with the same name. When <code>Thing.Speak</code> is executed, the program searches for a member named "Speak" in the object that <code>Thing</code> refers to at that moment. If the object has no such member, error 438 (<code>Object doesn't support this property or method</code>) occurs.</p>
+</section>
+<section><h2 id="choose">Disadvantages of late binding</h2>
+<ul>
+<li>A misspelled member name is not reported by the compiler. It causes an error when the statement is executed.</li>
+<li>Each call takes longer, because the name must be looked up at run time.</li>
+</ul>
+<p>Declare the variable with a class if you know it, and with an <a href="../learn/interfaces.html">interface</a> if several classes serve the same purpose. Use <code>As Object</code> only if neither is possible. The next section shows the most common case.</p>
+</section>
+<section><h2 id="others">COM objects</h2>
+<p>On Windows, programs and components can provide objects that other programs use, for example dictionaries, databases, e-mail and spreadsheets. The standard for this is called <strong>COM</strong> (Component Object Model). <a href="../reference/createobject.html">CreateObject</a> creates such an object from its name. The compiler does not know the classes of these objects, so declare the variable <code>As Object</code>.</p>
+<p>This program counts words with the Dictionary object from the scripting library of Windows. Like a Collection, a dictionary finds a value by its key, but its values can also be changed.</p>
+<pre data-example="dict" data-target="windows"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Seen As Object, Word As Variant
+
+    Console.Show
+    Set Seen = CreateObject("Scripting.Dictionary")
+    ' If the delimiter is omitted, Split separates at spaces
+    For Each Word In Split("red blue red green blue red")
+        Seen(Word) = Seen(Word) + 1     ' the value of a new key is Empty (0)
+    Next Word
+
+    For Each Word In Seen.Keys
+        Console.WriteLine Word &amp; ": " &amp; Seen(Word)
+    Next Word
+    Console.WriteLine "Different words: " &amp; Seen.Count
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="dict"><code>red: 3
+blue: 2
+green: 1
+Different words: 3</code></pre>
+<p>COM objects are available only on Windows. On Linux, <code>CreateObject</code> raises error 429, except for the classes of your own program.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Add a third class that has no method <code>Speak</code>. What happens?</li>
+<li>Count letters instead of words.</li>
+</ul>
+<p>Next: <a href="../learn/project-bank.html">Project: a small bank</a>. For more information, see <a href="../objects/binding.html">Early and late binding</a> and <a href="../objects/com.html">Using COM objects</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/own-collection.html">&larr; Writing a collection class</a><a class="next" href="../learn/project-bank.html">Project: a small bank &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,1 @@
+tests/step4/fixstrpub\Pub.cls(9): error: a class cannot have a Public fixed-length String (as VB6; make it Private, or a Property), found '*'

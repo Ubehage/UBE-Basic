@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/members.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Methods and properties - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/members.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Methods and properties</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Declare the methods and properties of a class.</p>
+<!-- body -->
+<section id="overview">
+<p>Methods and properties are the members through which the rest of the program uses an object. A method performs an action. A property reads or changes a value of the object. For an introduction, see the lesson <a href="../learn/properties.html">Properties</a>.</p>
+</section>
+<section><h2 id="methods">Methods</h2>
+<p>A method is a <a href="../reference/sub.html">Sub</a> or <a href="../reference/function.html">Function</a> in a class. It follows the same rules as other procedures and can have ordinary parameters, <a href="../reference/optional.html">Optional</a> parameters and a <a href="../reference/paramarray.html">ParamArray</a>, and it can be called with <a href="../reference/named-arguments.html">named arguments</a>.</p>
+<pre><code>Printer1.Send "report.txt"              ' a Sub: no parentheses
+Pages = Printer1.PagesOf("report.txt")  ' a Function: parentheses</code></pre>
+</section>
+<section><h2 id="properties">Property declarations</h2>
+<table>
+<tr><th>Declaration</th><th>Reading</th><th>Assigning</th></tr>
+<tr><td><code>Public Size As Long</code></td><td>Allowed</td><td>Allowed, without validation</td></tr>
+<tr><td><code>Property Get</code> only</td><td>Allowed</td><td>Compiler error</td></tr>
+<tr><td><code>Property Get</code> and <code>Property Let</code></td><td>Allowed</td><td>Runs the <code>Property Let</code> procedure</td></tr>
+<tr><td><code>Property Get</code> and <code>Property Set</code></td><td>Allowed</td><td>For objects, with <code>Set</code>; runs the <code>Property Set</code> procedure</td></tr>
+<tr><td><code>Property Let</code> only</td><td>Compiler error</td><td>Runs the <code>Property Let</code> procedure</td></tr>
+</table>
+<ul>
+<li>The last parameter of <code>Property Let</code> and <code>Property Set</code> receives the new value. Declare it with the type that <code>Property Get</code> returns.</li>
+<li>A property of type <a href="../reference/variant.html">Variant</a> can have all three procedures. <code>x.P = v</code> then runs <code>Property Let</code>, and <code>Set x.P = v</code> runs <code>Property Set</code>.</li>
+<li>A <code>Public</code> variable can later be replaced by property procedures without changes to the code that uses it.</li>
+</ul>
+<p>The syntax is described in <a href="../reference/property.html">Property procedures</a>.</p>
+</section>
+<section><h2 id="indexed">Properties with parameters</h2>
+<p>A property can have parameters before the value. It is then used like an array, but the class determines where the values are stored and which indexes are valid:</p>
+<p class="file-name">WeekPlan.cls</p>
+<pre data-example="main" data-file="WeekPlan.cls"><code>Option Explicit
+
+Private mMeals(1 To 7) As String
+
+Public Property Get Meal(ByVal OnDay As VbDayOfWeek) As String
+    Meal = mMeals(OnDay)
+    If Meal = "" Then Meal = "leftovers"
+End Property
+
+Public Property Let Meal(ByVal OnDay As VbDayOfWeek, ByVal Dish As String)
+    mMeals(OnDay) = Trim$(Dish)
+End Property
+
+' A read-only property, calculated each time it is read
+Public Property Get Planned() As Long
+    Dim i As Long
+    For i = 1 To 7
+        If mMeals(i) &lt;&gt; "" Then Planned = Planned + 1
+    Next i
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Plan As New WeekPlan
+
+    Console.Show
+    Plan.Meal(vbMonday) = " soup "
+    Plan.Meal(vbFriday) = "fish"
+    Console.WriteLine "Monday: " &amp; Plan.Meal(vbMonday)
+    Console.WriteLine "Tuesday: " &amp; Plan.Meal(vbTuesday)
+    Console.WriteLine "Friday: " &amp; Plan.Meal(vbFriday)
+    Console.WriteLine Plan.Planned &amp; " days planned"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Monday: soup
+Tuesday: leftovers
+Friday: fish
+2 days planned</code></pre>
+</section>
+<section><h2 id="byref">Properties as ByRef arguments</h2>
+<p>If a property is passed to a <code>ByRef</code> parameter, its value is read first and the procedure receives a temporary copy. Changes to the parameter do not affect the property. The same applies to a <code>Public</code> variable of an object:</p>
+<pre><code>Increase Counter.Value                  ' Counter.Value does not change
+Counter.Value = Counter.Value + 1       ' this changes it</code></pre>
+</section>
+<section><h2 id="chain">Chained member access</h2>
+<p>If a member returns an object, its members can be accessed with another dot: <code>Order.Customer.Address.City</code>. If one of the objects in the chain is <code>Nothing</code>, error 91 is raised. To access several members of the same object, use <a href="../reference/with.html">With</a>:</p>
+<pre><code>With Order.Customer
+    .City = "Oslo"
+    .Street = "Storgata 1"
+End With</code></pre>
+</section>
+<section><h2 id="method">Choosing between a method and a property</h2>
+<p>Use a property for a characteristic of the object that can be read quickly and without side effects. Use a method for an action, such as an operation that takes time, writes a file or returns a different result each time. <code>Account.Balance</code> is a property, and <code>Account.Withdraw</code> is a method.</p>
+<p>If an object contains a list, do not expose it as an array. A property that returns an array returns a copy, so changes to that copy are lost. Write methods that add and remove items, and support <code>For Each</code> to read them. See <a href="../objects/enumeration.html">Supporting For Each</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/properties.html">Lesson: Properties</a><a href="../reference/property.html">Property procedures</a><a href="../reference/with.html">With</a><a href="../objects/default-members.html">Default members</a><a href="../reference/friend.html">Friend</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/lifetime.html">&larr; The lifetime of an object</a><a class="next" href="../objects/default-members.html">Default members &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

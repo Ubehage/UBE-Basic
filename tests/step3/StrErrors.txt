@@ -1,0 +1,20 @@
+tests/step3/StrErrors.bas(24): error: Len and LenB need a String, a number or a user-defined type (a Long() is given)
+tests/step3/StrErrors.bas(29): error: Len and LenB need a String, a number or a user-defined type (an ErrObject is given)
+tests/step3/StrErrors.bas(34): error: too many arguments for Len
+tests/step3/StrErrors.bas(38): error: the Mid statement needs a String variable
+tests/step3/StrErrors.bas(43): error: the Mid statement needs a String variable
+tests/step3/StrErrors.bas(48): error: the Mid statement needs a String variable
+tests/step3/StrErrors.bas(53): error: the MidB statement is not supported yet
+tests/step3/StrErrors.bas(58): error: the Mid statement is Mid(variable, start[, length]) = text
+tests/step3/StrErrors.bas(63): error: the Mid statement is Mid(variable, start[, length]) = text
+tests/step3/StrErrors.bas(68): error: too many arguments for InStr
+tests/step3/StrErrors.bas(73): error: the argument String1 of InStr is missing
+tests/step3/StrErrors.bas(78): error: the argument Character of String is missing
+tests/step3/StrErrors.bas(83): error: the argument Length of Left is missing
+tests/step3/StrErrors.bas(88): error: a Pair cannot be used as a Long
+tests/step3/StrErrors.bas(93): error: a Pair cannot be used as a LongLong
+tests/step3/StrErrors.bas(98): error: LSet cannot copy a Type that holds a String, an object or a dynamic array
+tests/step3/StrErrors.bas(103): error: RSet works on Strings only
+tests/step3/StrErrors.bas(108): error: LSet needs a String or user-defined type variable (a Long is given)
+tests/step3/StrErrors.bas(113): error: LSet copies a user-defined type only from another one (an Integer is given)
+tests/step3/StrErrors.bas(117): error: LSet needs a variable

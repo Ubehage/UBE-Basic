@@ -1,0 +1,24 @@
+1234567890123456            x
+12345678901234              y
+              second zone
+abc
+a             b             c             d             e             f             g
+
+
+trail semicolon
+comma         after
+cd
+              t             u
+abcdef
+  z
+  w      v
+t0
+tm
+st   u
+ 200 -5  123456789  0 -7 TrueFalseNull|
+ 200          -5             123456789 
+ 1.5 -0.25  1E+20  123456789012  12.25 
+2024-02-29 13:05:07 |
+ 42 |
+text|
+last

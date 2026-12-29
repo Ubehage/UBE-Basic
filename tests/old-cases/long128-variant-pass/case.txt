@@ -1,0 +1,4 @@
+# A Long128 passed to ByVal and ByRef Variant parameters, in a Variant array (copied, erased), returned in a
+# Variant, and stored, copied and overwritten 200000 times (its high bits are never freed as a String).
+compiler-exit = 0
+program-exit = 31

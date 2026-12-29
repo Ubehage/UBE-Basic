@@ -1,0 +1,4 @@
+# Arrays in Variants leave no memory behind (0.0.174): stored, copied, passed and replaced 200000 times.
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

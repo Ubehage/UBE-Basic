@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/msgbox-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MsgBox constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/msgbox-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Messages, sound and color</p>
+<header class="page-head"><h1>MsgBox constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for the buttons, icons and return values of MsgBox.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants specify the appearance of a <a href="../reference/msgbox.html">MsgBox</a> and identify the button that was clicked.</p>
+<h3>VbMsgBoxStyle: buttons, icon and options</h3>
+<p>Add one value from each group. Values of 0 can be omitted.</p>
+<table>
+<tr><th>Buttons</th><th>Value</th><th>Buttons shown</th></tr>
+<tr><td><code>vbOKOnly</code></td><td>0</td><td>OK</td></tr>
+<tr><td><code>vbOKCancel</code></td><td>1</td><td>OK, Cancel</td></tr>
+<tr><td><code>vbAbortRetryIgnore</code></td><td>2</td><td>Abort, Retry, Ignore</td></tr>
+<tr><td><code>vbYesNoCancel</code></td><td>3</td><td>Yes, No, Cancel</td></tr>
+<tr><td><code>vbYesNo</code></td><td>4</td><td>Yes, No</td></tr>
+<tr><td><code>vbRetryCancel</code></td><td>5</td><td>Retry, Cancel</td></tr>
+</table>
+<table>
+<tr><th>Icon</th><th>Value</th><th>Use it for</th></tr>
+<tr><td><code>vbCritical</code></td><td>16</td><td>An error</td></tr>
+<tr><td><code>vbQuestion</code></td><td>32</td><td>A question</td></tr>
+<tr><td><code>vbExclamation</code></td><td>48</td><td>A warning</td></tr>
+<tr><td><code>vbInformation</code></td><td>64</td><td>Information</td></tr>
+</table>
+<table>
+<tr><th>Default button</th><th>Value</th><th>Enter selects</th></tr>
+<tr><td><code>vbDefaultButton1</code></td><td>0</td><td>The first button</td></tr>
+<tr><td><code>vbDefaultButton2</code></td><td>256</td><td>The second button</td></tr>
+<tr><td><code>vbDefaultButton3</code></td><td>512</td><td>The third button</td></tr>
+<tr><td><code>vbDefaultButton4</code></td><td>768</td><td>The fourth button, which is Help</td></tr>
+</table>
+<table>
+<tr><th>Option</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>vbApplicationModal</code></td><td>0</td><td>The user must close the box before continuing in this program</td></tr>
+<tr><td><code>vbSystemModal</code></td><td>4096</td><td>The box also stays in front of the windows of other programs</td></tr>
+<tr><td><code>vbMsgBoxHelpButton</code></td><td>16384</td><td>Adds a Help button</td></tr>
+<tr><td><code>vbMsgBoxSetForeground</code></td><td>65536</td><td>Brings the box to the front</td></tr>
+<tr><td><code>vbMsgBoxRight</code></td><td>524288</td><td>Aligns the text to the right</td></tr>
+<tr><td><code>vbMsgBoxRtlReading</code></td><td>1048576</td><td>Uses a right-to-left layout for Arabic and Hebrew</td></tr>
+</table>
+<h3>VbMsgBoxResult: the button that was clicked</h3>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Button</th></tr>
+<tr><td><code>vbOK</code></td><td>1</td><td>OK</td></tr>
+<tr><td><code>vbCancel</code></td><td>2</td><td>Cancel, Esc or the Close button of the window</td></tr>
+<tr><td><code>vbAbort</code></td><td>3</td><td>Abort</td></tr>
+<tr><td><code>vbRetry</code></td><td>4</td><td>Retry</td></tr>
+<tr><td><code>vbIgnore</code></td><td>5</td><td>Ignore</td></tr>
+<tr><td><code>vbYes</code></td><td>6</td><td>Yes</td></tr>
+<tr><td><code>vbNo</code></td><td>7</td><td>No</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the box does not have the specified default button, the first button is the default.</li>
+<li>The constants can also be used without MsgBox, for example as the return value of your own dialog box. They are also available on Linux.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program splits a <code>buttons</code> value into its parts to show how the sum is composed. Each group occupies its own bits of the number.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Explain(ByVal Style As Long)
+    Console.WriteLine Style &amp; " = buttons " &amp; (Style And 15) _
+        &amp; " + icon " &amp; (Style And 240) _
+        &amp; " + chosen button " &amp; (Style And 3840)
+End Sub
+
+Sub Main()
+    Console.Show
+    Explain vbYesNo + vbQuestion
+    Explain vbYesNoCancel + vbExclamation + vbDefaultButton2
+    Explain vbOKOnly + vbInformation
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>36 = buttons 4 + icon 32 + chosen button 0
+307 = buttons 3 + icon 48 + chosen button 256
+64 = buttons 0 + icon 64 + chosen button 0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/msgbox.html">MsgBox</a><a href="../reference/inputbox.html">InputBox</a><a href="../tables/constants.html">Constants by name</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/msgbox.html">&larr; MsgBox</a><a class="next" href="../reference/inputbox.html">InputBox &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

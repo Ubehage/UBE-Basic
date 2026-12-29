@@ -1,0 +1,11 @@
+# 800000 #Const lines in one module: the table of its constants grows with them, so the time grows with their count
+# alone (until 0.0.299 fix 2 it had 1024 buckets: 30 s with the VB6 seed, 16 s after). The module is made when the
+# case runs: head.txt, line.txt 800000 times (#Const C1 = 1 ...), then Program.bas.
+source-head = head.txt
+source-prefix = line.txt
+source-prefix-repeat = 800000
+source-prefix-numbered = yes
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+time-limit = 24000

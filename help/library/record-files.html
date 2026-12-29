@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/record-files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Record and binary files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/record-files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Record and binary files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Read and write records and bytes at any position in a file.</p>
+<!-- body -->
+<section id="overview">
+<p>A <strong>record file</strong> is divided into <a href="../about/glossary.html#record">records</a> of the same length, so a program can directly read, change and write any record. A text file, in contrast, is read from the start. A <strong>binary file</strong> is treated as a sequence of bytes, which allows a program to read files in any format, such as pictures. Record files and binary files can be read and written while they are open.</p>
+</section>
+<section><h2 id="record">Defining the record</h2>
+<p>Define a <a href="../reference/type.html">Type</a> with the fields of a record. Strings must have a <a href="../reference/fixed-string.html">fixed length</a>, so that all records have the same size.</p>
+<pre class="plain"><code>Private Type Product
+    Title As String * 20
+    Price As Currency
+    Stock As Long
+End Type</code></pre>
+</section>
+<section><h2 id="random">Reading and writing records</h2>
+<p>Open the file <code>For Random</code> and specify the length of a record with <code>Len = Len(variable)</code>. <a href="../reference/put-file.html">Put #</a> writes a record and <a href="../reference/get-file.html">Get #</a> reads one. Records are numbered from 1.</p>
+<pre data-example="random"><code>Option Console
+Option Explicit
+
+Private Type Product
+    Title As String * 20
+    Price As Currency
+    Stock As Long
+End Type
+
+Sub Add(ByVal FileNo As Integer, ByVal Title As String, _
+        ByVal Price As Currency, ByVal Stock As Long)
+    Dim Item As Product
+    Item.Title = Title
+    Item.Price = Price
+    Item.Stock = Stock
+    ' Append a record after the last one
+    Put #FileNo, LOF(FileNo) \ Len(Item) + 1, Item
+End Sub
+
+Sub Main()
+    Dim Item As Product, Num As Long
+
+    Console.Show
+    Open "products.dat" For Random As #1 Len = Len(Item)
+    Add 1, "Coffee mug", 6.5, 40
+    Add 1, "Teapot", 24, 7
+    Add 1, "Plate", 4.25, 120
+
+    ' Sell two teapots: read record 2, change it, write it back
+    Get #1, 2, Item
+    Item.Stock = Item.Stock - 2
+    Put #1, 2, Item
+
+    For Num = 1 To LOF(1) \ Len(Item)
+        Get #1, Num, Item
+        Console.WriteLine Num &amp; " " &amp; Item.Title &amp; Item.Stock
+    Next
+    Close #1
+    Kill "products.dat"
+End Sub</code></pre>
+<pre class="output" data-output="random"><code>1 Coffee mug          40
+2 Teapot              5
+3 Plate               120</code></pre>
+</section>
+<section><h2 id="binary">Reading and writing bytes</h2>
+<p>Open the file <code>For Binary</code>. Positions are then byte numbers, which also start at 1. The type of the variable determines how many bytes Get # reads: one byte for a Byte, four for a Long, and one byte per element for an array of Byte. This program first creates the header of a small BMP file. It then reads the size of the picture from the header.</p>
+<pre data-example="binary"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Mark As String, Wide As Long, High As Long
+
+    Console.Show
+    Open "dot.bmp" For Binary As #1
+    Put #1, 1, "BM"                ' signature of a BMP file
+    Put #1, 19, 320&amp;               ' the width is stored at byte 19
+    Put #1, 23, 200&amp;               ' and the height at byte 23
+    Close #1
+
+    Open "dot.bmp" For Binary Access Read As #1
+    Mark = Space$(2)               ' the length determines the bytes read
+    Get #1, 1, Mark
+    Get #1, 19, Wide
+    Get #1, 23, High
+    Close #1
+    Console.WriteLine Mark &amp; ": " &amp; Wide &amp; " x " &amp; High
+    Kill "dot.bmp"
+End Sub</code></pre>
+<pre class="output" data-output="binary"><code>BM: 320 x 200</code></pre>
+</section>
+<section><h2 id="stored">Storage format of values</h2>
+<table>
+<tr><th>Value</th><th>Bytes in the file</th></tr>
+<tr><td>Byte</td><td>1</td></tr>
+<tr><td>Integer, Boolean</td><td>2</td></tr>
+<tr><td>Long, Single</td><td>4</td></tr>
+<tr><td>LongLong, LongPtr, Double, Currency, Date</td><td>8</td></tr>
+<tr><td><code>String * n</code></td><td>n, in the <a href="../about/glossary.html#ansi">ANSI</a> <a href="../about/glossary.html#code-page">code page</a> of the computer</td></tr>
+<tr><td>String in a record, or in a file open <code>For Random</code></td><td>The length in 2 bytes, followed by the characters</td></tr>
+<tr><td>String in a file open <code>For Binary</code></td><td>The characters only</td></tr>
+<tr><td>Variant</td><td>A type number of 2 bytes, followed by the value</td></tr>
+<tr><td>Fixed-size array</td><td>The elements in sequence</td></tr>
+</table>
+<ul>
+<li>Numbers are stored with the least significant byte first (little-endian).</li>
+<li>The fields of a Type are stored without padding between them.</li>
+<li>For a dynamic array, declared or resized with <a href="../reference/redim.html">ReDim</a>, the dimensions are stored before the elements in a file open <code>For Random</code> and in a record. In a file open <code>For Binary</code>, an array that is not part of a record is stored as its elements only.</li>
+<li>The format is the same as in VB6, so UBE programs and VB6 programs can share files. A character that does not exist in the code page is stored as <code>?</code> or as a similar letter. To store text in any language, use a text file.</li>
+</ul>
+</section>
+<section><h2 id="safe">Recommendations</h2>
+<ul>
+<li>Do not change a Type that is used in existing files, because the records in those files would be read incorrectly. If a change is necessary, write a small program that converts the files.</li>
+<li><code>Open ... For Random</code> and <code>For Binary</code> create the file if it does not exist, even with <code>Access Read</code>. If the file must already exist, check it with <a href="../reference/dir.html">Dir</a> first.</li>
+<li>If several programs use the same file, each program should <a href="../reference/lock-unlock.html">lock</a> the record that it changes.</li>
+<li>A record cannot be removed from the middle of a file. Mark it as deleted, for example with an empty title, and reuse it for a new record.</li>
+</ul>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Add a procedure that finds a product by its title.</li>
+<li>Read the first two bytes of an <code>.exe</code> file. Which letters do they represent?</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/files.html">Working with files</a><a href="../reference/open.html">Open</a><a href="../reference/get-file.html">Get #</a><a href="../reference/put-file.html">Put #</a><a href="../examples/stock-records.html">Inventory with record files</a><a href="../examples/hex-viewer.html">Hex viewer</a><a href="../reference/type.html">Type</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/text-files.html">&larr; Text files</a><a class="next" href="../reference/open.html">Open &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

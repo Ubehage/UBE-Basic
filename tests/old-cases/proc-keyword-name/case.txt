@@ -1,0 +1,4 @@
+# A keyword cannot name a procedure (VB6: Expected: identifier).
+compiler-exit = 1
+message = {source}(1,5): error:
+message = Loop

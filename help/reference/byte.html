@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/byte.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Byte - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/byte.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Byte</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">An unsigned whole number of 8 bits: 0 to 255.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As Byte</code></pre>
+<table>
+<tr><td>Values</td><td>Whole numbers from 0 to 255</td></tr>
+<tr><td>Size</td><td>1 byte</td></tr>
+<tr><td>Initial value</td><td>0</td></tr>
+<tr><td>Conversion</td><td><a href="../reference/cbyte.html">CByte</a></td></tr>
+</table>
+<p>Use Byte for large arrays of small numbers, and for binary data such as files, images and text in other encodings.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Byte is unsigned. Assigning a value less than 0 or greater than 255 raises <a href="../tables/error-numbers.html">error 6</a> (Overflow), and the variable keeps its previous value.</li>
+<li>A number with a fractional part is rounded to the nearest whole number. A fractional part of exactly .5 is rounded to the nearest even number: 2.5 becomes 2 and 3.5 becomes 4.</li>
+<li><a href="../language/arithmetic.html">Calculations</a> with Bytes use 64 bits. If <code>b</code> is 255, <code>b + 1</code> is 256, and only assigning the result to a Byte raises an error.</li>
+<li><code>True</code> is converted to 255.</li>
+<li>A string can be assigned to a dynamic Byte array: <code>b = "AB"</code>, where <code>b</code> is declared as <code>b() As Byte</code>. Each character occupies two bytes. See <a href="../language/unicode.html">Characters and bytes</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>A grayscale image often uses one byte for each pixel, from 0 (black) to 255 (white). This program increases the brightness of several pixels.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Points(0 To 3) As Byte, i As Long, Brighter As Long
+
+    Console.Show
+    Points(0) = 0: Points(1) = 90: Points(2) = 170: Points(3) = 250
+    For i = 0 To 3
+        Brighter = Points(i) + 50                    ' may exceed 255
+        If Brighter &gt; 255 Then Brighter = 255        ' limit it to 255
+        Console.WriteLine Points(i) &amp; " becomes " &amp; Brighter
+        Points(i) = Brighter
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>0 becomes 50
+90 becomes 140
+170 becomes 220
+250 becomes 255</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/integer.html">Integer</a><a href="../reference/long.html">Long</a><a href="../reference/cbyte.html">CByte</a><a href="../language/data-types.html">Data types</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/data-types.html">&larr; Data types</a><a class="next" href="../reference/boolean.html">Boolean &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

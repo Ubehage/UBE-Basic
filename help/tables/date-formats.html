@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/date-formats.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Date format characters - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/date-formats.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>Date format characters</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Format characters for dates and times in the Format function.</p>
+<!-- body -->
+<section id="overview">
+<p>These characters define how <a href="../reference/format.html">Format</a> displays a date or time. The examples show Thursday 5 March 2026, 09:07:04, with English (US) regional settings.</p>
+<h3>Day, week and month</h3>
+<table><thead><tr><th>Characters</th><th>Result</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>d</code></td><td>Day of the month</td><td><code>5</code></td></tr>
+<tr><td><code>dd</code></td><td>Day of the month with two digits</td><td><code>05</code></td></tr>
+<tr><td><code>ddd</code></td><td>Abbreviated name of the day</td><td><code>Thu</code></td></tr>
+<tr><td><code>dddd</code></td><td>Full name of the day</td><td><code>Thursday</code></td></tr>
+<tr><td><code>w</code></td><td>Day of the week, 1 to 7</td><td><code>5</code></td></tr>
+<tr><td><code>ww</code></td><td>Week of the year</td><td><code>10</code></td></tr>
+<tr><td><code>m</code></td><td>Month</td><td><code>3</code></td></tr>
+<tr><td><code>mm</code></td><td>Month with two digits</td><td><code>03</code></td></tr>
+<tr><td><code>mmm</code></td><td>Abbreviated name of the month</td><td><code>Mar</code></td></tr>
+<tr><td><code>mmmm</code></td><td>Full name of the month</td><td><code>March</code></td></tr>
+<tr><td><code>q</code></td><td>Quarter</td><td><code>1</code></td></tr>
+<tr><td><code>y</code></td><td>Day of the year</td><td><code>64</code></td></tr>
+<tr><td><code>yy</code></td><td>Year with two digits</td><td><code>26</code></td></tr>
+<tr><td><code>yyyy</code></td><td>Year with four digits</td><td><code>2026</code></td></tr>
+</tbody></table>
+<h3>Time</h3>
+<table><thead><tr><th>Characters</th><th>Result</th><th>Example</th></tr></thead><tbody>
+<tr><td><code>h</code></td><td>Hour</td><td><code>9</code></td></tr>
+<tr><td><code>hh</code></td><td>Hour with two digits</td><td><code>09</code></td></tr>
+<tr><td><code>n</code></td><td>Minute</td><td><code>7</code></td></tr>
+<tr><td><code>nn</code></td><td>Minute with two digits</td><td><code>07</code></td></tr>
+<tr><td><code>s</code></td><td>Second</td><td><code>4</code></td></tr>
+<tr><td><code>ss</code></td><td>Second with two digits</td><td><code>04</code></td></tr>
+<tr><td><code>AM/PM</code></td><td>AM or PM; the hours are displayed on the 12-hour clock</td><td><code>AM</code></td></tr>
+<tr><td><code>am/pm</code></td><td>The same in lowercase</td><td><code>am</code></td></tr>
+<tr><td><code>A/P</code>, <code>a/p</code></td><td>The same with one letter</td><td><code>A</code>, <code>a</code></td></tr>
+<tr><td><code>AMPM</code></td><td>The AM or PM designator in the regional settings, which can be empty</td><td><code>AM</code></td></tr>
+</tbody></table>
+<h3>Complete dates and other characters</h3>
+<table><thead><tr><th>Characters</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>ddddd</code></td><td>The short date format in the regional settings</td></tr>
+<tr><td><code>dddddd</code></td><td>The long date format in the regional settings</td></tr>
+<tr><td><code>ttttt</code></td><td>The time format in the regional settings, with seconds</td></tr>
+<tr><td><code>c</code></td><td>The short date and the time. The date is omitted if the value has no date part, and the time is omitted if it is midnight.</td></tr>
+<tr><td><code>/</code></td><td>The date separator in the regional settings</td></tr>
+<tr><td><code>:</code></td><td>The time separator in the regional settings</td></tr>
+<tr><td><code>\</code></td><td>Displays the next character literally</td></tr>
+<tr><td><code>"text"</code></td><td>Displays the text literally. In a string literal in source code, double each quotation mark.</td></tr>
+</tbody></table>
+<p>Other characters, such as a space, <code>-</code>, <code>,</code> and <code>.</code>, are displayed literally.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>m</code> represents minutes if it follows an hour and only punctuation, spaces or literal text stand between them: <code>"hh:mm"</code> displays hours and minutes. In all other positions it represents the month: <code>"mm:ss"</code> displays the month and the seconds. <code>n</code> always represents minutes.</li>
+<li><code>/</code> is replaced by the date separator in the regional settings: with Danish settings, <code>"dd/mm/yyyy"</code> returns <code>05-03-2026</code>. To always display a slash, use <code>"dd\/mm\/yyyy"</code>.</li>
+<li><code>"yyyy-mm-dd"</code> produces the same string on every computer. The strings sort in chronological order, and <a href="../reference/cdate.html">CDate</a> can convert them back. Use this pattern in file names and data files.</li>
+<li>The names of days and months are in the language of the regional settings. With Chinese, Japanese and Korean settings, the abbreviated month names are in English.</li>
+<li>For ISO 8601 week numbers, use <code>Format(d, "ww", vbMonday, vbFirstFourDays)</code>. <code>w</code> counts from Sunday unless you specify another first day. See <a href="../reference/date-constants.html">Date constants</a>.</li>
+<li>Letters in literal text must be enclosed in quotation marks or preceded by <code>\</code>: <code>Format(d, "h ""hours""")</code>.</li>
+<li>A number is interpreted as a date by its <a href="../library/dates.html#number">number of days</a>. A string that does not represent a date is returned unchanged. For Null, the result is an empty string. If the pattern has several sections separated by <code>;</code>, only the first is used for dates.</li>
+<li>With Japanese, Chinese, Korean and Thai settings, <code>g</code> and <code>e</code> display the era and the year of the era.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program formats the same date and time for different purposes. The names of the day and the month depend on the regional settings; this output was produced with Danish settings.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Flight As Date
+
+    Console.Show
+    Flight = #2026-03-05 21:07:00#
+    Console.WriteLine "Ticket:     " &amp; _
+        Format(Flight, "ddd d mmm yyyy, h:nn AM/PM")
+    Console.WriteLine "Sign:       " &amp; Format(Flight, "hh:nn")
+    Console.WriteLine "File name:  " &amp; Format(Flight, "yyyymmdd\-hhnn") &amp; ".txt"
+    Console.WriteLine "Calendar:   " &amp; _
+        Format(Flight, "dddd, ""day"" y ""of"" yyyy")
+    Console.WriteLine "Everywhere: " &amp; Format(Flight, "dd\/mm\/yyyy")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Ticket:     to 5 mar 2026, 9:07 PM
+Sign:       21:07
+File name:  20260305-2107.txt
+Calendar:   torsdag, day 64 of 2026
+Everywhere: 05/03/2026</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/format.html">Format</a><a href="../tables/named-formats.html">Named formats</a><a href="../reference/formatdatetime.html">FormatDateTime</a><a href="../reference/datepart.html">DatePart</a><a href="../library/dates.html">Date functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/number-formats.html">&larr; Number format characters</a><a class="next" href="../tables/text-formats.html">String format characters &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

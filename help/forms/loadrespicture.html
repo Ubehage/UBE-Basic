@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/loadrespicture.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LoadResPicture - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/loadrespicture.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
+<header class="page-head"><h1>LoadResPicture</h1><div class="metadata"><span class="badge library">Function</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Returns a picture from the resources of the program.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read resource files yet. Load pictures from files with <a href="../forms/loadpicture.html">LoadPicture</a>.</p></aside>
+<p>Returns a picture from the <a href="../forms/resources.html">resource file</a> of the program.</p>
+<h3>Syntax</h3>
+<pre class="syntax"><code>LoadResPicture(id, kind)</code></pre>
+<dl>
+<dt><code>id</code></dt><dd>The number or the name of the picture.</dd>
+<dt><code>kind</code></dt><dd><code>vbResBitmap</code> (0), <code>vbResIcon</code> (1) or <code>vbResCursor</code> (2).</dd>
+</dl>
+<p>The return value is a <a href="../forms/stdpicture.html">StdPicture</a> object. Assign it with <code>Set</code>:</p>
+<pre><code>Set Image1.Picture = LoadResPicture(1, vbResBitmap)
+Set Me.Icon = LoadResPicture("APPICON", vbResIcon)</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If an icon or a mouse pointer contains several sizes, the standard size of the system is used: 32 pixels at a display scale of 100 %.</li>
+<li>A string of digits, such as <code>"2"</code>, is treated as a name. To specify the number 2, pass the number or the string <code>"#2"</code>.</li>
+<li>PNG and JPEG files are not bitmap resources. Store them as data and read them with <a href="../forms/loadresdata.html">LoadResData</a>.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>326</td><td>There is no picture of this kind with this number or name.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/resources.html">Resource files</a><a href="../forms/loadpicture.html">LoadPicture</a><a href="../forms/loadresstring.html">LoadResString</a><a href="../forms/loadresdata.html">LoadResData</a><a href="../forms/stdpicture.html">StdPicture</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/loadresstring.html">&larr; LoadResString</a><a class="next" href="../forms/loadresdata.html">LoadResData &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

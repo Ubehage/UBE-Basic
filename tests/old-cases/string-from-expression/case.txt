@@ -1,0 +1,4 @@
+# A literal in parentheses is still the literal (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

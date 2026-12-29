@@ -1,0 +1,11 @@
+# StrComp with a text comparison ignores the width of characters and the kind of Japanese kana (0.0.296), as Windows'
+# CompareString with NORM_IGNOREWIDTH | NORM_IGNOREKANATYPE: full and half width, katakana and hiragana, a voiced kana
+# as one character or as its base and a mark, superscripts, subscripts, circled digits, a prolonged sound mark after a
+# kana. Expected output: Windows' (CompareStringW with &H409, measured 2026-12-22 by tools/make-locale-names.ps1's
+# checks; the user's regional settings, Danish, give the same).
+# Pairs 41 to 47: the kana iteration marks, which Windows reads as the kana before them; a text with the mark comes
+# after the one that spells the kana out. Linux: the same output (UBE folds width and kana and reads the iteration marks as
+# Windows does before glibc's wcscoll_l: lin-lib Platform, PlatformTextWide).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

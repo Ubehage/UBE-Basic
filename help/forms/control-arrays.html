@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/control-arrays.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Control arrays - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/control-arrays.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>Control arrays</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Several controls that share a name and event procedures.</p>
+<!-- body -->
+<section id="overview">
+<p>A control array is a group of controls of the same type that share one name and one set of event procedures. Each control is an element of the array and is identified by its <a href="../forms/index-property.html">Index</a>. Control arrays are suitable for controls with the same function, such as the ten digit keys of a calculator, and make it possible to add controls at run time.</p>
+<pre class="syntax"><code>array(index).member
+
+Private Sub array_event(Index As Integer [, parameters])
+    [statements]
+End Sub
+
+Load array(index)
+Unload array(index)
+array.LBound
+array.UBound
+array.Count</code></pre>
+<dl>
+<dt><code>array</code></dt><dd>The common name of the controls.</dd>
+<dt><code>index</code></dt><dd>The index of an element, from 0 to 32,767. The indexes need not be consecutive.</dd>
+<dt><code>Index</code></dt><dd>In an event procedure: the index of the control that raised the event. It precedes the other parameters of the event.</dd>
+<dt><code>LBound</code>, <code>UBound</code></dt><dd>The lowest and the highest index of the array.</dd>
+<dt><code>Count</code></dt><dd>The number of elements.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="file"><h2>Definition in the form file</h2>
+<p>Assign the same name and a different <code>Index</code> to each control:</p>
+<pre><code>Begin VB.CommandButton cmdDigit
+   Caption         =   "0"
+   Height          =   495
+   Index           =   0
+   Left            =   120
+   Top             =   120
+   Width           =   495
+End
+Begin VB.CommandButton cmdDigit
+   Caption         =   "1"
+   Height          =   495
+   Index           =   1
+   Left            =   720
+   Top             =   120
+   Width           =   495
+End</code></pre>
+<p>One event procedure handles the event for all controls of the array:</p>
+<pre><code>Private Sub cmdDigit_Click(Index As Integer)
+    txtNumber.Text = txtNumber.Text &amp; Index
+End Sub</code></pre>
+<p>A single control with an <code>Index</code> is also a control array. This is useful if the program adds the other elements.</p>
+</section>
+<section id="load"><h2>Adding controls at run time</h2>
+<p>The form file must define at least one element of the array. To add an element:</p>
+<ol>
+<li>Create the element with <a href="../forms/load.html">Load</a>. It is a copy of the element with the lowest index: all properties are copied, except <code>Index</code>, <code>TabIndex</code> and <code>Visible</code>. The new element is invisible, is in the same container and at the same position as the original, and is the last one in the tab order.</li>
+<li>Move the element to its position.</li>
+<li>Set <code>Visible</code> to <code>True</code>.</li>
+</ol>
+<pre><code>Load lblLine(3)
+lblLine(3).Top = lblLine(2).Top + 300
+lblLine(3).Visible = True</code></pre>
+<p><code>Unload lblLine(3)</code> removes the element. An event procedure can remove the element that raised the event. Elements that are defined in the form file cannot be removed; set their <code>Visible</code> property to <code>False</code> instead.</p>
+<p>When the form is unloaded, the added elements are removed. Create them in <code>Form_Load</code>, so that they exist each time the form is loaded.</p>
+<p>To add a control that does not belong to an array, use <a href="../forms/controls-collection.html#add">Controls.Add</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>For Each</code> processes the elements in the order of their indexes: <code>For Each lbl In lblLine</code>.</li>
+<li><code>Controls("lblLine")</code> returns the array, and <code>Controls("lblLine")(3)</code> one of its elements. In a loop over <a href="../forms/controls-collection.html">Controls</a>, each element is a separate control.</li>
+<li>The array itself has no properties of the controls. The compiler rejects <code>lblLine.Caption</code> without an index.</li>
+<li>If two controls have the same name, both must have an <code>Index</code> and be of the same type. Otherwise the compiler reports an error.</li>
+<li>Menu items can also form a control array. See <a href="../forms/menus.html">Menus on a form</a>.</li>
+</ul>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Message</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>6</td><td>Overflow</td><td>The index is greater than 32,767.</td></tr>
+<tr><td>340</td><td>Control array element 'x' doesn't exist</td><td>The array has no element with this index, or it has been removed.</td></tr>
+<tr><td>341</td><td>Invalid control array index</td><td>The index is negative.</td></tr>
+<tr><td>343</td><td>Object not an array</td><td><code>Index</code> is used with a control that does not belong to an array.</td></tr>
+<tr><td>360</td><td>Object already loaded</td><td><code>Load</code> is used with an element that already exists.</td></tr>
+<tr><td>361</td><td>Can't load or unload this object</td><td><code>Load</code> is used with a control that does not belong to an array.</td></tr>
+<tr><td>362</td><td>Can't unload controls created at design time</td><td><code>Unload</code> is used with an element that is defined in the form file.</td></tr>
+</tbody></table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the seating plan of a small theater. The form file defines only one seat; <code>Form_Load</code> creates the other 23. A click reserves a seat or cancels the reservation.</p>
+<p class="file-name">FSeats.frm</p>
+<pre data-example="main" data-file="FSeats.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FSeats
+   Caption         =   "Theater"
+   ClientHeight    =   3000
+   ClientWidth     =   4080
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblSeat
+      Alignment       =   2
+      BackColor       =   &amp;H00C0FFC0&amp;
+      BorderStyle     =   1
+      Caption         =   "1"
+      Height          =   420
+      Index           =   0
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   480
+   End
+   Begin VB.Label lblReserved
+      Caption         =   "Click a seat to reserve it."
+      Height          =   255
+      Left            =   240
+      TabIndex        =   1
+      Top             =   2520
+      Width           =   3600
+   End
+End
+Attribute VB_Name = "FSeats"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Const FreeColor As Long = &amp;HC0FFC0
+Private Const ReservedColor As Long = &amp;H8080FF
+
+Private Sub Form_Load()
+    Dim i As Long
+
+    For i = 1 To 23
+        Load lblSeat(i)                 ' a copy of lblSeat(0)
+        lblSeat(i).Caption = i + 1
+        lblSeat(i).Left = 240 + (i Mod 6) * 600
+        lblSeat(i).Top = 240 + (i \ 6) * 540
+        lblSeat(i).Visible = True       ' a new element is invisible
+    Next i
+End Sub
+
+Private Sub lblSeat_Click(Index As Integer)
+    Dim Seat As Label, Reserved As Long
+
+    If lblSeat(Index).BackColor = FreeColor Then
+        lblSeat(Index).BackColor = ReservedColor
+    Else
+        lblSeat(Index).BackColor = FreeColor
+    End If
+
+    For Each Seat In lblSeat
+        If Seat.BackColor = ReservedColor Then Reserved = Reserved + 1
+    Next Seat
+    lblReserved.Caption = Reserved &amp; " of " &amp; lblSeat.Count &amp; _
+        " seats are reserved."
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSeats.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>The window displays 24 green seats in four rows. Click two of them: they turn red, and the text below the seats is "2 of 24 seats are reserved."</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/index-property.html">Index</a> <a href="../forms/load.html">Load</a> <a href="../forms/unload.html">Unload</a> <a href="../forms/controls-collection.html">Controls collection</a> <a href="../language/arrays.html">Arrays</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/validation.html">&larr; Validating input</a><a class="next" href="../forms/controls-collection.html">Controls collection &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

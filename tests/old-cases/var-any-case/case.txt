@@ -1,0 +1,3 @@
+# A name in any case is the same variable.
+compiler-exit = 0
+program-exit = 4

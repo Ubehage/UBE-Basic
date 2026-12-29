@@ -1,0 +1,3 @@
+# The outer If is False, so the inner Else does not run (VB6: 0).
+compiler-exit = 0
+program-exit = 0

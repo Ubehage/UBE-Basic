@@ -1,0 +1,4 @@
+# A nested record is no value either.
+compiler-exit = 1
+message = {source}(14,7): error:
+message = Type mismatch

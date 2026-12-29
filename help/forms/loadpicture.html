@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/loadpicture.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LoadPicture - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/loadpicture.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
+<header class="page-head"><h1>LoadPicture</h1><div class="metadata"><span class="badge library">Function</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Loads a picture from a file.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except <code>LoadPictureOld</code>. Pictures are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>LoadPicture([fileName[, [size][, [colorDepth][, [x][, y]]]]])</code></pre>
+<dl>
+<dt><code>fileName</code></dt><dd>The file to load. If omitted or an empty string, an empty picture is returned, which clears a <code>Picture</code> property.</dd>
+<dt><code>size</code></dt><dd>Which image to load from an icon file that contains several; see <a href="../forms/loadpicture.html#details">Icon sizes</a>.</dd>
+<dt><code>colorDepth</code></dt><dd>The color depth of that image; see <a href="../forms/picture-constants.html">Picture constants</a>.</dd>
+<dt><code>x, y</code></dt><dd>The width and height in pixels, with <code>vbLPCustom</code>.</dd>
+</dl>
+<p>Returns a <a href="../forms/stdpicture.html">StdPicture</a>. For a <code>Picture</code> property, <code>Set</code> is optional; for a variable, it is required:</p>
+<pre><code>Dim Logo As StdPicture
+
+Set Logo = LoadPicture(App.Path &amp; "\logo.png")
+Set Image1.Picture = Logo
+Set Image1.Picture = LoadPicture()   ' Clears the picture</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>File formats</h3>
+<table>
+<thead><tr><th>Format</th><th>File extension</th><th>Notes</th></tr></thead>
+<tbody>
+<tr><td>PNG</td><td>.png</td><td>Including transparent and semitransparent areas. Not supported by VB6.</td></tr>
+<tr><td>JPEG</td><td>.jpg</td><td>Suitable for photos.</td></tr>
+<tr><td>GIF</td><td>.gif</td><td>The first image of an animation, including its transparent areas.</td></tr>
+<tr><td>Bitmap</td><td>.bmp, .dib, .rle</td><td>From 2 colors to 32 bits per pixel.</td></tr>
+<tr><td>Icon and pointer</td><td>.ico, .cur</td><td>Can contain several sizes.</td></tr>
+<tr><td>Metafile</td><td>.wmf, .emf</td><td>Contains lines and text instead of pixels.</td></tr>
+</tbody>
+</table>
+<p>The format is determined by the content of the file, not by its extension. A picture can have up to 65,535 pixels in each direction and 268 million pixels in total.</p>
+<h3>Icon sizes</h3>
+<table>
+<thead><tr><th>Size</th><th>Image</th></tr></thead>
+<tbody>
+<tr><td><code>vbLPSmall</code></td><td>Small: 16 pixels at a display scale of 100 %.</td></tr>
+<tr><td><code>vbLPLarge</code></td><td>Large: 32 pixels at 100 %. This is the default.</td></tr>
+<tr><td><code>vbLPSmallShell</code>, <code>vbLPLargeShell</code></td><td>The same as <code>vbLPSmall</code> and <code>vbLPLarge</code>.</td></tr>
+<tr><td><code>vbLPCustom</code></td><td>The size specified by <code>x</code> and <code>y</code>. If <code>y</code> is omitted, it is equal to <code>x</code>.</td></tr>
+</tbody>
+</table>
+<p>If the file does not contain the requested size, the nearest size is used, without scaling. If there are several images of that size, the one with the highest color depth is loaded, unless <code>colorDepth</code> requests 2 or 16 colors. For all other formats these arguments are ignored.</p>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>5</td><td><code>size</code> is not one of the constants above.</td></tr>
+<tr><td>53</td><td>The file does not exist. The message contains its name: "File not found: 'logo.png'".</td></tr>
+<tr><td>481</td><td>The file is not a picture, or it is damaged ("Invalid picture").</td></tr>
+</tbody>
+</table>
+<p><code>LoadPictureOld</code> is a legacy function that accepts only the file name. It is not yet implemented.</p>
+<p>Pictures can also be stored in the program itself instead of in separate files: the compiler includes the pictures that the <code>.frx</code> file of a <a href="../forms/form-files.html">form</a> contains. <a href="../forms/loadrespicture.html">LoadResPicture</a>, which reads pictures from a resource file, is not yet implemented.</p>
+<h3>Differences from VB6</h3>
+<p>VB6 does not load PNG files. If an icon file does not contain the size specified with <code>vbLPCustom</code>, UBE loads the nearest size.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the picture files in its folder and displays the one that the user selects. Large pictures are reduced, but keep their proportions. You supply the files: copy a few pictures to the folder of the program.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="viewer" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FViewer.Show
+End Sub</code></pre>
+<p class="file-name">FViewer.frm</p>
+<pre data-example="viewer" data-file="FViewer.frm"><code>VERSION 5.00
+Begin VB.Form FViewer
+   Caption         =   "Picture viewer"
+   ClientHeight    =   4200
+   ClientWidth     =   6600
+   StartUpPosition =   2
+   Begin VB.FileListBox filPictures
+      Height          =   3600
+      Left            =   240
+      Pattern         =   "*.png;*.jpg;*.gif;*.bmp;*.ico;*.wmf;*.emf"
+      TabIndex        =   0
+      Top             =   240
+      Width           =   2100
+   End
+   Begin VB.Image imgView
+      Left            =   2640
+      Stretch         =   -1
+      Top             =   240
+   End
+   Begin VB.Label lblInfo
+      Height          =   255
+      Left            =   2640
+      TabIndex        =   1
+      Top             =   3840
+      Width           =   3720
+   End
+End
+Attribute VB_Name = "FViewer"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub filPictures_Click()
+    Dim Pic As StdPicture, Wide As Double, High As Double, Factor As Double
+
+    On Error GoTo Failed
+    Set Pic = LoadPicture(filPictures.Path &amp; "\" &amp; filPictures.FileName)
+    Wide = ScaleX(Pic.Width, vbHimetric, vbTwips)
+    High = ScaleY(Pic.Height, vbHimetric, vbTwips)
+
+    ' Reduce a large picture to 3720 x 3480 twips, and keep its proportions
+    Factor = 1
+    If Wide * Factor &gt; 3720 Then Factor = 3720 / Wide
+    If High * Factor &gt; 3480 Then Factor = 3480 / High
+    imgView.Move 2640, 240, Wide * Factor, High * Factor
+    Set imgView.Picture = Pic
+    lblInfo.Caption = Round(ScaleX(Wide, vbTwips, vbPixels)) &amp; " x " &amp; _
+        Round(ScaleY(High, vbTwips, vbPixels)) &amp; " pixels"
+    Exit Sub
+
+Failed:
+    ' For example error 481, if the file is damaged
+    Set imgView.Picture = LoadPicture()
+    lblInfo.Caption = Err.Description
+End Sub</code></pre>
+<p>Select a file in the list: the picture appears on the right, with its size in pixels below it. Select a file that is not a valid picture: the error handler clears the picture and displays the text "Invalid picture".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/stdpicture.html">StdPicture</a><a href="../forms/savepicture.html">SavePicture</a><a href="../forms/loadrespicture.html">LoadResPicture</a><a href="../forms/image.html">Image</a><a href="../forms/picturebox.html">PictureBox</a><a href="../forms/picture-constants.html">Picture constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/autoredraw.html">&larr; AutoRedraw and ClipControls</a><a class="next" href="../forms/savepicture.html">SavePicture &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/picture-buttons.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Picture buttons - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/picture-buttons.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Picture buttons</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Style, Picture, DownPicture, DisabledPicture and MaskColor.</p>
+<!-- body -->
+<section id="overview">
+<p>A button, check box or option button can display a picture if its <code>Style</code> is 1 (graphical). Separate pictures can be set for the pressed and the disabled state.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all members on this page work. Forms are not yet implemented on Linux.</p></aside>
+<pre class="syntax"><code>Style = 1  'Graphical
+Set button.Picture = picture
+Set button.DownPicture = picture
+Set button.DisabledPicture = picture
+button.UseMaskColor = boolean
+button.MaskColor = color</code></pre>
+<dl>
+<dt><code>button</code></dt><dd>A <a href="../forms/commandbutton.html">CommandButton</a>, <a href="../forms/checkbox.html">CheckBox</a> or <a href="../forms/optionbutton.html">OptionButton</a>.</dd>
+<dt><code>Style</code></dt><dd>0: standard. 1: graphical. Default: 0. It can be set only in the form file.</dd>
+<dt><code>picture</code></dt><dd>A picture, for example from <a href="../forms/loadpicture.html">LoadPicture</a>.</dd>
+<dt><code>Picture</code></dt><dd>The picture that is normally displayed.</dd>
+<dt><code>DownPicture</code></dt><dd>The picture that is displayed while the button is pressed. For a check box or option button, it is also displayed while the control is selected.</dd>
+<dt><code>DisabledPicture</code></dt><dd>The picture that is displayed while <code>Enabled</code> is <code>False</code>.</dd>
+<dt><code>MaskColor</code></dt><dd>The color of the picture that is transparent, so that the button is visible there. It is used only if <code>UseMaskColor</code> is <code>True</code>. Default: <code>&amp;H00C0C0C0&amp;</code>, a light gray. The default of <code>UseMaskColor</code> is <code>False</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The pictures are displayed only if <code>Style</code> is 1.</li>
+<li>The control keeps a copy of the picture. If the original is changed later, for example by drawing on it, the button does not change.</li>
+<li>To remove a picture, assign <code>Nothing</code> or the result of <code>LoadPicture()</code>.</li>
+<li>The picture is not enlarged or reduced. If it is larger than the button, it is cut off at the edges.</li>
+<li>The picture is centered, with the caption below it. To display only the picture, leave the caption empty.</li>
+<li>If no <code>DisabledPicture</code> is set, a disabled button displays its picture as a gray shape.</li>
+<li><code>BackColor</code> of a button is visible only if <code>Style</code> is 1. A check box or option button also displays its <code>ForeColor</code>.</li>
+<li>With <code>Style = 1</code>, a check box or option button looks like a button that stays pressed while it is selected.</li>
+<li><code>MaskColor</code> applies to bitmaps. Icons define their own transparent areas.</li>
+<li>Set a short caption or at least a <a href="../forms/help-members.html">ToolTipText</a> for a button with a picture, because the meaning of a picture is not always clear to the user.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the buttons of a music player. Play is a check box with <code>Style</code> 1, so it stays pressed, and its <code>DownPicture</code> then shows the symbol for a pause. The program draws the pictures itself in a hidden <a href="../forms/picturebox.html">PictureBox</a>; <a href="../forms/loadpicture.html">LoadPicture</a> would load them from files.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FPlayer.Show
+End Sub</code></pre>
+<p class="file-name">FPlayer.frm</p>
+<pre data-example="main" data-file="FPlayer.frm"><code>VERSION 5.00
+Begin VB.Form FPlayer
+   Caption         =   "Player"
+   ClientHeight    =   1800
+   ClientWidth     =   4500
+   StartUpPosition =   2
+   Begin VB.CheckBox chkPlay
+      Caption         =   "Play"
+      Height          =   900
+      Left            =   240
+      Style           =   1
+      TabIndex        =   0
+      Top             =   240
+      Width           =   1200
+   End
+   Begin VB.CommandButton cmdNext
+      Caption         =   "Next"
+      Height          =   900
+      Left            =   1650
+      Style           =   1
+      TabIndex        =   1
+      Top             =   240
+      Width           =   1200
+   End
+   Begin VB.CommandButton cmdDelete
+      BackColor       =   &amp;H00C0C0FF&amp;
+      Caption         =   "Delete"
+      Enabled         =   0
+      Height          =   900
+      Left            =   3060
+      Style           =   1
+      TabIndex        =   2
+      Top             =   240
+      Width           =   1200
+   End
+   Begin VB.Label lblState
+      Caption         =   "Track 1"
+      Height          =   300
+      Left            =   240
+      TabIndex        =   3
+      Top             =   1320
+      Width           =   4020
+   End
+   Begin VB.PictureBox picDraw
+      AutoRedraw      =   -1
+      BackColor       =   &amp;H00FFFFFF&amp;
+      BorderStyle     =   0
+      Height          =   480
+      Left            =   0
+      TabIndex        =   4
+      Top             =   0
+      Visible         =   0
+      Width           =   480
+   End
+End
+Attribute VB_Name = "FPlayer"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Track As Long
+
+Private Sub Form_Load()
+    Track = 1
+    ' Draw each picture in the hidden picture box and copy its image
+    Triangle 60
+    Set chkPlay.Picture = picDraw.Image
+    picDraw.Cls
+    picDraw.Line (90, 60)-(180, 420), vbBlue, BF
+    picDraw.Line (300, 60)-(390, 420), vbBlue, BF
+    Set chkPlay.DownPicture = picDraw.Image     ' while it is pressed
+    picDraw.Cls
+    Triangle 0
+    picDraw.Line (390, 60)-(450, 420), vbBlue, BF
+    Set cmdNext.Picture = picDraw.Image
+    picDraw.Cls
+    picDraw.DrawWidth = 5
+    picDraw.Line (90, 90)-(390, 390), vbRed
+    picDraw.Line (390, 90)-(90, 390), vbRed
+    Set cmdDelete.Picture = picDraw.Image
+
+    ' The white background of the pictures is transparent
+    chkPlay.MaskColor = vbWhite
+    chkPlay.UseMaskColor = True
+    cmdNext.MaskColor = vbWhite
+    cmdNext.UseMaskColor = True
+    cmdDelete.MaskColor = vbWhite
+    cmdDelete.UseMaskColor = True
+End Sub
+
+Private Sub Triangle(ByVal X As Single)
+    Dim i As Long
+
+    For i = 0 To 330 Step 15
+        picDraw.Line (X + i, 60 + i / 2)-(X + i, 420 - i / 2), vbBlue
+    Next
+End Sub
+
+Private Sub chkPlay_Click()
+    chkPlay.Caption = IIf(chkPlay.Value = vbChecked, "Pause", "Play")
+    ShowState
+End Sub
+
+Private Sub cmdNext_Click()
+    Track = Track + 1
+    cmdDelete.Enabled = True
+    ShowState
+End Sub
+
+Private Sub cmdDelete_Click()
+    Track = Track - 1
+    cmdDelete.Enabled = Track &gt; 1
+    ShowState
+End Sub
+
+Private Sub ShowState()
+    lblState.Caption = "Track " &amp; Track &amp; _
+        IIf(chkPlay.Value = vbChecked, ", playing", ", paused")
+End Sub</code></pre>
+<p>The buttons display a triangle, a triangle with a bar, and a gray cross on a red button. Click Play: the button stays pressed and displays two bars. Click Next: Delete is enabled, and its cross is red.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/commandbutton.html">CommandButton</a> <a href="../forms/loadpicture.html">LoadPicture</a> <a href="../forms/stdpicture.html">StdPicture</a> <a href="../forms/control-constants.html">Control constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/font-properties.html">&larr; Font properties</a><a class="next" href="../forms/list-members.html">List members &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

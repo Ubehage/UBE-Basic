@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/hour-minute-second.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hour, Minute and Second - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/hour-minute-second.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Hour, Minute and Second</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Return the hour, minute or second of a time.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Hour(time)
+Minute(time)
+Second(time)</code></pre>
+<dl>
+<dt><code>time</code></dt><dd>A <a href="../reference/date-type.html">Date</a> value or an expression that can be converted to one. The date part is ignored.</dd>
+</dl>
+<p><code>Hour</code> returns a whole number from 0 to 23. <code>Minute</code> and <code>Second</code> return a whole number from 0 to 59.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>time</code> can be a string that <a href="../library/dates.html#text">contains a valid time</a>, or a number whose fractional part represents the time of day: <code>Hour(0.75)</code> returns 18.</li>
+<li>The time is first rounded to the nearest second. Half a second before midnight is therefore treated as 00:00:00 of the next day.</li>
+<li>Any other string raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch). If <code>time</code> is Null, the result is Null; otherwise it is an <a href="../reference/integer.html">Integer</a>.</li>
+<li><code>Hour</code> always uses the 24-hour clock. To display a time with AM or PM, use <a href="../reference/format.html">Format</a>: <code>Format(d, "h:nn AM/PM")</code>.</li>
+<li>To create a time from an hour, a minute and a second, use <a href="../reference/timeserial.html">TimeSerial</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates a parking fee of 3 for each hour or part of an hour.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Arrived As Date, Gone As Date, Stay As Date, Hours As Long
+
+    Console.Show
+    Arrived = #14:10:00#
+    Gone = #16:25:00#
+    Stay = Gone - Arrived
+    Hours = Hour(Stay)
+    Console.WriteLine "Parked: " &amp; Hours &amp; " h " &amp; Minute(Stay) &amp; " min"
+    ' Part of an hour is charged as a full hour
+    If Minute(Stay) &gt; 0 Or Second(Stay) &gt; 0 Then Hours = Hours + 1
+    Console.WriteLine "To pay: " &amp; Hours * 3
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Parked: 2 h 15 min
+To pay: 9</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/timeserial.html">TimeSerial</a><a href="../reference/timevalue.html">TimeValue</a><a href="../reference/year-month-day.html">Year, Month and Day</a><a href="../reference/datepart.html">DatePart</a><a href="../reference/datediff.html">DateDiff</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/year-month-day.html">&larr; Year, Month and Day</a><a class="next" href="../reference/weekday.html">Weekday &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

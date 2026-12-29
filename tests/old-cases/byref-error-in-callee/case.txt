@@ -1,0 +1,3 @@
+# A value that does not fit a ByRef Byte is not stored; the Sub goes on (VB6 with On Error Resume Next in the Sub: 7).
+compiler-exit = 0
+program-exit = 7

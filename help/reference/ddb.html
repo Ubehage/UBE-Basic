@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/ddb.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DDB - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/ddb.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Financial functions</p>
+<header class="page-head"><h1>DDB</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the depreciation by the declining-balance method.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>DDB(cost, salvage, life, period [, factor])</code></pre>
+<dl>
+<dt><code>cost</code></dt><dd>The purchase price of the asset.</dd>
+<dt><code>salvage</code></dt><dd>The value of the asset at the end of its useful life.</dd>
+<dt><code>life</code></dt><dd>The useful life in periods, normally years.</dd>
+<dt><code>period</code></dt><dd>The period for which to calculate the depreciation. The first period is 1.</dd>
+<dt><code>factor</code></dt><dd>The rate at which the value declines. If omitted, 2, which is the double-declining-balance method.</dd>
+</dl>
+<p>Returns the depreciation for one period, which is a fixed share, <code>factor / life</code>, of the remaining value.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The value never falls below <code>salvage</code>, so the depreciation in the last periods can be smaller or 0.</li>
+<li>If <code>salvage</code> is high, the full depreciation is reached before the end of the useful life. If it is low, the remaining value at the end can be higher than <code>salvage</code>.</li>
+<li>If <code>salvage</code> is less than 0, <code>factor</code> is 0 or less, or <code>period</code> is 0 or less or greater than <code>life</code>, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program compares the yearly depreciation of a machine by the three methods.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Yr As Long
+
+    Console.Show
+    Console.WriteLine "Year   SLN   SYD   DDB"
+    For Yr = 1 To 5
+        Console.WriteLine Yr &amp; "   " &amp; _
+            InColumn(SLN(12000, 3000, 5)) &amp; _
+            InColumn(SYD(12000, 3000, 5, Yr)) &amp; _
+            InColumn(DDB(12000, 3000, 5, Yr))
+    Next Yr
+End Sub
+
+Function InColumn(ByVal Amount As Double) As String
+    InColumn = Right$(Space$(6) &amp; Round(Amount), 6)
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Year   SLN   SYD   DDB
+1     1800  3000  4800
+2     1800  2400  2880
+3     1800  1800  1320
+4     1800  1200     0
+5     1800   600     0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/sln.html">SLN</a><a href="../reference/syd.html">SYD</a><a href="../library/financial.html">Financial functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/syd.html">&larr; SYD</a><a class="next" href="../threads/index.html">Threads &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

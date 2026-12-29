@@ -1,0 +1,7 @@
+Type=Exe
+Module=EvError; EvError.bas
+Class=Ear; Ear.cls
+Class=Bell; Bell.cls
+Class=Face; Face.cls
+Name="EvError"
+Console=Yes

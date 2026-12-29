@@ -1,0 +1,3 @@
+# After the Select Case, the program goes on.
+compiler-exit = 0
+program-exit = 7

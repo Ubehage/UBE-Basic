@@ -1,0 +1,4 @@
+# The same name twice in one Dim.
+compiler-exit = 1
+message = {source}(2,18): error:
+message = already declared

@@ -1,0 +1,7 @@
+# A Date For counter steps past the last (or first) date and keeps that value, as in VB6; its text, parts,
+# DateAdd and DateDiff are then error 5, Int, Fix, Abs and Date arithmetic outside the dates error 6, and each
+# failing statement is skipped (VB6, measured 2026-12-11; Round keeps it in VB6, UBE gives 6). A To outside the
+# dates is error 6 before the loop.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

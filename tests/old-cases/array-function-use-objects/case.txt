@@ -1,0 +1,8 @@
+# Objects in the array a Function gives (T19.11 part 4b), VB6 measured 2026-12-13: a Sub of an element called
+# as a statement, a Function of one for its value, a store into an element's field (the object is shared, so
+# the change stays), an element as the index of another; the objects only the array held end with each
+# statement. The output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

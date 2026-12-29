@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/goto.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GoTo - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/goto.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>GoTo</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Continues execution at a label in the same procedure.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>GoTo label</code></pre>
+<dl>
+<dt><code>label</code></dt><dd>A <a href="../language/labels.html">label</a> or line number in the same procedure. A label is a name followed by a colon at the start of a line.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>GoTo</code> continues execution at the label and does not return. To return to the statement after the jump, use <a href="../reference/gosub.html">GoSub</a>.</li>
+<li>You can jump out of any block, and into an <a href="../reference/if.html">If</a> block, a <a href="../reference/select-case.html">Select Case</a> block or a <a href="../reference/do-loop.html">Do</a> loop.</li>
+<li>Jumping from outside into a <a href="../reference/for-each.html">For Each</a>, <a href="../reference/with.html">With</a> or <a href="../reference/synclock.html">SyncLock</a> block is a compiler error, because the statement that starts the block has not been executed.</li>
+<li>A label that does not exist in the procedure, or that is defined twice, is a compiler error.</li>
+<li><code>GoTo</code> can also be written as two words: <code>Go To</code>.</li>
+</ul>
+<aside class="callout"><strong>When to use GoTo</strong><p>Many jumps make a program hard to follow. <a href="../reference/if.html">If</a>, loops, <a href="../reference/exit.html">Exit</a> and procedures express the structure of a program more clearly. <code>GoTo</code> is suitable for skipping the rest of a loop iteration, as in the example below, and is part of <a href="../reference/on-error.html">On Error GoTo</a>.</p></aside>
+<h3>Not yet implemented</h3>
+<p>Jumping from outside into a <a href="../reference/for-next.html">For...Next</a> loop should also be a compiler error, but the compiler does not detect it yet. Avoid such jumps: the end value and the step of the loop are not set, and the loop may never end.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the sum of the numbers in a list and skips lines that are empty or contain only a comment.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Lines() As String, i As Long, Sum As Double
+
+    Console.Show
+    Lines = Split("12,,# weekend,7.5,30", ",")
+    For i = 0 To UBound(Lines)
+        If Lines(i) = "" Then GoTo NextLine
+        If Left(Lines(i), 1) = "#" Then GoTo NextLine
+
+        Sum = Sum + Val(Lines(i))
+        Console.WriteLine "Added " &amp; Lines(i)
+NextLine:
+    Next i
+    Console.WriteLine "Sum: " &amp; Sum
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Added 12
+Added 7.5
+Added 30
+Sum: 49.5</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/labels.html">Labels and line numbers</a><a href="../reference/gosub.html">GoSub...Return</a><a href="../reference/exit.html">Exit</a><a href="../reference/on-error.html">On Error</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/exit.html">&larr; Exit</a><a class="next" href="../reference/gosub.html">GoSub...Return &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

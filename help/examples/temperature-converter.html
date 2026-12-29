@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/temperature-converter.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Temperature converter - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/temperature-converter.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Windows</p>
+<header class="page-head"><h1>Temperature converter</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A form that converts between Celsius and Fahrenheit.</p>
+<!-- body -->
+<section id="overview">
+<p>This program has a form with one text box and three buttons. It converts a temperature from degrees Celsius to Fahrenheit or from Fahrenheit to Celsius.</p>
+<p>The example shows how a form validates input, displays a result in a label and supports the keyboard. The lesson <a href="../learn/controls.html">Buttons, labels and text boxes</a> explains each of these techniques.</p>
+<aside class="callout"><strong>Windows only</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="files"><h2>The files</h2>
+<p class="file-name">FTemperature.frm</p>
+<pre data-example="main" data-file="FTemperature.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FTemperature
+   BorderStyle     =   3  'Fixed Dialog
+   Caption         =   "Temperature converter"
+   ClientHeight    =   3000
+   ClientWidth     =   5100
+   MaxButton       =   0   'False
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblDegrees
+      Caption         =   "&amp;Temperature:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1500
+   End
+   Begin VB.TextBox txtDegrees
+      Height          =   315
+      Left            =   1800
+      MaxLength       =   10
+      TabIndex        =   1
+      Top             =   240
+      Width           =   3060
+   End
+   Begin VB.CommandButton cmdToF
+      Caption         =   "Celsius to &amp;Fahrenheit"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   240
+      TabIndex        =   2
+      Top             =   840
+      Width           =   2220
+   End
+   Begin VB.CommandButton cmdToC
+      Caption         =   "Fahrenheit to &amp;Celsius"
+      Height          =   435
+      Left            =   2640
+      TabIndex        =   3
+      Top             =   840
+      Width           =   2220
+   End
+   Begin VB.Label lblAnswer
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   14.25
+         Weight          =   700
+      EndProperty
+      Alignment       =   2
+      Height          =   495
+      Left            =   240
+      TabIndex        =   4
+      Top             =   1500
+      Width           =   4620
+   End
+   Begin VB.CommandButton cmdClose
+      Cancel          =   -1  'True
+      Caption         =   "Close"
+      Height          =   435
+      Left            =   1860
+      TabIndex        =   5
+      Top             =   2340
+      Width           =   1380
+   End
+End
+Attribute VB_Name = "FTemperature"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Const COLDEST As Double = -273.15       ' absolute zero in Celsius
+
+' Reads the text box. Returns False if it does not contain a number.
+Private Function ReadDegrees(ByRef Degrees As Double) As Boolean
+    If IsNumeric(txtDegrees.Text) Then
+        Degrees = CDbl(txtDegrees.Text)
+        ReadDegrees = True
+    Else
+        Answer "Please type a number.", vbRed
+        SelectAll
+    End If
+End Function
+
+Private Sub Answer(ByVal Text As String, ByVal Color As Long)
+    lblAnswer.ForeColor = Color
+    lblAnswer.Caption = Text
+End Sub
+
+' Selects the whole text, so that the next number replaces it
+Private Sub SelectAll()
+    txtDegrees.SetFocus
+    txtDegrees.SelStart = 0
+    txtDegrees.SelLength = Len(txtDegrees.Text)
+End Sub
+
+Private Sub cmdToF_Click()
+    Dim C As Double
+
+    If Not ReadDegrees(C) Then Exit Sub
+    If C &lt; COLDEST Then
+        Answer "It cannot be that cold.", vbRed
+    Else
+        Answer Format(C, "0.0") &amp; " C  =  " &amp; _
+            Format(C * 9 / 5 + 32, "0.0") &amp; " F", vbBlack
+    End If
+    SelectAll
+End Sub
+
+Private Sub cmdToC_Click()
+    Dim F As Double, C As Double
+
+    If Not ReadDegrees(F) Then Exit Sub
+    C = (F - 32) * 5 / 9
+    If C &lt; COLDEST Then
+        Answer "It cannot be that cold.", vbRed
+    Else
+        Answer Format(F, "0.0") &amp; " F  =  " &amp; Format(C, "0.0") &amp; " C", vbBlack
+    End If
+    SelectAll
+End Sub
+
+Private Sub cmdClose_Click()
+    Unload Me
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTemperature.Show
+End Sub</code></pre>
+<p class="file-name">Temperature.ube</p>
+<pre class="plain"><code>Type=Exe
+Form=FTemperature.frm
+Module=Main; Main.bas
+Startup="Sub Main"
+ExeName32="Temperature.exe"</code></pre>
+<p>Save the three files in one folder and build the program with <code>ube Temperature.ube</code>.</p>
+</section>
+<section id="see"><h2>Running the program</h2>
+<p>Enter <code>25</code> and press Enter. The label displays "25.0 C  =  77.0 F" in large black letters, or "25,0 C  =  77,0 F" if the regional settings use a comma as the decimal separator. Then enter <code>100</code>, which replaces the selected text, and click the right button. The result is "100.0 F  =  37.8 C". If the text is not a number, or the temperature is below absolute zero, such as <code>-300</code> degrees Celsius, a message appears in red.</p>
+</section>
+<section id="how"><h2>How it works</h2>
+<ul>
+<li><strong>Shared procedures.</strong> Both conversion buttons read the text box, display a result and select the text. The procedures <code>ReadDegrees</code>, <code>Answer</code> and <code>SelectAll</code> contain this code once for both.</li>
+<li><strong>Two results from ReadDegrees.</strong> The return value of the function indicates whether the text was a number. The number itself is returned through the parameter <code>Degrees</code>, which is <code>ByRef</code>. See <a href="../learn/parameters.html">Passing arguments</a>.</li>
+<li><strong>Keyboard support.</strong> The property <code>Default</code> of the first button makes Enter click it, and <code>Cancel</code> of the last button makes Esc close the window. The <code>&amp;</code> characters in the captions define the access keys Alt+T, Alt+F and Alt+C.</li>
+<li><strong>Font.</strong> The label for the result has its own font, which is defined in the form file with <code>BeginProperty Font</code>.</li>
+<li><strong>Program termination.</strong> <code>Unload Me</code> closes the form. Because no other form is loaded, the program terminates.</li>
+</ul>
+</section>
+<section id="change"><h2>Try it yourself</h2>
+<ul>
+<li>Make Enter repeat the direction that was used last. To do this, set the <code>Default</code> property of the button to <code>True</code> in its Click procedure.</li>
+<li>Add Kelvin, which is Celsius plus 273.15.</li>
+<li>Convert the temperature while the user types: move the conversion to <code>txtDegrees_Change</code>.</li>
+<li>The <a href="../examples/temperature-table.html">temperature table</a> prints many temperatures in the console. Display such a table in a text box with several lines.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/first-form.html">Lesson: Your first window</a> <a href="../forms/textbox.html">TextBox</a> <a href="../forms/font-properties.html">Font properties</a> <a href="../reference/isnumeric.html">IsNumeric</a> <a href="../reference/format.html">Format</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/formula-calculator.html">&larr; Formula calculator</a><a class="next" href="../tables/index.html">Tables &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

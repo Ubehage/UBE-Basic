@@ -1,0 +1,4 @@
+# Asm (T40): a block outside any procedure is an error.
+compiler-exit = 1
+message = {source}(1,1): error:
+message = Asm

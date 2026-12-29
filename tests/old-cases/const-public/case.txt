@@ -1,0 +1,4 @@
+# Public and Global constants of other modules; a constant of another module in a constant (VB6: W = 71, X = 72, PD = 71).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 100

@@ -1,0 +1,4 @@
+# Mid$ with a length below 0 is error 5 (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

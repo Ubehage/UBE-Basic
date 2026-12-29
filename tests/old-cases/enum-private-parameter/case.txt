@@ -1,0 +1,4 @@
+# A Private Enum as the type of a Public Function's parameter and value: VB6 refuses it (measured 2026-12-10);
+# UBE takes it, as it takes a Private Type there.
+compiler-exit = 0
+program-exit = 6

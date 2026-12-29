@@ -1,0 +1,5 @@
+# VB6 (measured): an array in a Type counts too.
+compiler-exit = 1
+message = {source}(4,1): error:
+message = V
+message = (VB6: Array already dimensioned)

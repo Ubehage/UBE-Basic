@@ -1,0 +1,4 @@
+# A fixed array passed to an array parameter: its elements and bounds, also of 2 dimensions, of a module and a
+# large local array; ReDim in the callee is error 10 and keeps it, Erase sets it to 0 (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 222141040

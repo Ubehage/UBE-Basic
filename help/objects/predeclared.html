@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/predeclared.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Predeclared objects - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/predeclared.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Predeclared objects</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Classes with a global instance that is created automatically.</p>
+<!-- body -->
+<section id="overview">
+<p>A predeclared class has a global <a href="../about/glossary.html#instance">instance</a> with the same name as the class. It is used without <code>Dim</code> and without <code>New</code>. The <a href="../reference/console.html">Console object</a> and the <a href="../reference/app.html">App object</a> are predeclared objects, as are <a href="../forms/screen.html">Screen</a>, <a href="../forms/clipboard.html">Clipboard</a> and <a href="../forms/printer.html">Printer</a> on Windows.</p>
+</section>
+<section><h2 id="make">Declaring a predeclared class</h2>
+<p>Set the following attribute to True at the top of the class file:</p>
+<pre class="plain"><code>Attribute VB_PredeclaredId = True</code></pre>
+<p>The name of the class then also refers to its global instance. This is suitable for objects of which a program needs only one, such as its settings or its log.</p>
+<p class="file-name">Settings.cls</p>
+<pre data-example="main" data-file="Settings.cls"><code>Attribute VB_PredeclaredId = True
+Option Explicit
+
+Public Language As String
+Public FontSize As Long
+
+Private Sub Class_Initialize()
+    Console.WriteLine "  (reading the settings)"
+    Language = "en"
+    FontSize = 12
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Other As Settings
+
+    Console.Show
+    Console.WriteLine "Start"
+    Settings.FontSize = 14              ' created here, on first use
+    Console.WriteLine Settings.Language &amp; ", " &amp; Settings.FontSize
+
+    Set Other = New Settings            ' a separate, second instance
+    Console.WriteLine "Other: " &amp; Other.FontSize
+    Console.WriteLine "The same: " &amp; (Other Is Settings)
+
+    Set Settings = Nothing              ' release the global instance
+    Console.WriteLine "Again: " &amp; Settings.FontSize
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Start
+  (reading the settings)
+en, 14
+  (reading the settings)
+Other: 12
+The same: False
+  (reading the settings)
+Again: 12</code></pre>
+</section>
+<section><h2 id="rules">Rules</h2>
+<ul>
+<li>The object is created when it is first used, like a variable declared <code>As New</code>. If it is never used, it is never created.</li>
+<li>There is one object for the whole program. All modules and all threads share it.</li>
+<li><code>Set Settings = Nothing</code> releases the object. The next use creates a new one.</li>
+<li>Further objects of the class can be created with <code>New</code>.</li>
+<li>When the program terminates, its <a href="../reference/class-terminate.html">Class_Terminate</a> runs, as for other objects.</li>
+<li>In a declaration, the name refers to the class: <code>Dim Other As Settings</code>. In all other places, it refers to the object.</li>
+</ul>
+</section>
+<section><h2 id="forms">Forms</h2>
+<p>Every form is predeclared. <code>FMain.Show</code> therefore works without <code>New</code>. See <a href="../forms/form-files.html">Form files and form classes</a>.</p>
+</section>
+<section><h2 id="module">Comparison with a standard module</h2>
+<p>A <a href="../language/source-files.html">standard module</a> with public variables also exists only once, and it is simpler. A predeclared class has additional capabilities: it can initialize itself on first use, release resources when the program terminates, raise events, and be passed to a procedure as an object.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/new.html">New</a><a href="../reference/attribute.html">Attribute</a><a href="../tables/attributes.html">Attribute names</a><a href="../objects/creating.html">Creating objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/default-members.html">&larr; Default members</a><a class="next" href="../objects/interfaces.html">Interfaces &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

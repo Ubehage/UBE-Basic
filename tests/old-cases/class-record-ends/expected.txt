@@ -1,0 +1,40 @@
+== mixed
+init o1
+init o2
+init o3
+init o4
+term x
+term a
+term y
+term s
+== sizes
+init o5
+init o6
+init o7
+init o8
+term s
+term p
+term o
+term t
+== raise
+init o9
+init o10
+term f1
+term f2
+  5
+== function fails
+init o11
+  6 True
+calls failing end
+term mf
+== static
+init o12
+== value lets go
+init o13
+term k1
+  91
+init o14
+  0 latel1
+main end
+term latel1
+term static

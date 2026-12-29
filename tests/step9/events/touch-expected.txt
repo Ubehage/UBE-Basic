@@ -1,0 +1,20 @@
+tap on the form: Form.Down 1 3000,2250 Form.Up 1 3000,2250
+tap on the label: Label1.Down 1 480,150 Label1.Up 1 480,150
+tap on the text box: Text1.Down 1 450,120 Text1.Up 1 450,120
+tap on the button, which does not take it: Command1.Click
+a finger that moves: Form.Down 1 3000,2250 Form.Move 1 3300,2250 Form.Move 1 3600,2250 Form.Move 1 3900,2250 Form.Move 1 4200,2250 Form.Move 1 4500,2250 Form.Up 1 4500,2250
+from the label to the form: Label1.Down 1 480,150 Label1.Move 1 2880,2100 Label1.Up 1 2880,2100
+two fingers: Form.Down 1 2400,900 Form.Down 2 3600,900 Form.Move 1 2250,1200 Form.Move 2 3750,1200 Form.Up 1 2250,1200 Form.Up 1 3750,1200
+tap on the form, not taken: Form.Down 1 3000,2250 Form.Up 1 3000,2250 Form.MouseDown 3000,2250 Form.MouseUp Form.Click
+tap on the text box, not taken: Text1.Down 1 450,120 Text1.Up 1 450,120 Text1.MouseDown Text1.Click
+a finger that moves, not taken: Form.Down 1 3000,2250 Form.Move 1 3300,2250 Form.MouseDown 3000,2250 Form.Move 1 3600,2250 Form.Move 1 3900,2250 Form.Move 1 4200,2250 Form.Move 1 4500,2250 Form.Up 1 4500,2250 Form.MouseUp Form.Click
+spread: Form.Down 1 2700,1500 Form.Down 2 3300,1500 Form.Move 1 2610,1500 Form.Move 2 3390,1500 Form.Move 1 2520,1500 Form.Move 2 3480,1500 Form.Move 1 2430,1500 Form.Move 2 3570,1500 Form.Move 1 2340,1500 Form.Move 2 3660,1500 Form.Move 1 2250,1500 Form.Move 2 3750,1500 Form.Move 1 2160,1500 Form.Move 2 3840,1500 Form.Zoom Form.Move 1 2070,1500 Form.Move 2 3930,1500 Form.Zoom Form.Move 1 1980,1500 Form.Move 2 4020,1500 Form.Zoom Form.Move 1 1890,1500 Form.Move 2 4110,1500 Form.Zoom Form.Move 1 1800,1500 Form.Move 2 4200,1500 Form.Zoom Form.Move 1 1710,1500 Form.Move 2 4290,1500 Form.Zoom Form.Move 1 1620,1500 Form.Move 2 4380,1500 Form.Zoom Form.Up 1 1620,1500 Form.Up 1 4380,1500
+  in all 3,5 and 0 degrees
+turned by 45 degrees with the clock: Form.Down 1 2100,1500 Form.Down 2 3900,1500 Form.Move 1 2100,1455 Form.Move 2 3900,1545 Form.Move 1 2100,1410 Form.Move 2 3900,1590 Form.Move 1 2115,1365 Form.Move 2 3885,1635 Form.Move 1 2115,1320 Form.Move 2 3885,1680 Form.Move 1 2130,1260 Form.Move 2 3870,1740 Form.Move 1 2145,1215 Form.Move 2 3855,1785 Form.Move 1 2160,1170 Form.Move 2 3840,1830 Form.Move 1 2175,1140 Form.Move 2 3825,1860 Form.Move 1 2205,1095 Form.Move 2 3795,1905 Form.Rotate Form.Move 1 2220,1050 Form.Move 2 3780,1950 Form.Rotate Form.Move 1 2250,1005 Form.Move 2 3750,1995 Form.Rotate Form.Move 1 2265,975 Form.Move 2 3735,2025 Form.Rotate Form.Move 1 2295,930 Form.Move 2 3705,2070 Form.Rotate Form.Move 1 2325,900 Form.Move 2 3675,2100 Form.Rotate Form.Move 1 2370,870 Form.Move 2 3630,2130 Form.Rotate Form.Up 1 2370,870 Form.Up 1 3630,2130
+  in all 1,0 and 39 degrees
+tap on the form again: Form.Down 1 3000,2250 Form.Up 1 3000,2250 Form.MouseDown 3000,2250 Form.MouseUp Form.Click
+the pen comes near:
+pen on the form: Form.Down 1 3000,2250 pen 0,50 Form.Move 1 3300,2250 pen 0,75 Form.Up 1 3300,2250
+pen on the form, not taken: Form.Down 1 3000,2250 pen 0,50 Form.Move 1 3300,2250 pen 0,75 Form.MouseDown 3000,2250 Form.Up 1 3300,2250 Form.MouseUp Form.Click
+pen on the button: Command1.Click
+the pen goes away:

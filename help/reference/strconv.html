@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/strconv.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StrConv - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/strconv.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>StrConv</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Converts the case, width, kana or encoding of a string.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>StrConv(text, conversion [, localeId])</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>The string to convert. It is not changed; the function returns a new string.</dd>
+<dt><code>conversion</code></dt><dd>The conversion to perform, one of the values in the table. Values of different kinds can be added together.</dd>
+<dt><code>localeId</code></dt><dd>The locale ID of a language, such as 1033 for English (United States). If omitted or 0, the user's language is used. It affects only <code>vbUnicode</code> and <code>vbFromUnicode</code>.</dd>
+</dl>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Result</th></tr>
+<tr><td><code>vbUpperCase</code></td><td>1</td><td>Uppercase, as returned by <a href="../reference/ucase.html">UCase$</a></td></tr>
+<tr><td><code>vbLowerCase</code></td><td>2</td><td>Lowercase, as returned by <a href="../reference/lcase.html">LCase$</a></td></tr>
+<tr><td><code>vbProperCase</code></td><td>3</td><td>The first letter of each word in uppercase, the other letters in lowercase</td></tr>
+<tr><td><code>vbWide</code></td><td>4</td><td>Full-width characters, for East Asian text</td></tr>
+<tr><td><code>vbNarrow</code></td><td>8</td><td>Half-width characters</td></tr>
+<tr><td><code>vbKatakana</code></td><td>16</td><td>Hiragana converted to katakana</td></tr>
+<tr><td><code>vbHiragana</code></td><td>32</td><td>Katakana converted to hiragana</td></tr>
+<tr><td><code>vbUnicode</code></td><td>64</td><td>Bytes in the <a href="../about/glossary.html#code-page">code page</a> of the language converted to a Unicode string</td></tr>
+<tr><td><code>vbFromUnicode</code></td><td>128</td><td>A Unicode string converted to bytes in the code page of the language</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>With <code>vbProperCase</code>, a word starts at the beginning of the string and after a space, a tab or a line break. A hyphen, an apostrophe or a period does not start a new word: "mary-ann o'hara" becomes "Mary-ann O'hara".</li>
+<li><code>vbWide</code> cannot be combined with <code>vbNarrow</code>, nor <code>vbKatakana</code> with <code>vbHiragana</code>. <code>vbUnicode</code> and <code>vbFromUnicode</code> cannot be combined with any other value. An invalid combination, a value outside the range 0 to 255, or an invalid <code>localeId</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>If <code>text</code> is Null, the result is Null.</li>
+<li>Assign the result of <code>vbFromUnicode</code> to a <a href="../reference/byte.html">Byte</a> array: <code>bytes = StrConv(text, vbFromUnicode)</code>. The code pages of Western languages use one byte for each character. A character that does not exist in the code page is replaced by a similar letter if there is one ("Ā" becomes "A"), otherwise by a question mark. <code>StrConv(bytes, vbUnicode)</code> performs the reverse conversion.</li>
+<li><a href="../reference/print-file.html">Text files</a> do not require <code>StrConv</code>, because UBE reads and writes them as UTF-8.</li>
+</ul>
+<h3>Windows and Linux</h3>
+<p>If <code>localeId</code> is omitted, the code page on Windows is that of the user's language. On Linux it is always Windows-1252 (Western European).</p>
+<h3>Differences from VB6</h3>
+<p>VB6 allows <code>vbWide</code>, <code>vbNarrow</code>, <code>vbKatakana</code> and <code>vbHiragana</code> only for East Asian languages. It also replaces characters outside the code page of the computer by question marks when it converts only the case. UBE has neither limitation.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program capitalizes a list of names, and converts a string to the bytes of the Western code page, as an older device might expect them.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Names() As String, Bytes() As Byte, Index As Long
+
+    Console.Show
+    Names = Split("MARIE CURIE,alan turing,Grace HOPPER", ",")
+    For Index = 0 To UBound(Names)
+        Console.WriteLine StrConv(Names(Index), vbProperCase)
+    Next Index
+
+    ' One byte for each character, in the Western code page (1033)
+    Bytes = StrConv("Café", vbFromUnicode, 1033)
+    For Index = 0 To UBound(Bytes)
+        Console.WriteText Bytes(Index) &amp; " "
+    Next Index
+    Console.WriteLine
+    ' And back to text
+    Console.WriteLine StrConv(Bytes, vbUnicode, 1033)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Marie Curie
+Alan Turing
+Grace Hopper
+67 97 102 233
+Café</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/ucase.html">UCase</a><a href="../reference/lcase.html">LCase</a><a href="../reference/text-constants.html">String constants</a><a href="../language/unicode.html">Characters and bytes</a><a href="../system/passing-values.html">Passing arguments to a DLL</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/strreverse.html">&larr; StrReverse</a><a class="next" href="../reference/asc.html">Asc &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

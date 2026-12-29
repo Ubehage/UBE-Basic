@@ -1,0 +1,3 @@
+# UBound with a dimension worked out at run time; a dimension it does not have is error 9.
+compiler-exit = 0
+program-exit = 93

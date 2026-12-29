@@ -1,0 +1,4 @@
+# An element of a dynamic array passed ByRef locks the array until the call returns: ReDim, ReDim Preserve
+# and Erase in the callee are error 10 and the element stays valid (VB6, measured 2026-12-09). Crashed in 0.0.48.
+compiler-exit = 0
+program-exit = 10101007

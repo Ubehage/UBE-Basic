@@ -1,0 +1,5 @@
+# Functions with only Optional parameters named without parentheses: a String one in &, a number one in
+# With, and as the argument of itself.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

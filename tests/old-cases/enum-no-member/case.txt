@@ -1,0 +1,4 @@
+# E.B where E has no B (VB6: Method or data member not found).
+compiler-exit = 1
+message = {source}(6,23): error:
+message = has no member called B

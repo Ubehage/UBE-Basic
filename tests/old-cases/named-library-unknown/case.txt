@@ -1,0 +1,4 @@
+# A name that is no parameter of Mid (VB6: Named argument not found, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(3,11): error:
+message = Mid has no parameter called Strin; its parameters are String, Start, Length (VB6: Named argument not found).

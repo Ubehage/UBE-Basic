@@ -1,0 +1,7 @@
+# A LongLong (or Long) compared with a Currency is compared exactly, as ten-thousandths in 128 bits, as Variants compare
+# them: a LongLong past the Currency's range is larger or smaller, with no Overflow. Every operator, both orders, the
+# edges of the Currency's range, variables, literals, constants worked out by the compiler. Until 0.0.301 the LongLong
+# was made a Currency first: error 6 (a constant: the compiler refused it). VB6 has no LongLong (its Long fits).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

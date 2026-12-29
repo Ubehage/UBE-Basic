@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/scrollbars.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>HScrollBar and VScrollBar - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/scrollbars.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>HScrollBar and VScrollBar</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A scroll bar for selecting a value or a position.</p>
+<!-- body -->
+<section id="overview">
+<p>A scroll bar lets the user select a number between two limits or a position in a large area. <code>HScrollBar</code> is horizontal and <code>VScrollBar</code> is vertical; otherwise they are identical. Lists and text boxes have their own scroll bars, so these controls are needed only for other content.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Value</code></td><td>Long</td><td>The current value, which is the position of the scroll box. Default: 0.</td></tr>
+<tr><td><code>Min</code></td><td>Long</td><td>The value at the left or top end. Default: 0.</td></tr>
+<tr><td><code>Max</code></td><td>Long</td><td>The value at the right or bottom end. Default: 32,767.</td></tr>
+<tr><td><code>SmallChange</code></td><td>Long</td><td>The change of <code>Value</code> for a click on a scroll arrow or for an arrow key. Default: 1.</td></tr>
+<tr><td><code>LargeChange</code></td><td>Long</td><td>The change of <code>Value</code> for a click between the scroll box and an arrow, or for Page Up or Page Down. Default: 1.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Change()</code></td><td><code>Value</code> is changed by the user or by the program. When the user drags the scroll box, the event occurs once, at the end.</td></tr>
+<tr><td><code>Scroll()</code></td><td>The user drags the scroll box. The event occurs repeatedly, and <code>Value</code> is updated each time.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code>, <code>hWnd</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>Validate</code></td><td>Control the <a href="../about/glossary.html#focus">focus</a> and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
+<tr><td><code>RightToLeft</code></td><td>Stored, but has no effect yet. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>MousePointer</code>, <code>MouseIcon</code></td><td>Set the shape of the pointer over the control. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Value</code> is the <a href="../about/glossary.html#default-member">default member</a>.</li>
+<li>To update a picture or a number while the user drags the scroll box, write the update in one procedure and call it from both <code>Scroll</code> and <code>Change</code>.</li>
+<li><code>Min</code> can be greater than <code>Max</code>. A vertical scroll bar with <code>Min</code> 100 and <code>Max</code> 0 has the value 100 at the top, which is suitable for a volume or a temperature.</li>
+<li>If <code>Value</code> is set outside the limits, <a href="../tables/error-numbers.html">error 380</a> is raised. The same error is raised if <code>SmallChange</code> or <code>LargeChange</code> is set to 0 or less.</li>
+<li>If <code>Min</code> or <code>Max</code> is changed so that <code>Value</code> is out of range, <code>Value</code> is set to the nearest limit, and <code>Change</code> occurs.</li>
+<li>Assigning the current value to <code>Value</code> raises no event.</li>
+<li>Home and End set <code>Value</code> to <code>Min</code> and <code>Max</code>. If the user holds down the mouse button on a scroll arrow, the step is repeated.</li>
+<li>The size of the scroll box shows the ratio of <code>LargeChange</code> to the entire range. For a document, set <code>LargeChange</code> to the size of the visible part.</li>
+<li>There is no <code>Click</code> event, and there are no mouse events.</li>
+</ul>
+<h3>Scrolling a large area</h3>
+<p>Place a <a href="../forms/picturebox.html">PictureBox</a> with the large content inside another PictureBox that has the size of the visible area. Set <code>Max</code> to the difference between their heights, and move the inner PictureBox:</p>
+<pre><code>Private Sub VScroll1_Change()
+    picInner.Top = -VScroll1.Value
+End Sub</code></pre>
+<h3>Differences from VB6</h3>
+<p>The five properties are Long instead of Integer. A range larger than 32,767 therefore does not have to be scaled down. The scroll bars also have a <code>ToolTipText</code> property.</p>
+<h3 id="missing">Not yet implemented</h3>
+<p><code>ShowWhatsThis</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This form controls a heater. The vertical scroll bar sets the temperature; its <code>Min</code> is 30 and its <code>Max</code> is 5, so the highest value is at the top. A red label shows the temperature as a thermometer. The horizontal scroll bar sets the speed of the fan in percent.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FHeating.Show
+End Sub</code></pre>
+<p class="file-name">FHeating.frm</p>
+<pre data-example="main" data-file="FHeating.frm"><code>VERSION 5.00
+Begin VB.Form FHeating
+   Caption         =   "Heating"
+   ClientHeight    =   3300
+   ClientWidth     =   4800
+   StartUpPosition =   2
+   Begin VB.VScrollBar vsbWarmth
+      Height          =   2100
+      LargeChange     =   5
+      Left            =   480
+      Max             =   5
+      Min             =   30
+      TabIndex        =   0
+      Top             =   240
+      Value           =   20
+      Width           =   300
+   End
+   Begin VB.Label lblTube
+      BackColor       =   &amp;H00FFFFFF&amp;
+      BorderStyle     =   1
+      Height          =   2100
+      Left            =   1080
+      TabIndex        =   1
+      Top             =   240
+      Width           =   300
+   End
+   Begin VB.Label lblFluid
+      BackColor       =   &amp;H000000FF&amp;
+      Height          =   300
+      Left            =   1080
+      TabIndex        =   2
+      Top             =   240
+      Width           =   300
+   End
+   Begin VB.Label lblWarmth
+      Height          =   375
+      Left            =   1680
+      TabIndex        =   3
+      Top             =   240
+      Width           =   2880
+   End
+   Begin VB.Label lblSet
+      Height          =   300
+      Left            =   1680
+      TabIndex        =   4
+      Top             =   720
+      Width           =   2880
+   End
+   Begin VB.HScrollBar hsbFan
+      Height          =   255
+      LargeChange     =   20
+      Left            =   480
+      Max             =   100
+      SmallChange     =   5
+      TabIndex        =   5
+      Top             =   2640
+      Width           =   2400
+   End
+   Begin VB.Label lblFan
+      Caption         =   "Fan: off"
+      Height          =   300
+      Left            =   3000
+      TabIndex        =   6
+      Top             =   2640
+      Width           =   1560
+   End
+End
+Attribute VB_Name = "FHeating"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    lblFluid.ZOrder             ' in front of the tube
+    lblWarmth.FontSize = 14
+    ShowWarmth
+End Sub
+
+Private Sub vsbWarmth_Scroll()  ' while the user drags the scroll box
+    ShowWarmth
+End Sub
+
+Private Sub vsbWarmth_Change()  ' after each change
+    ShowWarmth
+    lblSet.Caption = "Set at " &amp; Time$
+End Sub
+
+Private Sub hsbFan_Change()
+    lblFan.Caption = "Fan: " &amp; IIf(hsbFan.Value = 0, "off", hsbFan.Value &amp; "%")
+End Sub
+
+Private Sub hsbFan_Scroll()
+    hsbFan_Change
+End Sub
+
+Private Sub ShowWarmth()
+    Dim Size As Single
+
+    lblWarmth.Caption = vsbWarmth.Value &amp; " " &amp; ChrW$(176) &amp; "C"
+    ' The height of the red label shows the value between 5 and 30
+    Size = lblTube.Height * (vsbWarmth.Value - 5) / 25
+    lblFluid.Move lblTube.Left, lblTube.Top + lblTube.Height - Size, _
+        lblTube.Width, Size
+End Sub</code></pre>
+<p>The temperature is 20 degrees. While you drag the vertical scroll box, the number and the thermometer change continuously, because the <code>Scroll</code> procedure updates them. The time after "Set at" changes only when you release the scroll box, because it is set in <code>Change</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/change-click-scroll.html">Change, Click and Scroll</a><a href="../forms/picturebox.html">PictureBox</a><a href="../forms/position.html">Position and size</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/combobox.html">&larr; ComboBox</a><a class="next" href="../forms/timer-control.html">Timer control &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,7 @@
+# LastError's description is shared with Err's, never copied, and freed once neither holds it: 100,000
+# rounds in 64 MB that would run out if a text leaked (T39, 0.0.220). Main gives 2
+# when LastError ends right.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 2
+program-memory-limit = 64

@@ -1,0 +1,1 @@
+for my $f (@ARGV) { open F,"<:raw",$f or die; my @l=grep { !/^Internal=(Transfers|OleDrag|ClipFormats|OleCarry|Win32|Runtime|FormData|SysCom|SysWin)\b/ } <F>; close F; open O,">:raw",$f; print O @l; close O }

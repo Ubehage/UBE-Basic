@@ -1,0 +1,3 @@
+# A program's own Function UBound wins.
+compiler-exit = 0
+program-exit = 42

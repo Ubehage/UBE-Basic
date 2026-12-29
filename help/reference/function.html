@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/function.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Function - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/function.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Procedures</p>
+<header class="page-head"><h1>Function</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares a procedure that returns a value.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>[Public | Private | Friend] [Static] Function name ([parameters]) [As type]
+    [statements]
+    name = value
+    [Exit Function]
+    [statements]
+End Function</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of the function. Inside the function, it is also the variable that contains the return value.</dd>
+<dt><code>parameters</code></dt><dd>The parameters, declared as for a <a href="../reference/sub.html">Sub</a>.</dd>
+<dt><code>type</code></dt><dd>The type of the return value. The default is <a href="../reference/variant.html">Variant</a>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Assign the return value to the name of the function. The assignment does not end the function; execution continues until <code>End Function</code> or <a href="../reference/exit.html">Exit Function</a>.</li>
+<li>If no value is assigned, the function returns 0, "", Empty or <a href="../reference/empty-null-nothing.html">Nothing</a>, depending on the type.</li>
+<li>To return an object, use <a href="../reference/set.html">Set</a>: <code>Set MakeList = New Collection</code>.</li>
+<li>A function can return an array: <code>As Long()</code>. An element of the returned array can be accessed directly: <code>Primes()(3)</code>.</li>
+<li>Inside the function, the name alone refers to the variable, and the name followed by parentheses is a <a href="../learn/recursion.html">recursive</a> call: <code>Fact = n * Fact(n - 1)</code>.</li>
+<li>A function can be called like a Sub if the return value is not needed: <code>Bump 5</code>.</li>
+<li>A variable, constant or parameter cannot have the same name as a function, whether the function is built in or part of the program.</li>
+<li><code>Function Main() As Long</code> can be used as the entry point of a program, and returns its <a href="../language/program-start.html">exit code</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program contains two functions: one returns a number, and the other calls it and returns a string.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function Average(ByRef Marks() As Double) As Double
+    Dim Mark As Double, Sum As Double
+
+    For Each Mark In Marks
+        Sum = Sum + Mark
+    Next Mark
+    Average = Sum / (UBound(Marks) - LBound(Marks) + 1)
+End Function
+
+Private Function Verdict(ByRef Marks() As Double) As String
+    Verdict = "not passed"               ' the result, unless changed below
+    If Average(Marks) &gt;= 5 Then Verdict = "passed"
+End Function
+
+Sub Main()
+    Dim Eva(1 To 3) As Double
+
+    Console.Show
+    Eva(1) = 7: Eva(2) = 4: Eva(3) = 6.5
+    Console.WriteLine "Average: " &amp; Round(Average(Eva), 2)
+    Console.WriteLine "Eva has " &amp; Verdict(Eva)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Average: 5.83
+Eva has passed</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/sub.html">Sub</a><a href="../language/procedures.html">Procedures and arguments</a><a href="../learn/procedures.html">Lesson: Procedures</a><a href="../learn/recursion.html">Lesson: Recursion</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/sub.html">&larr; Sub</a><a class="next" href="../reference/call.html">Call &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

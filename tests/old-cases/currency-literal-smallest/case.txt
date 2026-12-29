@@ -1,0 +1,5 @@
+# The smallest Currency cannot be written as a number: the number is read before its minus sign, and
+# 922337203685477.5808 is too large (VB6: Syntax error too, measured 2026-12-11).
+compiler-exit = 1
+message = {source}(3,8): error:
+message = is too large for a Currency

@@ -1,0 +1,5 @@
+# Option Errors inside #If UBE.
+# VB6 (measured 2026-12-23): builds; prints built
+# UBE: UBE is True, so the line is compiled, and Option Errors is no option of UBE (the owner dropped it, 2026-12-23).
+compiler-exit = 1
+message = {source}(4,8): error:

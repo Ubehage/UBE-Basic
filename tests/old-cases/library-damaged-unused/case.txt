@@ -1,0 +1,6 @@
+# A library procedure that no program uses is not read (since 0.0.158; T27): the damaged Two of
+# library-damaged-module does not stop a program that does not call it.
+compiler-exit = 0
+library = badlib
+no-message = yes
+program-exit = 1

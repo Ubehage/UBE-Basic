@@ -1,0 +1,6 @@
+Type=Exe
+Module=AddrMain; AddrMain.bas
+Module=AddrTwo; AddrTwo.bas
+Class=AddrBox; AddrBox.cls
+Name="AddrOf"
+Console=Yes

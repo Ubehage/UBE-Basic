@@ -1,0 +1,14 @@
+# CStr of Doubles and Singles, and Round, give the same texts as the exact way over many values (random bit
+# patterns of every exponent, decimals, exact halves, powers of ten and their neighbours, next to 10^15), and are
+# fast (since 0.0.163, the fast way first): 300,000 CStr of 1/3, 1.5E+300 and 1.5E-300 take under 0.3 s (about
+# 0.03 s; 1.47 s before; VB6 about 0.04 s). The checksums are UBE's from 0.0.162 (the exact way, checked against
+# VB6 by the other CStr cases): VB6 writes the PC's decimal separator. The time-limit of its own makes it run
+# alone, with the speed tests.
+# Linux: ProgramLinux.UBE (Module1Linux.bas), memmove and clock_gettime, the limit times UBE_TESTS_FACTOR; the same output.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000
+linux-source = ProgramLinux.UBE
+linux-program-output = output-linux.txt

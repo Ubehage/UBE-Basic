@@ -1,0 +1,5 @@
+# A library from before the Mid$ statement (everything else as now): a message naming what is missing, no crash.
+compiler-exit = 1
+library = lib
+message = {source}(4,3): error:
+message = StringPut

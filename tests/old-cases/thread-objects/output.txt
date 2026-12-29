@@ -1,0 +1,3 @@
+made 200001 ended 120000
+shared ended 120001
+made 600000 collected True

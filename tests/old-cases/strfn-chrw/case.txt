@@ -1,0 +1,4 @@
+# ChrW$ and ChrW: one character of a code; 0 is a character too.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

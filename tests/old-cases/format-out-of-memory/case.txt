@@ -1,0 +1,8 @@
+# Format with the memory full fails the statement with error 7 (T38, 0.0.224): before, a helper's lost error 7
+# gave "", a cut text or a wrong number, and a half-read setting or format stayed for later calls. Once memory
+# is back every format gives what it gave before. The exit code is 100000 plus a bit for each check that does
+# not hold.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64

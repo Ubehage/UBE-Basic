@@ -1,0 +1,11 @@
+Type=Exe
+Module=Small; Small.bas
+Form=WithIcon.frm
+IconForm="WithIcon"
+ResFile32="icon1.res"
+Startup="Sub Main"
+ExeName32="icon1.exe"
+Name="SmallProject"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

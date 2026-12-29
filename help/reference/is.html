@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/is.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Is - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/is.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Is</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Compares two object references.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = object1 Is object2
+result = object1 Is Nothing</code></pre>
+<dl>
+<dt><code>object1</code>, <code>object2</code></dt><dd>Object variables, or expressions that return an object.</dd>
+<dt><code>result</code></dt><dd><code>True</code> if both operands refer to the same object, or if both are <a href="../reference/empty-null-nothing.html">Nothing</a>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Is</code> compares the references, not the contents of the objects. For two different objects with the same contents, the result is <code>False</code>.</li>
+<li><code>x Is Nothing</code> tests whether a variable does not refer to an object. For the opposite test, write <code>Not x Is Nothing</code>.</li>
+<li>A variable declared <a href="../reference/new.html">As New</a> creates its object as soon as it is used, so <code>x Is Nothing</code> is always <code>False</code> for it.</li>
+<li>Comparing numbers or strings with <code>Is</code> causes a compiler error. A <a href="../reference/variant.html">Variant</a> that does not contain an object raises error 424 (Object required).</li>
+<li>The keyword <code>Is</code> has two other uses: <a href="../reference/typeof.html">TypeOf ... Is</a> tests the class of an object, and <code>Case Is</code> introduces a comparison in a <a href="../reference/select-case.html">Select Case</a> statement.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, <code>Team</code> and <code>Copy</code> refer to the same Collection. <code>Other</code> refers to a different Collection, although its contents are the same.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Team As Collection, Copy As Collection, Other As Collection
+
+    Console.Show
+    Set Team = New Collection
+    Set Copy = Team                      ' the same Collection
+    Set Other = New Collection           ' a different Collection
+
+    Copy.Add "Mona"
+    Other.Add "Mona"
+    Console.WriteLine "Players in Team: " &amp; Team.Count
+    Console.WriteLine "Copy is Team:  " &amp; (Copy Is Team)
+    Console.WriteLine "Other is Team: " &amp; (Other Is Team)
+
+    Set Other = Nothing
+    If Other Is Nothing Then Console.WriteLine "Other has no list now."
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Players in Team: 1
+Copy is Team:  True
+Other is Team: False
+Other has no list now.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/set.html">Set</a><a href="../reference/typeof.html">TypeOf</a><a href="../reference/isobject.html">IsObject</a><a href="../learn/object-life.html">Lesson: Lifetime of objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/like.html">&larr; Like</a><a class="next" href="../reference/typeof.html">TypeOf &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

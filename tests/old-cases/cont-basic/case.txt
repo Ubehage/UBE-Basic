@@ -1,0 +1,4 @@
+# Line continuation (" _" at the end of a line) in parameters, Dim, expressions, arguments and If; a comment
+# that ends in " _" goes on in the next line, also after Rem (VB6, measured 2026-12-10: C = 5 there).
+compiler-exit = 0
+program-exit = 5303

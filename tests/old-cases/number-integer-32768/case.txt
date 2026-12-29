@@ -1,0 +1,4 @@
+# 32768% does not fit, also after a minus sign (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(2,11): error:
+message = Integer

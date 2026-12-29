@@ -1,0 +1,4 @@
+# Name <old> As <new> (renaming a file) is not supported yet; Name itself stays a name (vb6-words-as-names).
+compiler-exit = 1
+message = {source}(6,3): error:
+message = Name ... As (renaming a file) is not supported yet.

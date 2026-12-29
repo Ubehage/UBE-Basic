@@ -1,0 +1,1 @@
+tests/step3/shadow\Strings.bas(0): error: the name Strings is given to two modules

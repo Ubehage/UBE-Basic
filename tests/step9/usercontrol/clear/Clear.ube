@@ -1,0 +1,12 @@
+Type=Exe
+Module=Tests; Tests.bas
+Module=Inputs; ..\..\events\Inputs.bas
+Form=Form1.frm
+UserControl=Round.ctl
+UserControl=Ink.ctl
+UserControl=Asks.ctl
+UserControl=Holder.ctl
+Startup="Sub Main"
+Name="Clear"
+Title="Clear"
+ExeName32="Clear.exe"

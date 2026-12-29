@@ -1,0 +1,5 @@
+# In a false block a line that is only " _" goes on in the next one, where Rem still starts a comment, as on a compiled
+# line: an invisible character after it gives the comment's message (until 0.0.301 the _ ended the statement's start,
+# and the message lacked ", not even in a comment").
+compiler-exit = 1
+message = {source}(8,13): error: The character U+200B is invisible or a special space; it is never allowed in UBE source, not even in a comment.

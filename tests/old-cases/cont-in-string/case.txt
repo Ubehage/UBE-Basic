@@ -1,0 +1,3 @@
+# " _" inside a string is part of the string, not a line continuation.
+compiler-exit = 0
+program-exit = 3

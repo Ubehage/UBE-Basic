@@ -1,0 +1,3 @@
+# Several constants on one line, each from the ones above (VB6: K = 3, L = 1).
+compiler-exit = 0
+program-exit = 1131

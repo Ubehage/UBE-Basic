@@ -1,0 +1,4 @@
+# A day that does not exist in the month-first form (VB6 reads it as 13 November; the IDE then writes #11/13/2026#).
+compiler-exit = 1
+message = {source}(4,7)
+message = does not exist

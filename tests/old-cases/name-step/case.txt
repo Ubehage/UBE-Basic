@@ -1,0 +1,5 @@
+# Step as a name, as VB6 takes it (0.0.177; owner, 2026-12-14: "Yes, Step as a variable name should be supported."). VB6's output, measured 2026-12-14.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

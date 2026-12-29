@@ -1,0 +1,4 @@
+# Mid with 4 arguments, the last named (VB6: Wrong number of arguments or invalid property assignment, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = Mid takes at most 3 arguments (String, Start, Length); 4 are given here (VB6: Wrong number of arguments or invalid property assignment).

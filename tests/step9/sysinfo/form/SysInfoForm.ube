@@ -1,0 +1,8 @@
+Type=Exe
+Object={6FBA474E-43AC-11CE-9A0E-00AA0062BB4C}#1.0#0; SYSINFO.OCX
+Form=InfoForm.frm
+Form=InfoMdi.frm
+Module=FormTest; FormTest.bas
+Startup="Sub Main"
+Name="SysInfoForm"
+Console=Yes

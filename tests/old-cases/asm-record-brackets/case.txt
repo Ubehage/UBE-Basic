@@ -1,0 +1,4 @@
+# Asm (T40): a record by name in [ ] is its place, moved by what is added with + ([R + 4], [R + rdx*4]); a
+# record's member by name (R.B) is that member, with its size; lea gives the place's address.
+compiler-exit = 0
+program-exit = 42

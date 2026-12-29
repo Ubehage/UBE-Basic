@@ -1,0 +1,4 @@
+# Only an array of the same type can be stored into an array (VB6, measured 2026-12-16: Can't assign to array).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = only an array of Long can be stored in it; A is an array of Integer (VB6: Can't assign to array).

@@ -1,0 +1,3 @@
+# A start beyond the end never runs; the counter keeps the start (VB6: 0 5).
+compiler-exit = 0
+program-exit = 5

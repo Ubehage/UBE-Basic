@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/printer.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Printer - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/printer.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Screen, clipboard and printer</p>
+<header class="page-head"><h1>Printer</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Prints text and drawings on paper.</p>
+<!-- body -->
+<section id="overview">
+<p>The <code>Printer</code> object prints text and graphics. Its drawing members are the same as those of a form. <code>EndDoc</code> ends the document and sends it to the printer. By default, <code>Printer</code> represents the default printer of the system. The guide <a href="../forms/printing.html">Printing</a> explains how to print a page.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The <code>Printer</code> object is not yet available on Linux. There, write the text to a file with <a href="../reference/print-file.html">Print #</a> instead, which the user can print with another program.</p></aside>
+<h3>Document</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>NewPage</code></td><td>Ends the current page and starts a new one. <code>CurrentX</code> and <code>CurrentY</code> are set to the upper-left corner.</td></tr>
+<tr><td><code>EndDoc</code></td><td>Ends the document and prints it. It has no effect if no document is open.</td></tr>
+<tr><td><code>KillDoc</code></td><td>Cancels the document. It has no effect if no document is open. Pages that were already sent to the printer may still be printed.</td></tr>
+<tr><td><code>Page</code></td><td>Long: the number of the current page, starting at 1. It is 1 again after <code>EndDoc</code> and <code>KillDoc</code>. Read-only.</td></tr>
+</tbody>
+</table>
+<h3>Text and graphics</h3>
+<p>These members work as on a form, but there is no <code>Point</code>, <code>Cls</code>, <code>AutoRedraw</code> or <code>BackColor</code>. The origin of the coordinates is the upper-left corner of the printable area.</p>
+<table>
+<thead><tr><th>Members</th><th>Page</th></tr></thead>
+<tbody>
+<tr><td><code>Print</code>, <code>TextWidth</code>, <code>TextHeight</code></td><td><a href="../forms/print-method.html">Print method</a>, <a href="../forms/textwidth-textheight.html">TextWidth and TextHeight</a></td></tr>
+<tr><td><code>Line</code>, <code>Circle</code>, <code>PSet</code>, <code>PaintPicture</code></td><td><a href="../forms/line-method.html">Line method</a>, <a href="../forms/circle.html">Circle</a>, <a href="../forms/pset-point.html">PSet and Point</a>, <a href="../forms/paintpicture.html">PaintPicture</a></td></tr>
+<tr><td><code>ScaleMode</code>, <code>Scale</code> and the other scale members, <code>CurrentX</code>, <code>CurrentY</code></td><td><a href="../forms/scale.html">Scale members</a></td></tr>
+<tr><td><code>DrawWidth</code>, <code>DrawStyle</code>, <code>DrawMode</code>, <code>FillStyle</code>, <code>FillColor</code></td><td><a href="../forms/pens-fills.html">Pen and fill properties</a></td></tr>
+<tr><td><code>Font</code> and the other font properties, <code>ForeColor</code></td><td><a href="../forms/font-properties.html">Font properties</a>, <a href="../forms/appearance.html">Colors and borders</a></td></tr>
+<tr><td><code>hDC</code></td><td><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a></td></tr>
+</tbody>
+</table>
+<h3>Page setup</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Orientation</code></td><td>Integer</td><td>1 portrait, 2 landscape.</td></tr>
+<tr><td><code>PaperSize</code></td><td>Integer</td><td>The paper size: <code>vbPRPSA4</code> (9), <code>vbPRPSLetter</code> (1) and many others.</td></tr>
+<tr><td><code>Width</code>, <code>Height</code></td><td>Long</td><td>The size of the paper in twips. Setting them selects a custom paper size. If the printer does not support the size, the paper does not change and no error is raised.</td></tr>
+<tr><td><code>PaperBin</code></td><td>Integer</td><td>The paper source.</td></tr>
+<tr><td><code>Copies</code></td><td>Long</td><td>The number of copies.</td></tr>
+<tr><td><code>Duplex</code></td><td>Integer</td><td>1 single-sided; 2 double-sided, flipped on the long edge like a book; 3 double-sided, flipped on the short edge.</td></tr>
+<tr><td><code>ColorMode</code></td><td>Integer</td><td>1 monochrome, 2 color.</td></tr>
+<tr><td><code>PrintQuality</code></td><td>Integer</td><td>-1 (draft) to -4 (high), or the resolution in dots per inch.</td></tr>
+<tr><td><code>Zoom</code></td><td>Long</td><td>The scale of the printed output in percent. Some drivers, such as that of "Microsoft Print to PDF", ignore it.</td></tr>
+</tbody>
+</table>
+<h3>Printer information</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>DeviceName</code></td><td>String</td><td>The name of the printer.</td></tr>
+<tr><td><code>DriverName</code></td><td>String</td><td>The name of the printer driver.</td></tr>
+<tr><td><code>Port</code></td><td>String</td><td>The port to which the printer is connected.</td></tr>
+<tr><td><code>TwipsPerPixelX</code>, <code>TwipsPerPixelY</code></td><td>Single</td><td>The width and height of a printer dot in twips.</td></tr>
+<tr><td><code>Fonts(i)</code>, <code>FontCount</code></td><td>String, Long</td><td>The names of the available fonts, with an index from 0 to <code>FontCount - 1</code>, and their number. Another index returns an empty string.</td></tr>
+<tr><td><code>TrackDefault</code></td><td>Boolean</td><td>If True (default), <code>Printer</code> changes to the new default printer when the user selects another one, but not while a document is open. Setting <code>Printer</code> to an item of <code>Printers</code> sets it to False.</td></tr>
+</tbody>
+</table>
+<p>All of these except <code>TrackDefault</code> are read-only.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The first output starts the document. It does not have to be opened explicitly.</li>
+<li>If a document is still open when the program terminates, it is printed. It is also printed if another printer is assigned to <code>Printer</code> and no other reference to the previous one exists.</li>
+<li>The name of the document in the print queue is <a href="../reference/app.html">App.Title</a>.</li>
+<li>If a line printed with <code>Print</code> does not fit at the bottom of the page, a new page starts automatically. A line that is too wide is cut off at the right edge.</li>
+<li>The page setup cannot be changed after the first output on a page; the attempt raises error 396. Change it before the document starts, or after <code>NewPage</code> and before the next output. The pages of a document can have different orientations.</li>
+<li>The initial font is Arial, 8.25 points. A font size is rounded to whole printer dots, so <code>FontSize</code> can return 8.28 after 8.25 was assigned. A font name that the printer does not have selects a similar font and does not raise an error.</li>
+<li><code>EndDoc</code>, <code>KillDoc</code> and <code>NewPage</code> do not change the font, the scale or the page setup.</li>
+<li><code>ScaleWidth</code> and <code>ScaleHeight</code> return the size of the printable area, which is slightly smaller than the paper for most printers.</li>
+<li>The available paper sizes, paper sources and color modes depend on the printer. The constants are listed in <a href="../forms/printer-constants.html">Clipboard and printer constants</a>.</li>
+</ul>
+<h3>Selecting a printer</h3>
+<p><code>Set Printer = Printers(1)</code> selects another printer, and <code>Set Printer = Nothing</code> selects the default printer again. See <a href="../forms/printers.html">Printers</a>.</p>
+<p>A variable of type <code>Printer</code> can refer to a printer. <code>New Printer</code> is not possible.</p>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>380</td><td>The printer does not support the value, for example an unknown paper size or 0 copies. The property keeps its previous value.</td></tr>
+<tr><td>396</td><td>A property of the page setup was set after the first output on the page.</td></tr>
+<tr><td>482</td><td>Printing failed, the user canceled it in a dialog box of the printer driver, or no printer is installed.</td></tr>
+<tr><td>484</td><td><code>DeviceName</code>, <code>DriverName</code> or <code>Port</code> was used and no printer is installed.</td></tr>
+</tbody>
+</table>
+<h3>Linux</h3>
+<p>The planned implementation for Linux sends the pages to CUPS, the standard printing system. <code>DeviceName</code> is the name of the printer queue.</p>
+<h3>Differences from VB6</h3>
+<ul>
+<li><code>Page</code> and <code>Copies</code> are Long, and <code>hDC</code> is a LongPtr.</li>
+<li>Each item of <code>Printers</code> can print independently.</li>
+<li>If <code>FontTransparent</code> is True, existing output remains visible behind printed text. VB6 always printed a white background.</li>
+<li><code>Set Printer = Nothing</code> selects the default printer.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a gift voucher with the name that the user enters. The page uses millimeters, and each line of text is centered in the frame.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="voucher" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FVoucher.Show
+End Sub</code></pre>
+<p class="file-name">FVoucher.frm</p>
+<pre data-example="voucher" data-file="FVoucher.frm"><code>VERSION 5.00
+Begin VB.Form FVoucher
+   Caption         =   "Gift voucher"
+   ClientHeight    =   1500
+   ClientWidth     =   4800
+   StartUpPosition =   2
+   Begin VB.Label lblName
+      Caption         =   "Name:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   285
+      Width           =   720
+   End
+   Begin VB.TextBox txtName
+      Height          =   315
+      Left            =   1080
+      TabIndex        =   1
+      Text            =   "Ada Jensen"
+      Top             =   240
+      Width           =   3480
+   End
+   Begin VB.CommandButton cmdPrint
+      Caption         =   "&amp;Print"
+      Default         =   -1
+      Height          =   375
+      Left            =   3240
+      TabIndex        =   2
+      Top             =   840
+      Width           =   1320
+   End
+End
+Attribute VB_Name = "FVoucher"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdPrint_Click()
+    On Error GoTo Failed
+
+    ' Page setup, before the first output
+    Printer.PaperSize = vbPRPSA4
+    Printer.Orientation = vbPRORPortrait
+    Printer.ScaleMode = vbMillimeters
+
+    ' A frame of 150 x 70 mm, and centered text in it
+    Printer.DrawWidth = 6
+    Printer.Line (30, 30)-(180, 100), RGB(0, 90, 160), B
+    Printer.FontName = "Arial"
+    PrintCentered "Gift voucher", 28, 38
+    PrintCentered txtName.Text, 20, 58
+    PrintCentered "One day at the swimming pool", 12, 80
+    Printer.EndDoc
+    MsgBox "Sent to " &amp; Printer.DeviceName, vbInformation
+    Exit Sub
+
+Failed:
+    ' For example error 482, if the user cancels in the printer driver
+    MsgBox "Not printed: " &amp; Err.Description, vbExclamation
+    Printer.KillDoc
+End Sub
+
+Private Sub PrintCentered(ByVal Text As String, ByVal Size As Single, _
+    ByVal Y As Single)
+    Printer.FontSize = Size
+    Printer.CurrentX = 105 - Printer.TextWidth(Text) / 2
+    Printer.CurrentY = Y
+    Printer.Print Text
+End Sub</code></pre>
+<p>Enter a name and click Print. The page contains a blue frame with three centered lines: the title, the name and the gift. A message box displays the name of the printer. To test the program without paper, make "Microsoft Print to PDF" the default printer: Windows then asks for a file name. If you cancel this dialog box, the program displays "Not printed: Printer error".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/printing.html">Printing</a><a href="../forms/printers.html">Printers</a><a href="../forms/print-method.html">Print method</a><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/printer-constants.html">Clipboard and printer constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/clipboard.html">&larr; Clipboard</a><a class="next" href="../forms/printers.html">Printers &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

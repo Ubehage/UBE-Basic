@@ -1,0 +1,4 @@
+# = is missing.
+compiler-exit = 1
+message = {source}(3,9): error:
+message = =

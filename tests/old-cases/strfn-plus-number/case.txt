@@ -1,0 +1,4 @@
+# AscW gives a number: + with a number is fine.
+compiler-exit = 0
+no-message = yes
+program-exit = 66

@@ -1,0 +1,3 @@
+# A string in quotes that is no number, stored in a Long, is error 13 and the Long keeps its value (T10.5).
+compiler-exit = 0
+program-exit = 8

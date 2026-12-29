@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/like.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Like - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/like.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Like</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Compares a string with a pattern.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = text Like pattern</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>The string to test. A number is converted to a string first.</dd>
+<dt><code>pattern</code></dt><dd>A string that describes the required form of <code>text</code>. The following characters have a special meaning:</dd>
+</dl>
+<table>
+<tr><th>In the pattern</th><th>Matches</th></tr>
+<tr><td><code>?</code></td><td>Any single character</td></tr>
+<tr><td><code>*</code></td><td>Any number of characters, including none</td></tr>
+<tr><td><code>#</code></td><td>One digit, 0 to 9</td></tr>
+<tr><td><code>[abc]</code></td><td>One of the characters in the brackets</td></tr>
+<tr><td><code>[a-z]</code></td><td>One character in the range a to z</td></tr>
+<tr><td><code>[!abc]</code></td><td>One character that is not in the brackets</td></tr>
+<tr><td>Any other character</td><td>Itself</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The pattern must match the whole string. To search for a substring, write <code>*</code> on both sides: <code>Like "*sun*"</code>.</li>
+<li>The comparison is case-sensitive, unless the module contains <a href="../reference/option-compare.html">Option Compare Text</a>. <code>[a-z]</code> then also matches uppercase letters.</li>
+<li>Brackets can contain several characters and ranges: <code>[A-Za-z0-9_]</code>.</li>
+<li>To match one of the special characters itself, enclose it in brackets: <code>[*]</code>, <code>[?]</code>, <code>[#]</code>, <code>[[]</code>. Outside brackets, <code>]</code> and <code>!</code> have no special meaning.</li>
+<li>A <code>-</code> at the beginning or end of the brackets matches a hyphen.</li>
+<li>Error 93 (Invalid pattern string) occurs if the pattern contains a <code>[</code> without <code>]</code>, or a range in descending order, such as <code>[z-a]</code>.</li>
+<li>If either operand is <a href="../language/null.html">Null</a>, the result is Null.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>UBE validates the whole pattern each time. VB6 detects an error in the pattern only if the comparison reaches it.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program validates product codes. A valid code consists of two uppercase letters, a hyphen and four digits.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Code As Variant
+
+    Console.Show
+    For Each Code In Array("DK-2041", "dk-2041", "DK-20A1", "DK-20417")
+        If Code Like "[A-Z][A-Z]-####" Then
+            Console.WriteLine Code &amp; "  is right"
+        Else
+            Console.WriteLine Code &amp; "  is not a code"
+        End If
+    Next Code
+
+    Console.WriteLine "report.txt" Like "*.txt"
+    Console.WriteLine "What now?" Like "*[?]"       ' ends with a ?
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>DK-2041  is right
+dk-2041  is not a code
+DK-20A1  is not a code
+DK-20417  is not a code
+True
+True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/comparison-operators.html">Comparison operators</a><a href="../reference/instr.html">InStr</a><a href="../reference/option-compare.html">Option Compare</a><a href="../reference/replace.html">Replace</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/comparison-operators.html">&larr; Comparison operators</a><a class="next" href="../reference/is.html">Is &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

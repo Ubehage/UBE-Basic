@@ -1,0 +1,4 @@
+Type=Exe
+Module=StrLeak; StrLeak.bas
+Name="StrLeak"
+Console=Yes

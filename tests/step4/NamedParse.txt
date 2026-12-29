@@ -1,0 +1,2 @@
+tests/step4/NamedParse.bas(6): error: an argument by position cannot follow a named argument (Name:=value), found '2'
+tests/step4/NamedParse.bas(10): error: expected a value, found the end of the line

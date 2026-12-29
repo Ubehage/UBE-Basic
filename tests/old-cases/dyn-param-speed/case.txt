@@ -1,0 +1,3 @@
+# A million calls with a fixed and a dynamic array each.
+compiler-exit = 0
+program-exit = 10000

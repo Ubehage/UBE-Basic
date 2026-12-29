@@ -1,0 +1,13 @@
+tests/step7/FileErr.bas(17): error: Input # cannot read a whole array
+tests/step7/FileErr.bas(20): error: Input # cannot read a Thread
+tests/step7/FileErr.bas(23): error: Input # cannot read a Plain
+tests/step7/FileErr.bas(26): error: a constant cannot be changed
+tests/step7/FileErr.bas(29): error: Line Input needs a String or a Variant (an Integer is given)
+tests/step7/FileErr.bas(32): error: Get cannot take an object variable, or a Type that has one
+tests/step7/FileErr.bas(35): error: Get cannot take an object variable, or a Type that has one
+tests/step7/FileErr.bas(38): error: Get needs a variable, an element of an array or a member of a Type
+tests/step7/FileErr.bas(41): error: Put cannot take an object variable, or a Type that has one
+tests/step7/FileErr.bas(44): error: a whole array cannot be written with Print or Write
+tests/step7/FileErr.bas(47): error: a Plain cannot be written with Print or Write
+tests/step7/FileErr.bas(50): error: a whole array cannot be written with Print or Write
+tests/step7/FileErr.bas(53): error: unknown procedure Name

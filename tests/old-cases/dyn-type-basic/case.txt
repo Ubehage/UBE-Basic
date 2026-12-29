@@ -1,0 +1,4 @@
+# A dynamic array in a Type: no elements until ReDim (LBound/UBound error 9), ReDim, Preserve, Erase,
+# Strings, Erase of a fixed array in a record, and ReDim .V inside With (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 92573924

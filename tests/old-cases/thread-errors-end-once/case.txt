@@ -1,0 +1,5 @@
+# Eight threads fail at once with an error none handles: the message comes once and whole, exit code 1 (0.0.300;
+# the threads that come second wait until the first has ended the program). CreateThread, Linux pthread_create (#If).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt

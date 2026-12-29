@@ -1,0 +1,4 @@
+# A local constant named Null (T34 a7; VB6: Syntax error, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(2,9): error:
+message = "Null" is a reserved word of the language; it cannot be the name of a constant (VB6: Syntax error).

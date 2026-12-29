@@ -1,0 +1,4 @@
+# The member after 2147483647: VB6 makes it -2147483648 without a word; UBE refuses it (an obvious error).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = does not fit in a Long

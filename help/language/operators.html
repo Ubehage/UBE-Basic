@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/operators.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Expressions and operators - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/operators.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Expressions and operators</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">All operators, and how expressions are evaluated.</p>
+<!-- body -->
+<section id="overview">
+<p>An expression is a combination of values, names, function calls and operators that is evaluated to a result. This page lists all operators and describes how UBE evaluates an expression.</p>
+<h2>Operators</h2>
+<table>
+<tr><th>Group</th><th>Operators</th><th>Operation</th></tr>
+<tr><td>Arithmetic</td><td><code>^</code> <code>-</code> <code>*</code> <code>/</code> <code>\</code> <code>Mod</code> <code>+</code> <code>-</code></td><td><a href="../reference/power-operator.html">Exponentiation</a>, <a href="../reference/arithmetic-operators.html">negation, multiplication, addition and subtraction</a>, <a href="../reference/division-operator.html">division</a>, <a href="../reference/integer-division-operator.html">integer division</a>, <a href="../reference/mod.html">remainder</a></td></tr>
+<tr><td>Concatenation</td><td><code>&amp;</code></td><td><a href="../reference/concatenation-operator.html">Concatenates two strings</a></td></tr>
+<tr><td>Comparison</td><td><code>=</code> <code>&lt;&gt;</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code></td><td><a href="../reference/comparison-operators.html">Compare numbers, strings and dates</a></td></tr>
+<tr><td>Pattern and object tests</td><td><code>Like</code> <code>Is</code> <code>TypeOf ... Is</code></td><td><a href="../reference/like.html">Compares a string with a pattern</a>, <a href="../reference/is.html">compares two object references</a>, <a href="../reference/typeof.html">tests the class of an object</a></td></tr>
+<tr><td>Logical and bitwise</td><td><code>Not</code> <code>And</code> <code>Or</code> <code>Xor</code> <code>Eqv</code> <code>Imp</code></td><td><a href="../reference/not.html">Negation</a>, <a href="../reference/and.html">conjunction</a>, <a href="../reference/or.html">disjunction</a>, <a href="../reference/xor.html">exclusive or</a>, <a href="../reference/eqv.html">equivalence</a>, <a href="../reference/imp.html">implication</a></td></tr>
+<tr><td>Address</td><td><code>AddressOf</code></td><td><a href="../reference/addressof.html">Returns the address of a procedure</a></td></tr>
+</table>
+</section>
+<section id="order"><h2>Order of evaluation</h2>
+<p>Arithmetic operators are evaluated first, then <code>&amp;</code>, then comparisons, then <code>Not</code>, <code>And</code> and the other logical operators. <a href="../tables/precedence.html">Operator precedence</a> contains the complete list. Operators of equal precedence are evaluated from left to right.</p>
+<ul>
+<li><code>2 + 3 * 4</code> is 14, because <code>*</code> has higher precedence than <code>+</code>.</li>
+<li><code>(2 + 3) * 4</code> is 20, because the expression in parentheses is evaluated first.</li>
+<li><code>10 - 4 - 3</code> is 3, because the subtractions are evaluated from left to right.</li>
+<li><code>Age &gt;= 13 And Age &lt;= 19</code> requires no parentheses, because comparisons have higher precedence than <code>And</code>.</li>
+</ul>
+<p>Use parentheses wherever the order is not obvious to a reader. They do not make the program slower.</p>
+</section>
+<section id="equals"><h2>Assignment and comparison with =</h2>
+<p>At the start of a statement, <code>=</code> assigns a value: <code>Total = 5</code>. Within an expression it compares: <code>If Total = 5 Then</code>. The statement <code>Same = A = B</code> therefore compares <code>A</code> with <code>B</code> and stores <code>True</code> or <code>False</code> in <code>Same</code>.</p>
+</section>
+<section id="sides"><h2>Both operands are always evaluated</h2>
+<p>In <code>A And B</code>, <code>B</code> is evaluated even if <code>A</code> is <code>False</code>. There is no short-circuit evaluation. If the second condition is only valid when the first is True, use a nested <a href="../reference/if.html">If</a> statement:</p>
+<pre class="plain"><code>If Not Customer Is Nothing Then
+    If Customer.Debt &gt; 0 Then SendReminder Customer
+End If</code></pre>
+<p>If the two conditions were combined with <code>And</code>, <code>Customer.Debt</code> would raise error 91 (Object variable or With block variable not set) when <code>Customer</code> is <a href="../reference/empty-null-nothing.html">Nothing</a>.</p>
+</section>
+<section id="types"><h2>Type of the result</h2>
+<p>The operands can have different types. <code>"5" * 2</code> is the number 10, and <code>5 &amp; 2</code> is the string "52". <a href="../language/arithmetic.html">Numeric calculations</a> describes the result type of each calculation and when an overflow occurs. A calculation with <a href="../language/null.html">Null</a> returns Null.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates a phone bill. The comments show the order in which the operators are evaluated.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Minutes As Long, Extra As Long, Price As Currency
+    Dim Loyal As Boolean, Cheap As Boolean
+
+    Console.Show
+    Minutes = 340: Loyal = True
+
+    Extra = Minutes - 5 * 60              ' * before -
+    Price = 9.5 + Extra * 0.12            ' * before +
+    Cheap = Price &lt; 20 And Loyal          ' &lt; before And
+    Console.WriteLine "Minutes above five hours: " &amp; Extra
+    Console.WriteLine "Price: " &amp; Price
+    Console.WriteLine "Price with discount: " &amp; (Price - 2)
+    Console.WriteLine "Cheap: " &amp; Cheap
+    Console.WriteLine "Call time: " &amp; Minutes \ 60 &amp; " h " _
+        &amp; Minutes Mod 60 &amp; " min"         ' \ and Mod before &amp;
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Minutes above five hours: 40
+Price: 14.3
+Price with discount: 12.3
+Cheap: True
+Call time: 5 h 40 min</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/precedence.html">Operator precedence</a><a href="../language/arithmetic.html">Numeric calculations</a><a href="../language/text-comparison.html">Comparing and sorting strings</a><a href="../learn/numbers.html">Lesson: Numbers and calculations</a><a href="../learn/decisions.html">Lesson: Conditional statements</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/rset.html">&larr; RSet</a><a class="next" href="../tables/precedence.html">Operator precedence &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

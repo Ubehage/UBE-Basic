@@ -1,0 +1,25 @@
+== call field
+init o1
+init o2
+e 1
+term e
+term f
+== element field
+init o3
+  a2 2
+== field byref
+  a2
+init o4
+  o
+== nothing element
+init o5
+term n
+  91
+init o6
+term z
+  91
+  91
+== erase
+term a2
+term o
+main end

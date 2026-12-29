@@ -1,0 +1,5 @@
+# A Function's array of 2 million Longs (8 MB) goes to the caller without a copy and the old one is given
+# back: 150 such arrays made (taken, copied in from a local array, and unused) in a 40 MB limit.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 40

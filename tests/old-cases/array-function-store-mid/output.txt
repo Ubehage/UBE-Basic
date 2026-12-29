@@ -1,0 +1,5 @@
+a length inFvsl err 0
+b start past end inFvs err 5
+c start 0 inFvs err 5
+d empty element inFvs err 5
+done

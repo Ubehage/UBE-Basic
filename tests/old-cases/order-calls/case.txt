@@ -1,0 +1,3 @@
+# Calls are made in the order they are written, whatever the operators (VB6 native: 321; UBE: 123).
+compiler-exit = 0
+program-exit = 123

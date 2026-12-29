@@ -1,0 +1,1659 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  Persistable = 0  'NotPersistable
+  DataBindingBehavior = 0  'vbNone
+  DataSourceBehavior  = 0  'vbNone
+  MTSTransactionMode  = 0  'NotAnMTSObject
+END
+Attribute VB_Name = "ComTypes"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' The type libraries of a project's Reference= lines (compiler/DESIGN.md "References"). For every type of them that the program
+' names a class module is written here, in UBE: its members call the object's own functions. Constants, Types and functions of DLLs of
+' one library come into one standard module. Only what the program names, by any of its identifiers, is written, and what that needs.
+Option Explicit
+
+Private Const FLAG_RESTRICTED As Long = 1          ' of a function
+Private Const FLAG_APPOBJECT As Long = 1           ' its members can be used without an object
+Private Const FLAG_PREDECLARED As Long = 8         ' its name is also an object
+Private Const FLAG_CREATE As Long = 2              ' of a class: New may make it
+Private Const IN_PARAM As Long = 1
+Private Const OUT_PARAM As Long = 2
+Private Const LCID_PARAM As Long = 4
+Private Const OPT_PARAM As Long = 16
+Private Const IDISPATCH_ID As String = "00020400-0000-0000-C000-000000000046"
+Private Const IUNKNOWN_ID As String = "00000000-0000-0000-C000-000000000046"
+Private Const STDOLE_ID As String = "00020430-0000-0000-C000-000000000046"
+Private Const SOME_OBJECT As Long = -2
+Private Const CELLS As Long = 10                   ' the LongLongs that one converted argument takes (std-lib's SysCom.ComArg)
+
+' What a value is for UBE (MapDesc)
+Private Const MK_NONE As Long = 0                  ' it cannot be used
+Private Const MK_NUMBER As Long = 1                ' a whole number, a Boolean, an address
+Private Const MK_FLOAT As Long = 2
+Private Const MK_CURRENCY As Long = 3
+Private Const MK_TEXT As Long = 4                  ' a BSTR
+Private Const MK_VARIANT As Long = 5
+Private Const MK_OBJECT As Long = 6
+Private Const MK_ARRAY As Long = 7
+Private Const MK_RECORD As Long = 8
+Private Const MK_WIDE As Long = 9                  ' the address of a text in UTF-16
+Private Const MK_NARROW As Long = 10               ' the same in the ANSI code page
+Private Const MK_DECIMAL As Long = 11
+
+Private Const RK_NONE As Long = 1                  ' kinds of records: one that UBE has no form for,
+Private Const RK_PLAIN As Long = 2                 ' one that a Type holds as it is, one with members of another form
+Private Const RK_RICH As Long = 3
+
+Private Type Mapped
+    Kind As Long
+    Level As Long                                  ' 0: the value itself, 1: its address
+    Text As String                                 ' the type in UBE
+    Vt As Long
+    Size As Long                                   ' of a record: its bytes
+    Rich As Boolean                                ' of a record: it has texts, objects or arrays, which each side holds in a form of its own
+    Dims As String                                 ' of a member of a record: its bounds
+    Own As String                                  ' of an object in the component's own library: "_Class", or "*" for a class that it does not have
+End Type
+Private Type TwoLongs
+    A As Long
+    B As Long
+End Type
+Private Type OneDouble
+    D As Double
+End Type
+Private Type OneSingle
+    S As Single
+End Type
+Private Type OneCurrency
+    C As Currency
+End Type
+
+Public Whole As Boolean                            ' the option -whole: everything is written, named or not
+Public Folder As String                            ' where the project file is
+Public Problems As String                          ' libraries that were not found, one per line
+
+Private mLib() As TypeLibrary
+Private mLibGuid() As String
+Private mLibShown() As Boolean                     ' a Reference= line names it: its names are the program's to use
+Private mLibFirst() As Long                        ' where its types start in mType
+Private mLibText() As TextBuilder                  ' its standard module
+Private mLibCount As Long
+Private mType() As TlbType
+Private mTypeLib() As Long
+Private mWanted() As Boolean
+Private mTypeCount As Long
+Private mQueue() As Long
+Private mQueued As Long
+Private mName() As String                          ' the program's identifiers, small letters
+Private mNext() As Long
+Private mHead(0 To 4095) As Long
+Private mNames As Long
+
+' What was written, one entry per module
+Private mOutName() As String
+Private mOutText() As String
+Private mOutType() As Long                         ' the type in mType, or -1 for a library's standard module
+Private mOutLib() As Long
+Private mRecord() As Long                          ' per type: what RecordKind said, 0 before
+Private mOutIds() As String                        ' a class's events: their numbers
+Private mOutClass() As Boolean                     ' a class that ComServer wrote
+Private mOutCount As Long
+Private mAgain As New Collection                   ' Enums that have a name of an earlier one
+Private mAgainLib As New Collection                ' and their libraries
+Private mApps As New Collection                    ' the modules for objects that a program need not name
+Private mAppLib As New Collection
+Private mFaces As String                           ' " name name ": what the program implements, small letters
+Private mFace As TextBuilder                       ' WriteFace: the functions that COM calls
+Private mFaceName As String                        ' what they give the call to
+Private mOwn As Long                               ' the library of the component that is made, -1: none
+Private mServer As ComServer
+Private mFaceAt As Long                            ' where WriteFace put what it wrote
+Private mLibFile() As String                       ' the names of the libraries' files
+Private mAll As Boolean                            ' every member is written
+Private mSlots As Long                             ' how many members the table has
+
+Private Sub Class_Initialize()
+    ReDim mRecord(0 To 15)
+    mOwn = -1
+    ReDim mLib(0 To 7): ReDim mLibGuid(0 To 7): ReDim mLibShown(0 To 7): ReDim mLibFirst(0 To 8): ReDim mLibText(0 To 7): ReDim mLibFile(0 To 7)
+    ReDim mType(0 To 255): ReDim mTypeLib(0 To 255): ReDim mWanted(0 To 255): ReDim mQueue(0 To 255)
+    ReDim mName(0 To 1023): ReDim mNext(0 To 1023)
+    ReDim mOutName(0 To 15): ReDim mOutText(0 To 15): ReDim mOutType(0 To 15): ReDim mOutLib(0 To 15): ReDim mOutIds(0 To 15): ReDim mOutClass(0 To 15)
+End Sub
+
+' ---------------------------------------------------------------- the program's names
+
+Private Function SlotOf(ByRef Name As String) As Long
+    Dim i As Long, h As Long
+    For i = 1 To Len(Name)
+        h = (h * 31& + AscW(Mid$(Name, i, 1))) And &HFFFFF
+    Next
+    SlotOf = h And 4095
+End Function
+
+Public Sub AddName(ByVal Name As String)
+    If PutName(LCase$(Name)) Then Exit Sub
+End Sub
+
+' False: the name was there. (Name is in small letters.)
+Private Function PutName(ByRef Name As String) As Boolean
+    Dim h As Long
+    If HasName(Name) Then Exit Function
+    PutName = True
+    mNames = mNames + 1
+    If mNames > UBound(mName) Then ReDim Preserve mName(0 To mNames * 2): ReDim Preserve mNext(0 To mNames * 2)
+    h = SlotOf(Name)
+    mName(mNames) = Name
+    mNext(mNames) = mHead(h)
+    mHead(h) = mNames
+End Function
+
+' The program has Implements Name.
+Public Sub AddImplements(ByVal Name As String)
+    mFaces = mFaces & " " & LCase$(Name) & " "
+End Sub
+
+Private Function HasName(ByRef Name As String) As Boolean
+    Dim i As Long
+    i = mHead(SlotOf(Name))
+    Do While i <> 0
+        If mName(i) = Name Then HasName = True: Exit Function
+        i = mNext(i)
+    Loop
+End Function
+
+Private Function IsNamed(ByVal Name As String) As Boolean
+    If Whole Or mAll Or Not mFace Is Nothing Then IsNamed = True Else IsNamed = HasName(LCase$(Name))
+End Function
+
+' The first constant or function of library L with this name: it is the one a program means that writes the name alone.
+Private Function IsFirst(ByVal L As Long, ByVal Name As String) As Boolean
+    IsFirst = PutName(L & ":" & LCase$(Name))
+End Function
+
+' ---------------------------------------------------------------- the libraries
+
+' The value of a Reference= line: *\G{GUID}#major.minor#lcid#path#description (numbers in hexadecimal). Its line in the project file for errors.
+Public Sub AddReference(ByVal Value As String, ByVal Place As String)
+    Dim p() As String, v() As String, guid As String, k As Long
+    p = Split(Value, "#")
+    k = InStr(p(0), "{")
+    If k = 0 Or UBound(p) < 3 Then
+        Problems = Problems & Place & "a reference names a type library: *\G{GUID}#1.0#0#file#description" & vbLf
+        Exit Sub
+    End If
+    guid = UCase$(Mid$(p(0), k + 1, 36))
+    If guid = STDOLE_ID Then Exit Sub           ' (every project has it; its classes are std-lib's)
+    v = Split(p(1) & ".0", ".")
+    k = OpenLibrary(guid, HexNumber(v(0)), HexNumber(v(1)), HexNumber(p(2)), p(3))
+    If k < 0 Then
+        Problems = Problems & Place & "the type library " & p(UBound(p)) & " (" & p(3) & ") was not found" & vbLf
+    Else
+        mLibShown(k) = True
+    End If
+End Sub
+
+' What others see of the component that is made: it gets the modules for it.
+Public Function AddOwn(ByVal Server As ComServer) As Boolean
+    Dim b() As Byte, n As Long, tl As TypeLibrary
+    n = Server.ToBytes(b)
+    Set tl = New TypeLibrary
+    If Not tl.Load(b, n) Then Problems = Problems & "ube: internal error: the component's type library cannot be read" & vbLf: Exit Function
+    Set mServer = Server
+    mOwn = KeepLibrary(tl, Server.LibGuid)
+    AddOwn = True
+End Function
+
+' The name that marks library L.
+Private Function MarkOf(ByVal L As Long) As String
+    If L = mOwn Then MarkOf = MADE_LIB Else MarkOf = mLib(L).LibName
+End Function
+
+Private Function HexNumber(ByVal Text As String) As Long
+    If Text <> "" And Len(Text) < 8 Then HexNumber = Val("&H" & Text & "&")
+End Function
+
+' The number of the library, read now or before; -1: it was not found.
+Private Function OpenLibrary(ByVal Guid As String, ByVal Major As Long, ByVal Minor As Long, ByVal Lcid As Long, ByVal Path As String) As Long
+    Dim i As Long, p As String, tl As TypeLibrary
+    For i = 0 To mLibCount - 1
+        If mLibGuid(i) = Guid Then OpenLibrary = i: Exit Function
+    Next
+    p = RegisteredPath(Guid, Major, Minor, Lcid)
+    If p <> "" Then Set tl = ReadLibrary(p, Guid)
+    If tl Is Nothing And Path <> "" Then
+        If PathSeparator() = "/" Then Path = Replace(Path, "\", "/")
+        p = Path
+        If Not (Mid$(p, 2, 1) = ":" Or Left$(p, 1) = PathSeparator()) Then p = Folder & PathSeparator() & p
+        Set tl = ReadEither(p, Guid)
+        ' the file beside the project
+        If tl Is Nothing Then
+            i = InStrRev(Path, "\")
+            If InStrRev(Path, "/") > i Then i = InStrRev(Path, "/")
+            Set tl = ReadEither(Folder & PathSeparator() & Mid$(Path, i + 1), Guid)
+        End If
+    End If
+    OpenLibrary = -1
+    If tl Is Nothing Then Exit Function
+    OpenLibrary = KeepLibrary(tl, Guid)
+    mLibFile(OpenLibrary) = tl.FileName
+End Function
+
+' The file that Windows' registry names for the library, "" when it names none: of the same major version, the minor one asked for or the
+' newest; made for 64 bits rather than for 32; for the language asked for, or any.
+Private Function RegisteredPath(ByVal Guid As String, ByVal Major As Long, ByVal Minor As Long, ByVal Lcid As Long) As String
+    Dim root As String, i As Long, k As String, v() As String, best As Long, p As String, w As Variant
+    root = "TypeLib\{" & Guid & "}"
+    best = -1
+    For i = 0 To 1000
+        k = RegistryKey(root, i)
+        If k = "" Then Exit For
+        v = Split(k & ".0", ".")
+        If HexNumber(v(0)) = Major Then
+            If HexNumber(v(1)) = Minor Then p = k: Exit For
+            If HexNumber(v(1)) > best Then best = HexNumber(v(1)): p = k
+        End If
+    Next
+    If p = "" Then Exit Function
+    root = root & "\" & p
+    For Each w In Array("win64", "win32")
+        RegisteredPath = RegistryText(root & "\" & LCase$(Hex$(Lcid)) & "\" & w)
+        If RegisteredPath = "" Then RegisteredPath = RegistryText(root & "\0\" & w)
+        i = 0
+        Do While RegisteredPath = ""
+            k = RegistryKey(root, i)
+            If k = "" Then Exit Do
+            RegisteredPath = RegistryText(root & "\" & k & "\" & w)
+            i = i + 1
+        Loop
+        If RegisteredPath <> "" Then Exit Function
+    Next
+End Function
+
+Private Function KeepLibrary(ByVal Found As TypeLibrary, ByVal Guid As String) As Long
+    Dim k As Long, i As Long, n As Long
+    k = mLibCount
+    If k > UBound(mLib) Then
+        n = k * 2
+        ReDim Preserve mLib(0 To n): ReDim Preserve mLibGuid(0 To n): ReDim Preserve mLibShown(0 To n): ReDim Preserve mLibFirst(0 To n + 1)
+        ReDim Preserve mLibText(0 To n): ReDim Preserve mLibFile(0 To n)
+    End If
+    Set mLib(k) = Found
+    mLibGuid(k) = Guid
+    mLibFirst(k) = mTypeCount
+    Set mLibText(k) = New TextBuilder
+    n = mTypeCount + Found.TypeCount
+    If n > UBound(mType) Then
+        ReDim Preserve mType(0 To n * 2): ReDim Preserve mTypeLib(0 To n * 2): ReDim Preserve mWanted(0 To n * 2)
+    End If
+    For i = 0 To Found.TypeCount - 1
+        Found.ReadType i, mType(mTypeCount + i)
+        mTypeLib(mTypeCount + i) = k
+    Next
+    mTypeCount = n
+    mLibCount = k + 1
+    KeepLibrary = k
+End Function
+
+' The library in the file Path; a component is there for the other system only, perhaps (name.dll, name.so).
+Private Function ReadEither(ByVal Path As String, ByVal Guid As String) As TypeLibrary
+    Set ReadEither = ReadLibrary(Path, Guid)
+    If Not ReadEither Is Nothing Then Exit Function
+    If LCase$(Right$(Path, 4)) = ".dll" Then
+        Set ReadEither = ReadLibrary(Left$(Path, Len(Path) - 4) & ".so", Guid)
+    ElseIf LCase$(Right$(Path, 3)) = ".so" Then
+        Set ReadEither = ReadLibrary(Left$(Path, Len(Path) - 3) & ".dll", Guid)
+    End If
+End Function
+
+' The library in the file Path (a type library, or a program or DLL that holds one; "\2" after the name: its second), Nothing when it is not there.
+Private Function ReadLibrary(ByVal Path As String, ByVal Guid As String) As TypeLibrary
+    Dim b() As Byte, n As Long, tl As TypeLibrary, k As Long, number As Long
+    number = 0
+    If Not FileExists(Path) Then
+        k = InStrRev(Path, PathSeparator())
+        If k = 0 Then Exit Function
+        number = Val(Mid$(Path, k + 1))
+        If number < 1 Or Mid$(Path, k + 1) <> CStr(number) Then Exit Function
+        Path = Left$(Path, k - 1)
+        If Not FileExists(Path) Then Exit Function
+    End If
+    n = ReadBytesFile(Path, b)
+    If n < 84 Then Exit Function
+    If b(0) = 77 And b(1) = 90 Then
+        n = TakeResource(b, n, number)
+        If n = 0 Then Exit Function
+    ElseIf b(0) = 127 And b(1) = 69 And b(2) = 76 And b(3) = 70 Then
+        n = TakeSection(b, n)
+        If n = 0 Then Exit Function
+    End If
+    Set tl = New TypeLibrary
+    If Not tl.Load(b, n) Then Exit Function
+    tl.FileName = Mid$(Path, InStrRev(Path, PathSeparator()) + 1)
+    If InStr(tl.FileName, "\") > 0 Then tl.FileName = Mid$(tl.FileName, InStrRev(tl.FileName, "\") + 1)
+    ' (programs know a component by the name it has on Windows: OleAut.OleOpen)
+    If LCase$(Right$(tl.FileName, 3)) = ".so" Then tl.FileName = Left$(tl.FileName, Len(tl.FileName) - 3) & ".dll"
+    If tl.LibGuid <> Guid Then Exit Function
+    Set ReadLibrary = tl
+End Function
+
+' Of a program or DLL in B (N bytes): its type library number Number (0: the first) becomes the start of B; how many bytes, 0: it has none.
+Private Function TakeResource(ByRef B() As Byte, ByVal N As Long, ByVal Number As Long) As Long
+    Dim pe As Long, opt As Long, root As Long, sections As Long, count As Long, i As Long, k As Long, at As Long, p As Long, size As Long, d As Long
+    On Error GoTo Bad                   ' (a place outside the file)
+    pe = LongOf(B, 60)
+    If LongOf(B, pe) <> &H4550& Then Exit Function
+    count = WordOf(B, pe + 6)
+    opt = pe + 24
+    sections = opt + WordOf(B, pe + 20)
+    If WordOf(B, opt) = &H20B& Then k = opt + 112 Else k = opt + 96
+    root = PlaceOf(B, LongOf(B, k + 16), sections, count)
+    If root = 0 Then Exit Function
+    ' the kind, the number, the language
+    For i = 0 To WordOf(B, root + 12) - 1
+        p = LongOf(B, root + 16 + 8 * i)
+        If p < 0 Then
+            If NameIs(B, root + (p And &H7FFFFFFF), "TYPELIB") Then at = root + (LongOf(B, root + 20 + 8 * i) And &H7FFFFFFF): Exit For
+        End If
+    Next
+    If at = 0 Then Exit Function
+    k = -1
+    For i = 0 To WordOf(B, at + 12) + WordOf(B, at + 14) - 1
+        If Number = 0 Or LongOf(B, at + 16 + 8 * i) = Number Then k = LongOf(B, at + 20 + 8 * i): Exit For
+    Next
+    If k = -1 Then Exit Function
+    at = root + (k And &H7FFFFFFF)
+    at = root + LongOf(B, at + 20)
+    p = PlaceOf(B, LongOf(B, at), sections, count)
+    size = LongOf(B, at + 4)
+    If p = 0 Or size < 0 Or p > N - size Then Exit Function
+    For d = 0 To size - 1
+        B(d) = B(p + d)
+    Next
+    TakeResource = size
+Bad:
+End Function
+
+' The same for a component for Linux (N bytes in B): the section that Driver.BuildLinux makes.
+Private Function TakeSection(ByRef B() As Byte, ByVal N As Long) As Long
+    Dim heads As Long, count As Long, names As Long, i As Long, k As Long, p As Long, size As Long, name As String
+    On Error GoTo Bad                   ' (a place outside the file)
+    heads = LongOf(B, 40)
+    count = WordOf(B, 60)
+    names = LongOf(B, heads + 64 * WordOf(B, 62) + 24)
+    For i = 0 To count - 1
+        p = names + LongOf(B, heads + 64 * i)
+        name = ""
+        Do While B(p) <> 0 And Len(name) < 20
+            name = name & Chr$(B(p))
+            p = p + 1
+        Loop
+        If name = TYPELIB_SECTION Then
+            p = LongOf(B, heads + 64 * i + 24)
+            size = LongOf(B, heads + 64 * i + 32)
+            If p < size Or p > N - size Then Exit Function
+            For k = 0 To size - 1
+                B(k) = B(p + k)
+            Next
+            TakeSection = size
+            Exit Function
+        End If
+    Next
+Bad:
+End Function
+
+Private Function NameIs(ByRef B() As Byte, ByVal At As Long, ByVal Name As String) As Boolean
+    Dim i As Long
+    If WordOf(B, At) <> Len(Name) Then Exit Function
+    For i = 1 To Len(Name)
+        If WordOf(B, At + 2 * i) <> AscW(Mid$(Name, i, 1)) Then Exit Function
+    Next
+    NameIs = True
+End Function
+
+' Where in the file the address Rva is, 0: nowhere.
+Private Function PlaceOf(ByRef B() As Byte, ByVal Rva As Long, ByVal Sections As Long, ByVal Count As Long) As Long
+    Dim i As Long, s As Long, start As Long
+    If Rva = 0 Then Exit Function
+    For i = 0 To Count - 1
+        s = Sections + 40 * i
+        start = LongOf(B, s + 12)
+        If Rva >= start And Rva - start < LongOf(B, s + 16) Then PlaceOf = LongOf(B, s + 20) + Rva - start: Exit Function
+    Next
+End Function
+
+Private Function WordOf(ByRef B() As Byte, ByVal At As Long) As Long
+    WordOf = B(At) + B(At + 1) * 256&
+End Function
+
+Private Function LongOf(ByRef B() As Byte, ByVal At As Long) As Long
+    LongOf = B(At) + B(At + 1) * 256& + B(At + 2) * 65536 + (B(At + 3) And 127) * 16777216
+    If B(At + 3) > 127 Then LongOf = LongOf Or &H80000000
+End Function
+
+' ---------------------------------------------------------------- types
+
+' The type that Ref in library L means; -1: none, SOME_OBJECT: one of a library that is not here.
+Private Function Locate(ByVal L As Long, ByVal Ref As Long) As Long
+    Dim guid As String, major As Long, minor As Long, file As String, k As Long, i As Long, id As String
+    Locate = -1
+    If Ref = -1 Then Exit Function
+    If Not mLib(L).RefOutside(Ref) Then
+        i = mLib(L).RefIndex(Ref)
+        If i >= 0 And i < mLib(L).TypeCount Then Locate = mLibFirst(L) + i
+        Exit Function
+    End If
+    Locate = SOME_OBJECT
+    mLib(L).RefLibrary Ref, guid, major, minor, file
+    k = OpenLibrary(guid, major, minor, 0, file)
+    If k < 0 Then Exit Function
+    i = mLib(L).RefIndex(Ref)
+    If i >= 0 Then
+        If i < mLib(k).TypeCount Then Locate = mLibFirst(k) + i
+        Exit Function
+    End If
+    id = mLib(L).RefGuid(Ref)
+    For i = 0 To mLib(k).TypeCount - 1
+        If mType(mLibFirst(k) + i).Guid = id Then Locate = mLibFirst(k) + i: Exit Function
+    Next
+End Function
+
+' The name of type T that no program can write and the lookups of Compilation know.
+Private Function Marked(ByVal T As Long) As String
+    Marked = "[" & COM_MARK & MarkOf(mTypeLib(T)) & COM_MARK & mType(T).Name & "]"
+End Function
+
+Private Sub Want(ByVal T As Long)
+    If mWanted(T) Then Exit Sub
+    mWanted(T) = True
+    If mQueued > UBound(mQueue) Then ReDim Preserve mQueue(0 To mQueued * 2)
+    mQueue(mQueued) = T
+    mQueued = mQueued + 1
+End Sub
+
+' What the description Desc of library L is for UBE.
+Private Sub MapDesc(ByVal L As Long, ByVal Desc As Long, ByRef M As Mapped)
+    Dim t As Long, inner As Mapped, steps As Long
+    M.Kind = MK_NONE: M.Level = 0: M.Text = "": M.Size = 0: M.Own = "": M.Rich = False: M.Dims = ""
+    Do
+        steps = steps + 1
+        If steps > 50 Then M.Kind = MK_NONE: Exit Sub
+        M.Vt = mLib(L).DescVt(Desc)
+        Select Case M.Vt
+        Case VT_PTR
+            M.Level = M.Level + 1
+            Desc = mLib(L).DescInner(Desc)
+        Case VT_USERDEFINED
+            t = Locate(L, mLib(L).DescRef(Desc))
+            If t = -1 Then Exit Sub
+            If t = SOME_OBJECT Then
+                If M.Level > 0 Then SetObject M, "Object" Else M.Kind = MK_NUMBER: M.Text = "Long": M.Vt = 3
+                Exit Do
+            End If
+            Select Case mType(t).Kind
+            Case TKIND_ALIAS
+                L = mTypeLib(t)
+                Desc = mType(t).Base
+            Case TKIND_ENUM
+                M.Kind = MK_NUMBER: M.Text = "Long": M.Vt = 3
+                Exit Do
+            Case TKIND_INTERFACE, TKIND_DISPATCH, TKIND_COCLASS
+                If mLibGuid(mTypeLib(t)) = STDOLE_ID Then
+                    SetObject M, "Object"
+                ElseIf mTypeLib(t) = mOwn Then
+                    M.Own = mType(t).Name
+                    If mType(t).Kind = TKIND_COCLASS Then M.Own = "_" & M.Own
+                    SetObject M, "[" & COM_MARK & OWN_LIB & COM_MARK & Mid$(M.Own, 2) & "]"
+                Else
+                    Want t
+                    SetObject M, Marked(t)
+                End If
+                Exit Do
+            Case TKIND_RECORD
+                If RecordKind(t) = RK_NONE Then Exit Sub
+                M.Rich = (mRecord(t) = RK_RICH)
+                If mTypeLib(t) <> mOwn Then Want t
+                M.Kind = MK_RECORD: M.Text = Marked(t)
+                If mTypeLib(t) = mOwn Then M.Text = "[" & COM_MARK & OWN_LIB & COM_MARK & mType(t).Name & "]"
+                M.Kind = MK_RECORD: M.Size = mType(t).Size
+                Exit Do
+            Case Else
+                If M.Level = 0 Then Exit Sub
+                M.Kind = MK_NUMBER: M.Text = "LongPtr": M.Vt = VT_I8
+                M.Level = M.Level - 1
+                Exit Do
+            End Select
+        Case VT_SAFEARRAY
+            MapDesc L, mLib(L).DescInner(Desc), inner
+            If inner.Level > 0 Then Exit Sub
+            Select Case inner.Kind
+            Case MK_NONE, MK_RECORD, MK_WIDE, MK_NARROW: Exit Sub
+            Case MK_OBJECT: inner.Text = "Object"
+            End Select
+            M.Kind = MK_ARRAY: M.Text = inner.Text
+            Exit Do
+        Case Else
+            MapSimple M
+            If M.Kind = MK_NONE Then Exit Sub
+            Exit Do
+        End Select
+    Loop
+    ' the address of an address
+    If M.Level > 1 Then M.Kind = MK_NUMBER: M.Text = "LongPtr": M.Vt = VT_I8: M.Level = 1
+    If M.Level < 0 Then M.Kind = MK_NONE
+End Sub
+
+Private Sub SetObject(ByRef M As Mapped, ByVal Text As String)
+    M.Kind = MK_OBJECT
+    M.Text = Text
+    M.Vt = 9
+    M.Level = M.Level - 1
+End Sub
+
+Private Sub MapSimple(ByRef M As Mapped)
+    M.Kind = MK_NUMBER
+    Select Case M.Vt
+    Case 2, 18: M.Text = "Integer"
+    Case 3, 10, 19, 22, 23, VT_HRESULT: M.Text = "Long"
+    Case 4: M.Text = "Single": M.Kind = MK_FLOAT
+    Case VT_R8: M.Text = "Double": M.Kind = MK_FLOAT
+    Case VT_CY: M.Text = "Currency": M.Kind = MK_CURRENCY
+    Case VT_DATE: M.Text = "Date": M.Kind = MK_FLOAT
+    Case VT_BSTR: M.Text = "String": M.Kind = MK_TEXT
+    Case 9, 13: M.Text = "Object": M.Kind = MK_OBJECT
+    Case 11: M.Text = "Boolean"
+    Case 12: M.Text = "Variant": M.Kind = MK_VARIANT
+    Case 14: M.Text = "Decimal": M.Kind = MK_DECIMAL
+    Case 16, 17: M.Text = "Byte"
+    Case VT_I8, VT_UI8: M.Text = "LongLong"
+    Case 37, 38: M.Text = "LongPtr"
+    Case VT_VOID
+        If M.Level = 0 Then M.Kind = MK_NONE: Exit Sub
+        M.Text = "LongPtr": M.Level = M.Level - 1
+    Case 30: M.Text = "String": M.Kind = MK_NARROW
+    Case 31: M.Text = "String": M.Kind = MK_WIDE
+    Case Else: M.Kind = MK_NONE
+    End Select
+End Sub
+
+' What a record is for UBE: plain when a Type holds it in the same form as the other side.
+Private Function RecordKind(ByVal T As Long) As Long
+    Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, i As Long, M As Mapped, kind As Long
+    If UBound(mRecord) < UBound(mType) Then ReDim Preserve mRecord(0 To UBound(mType))
+    If mRecord(T) <> 0 Then RecordKind = mRecord(T): Exit Function
+    RecordKind = RK_NONE
+    kind = RK_PLAIN
+    mRecord(T) = RK_NONE
+    mLib(mTypeLib(T)).ReadParts T - mLibFirst(mTypeLib(T)), mType(T), f, p, v
+    For i = 0 To mType(T).VarCount - 1
+        MapMember mTypeLib(T), v(i).Desc, M
+        Select Case M.Kind
+        Case MK_NUMBER, MK_FLOAT, MK_CURRENCY, MK_DECIMAL
+        Case MK_RECORD: If M.Rich Then kind = RK_RICH
+        Case MK_TEXT, MK_VARIANT, MK_ARRAY: kind = RK_RICH
+        Case MK_OBJECT
+            If M.Own <> "" Then Exit Function
+            kind = RK_RICH
+        Case Else: Exit Function
+        End Select
+    Next
+    If mType(T).VarCount = 0 Then Exit Function
+    mRecord(T) = kind
+    RecordKind = kind
+End Function
+
+' The procedure that turns the rich record M of others into a Type, or back.
+Private Function Turner(ByVal How As String, ByRef M As Mapped) As String
+    Dim p As Long
+    p = InStrRev(M.Text, COM_MARK)
+    Turner = Left$(M.Text, p) & How & Mid$(M.Text, p + 1)
+    If Left$(Turner, 3) = "[" & COM_MARK & OWN_LIB Then Turner = "[" & COM_MARK & MADE_LIB & Mid$(Turner, 4)
+End Function
+
+' Writes both for the record T: [@in_T] P, R reads the one at P into R; [@out_T] P, R, Fresh writes R there, where another one is when Fresh is 0; 2: only frees that one.
+' (The members have the same places on both sides.)
+Private Sub WriteTurners(ByVal T As Long)
+    Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, i As Long, k As Long, L As Long, M As Mapped, d() As String, loops As String, ends As String
+    Dim e As String, at As String, ins As String, outs As String, index As String, ty As String, nm As String, used As String
+    L = mTypeLib(T)
+    mLib(L).ReadParts T - mLibFirst(L), mType(T), f, p, v
+    For i = 0 To mType(T).VarCount - 1
+        MapMember L, v(i).Desc, M
+        loops = "": ends = "": index = ""
+        If M.Dims <> "" Then
+            d = Split(M.Dims, ", ")
+            For k = 0 To UBound(d)
+                loops = loops & "For [@i" & k & "] = " & d(k) & vbLf
+                ends = "Next" & vbLf & ends
+                index = index & IIf(k = 0, "", ", ") & "[@i" & k & "]"
+                If InStr(used, "[@i" & k & "]") = 0 Then used = used & "Dim [@i" & k & "] As Long" & vbLf
+            Next
+            index = "(" & index & ")"
+        End If
+        e = "[@r].[" & v(i).Name & "]" & index
+        at = "[@p] + VarPtr(" & e & ") - VarPtr([@r])"
+        ins = ins & loops: outs = outs & loops
+        Select Case M.Kind
+        Case MK_TEXT
+            ins = ins & e & " = ComText(MemLongLong(" & at & "))" & vbLf
+            outs = outs & "ComTextBack " & at & ", StrPtr(" & e & "), [@f]" & vbLf
+        Case MK_VARIANT
+            ins = ins & "ComVariant VarPtr(" & e & "), " & at & vbLf
+            outs = outs & "ComVariantBack " & at & ", VarPtr(" & e & "), [@f]" & vbLf
+        Case MK_OBJECT
+            ins = ins & Taker(M) & "VarPtr(" & e & "), MemLongLong(" & at & ")" & vbLf
+            outs = outs & "ComObjectBack " & at & ", VarPtr(" & e & "), [@f]" & vbLf
+        Case MK_ARRAY
+            ' (an array has no VarPtr)
+            ins = ins & "ComArrayIn " & e & ", MemLongLong([@p] + ComPlace(" & e & ") - VarPtr([@r])), " & WordOfType(M) & vbLf
+            outs = outs & "ComArrayBack [@p] + ComPlace(" & e & ") - VarPtr([@r]), " & e & ", " & WordOfType(M) & ", [@f]" & vbLf
+        Case Else
+            If M.Kind = MK_RECORD And M.Rich Then
+                ins = ins & Turner("@in_", M) & " " & at & ", " & e & vbLf
+                outs = outs & Turner("@out_", M) & " " & at & ", " & e & ", [@f]" & vbLf
+            Else
+                ins = ins & "MemCopy VarPtr(" & e & "), " & at & ", " & SizeOf(M) & vbLf
+                outs = outs & "MemCopy " & at & ", VarPtr(" & e & "), " & SizeOf(M) & vbLf
+            End If
+        End Select
+        ins = ins & ends: outs = outs & ends
+    Next
+    nm = mType(T).Name
+    ty = "[" & nm & "]"
+    If L = mOwn Then ty = "[" & COM_MARK & OWN_LIB & COM_MARK & nm & "]"
+    mLibText(L).Append "Public Sub [@in_" & nm & "](ByVal [@p] As LongPtr, ByRef [@r] As " & ty & ")" & vbLf & "Dim [@n] As " & ty & vbLf & used & "[@r] = [@n]" & vbLf & ins & "End Sub" & vbLf
+    mLibText(L).Append "Public Sub [@out_" & nm & "](ByVal [@p] As LongPtr, ByRef [@r] As " & ty & ", ByVal [@f] As Long)" & vbLf & used & outs & "End Sub" & vbLf
+End Sub
+
+' The same for a member of a record: M.Text with "(...) As Type".
+Private Sub MapMember(ByVal L As Long, ByVal Desc As Long, ByRef M As Mapped)
+    Dim t As Long, k As Long, dims As String, tl As TypeLibrary
+    Set tl = mLib(L)
+    Do While tl.DescVt(Desc) = VT_CARRAY
+        For k = 0 To tl.DescDims(Desc) - 1
+            If dims <> "" Then dims = dims & ", "
+            dims = dims & tl.DescLower(Desc, k) & " To " & (tl.DescLower(Desc, k) + tl.DescCount(Desc, k) - 1)
+        Next
+        Desc = tl.DescInner(Desc)
+        If tl.DescVt(Desc) = VT_CARRAY Then M.Kind = MK_NONE: Exit Sub
+    Loop
+    If tl.DescVt(Desc) = VT_PTR Then
+        M.Kind = MK_NUMBER: M.Text = "LongPtr"
+    Else
+        If tl.DescVt(Desc) = VT_USERDEFINED Then
+            t = Locate(L, tl.DescRef(Desc))
+            If t >= 0 Then If mType(t).Kind = TKIND_UNION Then M.Kind = MK_NONE: Exit Sub
+        End If
+        MapDesc L, Desc, M
+        If M.Level > 0 Then M.Kind = MK_NUMBER: M.Text = "LongPtr"
+        If M.Kind = MK_WIDE Or M.Kind = MK_NARROW Then M.Kind = MK_NUMBER: M.Text = "LongPtr"
+    End If
+    M.Dims = dims
+    If M.Kind = MK_ARRAY And dims <> "" Then M.Kind = MK_NONE
+End Sub
+
+' ---------------------------------------------------------------- what is written
+
+' Writes the modules for the names gathered.
+Public Sub Generate()
+    Dim i As Long, t As Long, k As Long, shown As Long
+    shown = mLibCount
+    For k = 0 To shown - 1
+        If mLibShown(k) Then
+            ' (the Types have their names before any constant)
+            For i = 0 To mLib(k).TypeCount - 1
+                If mType(mLibFirst(k) + i).Kind = TKIND_RECORD Then If IsFirst(k, mType(mLibFirst(k) + i).Name) Then t = 0
+            Next
+            For i = 0 To mLib(k).TypeCount - 1
+                t = mLibFirst(k) + i
+                Select Case mType(t).Kind
+                Case TKIND_ENUM: WriteEnum t
+                Case TKIND_MODULE: WriteModule t
+                Case TKIND_UNION
+                Case TKIND_ALIAS: If IsNamed(mType(t).Name) Then WriteAlias t
+                Case TKIND_RECORD: If IsNamed(mType(t).Name) Then If RecordKind(t) <> RK_NONE Then Want t
+                Case Else: If IsNamed(mType(t).Name) Then Want t
+                End Select
+            Next
+        End If
+    Next
+    For k = 0 To shown - 1
+        If mLibShown(k) Then
+            For i = 0 To mLib(k).TypeCount - 1
+                t = mLibFirst(k) + i
+                If mFaces <> "" Then If InStr(mFaces, " " & LCase$(mType(t).Name) & " ") > 0 Then WriteFace t
+                If mType(t).Kind = TKIND_COCLASS Then If (mType(t).Flags And (FLAG_APPOBJECT Or FLAG_PREDECLARED)) <> 0 Then WriteApp t
+            Next
+        End If
+    Next
+    If mOwn >= 0 Then GenerateOwn
+    k = 0
+    Do While k < mQueued
+        t = mQueue(k)
+        If mType(t).Kind = TKIND_RECORD Then WriteRecord t Else WriteClass t
+        k = k + 1
+    Loop
+    For k = 0 To mLibCount - 1
+        If mLibText(k).Length > 0 Then AddOut "", mLibText(k).ToText(), -1, k
+    Next
+    For k = 1 To mAgain.Count
+        AddOut "#" & k, mAgain(k), -1, mAgainLib(k)
+    Next
+    For k = 1 To mApps.Count
+        AddOut "@" & k, mApps(k), -1, mAppLib(k)
+    Next
+End Sub
+
+' The component's own library: of every class the functions for others and a class that calls an object of others, and what ComServer wrote.
+Private Sub GenerateOwn()
+    Dim i As Long, t As Long, k As Long
+    mAll = True
+    For i = 0 To mLib(mOwn).TypeCount - 1
+        t = mLibFirst(mOwn) + i
+        If mType(t).Kind = TKIND_COCLASS Then
+            WriteFace t
+            mOutIds(mFaceAt) = mOutIds(mFaceAt) & " " & k
+            k = k + 1
+            WriteClass t
+        ElseIf mType(t).Kind = TKIND_RECORD Then
+            If RecordKind(t) = RK_RICH Then WriteTurners t
+        ElseIf mType(t).Kind = TKIND_DISPATCH And Left$(mType(t).Name, 2) = "__" Then
+            WriteClass t
+        End If
+    Next
+    mAll = False
+    For i = 0 To mServer.TextCount - 1
+        AddOut mServer.TextName(i), mServer.TextOf(i), -1, mOwn
+        mOutClass(mOutCount - 1) = mServer.TextClass(i)
+    Next
+End Sub
+
+Private Sub AddOut(ByVal Name As String, ByVal Text As String, ByVal T As Long, ByVal L As Long)
+    If mOutCount > UBound(mOutName) Then
+        ReDim Preserve mOutName(0 To mOutCount * 2): ReDim Preserve mOutText(0 To mOutCount * 2)
+        ReDim Preserve mOutType(0 To mOutCount * 2): ReDim Preserve mOutLib(0 To mOutCount * 2)
+        ReDim Preserve mOutIds(0 To mOutCount * 2): ReDim Preserve mOutClass(0 To mOutCount * 2)
+    End If
+    mOutName(mOutCount) = COM_MARK & MarkOf(L) & COM_MARK & Name
+    mOutText(mOutCount) = Text
+    mOutType(mOutCount) = T
+    mOutLib(mOutCount) = L
+    mOutCount = mOutCount + 1
+End Sub
+
+Public Property Get Count() As Long
+    Count = mOutCount
+End Property
+
+Public Property Get ModuleText(ByVal i As Long) As String
+    ModuleText = mOutText(i)
+End Property
+
+' Module i, empty but for what it is.
+Public Function NewModule(ByVal i As Long) As SourceModule
+    Dim m As SourceModule, t As Long, d As Long, flags As Long
+    Set m = New SourceModule
+    m.ModuleName = mOutName(i)
+    m.FileName = mLib(mOutLib(i)).LibName & " (type library)"
+    m.SymbolName = "com~" & Mid$(mOutName(i), 2)
+    m.IsLibrary = True
+    m.ComKind = 1
+    m.ComLib = LCase$(MarkOf(mOutLib(i)))
+    m.ComShown = mLibShown(mOutLib(i))
+    m.ComOwn = (mOutLib(i) = mOwn)
+    m.ComFile = mLibFile(mOutLib(i))
+    If m.ComOwn Then
+        m.ComName = LCase$(Mid$(mOutName(i), 4))
+        m.ComRoot = (m.ComName = "(server)")
+        If mOutClass(i) Then m.IsClass = True: m.ComKind = 4
+    End If
+    t = mOutType(i)
+    If t >= 0 Then
+        m.IsClass = True
+        m.ComKind = 2
+        m.ComName = LCase$(mType(t).Name)
+        d = DefaultOf(t, False)
+        If d >= 0 Then m.ComIid = mType(d).Guid
+        m.NotCreatable = True
+        m.ComLibId = mLib(mOutLib(i)).LibGuid
+        m.ComVersion = mLib(mOutLib(i)).Major * 65536 + mLib(mOutLib(i)).Minor
+        If Right$(mOutName(i), 1) = "!" Then
+            m.ComKind = 3
+            m.ComName = m.ComName & "!"
+            m.ComSlots = Val(Split(Replace(mOutIds(i), "D", " "), " ")(0))      ' ("12D 1" would be a number with an exponent)
+            If InStr(mOutIds(i), "D") = 0 Then m.ComVersion = 0
+            If m.ComOwn Then m.ComPlace = Val(Mid$(mOutIds(i), InStr(mOutIds(i), " ") + 1)): m.ComSource = mServer.SourceGuid(m.ComPlace)
+            Set NewModule = m
+            Exit Function
+        End If
+        If mType(t).Kind = TKIND_COCLASS And (mType(t).Flags And FLAG_CREATE) <> 0 Then
+            m.NotCreatable = False
+            m.ComClsid = mType(t).Guid
+        End If
+        If mOutIds(i) <> "" Then
+            m.ComEventIds = mOutIds(i)
+            m.ComSource = mType(DefaultOf(t, True)).Guid
+        End If
+    End If
+    Set NewModule = m
+End Function
+
+' The interface an object of type T has: of a class the default one (Source: the default one for its events); -1: none.
+Private Function DefaultOf(ByVal T As Long, ByVal Source As Boolean) As Long
+    Dim i As Long, ref As Long, flags As Long, first As Long
+    DefaultOf = T
+    If mType(T).Kind <> TKIND_COCLASS Then Exit Function
+    first = -1
+    For i = 0 To mType(T).ImplCount - 1
+        mLib(mTypeLib(T)).ReadImpl mType(T), i, ref, flags
+        If ((flags And 2) <> 0) = Source Then
+            If (flags And 1) <> 0 Then first = ref: Exit For
+            If first = -1 Then first = ref
+        End If
+    Next
+    DefaultOf = Locate(mTypeLib(T), first)
+End Function
+
+Private Sub WriteEnum(ByVal T As Long)
+    Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, i As Long, body As String, L As Long, again As Boolean
+    L = mTypeLib(T)
+    mLib(L).ReadParts T - mLibFirst(L), mType(T), f, p, v
+    For i = 0 To mType(T).VarCount - 1
+        If v(i).Kind = VAR_CONST And v(i).Name <> "" Then
+            If IsNamed(v(i).Name) Then
+                If Not IsFirst(L, v(i).Name) Then again = True
+                body = body & "[" & v(i).Name & "] = " & LongText(v(i).Value.Low) & vbLf
+            End If
+        End If
+    Next
+    If body = "" And Not IsNamed(mType(T).Name) Then Exit Sub
+    ' (an Enum has a member at least)
+    If body = "" Then body = "[@" & mType(T).Name & "] = 0" & vbLf
+    body = "Public Enum [" & mType(T).Name & "]" & vbLf & body & "End Enum" & vbLf
+    ' one that has a name of an earlier one goes into a module of its own, which is looked into later
+    If again Then mAgain.Add body: mAgainLib.Add L Else mLibText(L).Append body
+End Sub
+
+' A name for another type: an object's, a record's, or a number's.
+Private Sub WriteAlias(ByVal T As Long)
+    Dim M As Mapped, L As Long
+    L = mTypeLib(T)
+    MapDesc L, mType(T).Base, M
+    If M.Kind = MK_NUMBER And M.Text = "Long" And M.Level = 0 Then
+        mLibText(L).Append "Public Enum [" & mType(T).Name & "]" & vbLf & "[@" & mType(T).Name & "] = 0" & vbLf & "End Enum" & vbLf
+    End If
+End Sub
+
+Private Sub WriteRecord(ByVal T As Long)
+    Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, i As Long, body As String, L As Long, M As Mapped
+    L = mTypeLib(T)
+    mLib(L).ReadParts T - mLibFirst(L), mType(T), f, p, v
+    For i = 0 To mType(T).VarCount - 1
+        MapMember L, v(i).Desc, M
+        body = body & "[" & v(i).Name & "]" & IIf(M.Dims <> "", "(" & M.Dims & ")", IIf(M.Kind = MK_ARRAY, "()", "")) & " As " & M.Text & vbLf
+    Next
+    mLibText(L).Append "Public Type [" & mType(T).Name & "]" & vbLf & body & "End Type" & vbLf
+    If mRecord(T) = RK_RICH Then WriteTurners T
+End Sub
+
+' The constants and functions of a module of the library.
+Private Sub WriteModule(ByVal T As Long)
+    Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, i As Long, L As Long, s As String, ty As String
+    L = mTypeLib(T)
+    mLib(L).ReadParts T - mLibFirst(L), mType(T), f, p, v
+    For i = 0 To mType(T).VarCount - 1
+        If v(i).Kind = VAR_CONST Then
+            If IsNamed(v(i).Name) Then
+                s = ConstText(v(i).Value, ty)
+                If s <> "" Then If IsFirst(L, v(i).Name) Then mLibText(L).Append "Public Const [" & v(i).Name & "] As " & ty & " = " & s & vbLf
+            End If
+        End If
+    Next
+    For i = 0 To mType(T).FuncCount - 1
+        If IsNamed(f(i).Name) Then WriteDeclare T, f(i), p
+    Next
+End Sub
+
+Private Sub WriteDeclare(ByVal T As Long, ByRef F As TlbFunc, ByRef P() As TlbParam)
+    Dim L As Long, M As Mapped, list As String, k As Long, wide As Boolean, ret As String, entry As String, one As String, late As Boolean, x As Long
+    L = mTypeLib(T)
+    MapDesc L, F.Result, M
+    If mLib(L).DescVt(F.Result) <> VT_VOID Then
+        If M.Kind = MK_NONE Or M.Level > 0 Or M.Kind = MK_RECORD Or M.Kind = MK_VARIANT Or M.Kind = MK_ARRAY Then Exit Sub
+        If M.Kind = MK_WIDE Or M.Kind = MK_NARROW Then M.Text = "LongPtr"
+        ret = " As " & M.Text
+    End If
+    For k = 0 To F.ParamCount - 1
+        x = F.First + k
+        MapDesc L, P(x).Desc, M
+        If M.Kind = MK_NONE Then Exit Sub
+        If M.Kind = MK_WIDE Or M.Kind = MK_TEXT Then wide = True
+        one = "ByRef "
+        If M.Level = 0 And M.Kind <> MK_ARRAY And M.Kind <> MK_RECORD Then one = "ByVal "
+        If (P(x).Flags And (OPT_PARAM Or PARAMFLAG_HASDEFAULT)) <> 0 Then late = True
+        If late Then one = "Optional " & one
+        one = one & ParamName(P(x).Name, k, F.Name) & IIf(M.Kind = MK_ARRAY, "()", "") & " As " & M.Text & DefaultText(P(x), M)
+        If list <> "" Then list = list & ", "
+        list = list & one
+    Next
+    entry = F.Entry
+    If F.Ordinal >= 0 Then entry = "#" & F.Ordinal
+    If entry = "" Then entry = F.Name
+    If Not IsFirst(L, F.Name) Then Exit Sub
+    mLibText(L).Append "Public Declare " & IIf(wide, "Unicode ", "") & IIf(ret = "", "Sub [", "Function [") & F.Name & "] Lib """ & mType(T).DllName & _
+        """ Alias """ & entry & """ (" & list & ")" & ret & vbLf
+End Sub
+
+Private Function ParamName(ByVal Name As String, ByVal Index As Long, ByVal Owner As String) As String
+    If Name = "" Then Name = "@p" & Index
+    If LCase$(Name) = LCase$(Owner) Then Name = Name & "_"
+    ParamName = "[" & Name & "]"
+End Function
+
+' The events of class T: of its default interface for them, when that is one an object calls by number. Gives their numbers.
+Private Function WriteEvents(ByVal Tb As TextBuilder, ByVal T As Long) As String
+    Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, s As Long, L As Long, i As Long, k As Long, x As Long, list As String, one As String
+    Dim ids As String, M As Mapped, seen As String, fits As Boolean
+    If mType(T).Kind <> TKIND_COCLASS Then Exit Function
+    s = DefaultOf(T, True)
+    If s < 0 Then Exit Function
+    If mType(s).Kind <> TKIND_DISPATCH Or (mType(s).Flags And TYPEFLAG_DUAL) <> 0 Then Exit Function
+    L = mTypeLib(s)
+    mLib(L).ReadParts s - mLibFirst(L), mType(s), f, p, v
+    seen = "|"
+    For i = 0 To mType(s).FuncCount - 1
+        list = ""
+        fits = True
+        For k = 0 To f(i).ParamCount - 1
+            x = f(i).First + k
+            MapDesc L, p(x).Desc, M
+            Select Case M.Kind
+            Case MK_NONE, MK_RECORD, MK_WIDE, MK_NARROW: fits = False
+            End Select
+            one = "ByRef "
+            If M.Level = 0 And M.Kind <> MK_ARRAY Then one = "ByVal "
+            If list <> "" Then list = list & ", "
+            list = list & one & ParamName(p(x).Name, k, "") & IIf(M.Kind = MK_ARRAY, "()", "") & " As " & M.Text
+        Next
+        If fits Then
+            If IsNew(seen, f(i).Name, 1) Then
+                Tb.Append "Public Event [" & f(i).Name & "](" & list & ")" & vbLf
+                ids = ids & f(i).MemId & " "
+            End If
+        End If
+    Next
+    WriteEvents = ids
+End Function
+
+' Class T has an object that a program need not make (one per thread): its name, and for an application object also the names of its
+' members alone. They are the members themselves again, in a standard module.
+Private Sub WriteApp(ByVal T As Long)
+    Dim tb As TextBuilder, s As String
+    If (mType(T).Flags And FLAG_CREATE) = 0 Then Exit Sub
+    Set tb = New TextBuilder
+    If (mType(T).Flags And FLAG_APPOBJECT) <> 0 Then WriteAllMembers tb, T
+    If tb.Length = 0 And Not IsNamed(mType(T).Name) Then Exit Sub
+    Want T
+    mApps.Add "Public PerThread [" & mType(T).Name & "] As New " & Marked(T) & vbLf: mAppLib.Add mTypeLib(T)
+    If tb.Length = 0 Then Exit Sub
+    s = Replace(tb.ToText(), "ObjPtr(Me)", "ObjPtr(" & Marked(T) & ")")
+    mApps.Add s: mAppLib.Add mTypeLib(T)
+End Sub
+
+Private Sub WriteClass(ByVal T As Long)
+    Dim ids As String, tb As TextBuilder
+    Set tb = New TextBuilder
+    WriteAllMembers tb, T
+    If mTypeLib(T) <> mOwn And IsNamed("WithEvents") Then ids = WriteEvents(tb, T)
+    AddOut mType(T).Name, tb.ToText(), T, mTypeLib(T)
+    mOutIds(mOutCount - 1) = ids
+End Sub
+
+' What a class of the program implements when it has Implements T: a class with T's members, which the compiler checks it against, and in
+' a standard module the functions that COM calls: each turns its arguments into UBE's and calls the member. They are named by their place
+' in the interface's table.
+Private Sub WriteFace(ByVal T As Long)
+    Dim cur As Long, tb As TextBuilder, steps As Long, mark As String, f() As TlbFunc, p() As TlbParam, v() As TlbVar, i As Long
+    cur = DefaultOf(T, False)
+    If cur < 0 Then Exit Sub
+    If mType(cur).Kind <> TKIND_INTERFACE And (mType(cur).Kind <> TKIND_DISPATCH Or (mType(cur).Flags And TYPEFLAG_DUAL) = 0) Then Exit Sub
+    Set mFace = New TextBuilder
+    Set tb = New TextBuilder
+    mFaceName = "[" & COM_MARK & MarkOf(mTypeLib(T)) & COM_MARK & mType(T).Name & "!]"
+    If mTypeLib(T) = mOwn Then mFaceName = "[" & COM_MARK & OWN_LIB & COM_MARK & mType(T).Name & "]"
+    mSlots = 3
+    WriteAllMembers tb, T
+    Do While cur >= 0 And steps < 100
+        If mType(cur).Guid = IDISPATCH_ID Then mark = "D": If mSlots < 7 Then mSlots = 7
+        If mType(cur).Guid = IDISPATCH_ID Or mType(cur).Guid = IUNKNOWN_ID Then Exit Do
+        mLib(mTypeLib(cur)).ReadParts cur - mLibFirst(mTypeLib(cur)), mType(cur), f, p, v
+        For i = 0 To mType(cur).FuncCount - 1
+            If SlotNumber(cur, f(i)) >= mSlots Then mSlots = SlotNumber(cur, f(i)) + 1
+        Next
+        cur = Locate(mTypeLib(cur), mType(cur).Base)
+        steps = steps + 1
+    Loop
+    AddOut mType(T).Name & "!", tb.ToText(), T, mTypeLib(T)
+    mOutIds(mOutCount - 1) = mSlots & mark
+    mFaceAt = mOutCount - 1
+    If mFace.Length > 0 Then AddOut mType(T).Name & "!@", mFace.ToText(), -1, mTypeLib(T)
+    Set mFace = Nothing
+End Sub
+
+Private Function SlotNumber(ByVal T As Long, ByRef F As TlbFunc) As Long
+    SlotNumber = F.Vft \ IIf(mLib(mTypeLib(T)).System = 3, 8, 4)
+End Function
+
+' The function for COM of member F, with what WriteBody gets.
+Private Sub WriteThunk(ByVal T As Long, ByRef F As TlbFunc, ByRef P() As TlbParam, ByRef Ms() As Mapped, ByRef Pn() As Long, ByVal N As Long, _
+    ByVal Ret As Long, ByRef Res As Mapped, ByVal Gives As Boolean, ByVal Status As Boolean, ByVal IdText As String, ByVal Invoke As Long)
+    Dim k As Long, j As Long, raw As String, pre As String, back As String, list As String, a As String, v As String, own As String, call_ As String
+    Dim out As Boolean, fresh As String, part As String, ty As String, seen As Boolean
+    own = "[@m" & SlotNumber(T, F) & "]"
+    For k = 0 To F.ParamCount - 1
+        a = "[@a" & k & "]": v = "[@v" & k & "]"
+        If Ms(k).Size = -1 Then v = "[@rest" & k & "]"
+        ty = "LongPtr"
+        seen = False
+        For j = 1 To N
+            If Pn(j) = k Then seen = True
+        Next
+        If seen Then
+            out = Ms(k).Level > 0 And (P(F.First + k).Flags And OUT_PARAM) <> 0
+            If Ms(k).Level > 0 And (P(F.First + k).Flags And (IN_PARAM Or OUT_PARAM)) = 0 Then out = True
+            ' (what the caller only wants written is not read)
+            fresh = IIf((P(F.First + k).Flags And (IN_PARAM Or OUT_PARAM)) = OUT_PARAM, "1", "0")
+            part = "If " & a & " <> 0 Then "
+            Select Case Ms(k).Kind
+            Case MK_NUMBER, MK_FLOAT, MK_CURRENCY
+                If Ms(k).Level = 0 Then
+                    ty = Ms(k).Text: v = a
+                Else
+                    pre = pre & "Dim " & v & " As " & Ms(k).Text & vbLf & part & "MemCopy VarPtr(" & v & "), " & a & ", " & SizeOf(Ms(k)) & vbLf
+                    If out Then back = back & part & "MemCopy " & a & ", VarPtr(" & v & "), " & SizeOf(Ms(k)) & vbLf
+                End If
+            Case MK_DECIMAL, MK_RECORD
+                pre = pre & "Dim " & v & " As " & Ms(k).Text & vbLf
+                If Ms(k).Rich Then
+                    If fresh = "0" Then pre = pre & part & Turner("@in_", Ms(k)) & " " & a & ", " & v & vbLf
+                    If out Then back = back & part & Turner("@out_", Ms(k)) & " " & a & ", " & v & ", " & fresh & vbLf
+                ElseIf Ms(k).Level = 0 And (Ms(k).Size = 1 Or Ms(k).Size = 2 Or Ms(k).Size = 4 Or Ms(k).Size = 8) Then
+                    pre = pre & "MemCopy VarPtr(" & v & "), VarPtr(" & a & "), " & SizeOf(Ms(k)) & vbLf
+                Else
+                    pre = pre & part & "MemCopy VarPtr(" & v & "), " & a & ", " & SizeOf(Ms(k)) & vbLf
+                    If Ms(k).Kind = MK_DECIMAL Then pre = pre & "MemInteger(VarPtr(" & v & ")) = 0" & vbLf
+                    If out Then back = back & part & "MemCopy " & a & ", VarPtr(" & v & "), " & SizeOf(Ms(k)) & vbLf
+                End If
+            Case MK_TEXT
+                pre = pre & "Dim " & v & " As String" & vbLf
+                If Ms(k).Level = 0 Then
+                    pre = pre & v & " = ComText(" & a & ")" & vbLf
+                Else
+                    If fresh = "0" Then pre = pre & part & v & " = ComText(MemLongLong(" & a & "))" & vbLf
+                    If out Then back = back & part & "ComTextBack " & a & ", StrPtr(" & v & "), " & fresh & vbLf
+                End If
+            Case MK_WIDE, MK_NARROW
+                pre = pre & "Dim " & v & " As String" & vbLf & v & " = " & IIf(Ms(k).Kind = MK_WIDE, "ComWide(", "ComNarrow(") & a & ")" & vbLf
+            Case MK_VARIANT
+                pre = pre & "Dim " & v & " As Variant" & vbLf
+                If fresh = "0" Then pre = pre & part & "ComVariant VarPtr(" & v & "), " & a & vbLf
+                If out Then back = back & part & "ComVariantBack " & a & ", VarPtr(" & v & "), " & fresh & vbLf
+            Case MK_OBJECT
+                pre = pre & "Dim " & v & " As " & Ms(k).Text & vbLf
+                If Ms(k).Own <> "" Then
+                    If Ms(k).Level = 0 Then
+                        pre = pre & "Set " & v & " = " & Taken(Ms(k), a) & vbLf
+                    Else
+                        If fresh = "0" Then pre = pre & part & "Set " & v & " = " & Taken(Ms(k), "MemLongLong(" & a & ")") & vbLf
+                        If out Then back = back & Given(Ms(k), "[@g" & k & "]", v) & part & "ComObjectBack " & a & ", VarPtr([@g" & k & "]), " & fresh & vbLf
+                    End If
+                ElseIf Ms(k).Level = 0 Then
+                    pre = pre & Taker(Ms(k)) & "VarPtr(" & v & "), " & a & vbLf
+                Else
+                    If fresh = "0" Then pre = pre & part & Taker(Ms(k)) & "VarPtr(" & v & "), MemLongLong(" & a & ")" & vbLf
+                    If out Then back = back & part & "ComObjectBack " & a & ", VarPtr(" & v & "), " & fresh & vbLf
+                End If
+            Case MK_ARRAY
+                pre = pre & "Dim " & v & "() As " & Ms(k).Text & vbLf
+                If Ms(k).Level = 0 Then
+                    pre = pre & "ComArrayIn " & v & ", " & a & ", " & WordOfType(Ms(k)) & vbLf
+                Else
+                    If fresh = "0" Then pre = pre & part & "ComArrayIn " & v & ", MemLongLong(" & a & "), " & WordOfType(Ms(k)) & vbLf
+                    If out Then back = back & part & "ComArrayBack " & a & ", " & v & ", " & WordOfType(Ms(k)) & ", " & fresh & vbLf
+                End If
+            End Select
+            If Not (k = Pn(N) And (Invoke = 4 Or Invoke = 8)) Then
+                If list <> "" Then list = list & ", "
+                list = list & v
+            End If
+        ElseIf k <> Ret Then
+            ty = "Long"                                        ' the number of a language
+        End If
+        raw = raw & ", ByVal " & a & " As " & ty
+    Next
+    call_ = "[@o].[" & F.Name & "]"
+    If list <> "" Or Gives Then call_ = call_ & "(" & list & ")"
+    If Invoke = 4 Or Invoke = 8 Then
+        call_ = IIf(Ms(Pn(N)).Kind = MK_OBJECT Or Invoke = 8, "Set ", "") & call_ & " = " & IIf(ByValue(Ms(Pn(N))), "[@a", "[@v") & Pn(N) & "]" & vbLf
+    ElseIf Not Gives Then
+        If list <> "" Then call_ = "Call " & call_
+        call_ = call_ & vbLf
+    ElseIf Ret < 0 Then
+        call_ = own & " = " & call_ & vbLf
+    Else
+        a = "[@a" & Ret & "]"
+        Select Case Res.Kind
+        Case MK_VARIANT: call_ = "ComGive " & a & ", " & call_ & vbLf
+        Case MK_OBJECT
+            call_ = "Dim [@r] As " & Res.Text & vbLf & "Set [@r] = " & call_ & vbLf
+            If Res.Own = "" Then
+                call_ = call_ & "ComObjectBack " & a & ", VarPtr([@r]), 1" & vbLf
+            Else
+                call_ = call_ & Given(Res, "[@g]", "[@r]") & "ComObjectBack " & a & ", VarPtr([@g]), 1" & vbLf
+            End If
+        Case MK_TEXT: call_ = "Dim [@r] As String" & vbLf & "[@r] = " & call_ & vbLf & "ComTextBack " & a & ", StrPtr([@r]), 1" & vbLf
+        Case MK_ARRAY: call_ = "Dim [@r]() As " & Res.Text & vbLf & "[@r] = " & call_ & vbLf & "ComArrayBack " & a & ", [@r], " & WordOfType(Res) & ", 1" & vbLf
+        Case Else
+            If Res.Rich Then
+                call_ = "Dim [@r] As " & Res.Text & vbLf & "[@r] = " & call_ & vbLf & Turner("@out_", Res) & " " & a & ", [@r], 1" & vbLf
+            Else
+                call_ = "Dim [@r] As " & Res.Text & vbLf & "[@r] = " & call_ & vbLf & "MemCopy " & a & ", VarPtr([@r]), " & SizeOf(Res) & vbLf
+            End If
+        End Select
+    End If
+    mFace.Append "Public Function " & own & "(ByVal [@this] As LongPtr" & raw & ") As Long" & vbLf & "On Error GoTo [@failed]" & vbLf & "Dim [@o] As " & mFaceName & vbLf & _
+        "ComObject VarPtr([@o]), MemLongLong([@this] + 16)" & vbLf & pre & call_ & back & "Exit Function" & vbLf & "[@failed]:" & vbLf & _
+        IIf(Status, own & " = ComTell(" & IdText & ")", "EventEnd 1") & vbLf & "End Function" & vbLf
+End Sub
+
+' What puts an object that comes in into a variable: one of a class of another library keeps the interface that came.
+Private Function Taker(ByRef M As Mapped) As String
+    Taker = IIf(M.Text = "Object" Or M.Own <> "", "ComObject ", "ComKeep ")
+End Function
+
+' An object of the component's own library that comes in as the pointer P, as an object of the program.
+Private Function Taken(ByRef M As Mapped, ByVal P As String) As String
+    Taken = "[" & COM_MARK & MADE_LIB & COM_MARK & "@take" & IIf(M.Own = "*", "", M.Own) & "](" & P & ")"
+End Function
+
+' The statements that put V, such an object, into the variable Room as others get it.
+Private Function Given(ByRef M As Mapped, ByVal Room As String, ByVal V As String) As String
+    If M.Own = "*" Then
+        Given = "Dim " & Room & " As Object" & vbLf & "Set " & Room & " = " & V & vbLf
+    Else
+        Given = "Dim " & Room & " As [" & COM_MARK & MADE_LIB & COM_MARK & Mid$(M.Own, 2) & "]" & vbLf & _
+            "Set " & Room & " = [" & COM_MARK & MADE_LIB & COM_MARK & "@give" & M.Own & "](" & V & ")" & vbLf
+    End If
+End Function
+
+Private Function ByValue(ByRef M As Mapped) As Boolean
+    ByValue = (M.Level = 0 And (M.Kind = MK_NUMBER Or M.Kind = MK_FLOAT Or M.Kind = MK_CURRENCY))
+End Function
+
+Private Function SizeOf(ByRef M As Mapped) As Long
+    If M.Kind = MK_RECORD Then SizeOf = M.Size: Exit Function
+    Select Case M.Text
+    Case "Byte": SizeOf = 1
+    Case "Integer", "Boolean": SizeOf = 2
+    Case "Long", "Single": SizeOf = 4
+    Case "Decimal": SizeOf = 16
+    Case Else: SizeOf = 8
+    End Select
+End Function
+
+Private Sub WriteAllMembers(ByVal Tb As TextBuilder, ByVal T As Long)
+    Dim cur As Long, seen As String, dflt As String, steps As Long, vtable As Boolean, idText As String
+    seen = "|"
+    cur = DefaultOf(T, False)
+    If cur >= 0 Then
+        vtable = (mType(cur).Kind = TKIND_INTERFACE Or (mType(cur).Flags And TYPEFLAG_DUAL) <> 0)
+        idText = IidText(mType(cur).Guid)
+    End If
+    Do While cur >= 0 And steps < 100
+        If mType(cur).Guid = IDISPATCH_ID Or mType(cur).Guid = IUNKNOWN_ID Then Exit Do
+        If mType(cur).Kind <> TKIND_INTERFACE And mType(cur).Kind <> TKIND_DISPATCH Then Exit Do
+        WriteMembers tb, cur, vtable, idText, seen, dflt
+        cur = Locate(mTypeLib(cur), mType(cur).Base)
+        steps = steps + 1
+    Loop
+End Sub
+
+' "&H...^, &H...^": the two halves of a GUID as the parameters of SysCom's procedures.
+Private Function IidText(ByVal Guid As String) As String
+    IidText = "&H" & GuidHalf(Guid, False) & "^, &H" & GuidHalf(Guid, True) & "^"
+End Function
+
+' The first or second 8 bytes of a GUID as one number in hexadecimal.
+Public Function GuidHalf(ByVal Guid As String, ByVal Upper As Boolean) As String
+    Dim s As String, i As Long
+    If Not Upper Then GuidHalf = Mid$(Guid, 15, 4) & Mid$(Guid, 10, 4) & Left$(Guid, 8): Exit Function
+    s = Mid$(Guid, 20, 4) & Mid$(Guid, 25, 12)
+    For i = 15 To 1 Step -2
+        GuidHalf = GuidHalf & Mid$(s, i, 2)
+    Next
+End Function
+
+Private Sub WriteMembers(ByVal Tb As TextBuilder, ByVal T As Long, ByVal Vtable As Boolean, ByVal IdText As String, ByRef Seen As String, ByRef Dflt As String)
+    Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, i As Long, L As Long, sets As String, wanted As Boolean
+    L = mTypeLib(T)
+    mLib(L).ReadParts T - mLibFirst(L), mType(T), f, p, v
+    sets = "|"
+    For i = 0 To mType(T).FuncCount - 1
+        If f(i).Invoke = 8 Then sets = sets & LCase$(f(i).Name) & "|"
+    Next
+    For i = 0 To mType(T).FuncCount - 1
+        wanted = IsNamed(f(i).Name)
+        If (f(i).Flags And FLAG_RESTRICTED) <> 0 Then wanted = False
+        If f(i).MemId = 0 And (Dflt = "" Or Dflt = LCase$(f(i).Name)) And f(i).Name <> "" Then wanted = True: Dflt = LCase$(f(i).Name)
+        If f(i).MemId = -4 And f(i).Name <> "" Then wanted = True
+        If wanted Then WriteFunc Tb, T, f(i), p, Vtable, IdText, Seen, InStr(sets, "|" & LCase$(f(i).Name) & "|") > 0
+    Next
+    For i = 0 To mType(T).VarCount - 1
+        wanted = IsNamed(v(i).Name)
+        If v(i).MemId = 0 And (Dflt = "" Or Dflt = LCase$(v(i).Name)) And v(i).Name <> "" Then wanted = True: Dflt = LCase$(v(i).Name)
+        If wanted And v(i).Kind = 3 Then WriteProperty Tb, T, v(i), Seen
+    Next
+End Sub
+
+' "|name kind|" is new in Seen.
+Private Function IsNew(ByRef Seen As String, ByVal Name As String, ByVal Kind As Long) As Boolean
+    Name = LCase$(Name)
+    ' (a method and a property cannot share a name)
+    If InStr(Seen, "|" & Name & " " & Kind & "|") > 0 Then Exit Function
+    If Kind = 1 Then
+        If InStr(Seen, "|" & Name & " ") > 0 Then Exit Function
+    ElseIf InStr(Seen, "|" & Name & " 1|") > 0 Then
+        Exit Function
+    End If
+    Seen = Seen & Name & " " & Kind & "|"
+    IsNew = True
+End Function
+
+' A property of an interface that is only called by number, from its description as a variable.
+Private Sub WriteProperty(ByVal Tb As TextBuilder, ByVal T As Long, ByRef V As TlbVar, ByRef Seen As String)
+    Dim M As Mapped, none() As Mapped, nm() As String
+    MapDesc mTypeLib(T), V.Desc, M
+    If M.Kind = MK_NONE Or M.Level > 0 Then Exit Sub
+    ReDim none(0 To 1): ReDim nm(0 To 1)
+    If IsNew(Seen, V.Name, 2) Then
+        Tb.Append "Public Property Get [" & V.Name & "]() As " & M.Text & IIf(M.Kind = MK_ARRAY, "()", "") & vbLf
+        If V.MemId = 0 Then Tb.Append "Attribute [" & V.Name & "].VB_UserMemId = 0" & vbLf
+        WriteByNumber Tb, V.Name, V.MemId, 2, none, nm, 0, M, True, False
+        Tb.Append "End Property" & vbLf
+    End If
+    If (V.Flags And 1) <> 0 Or M.Kind = MK_ARRAY Then Exit Sub       ' read only
+    none(0) = M: nm(0) = "[@v]"
+    If M.Kind <> MK_OBJECT Then If IsNew(Seen, V.Name, 4) Then WritePut Tb, V.Name, V.MemId, "", "Let", M, none, nm
+    If M.Kind = MK_OBJECT Or M.Kind = MK_VARIANT Then If IsNew(Seen, V.Name, 8) Then WritePut Tb, V.Name, V.MemId, "", "Set", M, none, nm
+End Sub
+
+Private Sub WritePut(ByVal Tb As TextBuilder, ByVal Name As String, ByVal Id As Long, ByVal List As String, ByVal Word As String, ByRef M As Mapped, _
+    ByRef Ms() As Mapped, ByRef Names() As String)
+    Tb.Append "Public Property " & Word & " [" & Name & "](" & List & "ByVal [@v] As " & M.Text & ")" & vbLf
+    WriteByNumber Tb, Name, Id, IIf(Word = "Set", 8, 4), Ms, Names, 1, M, False, False
+    Tb.Append "End Property" & vbLf
+End Sub
+
+' One function of the type.
+Private Sub WriteFunc(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFunc, ByRef P() As TlbParam, ByVal Vtable As Boolean, ByVal IdText As String, _
+    ByRef Seen As String, ByVal HasSet As Boolean)
+    Dim ms() As Mapped, nm() As String, pn() As Long, n As Long, k As Long, x As Long, L As Long, res As Mapped, ret As Long, gives As Boolean, list As String
+    Dim one As String, late As Boolean, rest As Boolean, invoke As Long, status As Boolean, head As String, attr As String, all As Long, asValue As Boolean, count As Long
+    L = mTypeLib(T)
+    invoke = F.Invoke
+    all = F.ParamCount
+    ReDim ms(0 To all): ReDim nm(0 To all): ReDim pn(0 To all)
+    ' the result
+    ret = -1
+    status = Vtable And mLib(L).DescVt(F.Result) = VT_HRESULT
+    For k = 0 To all - 1
+        MapDesc L, P(F.First + k).Desc, ms(k)
+        If ms(k).Kind = MK_NONE Then Exit Sub
+        If ms(k).Rich And ms(k).Level = 0 And ms(k).Size <= 8 Then Exit Sub
+        If (P(F.First + k).Flags And PARAMFLAG_RETVAL) <> 0 And Vtable Then ret = k
+        If L = mOwn And ms(k).Kind = MK_OBJECT And ms(k).Own = "" Then
+            one = mServer.SpecialType(mType(T).Name & "." & F.Name & "." & invoke & "." & IIf(ret = k, "r", CStr(k)))
+            If one <> "" Then ms(k).Text = one: ms(k).Own = "*"
+        End If
+    Next
+    If ret < 0 And invoke = 2 And Vtable And status And all > 0 Then
+        If (P(F.First + all - 1).Flags And OUT_PARAM) <> 0 Then ret = all - 1
+    End If
+    If ret >= 0 Then
+        res = ms(ret)
+        If res.Level = 0 Then Exit Sub
+        res.Level = 0
+        gives = True
+        If res.Kind = MK_WIDE Or res.Kind = MK_NARROW Then res.Kind = MK_NUMBER: res.Text = "LongPtr"
+    ElseIf Not status And mLib(L).DescVt(F.Result) <> VT_VOID Then
+        MapDesc L, F.Result, res
+        gives = True
+        If Vtable Then
+            ' a value in a register: a whole number of 32 bits at most
+            If res.Kind <> MK_NUMBER Or res.Level > 0 Then Exit Sub
+            If res.Text = "LongPtr" Or res.Text = "LongLong" Then Exit Sub
+        ElseIf mLib(L).DescVt(F.Result) = VT_HRESULT Then
+            gives = False
+        ElseIf res.Kind = MK_NONE Or res.Level > 0 Then
+            Exit Sub
+        End If
+    End If
+    If gives And res.Kind = MK_RECORD And Not Vtable Then Exit Sub
+    ' the parameters that a caller sees
+    rest = (F.OptCount = -1)
+    count = 0
+    For k = 0 To all - 1
+        If k <> ret And (P(F.First + k).Flags And LCID_PARAM) = 0 Then count = count + 1
+    Next
+    If (invoke = 4 Or invoke = 8) And count = 0 Then Exit Sub
+    For k = 0 To all - 1
+        x = F.First + k
+        If k <> ret And (P(x).Flags And LCID_PARAM) = 0 Then
+            n = n + 1
+            pn(n) = k
+            asValue = (n = count And (invoke = 4 Or invoke = 8))
+            nm(k) = ParamName(P(x).Name, k, F.Name)
+            If asValue Then nm(k) = "[@v]"
+            If rest And n = count And Not asValue Then
+                If ms(k).Kind <> MK_ARRAY Or ms(k).Text <> "Variant" Then Exit Sub
+                one = "ParamArray " & nm(k) & "() As Variant"
+                ms(k).Size = -1
+            Else
+                If Not Vtable And (ms(k).Kind = MK_RECORD Or ms(k).Kind = MK_WIDE Or ms(k).Kind = MK_NARROW) Then Exit Sub
+                If (ms(k).Kind = MK_WIDE Or ms(k).Kind = MK_NARROW) And ms(k).Level > 0 Then ms(k).Kind = MK_NUMBER: ms(k).Text = "LongPtr"
+                one = "ByRef "
+                If asValue Or (ms(k).Level = 0 And ms(k).Kind <> MK_ARRAY) Then one = "ByVal "
+                If ms(k).Kind = MK_RECORD Or ms(k).Kind = MK_ARRAY Then one = "ByRef "
+                If Not asValue Then
+                    If (P(x).Flags And (OPT_PARAM Or PARAMFLAG_HASDEFAULT)) <> 0 Then late = True
+                    If F.OptCount > 0 And n > count - F.OptCount Then late = True
+                    If late And (ms(k).Kind = MK_ARRAY Or ms(k).Kind = MK_RECORD) Then late = False
+                    If late Then one = "Optional " & one
+                End If
+                one = one & nm(k) & IIf(ms(k).Kind = MK_ARRAY, "()", "") & " As " & ms(k).Text
+                If late And Not asValue Then one = one & DefaultText(P(x), ms(k))
+            End If
+            If list <> "" Then list = list & ", "
+            list = list & one
+        End If
+    Next
+    ' the declaration
+    If F.MemId = 0 Then attr = "Attribute [" & F.Name & "].VB_UserMemId = 0" & vbLf
+    If F.MemId = -4 And n = 0 And gives Then attr = "Attribute [" & F.Name & "].VB_UserMemId = -4" & vbLf
+    head = " [" & F.Name & "](" & list & ")"
+    If gives Then head = head & " As " & res.Text & IIf(res.Kind = MK_ARRAY, "()", "")
+    Select Case invoke
+    Case 2
+        If Not gives Then Exit Sub
+        If Not IsNew(Seen, F.Name, 2) Then Exit Sub
+        head = "Public Property Get" & head & vbLf & attr
+        one = "End Property"
+    Case 4, 8
+        If gives And ret >= 0 Then Exit Sub
+        gives = False
+        k = pn(n)
+        If invoke = 4 And (ms(k).Kind = MK_OBJECT Or (ms(k).Kind = MK_VARIANT And Not HasSet And mFace Is Nothing)) Then
+            ' an object is given with Set
+            If IsNew(Seen, F.Name, 8) Then
+                Tb.Append "Public Property Set [" & F.Name & "](" & list & ")" & vbLf
+                WriteBody Tb, T, F, P, ms, nm, pn, n, ret, res, gives, status, Vtable, IdText, 8
+                Tb.Append "End Property" & vbLf
+            End If
+            If ms(k).Kind = MK_OBJECT Then Exit Sub
+        End If
+        If invoke = 8 And ms(k).Kind <> MK_OBJECT And ms(k).Kind <> MK_VARIANT Then Exit Sub
+        If Not IsNew(Seen, F.Name, invoke) Then Exit Sub
+        head = "Public Property " & IIf(invoke = 4, "Let", "Set") & " [" & F.Name & "](" & list & ")" & vbLf
+        one = "End Property"
+    Case Else
+        If Not IsNew(Seen, F.Name, 1) Then Exit Sub
+        head = "Public " & IIf(gives, "Function", "Sub") & head & vbLf & attr
+        one = IIf(gives, "End Function", "End Sub")
+    End Select
+    Tb.Append head
+    WriteBody Tb, T, F, P, ms, nm, pn, n, ret, res, gives, status, Vtable, IdText, invoke
+    Tb.Append one & vbLf
+End Sub
+
+' The statements of a member. Pn(1 to N): the parameters that the caller sees.
+Private Sub WriteBody(ByVal Tb As TextBuilder, ByVal T As Long, ByRef F As TlbFunc, ByRef P() As TlbParam, ByRef Ms() As Mapped, ByRef Names() As String, _
+    ByRef Pn() As Long, ByVal N As Long, ByVal Ret As Long, ByRef Res As Mapped, ByVal Gives As Boolean, ByVal Status As Boolean, ByVal Vtable As Boolean, _
+    ByVal IdText As String, ByVal Invoke As Long)
+    Dim k As Long, args As String, made As Long, pre As String, a As String, some() As Mapped, nm() As String, own As String, after As String, done As String, onlyOut As Boolean, slot As Long, who As String
+    If Not mFace Is Nothing Then WriteThunk T, F, P, Ms, Pn, N, Ret, Res, Gives, Status, IdText, Invoke: Exit Sub
+    If Not Vtable Then
+        ReDim some(0 To N): ReDim nm(0 To N)
+        For k = 1 To N
+            some(k - 1) = Ms(Pn(k)): nm(k - 1) = Names(Pn(k))
+        Next
+        WriteByNumber Tb, F.Name, F.MemId, Invoke, some, nm, N, Res, Gives, False
+        Exit Sub
+    End If
+    own = "[" & F.Name & "]"
+    For k = 0 To F.ParamCount - 1
+        If k = Ret Then
+            Select Case Res.Kind
+            Case MK_TEXT: a = Cell(pre, made, "ComArg", 18, "VarPtr(" & own & ")")
+            Case MK_VARIANT: a = Cell(pre, made, "ComArg", 20, "VarPtr(" & own & ")")
+            Case MK_ARRAY
+                pre = "Dim [@r]() As " & Res.Text & vbLf & pre
+                a = Cell(pre, made, "ComArray", 1, "[@r]")
+                after = own & " = [@r]" & vbLf
+            Case Else
+                a = "VarPtr(" & own & ")"
+                If Res.Rich Then
+                    pre = pre & "Dim [@b](0 To " & Res.Size \ 4 & ") As LongLong, [@n] As " & Res.Text & vbLf
+                    a = "VarPtr([@b](0))"
+                    done = Turner("@in_", Res) & " " & a & ", " & own & vbLf & Turner("@out_", Res) & " " & a & ", [@n], 2" & vbLf
+                ElseIf Res.Own <> "" Then
+                    pre = pre & Given(Res, "[@g]", "Nothing")
+                    a = "VarPtr([@g])"
+                    after = "Set " & own & " = " & Taken(Res, "ObjPtr([@g])") & vbLf
+                End If
+            End Select
+        ElseIf (P(F.First + k).Flags And LCID_PARAM) <> 0 Then
+            a = "SysTextLcid()"
+        Else
+            onlyOut = (P(F.First + k).Flags And (IN_PARAM Or OUT_PARAM)) = OUT_PARAM
+            Select Case Ms(k).Kind
+            Case MK_TEXT
+                If Ms(k).Level = 0 Then
+                    a = Cell(pre, made, "ComArg", 1, "StrPtr(" & Names(k) & ")")
+                Else
+                    a = Cell(pre, made, "ComArg", IIf(onlyOut, 18, 2), "VarPtr(" & Names(k) & ")")
+                End If
+            Case MK_VARIANT
+                If Ms(k).Level = 0 Or (P(F.First + k).Flags And OUT_PARAM) = 0 Then
+                    a = Cell(pre, made, "ComArg", 3, "VarPtr(" & Names(k) & ")")
+                Else
+                    a = Cell(pre, made, "ComArg", IIf(onlyOut, 20, 4), "VarPtr(" & Names(k) & ")")
+                End If
+            Case MK_ARRAY
+                If Ms(k).Size = -1 Then
+                    a = Cell(pre, made, "ComRest", Ms(k).Level, Names(k))
+                Else
+                    a = Cell(pre, made, "ComArray", Ms(k).Level, Names(k))
+                End If
+            Case MK_OBJECT
+                If Ms(k).Own <> "" Then
+                    pre = pre & Given(Ms(k), "[@g" & k & "]", IIf(onlyOut, "Nothing", Names(k)))
+                    If Ms(k).Level = 0 Then
+                        a = "ObjPtr([@g" & k & "])"
+                    Else
+                        a = "VarPtr([@g" & k & "])"
+                        after = after & "Set " & Names(k) & " = " & Taken(Ms(k), "ObjPtr([@g" & k & "])") & vbLf
+                    End If
+                ElseIf Ms(k).Level = 0 Then
+                    a = "ObjPtr(" & Names(k) & ")"
+                Else
+                    If onlyOut Then pre = pre & "Set " & Names(k) & " = Nothing" & vbLf
+                    a = "VarPtr(" & Names(k) & ")"
+                End If
+            Case MK_NARROW: a = Cell(pre, made, "ComArg", 6, "StrPtr(" & Names(k) & ")")
+            Case MK_WIDE: a = "StrPtr(" & Names(k) & ")"
+            Case MK_CURRENCY: a = IIf(Ms(k).Level = 0, "MemLongLong(VarPtr(" & Names(k) & "))", "VarPtr(" & Names(k) & ")")
+            Case MK_RECORD
+                a = "VarPtr(" & Names(k) & ")"
+                If Ms(k).Rich Then
+                    ' (twice the room: a library for 32 bits tells the size there)
+                    pre = pre & "Dim [@b" & k & "](0 To " & Ms(k).Size \ 4 & ") As LongLong, [@n" & k & "] As " & Ms(k).Text & vbLf
+                    a = "VarPtr([@b" & k & "](0))"
+                    If Not onlyOut Then pre = pre & Turner("@out_", Ms(k)) & " " & a & ", " & Names(k) & ", 1" & vbLf
+                    If Ms(k).Level > 0 And (P(F.First + k).Flags And (IN_PARAM Or OUT_PARAM)) <> IN_PARAM Then done = done & Turner("@in_", Ms(k)) & " " & a & ", " & Names(k) & vbLf
+                    done = done & Turner("@out_", Ms(k)) & " " & a & ", [@n" & k & "], 2" & vbLf
+                ElseIf Ms(k).Level = 0 Then
+                    Select Case Ms(k).Size
+                    Case 1: a = "MemByte(" & a & ")"
+                    Case 2: a = "MemInteger(" & a & ")"
+                    Case 4: a = "MemLong(" & a & ")"
+                    Case 8: a = "MemLongLong(" & a & ")"
+                    End Select
+                End If
+            Case MK_DECIMAL: a = "VarPtr(" & Names(k) & ")"
+            Case Else: a = IIf(Ms(k).Level = 0, Names(k), "VarPtr(" & Names(k) & ")")
+            End Select
+        End If
+        args = args & ", " & a
+    Next
+    who = ", StrPtr(""" & F.Name & "' of object '" & mType(T).Name & """)"
+    slot = SlotNumber(T, F)
+    If made > 0 Then Tb.Append "Dim [@f](0 To " & (made * CELLS - 1) & ") As LongLong" & vbLf
+    Tb.Append "Dim [@h] As Long" & vbLf & pre
+    Tb.Append "[@h] = ComCall(ObjPtr(Me), " & slot & args & ")" & vbLf & done
+    If made > 0 Then
+        Tb.Append "ComDone VarPtr([@f](0)), " & made & ", " & IIf(Status, "[@h]", "0") & ", ObjPtr(Me), " & IdText & who & vbLf
+    ElseIf Status Then
+        Tb.Append "If [@h] < 0 Then ComFail [@h], ObjPtr(Me), " & IdText & who & vbLf
+    End If
+    If Gives And Ret < 0 Then
+        Select Case Res.Text
+        Case "Boolean": Tb.Append own & " = (([@h] And &HFFFF&) <> 0)" & vbLf
+        Case "Byte": Tb.Append own & " = [@h] And 255" & vbLf
+        Case "Integer": Tb.Append own & " = MemInteger(VarPtr([@h]))" & vbLf
+        Case Else: Tb.Append own & " = [@h]" & vbLf
+        End Select
+    End If
+    Tb.Append after
+End Sub
+
+' One more converted argument: Pre gets the statement that makes it; what is handed to the object.
+Private Function Cell(ByRef Pre As String, ByRef Count As Long, ByVal Helper As String, ByVal Kind As Long, ByVal Text As String) As String
+    Pre = Pre & Helper & " VarPtr([@f](0)), " & Count & ", " & Kind & ", " & Text & vbLf
+    Cell = "[@f](" & (Count * CELLS + CELLS - 1) & ")"
+    Count = Count + 1
+End Function
+
+' The statements of a member that is called by its number, through IDispatch. For a Let or Set the last of the N parameters is the value.
+Private Sub WriteByNumber(ByVal Tb As TextBuilder, ByVal Name As String, ByVal Id As Long, ByVal Invoke As Long, ByRef Ms() As Mapped, ByRef Names() As String, _
+    ByVal N As Long, ByRef Res As Mapped, ByVal Gives As Boolean, ByVal Unused As Boolean)
+    Dim k As Long, a As String, own As String, kind As Long, rest As String, count As Long, room As String
+    own = "[" & Name & "]"
+    kind = Invoke
+    If kind = 1 And Gives Then kind = 3
+    If kind = 2 Then kind = 3
+    count = N
+    rest = "0"
+    Tb.Append "Dim [@a](0 To " & N & ") As LongLong, [@b](0 To " & (3 * N + 2) & ") As LongLong" & vbLf
+    For k = 0 To N - 1
+        If Ms(k).Size = -1 Then
+            count = count - 1
+            Tb.Append "ComBoxArray VarPtr([@b](" & 3 * k & ")), " & Names(k) & vbLf
+            rest = "VarPtr([@b](" & 3 * k & "))"
+        Else
+            If Ms(k).Kind = MK_VARIANT And Ms(k).Level = 0 Then
+                a = "VarPtr(" & Names(k) & ")"
+            Else
+                a = "VarPtr([@b](" & 3 * k & "))"
+                If Ms(k).Kind = MK_ARRAY Then
+                    Tb.Append "ComBoxArray " & a & ", " & Names(k) & vbLf
+                Else
+                    Tb.Append "ComBox " & a & ", " & WordOfType(Ms(k)) & ", " & IIf(Ms(k).Level > 0 And Names(k) <> "[@v]", 1, 0) & ", VarPtr(" & Names(k) & ")" & vbLf
+                End If
+            End If
+            Tb.Append "[@a](" & k & ") = " & a & vbLf
+        End If
+    Next
+    If kind = 4 Or kind = 8 Then count = count - 1
+    room = "0"
+    If Gives Then
+        room = "VarPtr([@r])"
+        If Res.Kind = MK_VARIANT Then room = "VarPtr(" & own & ")" Else Tb.Append "Dim [@r] As Variant" & vbLf
+    End If
+    Tb.Append "ComById ObjPtr(Me), " & LongText(Id) & ", " & kind & ", VarPtr([@a](0)), " & count & ", " & rest & ", " & room & vbLf
+    If Gives And Res.Kind <> MK_VARIANT Then Tb.Append IIf(Res.Kind = MK_OBJECT, "Set ", "") & own & " = [@r]" & vbLf
+End Sub
+
+' The type word of a Variant with such a value.
+Private Function WordOfType(ByRef M As Mapped) As Long
+    Select Case M.Text
+    Case "Integer": WordOfType = 2
+    Case "Long": WordOfType = 3
+    Case "Single": WordOfType = 4
+    Case "Double": WordOfType = 5
+    Case "Currency": WordOfType = 6
+    Case "Date": WordOfType = 7
+    Case "String": WordOfType = 8
+    Case "Boolean": WordOfType = 11
+    Case "Variant": WordOfType = 12
+    Case "Decimal": WordOfType = 14
+    Case "Byte": WordOfType = 17
+    Case "LongLong", "LongPtr": WordOfType = 20
+    Case Else: WordOfType = 9
+    End Select
+End Function
+
+' ---------------------------------------------------------------- constants
+
+Private Function LongText(ByVal N As Long) As String
+    If N = &H80000000 Then LongText = "&H80000000" Else LongText = CStr(N)
+End Function
+
+' " = value" of an Optional parameter with a default value, or "".
+Private Function DefaultText(ByRef P As TlbParam, ByRef M As Mapped) As String
+    Dim s As String, ty As String
+    If (P.Flags And PARAMFLAG_HASDEFAULT) = 0 Then Exit Function
+    If M.Kind = MK_OBJECT Or M.Kind = MK_ARRAY Or M.Kind = MK_RECORD Then Exit Function
+    s = ConstText(P.Value, ty)
+    If s = "" Then Exit Function
+    If M.Text = "Boolean" And ty <> "String" Then s = IIf(P.Value.Low = 0 And P.Value.High = 0, "False", "True")
+    If (ty = "String") <> (M.Text = "String") And M.Text <> "Variant" Then Exit Function
+    DefaultText = " = " & s
+End Function
+
+' The constant V as UBE writes it, and its type; "": it is none.
+Private Function ConstText(ByRef V As TlbValue, ByRef TypeText As String) As String
+    Dim two As TwoLongs, d As OneDouble, s As OneSingle, c As OneCurrency
+    two.A = V.Low: two.B = V.High
+    TypeText = "Long"
+    Select Case V.Vt
+    Case 2, 3, 16, 17, 18, 19, 22, 23, VT_HRESULT: ConstText = LongText(V.Low)
+    Case 10: If V.Low <> &H80020004 Then ConstText = LongText(V.Low)
+    Case 4: LSet s = two: TypeText = "Single": ConstText = Trim$(Str$(s.S)) & "!"
+    Case VT_R8, VT_DATE: LSet d = two: TypeText = "Double": ConstText = Trim$(Str$(d.D)) & "#"
+    Case VT_CY: LSet c = two: TypeText = "Currency": ConstText = Trim$(Str$(c.C)) & "@"
+    Case 11: TypeText = "Boolean": ConstText = IIf(V.Low = 0, "False", "True")
+    Case VT_I8, VT_UI8: TypeText = "LongLong": ConstText = "&H" & Hex$(V.High) & Right$("0000000" & Hex$(V.Low), 8) & "^"
+    Case VT_BSTR: TypeText = "String": ConstText = QuotedText(V.Text)
+    End Select
+End Function
+
+Private Function QuotedText(ByVal Text As String) As String
+    Dim i As Long, ch As String, s As String
+    s = """"
+    For i = 1 To Len(Text)
+        ch = Mid$(Text, i, 1)
+        Select Case ch
+        Case """": s = s & """"""
+        Case vbCr: s = s & """ & vbCr & """
+        Case vbLf: s = s & """ & vbLf & """
+        Case vbTab: s = s & """ & vbTab & """
+        Case vbNullChar: s = s & """ & vbNullChar & """
+        Case Else: s = s & ch
+        End Select
+    Next
+    QuotedText = s & """"
+End Function

@@ -1,0 +1,6 @@
+# Line Input # reads lines (line ends, NUL, Ctrl-Z) and text as UTF-8 or the PC's code page (T33 part 1); the
+# .txt files hold their bytes on purpose (Program.bas says what each tests). Expects Windows-1252 as the code page.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,5 @@
+# ReDim V(2) As New <class> of a Variant gives an array of Nothing, as VB6 does (0.0.186; refused before).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,3 @@
+# Call passes the variable itself (VB6: Call Inc(X) makes 2).
+compiler-exit = 0
+program-exit = 2

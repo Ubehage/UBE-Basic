@@ -1,0 +1,3 @@
+# CLng128 as a statement is refused, as every conversion (LANGUAGE.md: CLngLng with the other conversions).
+compiler-exit = 1
+message = {source}(2,3): error: CLng128 gives a value; it cannot be a statement (VB6: Syntax error). Use its value, as in X = CLng128(...).

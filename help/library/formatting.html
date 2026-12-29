@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/formatting.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Formatting values - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/formatting.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>Formatting values</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The functions that format numbers, amounts and dates.</p>
+<!-- body -->
+<section id="overview">
+<p><code>Console.WriteLine 1234.5</code> prints <code>1234.5</code>. The functions on this page format values for display, for example as <code>1,234.50</code>, as a currency amount or as a date with the name of the month.</p>
+<table><thead><tr><th>To display</th><th>Use</th><th>Example with English (US) regional settings</th></tr></thead><tbody>
+<tr><td>A number with a thousands separator and decimal places</td><td><a href="../reference/formatnumber.html">FormatNumber</a></td><td><code>1,234.50</code></td></tr>
+<tr><td>A currency amount</td><td><a href="../reference/formatcurrency.html">FormatCurrency</a></td><td><code>$1,234.50</code></td></tr>
+<tr><td>A percentage</td><td><a href="../reference/formatpercent.html">FormatPercent</a></td><td><code>25.60%</code></td></tr>
+<tr><td>A date or time in a format from the regional settings</td><td><a href="../reference/formatdatetime.html">FormatDateTime</a></td><td><code>12/28/2026</code></td></tr>
+<tr><td>Any value, in a format that you define</td><td><a href="../reference/format.html">Format</a></td><td><code>Dec 28, 2026</code></td></tr>
+</tbody></table>
+</section>
+<section><h2 id="format">Formatting with a pattern</h2>
+<p><a href="../reference/format.html">Format</a> takes a value and a pattern, which is a string that describes the result. The pattern can be:</p>
+<ul>
+<li>A named format, such as <code>"Standard"</code> or <code>"Long Date"</code>. See <a href="../tables/named-formats.html">Named formats</a>.</li>
+<li>A number pattern, such as <code>"#,##0.00"</code>. See <a href="../tables/number-formats.html">Number format characters</a>.</li>
+<li>A date pattern, such as <code>"yyyy-mm-dd"</code>. See <a href="../tables/date-formats.html">Date format characters</a>.</li>
+<li>A string pattern, such as <code>"@@@-@@@@"</code>. See <a href="../tables/text-formats.html">String format characters</a>.</li>
+</ul>
+</section>
+<section><h2 id="settings">Regional settings</h2>
+<p>The format functions use the regional settings of the user: the decimal separator, the thousands separator, the currency symbol, the names of months and days, and the order of day, month and year. The same program prints <code>1,234.50</code> on one computer and <code>1.234,50</code> on another. In a pattern, <code>.</code> always represents the decimal separator and <code>,</code> the thousands separator; the result contains the characters from the regional settings. On Linux, the settings are taken from environment variables. See <a href="../platforms/locale.html">Regional settings</a>.</p>
+<p>Values that are converted to strings without these functions are the same on every computer: <code>"Price: " &amp; 1234.5</code> always returns <code>Price: 1234.5</code>.</p>
+<aside class="callout"><strong>Do not use formatted values as data</strong><p>Use the format functions for values that are displayed or printed. Do not use them for numbers that are written to a data file or sent to another program, because a formatted number such as <code>1.234,50</code> is not read back as the same number. Use <code>&amp;</code> or <a href="../reference/cstr.html">CStr</a> instead, and for dates <code>Format(d, "yyyy-mm-dd")</code> or <code>CStr(d)</code>.</p></aside>
+</section>
+<section><h2 id="columns">Aligning columns</h2>
+<p>Formatted numbers have different lengths. To right-align them in a column, add leading spaces and use <a href="../reference/right.html">Right</a> to keep a fixed number of characters, as the example does.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a bill. The output was produced with Danish regional settings; the separators, the currency and the date depend on the settings of the computer.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Goods As Variant, Prices As Variant, i As Long, Total As Currency
+
+    Console.Show
+    Goods = Array("Lamp", "Table", "Chair")
+    Prices = Array(249.5, 1899, 645.25)
+    Console.WriteLine "Bill of " &amp; Format(#2026-12-28#, "Long Date")
+    For i = 0 To 2
+        Total = Total + Prices(i)
+        Console.WriteLine Left$(Goods(i) &amp; Space$(10), 10) &amp; InColumn(Prices(i))
+    Next i
+    Console.WriteLine "Total     " &amp; InColumn(Total)
+    Console.WriteLine "Of this, tax: " &amp; FormatCurrency(Total * 0.2)
+End Sub
+
+' Returns the amount with two decimal places, right-aligned
+Function InColumn(ByVal Amount As Currency) As String
+    InColumn = Right$(Space$(12) &amp; Format(Amount, "#,##0.00"), 12)
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Bill of 28. december 2026
+Lamp            249,50
+Table         1.899,00
+Chair           645,25
+Total         2.793,75
+Of this, tax: 558,75 kr.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/format.html">Format</a><a href="../tables/named-formats.html">Named formats</a><a href="../language/values-as-text.html">Conversion to strings</a><a href="../platforms/locale.html">Regional settings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/date-constants.html">&larr; Date constants</a><a class="next" href="../reference/format.html">Format &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

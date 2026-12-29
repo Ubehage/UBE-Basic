@@ -1,0 +1,4 @@
+Type=Exe
+Module=StrTest; StrTest.bas
+Name="StrTest"
+Console=Yes

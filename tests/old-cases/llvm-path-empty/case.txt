@@ -1,0 +1,10 @@
+# A PATH that is set but empty: the compiler searches the current folder only, as bash and dash do (seen on Linux
+# Mint 22.2, 2026-12-21), not /usr/bin: the current folder holds stand-ins for clang and ld.lld that report success
+# and make nothing, so the compiler says that ld.lld made no program (0.0.291 first form: it took /usr/bin's LLVM). On
+# Windows the compiler finds LLVM in its own place, not through PATH: the case makes its program there.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-llvm = empty-path
+linux-compiler-exit = 2
+linux-message = ld.lld" reported success, but the program it was to make is not there

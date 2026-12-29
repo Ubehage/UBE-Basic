@@ -1,0 +1,4 @@
+# A whole String array is not a String.
+compiler-exit = 1
+message = {source}(4,7): error:
+message = A is an array

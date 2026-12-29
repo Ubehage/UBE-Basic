@@ -1,0 +1,5 @@
+Type=Exe
+Console=Yes
+Module=Program; Program.bas
+Startup="Sub Main"
+CondComp="Win32 = 0 : ube = 0 : Wide = -40000"

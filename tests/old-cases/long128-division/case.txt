@@ -1,0 +1,4 @@
+# \ and Mod of Long128s (cut toward 0, Mod with the sign of the left side), the smallest \ -1 (error 6), by 0
+# (error 11), and divisors beyond 64 bits.
+compiler-exit = 0
+program-exit = 127

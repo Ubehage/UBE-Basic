@@ -1,0 +1,5 @@
+# An empty list of the platform's modules (UBEWin.vbp): a message, exit 2 (T10.1a, never tested until 0.0.215).
+compiler-exit = 2
+library = lib
+message = UBEWin.vbp: error: The project has no modules: it needs Module=<name>; <file> lines. (in UBE's library)
+linux-message = UBELin.vbp: error: The project has no modules: it needs Module=<name>; <file> lines. (in UBE's library)

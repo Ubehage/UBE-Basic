@@ -1,0 +1,3 @@
+# VB6 (measured): With (X) is a With on X itself, not on a copy.
+compiler-exit = 0
+program-exit = 5

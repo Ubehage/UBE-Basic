@@ -1,0 +1,4 @@
+# String$ with a number: a Unicode character 0 to 65535 (owner 2026-12-09), the same on every PC.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

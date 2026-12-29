@@ -1,0 +1,4 @@
+# A named call of FormatNumber, which VB6 takes and UBE does not have yet: reported as not supported yet.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = "FormatNumber" is part of VB6 but not supported by UBE yet.

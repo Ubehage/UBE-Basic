@@ -1,0 +1,3 @@
+# Comparisons in constants are True (-1) or False (0).
+compiler-exit = 0
+program-exit = 100

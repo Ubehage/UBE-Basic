@@ -1,0 +1,17 @@
+vbNewLine 2: 13 10
+vbBack 1: 8
+vbFormFeed 1: 12
+vbVerticalTab 1: 11
+vbNullString 0:
+vbObjectError -2147221504
+Custom -2147220991
+Line 4: 97 13 10 98
+StrPtr True
+S empty True 0
+equal True
+V 8 0
+V 3
+V 8
+Err -2147220504
+Select formfeed
+Hex FFFFFFFF80040000

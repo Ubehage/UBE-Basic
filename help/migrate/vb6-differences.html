@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/vb6-differences.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Differences from VB6 - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/vb6-differences.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from VB6</p>
+<header class="page-head"><h1>Differences from VB6</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The differences between VB6 and UBE, by subject.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE compiles the language of Visual Basic 6, and most code runs unchanged with the same results. This page lists the differences, with links to the details. A difference exists only where 64-bit programs require it or where it clearly improves the language.</p>
+<aside class="callout"><strong>The most important changes</strong><ol>
+<li>Change handles and pointers to <code>LongPtr</code>.</li>
+<li>Start the program in <code>Sub Main</code>.</li>
+<li>Rename variables that have the name of a library function.</li>
+<li>Check code that converts numbers or dates to strings.</li>
+<li>Build the program and correct the errors that the compiler reports.</li>
+</ol></aside>
+</section>
+<section id="build"><h2>Differences that the compiler reports</h2>
+<table>
+<tr><th>VB6</th><th>UBE</th><th>More information</th></tr>
+<tr><td>A form can be the startup object</td><td>The program starts in <code>Sub Main</code>, which shows the form</td><td><a href="../language/program-start.html">How a program starts and ends</a></td></tr>
+<tr><td><code>Dim Left As Long</code> hides the function <code>Left</code></td><td>Compiler error: a variable cannot have the name of a function</td><td><a href="../tables/reserved-words.html">Reserved words</a></td></tr>
+<tr><td>Handles and addresses have the type <code>Long</code></td><td>They have the type <code>LongPtr</code></td><td><a href="../migrate/declares.html">Declare statements in 64-bit programs</a></td></tr>
+<tr><td><code>GoTo</code> into a <code>With</code> or <code>For Each</code> block fails at run time</td><td>Compiler error</td><td><a href="../reference/goto.html">GoTo</a></td></tr>
+<tr><td><code>CallNew</code> and <code>SyncLock</code> can be used as names</td><td>They are keywords</td><td><a href="../migrate/new-features.html">New in UBE</a></td></tr>
+<tr><td>A variable that is not declared is created without a message</td><td>It is also created, but the compiler displays a warning</td><td><a href="../reference/option-explicit.html">Option Explicit</a></td></tr>
+</table>
+</section>
+<section id="numbers"><h2>Numbers</h2>
+<table>
+<tr><th>VB6</th><th>UBE</th><th>More information</th></tr>
+<tr><td><code>200 * 200</code> raises error 6</td><td>Returns 40000, because whole numbers are calculated in 64 bits</td><td><a href="../migrate/numbers.html">Numeric differences from VB6</a></td></tr>
+<tr><td><code>For b = 0 To 255</code> with a Byte variable raises error 6 at the end of the loop</td><td>The loop ends normally</td><td><a href="../reference/for-next.html">For...Next</a></td></tr>
+<tr><td><code>Round(0.125, 2)</code> returns 0.12</td><td>Returns 0.13. <code>Round(2.5)</code> still returns 2.</td><td><a href="../reference/round.html">Round</a></td></tr>
+<tr><td><code>As Decimal</code> is not supported</td><td>Supported</td><td><a href="../reference/decimal.html">Decimal</a></td></tr>
+<tr><td>The first valid year of a Date is 100</td><td>The first valid year is 1</td><td><a href="../reference/date-type.html">Date</a></td></tr>
+</table>
+</section>
+<section id="text"><h2>Strings, dates and files</h2>
+<table>
+<tr><th>VB6</th><th>UBE</th><th>More information</th></tr>
+<tr><td><code>CStr(1.5)</code> returns "1,5" if the decimal separator of the computer is a comma</td><td>Always returns "1.5"</td><td><a href="../migrate/text-dates.html">String and date differences from VB6</a></td></tr>
+<tr><td><code>CStr</code> formats a date according to the regional settings</td><td>Always uses the format <code>2026-12-31 14:30:00</code></td><td><a href="../migrate/text-dates.html">String and date differences from VB6</a></td></tr>
+<tr><td><code>CDate("3/4/2026")</code> returns a date in March or April, depending on the regional settings</td><td>Raises error 13, because the date is ambiguous</td><td><a href="../migrate/text-dates.html">String and date differences from VB6</a></td></tr>
+<tr><td><code>DateSerial(26, 1, 1)</code> returns a date in 2026</td><td>Returns a date in the year 26</td><td><a href="../reference/dateserial.html">DateSerial</a></td></tr>
+<tr><td><code>Chr</code> and <code>Asc</code> use the code page of the computer</td><td>They use Unicode</td><td><a href="../tables/character-codes.html">Character codes</a></td></tr>
+<tr><td><code>Print #</code> writes text in the code page of the computer</td><td>Writes UTF-8</td><td><a href="../migrate/files.html">Files created by VB6</a></td></tr>
+<tr><td><code>Line Input #</code> recognizes only CR and CR LF as the end of a line</td><td>Also recognizes LF, the line ending on Linux</td><td><a href="../reference/line-input-file.html">Line Input #</a></td></tr>
+<tr><td>Ctrl+Z marks the end of a text file</td><td>It is an ordinary character</td><td><a href="../migrate/files.html">Files created by VB6</a></td></tr>
+</table>
+<p><a href="../reference/format.html">Format</a> still uses the regional settings, as in VB6.</p>
+</section>
+<section id="errors"><h2>Errors</h2>
+<table>
+<tr><th>VB6</th><th>UBE</th><th>More information</th></tr>
+<tr><td>If an error occurs in the condition of an <code>If</code> after <code>On Error Resume Next</code>, the <code>Then</code> block is executed</td><td>The condition counts as False</td><td><a href="../migrate/errors-objects.html">Error and object differences from VB6</a></td></tr>
+<tr><td><code>Err.Number = 9</code> does not change <code>Err.Description</code></td><td><code>Err.Description</code> changes to the text of the new number</td><td><a href="../reference/err.html">Err object</a></td></tr>
+<tr><td><code>Err.HelpContext</code> contains a topic number of the VB6 help file</td><td>It is 0 until you set it</td><td><a href="../reference/err.html">Err object</a></td></tr>
+</table>
+</section>
+<section id="program"><h2>Programs</h2>
+<table>
+<tr><th>VB6</th><th>UBE</th><th>More information</th></tr>
+<tr><td>32-bit programs that require MSVBVM60.DLL</td><td>64-bit programs without a separate runtime</td><td><a href="../compiler/what-is-included.html">Contents of a program file</a></td></tr>
+<tr><td>Windows only</td><td>Windows and Linux</td><td><a href="../platforms/index.html">Windows and Linux</a></td></tr>
+<tr><td>One thread</td><td>Any number of threads</td><td><a href="../threads/index.html">Threads</a></td></tr>
+<tr><td>No console programs</td><td><a href="../library/console.html">Console programs</a></td><td></td></tr>
+<tr><td>Strings up to 2 GB, records up to 64 KB</td><td>Strings limited only by memory, records up to 2 GB</td><td><a href="../tables/limits.html">Limits</a></td></tr>
+<tr><td>In memory, 8-byte fields of a record are aligned to 4 bytes</td><td>They are aligned to 8 bytes, as 64-bit Windows expects. The format in files is unchanged.</td><td><a href="../system/memory.html">Memory layout</a></td></tr>
+</table>
+</section>
+<section id="forms"><h2>Forms and controls</h2>
+<p>Forms, controls, menus, drawing and printing work as in VB6. These differences are the most likely to be noticed:</p>
+<table>
+<tr><th>VB6</th><th>UBE</th><th>More information</th></tr>
+<tr><td><code>hWnd</code> and <code>hDC</code> are of type <code>Long</code></td><td>They are of type <code>LongPtr</code></td><td><a href="../migrate/declares.html">Declare statements in 64-bit programs</a></td></tr>
+<tr><td>Controls and the Clipboard use the code page of the computer</td><td>They use Unicode, so text can contain every language</td><td><a href="../language/unicode.html">Unicode</a></td></tr>
+<tr><td><code>LoadPicture</code> does not support PNG files</td><td>PNG files are supported</td><td><a href="../forms/loadpicture.html">LoadPicture</a></td></tr>
+<tr><td>No events for the mouse wheel</td><td><code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code> and <code>MouseLeave</code></td><td><a href="../forms/mouse-events.html">Mouse events and pointer</a></td></tr>
+<tr><td>The <code>Shortcut</code> of a menu item can be set only in the form file</td><td>It can also be read and set at run time</td><td><a href="../forms/menu.html">Menu</a></td></tr>
+<tr><td>The items of <code>Printers</code> are read-only</td><td>Each item can be changed and printed on, several at the same time</td><td><a href="../forms/printers.html">Printers</a></td></tr>
+<tr><td>If another program is using the Clipboard, error 521 is raised immediately</td><td>UBE waits up to one second first</td><td><a href="../forms/clipboard.html">Clipboard</a></td></tr>
+</table>
+</section>
+<section id="missing"><h2>Not yet implemented</h2>
+<p>Some features of VB6 are not yet implemented: the controls Data and OLE, OCX controls, data binding, resource files, type libraries, and DLL, OCX and ActiveX projects. For the complete list, see <a href="../about/status.html">Implementation status</a>.</p>
+<p>An OCX or DLL that was created with VB6 is a 32-bit file, which a 64-bit program cannot load. An ActiveX EXE runs in a process of its own, so you can use it by name with <a href="../reference/createobject.html">CreateObject</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In VB6, the statements that are marked with a comment in this program return a different result or raise an error.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim A As Integer, B As Integer, Due As Date, Small As Byte
+
+    Console.Show
+    A = 200
+    B = 200
+    Console.WriteLine "Product:  " &amp; A * B          ' VB6: error 6
+    For Small = 250 To 255                          ' VB6: error 6
+    Next Small
+    Console.WriteLine "Rounded:  " &amp; Round(0.125, 2)        ' VB6: 0.12
+    Due = DateSerial(2026, 12, 31)
+    Console.WriteLine "Date:     " &amp; Due            ' VB6: regional format
+    Console.WriteLine "Euro:     " &amp; Asc(ChrW$(8364))       ' VB6: 128
+    On Error Resume Next
+    If 1 / 0 &gt; 5 Then
+        Console.WriteLine "The test: true"          ' VB6 writes this
+    Else
+        Console.WriteLine "The test: false"
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Product:  40000
+Rounded:  0.13
+Date:     2026-12-31
+Euro:     8364
+The test: false</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../migrate/vb6-project.html">Moving a VB6 project</a><a href="../migrate/numbers.html">Numeric differences from VB6</a><a href="../migrate/text-dates.html">String and date differences from VB6</a><a href="../migrate/declares.html">Declare statements in 64-bit programs</a><a href="../migrate/files.html">Files created by VB6</a><a href="../migrate/errors-objects.html">Error and object differences from VB6</a><a href="../migrate/new-features.html">New in UBE</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/index.html">&larr; Coming from another BASIC</a><a class="next" href="../migrate/vb6-project.html">Moving a VB6 project &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

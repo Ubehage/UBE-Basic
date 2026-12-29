@@ -1,0 +1,11 @@
+# With on an object: members read, set, called (with and without arguments), Set .Partner, members of members,
+# an inner With on .Partner (Nothing: 91 at the member); With holds its object until End With (Set K = Nothing or
+# Set K = New inside does not end it; With A(2) after Set A(2) = Nothing neither); With New and With MakeKid()
+# end at End With, also by Exit Sub; With Nothing is no error until a member is used (91); As Object finds
+# members when the program runs (438 for a missing one); a Variant's object; a number or Empty in a Variant is 424
+# at the member; As New makes the object; With on a record whose member is an object. The expected output is
+# VB6's (measured 2026-12-12).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

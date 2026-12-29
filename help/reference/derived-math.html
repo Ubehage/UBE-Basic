@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/derived-math.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Derived math functions - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/derived-math.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Numbers</p>
+<header class="page-head"><h1>Derived math functions</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Formulas for functions that UBE does not have.</p>
+<!-- body -->
+<section id="overview">
+<p>Functions that UBE does not provide can be derived from the built-in ones. In the tables, <code>x</code> is the argument, and <code>pi</code> is a variable with the value <code>4 * Atn(1)</code>. All angles are in radians.</p>
+<table>
+<tr><th>Function</th><th>Write</th><th>Allowed values</th></tr>
+<tr><td>Pi</td><td><code>4 * Atn(1)</code></td><td>No argument</td></tr>
+<tr><td>Degrees to radians</td><td><code>x * pi / 180</code></td><td>All</td></tr>
+<tr><td>Radians to degrees</td><td><code>x * 180 / pi</code></td><td>All</td></tr>
+<tr><td>Logarithm to base 10</td><td><code>Log(x) / Log(10)</code></td><td>Greater than 0</td></tr>
+<tr><td>Logarithm to base n</td><td><code>Log(x) / Log(n)</code></td><td>Greater than 0</td></tr>
+<tr><td>Cube root</td><td><code>Sgn(x) * Abs(x) ^ (1 / 3)</code></td><td>All</td></tr>
+<tr><td>Round up to a whole number</td><td><code>-Int(-x)</code></td><td>All</td></tr>
+</table>
+</section>
+<section id="angles"><h2>Trigonometric functions</h2>
+<table>
+<tr><th>Function</th><th>Write</th><th>Allowed values</th></tr>
+<tr><td>Secant</td><td><code>1 / Cos(x)</code></td><td>If the cosine is not 0</td></tr>
+<tr><td>Cosecant</td><td><code>1 / Sin(x)</code></td><td>If the sine is not 0</td></tr>
+<tr><td>Cotangent</td><td><code>1 / Tan(x)</code></td><td>If the tangent is not 0</td></tr>
+<tr><td>Arcsine</td><td><code>Atn(x / Sqr(1 - x * x))</code></td><td>Greater than -1 and less than 1</td></tr>
+<tr><td>Arccosine</td><td><code>pi / 2 - Atn(x / Sqr(1 - x * x))</code></td><td>Greater than -1 and less than 1</td></tr>
+<tr><td>Arccotangent</td><td><code>pi / 2 - Atn(x)</code></td><td>All</td></tr>
+</table>
+<p>For the arguments 1 and -1, the formulas for the arcsine and the arccosine divide by zero. The arcsine of 1 is pi / 2 and that of -1 is -pi / 2; the arccosine of 1 is 0 and that of -1 is pi. The functions in the example handle these cases.</p>
+</section>
+<section id="hyperbolic"><h2>Hyperbolic functions</h2>
+<table>
+<tr><th>Function</th><th>Write</th><th>Allowed values</th></tr>
+<tr><td>Hyperbolic sine</td><td><code>(Exp(x) - Exp(-x)) / 2</code></td><td>All</td></tr>
+<tr><td>Hyperbolic cosine</td><td><code>(Exp(x) + Exp(-x)) / 2</code></td><td>All</td></tr>
+<tr><td>Hyperbolic tangent</td><td><code>1 - 2 / (Exp(2 * x) + 1)</code></td><td>All</td></tr>
+<tr><td>Inverse hyperbolic sine</td><td><code>Sgn(x) * Log(Abs(x) + Sqr(x * x + 1))</code></td><td>All</td></tr>
+<tr><td>Inverse hyperbolic cosine</td><td><code>Log(x + Sqr(x * x - 1))</code></td><td>1 or greater</td></tr>
+<tr><td>Inverse hyperbolic tangent</td><td><code>Log((1 + x) / (1 - x)) / 2</code></td><td>Greater than -1 and less than 1</td></tr>
+</table>
+<p>"All" is limited by the range of a Double: an intermediate result that is too large raises error 6. <code>Exp</code>, for example, accepts values up to about 709.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program defines functions that you can copy into your own programs: pi, arcsine, arccosine, and the direction from one point to another. <code>Direction</code> has separate parameters for the horizontal and the vertical distance, because their quotient alone does not distinguish between opposite directions.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function Pi() As Double
+    Pi = 4 * Atn(1)
+End Function
+
+Function ArcSin(ByVal X As Double) As Double
+    If Abs(X) = 1 Then
+        ArcSin = X * Pi / 2                ' avoids division by zero
+    Else
+        ArcSin = Atn(X / Sqr(1 - X * X))
+    End If
+End Function
+
+Function ArcCos(ByVal X As Double) As Double
+    ArcCos = Pi / 2 - ArcSin(X)
+End Function
+
+' The angle to a point DX to the right and DY up, from -pi to pi
+Function Direction(ByVal DX As Double, ByVal DY As Double) As Double
+    If DX &gt; 0 Then
+        Direction = Atn(DY / DX)
+    ElseIf DX &lt; 0 Then
+        Direction = Atn(DY / DX) + IIf(DY &lt; 0, -Pi, Pi)
+    Else
+        Direction = Sgn(DY) * Pi / 2
+    End If
+End Function
+
+Function InDegrees(ByVal Angle As Double) As Double
+    InDegrees = Round(Angle * 180 / Pi, 2)
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Arcsine of 0.5:   " &amp; InDegrees(ArcSin(0.5))
+    Console.WriteLine "Arcsine of 1:     " &amp; InDegrees(ArcSin(1))
+    Console.WriteLine "Arccosine of 0.5: " &amp; InDegrees(ArcCos(0.5))
+    Console.WriteLine "Up and left:      " &amp; InDegrees(Direction(-1, 1))
+    Console.WriteLine "Straight down:    " &amp; InDegrees(Direction(0, -3))
+    Console.WriteLine "Log10 of 1000:    " &amp; Round(Log(1000) / Log(10), 10)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Arcsine of 0.5:   30
+Arcsine of 1:     90
+Arccosine of 0.5: 60
+Up and left:      135
+Straight down:    -90
+Log10 of 1000:    3</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/atn.html">Atn</a><a href="../reference/log.html">Log</a><a href="../reference/exp.html">Exp</a><a href="../reference/sqr.html">Sqr</a><a href="../reference/power-operator.html">^</a><a href="../library/numbers.html">Numeric functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/atn.html">&larr; Atn</a><a class="next" href="../reference/rnd.html">Rnd &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

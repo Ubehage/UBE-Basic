@@ -1,0 +1,8 @@
+# 1040 results checked against real VB6 (2026-12-11; its own runs made the expected output): DateAdd, DateDiff
+# and DatePart of 500 random dates, intervals and week settings, and seconds, minutes and hours added to 0, 3
+# and random dates. DateAdd is VB6's to the last bit (the Date is shown as 16 hex digits; VB6 rounds through
+# the x87's 80 bits). Changed from VB6's output: 9 DateDiff counts beyond a Long were Doubles in VB6 (same
+# value), and 13 hour or minute counts across 1899-12-30 are one more or less (the owner's correction).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

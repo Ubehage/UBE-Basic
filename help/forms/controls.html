@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/controls.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Overview of controls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/controls.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>Overview of controls</h1><div class="metadata"><span class="badge ">Overview</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">All controls and their purpose.</p>
+<!-- body -->
+<section id="overview">
+<p>A control is an element of a form, such as a button, a label or a list. Controls are defined in the <a href="../forms/form-files.html">form file</a>, where each one has a name. <a href="../forms/event-procedures.html">Event procedures</a> handle the actions of the user.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>All controls on this page are implemented for Windows programs, except <code>Data</code> and <code>OLE</code>. If a form file contains one of these two, the compiler reports an error, for example <code>unknown type Data</code>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Text</h3>
+<table>
+<thead><tr><th>Control</th><th>Purpose</th><th>Implemented (Windows)</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/label.html">Label</a></td><td>Text that the user cannot change: a heading, the name of a field or a result.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/textbox.html">TextBox</a></td><td>Text that the user can enter and edit, in one or more lines.</td><td>Yes</td></tr>
+</tbody>
+</table>
+<h3>Commands and selection</h3>
+<table>
+<thead><tr><th>Control</th><th>Purpose</th><th>Implemented (Windows)</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/commandbutton.html">CommandButton</a></td><td>Starts an action, such as saving, adding or closing.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/checkbox.html">CheckBox</a></td><td>An option that is on or off, independent of other options.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/optionbutton.html">OptionButton</a></td><td>One of a few options, all of which are visible.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/listbox.html">ListBox</a></td><td>One or more items of a longer list.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/combobox.html">ComboBox</a></td><td>One item of a list, in little space. The user can also enter text that is not in the list.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/scrollbars.html">HScrollBar and VScrollBar</a></td><td>A number between two limits, or a position in a large area.</td><td>Yes</td></tr>
+</tbody>
+</table>
+<h3>Files</h3>
+<table>
+<thead><tr><th>Control</th><th>Purpose</th><th>Implemented (Windows)</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/drivelistbox.html">DriveListBox</a></td><td>Selects a drive.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/dirlistbox.html">DirListBox</a></td><td>Selects a folder.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/filelistbox.html">FileListBox</a></td><td>Selects files in a folder.</td><td>Yes</td></tr>
+</tbody>
+</table>
+<h3>Layout and graphics</h3>
+<table>
+<thead><tr><th>Control</th><th>Purpose</th><th>Implemented (Windows)</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/frame.html">Frame</a></td><td>A border with a caption around related controls.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/picturebox.html">PictureBox</a></td><td>A picture, a drawing, or a panel that contains other controls.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/image.html">Image</a></td><td>A picture, with few resources.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/shape.html">Shape</a></td><td>A rectangle, circle or rounded rectangle as decoration.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/line-control.html">Line control</a></td><td>A line that separates two parts of the form.</td><td>Yes</td></tr>
+</tbody>
+</table>
+<h3>Timers, databases and OLE</h3>
+<table>
+<thead><tr><th>Control</th><th>Purpose</th><th>Implemented (Windows)</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/timer-control.html">Timer control</a></td><td>Raises an event at regular intervals.</td><td>Yes</td></tr>
+<tr><td><a href="../forms/data.html">Data</a></td><td>Navigates through the records of a database.</td><td>No</td></tr>
+<tr><td><a href="../forms/ole.html">OLE</a></td><td>Displays a document of another program on the form.</td><td>No</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Common members</h3>
+<p>Most members are the same for all controls:</p>
+<ul>
+<li><strong>Position and size:</strong> <code>Left</code>, <code>Top</code>, <code>Width</code> and <code>Height</code>. See <a href="../forms/position.html">Position and size</a>.</li>
+<li><strong>Visibility and availability:</strong> <code>Visible</code> and <code>Enabled</code>. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</li>
+<li><strong>Events:</strong> for example <code>Click</code>, <code>Change</code> and <code>KeyPress</code>. See <a href="../forms/event-procedures.html">Event procedures of controls</a>.</li>
+<li><strong>Keyboard input:</strong> received by the control that has the focus. See <a href="../forms/focus.html">Focus and tab order</a>.</li>
+<li><strong>Dragging:</strong> within the program with the <a href="../forms/drag-members.html">drag members</a>, and to and from other programs with the <a href="../forms/ole-drag-members.html">OLE drag members</a>.</li>
+<li><strong>Appearance:</strong> the <a href="../forms/appearance.html">colors and borders</a> and the <a href="../forms/font-properties.html">font</a>.</li>
+</ul>
+<h3>Windowed and windowless controls</h3>
+<p>Most controls are separate windows to the operating system. <code>Label</code>, <code>Image</code>, <code>Shape</code> and <code>Line</code> are windowless: the form draws them itself. They need fewer resources, with three consequences:</p>
+<ul>
+<li>They cannot have the focus, and they have no <code>hWnd</code>.</li>
+<li>They are always behind the windowed controls. <a href="../forms/refresh-zorder.html">ZOrder</a> changes only their order among themselves.</li>
+<li>The windowless control that is defined first in the form file is in front of the others.</li>
+</ul>
+<h3>Containers</h3>
+<p>The form, a <code>Frame</code> and a <code>PictureBox</code> can contain other controls. The controls in a container are moved, hidden and disabled together with it. In the form file, they are defined inside its block. The <a href="../forms/identity.html">Container</a> property moves a control to another container at run time.</p>
+<h3>Creating controls at run time</h3>
+<p>A program can add controls to a loaded form: <a href="../forms/control-arrays.html">Load</a> creates a new element of a control array, and <a href="../forms/controls-collection.html">Controls.Add</a> creates a control of any type.</p>
+<h3>The default member</h3>
+<p>Each control has a <a href="../about/glossary.html#default-member">default member</a>, whose name can be omitted: <code>Label1 = "Hello"</code> sets <code>Caption</code>, and <code>Text1 = "Hello"</code> sets <code>Text</code>. The full name is longer, but makes the code easier to read.</p>
+<table>
+<thead><tr><th>Control</th><th>Default member</th></tr></thead>
+<tbody>
+<tr><td>Label, Frame, Data</td><td><code>Caption</code></td></tr>
+<tr><td>TextBox, ComboBox, ListBox</td><td><code>Text</code></td></tr>
+<tr><td>CommandButton, CheckBox, OptionButton, scroll bars</td><td><code>Value</code></td></tr>
+<tr><td>PictureBox, Image</td><td><code>Picture</code></td></tr>
+<tr><td>Timer</td><td><code>Enabled</code></td></tr>
+<tr><td>DriveListBox</td><td><code>Drive</code></td></tr>
+<tr><td>DirListBox</td><td><code>Path</code></td></tr>
+<tr><td>FileListBox</td><td><code>FileName</code></td></tr>
+<tr><td>Shape</td><td><code>Shape</code></td></tr>
+<tr><td>Line</td><td><code>Visible</code></td></tr>
+</tbody>
+</table>
+<h3>User controls and OCX controls</h3>
+<p>You will be able to <a href="../forms/own-controls.html">create user controls</a> in UBE. On Windows, forms will also support <a href="../forms/component-projects.html">OCX controls</a> that were created with other tools.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/controls.html">Lesson: Buttons, labels and text boxes</a><a href="../forms/form-files.html">Form files and form classes</a><a href="../forms/event-procedures.html">Event procedures of controls</a><a href="../forms/control-constants.html">Control constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/data-binding.html">&larr; Data binding</a><a class="next" href="../forms/label.html">Label &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

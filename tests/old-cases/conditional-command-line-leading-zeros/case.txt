@@ -1,0 +1,6 @@
+# A -d value with many leading zeros is taken: the limit is the value's range, not its length (refused before 0.0.299
+# fix 2 above 40 digits), as #Const takes them.
+arguments = {source} {output} -d A=0000000000000000000000000000000000000000000000000000000000002:B=-0000000000000000000000000000000000000000000000000000000000003
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

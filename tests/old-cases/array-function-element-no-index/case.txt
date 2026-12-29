@@ -1,0 +1,4 @@
+# F()() has no index: VB6 compiles it and gives error 9 when it runs (measured 2026-12-13); UBE refuses it.
+compiler-exit = 1
+message = {source}(8,17): error:
+message = Numbers gives an array; an element needs its index here, as in Numbers()(0) (VB6: error 9

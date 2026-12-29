@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/and.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>And - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/and.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>And</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Logical conjunction; also combines numbers bit by bit.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = value1 And value2</code></pre>
+<table>
+<tr><th><code>value1</code></th><th><code>value2</code></th><th>Result </th></tr>
+<tr><td><code>True</code></td><td><code>True</code></td><td><code>True</code> </td></tr>
+<tr><td><code>True</code></td><td><code>False</code></td><td><code>False</code> </td></tr>
+<tr><td><code>False</code></td><td><code>True</code></td><td><code>False</code> </td></tr>
+<tr><td><code>False</code></td><td><code>False</code></td><td><code>False</code> </td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Both operands are always evaluated, even if the first is <code>False</code>. If the second operand is only valid when the first is <code>True</code>, use nested <a href="../reference/if.html">If</a> statements.</li>
+<li>For whole numbers, <code>And</code> is a <a href="../about/glossary.html#bitwise-operation">bitwise operation</a>: a bit of the result is 1 if it is 1 in both operands. <code>12 And 10</code> is 8. To test whether a bit is set, write <code>If (Flags And 4) &lt;&gt; 0 Then</code>.</li>
+<li>The parentheses in such a test are required. <code>Flags And 4 = 4</code> means <code>Flags And (4 = 4)</code>.</li>
+<li>Numbers with a fractional part are rounded to whole numbers first. A number that is too large for a <a href="../reference/longlong.html">LongLong</a> raises error 6 (Overflow).</li>
+<li><code>False And Null</code> is <code>False</code>. <code>True And Null</code> is <a href="../language/null.html">Null</a>.</li>
+</ul>
+<aside class="callout"><strong>Numbers as conditions</strong><p><code>4 And 2</code> is 0, although each number alone is treated as True in a condition. Use comparisons for both operands: <code>A &lt;&gt; 0 And B &lt;&gt; 0</code>.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program checks two requirements for a fairground ride, a minimum height and a ticket. It then tests individual bits of a number that stores the settings of a machine.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Sub Check(ByVal Height As Long, ByVal HasTicket As Boolean)
+    If Height &gt;= 120 And HasTicket Then
+        Console.WriteLine Height &amp; " cm: welcome"
+    Else
+        Console.WriteLine Height &amp; " cm: sorry, not this time"
+    End If
+End Sub
+
+Sub Main()
+    Dim Settings As Long
+
+    Console.Show
+    Check 135, True
+    Check 135, False
+    Check 110, True
+
+    Settings = 13                        ' 8 + 4 + 1
+    Console.WriteLine "Light (4) on: " &amp; ((Settings And 4) &lt;&gt; 0)
+    Console.WriteLine "Sound (2) on: " &amp; ((Settings And 2) &lt;&gt; 0)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>135 cm: welcome
+135 cm: sorry, not this time
+110 cm: sorry, not this time
+Light (4) on: True
+Sound (2) on: False</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/or.html">Or</a><a href="../reference/not.html">Not</a><a href="../reference/xor.html">Xor</a><a href="../learn/decisions.html">Lesson: Conditional statements</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/not.html">&larr; Not</a><a class="next" href="../reference/or.html">Or &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

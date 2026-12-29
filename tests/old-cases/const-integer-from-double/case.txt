@@ -1,0 +1,4 @@
+# Const I As Integer = 1E+10: refused when compiling, as VB6 refuses it (0.0.79).
+compiler-exit = 1
+message = {source}(1,7): error:
+message = The value of I, 10000000000, does not fit in an Integer

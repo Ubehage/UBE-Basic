@@ -1,0 +1,3 @@
+# VB6 (measured): Option Base does not count for arrays in a Type.
+compiler-exit = 0
+program-exit = 1034

@@ -1,0 +1,4 @@
+# The Mid$ statement changes only its String, not one it was copied from (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

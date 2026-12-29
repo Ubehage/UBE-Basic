@@ -1,0 +1,5 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Holder; Holder.cls
+Startup="Sub Main"
+Console=Yes

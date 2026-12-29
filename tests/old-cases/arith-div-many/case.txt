@@ -1,0 +1,3 @@
+# A million divisions and Mods in a loop (X = 71425214288).
+compiler-exit = 0
+program-exit = 288

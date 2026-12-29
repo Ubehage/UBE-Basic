@@ -1,0 +1,36 @@
+UCase V: err=0 VarType=8 [AB] len=2
+UCase$ V: err=0 VarType=8 [AB] len=2
+LCase V: err=0 VarType=8 [ab] len=2
+UCase Null: err=0 VarType=1 [Null]
+UCase$ Null: err=94 VarType=8 [kept] len=4
+LCase Null: err=0 VarType=1 [Null]
+LCase$ Null: err=94 VarType=8 [kept] len=4
+Trim Null: err=0 VarType=1 [Null]
+Trim$ Null: err=94 VarType=8 [kept] len=4
+LTrim Null: err=0 VarType=1 [Null]
+RTrim Null: err=0 VarType=1 [Null]
+RTrim$ Null: err=94 VarType=8 [kept] len=4
+Space Null: err=94 VarType=8 [kept] len=4
+Space$ Null: err=94 VarType=8 [kept] len=4
+UCase True: err=0 VarType=8 [TRUE] len=4
+LCase True: err=0 VarType=8 [true] len=4
+UCase 1.5: err=0 VarType=8 [1.5] len=3
+UCase Empty: err=0 VarType=8 [] len=0
+Trim Empty: err=0 VarType=8 [] len=0
+Space Empty: err=0 VarType=8 [] len=0
+Trim 12: err=0 VarType=8 [12] len=2
+Trim V: err=0 VarType=8 [x] len=1
+LTrim V: err=0 VarType=8 [x  ] len=3
+RTrim V: err=0 VarType=8 [  x] len=3
+Trim$ V: err=0 VarType=8 [x] len=1
+Space V3: err=0 VarType=8 [   ] len=3
+Space V"3": err=0 VarType=8 [   ] len=3
+Space V2.5: err=0 VarType=8 [  ] len=2
+Space$ V3.5: err=0 VarType=8 [    ] len=4
+Space V-1: err=5 VarType=8 [kept] len=4
+Space Vx: err=13 VarType=8 [kept] len=4
+element: err=0 VarType=8 [E] len=1
+to a String: err=0 VarType=8 [AB] len=2
+Null to a String: err=94 VarType=8 [kept] len=4
+inline: err=0 VarType=8 [ABab|ab  ] len=9
+Err kept: err=11 VarType=8 [Q] len=1

@@ -1,0 +1,4 @@
+# StrReverse, InStrRev and Replace free their Strings, also given Variants and when they fail (0.0.135).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

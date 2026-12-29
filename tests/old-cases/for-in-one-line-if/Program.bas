@@ -1,0 +1,5 @@
+Function Main() As Long
+  Dim X As Long, I As Long, J As Long, N As Long, S As Long
+  If 1 = 1 Then For I = 1 To 3: X = X + 1: Next
+  Main = X
+End Function

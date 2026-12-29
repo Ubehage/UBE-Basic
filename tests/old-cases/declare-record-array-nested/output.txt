@@ -1,0 +1,6 @@
+inner 9 8002000D points 12 8002000D 8
+after 77 3 12
+taken 3 4 1 2 55
+own 66 5
+as any 4 5 44
+copied 2 23 22

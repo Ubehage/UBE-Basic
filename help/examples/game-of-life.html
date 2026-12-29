@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/game-of-life.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Game of Life - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/game-of-life.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Advanced</p>
+<header class="page-head"><h1>Game of Life</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">A cellular automaton, displayed in the console with color.</p>
+<!-- body -->
+<section id="overview">
+<p>The Game of Life is a cellular automaton that the mathematician John Conway invented in 1970. It has no players. Each square of a grid either contains a living cell or is empty, and four rules determine the next generation from the current one. From these rules, patterns emerge that move, oscillate or grow.</p>
+<ol>
+<li>A living cell with fewer than two neighbors dies.</li>
+<li>A living cell with two or three neighbors survives.</li>
+<li>A living cell with more than three neighbors dies.</li>
+<li>An empty square with exactly three neighbors becomes a living cell.</li>
+</ol>
+</section>
+<section id="program"><h2>The program</h2>
+<p>The program accepts the number of generations as a command-line argument: <code>life 100</code>. If the argument is omitted, it displays four generations.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const COLS = 24
+Const ROWS = 7
+
+Sub Main()
+    Dim Field() As Byte, Generation As Long, Last As Long
+
+    Console.Show
+    Last = 4
+    If IsNumeric(Command$) Then Last = CLng(Command$)
+
+    ReDim Field(0 To ROWS - 1, 0 To COLS - 1)
+    PutFigure Field, 0, 1, ".#.|..#|###"            ' glider: moves
+    PutFigure Field, 2, 12, "###"                   ' blinker: oscillates
+    PutFigure Field, 1, 19, "##|##"                 ' block: stable
+
+    For Generation = 1 To Last
+        Console.WriteLine "Generation " &amp; Generation
+        Draw Field
+        Field = NextField(Field)
+    Next Generation
+End Sub
+
+' Sets cells from a string: # is a cell, | starts a new row
+Sub PutFigure(ByRef Field() As Byte, ByVal Row As Long, _
+              ByVal Col As Long, ByVal Shape As String)
+    Dim Lines() As String, r As Long, c As Long
+
+    Lines = Split(Shape, "|")
+    For r = 0 To UBound(Lines)
+        For c = 0 To Len(Lines(r)) - 1
+            If Mid$(Lines(r), c + 1, 1) = "#" Then
+                Field(Row + r, Col + c) = 1
+            End If
+        Next c
+    Next r
+End Sub
+
+' Returns the next generation. The value of a square is 0 if it is
+' empty, 1 if the cell is new and 2 if it is older.
+Function NextField(ByRef Field() As Byte) As Byte()
+    Dim Made() As Byte, r As Long, c As Long
+
+    ReDim Made(0 To ROWS - 1, 0 To COLS - 1)
+    For r = 0 To ROWS - 1
+        For c = 0 To COLS - 1
+            Select Case Neighbors(Field, r, c)
+                Case 2: If Field(r, c) &gt; 0 Then Made(r, c) = 2
+                Case 3: Made(r, c) = IIf(Field(r, c) &gt; 0, 2, 1)
+            End Select              ' all other squares are empty
+        Next c
+    Next r
+    NextField = Made
+End Function
+
+' Counts the living cells in the eight squares around one square
+Function Neighbors(ByRef Field() As Byte, ByVal Row As Long, _
+                   ByVal Col As Long) As Long
+    Dim r As Long, c As Long
+
+    For r = -1 To 1
+        For c = -1 To 1
+            If r &lt;&gt; 0 Or c &lt;&gt; 0 Then
+                ' Opposite edges are connected: column -1 is the last column
+                If Field((Row + r + ROWS) Mod ROWS, _
+                         (Col + c + COLS) Mod COLS) &gt; 0 Then
+                    Neighbors = Neighbors + 1
+                End If
+            End If
+        Next c
+    Next r
+End Function
+
+Sub Draw(ByRef Field() As Byte)
+    Dim r As Long, c As Long
+
+    For r = 0 To ROWS - 1
+        For c = 0 To COLS - 1
+            Select Case Field(r, c)
+                Case 0
+                    Console.Color 8                 ' gray
+                    Console.WriteText "."
+                Case 1
+                    Console.Color 10                ' bright green
+                    Console.WriteText "o"
+                Case 2
+                    Console.Color 14                ' yellow
+                    Console.WriteText "O"
+            End Select
+        Next c
+        Console.ResetColor
+        Console.WriteLine
+    Next r
+End Sub</code></pre>
+<h3>Output</h3>
+<p>In a terminal, new cells are green, older cells are yellow and empty squares are gray.</p>
+<pre class="output" data-output="main"><code>Generation 1
+..o.....................
+...o...............oo...
+.ooo........ooo....oo...
+........................
+........................
+........................
+........................
+Generation 2
+........................
+.o.O.........o.....OO...
+..OO.........O.....OO...
+..o..........o..........
+........................
+........................
+........................
+Generation 3
+........................
+...O...............OO...
+.o.O........oOo....OO...
+..Oo....................
+........................
+........................
+........................
+Generation 4
+........................
+..o..........o.....OO...
+...Oo........O.....OO...
+..OO.........o..........
+........................
+........................
+........................</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Two arrays</h3>
+<p>All cells change at the same time. If the program changed the grid while it counts neighbors, some of the counted cells would already belong to the new generation. <code>NextField</code> therefore only reads the old array and stores the new generation in another one. The assignment <code>Field = NextField(Field)</code> then replaces the whole <a href="../language/arrays.html">array</a>.</p>
+<h3>Four rules in two lines</h3>
+<p>With two neighbors, a square remains as it was: a cell survives, and an empty square stays empty. With three neighbors, the square always contains a cell, old or new. In all other cases the square is empty. This needs no code, because <a href="../reference/redim.html">ReDim</a> initializes a new array with zeros.</p>
+<h3>Connected edges</h3>
+<p>A glider that leaves the grid on the right reappears on the left. The program calculates this with <a href="../reference/mod.html">Mod</a>: column 24 becomes 24 <code>Mod</code> 24 = 0. For the column to the left of column 0, it adds <code>COLS</code> first, because -1 <code>Mod</code> 24 is -1 and not 23.</p>
+<h3>Color</h3>
+<p><a href="../reference/console.html">Console.Color</a> sets the color of all text that is written after it, until <code>ResetColor</code> is called. If the output is redirected to a file, no colors are written; the characters <code>o</code> and <code>O</code> still distinguish new cells from older ones.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Run 30 generations and follow the glider. How far does it move in four generations?</li>
+<li>Fill the grid randomly with <a href="../reference/rnd.html">Rnd</a>.</li>
+<li>Start with <code>##.#|.#..</code> or a row of ten cells, and observe how the pattern develops.</li>
+<li>Read the first generation from a text file.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/arrays.html">Arrays</a><a href="../reference/console.html">Console object</a><a href="../library/console.html">Console programs</a><a href="../reference/mod.html">Mod</a><a href="../examples/text-adventure.html">Text adventure</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/parallel-primes.html">&larr; Prime numbers with threads</a><a class="next" href="../examples/system-information.html">Reading system information &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

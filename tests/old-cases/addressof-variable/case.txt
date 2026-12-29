@@ -1,0 +1,4 @@
+# AddressOf (T42) of a variable (VB6: refused) is refused with a message.
+compiler-exit = 1
+message = {source}(5,17): error:
+message = Q is a variable or constant here; AddressOf takes a Sub or Function.

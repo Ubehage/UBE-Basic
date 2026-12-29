@@ -1,0 +1,4 @@
+# A Public variable of another module with its module in front, read and given a value.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 10

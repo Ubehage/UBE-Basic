@@ -1,0 +1,3 @@
+# Functions of every whole-number type; Byte has no sign, Boolean is -1.
+compiler-exit = 0
+program-exit = 3

@@ -1,0 +1,4 @@
+# A Function that calls itself without end stops when the stack is used up (error 28, VB6: Out of stack space); every level goes on.
+compiler-exit = 0
+program-exit = 1
+time-limit = 20000

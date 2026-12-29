@@ -1,0 +1,6 @@
+# Chr and Asc (0.0.136): VB6's output (measured 2026-12-13), but Unicode 0 to 65535 by the owner's choice
+# (VB6: Asc(ChrW(32767)) is 63, Chr(256) and Chr(8364) error 5), and Asc gives a Long as AscW (VarType 3, VB6 2).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

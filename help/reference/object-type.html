@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/object-type.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Object - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/object-type.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Object</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A reference to an object of any class.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As Object
+Set name = object</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>An object of any class, or <a href="../reference/empty-null-nothing.html">Nothing</a>.</dd>
+</dl>
+<table>
+<tr><td>Size</td><td>8 bytes: a reference to the object, not the object itself</td></tr>
+<tr><td>Initial value</td><td>Nothing</td></tr>
+</table>
+<p>If the class is known, declare the variable with its name: <code>Dim Pet As Dog</code>. Use <code>Object</code> if the variable can refer to objects of different classes, or for <a href="../objects/com.html">Using COM objects</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Assign an object with <a href="../reference/set.html">Set</a>. Without <code>Set</code>, the assignment uses the <a href="../objects/default-members.html">default member</a> of the object.</li>
+<li>Members are resolved by name at run time (<a href="../objects/binding.html">late binding</a>). A misspelled name is therefore not detected until the statement is executed, and raises <a href="../tables/error-numbers.html">error 438</a> (Object doesn't support this property or method). If the variable is declared with the name of the class, the compiler reports the error (early binding).</li>
+<li>Using a member while the variable is Nothing raises error 91 (Object variable or With block variable not set).</li>
+<li>Several variables can refer to the same object. A change made through one of them is visible through the others. <a href="../reference/is.html">Is</a> tests whether two variables refer to the same object.</li>
+<li><a href="../reference/typename.html">TypeName</a> returns the name of the class, and <a href="../reference/typeof.html">TypeOf</a> tests for a class.</li>
+<li>An object exists as long as a variable refers to it. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</li>
+<li>Using <code>Set</code> to assign an Object to a variable of an incompatible class raises error 13 (Type mismatch).</li>
+</ul>
+<h3>IUnknown</h3>
+<p>A variable declared <code>As IUnknown</code> can also refer to any object, but provides no access to its members. It is used to pass objects to system functions.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The classes <code>Dog</code> and <code>Duck</code> are unrelated, but both have a function named <code>Says</code>. Because the parameter is declared <code>As Object</code>, one procedure accepts objects of both classes.</p>
+<p class="file-name">Dog.cls</p>
+<pre data-example="main" data-file="Dog.cls"><code>Option Explicit
+
+Public Function Says() As String
+    Says = "Woof"
+End Function</code></pre>
+<p class="file-name">Duck.cls</p>
+<pre data-example="main" data-file="Duck.cls"><code>Option Explicit
+
+Public Function Says() As String
+    Says = "Quack"
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    Listen New Dog
+    Listen New Duck
+    Listen Nothing
+End Sub
+
+Sub Listen(ByVal Animal As Object)
+    If Animal Is Nothing Then
+        Console.WriteLine "Nobody is there."
+    Else
+        ' Says is resolved at run time in the class of the object
+        Console.WriteLine TypeName(Animal) &amp; ": " &amp; Animal.Says
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Dog: Woof
+Duck: Quack
+Nobody is there.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/set.html">Set</a><a href="../objects/binding.html">Early and late binding</a><a href="../objects/interfaces.html">Interfaces</a><a href="../reference/typeof.html">TypeOf</a><a href="../reference/isobject.html">IsObject</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/fixed-string.html">&larr; Fixed-length String</a><a class="next" href="../reference/variant.html">Variant &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/first-program.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your first program - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/first-program.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<header class="page-head"><h1>Your first program</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Write, build and run a program that prints a line of text.</p>
+<!-- body -->
+<section id="overview">
+<p>A program is a sequence of instructions that the computer executes. In this lesson you write the <strong>source code</strong> of a program, which is its text in the programming language, build an executable program from it and run it. You need UBE and a text editor, such as Notepad. If UBE is not on your computer yet, <a href="../learn/install.html">install it</a> first.</p>
+</section>
+<section><h2 id="write">1. Write the source code</h2>
+<p>Create a folder for your programs. In it, create a text file with the name <code>Hello.bas</code> and these contents:</p>
+<pre data-example="main"><code>Option Console
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Hello! I am your first program."
+    Console.WriteLine 7 * 6
+End Sub</code></pre>
+<aside class="callout"><strong>File name extension</strong><p>Notepad adds <code>.txt</code> to a file name by default. When you save the file, choose the file type "All files", so that its name does not become <code>Hello.bas.txt</code>.</p></aside>
+</section>
+<section><h2 id="build">2. Build the program</h2>
+<p>To <strong>build</strong> a program means to translate its source code into an executable file. Open a terminal in the folder of your program. On Windows 11, right-click an empty area of the folder and choose to open a terminal there. In any terminal, the command <code>cd</code> changes to a folder, for example <code>cd C:\Programs</code>. Then enter:</p>
+<pre class="plain"><code>ube Hello.bas Hello.exe</code></pre>
+<p>The compiler reads <code>Hello.bas</code> and creates the program <code>Hello.exe</code>. When it has finished, it prints <code>ube: made Hello.exe</code> and the time that the build took. If the source code contains an error, the compiler prints the line number and a description of the error instead, and does not create a program. Correct the line, save the file and build again.</p>
+<p>On Linux, omit the extension: <code>ube Hello.bas Hello</code>.</p>
+</section>
+<section><h2 id="run">3. Run the program</h2>
+<p>Enter <code>.\Hello</code> on Windows, or <code>./Hello</code> on Linux. The dot stands for the current folder. The program prints:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="main"><code>Hello! I am your first program.
+42</code></pre>
+<p>All lessons use the same steps: write, save, build and run. After each change to the source code you must build the program again, because <code>Hello.exe</code> does not change until then.</p>
+</section>
+<section><h2 id="what">Explanation of the program</h2>
+<dl>
+<dt><code>Option Console</code></dt><dd>Makes the program a console program, which reads and writes text in a terminal. See <a href="../reference/option-console.html">Option Console</a>.</dd>
+<dt><code>Sub Main()</code> ... <code>End Sub</code></dt><dd>Defines <code>Main</code>, where every program starts. The lines between these two are <strong>statements</strong>, the instructions of the language. They are executed one after another, and the program terminates at <code>End Sub</code>.</dd>
+<dt><code>Console.Show</code></dt><dd>Prepares the terminal for input and output. It must be executed before the first <code>Console.WriteLine</code>.</dd>
+<dt><code>Console.WriteLine</code></dt><dd>Prints a value and starts a new line. Text in quotation marks, which is called a <strong>string</strong>, is printed exactly as written. <code>7 * 6</code> is not in quotation marks, so it is evaluated and the result is printed. The asterisk is the multiplication sign.</dd>
+</dl>
+<p>The spaces at the start of a line are called <strong>indentation</strong>. They have no effect on the program, but show the reader which lines are inside <code>Main</code>. The language is <strong>case-insensitive</strong>: <code>console.writeline</code> means the same as <code>Console.WriteLine</code>.</p>
+<aside class="callout"><strong>Links in the examples</strong><p>Click a colored word in any example of this help to open its page.</p></aside>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Change the program so that it greets you by name.</li>
+<li>Put quotation marks around <code>7 * 6</code>. What does the program print now, and why?</li>
+<li>Delete the closing quotation mark in the first <code>WriteLine</code> statement and build the program. Read the message.</li>
+</ul>
+<details><summary>Answers</summary>
+<p>With quotation marks, <code>7 * 6</code> is a string, so it is printed as written: <code>7 * 6</code>. Without the closing quotation mark, the compiler cannot determine where the string ends. It reports the line number and <code>error: the text has no closing quote</code>.</p>
+</details>
+<p>Next: <a href="../learn/variables.html">Variables</a>, which store the values of a program.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/install.html">&larr; Install UBE</a><a class="next" href="../learn/variables.html">Variables &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,6 @@
+# Console=No in the project is the same as none: a windowed program (owner, 2026-12-13).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+program-subsystem = windows

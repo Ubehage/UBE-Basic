@@ -1,0 +1,9 @@
+# The order of a store into a Variant: VB6 works out the value first, then the target's indexes or call, for a
+# Variant that is an array's element (also two dimensions, out of the bounds: error 9 after the value), a
+# record's Variant array, a Variant from a call; the target first for an element of the array a Variant holds,
+# an object's Variant field, and Set (VB6's output, measured 2026-12-18; owner, 2026-12-18: like VB6). Until
+# 0.0.256 UBE worked out the target first for every one.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

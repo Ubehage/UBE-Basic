@@ -1,0 +1,4 @@
+# Records with Strings passed ByRef, String members passed ByRef, a record given itself (VB6, measured
+# 2026-12-09).
+compiler-exit = 0
+program-exit = 15

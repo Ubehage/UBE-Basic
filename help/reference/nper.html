@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/nper.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NPer - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/nper.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Financial functions</p>
+<header class="page-head"><h1>NPer</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the number of payments.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>NPer(rate, payment, presentValue [, futureValue [, due]])</code></pre>
+<dl>
+<dt><code>rate</code></dt><dd>The interest rate per period.</dd>
+<dt><code>payment</code></dt><dd>The payment in each period, negative if you pay it.</dd>
+<dt><code>presentValue</code></dt><dd>The amount at the start: positive for a loan you receive, negative for an initial deposit.</dd>
+<dt><code>futureValue</code></dt><dd>The amount after the last payment. If omitted, 0.</dd>
+<dt><code>due</code></dt><dd>0 if payments are due at the end of each period, 1 if they are due at the beginning. If omitted, 0.</dd>
+</dl>
+<p>Returns the number of periods. The result usually has a fractional part: 43.8 means 43 full payments and a smaller one.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the payment does not exceed the interest, the loan is never repaid and <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised. The same error is raised if <code>rate</code> is -1 or less, or if <code>rate</code> and <code>payment</code> are both 0.</li>
+<li>A negative result indicates a wrong sign: the loan and the payments must have opposite signs.</li>
+<li>To get the number of whole payments, round up with <code>-Int(-n)</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates how many payments repay a loan of 8,000 at 12 percent a year, for three different payments. The interest for the first month is 80, so a payment of 80 a month never repays the loan.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Monthly As Variant, n As Double
+
+    Console.Show
+    For Each Monthly In Array(300, 150, 80)
+        On Error Resume Next
+        n = NPer(0.12 / 12, -Monthly, 8000)
+        If Err.Number = 5 Then
+            Console.WriteLine Monthly &amp; " a month: the loan is never paid"
+        Else
+            Console.WriteLine Monthly &amp; " a month: " &amp; -Int(-n) &amp; " payments"
+        End If
+        On Error GoTo 0
+    Next Monthly
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>300 a month: 32 payments
+150 a month: 77 payments
+80 a month: the loan is never paid</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/pmt.html">Pmt</a><a href="../reference/rate.html">Rate</a><a href="../library/financial.html">Financial functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/ppmt.html">&larr; PPmt</a><a class="next" href="../reference/rate.html">Rate &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

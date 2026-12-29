@@ -1,0 +1,1 @@
+tests/step4/EnumNoEnd.bas(9): error: Enum without End Enum, found the end of the line

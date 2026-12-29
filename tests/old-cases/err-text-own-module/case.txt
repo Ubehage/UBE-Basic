@@ -1,0 +1,5 @@
+# A module of the program called Err wins over the built-in Err (VB6); its Raise cannot leave an argument out.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(5,16): error:
+message = left out

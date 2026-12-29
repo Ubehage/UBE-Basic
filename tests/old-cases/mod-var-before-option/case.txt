@@ -1,0 +1,3 @@
+# A module variable before Option Explicit (VB6: allowed).
+compiler-exit = 0
+program-exit = 5

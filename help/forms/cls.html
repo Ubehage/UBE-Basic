@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/cls.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Cls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/cls.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>Cls</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Clears the drawing area.</p>
+<!-- body -->
+<section id="overview">
+<p>Clears everything that was drawn or printed on an object at run time.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>[object.]Cls</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form or <a href="../forms/picturebox.html">PictureBox</a>. If omitted, the form that contains the code.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The area is filled with <code>BackColor</code>. The <code>Picture</code> of the object is not cleared; it is redrawn.</li>
+<li>Controls are not affected, including <a href="../forms/shape.html">Shape</a> and <a href="../forms/line-control.html">Line control</a>.</li>
+<li><code>CurrentX</code> and <code>CurrentY</code> are reset to 0, 0. After <code>Scale</code>, this is not necessarily the upper left corner.</li>
+<li>The <code>Paint</code> event does not occur. To clear the object and draw it again in <code>Paint</code>, call <a href="../forms/refresh-zorder.html">Refresh</a> instead.</li>
+<li>A drawing that was made while <a href="../forms/autoredraw.html">AutoRedraw</a> was True becomes part of the background when <code>AutoRedraw</code> is set to False. <code>Cls</code> then clears only what was drawn later. For example, you can draw a grid once with <code>AutoRedraw</code>, and clear and redraw the curves on top of it as often as required.</li>
+<li>Assigning a value to <code>BackColor</code> also clears the drawing, including the one stored by <code>AutoRedraw</code>.</li>
+<li><code>Cls</code> does not clear the console. See <a href="../library/console.html">Console programs</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the path of a ball that is thrown at 30 meters per second. The scroll bar sets the angle. The grid is drawn once, as the background; <code>Cls</code> removes only the previous path.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="throw" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FThrow.Show
+End Sub</code></pre>
+<p class="file-name">FThrow.frm</p>
+<pre data-example="throw" data-file="FThrow.frm"><code>VERSION 5.00
+Begin VB.Form FThrow
+   BackColor       =   &amp;H00FFFFFF&amp;
+   BorderStyle     =   1  'Fixed Single
+   Caption         =   "Throwing a ball"
+   ClientHeight    =   3600
+   ClientWidth     =   6000
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.HScrollBar hsbAngle
+      Height          =   255
+      LargeChange     =   10
+      Left            =   120
+      Max             =   80
+      Min             =   10
+      TabIndex        =   0
+      Top             =   3240
+      Value           =   45
+      Width           =   5760
+   End
+End
+Attribute VB_Name = "FThrow"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Dim k As Long
+
+    ' Meters: 0 to 100 horizontally, 50 at the top
+    Scale (0, 50)-(100, -8)
+    ' Draw the grid with AutoRedraw. It then becomes the background.
+    AutoRedraw = True
+    For k = 0 To 100 Step 10
+        Line (k, 0)-(k, 50), RGB(220, 220, 220)
+        Line (0, k / 2)-(100, k / 2), RGB(220, 220, 220)
+    Next
+    AutoRedraw = False
+End Sub
+
+Private Sub Form_Paint()
+    DrawPath
+End Sub
+
+Private Sub hsbAngle_Change()
+    Cls                         ' clears the path, but not the grid
+    DrawPath
+End Sub
+
+Private Sub DrawPath()
+    Const Speed As Double = 30, Gravity As Double = 9.81
+    Dim Angle As Double, Seconds As Double, X As Double, Y As Double
+
+    Angle = hsbAngle.Value * 3.14159265 / 180
+    CurrentX = 0
+    CurrentY = 0
+    Do
+        Seconds = Seconds + 0.02
+        X = Speed * Cos(Angle) * Seconds
+        Y = Speed * Sin(Angle) * Seconds - Gravity * Seconds ^ 2 / 2
+        Line -(X, Y), vbRed
+    Loop While Y &gt; 0
+    CurrentX = 2
+    CurrentY = 49
+    Print hsbAngle.Value; "degrees:"; Int(X); "meters"
+End Sub</code></pre>
+<p>The window displays a red path over a gray grid of 10 by 5 meters, and the angle and the distance above it: at 45 degrees, the ball lands after 92 meters. When you move the scroll bar, the old path disappears and the new one is drawn, while the grid remains.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a><a href="../forms/scale.html">Scale members</a><a href="../forms/refresh-zorder.html">Refresh and ZOrder</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/pset-point.html">&larr; PSet and Point</a><a class="next" href="../forms/print-method.html">Print method &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

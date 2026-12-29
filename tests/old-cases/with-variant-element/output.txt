@@ -1,0 +1,15 @@
+plain 0 1 Thing 1
+record 0 2 Thing
+module 0 3 Thing
+nested 0 4 Thing Variant()
+function 0 5
+records 0 6 Thing
+arraynest 0 7 Thing
+byref 0 101 Thing
+inner 0 Nothing 202 Thing
+inside Thing 202
+changed 0 9 Integer
+number 424 Integer 7
+nothing 91 Nothing
+nomember 438 Thing
+only 0 10 Thing

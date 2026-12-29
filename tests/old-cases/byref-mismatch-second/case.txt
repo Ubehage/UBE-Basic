@@ -1,0 +1,4 @@
+# The second argument (VB6: ByRef argument type mismatch).
+compiler-exit = 1
+message = {source}(5,8): error:
+message = ByRef argument type mismatch

@@ -1,0 +1,22 @@
+Len(R)=40 LenB(R)=40 Len(P)=32 Len(O)=88
+fresh: VarType 0 []
+5: VarType 2 [5]
+text: VarType 8 [text]
+2.5: VarType 5 [2.5]
+Null: VarType 1 IsNull True
+copy keeps: VarType 8 [abc]
+orig: VarType 8 [xyz]
+ByRef changed: VarType 8 [changed]
+R.V + 1: VarType 2 [8]
+compare: True True
+P.W: VarType 11 [True]
+P.W VarType 11
+O.R.V: VarType 8 [deep]
+O.Arr(2): VarType 5 [3.5]
+L(3).V: VarType 3 [30]
+Make: VarType 8 [made4]
+Make(9).V: VarType 8 [made9]
+With: VarType 8 [with]
+select ok
+Len(R.V)=4 Mid=it TypeName=String
+Empty: True

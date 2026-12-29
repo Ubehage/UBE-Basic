@@ -1,0 +1,11 @@
+sqrt 1.4142135623731 4
+pow 1.4142135623731 1024
+ldexp 24
+modf 0.75 3
+frexp 0.625 4
+sqrtf 1.414214 1.414214
+sqrtf as Double 1.41421353816986
+atan2f 0.7853982
+fma 5.55111512312578E-17
+Long to Double 4
+VarR8Round 0 1.2 0 1.4

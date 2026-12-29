@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/system-information.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reading system information - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/system-information.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Advanced</p>
+<header class="page-head"><h1>Reading system information</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Calls Windows functions that use records and buffers.</p>
+<!-- body -->
+<section id="overview">
+<p>This program displays information about the computer by calling functions of the Windows API, which are declared with <a href="../reference/declare.html">Declare</a>. It demonstrates the four ways in which such functions return data: as a return value, in a record, in a string buffer and through <code>ByRef</code> arguments. The program runs on Windows only.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<pre data-example="main" data-target="windows"><code>Option Console
+Option Explicit
+
+' Windows fills these records. Every field must have the same size
+' and position as in the Windows documentation.
+Private Type OSVERSIONINFO
+    StructSize As Long
+    MajorVersion As Long
+    MinorVersion As Long
+    BuildNumber As Long
+    PlatformId As Long
+    ServicePack As String * 128
+End Type
+
+Private Type MEMORYSTATUSEX
+    StructSize As Long
+    MemoryLoad As Long              ' percent in use
+    TotalPhys As LongLong           ' bytes
+    AvailPhys As LongLong
+    TotalPageFile As LongLong
+    AvailPageFile As LongLong
+    TotalVirtual As LongLong
+    AvailVirtual As LongLong
+    AvailExtendedVirtual As LongLong
+End Type
+
+Private Declare Unicode Function RtlGetVersion Lib "ntdll" _
+    (ByRef Info As OSVERSIONINFO) As Long
+Private Declare Function GlobalMemoryStatusEx Lib "kernel32" _
+    (ByRef Status As MEMORYSTATUSEX) As Long
+Private Declare Function GetTickCount64 Lib "kernel32" () As LongLong
+Private Declare Unicode Function GetSystemDirectory Lib "kernel32" _
+    Alias "GetSystemDirectoryW" (ByVal Buffer As String, _
+    ByVal Size As Long) As Long
+Private Declare Unicode Function GetDiskFreeSpaceEx Lib "kernel32" _
+    Alias "GetDiskFreeSpaceExW" (ByVal Folder As String, _
+    ByRef FreeForUser As LongLong, ByRef Total As LongLong, _
+    ByRef FreeAll As LongLong) As Long
+
+Const GB = 1073741824               ' bytes: 1024 * 1024 * 1024
+
+Sub Main()
+    Console.Show
+    ShowVersion
+    ShowMemory
+    ShowRunningTime
+    ShowDisk SystemFolder()
+    Console.WriteLine "Processors: " &amp; App.ProcessorCount
+End Sub
+
+' Record: Windows fills a user-defined type
+Sub ShowVersion()
+    Dim Info As OSVERSIONINFO
+
+    Info.StructSize = LenB(Info)    ' Windows checks this
+    If RtlGetVersion(Info) &lt;&gt; 0 Then Exit Sub       ' 0 is success here
+    Console.WriteLine "Windows:    " &amp; Info.MajorVersion &amp; "." &amp; _
+        Info.MinorVersion &amp; ", build " &amp; Info.BuildNumber
+End Sub
+
+Sub ShowMemory()
+    Dim Status As MEMORYSTATUSEX
+
+    Status.StructSize = LenB(Status)
+    If GlobalMemoryStatusEx(Status) = 0 Then Failed "memory": Exit Sub
+    Console.WriteLine "Memory:     " &amp; InGB(Status.TotalPhys) &amp; ", " &amp; _
+        Status.MemoryLoad &amp; " percent in use"
+End Sub
+
+' Return value: the function returns the number itself
+Sub ShowRunningTime()
+    Dim Minutes As LongLong
+
+    Minutes = GetTickCount64() \ 60000              ' milliseconds
+    Console.WriteLine "Running:    " &amp; Minutes \ 1440 &amp; " days, " &amp; _
+        Minutes \ 60 Mod 24 &amp; " hours, " &amp; Minutes Mod 60 &amp; " minutes"
+End Sub
+
+' Buffer: Windows writes text into an existing string
+Function SystemFolder() As String
+    Dim Buffer As String, Length As Long
+
+    Buffer = Space$(260)
+    Length = GetSystemDirectory(Buffer, Len(Buffer))
+    If Length = 0 Then Failed "system folder": Exit Function
+    SystemFolder = Left$(Buffer, Length)
+    Console.WriteLine "System:     " &amp; SystemFolder
+End Function
+
+' ByRef arguments: Windows stores numbers in variables
+Sub ShowDisk(ByVal Folder As String)
+    Dim FreeForUser As LongLong, Total As LongLong, FreeAll As LongLong
+
+    If GetDiskFreeSpaceEx(Folder, FreeForUser, Total, FreeAll) = 0 Then
+        Failed "disk"
+    Else
+        Console.WriteLine "Disk " &amp; Left$(Folder, 2) &amp; "    " &amp; _
+            InGB(Total) &amp; ", " &amp; InGB(FreeForUser) &amp; " free"
+    End If
+End Sub
+
+Function InGB(ByVal Bytes As LongLong) As String
+    InGB = Format$(Bytes / GB, "0") &amp; " GB"
+End Function
+
+' The error numbers are listed in the Windows documentation
+Sub Failed(ByVal What As String)
+    Console.WriteLine "No " &amp; What &amp; ": Windows error " &amp; Err.LastDllError
+End Sub</code></pre>
+<h3>Output</h3>
+<p>The values depend on the computer.</p>
+<pre class="output" data-output="main" data-varies><code>Windows:    10.0, build 26300
+Memory:     32 GB, 46 percent in use
+Running:    1 days, 5 hours, 7 minutes
+System:     C:\WINDOWS\system32
+Disk C:    930 GB, 312 GB free
+Processors: 32</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Declaring a function</h3>
+<p>Microsoft documents all functions of the Windows API on its website, in the syntax of the language C. A <code>Declare</code> statement contains the same information in UBE syntax: the name of the function, the DLL that contains it, and the type of each argument. <a href="../system/passing-values.html">Passing arguments to a DLL</a> has a table of C types and the corresponding UBE types.</p>
+<h3>Unicode functions</h3>
+<p>Windows functions that process text exist in two versions: the names ending in A use an <a href="../about/glossary.html#ansi">ANSI</a> code page, and the names ending in W use Unicode. <code>Declare Unicode</code> passes strings in the format that the W functions require, so all characters are preserved. <code>Alias</code> specifies the actual name of the function, so the program can use a shorter one.</p>
+<h3>Data in a record</h3>
+<p><code>GlobalMemoryStatusEx</code> returns eight values, too many for one return value. The program passes a <a href="../reference/type.html">record</a>, and Windows fills it. The first field must contain the size of the record. Windows checks it and rejects a record of the wrong size instead of overwriting other memory. Determine the size with <a href="../reference/len.html">LenB</a>, not with <code>Len</code>, because <code>LenB</code> includes the unused bytes that may lie between fields (see <a href="../about/glossary.html#alignment">alignment</a>).</p>
+<h3>Text in a buffer</h3>
+<p>Windows cannot change the length of a UBE string. It writes the text into the memory of an existing string, so the program creates a <a href="../about/glossary.html#buffer">buffer</a> with <code>Space$(260)</code> first. The function returns the length of the text, and <code>Left$</code> removes the rest of the buffer. The second argument specifies the size of the buffer. It must never exceed the length of the string, because Windows could then overwrite memory that belongs to other data.</p>
+<h3>Errors</h3>
+<p>These functions do not raise errors. Most of them return 0 if they fail, and <a href="../reference/err.html">Err.LastDllError</a> then contains the error number. <code>RtlGetVersion</code> does the opposite: 0 means success. Read the documentation of each function that you use.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Display the name of the computer with <code>GetComputerNameW</code>. Its size argument is <code>ByRef</code>: before the call it must contain the size of the buffer, and after the call it contains the length of the name.</li>
+<li>Display the size of the screen with <code>GetSystemMetrics</code> from <code>user32</code>. The argument is 0 for the width and 1 for the height.</li>
+<li>Write a version for Linux with <a href="../reference/conditional-if.html">#If</a>. The file <code>/proc/meminfo</code> contains information about the memory.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/system-calls.html">Lesson: Calling system functions</a><a href="../reference/declare.html">Declare</a><a href="../system/passing-values.html">Passing arguments to a DLL</a><a href="../system/memory.html">Memory layout</a><a href="../learn/portable.html">Lesson: Portable programs</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/game-of-life.html">&larr; Game of Life</a><a class="next" href="../examples/com-dictionary.html">Using a COM object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# Main cannot come from a DLL.
+compiler-exit = 1
+message = {source}(1,13): error:
+message = Main

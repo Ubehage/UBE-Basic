@@ -1,0 +1,10 @@
+Variant Long128: 0 Double 1.70141183460469E+38 True True
+Variant LongLong: 0 Double 9.22337203685478E+18 True True
+Variant LongLong + 1: 0 LongLong 9223372036854775807
+Variant Long128 + 1: 0 Long128 170141183460469231731687303715884105727
+Variant Long: 0 LongLong 2147483648
+Variant Integer: 0 Long 32768
+typed Long: 6 -2147483648
+typed LongLong: 6 -9223372036854775808
+typed Long128: 6 -170141183460469231731687303715884105728
+#If Abs(M) is the Double

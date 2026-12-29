@@ -1,0 +1,4 @@
+# A dynamic array of Strings: ReDim gives empty Strings, Preserve keeps them (also after shrinking and growing,
+# where the new ones are empty), Erase gives them back (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 335509

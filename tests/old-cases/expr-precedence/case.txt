@@ -1,0 +1,3 @@
+# * comes before +.
+compiler-exit = 0
+program-exit = 14

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/sub.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sub - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/sub.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Procedures</p>
+<header class="page-head"><h1>Sub</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares a procedure that does not return a value.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>[Public | Private | Friend] [Static] Sub name ([parameters])
+    [statements]
+    [Exit Sub]
+    [statements]
+End Sub</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of the procedure.</dd>
+<dt><code>parameters</code></dt><dd>The parameters, separated by commas. Each has one of these forms:</dd>
+</dl>
+<pre class="syntax"><code>[Optional] [ByVal | ByRef] name[()] [As type] [= default]
+ParamArray name()</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A Sub does not return a value. To return a value, write a <a href="../reference/function.html">Function</a>.</li>
+<li>To call a Sub, write its name followed by the arguments, without parentheses: <code>Greet "Ann", 3</code>. Alternatively, use the <a href="../reference/call.html">Call</a> statement.</li>
+<li>If neither <code>Public</code> nor <code>Private</code> is specified, the Sub is <a href="../reference/public.html">Public</a>, so all modules can call it. <a href="../reference/friend.html">Friend</a> is allowed only in classes.</li>
+<li><code>Static</code> before <code>Sub</code> makes all local variables of the procedure <a href="../reference/static.html">Static</a>.</li>
+<li>A parameter declared without <a href="../reference/byval-byref.html">ByVal</a> is passed by reference. A parameter declared without <code>As</code> is a <a href="../reference/variant.html">Variant</a>.</li>
+<li><a href="../reference/exit.html">Exit Sub</a> returns from the procedure before <code>End Sub</code>.</li>
+<li>Execution of a program starts at <code>Sub Main()</code>. See <a href="../language/program-start.html">How a program starts and ends</a>.</li>
+<li><a href="../objects/events.html">Event procedures</a> are Subs whose names are determined by the object and the event, such as <code>Clock_Ring</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The Sub in this program prints one line of a bar chart. <code>Main</code> calls it three times.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Sub DrawBar(ByVal Label As String, ByVal Value As Long)
+    If Value &lt; 0 Then Exit Sub           ' nothing to draw
+    Console.WriteLine Left(Label &amp; Space(8), 8) &amp; _
+        String(Value, "#") &amp; " " &amp; Value
+End Sub
+
+Sub Main()
+    Console.Show
+    DrawBar "Monday", 12
+    DrawBar "Tuesday", 7
+    DrawBar "Friday", 20
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Monday  ############ 12
+Tuesday ####### 7
+Friday  #################### 20</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/procedures.html">Procedures and arguments</a><a href="../reference/function.html">Function</a><a href="../reference/call.html">Call</a><a href="../learn/procedures.html">Lesson: Procedures</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/program-start.html">&larr; How a program starts and ends</a><a class="next" href="../reference/function.html">Function &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

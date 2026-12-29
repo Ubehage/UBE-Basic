@@ -1,0 +1,17 @@
+decl L+1 42
+decl 5& 5
+decl 5 5
+decl 2.5 2.5
+decl C 77
+decl (L) 41
+decl F() 1234 calls 1
+own L+1 42 own I+1 10 own 2.5 2.5
+own (L) 41 own C 77 own F 1234
+nested 84 82
+variant vt 2
+variant value 6
+copy written, L 41
+variable written, L 99
+e 0
+overflow 6 0
+raised 5

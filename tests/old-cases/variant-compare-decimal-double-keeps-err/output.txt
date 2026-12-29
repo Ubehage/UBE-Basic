@@ -1,0 +1,8 @@
+plain no Err: True Err=0
+plain Err 5: True Err=5
+plain Err 6: True Err=6
+resume next no Err: True Err=0
+resume next Err 5: True Err=5
+resume next Err 6: True Err=6
+texts: False 1234 [MySrc] [MyDesc] [MyHelp] 77
+texts no Err: False 0 [] []

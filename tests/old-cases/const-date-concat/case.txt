@@ -1,0 +1,5 @@
+# A Date joined with & in a constant joins its ISO text (VB6: "d02-01-2000" by the regional settings). Refused in
+# 0.0.235.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

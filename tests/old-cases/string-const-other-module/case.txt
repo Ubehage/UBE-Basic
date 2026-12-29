@@ -1,0 +1,4 @@
+# A Public String constant of another module, with its module's name and without, also in a constant of this module; it uses a Private constant above it.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 7

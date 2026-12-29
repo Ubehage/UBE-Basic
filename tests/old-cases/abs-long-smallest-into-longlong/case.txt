@@ -1,0 +1,4 @@
+# Abs of the smallest Long fits a LongLong (UBE keeps 64 bits where VB6 overflows its Long).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

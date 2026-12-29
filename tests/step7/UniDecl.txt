@@ -1,0 +1,11 @@
+copied 414 0 4E2D 2D 2D
+fixed 20AC 78 63 64
+ansi xy
+rec 7 True B1 3 62 20 9 416 71
+back 8 True 41 62 20 20 9
+length 3
+upper 414 391 5A
+folder True
+result 416 62 73 74 72
+thread 7
+loop 0

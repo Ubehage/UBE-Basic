@@ -1,0 +1,4 @@
+# A folder given as the output program.
+output = folder
+compiler-exit = 2
+message = The output "{output}" is a folder, not a file.

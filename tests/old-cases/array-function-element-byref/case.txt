@@ -1,0 +1,5 @@
+# An element of the array a Function gives, passed to a ByRef parameter: VB6 refuses it for numbers, Strings
+# and objects alike (measured 2026-12-13); in parentheses (a copy) it is passed.
+compiler-exit = 1
+message = {source}(11,8): error:
+message = ByRef argument type mismatch: an element of the array Numbers gives cannot be passed to the ByRef X of Bump; write it in parentheses to pass a copy

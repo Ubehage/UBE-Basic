@@ -1,0 +1,9 @@
+# A Class_Initialize that fails after storing Me (T19.12), in a job that lets the program commit only 64 MB:
+# 100000 objects kept and let go one by one, 1000 kept at once, none runs Class_Terminate (VB6, measured in
+# class-init-fails-kept); then 100000 ordinary objects in the memory given back all run theirs; then 300000
+# failed objects that hold themselves, cycles the collector gives back (each has a String of 200 characters).
+# Main returns 1 to 7 for what went wrong.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 64

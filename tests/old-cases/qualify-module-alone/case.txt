@@ -1,0 +1,5 @@
+# A module's name alone is no value (VB6: Expected variable or procedure, not module).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(5,7): error:
+message = is a module

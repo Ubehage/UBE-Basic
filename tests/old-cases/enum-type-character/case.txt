@@ -1,0 +1,4 @@
+# A type character on an Enum member: UBE takes only & (VB6: Type-declaration character does not match declared data type, with a value; T34).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = A member of an Enum is always a Long; write A without the type character, or with &

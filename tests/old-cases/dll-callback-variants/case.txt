@@ -1,0 +1,8 @@
+# The texts in Variants a DLL gets are copies of the call's own (0.0.288): a dynamic Variant array in a record, a
+# Variant array parameter, a Variant in a record and a ByRef Variant, the DLL keeping its text's address across a
+# callback that assigns the Variant (the callback's value stays) and changing it in place (the Variant gets it).
+# 0.0.287 gave the DLL the program's own texts, freed by the callback (review rev288d, probes v1 to v3).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

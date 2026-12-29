@@ -1,0 +1,3 @@
+# The end value is worked out once, when the loop starts (VB6: 3 4).
+compiler-exit = 0
+program-exit = 34

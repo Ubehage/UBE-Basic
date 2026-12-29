@@ -1,0 +1,9 @@
+a|track 150,150,256 E|'a
+b|track 150,150,256 E|'b
+c|track 150,150,256 E|'d
+d|track 150,150,256 E|'e
+e|track 150,150,256 E|'f
+f|track 150,150,256 E|'z
+g|track 150,150,256 E|dn dn 'd
+h|track 150,150,256 E|mv:E.2 'b
+i|track 150,150,256 E|mv:E.1 'a

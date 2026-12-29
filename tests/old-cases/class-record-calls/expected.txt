@@ -1,0 +1,34 @@
+run one
+twice one
+8
+run one
+twice one
+run other
+run other
+run inner
+twice inner
+run made
+twice made2
+6
+run made3
+run a1
+twice a1
+run m
+end m
+twice m2
+end m2
+nothing 91
+call nothing 91
+end deep
+end late
+deep 0
+drop
+dropped, still one
+end one
+end other
+end of Main
+end made
+end made2
+end made3
+end inner
+end a1

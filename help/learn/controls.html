@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/controls.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Buttons, labels and text boxes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/controls.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Windows and controls</p>
+<header class="page-head"><h1>Buttons, labels and text boxes</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Place controls on a form and handle their events.</p>
+<!-- body -->
+<section id="overview">
+<p>A label displays text, a text box accepts text from the user, and a button starts an action. These three controls are sufficient for many useful programs. In this lesson, you write a program that divides a restaurant bill between several people.</p>
+<p>This lesson requires <a href="../learn/first-form.html">Your first window</a>, which explains the project file and how to build a program with a form.</p>
+<p>Other controls, such as check boxes, lists and scroll bars, are used in the same way. <a href="../forms/controls.html">Overview of controls</a> describes the purpose of each.</p>
+<aside class="callout"><strong>Windows only</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="program"><h2>The program</h2>
+<p class="file-name">FShare.frm</p>
+<pre data-example="main" data-file="FShare.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FShare
+   BorderStyle     =   3  'Fixed Dialog
+   Caption         =   "Share a bill"
+   ClientHeight    =   2760
+   ClientWidth     =   4500
+   MaxButton       =   0   'False
+   MinButton       =   0   'False
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblBill
+      Caption         =   "&amp;Bill:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1800
+   End
+   Begin VB.TextBox txtBill
+      Height          =   315
+      Left            =   2160
+      TabIndex        =   1
+      Top             =   240
+      Width           =   2100
+   End
+   Begin VB.Label lblPeople
+      Caption         =   "&amp;How many people:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   780
+      Width           =   1800
+   End
+   Begin VB.TextBox txtPeople
+      Height          =   315
+      Left            =   2160
+      TabIndex        =   3
+      Text            =   "2"
+      Top             =   720
+      Width           =   2100
+   End
+   Begin VB.CommandButton cmdShare
+      Caption         =   "&amp;Share"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   2160
+      TabIndex        =   4
+      Top             =   1260
+      Width           =   2100
+   End
+   Begin VB.Label lblResult
+      Alignment       =   2
+      Height          =   435
+      Left            =   240
+      TabIndex        =   5
+      Top             =   2040
+      Width           =   4020
+   End
+End
+Attribute VB_Name = "FShare"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdShare_Click()
+    Dim Bill As Double, People As Double
+
+    If Not IsNumeric(WithPoint(txtBill.Text)) Then
+        lblResult.Caption = "Please type the bill as a number."
+        txtBill.SetFocus                    ' move the focus to this box
+        Exit Sub
+    End If
+    If Not IsNumeric(WithPoint(txtPeople.Text)) Then
+        lblResult.Caption = "Please type how many people there are."
+        txtPeople.SetFocus
+        Exit Sub
+    End If
+
+    Bill = CDbl(WithPoint(txtBill.Text))    ' convert the string to a number
+    People = CDbl(WithPoint(txtPeople.Text))
+    If People &lt; 1 Or People &lt;&gt; Int(People) Then
+        lblResult.Caption = "There must be at least one whole person."
+        txtPeople.SetFocus
+        Exit Sub
+    End If
+    lblResult.Caption = "Everyone pays " &amp; Format(Bill / People, "0.00")
+End Sub
+
+' Accepts 22,50 as well as 22.50. CDbl requires a period.
+Private Function WithPoint(ByVal Typed As String) As String
+    WithPoint = Replace(Typed, ",", ".")
+End Function
+
+' Selects the existing text, so that new input replaces it
+Private Sub txtBill_GotFocus()
+    txtBill.SelStart = 0
+    txtBill.SelLength = Len(txtBill.Text)
+End Sub
+
+Private Sub txtPeople_GotFocus()
+    txtPeople.SelStart = 0
+    txtPeople.SelLength = Len(txtPeople.Text)
+End Sub
+
+' The result no longer matches the changed bill, so clear it
+Private Sub txtBill_Change()
+    lblResult.Caption = ""
+End Sub
+
+Private Sub txtPeople_Change()
+    lblResult.Caption = ""
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FShare.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>The window contains two text boxes, each with a label in front of it, and a button. Enter <code>90</code> for the bill, press Tab, enter <code>4</code> for the number of people, and click Share. The result below the button is 22.50, or 22,50 if the regional settings of the computer use a comma as the decimal separator. If you then change one of the numbers, the result disappears.</p>
+</section>
+<section id="text"><h2>Reading and checking input</h2>
+<p>The <code>Text</code> property of a text box contains what the user has entered. It is always a String, even if it looks like a number. The program therefore first checks with <a href="../reference/isnumeric.html">IsNumeric</a> whether the string can be converted, and then converts it with <a href="../reference/cdbl.html">CDbl</a>.</p>
+<p>Both functions use the period as the decimal separator on every computer and ignore commas, so <code>22,50</code> would become 2250. The function <code>WithPoint</code> therefore replaces a comma with a period first. <a href="../reference/format.html">Format</a>, which is intended for output, uses the decimal separator of the regional settings.</p>
+<p>A program must expect any input in a text box: no text at all, a word or a negative number. Display a clear message that explains the problem, and use <code>SetFocus</code> to move the <a href="../about/glossary.html#focus">focus</a> to the text box that must be corrected.</p>
+</section>
+<section id="events"><h2>Events</h2>
+<p><code>WithPoint</code> is an ordinary function that the code calls. Each of the other procedures handles an event:</p>
+<table>
+<thead><tr><th>Procedure</th><th>When it runs</th></tr></thead>
+<tbody><tr><td><code>cmdShare_Click</code></td><td>The button is clicked or pressed with the keyboard.</td></tr>
+<tr><td><code>txtBill_Change</code></td><td>The text in the first text box changes, either because the user types or deletes a character or because your code sets <code>Text</code>.</td></tr>
+<tr><td><code>txtBill_GotFocus</code></td><td>The first text box receives the focus through the Tab key, a click or <code>SetFocus</code>.</td></tr>
+<tr><td><code>txtPeople_Change</code>, <code>txtPeople_GotFocus</code></td><td>The same events of the second text box.</td></tr>
+</tbody></table>
+<p>The <code>GotFocus</code> procedures select the existing text. The second text box initially contains 2. If the user moved to it with Tab and typed 4, the result would otherwise be 42, because the new character is inserted beside the existing one. <code>SelStart</code> is the position at which the selection starts, and <code>SelLength</code> is the number of selected characters. Typing replaces the selected text.</p>
+<p>A control has many more events. Write event procedures only for those you need. <a href="../forms/event-procedures.html">Event procedures of controls</a> explains how their names are formed.</p>
+</section>
+<section id="keys"><h2>Keyboard operation</h2>
+<p>A well-designed window can be operated with the keyboard alone. This requires only a few properties:</p>
+<ul>
+<li>The <b>Tab</b> key moves the focus from control to control, in the order of <code>TabIndex</code>.</li>
+<li>An <code>&amp;</code> in a caption underlines the next character and makes it an <b>access key</b>: <b>Alt</b> with that character moves the focus to the control. A label cannot receive the focus, so <code>Alt+B</code> moves it from the label "Bill:" to the next control in the tab order, which is the text box. For this reason, the <code>TabIndex</code> of each label is one less than that of its text box.</li>
+<li><code>Default = -1</code> makes a button the default button, which is pressed when the user presses <b>Enter</b>. (In a form file, -1 means True and 0 means False.) Only one button on a form can be the default button.</li>
+</ul>
+</section>
+<section id="names"><h2>Names of controls</h2>
+<p>Use a short prefix that indicates the type of control: <code>lbl</code> for a label, <code>txt</code> for a text box, <code>cmd</code> for a command button. After the prefix, state the purpose of the control. <code>txtBill</code> is more informative than <code>Text1</code>.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Add a text box for a tip in percent, and add the tip to the bill before it is divided.</li>
+<li>Reject a bill that is less than 0.</li>
+<li>Replace the text box for the number of people with a <a href="../forms/combobox.html">ComboBox</a> that offers the numbers 1 to 10.</li>
+<li>Add a button "Clear" that empties the text box for the bill and moves the focus to it.</li>
+<li>Display the result in a larger font: <code>lblResult.FontSize = 14</code>. In which procedure must this line be, so that it is executed once when the window opens? See <a href="../forms/form-life.html">Lifetime of a form</a>.</li>
+</ul>
+<p>Next: <a href="../learn/menus-dialogs.html">Menus and dialogs</a>, in which a form has a menu and opens a second window to ask for input.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/first-form.html">&larr; Your first window</a><a class="next" href="../learn/menus-dialogs.html">Menus and dialogs &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

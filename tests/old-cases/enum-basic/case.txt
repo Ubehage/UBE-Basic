@@ -1,0 +1,6 @@
+# Enum (T19.1), as measured with real VB6 (2026-12-10): values (a member without one is the one
+# before plus 1, the first 0), members and constants in values, E.A, Module.A, Module.E.A, a variable As E
+# is a Long (Len 4, ByRef to and from Long), Function values and parameters, a Type member, Select Case.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

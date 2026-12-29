@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/loan-plan.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loan amortization - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/loan-plan.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Small programs</p>
+<header class="page-head"><h1>Loan amortization</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Prints every payment of a loan until it is paid off.</p>
+<!-- body -->
+<section id="overview">
+<p>This program calculates the monthly payment of a loan and prints the amortization schedule: for each month the interest, the amount paid back and the remaining debt.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Const LOAN = 5000           ' the amount borrowed
+    Const YEAR_RATE = 0.069     ' 6.9 percent interest per year
+    Const MONTHS = 12           ' number of payments
+    Dim MonthRate As Double, Payment As Currency
+
+    Console.Show
+    MonthRate = YEAR_RATE / 12
+    ' Pmt returns an amount that you pay as a negative number
+    Payment = Round(-Pmt(MonthRate, MONTHS, LOAN), 2)
+    Console.WriteLine "Loan:    " &amp; Money(LOAN)
+    Console.WriteLine "Payment: " &amp; Money(Payment)
+    Console.WriteLine
+    ShowPlan LOAN, MonthRate, Payment, MONTHS
+End Sub
+
+' Calculates the debt from month to month and prints each step
+Sub ShowPlan(ByVal Debt As Currency, ByVal MonthRate As Double, _
+             ByVal Payment As Currency, ByVal Months As Long)
+    Dim Number As Long, Interest As Currency, Total As Currency
+
+    Console.WriteLine "Month   Interest  Paid back  Still owed"
+    Do While Debt &gt; 0
+        Number = Number + 1
+        Interest = Round(Debt * MonthRate, 2)
+        If Interest &gt;= Payment Then
+            Console.WriteLine "The payment does not cover the interest."
+            Exit Sub
+        End If
+        ' The last payment is the remaining debt plus interest
+        If Number = Months Or Debt + Interest &lt; Payment Then
+            Payment = Debt + Interest
+        End If
+        Debt = Debt + Interest - Payment
+        Total = Total + Interest
+        Console.WriteLine Right$("    " &amp; Number, 5) &amp; _
+            Money(Interest) &amp; Money(Payment - Interest) &amp; " " &amp; Money(Debt)
+    Loop
+    Console.WriteLine
+    Console.WriteLine "Last payment:   " &amp; Money(Payment)
+    Console.WriteLine "Interest total: " &amp; Money(Total)
+End Sub
+
+' Formats an amount with two decimals, right-aligned in 11 characters
+Function Money(ByVal Amount As Currency) As String
+    Money = Right$(Space$(11) &amp; Format$(Amount, "#,##0.00"), 11)
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Loan:       5.000,00
+Payment:      432,40
+
+Month   Interest  Paid back  Still owed
+    1      28,75     403,65    4.596,35
+    2      26,43     405,97    4.190,38
+    3      24,09     408,31    3.782,07
+    4      21,75     410,65    3.371,42
+    5      19,39     413,01    2.958,41
+    6      17,01     415,39    2.543,02
+    7      14,62     417,78    2.125,24
+    8      12,22     420,18    1.705,06
+    9       9,80     422,60    1.282,46
+   10       7,37     425,03      857,43
+   11       4,93     427,47      429,96
+   12       2,47     429,96        0,00
+
+Last payment:        432,43
+Interest total:      188,83</code></pre>
+<p>The decimal and thousands separators depend on the regional settings of the computer.</p>
+</section>
+<section id="how"><h2>How it works</h2>
+<ul>
+<li><strong>Payment:</strong> <a href="../reference/pmt.html">Pmt</a> calculates the payment that reduces the debt to exactly zero after twelve months. It expects the interest rate for one month, so the yearly rate is divided by 12. The result is negative because it is an amount that you pay; the minus sign makes it positive.</li>
+<li><strong>Rounding:</strong> The payment and the interest of each month are rounded to two decimal places with <a href="../reference/round.html">Round</a>, as a bank does. As a result, twelve equal payments no longer match the loan and its interest exactly, but differ by a few cents. The last payment corrects this difference, because it is set to the remaining debt plus interest.</li>
+<li><strong>Data type:</strong> <a href="../reference/currency.html">Currency</a> stores amounts of money exactly. A <a href="../reference/double.html">Double</a> cannot represent 0.10 exactly, so the debt could be 0.0000001 instead of 0 at the end. The loop <code>Do While Debt &gt; 0</code> would then execute one iteration too many.</li>
+<li><strong>Interest and repayment:</strong> Each month, interest is added for the remaining debt. The rest of the payment reduces the debt. Because the debt decreases, the interest decreases every month and the amount paid back increases.</li>
+<li><strong>Test inside the loop:</strong> If the payment only covers the interest, the debt never decreases and the loop would never end. In this case the program displays a message and exits the procedure.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Calculate a loan of 200000 for 360 months (30 years). What is the total interest?</li>
+<li>Pay 100 more than <code>Payment</code> each month. How many months earlier is the loan paid off?</li>
+<li>Read the three values from the user with <a href="../reference/console.html">Console.ReadLine</a>.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/financial.html">Financial functions</a><a href="../reference/pmt.html">Pmt</a><a href="../reference/ipmt.html">IPmt</a><a href="../reference/currency.html">Currency</a><a href="../examples/temperature-table.html">Temperature table</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/word-counter.html">&larr; Word counter</a><a class="next" href="../examples/calendar.html">Month calendar &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

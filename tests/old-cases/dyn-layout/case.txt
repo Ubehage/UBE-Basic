@@ -1,0 +1,4 @@
+# Elements side by side, the first index fastest (as fixed arrays, VB6), 16-byte aligned; an index outside its
+# bounds or another number of indexes is error 9.
+compiler-exit = 0
+program-exit = 8

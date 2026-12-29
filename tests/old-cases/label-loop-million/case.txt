@@ -1,0 +1,3 @@
+# A loop of a million rounds made with GoTo: fast, and the stack does not grow.
+compiler-exit = 0
+program-exit = 64

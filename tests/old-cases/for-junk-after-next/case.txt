@@ -1,0 +1,3 @@
+# Something else after Next.
+compiler-exit = 1
+message = {source}(4,10): error:

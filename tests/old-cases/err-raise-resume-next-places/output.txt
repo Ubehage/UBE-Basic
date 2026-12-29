@@ -1,0 +1,25 @@
+init after 61
+main after new 61
+method after 63
+main after m 63
+pget after 64
+main pget 7 64
+plet after 65 9
+term after 62
+with 71 5
+case1 72
+caseelse 73
+single-line if 74
+do 5 75
+back after 81
+first pass 83
+main gotobefore 82
+callsraiser after 91
+onlyrn after 92
+state2 first 94
+main state2 95
+har 1 101
+har handler 102
+har 2 0
+har 3 103
+ret 2 104

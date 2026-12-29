@@ -1,0 +1,5 @@
+# A Currency number stored in a Double (was refused before Currency, T19.6a), and Currency with a Double
+# (2.5@ * 2.5 a Double, 2.5@ + 2.5 a Currency; VB6, measured 2026-12-11).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

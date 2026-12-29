@@ -1,0 +1,4 @@
+# A type character that does not fit, refused (P$ As String; VB6: Expected: end of statement; T34).
+compiler-exit = 1
+message = {source}(2,10): error:
+message = P$ already has a type from its type character; write either the type character or As and a type, not both

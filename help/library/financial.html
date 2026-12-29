@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/financial.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Financial functions - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/financial.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Financial functions</p>
+<header class="page-head"><h1>Financial functions</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Functions for loans, savings, depreciation and investments.</p>
+<!-- body -->
+<section id="overview">
+<p>These functions calculate loans, savings, investments and depreciation.</p>
+<table><thead><tr><th>Question</th><th>Function</th></tr></thead><tbody>
+<tr><td>What is the monthly payment for a loan or a savings goal?</td><td><a href="../reference/pmt.html">Pmt</a></td></tr>
+<tr><td>How much of a payment is interest, and how much is repayment (principal)?</td><td><a href="../reference/ipmt.html">IPmt</a>, <a href="../reference/ppmt.html">PPmt</a></td></tr>
+<tr><td>How many payments are required?</td><td><a href="../reference/nper.html">NPer</a></td></tr>
+<tr><td>What is the interest rate of a loan?</td><td><a href="../reference/rate.html">Rate</a></td></tr>
+<tr><td>How large a loan does a given payment repay?</td><td><a href="../reference/pv.html">PV</a></td></tr>
+<tr><td>What is the final value of savings?</td><td><a href="../reference/fv.html">FV</a></td></tr>
+<tr><td>Is an investment with varying yearly returns profitable?</td><td><a href="../reference/npv.html">NPV</a>, <a href="../reference/irr.html">IRR</a>, <a href="../reference/mirr.html">MIRR</a></td></tr>
+<tr><td>How much value does an asset, such as a machine, lose each year?</td><td><a href="../reference/sln.html">SLN</a>, <a href="../reference/syd.html">SYD</a>, <a href="../reference/ddb.html">DDB</a></td></tr>
+</tbody></table>
+</section>
+<section><h2 id="signs">Positive and negative amounts</h2>
+<p>The sign of an amount shows its direction: money you receive is positive, and money you pay is negative. For a loan of 20,000, the amount you receive is <code>20000</code> and the payments are negative. For savings, the deposits are negative and the final amount is positive. If a result has an unexpected sign, or a function raises error 5, check the signs of the arguments first.</p>
+</section>
+<section><h2 id="periods">Interest rate and periods</h2>
+<p>The interest rate is specified per period, as a fraction, and must match the number of periods. For a loan at 5 percent a year with monthly payments over 5 years, the rate is <code>0.05 / 12</code> and the number of payments is <code>5 * 12</code>.</p>
+</section>
+<section><h2 id="arguments">Common arguments</h2>
+<table><thead><tr><th>Argument</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>rate</code></td><td>The interest rate per period, as a fraction: 0.01 is one percent</td></tr>
+<tr><td><code>nPer</code></td><td>The number of periods</td></tr>
+<tr><td><code>payment</code></td><td>The payment in each period; it is the same in every period</td></tr>
+<tr><td><code>presentValue</code></td><td>The amount at the start, such as a loan that you receive (positive) or an initial deposit (negative)</td></tr>
+<tr><td><code>futureValue</code></td><td>The amount after the last payment. If omitted, 0: the loan is fully repaid</td></tr>
+<tr><td><code>due</code></td><td>0 if payments are due at the end of each period, any other number if they are due at the beginning. If omitted, 0</td></tr>
+</tbody></table>
+<p><a href="../reference/pmt.html">Pmt</a>, <a href="../reference/pv.html">PV</a>, <a href="../reference/fv.html">FV</a>, <a href="../reference/nper.html">NPer</a> and <a href="../reference/rate.html">Rate</a> each solve the same equation for one of its values:</p>
+<pre><code>presentValue * (1 + rate) ^ nPer
+    + payment * (1 + rate * due) * ((1 + rate) ^ nPer - 1) / rate
+    + futureValue = 0</code></pre>
+<p>Here <code>due</code> is 0 or 1. If <code>rate</code> is 0, the equation is <code>presentValue + payment * nPer + futureValue = 0</code>.</p>
+</section>
+<section><h2 id="exact">Rounding</h2>
+<p>All results are <a href="../reference/double.html">Double</a> values and are not rounded. Real payments are rounded to whole cents, so the last payment of a real loan differs slightly. Use <a href="../reference/round.html">Round</a> or a <a href="../reference/currency.html">Currency</a> variable for amounts that you store, and <a href="../reference/formatcurrency.html">FormatCurrency</a> for amounts that you display. The rules of a bank can also differ in details, such as the number of days in a month.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program compares two loans of 20,000: one over four years, and one over seven years at a lower rate.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "4 years at 6 percent:"
+    Offer 0.06, 4
+    Console.WriteLine "7 years at 5 percent:"
+    Offer 0.05, 7
+End Sub
+
+Sub Offer(ByVal YearRate As Double, ByVal Years As Long)
+    Dim Monthly As Double, Cost As Double
+
+    ' The payment is negative (money paid); display it as positive
+    Monthly = -Pmt(YearRate / 12, Years * 12, 20000)
+    Cost = Monthly * Years * 12 - 20000
+    Console.WriteLine "  each month " &amp; Round(Monthly, 2)
+    Console.WriteLine "  interest in all " &amp; Round(Cost, 2)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>4 years at 6 percent:
+  each month 469.7
+  interest in all 2545.63
+7 years at 5 percent:
+  each month 282.68
+  interest in all 3744.97</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/pmt.html">Pmt</a><a href="../reference/fv.html">FV</a><a href="../reference/npv.html">NPV</a><a href="../reference/currency.html">Currency</a><a href="../reference/formatcurrency.html">FormatCurrency</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/deletesetting.html">&larr; DeleteSetting</a><a class="next" href="../reference/pmt.html">Pmt &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/variants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Variants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/variants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Variants</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Variables that can hold a value of any type, and when to use them.</p>
+<!-- body -->
+<section id="overview">
+<p>The variables in the previous lessons had a fixed type: a Long always stores a whole number. A variable of type <a href="../reference/variant.html">Variant</a> can store a value of any type, and the type can change while the program runs. This lesson shows how to use Variants, and in which cases a fixed type is the better choice.</p>
+</section>
+<section><h2 id="any">Values of any type</h2>
+<pre data-example="any"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Box As Variant
+
+    Console.Show
+    Box = 42
+    Console.WriteLine Box &amp; " is a value of type " &amp; TypeName(Box)
+    Box = "forty-two"
+    Console.WriteLine Box &amp; " is a value of type " &amp; TypeName(Box)
+    Box = 4.2
+    Console.WriteLine Box &amp; " is a value of type " &amp; TypeName(Box)
+    Box = #12/24/2026#
+    Console.WriteLine Box &amp; " is a value of type " &amp; TypeName(Box)
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="any"><code>42 is a value of type Integer
+forty-two is a value of type String
+4.2 is a value of type Double
+2026-12-24 is a value of type Date</code></pre>
+<p>A Variant stores the type together with the value, and <a href="../reference/typename.html">TypeName</a> returns the name of this type. (A whole number is stored in the smallest type that can contain it, starting with <a href="../reference/integer.html">Integer</a>, which has a smaller range than Long.)</p>
+<p>A variable that is declared without a type, as in <code>Dim Box</code>, is also a Variant.</p>
+</section>
+<section><h2 id="array">The Array function</h2>
+<p>The <a href="../reference/array.html">Array</a> function returns a Variant that contains an array of its arguments, which can have different types. It is the shortest way to define a list in source code:</p>
+<pre data-example="array"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Card As Variant, Item As Variant
+
+    Console.Show
+    Card = Array("Karen", 34, True, 1.72)
+    Console.WriteLine "The first element: " &amp; Card(0)
+    For Each Item In Card
+        Console.WriteLine TypeName(Item) &amp; ": " &amp; Item
+    Next Item
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="array"><code>The first element: Karen
+String: Karen
+Integer: 34
+Boolean: True
+Double: 1.72</code></pre>
+</section>
+<section><h2 id="surprise">The + operator with Variants</h2>
+<p>For a Variant, the compiler cannot determine the type of the value when it builds the program. The type is tested at run time, and the effect of <code>+</code> depends on it:</p>
+<pre data-example="surprise"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim A As Variant, B As Variant
+
+    Console.Show
+    A = "12"
+    B = "3"
+    Console.WriteLine A + B             ' joins two strings
+    B = 3
+    Console.WriteLine A + B             ' adds a string and a number
+    Console.WriteLine A &amp; B             ' &amp; always joins
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="surprise"><code>123
+15
+123</code></pre>
+<p>Use <code>&amp;</code> to join strings. Before you add, convert strings to numbers explicitly with <code>Val</code> or <a href="../reference/cdbl.html">CDbl</a>.</p>
+</section>
+<section><h2 id="nothing">Empty and Null</h2>
+<p>A Variant has two special values that represent the absence of a value:</p>
+<ul>
+<li><strong>Empty</strong> is the value of a Variant before the first assignment. In a calculation it is treated as 0, and in a string expression as <code>""</code>. <a href="../reference/isempty.html">IsEmpty</a> tests for it.</li>
+<li><strong>Null</strong> represents an unknown value. A Variant is Null only if you assign Null to it. The result of a calculation with Null is also Null. <a href="../reference/isnull.html">IsNull</a> tests for it.</li>
+</ul>
+<pre data-example="nothing"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Answer As Variant
+
+    Console.Show
+    Console.WriteLine "Empty? " &amp; IsEmpty(Answer)
+    Console.WriteLine "Empty plus 5 is " &amp; Answer + 5
+
+    Answer = Null
+    Console.WriteLine "Null? " &amp; IsNull(Answer)
+    Console.WriteLine "Is Null plus 5 also Null? " &amp; IsNull(Answer + 5)
+    If Answer = 5 Then
+        Console.WriteLine "It is 5"
+    Else
+        Console.WriteLine "Not true, because nobody knows"
+    End If
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="nothing"><code>Empty? True
+Empty plus 5 is 5
+Null? True
+Is Null plus 5 also Null? True
+Not true, because nobody knows</code></pre>
+<p>The comparison <code>Answer = Null</code> is never True. Always use <code>IsNull</code>.</p>
+<p><a href="../reference/empty-null-nothing.html">Empty, Null, Nothing and Missing</a> compares all special values.</p>
+</section>
+<section><h2 id="examine">Testing the type of a value</h2>
+<p>With <a href="../reference/vartype.html">VarType</a>, <code>TypeName</code> or <a href="../reference/isnumeric.html">IsNumeric</a>, a procedure can accept values of different types and process each in a suitable way. <code>VarType</code> returns a number that identifies the type. Constants such as <code>vbString</code> and <code>vbDate</code> represent these numbers:</p>
+<pre data-example="examine"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine Shown("Karen")
+    Console.WriteLine Shown(12.5)
+    Console.WriteLine Shown(#5/1/2026#)
+    Console.WriteLine Shown(Null)
+End Sub
+
+Function Shown(ByVal Value As Variant) As String
+    Select Case VarType(Value)
+        Case vbString: Shown = """" &amp; Value &amp; """"
+        Case vbDate: Shown = "day " &amp; Value
+        Case vbNull: Shown = "unknown"
+        Case Else: Shown = "number " &amp; Value
+    End Select
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="examine"><code>"Karen"
+number 12.5
+day 2026-05-01
+unknown</code></pre>
+</section>
+<section><h2 id="when">When to use a Variant</h2>
+<p>Use a Variant in these cases:</p>
+<ul>
+<li>As the loop variable of <a href="../reference/for-each.html">For Each</a> over an array with values of different types, or over a <a href="../learn/objects.html">collection</a> of numbers or strings</li>
+<li>For a short list of mixed values with <code>Array</code></li>
+<li>For a value that can have different types or can be unknown</li>
+</ul>
+<p>In all other cases, declare a specific type. If a string that is not a number is assigned to a variable declared as <code>Dim Count As Long</code>, an error occurs at that statement. A Variant accepts the string, and the error becomes apparent only later, in a different part of the program. Calculations with specific types are also many times faster.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<p>What does each statement print? Predict the output before you run the program.</p>
+<pre data-example="try"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim V As Variant
+
+    Console.Show
+    Console.WriteLine "[" &amp; V &amp; "]"
+    V = "7"
+    Console.WriteLine V + V
+    Console.WriteLine V * 2
+    V = 7
+    Console.WriteLine V + V
+    V = V / 2
+    Console.WriteLine TypeName(V)
+End Sub</code></pre>
+<details><summary>Answers</summary>
+<p class="file-name">Output</p>
+<pre class="output" data-output="try"><code>[]
+77
+14
+14
+Double</code></pre>
+<p>In a string expression, Empty is an empty string. The operator <code>+</code> joins two strings, so the second result is 77. The operator <code>*</code> only multiplies numbers, so the string is converted to a number and the result is 14. Two numbers are added, and the result is again 14. A division with <code>/</code> returns a Double.</p>
+</details>
+<p>Next: <a href="../learn/several-files.html">Programs with several files</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/dates.html">&larr; Dates and times</a><a class="next" href="../learn/several-files.html">Programs with several files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

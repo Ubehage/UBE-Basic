@@ -1,0 +1,4 @@
+# Abs of the largest LongLong and of its negative.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

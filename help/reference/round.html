@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/round.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Round - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/round.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Numbers</p>
+<header class="page-head"><h1>Round</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Rounds a number to a given number of decimal places.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Round(number [, decimals])</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>Any number, or a string that represents a number.</dd>
+<dt><code>decimals</code></dt><dd>The number of decimal places, 0 to 22. The default is 0.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>decimals</code> is greater than 0, halves are rounded away from zero: <code>Round(0.125, 2)</code> returns 0.13 and <code>Round(-0.125, 2)</code> returns -0.13. The rounding is based on the decimal digits with which the number is displayed, not on its exact binary value.</li>
+<li>If <code>decimals</code> is 0 or omitted, a value exactly halfway between two whole numbers is rounded to the even one (banker's rounding): <code>Round(2.5)</code> returns 2 and <code>Round(3.5)</code> returns 4. This prevents rounding errors from accumulating in long sums. To round halves up, use <code>Int(x + 0.5)</code>.</li>
+<li>The result has the type of <code>number</code>. For a string, the result is a <a href="../reference/double.html">Double</a>; for a <a href="../reference/boolean.html">Boolean</a>, it is an Integer. If <code>number</code> is Null, the result is Null.</li>
+<li><code>Round</code> returns a number, which has no trailing zeros: <code>Round(2.5, 2)</code> is displayed as 2.5. To always display two decimal places, use <a href="../reference/format.html">Format$</a> or <a href="../reference/formatnumber.html">FormatNumber</a>.</li>
+<li>If <code>decimals</code> is negative, or greater than 22 for a Single or Double, <code>Round</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). To round to hundreds, use <code>Round(x / 100) * 100</code>.</li>
+<li>If <code>number</code> is a string that does not represent a number, <code>Round</code> raises error 13 (Type mismatch).</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 also rounds halves to the even digit when <code>decimals</code> is greater than 0, and bases the rounding on the binary value of the number: <code>Round(0.125, 2)</code> returns 0.12 and <code>Round(2.675, 2)</code> returns 2.67. UBE returns 0.13 and 2.68. Without <code>decimals</code>, the results are the same.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program divides a restaurant bill, and shows how halves are rounded with and without decimal places.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Bill As Double, People As Long, Item As Variant
+
+    Console.Show
+    Bill = 100
+    People = 3
+    Console.WriteLine "Exact:   " &amp; Bill / People
+    Console.WriteLine "Rounded: " &amp; Round(Bill / People, 2)
+
+    For Each Item In Array(0.5, 1.5, 2.5, 3.5)
+        Console.WriteText Item &amp; " -&gt; " &amp; Round(Item) &amp; "   "   ' to even
+    Next Item
+    Console.WriteLine
+    For Each Item In Array(0.25, 0.35, 0.45)
+        Console.WriteText Item &amp; " -&gt; " &amp; Round(Item, 1) &amp; "   "   ' away from 0
+    Next Item
+    Console.WriteLine
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Exact:   33.3333333333333
+Rounded: 33.33
+0.5 -&gt; 0   1.5 -&gt; 2   2.5 -&gt; 2   3.5 -&gt; 4
+0.25 -&gt; 0.3   0.35 -&gt; 0.4   0.45 -&gt; 0.5</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/int.html">Int</a><a href="../reference/fix.html">Fix</a><a href="../reference/format.html">Format</a><a href="../reference/formatnumber.html">FormatNumber</a><a href="../reference/clng.html">CLng</a><a href="../reference/currency.html">Currency</a><a href="../library/numbers.html">Numeric functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/fix.html">&larr; Fix</a><a class="next" href="../reference/sqr.html">Sqr &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

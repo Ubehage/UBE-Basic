@@ -1,0 +1,5 @@
+# String$ larger than the memory there is: error 7 (VB6: Out of memory), also for the largest count.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

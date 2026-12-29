@@ -1,0 +1,3 @@
+# Select Case inside Select Case (VB6: 34).
+compiler-exit = 0
+program-exit = 34

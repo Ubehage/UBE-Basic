@@ -1,0 +1,3 @@
+# Random bytes: a message, no crash.
+compiler-exit = 1
+message = {source}

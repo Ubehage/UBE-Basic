@@ -1,0 +1,5 @@
+# Join of a String array, as VB6 gives it (measured 2026-12-10): the separator between every two elements,
+# empty elements too; " " when it is left out; any lower bound; a fixed and a dynamic array.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,3 @@
+# Mid$ without Call as a statement (VB6: Syntax error); Call Mid$(...) may stand (builtin-statements).
+compiler-exit = 1
+message = {source}(2,3): error: Mid$ without Call cannot be a statement (VB6: Syntax error).

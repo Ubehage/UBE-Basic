@@ -1,0 +1,4 @@
+# StrComp takes 2 or 3 arguments (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(2,10): error:
+message = StrComp takes 2 or 3 arguments

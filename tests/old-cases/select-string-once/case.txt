@@ -1,0 +1,4 @@
+# Select Case works out its String once (VB6, measured), also when the Case items call Functions and change the variable; String constants as Case items.
+compiler-exit = 0
+no-message = yes
+program-exit = 15

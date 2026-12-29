@@ -1,0 +1,4 @@
+# VB6 (measured): Option Base 2 is "Expected: 0 or 1".
+compiler-exit = 1
+message = {source}(1,13): error:
+message = (VB6: Expected: 0 or 1)

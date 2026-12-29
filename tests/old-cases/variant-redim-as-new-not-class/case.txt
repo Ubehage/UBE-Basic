@@ -1,0 +1,3 @@
+# ReDim V(2) As New Long: As New needs a class (VB6: Invalid use of New keyword) (0.0.186).
+compiler-exit = 1
+message = {source}(4,21): error: As New needs a class; Long is none (VB6: Invalid use of New keyword).

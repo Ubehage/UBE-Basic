@@ -1,0 +1,9 @@
+# A Date as text (CStr) at the edges, and fast (T41, 0.0.242: one String written in place; 1,000,000 dates with a
+# time take under 0.3 s, 0.5 s in 0.0.241, which joined about 20 small Strings for each). The values are VB6's
+# (measured 2026-12-17), written in UBE's ISO form (VB6 follows the PC's regional settings; LANGUAGE.md). The
+# time-limit of its own makes it run alone, with the speed tests.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

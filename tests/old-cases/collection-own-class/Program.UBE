@@ -1,0 +1,5 @@
+Type=Exe
+Module=Module1; Module1.bas
+Class=Collection; Collection.cls
+Startup="Sub Main"
+Name="Program"

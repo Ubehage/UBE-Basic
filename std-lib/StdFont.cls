@@ -1,0 +1,189 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "StdFont"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' A font (vb6-lang/20-forms.md "Font, FontName, ..."). Forms and controls may share one: whoever has it hears of a change.
+Option Explicit
+
+Public Event FontChanged(ByVal PropertyName As String)
+
+Private mName As String
+Private mSize As Double           ' as asked for, in points
+Private mWeight As Long
+Private mItalic As Boolean
+Private mUnderline As Boolean
+Private mStrike As Boolean
+Private mCharset As Long
+Private mHandle As LongLong       ' Windows' font, made when it is needed; 0 after a change
+Private mReal As Double           ' its size, in points: whole pixels
+Private mDpi As Long              ' of the printer it is for, 0: the screen's
+
+Private Sub Class_Initialize()
+    mName = "MS Sans Serif"
+    mSize = 8.25
+    mWeight = 400
+End Sub
+
+Private Sub Class_Terminate()
+    Drop
+End Sub
+
+Private Sub Drop()
+    If mHandle <> 0 Then Win32.DeleteObject mHandle
+    mHandle = 0
+End Sub
+
+Private Sub Changed(ByVal What As String)
+    Dim old As LongLong
+    old = mHandle                 ' in use until everybody has the new one
+    mHandle = 0
+    RaiseEvent FontChanged(What)
+    If old <> 0 Then Win32.DeleteObject old
+End Sub
+
+' For a printer.
+Friend Property Let Dpi(ByVal NewDpi As Long)
+    If NewDpi = mDpi Then Exit Property
+    mDpi = NewDpi
+    Changed "Size"
+End Property
+
+' Windows' font.
+Friend Function Handle() As LongLong
+    Dim dc As LongLong, tm(0 To 14) As Long, old As LongLong, dpi As Long
+    If mHandle = 0 Then
+        dpi = mDpi
+        If dpi = 0 Then dpi = ScreenDpi()
+        mHandle = Win32.CreateFontW(-Int(mSize * dpi / 72 + 0.5), 0, 0, 0, mWeight, -mItalic, -mUnderline, -mStrike, mCharset, 0, 0, 0, 0, StrPtr(mName))
+        dc = Win32.GetDC(0)
+        old = Win32.SelectObject(dc, mHandle)
+        Win32.GetTextMetricsW dc, VarPtr(tm(0))
+        old = Win32.SelectObject(dc, old)
+        Win32.ReleaseDC 0, dc
+        mReal = (tm(0) - tm(3)) * 72 / dpi     ' tmHeight, tmInternalLeading
+    End If
+    Handle = mHandle
+End Function
+
+' The size that it was given; Size is that of the whole pixels which came of it.
+Friend Property Get Asked() As Double
+    Asked = mSize
+End Property
+
+' All as Other has it.
+Friend Sub Take(ByVal Other As StdFont)
+    mName = Other.Name
+    mSize = Other.Asked
+    mWeight = Other.Weight
+    mItalic = Other.Italic: mUnderline = Other.Underline: mStrike = Other.Strikethrough
+    mCharset = Other.Charset
+    Changed "Name"
+End Sub
+
+' There is a font of this name.
+Friend Function Exists(ByVal Face As String) As Boolean
+    Dim h As LongLong, dc As LongLong, old As LongLong, got As String, n As Long
+    If Face = "" Then Exit Function
+    h = Win32.CreateFontW(-11, 0, 0, 0, 400, 0, 0, 0, 1, 0, 0, 0, 0, StrPtr(Face))
+    dc = Win32.GetDC(0)
+    old = Win32.SelectObject(dc, h)
+    got = Space$(64)
+    n = Win32.GetTextFaceW(dc, 64, StrPtr(got))
+    old = Win32.SelectObject(dc, old)
+    Win32.ReleaseDC 0, dc
+    Win32.DeleteObject h
+    Exists = (LCase$(Strings.Left$(got, n - 1)) = LCase$(Face))
+End Function
+
+Public Property Get Name() As String
+Attribute Name.VB_UserMemId = 0
+    Name = mName
+End Property
+
+Public Property Let Name(ByVal NewName As String)
+    If NewName = mName Then Exit Property
+    mName = NewName
+    Changed "Name"
+End Property
+
+Public Property Get Size() As Currency
+    Dim h As LongLong
+    h = Handle()
+    Size = mReal
+End Property
+
+Public Property Let Size(ByVal NewSize As Currency)
+    If NewSize <= 0 Then RaiseNumber 380
+    If NewSize = mSize Then Exit Property
+    mSize = NewSize
+    Changed "Size"
+End Property
+
+Public Property Get Weight() As Integer
+    Weight = mWeight
+End Property
+
+' (Windows' fonts have these two.)
+Public Property Let Weight(ByVal NewWeight As Integer)
+    Dim w As Long
+    w = 400
+    If NewWeight > 550 Then w = 700
+    If w = mWeight Then Exit Property
+    mWeight = w
+    Changed "Weight"
+End Property
+
+Public Property Get Bold() As Boolean
+    Bold = mWeight > 550
+End Property
+
+Public Property Let Bold(ByVal NewBold As Boolean)
+    If NewBold = (mWeight > 550) Then Exit Property
+    If NewBold Then mWeight = 700 Else mWeight = 400
+    Changed "Bold"
+End Property
+
+Public Property Get Italic() As Boolean
+    Italic = mItalic
+End Property
+
+Public Property Let Italic(ByVal NewItalic As Boolean)
+    If NewItalic = mItalic Then Exit Property
+    mItalic = NewItalic
+    Changed "Italic"
+End Property
+
+Public Property Get Underline() As Boolean
+    Underline = mUnderline
+End Property
+
+Public Property Let Underline(ByVal NewUnderline As Boolean)
+    If NewUnderline = mUnderline Then Exit Property
+    mUnderline = NewUnderline
+    Changed "Underline"
+End Property
+
+Public Property Get Strikethrough() As Boolean
+    Strikethrough = mStrike
+End Property
+
+Public Property Let Strikethrough(ByVal NewStrike As Boolean)
+    If NewStrike = mStrike Then Exit Property
+    mStrike = NewStrike
+    Changed "Strikethrough"
+End Property
+
+Public Property Get Charset() As Integer
+    Charset = mCharset
+End Property
+
+Public Property Let Charset(ByVal NewCharset As Integer)
+    If NewCharset = mCharset Then Exit Property
+    mCharset = NewCharset
+    Changed "Charset"
+End Property

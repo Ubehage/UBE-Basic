@@ -1,0 +1,4 @@
+# An assignment to a name that is not declared.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = "Y" is not declared

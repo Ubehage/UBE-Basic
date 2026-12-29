@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/drag-and-drop.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Drag and drop - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drag-and-drop.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>Drag and drop</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Drag controls, text and files within and between programs.</p>
+<!-- body -->
+<section id="overview">
+<p>In a drag-and-drop operation, the user presses the mouse button on an object, moves it and releases the button over a target. There are two mechanisms:</p>
+<table>
+<thead><tr><th>Mechanism</th><th>What is dragged</th><th>Range</th><th>Reference</th></tr></thead>
+<tbody><tr><td>Drag and drop</td><td>A control of the program</td><td>Within the program</td><td><a href="../forms/drag-members.html">Drag members</a></td></tr>
+<tr><td>OLE drag and drop</td><td>Data: text, a picture or file names</td><td>Within the program, and to and from other programs</td><td><a href="../forms/ole-drag-members.html">OLE drag members</a></td></tr>
+</tbody></table>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="within"><h2>Dragging a control</h2>
+<p>The control that is dragged is the <b>source</b>. The form or control under the mouse pointer is the <b>target</b>.</p>
+<ol>
+<li>Set <code>DragMode</code> of the source to <code>vbAutomatic</code> (1). Pressing the left mouse button on it then starts dragging.</li>
+<li>In the <code>DragOver</code> event of the target, show whether the control can be dropped there. This step is optional.</li>
+<li>In the <code>DragDrop</code> event of the target, perform the action.</li>
+</ol>
+<p>Dropping a control does not move it. Your code determines the effect. To move a control to the position where it is dropped on the form, call <code>Source.Move X, Y</code> in <code>Form_DragDrop</code>.</p>
+<p>To determine in code when dragging starts, leave <code>DragMode</code> at its default and call <code>Drag</code> in <code>MouseDown</code>. The <a href="../forms/drag-members.html#example">example in Drag members</a> uses this method.</p>
+</section>
+<section id="programs"><h2>Dragging data</h2>
+<p>If <code>OLEDropMode</code> of a form or control is <code>vbOLEDropManual</code> (1), the <code>OLEDragDrop</code> event occurs when the user drops data on it. The data can come from the same program or from another one, and is passed in a <a href="../forms/dataobject.html">DataObject</a>. Call its <code>GetFormat</code> method to test whether the data is available in a format that the program supports:</p>
+<pre><code>' Files from Windows Explorer are dropped on the form
+Private Sub Form_OLEDragDrop(Data As DataObject, Effect As Long, _
+        Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Dim i As Long
+    If Data.GetFormat(vbCFFiles) Then
+        For i = 1 To Data.Files.Count
+            txtList.Text = txtList.Text &amp; Data.Files(i) &amp; vbCrLf
+        Next i
+    End If
+End Sub</code></pre>
+<p>Text boxes, picture boxes and images support dragging of their content without code. With <code>OLEDragMode</code> and <code>OLEDropMode</code> set to automatic, the user can drag selected text from one text box to another, or to a word processor.</p>
+<p>On Linux, the same events will work with other desktop programs.</p>
+</section>
+<section id="good"><h2>Recommendations</h2>
+<ul>
+<li>Indicate valid targets with a color or the shape of the mouse pointer.</li>
+<li>Provide an alternative, such as a button or a menu item. Dragging is difficult for some users, and it is not visible that an object can be dragged.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, the user sorts waste by dragging each label into one of two bins. The bin under the pointer turns yellow. The <code>Tag</code> property of each label contains the index of the correct bin.</p>
+<p class="file-name">FSort.frm</p>
+<pre data-example="main" data-file="FSort.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FSort
+   Caption         =   "Sort the waste"
+   ClientHeight    =   3300
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblItem
+      Alignment       =   2
+      BorderStyle     =   1
+      Caption         =   "Newspaper"
+      DragMode        =   1
+      Height          =   300
+      Index           =   0
+      Left            =   240
+      TabIndex        =   0
+      Tag             =   "0"
+      Top             =   240
+      Width           =   1500
+   End
+   Begin VB.Label lblItem
+      Alignment       =   2
+      BorderStyle     =   1
+      Caption         =   "Bottle"
+      DragMode        =   1
+      Height          =   300
+      Index           =   1
+      Left            =   1950
+      TabIndex        =   1
+      Tag             =   "1"
+      Top             =   240
+      Width           =   1500
+   End
+   Begin VB.Label lblItem
+      Alignment       =   2
+      BorderStyle     =   1
+      Caption         =   "Envelope"
+      DragMode        =   1
+      Height          =   300
+      Index           =   2
+      Left            =   3660
+      TabIndex        =   2
+      Tag             =   "0"
+      Top             =   240
+      Width           =   1500
+   End
+   Begin VB.Label lblBin
+      Caption         =   "Paper"
+      Height          =   255
+      Index           =   0
+      Left            =   240
+      TabIndex        =   3
+      Top             =   1020
+      Width           =   2280
+   End
+   Begin VB.Label lblBin
+      Caption         =   "Glass"
+      Height          =   255
+      Index           =   1
+      Left            =   2880
+      TabIndex        =   4
+      Top             =   1020
+      Width           =   2280
+   End
+   Begin VB.PictureBox picBin
+      Height          =   1200
+      Index           =   0
+      Left            =   240
+      TabIndex        =   5
+      Top             =   1320
+      Width           =   2280
+   End
+   Begin VB.PictureBox picBin
+      Height          =   1200
+      Index           =   1
+      Left            =   2880
+      TabIndex        =   6
+      Top             =   1320
+      Width           =   2280
+   End
+   Begin VB.Label lblResult
+      Caption         =   "Drag each item into a bin."
+      Height          =   255
+      Left            =   240
+      TabIndex        =   7
+      Top             =   2820
+      Width           =   4920
+   End
+End
+Attribute VB_Name = "FSort"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub picBin_DragOver(Index As Integer, Source As Control, _
+        X As Single, Y As Single, State As Integer)
+    If State = vbEnter Then picBin(Index).BackColor = vbYellow
+    If State = vbLeave Then picBin(Index).BackColor = vbButtonFace
+End Sub
+
+Private Sub picBin_DragDrop(Index As Integer, Source As Control, _
+        X As Single, Y As Single)
+    picBin(Index).BackColor = vbButtonFace      ' no vbLeave after a drop
+    If Val(Source.Tag) = Index Then
+        Source.Visible = False
+        lblResult.Caption = Source.Caption &amp; ": correct."
+    Else
+        lblResult.Caption = Source.Caption &amp; " does not belong in " &amp; _
+            lblBin(Index).Caption &amp; "."
+    End If
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSort.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Drag "Newspaper" into the bin "Paper": the label disappears, and the line at the bottom displays "Newspaper: correct." If you drop "Bottle" there, it stays at its position, and the message is "Bottle does not belong in Paper."</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drag-members.html">Drag members</a> <a href="../forms/ole-drag-members.html">OLE drag members</a> <a href="../forms/dataobject.html">DataObject</a> <a href="../forms/mouse-constants.html">Mouse and drag constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/control-type.html">&larr; Control</a><a class="next" href="../forms/data-binding.html">Data binding &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

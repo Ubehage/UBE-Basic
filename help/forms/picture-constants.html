@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/picture-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Picture constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/picture-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Picture constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for loading pictures and resources.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for the types of pictures and for the arguments of <a href="../forms/loadpicture.html">LoadPicture</a> and <a href="../forms/loadrespicture.html">LoadResPicture</a>.</p>
+<p>On Windows, <a href="../forms/stdpicture.html">pictures</a> can be used. <code>LoadResPicture</code> is not yet implemented, and pictures are not yet implemented on Linux.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>PictureTypeConstants</h3>
+<p>For the property <code>Type</code> of a <a href="../forms/stdpicture.html">StdPicture</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbPicTypeNone</code></td><td>0</td><td>No picture.</td></tr>
+<tr><td><code>vbPicTypeBitmap</code></td><td>1</td><td>A bitmap, including pictures loaded from JPEG, GIF and PNG files.</td></tr>
+<tr><td><code>vbPicTypeMetafile</code></td><td>2</td><td>A metafile (.wmf).</td></tr>
+<tr><td><code>vbPicTypeIcon</code></td><td>3</td><td>An icon or a mouse pointer.</td></tr>
+<tr><td><code>vbPicTypeEMetafile</code></td><td>4</td><td>An enhanced metafile (.emf).</td></tr>
+</tbody>
+</table>
+<h3>LoadPictureSizeConstants</h3>
+<p>For the argument <code>size</code> of <a href="../forms/loadpicture.html">LoadPicture</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbLPSmall</code></td><td>0</td><td>The small icon size, as in a title bar.</td></tr>
+<tr><td><code>vbLPLarge</code></td><td>1</td><td>The large icon size, as on the desktop.</td></tr>
+<tr><td><code>vbLPSmallShell</code></td><td>2</td><td>The same as <code>vbLPSmall</code>.</td></tr>
+<tr><td><code>vbLPLargeShell</code></td><td>3</td><td>The same as <code>vbLPLarge</code>.</td></tr>
+<tr><td><code>vbLPCustom</code></td><td>4</td><td>The size specified by <code>x</code> and <code>y</code>.</td></tr>
+</tbody>
+</table>
+<h3>LoadPictureColorConstants</h3>
+<p>For the argument <code>colorDepth</code> of <a href="../forms/loadpicture.html">LoadPicture</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbLPDefault</code></td><td>0</td><td>The highest color depth in the file.</td></tr>
+<tr><td><code>vbLPMonochrome</code></td><td>1</td><td>2 colors, if the file contains such an image.</td></tr>
+<tr><td><code>vbLPVGAColor</code></td><td>2</td><td>16 colors, if the file contains such an image.</td></tr>
+<tr><td><code>vbLPColor</code></td><td>3</td><td>The same as <code>vbLPDefault</code>.</td></tr>
+</tbody>
+</table>
+<h3>LoadResConstants</h3>
+<p>For the argument <code>kind</code> of <a href="../forms/loadrespicture.html">LoadResPicture</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbResBitmap</code></td><td>0</td><td>A bitmap.</td></tr>
+<tr><td><code>vbResIcon</code></td><td>1</td><td>An icon.</td></tr>
+<tr><td><code>vbResCursor</code></td><td>2</td><td>A mouse pointer.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/stdpicture.html">StdPicture</a><a href="../forms/loadpicture.html">LoadPicture</a><a href="../forms/loadrespicture.html">LoadResPicture</a><a href="../forms/drawing-constants.html">Drawing constants</a><a href="../forms/ole-types.html">OLE types</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/drawing-constants.html">&larr; Drawing constants</a><a class="next" href="../forms/printer-constants.html">Clipboard and printer constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A read-only output program: refused and left unchanged.
+output = readonly
+compiler-exit = 2
+message = The output program "{output}" cannot be written:

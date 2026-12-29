@@ -1,0 +1,6 @@
+Type=Exe
+Module=ResThreads; ResThreads.bas
+ResFile32="ResUse.res"
+Startup="Sub Main"
+Name="ResThreadsProject"
+Console=Yes

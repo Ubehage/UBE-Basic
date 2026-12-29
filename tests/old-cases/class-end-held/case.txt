@@ -1,0 +1,6 @@
+# At the program's end an object still held by another ends before it when it is newer (VB6, measured
+# 2026-12-12, this program with a Console module that writes a file): Main's local first, then newest first.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,4 @@
+# An index outside the bounds is error 9 and the statement ends, reading or storing (VB6, measured
+# 2026-12-09: error 9, X kept).
+compiler-exit = 0
+program-exit = 7

@@ -1,0 +1,8 @@
+# An error that leaves the Class_Terminate of an object that waited for room ends the program, after the objects released
+# before it ended (0.0.300 fix round 4: the waiting objects ended in the reverse order, so the first never ran).
+source = Program.UBE
+program-arguments = fail
+compiler-exit = 0
+program-exit = 1
+program-output = output.txt
+program-error = error.txt

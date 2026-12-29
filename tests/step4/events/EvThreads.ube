@@ -1,0 +1,6 @@
+Type=Exe
+Module=EvThreads; EvThreads.bas
+Class=Hub; Hub.cls
+Class=Listener; Listener.cls
+Name="EvThreads"
+Console=Yes

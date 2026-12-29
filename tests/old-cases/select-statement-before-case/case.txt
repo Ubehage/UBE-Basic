@@ -1,0 +1,4 @@
+# A statement before the first Case (VB6: Statements and labels invalid between Select Case and first Case).
+compiler-exit = 1
+message = {source}(4,5): error:
+message = Case

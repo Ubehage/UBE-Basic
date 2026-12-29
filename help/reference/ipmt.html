@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/ipmt.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IPmt - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/ipmt.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Financial functions</p>
+<header class="page-head"><h1>IPmt</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the interest part of a payment.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>IPmt(rate, period, nPer, presentValue [, futureValue [, due]])</code></pre>
+<dl>
+<dt><code>rate</code></dt><dd>The interest rate per period.</dd>
+<dt><code>period</code></dt><dd>The number of the payment. The first payment is 1.</dd>
+<dt><code>nPer</code></dt><dd>The number of payments.</dd>
+<dt><code>presentValue</code></dt><dd>The amount at the start, such as the loan.</dd>
+<dt><code>futureValue</code></dt><dd>The amount after the last payment. If omitted, 0.</dd>
+<dt><code>due</code></dt><dd>0 if payments are due at the end of each period, 1 if they are due at the beginning. If omitted, 0.</dd>
+</dl>
+<p>Returns the interest part of the payment. It is negative if you pay it.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The rest of the payment is the repayment (principal), which <a href="../reference/ppmt.html">PPmt</a> returns. The sum of both parts is the return value of <a href="../reference/pmt.html">Pmt</a>.</li>
+<li>The interest decreases from payment to payment, because the remaining loan becomes smaller.</li>
+<li>If payments are due at the beginning of the period, the first payment contains no interest.</li>
+<li>If <code>period</code> is less than 1 or greater than <code>nPer</code>, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the total interest for each year of a loan of 20,000 at 5 percent.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Yr As Long, Nr As Long, Interest As Double
+
+    Console.Show
+    For Yr = 1 To 5
+        Interest = 0
+        For Nr = (Yr - 1) * 12 + 1 To Yr * 12
+            Interest = Interest - IPmt(0.05 / 12, Nr, 60, 20000)
+        Next Nr
+        Console.WriteLine "Interest in year " &amp; Yr &amp; ": " &amp; Round(Interest, 2)
+    Next Yr
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Interest in year 1: 917.99
+Interest in year 2: 733.24
+Interest in year 3: 539.04
+Interest in year 4: 334.9
+Interest in year 5: 120.31</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/ppmt.html">PPmt</a><a href="../reference/pmt.html">Pmt</a><a href="../library/financial.html">Financial functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/pmt.html">&larr; Pmt</a><a class="next" href="../reference/ppmt.html">PPmt &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

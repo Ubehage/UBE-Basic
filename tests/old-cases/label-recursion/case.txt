@@ -1,0 +1,3 @@
+# Labels in a recursive Function: each call has its own jumps.
+compiler-exit = 0
+program-exit = 120

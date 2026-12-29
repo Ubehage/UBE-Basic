@@ -1,0 +1,4 @@
+Name="VarRef"
+Startup="Sub Main"
+Module=VarRef; VarRef.bas
+Class=Thing; Thing.cls

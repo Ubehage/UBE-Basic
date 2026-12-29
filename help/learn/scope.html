@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/scope.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scope and lifetime of variables - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/scope.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Scope and lifetime of variables</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Which code can use a variable, and how long the variable keeps its value.</p>
+<!-- body -->
+<section id="overview">
+<p>The <strong>scope</strong> of a variable is the part of the program in which it can be used. Its <strong>lifetime</strong> is the time during which it exists and keeps its value. Both depend on where the variable is declared and with which keyword.</p>
+</section>
+<section><h2 id="local">Local variables</h2>
+<p>A variable that is declared with <code>Dim</code> in a procedure is <strong>local</strong>: only that procedure can use it. It is created again with its default value each time the procedure is called:</p>
+<pre data-example="local"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    CountVisitor
+    CountVisitor
+End Sub
+
+Sub CountVisitor()
+    Dim Visitors As Long
+
+    Visitors = Visitors + 1
+    Console.WriteLine "Visitors: " &amp; Visitors
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="local"><code>Visitors: 1
+Visitors: 1</code></pre>
+<p>The count does not increase, because the variable of the first call was destroyed when the procedure ended. A static variable or a module variable keeps its value between calls.</p>
+</section>
+<section><h2 id="static">Static variables</h2>
+<p>A local variable that is declared with <a href="../reference/static.html">Static</a> instead of <code>Dim</code> keeps its value until the next call. Its scope is still limited to its procedure:</p>
+<pre data-example="static"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    CountVisitor
+    CountVisitor
+    CountVisitor
+End Sub
+
+Sub CountVisitor()
+    Static Visitors As Long
+
+    Visitors = Visitors + 1
+    Console.WriteLine "Visitors: " &amp; Visitors
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="static"><code>Visitors: 1
+Visitors: 2
+Visitors: 3</code></pre>
+</section>
+<section><h2 id="module">Module variables</h2>
+<p>A source file is also called a <strong>module</strong>. A variable that is declared above the first procedure is a <strong>module variable</strong>. All procedures of the module can use it, and it exists as long as the program runs:</p>
+<pre data-example="module"><code>Option Console
+Option Explicit
+
+Private mBalance As Currency
+
+Sub Main()
+    Console.Show
+    PayIn 500
+    PayOut 120.5
+    Console.WriteLine "Balance: " &amp; mBalance
+End Sub
+
+Sub PayIn(ByVal Amount As Currency)
+    mBalance = mBalance + Amount
+End Sub
+
+Sub PayOut(ByVal Amount As Currency)
+    mBalance = mBalance - Amount
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="module"><code>Balance: 379.5</code></pre>
+<p><code>Private</code> limits the scope of the variable to this module. If it is declared <a href="../reference/public.html">Public</a>, the other modules of the program can use it as well. Many programmers start the names of module variables with <code>m</code>, so that they can be recognized.</p>
+</section>
+<section><h2 id="hide">Variables with the same name</h2>
+<p>If a local variable has the same name as a module variable, the name refers to the local variable inside that procedure:</p>
+<pre data-example="hide"><code>Option Console
+Option Explicit
+
+Private Color1 As String
+
+Sub Main()
+    Console.Show
+    Color1 = "blue"
+    Paint
+    Console.WriteLine "In Main: " &amp; Color1
+End Sub
+
+Sub Paint()
+    Dim Color1 As String
+
+    Color1 = "red"
+    Console.WriteLine "In Paint: " &amp; Color1
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="hide"><code>In Paint: red
+In Main: blue</code></pre>
+<p>This is allowed, but it can confuse readers of the source code. The prefix <code>m</code> for module variables avoids it.</p>
+</section>
+<section><h2 id="block">Variables in loops</h2>
+<p>A <code>Dim</code> inside an <code>If</code> or a loop does not limit the scope to that block. The variable belongs to the whole procedure, and it is <strong>not</strong> reset in each iteration.</p>
+<pre data-example="block"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim I As Long
+
+    Console.Show
+    For I = 1 To 3
+        Dim Sum As Long
+        Sum = Sum + I
+        Console.WriteLine "Sum: " &amp; Sum
+    Next I
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="block"><code>Sum: 1
+Sum: 3
+Sum: 6</code></pre>
+<p>If each iteration must start with 0, write <code>Sum = 0</code> at the beginning of the loop body.</p>
+</section>
+<section><h2 id="overview-table">Summary</h2>
+<table>
+<tr><th>Declaration</th><th>Scope</th><th>Lifetime</th></tr>
+<tr><td><code>Dim</code> in a procedure</td><td>The procedure</td><td>Until the procedure ends</td></tr>
+<tr><td><code>Static</code> in a procedure</td><td>The procedure</td><td>As long as the program runs</td></tr>
+<tr><td><code>Private</code> or <code>Dim</code> at the top of a module</td><td>All procedures of the module</td><td>As long as the program runs</td></tr>
+<tr><td><code>Public</code> at the top of a module</td><td>The whole program</td><td>As long as the program runs</td></tr>
+</table>
+</section>
+<section><h2 id="choose">Choosing the scope</h2>
+<p>Choose the smallest scope that is sufficient. If only one procedure needs a value, declare it as a local variable. If another procedure needs it too, pass it as an <a href="../learn/parameters.html">argument</a>. A Public variable can be changed by every statement of the program. If its value is wrong, you may have to search the whole program for the cause.</p>
+<p>This does not apply to constants. They cannot change, so a <code>Const</code> at the top of a module causes no such problems.</p>
+<p>The exact rules are in <a href="../language/scope.html">Scope and lifetime</a>.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a function <code>NextNumber</code> that returns 1 at the first call, 2 at the second, and so on.</li>
+<li>Rewrite the bank program without a module variable: pass the balance to <code>PayIn</code> and <code>PayOut</code> as an argument. Must the parameter be ByVal or ByRef?</li>
+</ul>
+<details><summary>Answers</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Balance As Currency
+
+    Console.Show
+    Console.WriteLine NextNumber() &amp; " " &amp; NextNumber() &amp; " " &amp; NextNumber()
+
+    PayIn Balance, 500
+    PayOut Balance, 120.5
+    Console.WriteLine "Balance: " &amp; Balance
+End Sub
+
+Function NextNumber() As Long
+    Static Last As Long
+
+    Last = Last + 1
+    NextNumber = Last
+End Function
+
+Sub PayIn(ByRef Balance As Currency, ByVal Amount As Currency)
+    Balance = Balance + Amount
+End Sub
+
+Sub PayOut(ByRef Balance As Currency, ByVal Amount As Currency)
+    Balance = Balance - Amount
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>1 2 3
+Balance: 379.5</code></pre>
+<p>The parameter must be ByRef, because the procedures change the variable of the caller. In this version, the program can use the same procedures for several balances.</p>
+</details>
+<p>Next: <a href="../learn/errors.html">Error handling</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/own-types.html">&larr; User-defined types and enumerations</a><a class="next" href="../learn/errors.html">Error handling &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

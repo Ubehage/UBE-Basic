@@ -1,0 +1,3 @@
+units True True True True
+upper ÆRØ OG ŒUVRE
+name ends with /program: True, length 260

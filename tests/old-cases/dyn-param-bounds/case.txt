@@ -1,0 +1,4 @@
+# An array parameter has no bounds (VB6: Expected: )).
+compiler-exit = 1
+message = {source}(1,9): error:
+message = no bounds

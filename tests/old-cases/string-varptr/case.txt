@@ -1,0 +1,4 @@
+# VarPtr of a String is the variable's address; an empty String holds 0 there, a filled one the address of its characters.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

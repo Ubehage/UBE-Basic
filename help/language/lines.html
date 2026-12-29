@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/lines.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lines and statements - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/lines.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Source code</p>
+<header class="page-head"><h1>Lines and statements</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Continue a statement on the next line, or write several on one line.</p>
+<!-- body -->
+<section id="overview">
+<p>Normally each line contains one statement, and the statement ends at the end of the line. Two characters change this:</p>
+<pre class="syntax"><code>first part of a statement _
+    the rest of the statement
+
+statement : statement [: statement ...]</code></pre>
+<dl>
+<dt>space and <code>_</code></dt><dd>At the end of a line: the statement continues on the next line.</dd>
+<dt><code>:</code></dt><dd>Between two statements: separates statements on the same line.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Line continuation</h3>
+<ul>
+<li>The <code>_</code> must be preceded by a space and be the last character of the line. It cannot be followed by a comment.</li>
+<li>A line cannot be divided within a word or a <a href="../language/text-literals.html">string literal</a>. Divide a long string into several literals, and concatenate them with <code>&amp;</code>.</li>
+<li>The number of continued lines is unlimited.</li>
+<li>Indent the continued lines to show that they belong to the same statement.</li>
+</ul>
+<h3>Several statements on one line</h3>
+<ul>
+<li>Use the colon only for short statements that belong together: <code>x = 0: y = 0</code>.</li>
+<li>In a single-line <a href="../reference/if.html">If</a>, all statements after <code>Then</code> depend on the condition. In <code>If a = 3 Then b = 1: c = 2</code>, both assignments are executed only if <code>a</code> is 3.</li>
+<li>A name followed by a colon at the start of a line is a <a href="../language/labels.html">label</a>, not a statement. <code>Beep:</code> therefore defines a label and does not call <code>Beep</code>. Keywords that are complete statements, such as <code>Else:</code>, <code>Loop:</code> and <code>Stop:</code>, are still statements.</li>
+</ul>
+<h3>Blank lines and indentation</h3>
+<p>The compiler ignores blank lines and leading spaces. Use them to make the code easier to read. The examples in this help are indented by four spaces inside <code>Sub</code>, <code>If</code>, <code>For</code> and other blocks.</p>
+<h3>Differences from VB6</h3>
+<p>VB6 allows at most 24 line continuations in a statement. UBE has no limit.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the price of a parcel. The expression is divided into one line for each part of the price.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Weight As Double, Distance As Long, Price As Currency
+
+    Console.Show
+    Weight = 2.5: Distance = 400         ' two short statements
+
+    Price = 4 + _
+            Weight * 1.2 + _
+            Distance * 0.01              ' the last line has no _
+
+    Console.WriteLine "A parcel of " &amp; Weight &amp; " kg that travels " &amp; _
+                      Distance &amp; " km costs " &amp; Price &amp; "."
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>A parcel of 2.5 kg that travels 400 km costs 11.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/rem.html">Comments</a><a href="../language/labels.html">Labels and line numbers</a><a href="../language/source-files.html">Source files</a><a href="../reference/if.html">If...Then...Else</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/qualified-names.html">&larr; Qualified names</a><a class="next" href="../reference/rem.html">Comments &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

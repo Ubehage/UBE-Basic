@@ -1,0 +1,4 @@
+# A line that is no key = value.
+source = Program.UBE
+compiler-exit = 1
+message = Program.UBE(2,1): error:

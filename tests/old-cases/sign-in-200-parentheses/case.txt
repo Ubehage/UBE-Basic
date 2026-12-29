@@ -1,0 +1,5 @@
+# A minus sign inside 200 parentheses is taken: the limit of 200 is on parentheses, and a row of signs counts toward
+# none (it is read in a loop). 0.0.300 took it; 0.0.301 counted each sign as a level and refused it (review 0.0.301).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

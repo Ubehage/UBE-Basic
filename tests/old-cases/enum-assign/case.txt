@@ -1,0 +1,4 @@
+# Storing into a member (VB6: Assignment to constant not permitted).
+compiler-exit = 1
+message = {source}(6,3): error:
+message = constant

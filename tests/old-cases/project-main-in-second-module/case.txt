@@ -1,0 +1,4 @@
+# Main may be in any module (VB6: compiles).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 7

@@ -1,0 +1,5 @@
+# Len in a default takes a String; of a number VB6 says Variable required (measured 2026-12-18), as UBE does
+# in a program.
+compiler-exit = 1
+message = {source}(2,35): error:
+message = Variable required

@@ -1,0 +1,5 @@
+# Members stored and read through more than one name after any kind of Variant element (0.0.190; VB6 measured).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

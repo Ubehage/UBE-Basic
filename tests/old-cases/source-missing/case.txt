@@ -1,0 +1,4 @@
+# A source file that does not exist.
+source = missing
+compiler-exit = 2
+message = The source file "{source}" does not exist.

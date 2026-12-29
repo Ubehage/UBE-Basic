@@ -1,0 +1,3 @@
+# Main reads its own value (VB6, measured 2026-12-08: reading the name of a Function inside it reads its value).
+compiler-exit = 0
+program-exit = 1

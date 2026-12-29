@@ -1,0 +1,4 @@
+# A statement that starts with Property and gives it no value (0.0.178): VB6 Syntax error.
+compiler-exit = 1
+message = {source}(4,3): error:
+message = can only give it a value

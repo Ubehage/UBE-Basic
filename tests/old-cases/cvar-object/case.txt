@@ -1,0 +1,5 @@
+# CVar of an object holds the object, as VB6 (measured). (0.0.138)
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

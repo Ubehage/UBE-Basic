@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/varptr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VarPtr, StrPtr and ObjPtr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/varptr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
+<header class="page-head"><h1>VarPtr, StrPtr and ObjPtr</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Return the address of a variable, a string or an object.</p>
+<!-- body -->
+<section id="overview">
+<p>Many system functions require an address instead of a value.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>VarPtr(variable)
+StrPtr(text)
+ObjPtr(object)</code></pre>
+<table>
+<tr><th>Function</th><th>Return value</th></tr>
+<tr><td><code>VarPtr</code></td><td>The address of the variable: a number, an array element, a <a href="../reference/type.html">user-defined type</a> or one of its fields</td></tr>
+<tr><td><code>StrPtr</code></td><td>The address of the first character of a string; 0 for <code>vbNullString</code></td></tr>
+<tr><td><code>ObjPtr</code></td><td>The address of the object that a variable refers to; 0 for <code>Nothing</code></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The return type is <a href="../reference/longptr.html">LongPtr</a>. Do not store the address in a Long, which is too small.</li>
+<li>For a String variable, <code>VarPtr</code> returns the address of the variable, which itself contains the address of the text. Use <code>StrPtr</code> to obtain the address of the text.</li>
+<li>The text at the address returned by <code>StrPtr</code> is UTF-16, with two bytes for each code unit, and is followed by a null character.</li>
+<li>For an array, use the address of its first element: <code>VarPtr(a(0))</code>.</li>
+</ul>
+<h3>Validity of an address</h3>
+<table>
+<tr><th>Address of</th><th>Valid until</th></tr>
+<tr><td>A local variable</td><td>The procedure ends</td></tr>
+<tr><td>The text of a string</td><td>Another value is assigned to the String variable</td></tr>
+<tr><td>An array element</td><td><a href="../reference/redim.html">ReDim</a> or <a href="../reference/erase.html">Erase</a> is executed, or another array is assigned to the array</td></tr>
+<tr><td>An object</td><td>The last reference to the object is released</td></tr>
+</table>
+<p>Using an address that is no longer valid returns wrong data or crashes the program. Obtain the address in the statement that needs it, and do not store it.</p>
+<p>These functions are seldom needed for a <a href="../reference/declare.html">Declare</a>: a ByRef parameter already passes the address of the variable, and <code>Declare Unicode</code> passes the address of the text of a string.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the distances between values in memory. The addresses vary from run to run, but the distances do not. It also shows that two variables can refer to the same object.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Type Reading
+    Sensor As Byte
+    Value As Double
+End Type
+
+Sub Main()
+    Dim Numbers(0 To 9) As Long, r As Reading, Word As String
+    Dim Mine As Collection, Yours As Collection
+
+    Console.Show
+    Console.WriteLine "One Long to the next: " &amp; _
+        VarPtr(Numbers(1)) - VarPtr(Numbers(0)) &amp; " bytes"
+    Console.WriteLine "Value lies " &amp; _
+        VarPtr(r.Value) - VarPtr(r) &amp; " bytes into the record"
+
+    Set Mine = New Collection
+    Set Yours = Mine
+    Console.WriteLine "The same object? " &amp; (ObjPtr(Mine) = ObjPtr(Yours))
+
+    Console.WriteLine "No text has the address " &amp; StrPtr(vbNullString)
+    Word = ""
+    Console.WriteLine "An empty text has one: " &amp; (StrPtr(Word) &lt;&gt; 0)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>One Long to the next: 4 bytes
+Value lies 8 bytes into the record
+The same object? True
+No text has the address 0
+An empty text has one: True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../system/memory.html">Memory layout</a><a href="../reference/addressof.html">AddressOf</a><a href="../system/passing-values.html">Passing arguments to a DLL</a><a href="../reference/is.html">Is</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/addressof.html">&larr; AddressOf</a><a class="next" href="../system/memory.html">Memory layout &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

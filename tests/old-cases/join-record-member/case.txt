@@ -1,0 +1,4 @@
+# Join of an array in a record (as the compiler's Join(State.Lines, vbLf)) and of an array parameter.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

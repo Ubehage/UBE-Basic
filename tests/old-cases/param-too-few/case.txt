@@ -1,0 +1,4 @@
+# Too few arguments (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = 2 arguments

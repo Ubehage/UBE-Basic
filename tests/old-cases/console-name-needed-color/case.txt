@@ -1,0 +1,3 @@
+# Color alone is unknown, also after a Console. call in the same procedure.
+compiler-exit = 1
+message = {source}(4,3): error: There is no Sub or Function called "Color".

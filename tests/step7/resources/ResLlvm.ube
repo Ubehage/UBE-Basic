@@ -1,0 +1,6 @@
+Type=Exe
+Module=ResLlvm; ResLlvm.bas
+ResFile32="Llvm.res"
+Startup="Sub Main"
+Name="ResLlvmProject"
+Console=Yes

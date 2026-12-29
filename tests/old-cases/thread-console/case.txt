@@ -1,0 +1,6 @@
+# Console output on 8 threads at once (T43): every statement's line stays whole.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

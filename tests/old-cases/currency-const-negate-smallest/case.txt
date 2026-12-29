@@ -1,0 +1,5 @@
+# The negation of the smallest Currency in a constant (a program gives error 6, VB6 none).
+# VB6 refuses it when compiling (2026-12-11): Overflow.
+compiler-exit = 1
+message = {source}(3,
+message = too large for a Currency while it is worked out

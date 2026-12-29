@@ -1,0 +1,5 @@
+# The project's name (Name="Program", no module of that name) in front of a module's name or a name, in any
+# case (VB6 takes it, measured 2026-12-18); refused until 0.0.258.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0

@@ -1,0 +1,4 @@
+# CStr of a #Const's error value, then & of one.
+# VB6 (measured 2026-12-23) stops with an access violation in VBA6.dll (a program gives Type mismatch). UBE gives the Type mismatch (agents' decision).
+compiler-exit = 1
+message = {source}(9,13): error: An error value (of CVErr) can only be kept in a #Const or made text with CStr; it is no number, Boolean or String (VB6: Type mismatch).

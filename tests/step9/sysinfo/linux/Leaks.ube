@@ -1,0 +1,6 @@
+Type=Exe
+Class=Watcher; ../live/Watcher.cls
+Module=Leaks; Leaks.bas
+Startup="Sub Main"
+Name="Leaks"
+Option Console

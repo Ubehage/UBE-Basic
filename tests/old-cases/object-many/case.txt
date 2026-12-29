@@ -1,0 +1,8 @@
+# Two million objects As Object stored into a variable of a class (checked each time), and two million from a
+# Function As Object, every second of another class (error 13: that object ends at once), in a job that lets
+# the program commit only 16 MB: the failures counted (else Main returns 1) and every object ended (else 2).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 16
+time-limit = 20000

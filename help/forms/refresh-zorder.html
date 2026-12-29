@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/refresh-zorder.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Refresh and ZOrder - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/refresh-zorder.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Refresh and ZOrder</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Redraw a control, or change its position in the z-order.</p>
+<!-- body -->
+<section id="overview">
+<p><code>Refresh</code> redraws a form or control immediately. <code>ZOrder</code> moves it in front of or behind the objects that it overlaps.</p>
+<pre class="syntax"><code>object.Refresh
+object.ZOrder [position]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form or a control.</dd>
+<dt><code>position</code></dt><dd><code>vbBringToFront</code> (0) or <code>vbSendToBack</code> (1). If omitted, <code>vbBringToFront</code>.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except <code>Refresh</code> of a <code>Label</code>, <code>Image</code>, <code>Shape</code> or <code>Line</code>, which has no effect yet; call <code>Refresh</code> of the container instead. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="refresh"><h2>Refresh</h2>
+<p><code>Refresh</code> is rarely needed. A control whose properties were changed is redrawn after the running procedure has ended. During a long operation this is too late: a label that is supposed to show the progress does not change. <code>Me.Refresh</code> redraws the form and its labels immediately:</p>
+<pre><code>For i = 1 To FileCount
+    lblState.Caption = "File " &amp; i &amp; " of " &amp; FileCount
+    Me.Refresh                          ' redraw now, not after the loop
+    ReadOneFile i
+Next i</code></pre>
+<ul>
+<li><code>Refresh</code> only redraws. Mouse and keyboard events remain pending. <a href="../reference/doevents.html">DoEvents</a> processes those as well, which means that the user can start any other action in the meantime; see <a href="../forms/startup.html#busy">Long work and DoEvents</a>.</li>
+<li>For a form, the <code>Paint</code> event occurs before <code>Refresh</code> returns.</li>
+<li>Redrawing takes time. In a fast loop, call <code>Refresh</code> only in every hundredth iteration.</li>
+</ul>
+</section>
+<section id="zorder"><h2>ZOrder</h2>
+<p>The controls of a form are arranged in layers. Anything drawn on the form itself is at the bottom. <code>Label</code>, <code>Image</code>, <code>Shape</code> and <code>Line</code> are above it, and text boxes, buttons and other controls that have their own window are on top. <code>ZOrder</code> changes the <a href="../about/glossary.html#z-order">z-order</a> within a layer: a label can be moved in front of another label, but never in front of a text box.</p>
+<p>The controls in a <a href="../forms/frame.html">Frame</a> or <a href="../forms/picturebox.html">PictureBox</a> are arranged in layers in the same way, but always inside their container.</p>
+<p>Initially, the label that is defined first in the form file is in front of the other labels.</p>
+<p>For a form, <code>ZOrder</code> changes the order of the windows on the screen. A form always stays in front of its <a href="../forms/dialogs.html#owner">owner</a>.</p>
+<p>A value other than 0 or 1 raises error 5 (Invalid procedure call or argument).</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This form displays three overlapping cards. A click brings a card to the front, and a right-click sends it to the back.</p>
+<p class="file-name">FCards.frm</p>
+<pre data-example="main" data-file="FCards.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FCards
+   Caption         =   "Three cards"
+   ClientHeight    =   3300
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblAce
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   14.25
+         Weight          =   700
+      EndProperty
+      BackColor       =   &amp;H00C0C0FF&amp;
+      BorderStyle     =   1
+      Caption         =   "Ace"
+      Height          =   2100
+      Left            =   600
+      TabIndex        =   0
+      Top             =   480
+      Width           =   1800
+   End
+   Begin VB.Label lblKing
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   14.25
+         Weight          =   700
+      EndProperty
+      BackColor       =   &amp;H00C0FFC0&amp;
+      BorderStyle     =   1
+      Caption         =   "King"
+      Height          =   2100
+      Left            =   1500
+      TabIndex        =   1
+      Top             =   660
+      Width           =   1800
+   End
+   Begin VB.Label lblQueen
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   14.25
+         Weight          =   700
+      EndProperty
+      BackColor       =   &amp;H00FFC0C0&amp;
+      BorderStyle     =   1
+      Caption         =   "Queen"
+      Height          =   2100
+      Left            =   2400
+      TabIndex        =   2
+      Top             =   840
+      Width           =   1800
+   End
+End
+Attribute VB_Name = "FCards"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub PutCard(ByVal Card As Label, ByVal Button As Integer)
+    If Button = vbRightButton Then
+        Card.ZOrder vbSendToBack
+    Else
+        Card.ZOrder vbBringToFront
+    End If
+End Sub
+
+Private Sub lblAce_MouseDown(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    PutCard lblAce, Button
+End Sub
+
+Private Sub lblKing_MouseDown(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    PutCard lblKing, Button
+End Sub
+
+Private Sub lblQueen_MouseDown(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    PutCard lblQueen, Button
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FCards.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>At first the red Ace is in front, followed by the green King and the blue Queen. Click the visible part of the Queen to bring the whole card to the front.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/position.html">Position and size</a> <a href="../forms/form.html">Form</a> <a href="../reference/doevents.html">DoEvents</a> <a href="../forms/label.html">Label</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/ole-drag-members.html">&larr; OLE drag members</a><a class="next" href="../forms/help-members.html">Help members &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

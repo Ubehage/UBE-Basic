@@ -1,0 +1,4 @@
+# Main called again (VB6 allows it).
+compiler-exit = 0
+program-exit = 0
+time-limit = 20000

@@ -1,0 +1,9 @@
+# Singles and Doubles where a program uses them (T19.5a): Optional Double and Single parameters with whole
+# defaults, also named; a Double for a Boolean parameter (True for anything but 0, VB6); ByRef and a copy in
+# parentheses; a Static Double; Do While on a Double; Not, And, Or, Xor round to whole numbers first; an
+# index, Mid$, ChrW$, Left$, Hex$, Err.Raise, Err = and a For's end and step round half to even (VB6); a
+# Single array in a record; Long * Single is a Double, stored rounded; a Double Function called as a statement
+# (its value is not made a whole number).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

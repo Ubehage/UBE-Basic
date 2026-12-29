@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/quickbasic-words.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>QuickBASIC keywords and their UBE equivalents - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/quickbasic-words.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from QuickBASIC</p>
+<header class="page-head"><h1>QuickBASIC keywords and their UBE equivalents</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Each QuickBASIC statement and function, and its replacement.</p>
+<!-- body -->
+<section id="overview">
+<p>These tables list the QuickBASIC keywords that have changed or are not supported, with their replacements in UBE. Keywords that are not listed, such as <code>FOR</code>, <code>MID$</code> and <code>KILL</code>, have the same meaning as in QuickBASIC and are described in the <a href="../reference/index.html">reference</a>.</p>
+<p><strong>Not supported</strong> means that there is no direct equivalent, usually because the keyword depended on MS-DOS or on the hardware of the time.</p>
+</section>
+<section id="screen"><h2>Screen</h2>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>PRINT a; b</code></td><td><code>Console.WriteLine a &amp; b</code>. See <a href="../reference/console.html">Console object</a>.</td></tr>
+<tr><td><code>PRINT a;</code></td><td><code>Console.WriteText a</code></td></tr>
+<tr><td><code>PRINT USING "##.##"; x</code></td><td><code>Console.WriteLine Format$(x, "0.00")</code>. See <a href="../reference/format.html">Format</a>. Use <a href="../reference/right.html">Right$</a> to align numbers in columns.</td></tr>
+<tr><td><code>CLS</code></td><td>Not supported in the console. On a form, <a href="../forms/cls.html">Cls</a> clears the drawing.</td></tr>
+<tr><td><code>COLOR 14, 1</code></td><td><code>Console.Color 14, 1</code>, with the same color numbers</td></tr>
+<tr><td><code>LOCATE</code>, <code>CSRLIN</code>, <code>POS</code>, <code>VIEW PRINT</code></td><td>Not supported in the console. Write the output line by line. On a form, <code>CurrentX</code> and <code>CurrentY</code> set the position of text.</td></tr>
+<tr><td><code>WIDTH 80, 50</code></td><td>Not supported. The user sets the size of the terminal.</td></tr>
+<tr><td><code>SPC(n)</code>, <code>TAB(n)</code></td><td><code>Space$(n)</code> in the console. <a href="../reference/tab-spc.html">Tab and Spc</a> are still supported in <code>Print #</code> and in the <a href="../forms/print-method.html">Print method</a> of a form.</td></tr>
+</table>
+</section>
+<section id="keyboard"><h2>Keyboard</h2>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>INPUT "Name"; n$</code></td><td><code>Console.WriteText "Name? "</code>, then <code>n$ = Console.ReadLine</code></td></tr>
+<tr><td><code>INPUT x, y</code></td><td>Read a line and separate the values with <a href="../reference/split.html">Split</a></td></tr>
+<tr><td><code>LINE INPUT a$</code></td><td><code>a$ = Console.ReadLine</code></td></tr>
+<tr><td><code>INKEY$</code></td><td><code>Console.InKey</code>, with the same codes. See <a href="../tables/console-keys.html">Console key codes</a>.</td></tr>
+<tr><td><code>INPUT$(1)</code></td><td><code>Console.ReadKey</code></td></tr>
+<tr><td><code>SLEEP</code></td><td><code>Console.ReadKey</code>, which waits for a key</td></tr>
+<tr><td><code>SLEEP n</code></td><td>The procedure <code>Pause</code> in the <a href="#example">example</a> below</td></tr>
+<tr><td><code>KEY</code>, <code>ON KEY</code></td><td>Not supported. Call <code>Console.InKey</code> in a loop. Forms have <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+</table>
+</section>
+<section id="graphics"><h2>Graphics</h2>
+<p>In UBE, a program draws on a form, not on the console. The lesson <a href="../learn/drawing.html">Drawing on a form</a> is an introduction. Forms are available on Windows, and not yet implemented on Linux.</p>
+<p>The syntax of <code>LINE</code>, <code>CIRCLE</code> and <code>PSET</code> is almost unchanged, but a color is an <a href="../reference/rgb.html">RGB</a> value instead of a color number. <a href="../reference/qbcolor.html">QBColor</a> converts a QuickBASIC color number. A form without <code>ScaleMode = 3</code> uses twips as the unit, not pixels.</p>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>LINE (0, 0)-(99, 50), 4, BF</code></td><td><code>Line (0, 0)-(99, 50), QBColor(4), BF</code></td></tr>
+<tr><td><code>SCREEN</code>, <code>PCOPY</code></td><td>A form or a <a href="../forms/picturebox.html">PictureBox</a>; <a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a></td></tr>
+<tr><td><code>PSET</code>, <code>PRESET</code>, <code>POINT</code></td><td><a href="../forms/pset-point.html">PSet and Point</a></td></tr>
+<tr><td><code>LINE</code>, <code>CIRCLE</code></td><td><a href="../forms/line-method.html">Line method</a>, <a href="../forms/circle.html">Circle</a>. For dashed lines, set <a href="../forms/pens-fills.html">DrawStyle</a> instead of the last argument of <code>LINE</code>.</td></tr>
+<tr><td><code>PRINT</code>, <code>LOCATE</code> in a graphics mode</td><td><a href="../forms/print-method.html">Print method</a>, after setting <code>CurrentX</code> and <code>CurrentY</code></td></tr>
+<tr><td><code>PAINT</code></td><td>Not supported for an area of any shape. Set <code>FillStyle</code> and <code>FillColor</code> before drawing a rectangle or circle. See <a href="../forms/pens-fills.html">Pen and fill properties</a>.</td></tr>
+<tr><td><code>GET</code> and <code>PUT</code> for images</td><td><a href="../forms/paintpicture.html">PaintPicture</a></td></tr>
+<tr><td><code>WINDOW</code>, <code>VIEW</code>, <code>PMAP</code></td><td><a href="../forms/scale.html">Scale members</a></td></tr>
+<tr><td><code>PALETTE</code></td><td><a href="../reference/rgb.html">RGB</a>, which returns any color</td></tr>
+<tr><td><code>DRAW</code></td><td>Not supported. Use a series of <code>Line -Step(x, y)</code> statements, each of which continues from the end of the previous line.</td></tr>
+</table>
+</section>
+<section id="sound"><h2>Sound</h2>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>BEEP</code></td><td><a href="../reference/beep.html">Beep</a></td></tr>
+<tr><td><code>SOUND f, t</code></td><td>On Windows, <code>Declare Function Tone Lib "kernel32" Alias "Beep" (ByVal Frequency As Long, ByVal Milliseconds As Long) As Long</code></td></tr>
+<tr><td><code>PLAY</code>, <code>ON PLAY</code></td><td>Not supported. On Windows, the function <code>PlaySound</code> in <code>winmm</code> plays sound files.</td></tr>
+</table>
+</section>
+<section id="data"><h2>Variables and data</h2>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>DIM SHARED x</code></td><td><code>Private x As Long</code> at the top of the module</td></tr>
+<tr><td><code>SHARED x</code> in a procedure</td><td>Not needed; delete it. All procedures of the module can use a module variable.</td></tr>
+<tr><td><code>REM $DYNAMIC</code>, <code>REM $STATIC</code></td><td>Not needed; delete them. To change the size of an array at run time, use <a href="../reference/redim.html">ReDim</a>.</td></tr>
+<tr><td><code>COMMON</code></td><td><a href="../reference/public.html">Public</a> in a module</td></tr>
+<tr><td><code>DATA</code>, <code>READ</code>, <code>RESTORE</code></td><td><code>For Each v In Array(3, 5, 8)</code>, or <code>Split("red,green", ",")</code></td></tr>
+<tr><td><code>SWAP a, b</code></td><td>The procedure <code>Swap</code> in the <a href="#example">example</a> below</td></tr>
+<tr><td><code>DEF FNx</code></td><td>A <a href="../reference/function.html">Function</a></td></tr>
+<tr><td><code>SUB x STATIC</code></td><td><code>Static Sub x</code>. See <a href="../reference/static.html">Static</a>.</td></tr>
+<tr><td><code>CLEAR</code></td><td><a href="../reference/erase.html">Erase</a> for an array</td></tr>
+<tr><td><code>FRE</code></td><td>Not supported, and no longer necessary</td></tr>
+<tr><td><code>SETMEM</code></td><td>Not supported</td></tr>
+</table>
+</section>
+<section id="files"><h2>Files</h2>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>OPEN "O", #1, "f"</code></td><td><code>Open "f" For Output As #1</code></td></tr>
+<tr><td><code>PRINT #1, USING ...</code></td><td><code>Print #1, Format$(...)</code></td></tr>
+<tr><td><code>FIELD</code>, <code>LSET</code>, <code>RSET</code> with a file</td><td>A <a href="../reference/type.html">Type</a> with <a href="../reference/get-file.html">Get #</a> and <a href="../reference/put-file.html">Put #</a></td></tr>
+<tr><td><code>MKI$</code>, <code>MKL$</code>, <code>MKS$</code>, <code>MKD$</code></td><td>Not needed: <code>Put #</code> writes numbers in binary form</td></tr>
+<tr><td><code>CVI</code>, <code>CVL</code>, <code>CVS</code>, <code>CVD</code></td><td>Not needed: <code>Get #</code> reads numbers in binary form</td></tr>
+<tr><td><code>CVSMBF</code>, <code>CVDMBF</code>, <code>MKSMBF$</code>, <code>MKDMBF$</code></td><td>For files in the Microsoft Binary Format, the function <code>FromMBF</code> in the <a href="#mbf">second example</a> below</td></tr>
+<tr><td><code>FILES</code></td><td>A loop with <a href="../reference/dir.html">Dir</a></td></tr>
+<tr><td><code>BLOAD</code>, <code>BSAVE</code></td><td>A Byte array with <code>Get #</code> and <code>Put #</code></td></tr>
+<tr><td><code>IOCTL</code>, <code>IOCTL$</code>, <code>OPEN "COM1:"</code></td><td>Not supported. Windows has functions for serial ports.</td></tr>
+<tr><td><code>LPRINT</code>, <code>LPOS</code></td><td><code>Printer.Print</code> and <code>Printer.CurrentX</code>. See <a href="../forms/printer.html">Printer</a>. Windows only.</td></tr>
+</table>
+</section>
+<section id="system"><h2>Programs and system</h2>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>DECLARE SUB</code>, <code>DECLARE FUNCTION</code></td><td>Not needed; delete them</td></tr>
+<tr><td><code>REM $INCLUDE: 'f'</code></td><td>Add the file to the program as a module. See <a href="../learn/several-files.html">Programs with several files</a>.</td></tr>
+<tr><td><code>RUN "x"</code>, <code>CHAIN "x"</code></td><td><a href="../reference/shell.html">Shell</a>, followed by <code>End</code></td></tr>
+<tr><td><code>SHELL "x"</code></td><td><a href="../reference/shell.html">Shell</a>, which does not wait until the other program has ended</td></tr>
+<tr><td><code>SYSTEM</code></td><td><a href="../reference/end.html">End</a></td></tr>
+<tr><td><code>COMMAND$</code></td><td><a href="../reference/command.html">Command</a>. The arguments are no longer converted to uppercase.</td></tr>
+<tr><td><code>ENVIRON "a=b"</code></td><td>Not supported. <a href="../reference/environ.html">Environ$</a> can still read environment variables.</td></tr>
+<tr><td><code>ON TIMER</code></td><td>A loop with <a href="../reference/timer-function.html">Timer</a>, a thread, or the <a href="../forms/timer-control.html">Timer control</a></td></tr>
+<tr><td><code>ON COM</code>, <code>ON PEN</code>, <code>ON STRIG</code>, <code>ON UEVENT</code>, <code>ON SIGNAL</code></td><td>Not supported. Objects have <a href="../learn/events.html">events</a>.</td></tr>
+<tr><td><code>ERDEV</code>, <code>ERDEV$</code></td><td>Not supported. The <a href="../reference/err.html">Err object</a> contains the available information about an error.</td></tr>
+<tr><td><code>TRON</code>, <code>TROFF</code></td><td><a href="../reference/debug.html">Debug.Print</a></td></tr>
+</table>
+</section>
+<section id="hardware"><h2>Memory and hardware</h2>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>VARPTR</code>, <code>VARPTR$</code>, <code>SADD</code></td><td><a href="../reference/varptr.html">VarPtr, StrPtr</a></td></tr>
+<tr><td><code>VARSEG</code>, <code>DEF SEG</code></td><td>Not supported. An address is a single number without a segment.</td></tr>
+<tr><td><code>PEEK</code>, <code>POKE</code></td><td><code>CopyMemory</code>, only for memory that belongs to the program. See <a href="../system/memory.html">Memory layout</a>.</td></tr>
+<tr><td><code>INP</code>, <code>OUT</code>, <code>WAIT</code></td><td>Not supported. Only the operating system can access hardware ports.</td></tr>
+<tr><td><code>CALL ABSOLUTE</code>, <code>CALLS</code></td><td><a href="../reference/asm.html">Asm</a> or <a href="../reference/declare.html">Declare</a></td></tr>
+<tr><td><code>INTERRUPT</code>, <code>INTERRUPTX</code></td><td><a href="../reference/declare.html">Declare</a> with a function of Windows or Linux</td></tr>
+<tr><td><code>PEN</code>, <code>STICK</code>, <code>STRIG</code></td><td>Not supported</td></tr>
+</table>
+</section>
+<section id="example"><h2>Example: SWAP and SLEEP</h2>
+<p>This program defines the procedures <code>Swap</code> and <code>Pause</code>, which replace the QuickBASIC statements <code>SWAP</code> and <code>SLEEP</code>.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+#If Linux Then
+Private Declare Function usleep Lib "libc.so.6" _
+    (ByVal Microseconds As Long) As Long
+#Else
+Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
+#End If
+
+Sub Main()
+    Dim First As String, Other As String
+
+    Console.Show
+    First = "Bob"
+    Other = "Alice"
+    If First &gt; Other Then Swap First, Other
+    Console.WriteLine First &amp; " and " &amp; Other
+    Pause 0.5
+    Console.WriteLine "Half a second later"
+End Sub
+
+' Works for numbers, strings, dates and array elements
+Sub Swap(ByRef A As Variant, ByRef B As Variant)
+    Dim Kept As Variant
+
+    Kept = A
+    A = B
+    B = Kept
+End Sub
+
+Sub Pause(ByVal Seconds As Double)
+#If Linux Then
+    usleep Seconds * 1000000
+#Else
+    Sleep Seconds * 1000
+#End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Alice and Bob
+Half a second later</code></pre>
+</section>
+<section id="mbf"><h2>Example: Numbers in Microsoft Binary Format</h2>
+<p>BASIC versions before QuickBASIC 4 stored floating-point numbers in the Microsoft Binary Format (MBF). The function in this program converts the four bytes of such a number to a Single.</p>
+<pre data-example="mbf"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Old(0 To 3) As Byte
+
+    Console.Show
+    Old(2) = &amp;H20               ' the bytes, in the order of the file
+    Old(3) = &amp;H84
+    Console.WriteLine FromMBF(Old)
+    Old(2) = &amp;HA0               ' the highest bit is the sign
+    Console.WriteLine FromMBF(Old)
+End Sub
+
+Function FromMBF(ByRef Old() As Byte) As Single
+    Dim Fraction As Double
+
+    If Old(3) = 0 Then Exit Function        ' zero
+    Fraction = (Old(2) Or 128) * 65536# + Old(1) * 256# + Old(0)
+    FromMBF = Fraction / 2 ^ 24 * 2 ^ (Old(3) - 128)
+    If (Old(2) And 128) &lt;&gt; 0 Then FromMBF = -FromMBF
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="mbf"><code>10
+-10</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../migrate/quickbasic.html">Differences from QuickBASIC</a><a href="../migrate/quickbasic-program.html">Moving a QuickBASIC program</a><a href="../reference/console.html">Console object</a><a href="../reference/format.html">Format</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/quickbasic.html">&larr; Differences from QuickBASIC</a><a class="next" href="../migrate/quickbasic-program.html">Moving a QuickBASIC program &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

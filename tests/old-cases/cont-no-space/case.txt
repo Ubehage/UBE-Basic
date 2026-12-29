@@ -1,0 +1,4 @@
+# _ right after another character is no line continuation: a name cannot start with it.
+compiler-exit = 1
+message = {source}(2,13): error:
+message = cannot start with _

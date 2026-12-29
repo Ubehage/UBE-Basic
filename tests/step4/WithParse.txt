@@ -1,0 +1,5 @@
+tests/step4/WithParse.bas(11): error: a name with a leading dot is allowed only inside a With block, found '.'
+tests/step4/WithParse.bas(15): error: a name with a leading dot is allowed only inside a With block, found '.'
+tests/step4/WithParse.bas(19): error: With needs an object or a user-defined type, found the end of the line
+tests/step4/WithParse.bas(24): error: End With without its start, found 'End'
+tests/step4/WithParse.bas(31): error: With without End With, found 'End'

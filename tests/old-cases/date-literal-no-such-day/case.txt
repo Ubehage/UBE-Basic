@@ -1,0 +1,4 @@
+# A date that does not exist (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,7)
+message = does not exist

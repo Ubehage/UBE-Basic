@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/speed.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Optimizing a program - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/speed.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Going further</p>
+<header class="page-head"><h1>Optimizing a program</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Measure the run time, then improve types, string operations and arrays.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE compiles your source code to optimized machine code, so most programs are fast enough without further work. If a program is nevertheless too slow, a small part of it usually accounts for most of the run time. Find that part first, improve it, and leave the rest unchanged.</p>
+</section>
+<section><h2 id="measure">Measure the run time</h2>
+<p>Measure before you change anything, because assumptions about performance are often wrong. <a href="../reference/timer-function.html">Timer</a> returns the time of day in seconds, so the difference between two values is the elapsed time. This program compares two ways to build a long string. The constant <code>vbCrLf</code> contains the characters that end a line.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Began As Double, Result As String, i As Long
+    Dim Parts() As String
+
+    Console.Show
+    Began = Timer
+    For i = 1 To 10000                  ' copies the string every time
+        Result = Result &amp; "line " &amp; i &amp; vbCrLf
+    Next i
+    Report "Joining with &amp;", Began
+
+    Began = Timer
+    ReDim Parts(1 To 10000)
+    For i = 1 To 10000                  ' store the parts in an array
+        Parts(i) = "line " &amp; i
+    Next i
+    Result = Join(Parts, vbCrLf)        ' and concatenate them once
+    Report "Joining with Join", Began
+End Sub
+
+Sub Report(ByVal What As String, ByVal Began As Double)
+    Console.WriteLine What &amp; ": " &amp; Round((Timer - Began) * 1000) &amp; " ms"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Joining with &amp;: 268 ms
+Joining with Join: 2 ms</code></pre>
+<p>The times depend on the computer; what matters is the ratio between them. In the first loop, every concatenation creates a new string and copies the existing text into it, 10,000 times. If the number of lines doubles, the time increases by a factor of about four.</p>
+<p>The order of evaluation also matters. <code>Result &amp; "line " &amp; i &amp; vbCrLf</code> is evaluated from left to right, so the long string is copied three times in every iteration. In <code>Result &amp; ("line " &amp; i &amp; vbCrLf)</code>, the short strings are concatenated first, and the long string is copied only once.</p>
+<p>If an operation is too fast to measure, repeat it a thousand times and measure the total. Close other programs, and measure more than once.</p>
+</section>
+<section><h2 id="better">Choose a better algorithm</h2>
+<p>The number of times a statement is executed usually matters more than how fast the statement is. Suppose that a program must find 4,000 names in a list of 4,000. If it searches the list from the beginning for each name, it needs about 8 million comparisons. If the names are the keys of a <a href="../reference/collection.html">Collection</a>, each one is found directly, without a search through the list.</p>
+<pre data-example="search"><code>Option Console
+Option Explicit
+
+Private Const COUNT_OF_NAMES As Long = 4000
+
+Sub Main()
+    Dim Names() As String, Keys As New Collection
+    Dim i As Long, k As Long, Found As Long, Began As Double
+    Dim Wanted As String
+
+    Console.Show
+    ReDim Names(1 To COUNT_OF_NAMES)
+    For i = 1 To COUNT_OF_NAMES
+        Names(i) = "customer" &amp; i
+        Keys.Add i, Names(i)
+    Next i
+
+    Began = Timer
+    For i = 1 To COUNT_OF_NAMES
+        Wanted = "customer" &amp; i
+        For k = 1 To COUNT_OF_NAMES     ' compare with one after another
+            If Names(k) = Wanted Then Found = Found + 1: Exit For
+        Next k
+    Next i
+    Console.WriteLine Found &amp; " by looking: " &amp; Ms(Began)
+
+    Found = 0
+    Began = Timer
+    For i = 1 To COUNT_OF_NAMES
+        If Keys("customer" &amp; i) &gt; 0 Then Found = Found + 1
+    Next i
+    Console.WriteLine Found &amp; " by key: " &amp; Ms(Began)
+End Sub
+
+Function Ms(ByVal Began As Double) As String
+    Ms = Round((Timer - Began) * 1000) &amp; " ms"
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="search" data-varies><code>4000 by looking: 135 ms
+4000 by key: 3 ms</code></pre>
+<p>These times also depend on the computer.</p>
+</section>
+<section><h2 id="habits">General recommendations</h2>
+<dl>
+<dt>Declare a type for every variable</dt><dd>A variable without <code>As</code> is a <a href="../reference/variant.html">Variant</a>, and the program must check the type of its value in every calculation. <code>Dim n As Long</code> is much faster.</dd>
+<dt>Use Long and Double</dt><dd>The processor calculates with these types directly. <code>Integer</code> is not faster than <code>Long</code>. Use <a href="../reference/decimal.html">Decimal</a> and <a href="../reference/long128.html">Long128</a> only when you need them.</dd>
+<dt>Do not repeat calculations</dt><dd>In <code>Do While i &lt;= Len(Text)</code>, the length is evaluated in every iteration. Store it in a variable if the string does not change. A <code>For</code> loop evaluates its limits only once.</dd>
+<dt>Move work out of loops</dt><dd>If a calculation has the same result in every iteration, do it before the loop.</dd>
+<dt>Read files in large blocks</dt><dd>Many small read operations take longer than one large one. See <a href="../library/files.html">Working with files</a>.</dd>
+<dt>Limit console output</dt><dd>In a loop, <code>Console.WriteLine</code> often takes longer than the calculation itself. To show progress, write a line only every thousand iterations.</dd>
+<dt>Declare object variables with a class</dt><dd>The members of a variable declared <a href="../reference/object-type.html">As Object</a> are looked up by name at run time. See <a href="../objects/binding.html">Early and late binding</a>.</dd>
+</dl>
+</section>
+<section><h2 id="threads">Using several processor cores</h2>
+<p>If the work can be divided into independent parts, <a href="../learn/threads.html">threads</a> can process them at the same time. Consider this last: four processor cores make a program at most four times as fast, while a better algorithm can make it a thousand times as fast.</p>
+</section>
+<section><h2 id="enough">When to stop optimizing</h2>
+<p>Stop when the program is fast enough. Clear code that takes 20 milliseconds is better than obscure code that takes 10. If an optimization makes the code hard to understand, explain the reason in a comment.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Declare <code>Began</code> and <code>i</code> in the first program <code>As Variant</code>, and measure again.</li>
+<li>Double the number of names in the second program. How does each of the two times change?</li>
+</ul>
+<p>Next: <a href="../learn/portable.html">Portable programs</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/system-calls.html">&larr; Calling system functions</a><a class="next" href="../learn/portable.html">Portable programs &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

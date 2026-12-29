@@ -1,0 +1,4 @@
+# A missing ).
+compiler-exit = 1
+message = {source}(2,16): error:
+message = )

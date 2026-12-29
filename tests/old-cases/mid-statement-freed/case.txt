@@ -1,0 +1,5 @@
+# The value's String is freed after the Mid$ statement, also when it fails: 2 million rounds in 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

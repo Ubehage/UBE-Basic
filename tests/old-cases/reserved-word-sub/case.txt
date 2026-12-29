@@ -1,0 +1,4 @@
+# A Sub named Close (T34 a7; VB6: Syntax error, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(1,5): error:
+message = "Close" is a reserved word of the language; it cannot be the name of a Sub (VB6: Syntax error).

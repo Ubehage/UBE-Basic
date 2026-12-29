@@ -1,0 +1,4 @@
+# Wend inside a one-line If.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = Wend

@@ -1,0 +1,3 @@
+# A record member of an element passed to a record parameter.
+compiler-exit = 0
+program-exit = 40

@@ -1,0 +1,5 @@
+# The library does not see the program's names: its Twice calls its own Private Helper, not the program's Public one.
+compiler-exit = 0
+no-message = yes
+program-exit = 20
+library = lib

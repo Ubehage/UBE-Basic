@@ -1,0 +1,3 @@
+# An array of Strings: elements are stored, read, copied and joined; each keeps a copy of its own.
+compiler-exit = 0
+program-exit = 1

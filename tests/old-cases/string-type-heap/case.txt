@@ -1,0 +1,6 @@
+# A large local array of records with Strings (80000 bytes, off the stack) has its Strings freed before its
+# memory is given back: 2000 calls with 42 KB of Strings each, in 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

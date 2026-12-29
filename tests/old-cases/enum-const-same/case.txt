@@ -1,0 +1,4 @@
+# A member with the name of a Const of its module (VB6: Ambiguous name detected).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = already declared

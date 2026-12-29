@@ -1,0 +1,28 @@
+a|track 150,150,256 A|mv:A.0 lu
+b|trackl 150,150,256 A|mv:A.0 lu
+c|trackl 150,150,256 A|lu mv:A.0 lu
+d|trackl 150,150,256 A|dn lu dn
+e|trackr 150,150,258 A|mv:A.0 ru
+f|trackr 150,150,256 A|mv:A.0 ru
+g|trackr 150,150,258 A|ru mv:A.0 rd ru
+h|track 150,150,256 A|ld dn lu dn 
+i|keys|f10 mv:bar.0 ld dn lu dn
+j|keys|f10 mv:bar.0 ld mv:A.1 lu mv:A.4 lu
+k|keys|f10 mv:bar.0 ld mv:A.4 lu
+l|keys|f10 mv:bar.0 ld mv:3,3 lu
+m|keys|f10 mv:bar.0 ld mv:A.3 lu
+n|keys|f10 mv:bar.0 ld lu mv:3,3 lu
+o|keys|f10 mv:bar.0 ld mv:300,140 lu
+p|keys|f10 mv:bar.0 ld lu mv:300,140 ld lu
+q|keys|f10 mv:bar.0 ld lu mv:bar.1 ld lu
+r|keys|f10 mv:bar.0 ld mv:bar.1 lu
+s|keys|f10 dn mv:bar.0 ld lu
+t|keys|f10 dn mv:bar.1 dn lf
+u|keys|f10 mv:300,140 rt
+v|keys|f10 mv:300,140 lf
+w|keys|f10 mv:300,140 dn
+x|keys|f10 mv:300,140 ent
+y|keys|f10 rt rt rt dn ent
+z|keys|f10 rt rt ent ent
+2e|keys|f10 rt rt rt rt dn lf lf dn
+2k|keys|f10 rt rt rt rt mv:bar.4 up lf lf dn

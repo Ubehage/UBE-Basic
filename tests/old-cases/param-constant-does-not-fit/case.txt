@@ -1,0 +1,3 @@
+# A number that does not fit a parameter is a run-time error (VB6: compiles).
+compiler-exit = 0
+program-exit = 4

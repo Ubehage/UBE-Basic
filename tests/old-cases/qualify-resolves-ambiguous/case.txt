@@ -1,0 +1,4 @@
+# A name in two modules can be used with its module in front (VB6: compiles).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 21

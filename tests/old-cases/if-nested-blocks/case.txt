@@ -1,0 +1,3 @@
+# Block Ifs inside each other.
+compiler-exit = 0
+program-exit = 6

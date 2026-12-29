@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-doc-path="threads/sharing.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sharing data between threads - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#threads/sharing.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
+<header class="page-head"><h1>Sharing data between threads</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Shared variables, race conditions and locks.</p>
+<!-- body -->
+<section id="overview">
+<p>All threads of a program can access the same module-level variables. This makes cooperation between threads possible, but unprotected access to shared data leads to incorrect results. This page explains the problem and the four ways to prevent it.</p>
+<table>
+<tr><th>Method</th><th>When to use it</th></tr>
+<tr><td>No shared data</td><td>Each thread can process its own part of the data. Prefer this method whenever it is possible.</td></tr>
+<tr><td><a href="../reference/atomic.html">Atomic functions</a></td><td>The threads share a single whole number, such as a counter or the number of the next job.</td></tr>
+<tr><td><a href="../reference/synclock.html">SyncLock</a></td><td>The threads share an object, a string, an array or several related variables.</td></tr>
+<tr><td><a href="../reference/mutex.html">Mutex</a></td><td>A thread must be able to try a lock without waiting, or a lock is acquired in one procedure and released in another.</td></tr>
+</table>
+</section>
+<section><h2 id="shared">Shared and separate data</h2>
+<table>
+<tr><th>Shared by all threads</th><th>Separate for each thread</th></tr>
+<tr><td>Module-level variables, <a href="../reference/public.html">Public</a> and <a href="../reference/private.html">Private</a></td><td>Local variables declared with <a href="../reference/dim.html">Dim</a></td></tr>
+<tr><td><a href="../reference/static.html">Static</a> variables in procedures</td><td>Parameters: a new thread receives copies of the arguments</td></tr>
+<tr><td>Objects, for every thread that has a reference to the object</td><td>Module-level variables declared with <a href="../reference/perthread.html">PerThread</a></td></tr>
+<tr><td>Open files and their file numbers</td><td>The <a href="../reference/err.html">Err</a> object, and the random number sequence of <a href="../reference/rnd.html">Rnd</a></td></tr>
+</table>
+</section>
+<section><h2 id="race">Race conditions</h2>
+<p>The statement <code>mCount = mCount + 1</code> looks like one operation, but consists of three: read the variable, add 1, and write the result. Two threads can execute these operations at the same time:</p>
+<table>
+<tr><th>Thread A</th><th>Thread B</th><th><code>mCount</code></th></tr>
+<tr><td>reads 5</td><td></td><td>5</td></tr>
+<tr><td></td><td>reads 5</td><td>5</td></tr>
+<tr><td>writes 6</td><td></td><td>6</td></tr>
+<tr><td></td><td>writes 6</td><td>6</td></tr>
+</table>
+<p>Both threads have incremented the counter, but its value has increased by only 1. This is a <a href="../about/glossary.html#race-condition">race condition</a>. It can occur as rarely as once in a million executions, or only on another computer, so a test that finds no error proves nothing. Write the program so that a race condition cannot occur.</p>
+<p>With a string, an array or an object, the consequences can be worse than a wrong number: if one thread reads a string while another thread frees its memory, the program crashes.</p>
+</section>
+<section><h2 id="lock">Protecting shared data with a lock</h2>
+<p>This program counts votes on four threads. Because two threads must not change a <a href="../reference/collection.html">Collection</a> at the same time, each thread locks it first. <code>SyncLock</code> allows one thread to enter the block; the other threads wait at that line until the lock is released.</p>
+<pre data-example="votes"><code>Option Console
+Option Explicit
+
+Private mVotes As New Collection        ' shared by all threads
+
+Sub Station(ByVal Name As String, ByVal Voters As Long)
+    Dim i As Long
+
+    For i = 1 To Voters
+        SyncLock mVotes                 ' one thread at a time from here
+            mVotes.Add Name
+        End SyncLock                    ' to here
+    Next i
+End Sub
+
+Sub Main()
+    Dim Jobs(1 To 4) As Thread, i As Long
+
+    Console.Show
+    For i = 1 To 4
+        Set Jobs(i) = CallNew Station("Station " &amp; i, 5000)
+    Next i
+    For i = 1 To 4
+        Jobs(i).Wait
+    Next i
+    Console.WriteLine mVotes.Count &amp; " votes"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="votes"><code>20000 votes</code></pre>
+<p>A lock is effective only if the program follows three rules:</p>
+<ol>
+<li><strong>Use the lock for every access.</strong> A lock blocks only threads that request the same lock. Code that accesses the variable without the lock, even if it only reads the variable, is not blocked.</li>
+<li><strong>Lock the same object.</strong> Lock the shared object itself, or create one <code>Mutex</code> for a group of variables and always lock that.</li>
+<li><strong>Hold the lock briefly.</strong> The other threads wait while one thread holds the lock. Perform time-consuming work before the block, and place only the access to the shared data inside it.</li>
+</ol>
+</section>
+<section><h2 id="safe">Operations that need no lock</h2>
+<ul>
+<li>Reading data that no thread changes. Fill a table first, for example, and start the threads afterwards.</li>
+<li>Accessing different elements of one array, if the elements are numbers and no thread uses <a href="../reference/redim.html">ReDim</a> or <a href="../reference/erase.html">Erase</a> on the array.</li>
+<li>Reading or writing a single numeric variable. The result is either the old or the new value, never a mixture. This applies to Byte, Integer, Long, LongLong, LongPtr, Single, Double, Currency, Date and Boolean. <em>Reading and then writing</em> a variable is two operations, and requires a lock or an atomic function.</li>
+<li>Calling the functions of the standard library. They are thread-safe.</li>
+<li>Executing a single <a href="../reference/print-file.html">Print #</a> or <a href="../reference/write-file.html">Write #</a> statement. Each statement writes its line as a whole, but the order of the lines from different threads is not defined.</li>
+</ul>
+</section>
+<section><h2 id="deadlock">Deadlocks</h2>
+<p>A thread can hold several locks. If thread A holds <code>Stock</code> and waits for <code>Orders</code>, while thread B holds <code>Orders</code> and waits for <code>Stock</code>, neither thread can continue. This is a <a href="../about/glossary.html#deadlock">deadlock</a>: the program hangs without a message. To avoid deadlocks:</p>
+<ul>
+<li>Hold only one lock at a time if possible.</li>
+<li>If a thread needs several locks, acquire them in the same order everywhere in the program.</li>
+<li>Do not call <code>Wait</code> for a thread while you hold a lock that this thread needs.</li>
+<li>Use <a href="../reference/mutex.html">Mutex.TryEnter</a> with a time limit, which returns <code>False</code> instead of waiting indefinitely.</li>
+</ul>
+<p>A thread cannot deadlock with itself: the thread that holds a lock can acquire it again.</p>
+</section>
+<section><h2 id="files">Files and threads</h2>
+<p>File numbers are shared by the whole program. Two threads that both call <a href="../reference/freefile.html">FreeFile</a> can receive the same number before either has opened its file. The second <a href="../reference/open.html">Open</a> statement then raises error 55 (File already open). Protect <code>FreeFile</code> and <code>Open</code> together with one lock, or open the files before you start the threads.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/starting.html">Starting threads and waiting for them</a><a href="../reference/synclock.html">SyncLock</a><a href="../reference/mutex.html">Mutex</a><a href="../reference/perthread.html">PerThread</a><a href="../reference/atomic.html">Atomic functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../threads/starting.html">&larr; Starting threads and waiting for them</a><a class="next" href="../reference/callnew.html">CallNew &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

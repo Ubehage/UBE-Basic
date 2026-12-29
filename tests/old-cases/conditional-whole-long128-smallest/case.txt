@@ -1,0 +1,5 @@
+# The smallest Long128 written with a minus sign (also around parentheses, after ^) in #Const and #If, as code takes it
+# (a Variant M = -<the number>; before 0.0.299 fix 3 it was a Double).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

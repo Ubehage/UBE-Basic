@@ -1,0 +1,5 @@
+# # If with a space.
+# VB6 (measured 2026-12-23): builds; prints space after #
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

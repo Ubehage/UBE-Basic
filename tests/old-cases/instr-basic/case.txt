@@ -1,0 +1,5 @@
+# InStr with 2 and 3 arguments, binary, as VB6 gives it (measured 2026-12-10): an empty part is found at the
+# start when the text has characters, even past its end, and nowhere in an empty text.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

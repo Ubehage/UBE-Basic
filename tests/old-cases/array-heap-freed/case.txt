@@ -1,0 +1,4 @@
+# The memory of a large array is given back when its procedure ends: 50 calls of 60 MB fit in 100 MB.
+compiler-exit = 0
+program-exit = 50
+program-memory-limit = 100

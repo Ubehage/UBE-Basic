@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/source-files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Source files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/source-files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Source code</p>
+<header class="page-head"><h1>Source files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The structure and encoding of source files.</p>
+<!-- body -->
+<section id="overview">
+<p>The source code of a program is stored in plain text files. You can use any text editor. The file name extension determines the type of the file:</p>
+<table>
+<tr><th>Extension</th><th>Contents</th></tr>
+<tr><td><code>.bas</code></td><td>A <strong>standard module</strong>: procedures, constants, types and variables</td></tr>
+<tr><td><code>.cls</code></td><td>A <a href="../objects/classes.html">class module</a>: the definition of a class</td></tr>
+<tr><td><code>.frm</code></td><td>A <a href="../forms/form-files.html">form</a>: a window with its controls and its code</td></tr>
+<tr><td><code>.frx</code></td><td>The pictures and other binary data of the form with the same name. Visual Basic 6 creates this file; it is not a text file.</td></tr>
+<tr><td><code>.ube</code>, <code>.vbp</code></td><td>A <a href="../compiler/project-files.html">project file</a>: the list of the files of a program, and its settings</td></tr>
+</table>
+<p>A program can consist of a single <code>.bas</code> file. A program with several modules requires a project file.</p>
+</section>
+<section><h2 id="order">Structure of a module</h2>
+<p>The parts of a module are written in this order:</p>
+<ol>
+<li><a href="../reference/attribute.html">Attribute</a> lines, if any. <code>Attribute VB_Name = "Prices"</code> sets the name of the module.</li>
+<li>Module options, such as <a href="../reference/option-explicit.html">Option Explicit</a>, <a href="../reference/option-compare.html">Option Compare</a> and <a href="../reference/option-base.html">Option Base</a>, and <a href="../reference/deftype.html">Def statements</a>.</li>
+<li>Module-level declarations: constants, types, variables and <a href="../reference/declare.html">Declare</a> statements.</li>
+<li>Procedures: <a href="../reference/sub.html">Sub</a>, <a href="../reference/function.html">Function</a> and <a href="../reference/property.html">Property</a>.</li>
+</ol>
+<p>Executable statements, such as <code>Total = 5</code>, are allowed only inside procedures. Elsewhere the compiler reports <code>statements must be inside a procedure</code>. The order of the procedures does not matter: <code>Main</code> can call a procedure that is defined further down or in another module.</p>
+<aside class="callout"><strong>Declarations between procedures</strong><p>Module-level declarations may also be written between or after the procedures, and still apply to the whole module. They are easier to find at the top, and VB6 requires them there. Module options must be written before the first procedure.</p></aside>
+</section>
+<section><h2 id="class">Header of a class file</h2>
+<p>VB6 writes a header at the beginning of every <code>.cls</code> file. To create a class file in the same format, copy the header from another class and change the name:</p>
+<pre class="plain"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Account"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False</code></pre>
+<p>The examples in this help omit the header, because UBE does not require it.</p>
+</section>
+<section><h2 id="encoding">Encoding and line endings</h2>
+<ul>
+<li>Save source files as <strong>UTF-8</strong>, with or without a byte order mark (BOM). String literals, comments and names can then contain characters of any language.</li>
+<li>A file that is not valid UTF-8 is read in the <a href="../about/glossary.html#code-page">code page</a> of the computer. Files that were saved by VB6 can therefore be used unchanged.</li>
+<li>Both Windows line endings (CR LF) and Linux line endings (LF) are accepted.</li>
+<li>Keywords and names are case-insensitive: <code>Dim</code>, <code>dim</code> and <code>DIM</code> are the same keyword. Case is preserved only in string literals.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This module begins with an attribute, options and constants, followed by two procedures. <code>Main</code> calls <code>Greeting</code>, which is defined after it.</p>
+<pre data-example="main"><code>Attribute VB_Name = "Hello"
+Option Console
+Option Explicit
+
+Private Const Friend1 = "Åse"
+Private Const Friend2 = "José"
+
+Sub Main()
+    Console.Show
+    Console.WriteLine Greeting(Friend1)
+    Console.WriteLine Greeting(Friend2)
+End Sub
+
+Private Function Greeting(ByVal Who As String) As String
+    Greeting = "Good morning, " &amp; Who &amp; "!"
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Good morning, Åse!
+Good morning, José!</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/several-files.html">Lesson: Programs with several files</a><a href="../language/lines.html">Lines and statements</a><a href="../language/program-start.html">How a program starts and ends</a><a href="../compiler/project-files.html">Project files</a><a href="../reference/attribute.html">Attribute</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/index.html">&larr; Language</a><a class="next" href="../language/names.html">Names &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

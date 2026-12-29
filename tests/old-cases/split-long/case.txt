@@ -1,0 +1,6 @@
+# Split of long text (VB6 measured 2026-12-13, 1.8 s there): 1,000,000 times "x," gives 1,000,001 parts,
+# the last one empty; a Limit of 500000 leaves the rest, 1,000,002 characters, in the last part; a text of
+# 1,000,000 characters without the delimiter gives one part.
+compiler-exit = 0
+program-exit = 42
+time-limit = 3000

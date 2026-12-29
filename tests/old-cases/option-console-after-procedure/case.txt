@@ -1,0 +1,4 @@
+# Option Console after a procedure, as VB6 refuses Option Base there.
+compiler-exit = 1
+message = {source}(3,1): error:
+message = Option Console must come before the first Sub or Function; only comments may come after them.

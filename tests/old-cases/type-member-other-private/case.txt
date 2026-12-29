@@ -1,0 +1,4 @@
+# T22: a member whose type is a Private Type of another module (VB6: User-defined type not defined).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,8): error: TP is a Private Type of Module2: only that module can use it.

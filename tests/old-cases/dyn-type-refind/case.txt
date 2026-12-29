@@ -1,0 +1,4 @@
+# A target under two dynamic arrays (A(1).V(2) = F()) is found after the value: through the grown outer
+# array, through the grown inner one, and error 9 when the outer element is gone.
+compiler-exit = 0
+program-exit = 11169

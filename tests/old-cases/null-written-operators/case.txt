@@ -1,0 +1,8 @@
+# Null written in an expression is a Variant holding Null, as VB6 reads it (the lead's decision under the owner's authority,
+# 2026-12-24, audit item O7: "V = 5 + Null gives Null"): every sign and operator gives what VB6 gives. VB6 (measured
+# 2026-12-24, scratchpad t301\fix1\vb6\nul1) printed exactly this output (Like, which UBE has not built yet, left out).
+# Until 0.0.301's fix round 1 each line was refused ("Null can only be stored into a Variant"); 0.0.301 took +Null and
+# (Null) alone only.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

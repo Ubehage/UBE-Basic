@@ -1,0 +1,6 @@
+# CStr of the infinities, NaN and -0, made in memory (PokeLong), as real VB6 writes them (2026-12-10, the same
+# program with RtlMoveMemory; UBE always writes a point): 1.#INF, 1.#QNAN, -1.#IND for the negative quiet NaN.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

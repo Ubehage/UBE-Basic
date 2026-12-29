@@ -1,0 +1,11 @@
+Type=Exe
+Module=Small; Small.bas
+Form=Small.frm
+IconForm="SmallForm"
+ResFile32="sixteen.res"
+Startup="Sub Main"
+ExeName32="sixteen.exe"
+Name="SmallProject"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

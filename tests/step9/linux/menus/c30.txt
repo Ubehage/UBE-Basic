@@ -1,0 +1,6 @@
+a|track 150,150,256 A|dn up up dn dn
+b|track 150,150,256 A|mv:A.2 mv:155,1075 w:500 w:2000
+c|keys|f10 dn w:300 up up
+d|track 150,950,256 C|dn
+e|pre 150,150,256 D|dn dn ent
+f|pre 150,150,384 D|dn dn ent

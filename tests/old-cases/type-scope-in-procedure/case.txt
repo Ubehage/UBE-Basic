@@ -1,0 +1,3 @@
+# Private Type inside a procedure (VB6, measured 2026-12-16: Invalid inside procedure).
+compiler-exit = 1
+message = {source}(2,11): error: A Type cannot be inside a procedure; it belongs before the first Sub or Function of the module (VB6: Invalid inside procedure).

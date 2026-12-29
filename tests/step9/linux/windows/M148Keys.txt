@@ -1,0 +1,29 @@
+# VB6 measuring run 2026-12-28 13:13:08, LCID 1030, M148Keys
+## click on the form | B0_GotFocus() [up]
+## shot 1, at the start |
+## Alt+S, one button | B0_LostFocus() T0_GotFocus() T0_KeyDown(18) T0_Validate() B2_Click()= T0_LostFocus() B2_GotFocus() [up] B2_KeyUp(83) B2_KeyUp(18)
+## Alt+H, two buttons and a label | B2_KeyDown(18) B2_LostFocus() T2_GotFocus() [up] T2_KeyUp(72) T2_KeyUp(18)
+## Alt+H again | T2_KeyDown(18) T2_Validate() T2_LostFocus() B0_GotFocus() [up] B0_KeyUp(72) B0_KeyUp(18)
+## Alt+H again | B0_KeyDown(18) B0_LostFocus() B1_GotFocus() [up] B1_KeyUp(72) B1_KeyUp(18)
+## Alt+H again | B1_KeyDown(18) B1_LostFocus() T2_GotFocus() [up] T2_KeyUp(72) T2_KeyUp(18)
+## Alt+C, two check boxes | T2_KeyDown(18) T2_Validate() T2_LostFocus() C0_GotFocus() [up] C0_KeyUp(67) C0_KeyUp(18)
+## Alt+C again | C0_KeyDown(18) C0_Validate() C0_LostFocus() C1_GotFocus() [up] C1_KeyUp(67) C1_KeyUp(18)
+## Alt+D, one check box | C1_KeyDown(18) C1_Validate() C2_Click()=1 C1_LostFocus() C2_GotFocus() [up] C2_KeyUp(68) C2_KeyUp(18)
+## Alt+D again | C2_KeyDown(18) C2_Click()=0 [up] C2_KeyUp(68) C2_KeyUp(18)
+## Alt+O, two options | C2_KeyDown(18) C2_Validate() C2_LostFocus() O0_GotFocus() O0_Click()=True [up] O0_KeyUp(79) O0_KeyUp(18)
+## Alt+O again | O0_KeyDown(18) O0_Validate() O0_LostFocus() O1_GotFocus() O1_Click()=True [up] O1_KeyUp(79) O1_KeyUp(18)
+## Alt+P, one option | O1_KeyDown(18) O1_Validate() O1_LostFocus() O2_GotFocus() O2_Click()=True [up] O2_KeyUp(80) O2_KeyUp(18)
+## Alt+P again | O2_KeyDown(18) [up] O2_KeyUp(80) O2_KeyUp(18)
+## Alt+T, two labels | O2_KeyDown(18) O2_Validate() O2_LostFocus() T0_GotFocus() [up] T0_KeyUp(84) T0_KeyUp(18)
+## Alt+T again | T0_KeyDown(18) T0_Validate() T0_LostFocus() T1_GotFocus() [up] T1_KeyUp(84) T1_KeyUp(18)
+## Alt+T again | T1_KeyDown(18) T1_Validate() T1_LostFocus() T0_GotFocus() [up] T0_KeyUp(84) T0_KeyUp(18)
+## Alt+M, a button and a check box | T0_KeyDown(18) T0_Validate() T0_LostFocus() B3_GotFocus() [up] B3_KeyUp(77) B3_KeyUp(18)
+## Alt+M again | B3_KeyDown(18) B3_LostFocus() C3_GotFocus() [up] C3_KeyUp(77) C3_KeyUp(18)
+## shot 2, in the middle |
+## Alt+H, one of the buttons off | C3_KeyDown(18) C3_Validate() C3_LostFocus() T2_GotFocus() [up] T2_KeyUp(72) T2_KeyUp(18)
+## Alt+H again | T2_KeyDown(18) T2_Validate() T2_LostFocus() B0_GotFocus() [up] B0_KeyUp(72) B0_KeyUp(18)
+## Alt+H, only one left | B0_LostFocus() T0_GotFocus() T0_KeyDown(18) T0_Validate() B0_Click()= T0_LostFocus() B0_GotFocus() [up] B0_KeyUp(72) B0_KeyUp(18)
+## Alt+H again | B0_KeyDown(18) B0_Click()= [up] B0_KeyUp(72) B0_KeyUp(18)
+## Alt+C, one of them hidden | B0_KeyDown(18) C0_Click()=1 B0_LostFocus() C0_GotFocus() [up] C0_KeyUp(67) C0_KeyUp(18)
+## shot 3, at the end | C0_LostFocus() T2_GotFocus()
+# end

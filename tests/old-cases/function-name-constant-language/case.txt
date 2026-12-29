@@ -1,0 +1,4 @@
+# A constant named Hex (T34 a7; owner, 2026-12-16).
+compiler-exit = 1
+message = {source}(2,9): error:
+message = Hex is the name of one of the language's functions; a constant cannot have a function's name

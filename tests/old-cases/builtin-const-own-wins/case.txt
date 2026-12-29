@@ -1,0 +1,4 @@
+# The program's own names win over the built-in constants: a module variable vbLf, a Function vbTab and a
+# local vbNullChar (VB6, measured 2026-12-10); vbCrLf is still the built-in one.
+compiler-exit = 0
+program-exit = 5932

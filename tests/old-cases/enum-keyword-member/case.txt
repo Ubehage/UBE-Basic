@@ -1,0 +1,4 @@
+# A keyword as a member (VB6: Invalid inside Enum).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = keyword

@@ -1,0 +1,6 @@
+# Three minus signs inside 198 parentheses are taken (each negates, so - - -True is the Integer 1): signs count toward no
+# limit, only the parentheses do (0.0.300 took them; 0.0.301 refused them, counting the signs as levels). The worst case
+# the checks after the parser then meet is sign-row-most-negations.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

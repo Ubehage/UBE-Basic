@@ -1,0 +1,3 @@
+# Err.Number = 0 clears the error.
+compiler-exit = 0
+program-exit = 0

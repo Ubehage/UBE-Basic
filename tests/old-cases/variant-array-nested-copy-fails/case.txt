@@ -1,0 +1,11 @@
+# A deep copy of nested arrays that runs out of memory part way: error 7, no crash, no leak (0.0.188).
+# Each copy is about 18 MB (150 levels of 60,000 characters, 0.0.243), so the limit lies between two copies and
+# three with room on both sides: measured 2026-12-18, Windows passes from 40 to 52 MB (46 here). On Linux the limit
+# is on address space (ulimit -v, the limit plus 16 MB) and also holds glibc's locale data: it passes from 38 to
+# 54 MB with the tests' locale made in their own folder (localedef, LOCPATH) and from 46 to 58 MB with it in the
+# system's locale archive, so 34 + 16 = 50 fits both. With 20,000 characters the window was one copy of 6 MB
+# wide, and the case failed when the VM's locale archive changed (0.0.243).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 46
+linux-program-memory-limit = 34

@@ -1,0 +1,7 @@
+# A String in an operator of a constant's value is read as a number as a program reads it (Const K = "1" + 5 is
+# a Double 6), with the same types and rules (VB6 the same, measured 2026-12-20; it compiles these). output.txt is
+# VB6's, with K5 written as UBE writes a date (ISO) and K18, K19 UBE's ("1e3", "0.4": VB6 reads a point by the
+# PC's settings).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,21 @@
+1 8195 Long() True False False False False
+2 8200 String()
+3 8194 Integer() 8200 String()
+4 8204 Variant()
+5 8201 Object()
+6 8209 Byte()
+7 8197 Double() 8198 Currency()
+8 8199 Date() 8203 Boolean()
+9 8196 Single()
+10 8195 Long() 8200 String()
+11 8195 Long()
+12 8200 String()
+13 8195 8200 8204 Variant()
+14 8200 String()
+15 13
+16 13
+17 13
+18 13
+19 13
+20 13
+21 2 False

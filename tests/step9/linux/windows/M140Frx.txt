@@ -1,0 +1,16 @@
+# VB6 measuring run 2026-12-28 13:08:19, LCID 1030, M140Frx
+Load -> Empty
+Text1 -> String "21 <Under 255[000D][000A]characters> <[000D][000A]characters>" (len 41)
+Text2 -> String "405 <0123456789012345678901234567890123456789> <3456789[000D][000A]end>" (len 61)
+Text3 -> String "20003 <abcdefghijabcdefghijabcdefghijabcdefghij> <bcdefghijend>" (len 63)
+Label1 -> String "33 <One line[000D][000A]and "another", with [00E6][00F8][00E5]> <r", with [00E6][00F8][00E5]>" (len 53)
+Icon -> String "3 847 847" (len 9)
+MouseIcon -> String "3 847 847" (len 9)
+Picture -> String "1 979 609" (len 9)
+P1.Picture -> String "1 979 609 41 27" (len 15)
+P2.Picture -> String "0 0 0 80 60" (len 11)
+Image1.Picture -> String "1 979 609 80 60" (len 15)
+Image2.Picture -> String "2 1588 1058 60 40" (len 17)
+the form -> String "298416506" (len 9)
+P1 -> String "427253264" (len 9)
+# end

@@ -1,0 +1,6 @@
+# A procedure of the object a Variant holds is found when the program runs (late binding, 0.0.124): Class1 has
+# no Run, error 438 (VB6: Object doesn't support this property or method).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

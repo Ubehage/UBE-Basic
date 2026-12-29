@@ -1,0 +1,9 @@
+# Storing into an element of the array a Function gives (T19.11 part 4c), VB6 measured 2026-12-13: VB6
+# stores into that array, which goes at the end of the statement. The order: the indexes, the value, then
+# the call; errors 9, 13, 11 and the call's own; Let; Strings, Variants, Set of objects into Variants and
+# object elements (the object ends with the array unless it is held elsewhere), Mid$, two indexes for one
+# dimension. The output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

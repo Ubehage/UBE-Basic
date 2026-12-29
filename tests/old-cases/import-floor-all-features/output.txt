@@ -1,0 +1,15 @@
+start
+callbacks on the main thread True
+thread 7 2026-12-25 error 13
+file line one 20
+variant 12 Double
+decimal 24691357802469135780
+date 2026-12-25 True
+split 2 a+b+c 0 heLLo
+math 4 2 FF True
+array 5 999999
+peek 9
+peek at 8: error 5
+error 11
+colour
+end

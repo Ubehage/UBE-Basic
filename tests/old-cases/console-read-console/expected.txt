@@ -1,0 +1,6 @@
+Name: Wörld
+Hello, Wörld (5)
+
+[]
+^Z
+end

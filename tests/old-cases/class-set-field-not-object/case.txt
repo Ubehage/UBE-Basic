@@ -1,0 +1,4 @@
+# Set into an object's field that holds no object (VB6: Object required).
+source = Program.UBE
+compiler-exit = 1
+message = Name is no object variable

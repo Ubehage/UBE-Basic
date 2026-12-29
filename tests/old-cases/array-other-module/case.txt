@@ -1,0 +1,4 @@
+# A Public array of another module, with its module's name and without; its bound is that module's constant.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 15

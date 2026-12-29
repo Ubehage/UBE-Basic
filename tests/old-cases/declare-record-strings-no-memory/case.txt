@@ -1,0 +1,10 @@
+# A record with Strings in a Declare where a copy fails for memory (0.0.263): the DLL points the first String at a
+# 20 MB text, which a program that may commit only 32 MB cannot copy, and the second at a short one. The first keeps
+# its old String, the second is still taken, and the statement fails with error 7 (exit 7; 9 for anything else).
+compiler-exit = 0
+program-exit = 7
+program-memory-limit = 32
+# On Linux the limit is on address space (ulimit -v, the limit plus 16 MB): measured 2026-12-19, the case passes
+# from 28 to 44 MB (24 to 40 with locale C), so 20 + 16 = 36.
+linux-program-memory-limit = 20
+linux-source = ProgramLinux.bas

@@ -1,0 +1,4 @@
+# The same name twice (VB6: Named argument already specified).
+compiler-exit = 1
+message = {source}(7,29): error:
+message = The argument for A of F is given twice

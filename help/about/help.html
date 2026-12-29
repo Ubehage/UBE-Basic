@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-doc-path="about/help.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How to use this help - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#about/help.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../about/index.html">About UBE</a></p>
+<header class="page-head"><h1>How to use this help</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">How to search, read a reference page and run its example.</p>
+<!-- body -->
+<section id="overview">
+<p>The help window has two parts: a search box and a list of all topics on the left, and the current page on the right. All pages are stored on your computer and work without an internet connection.</p>
+<aside class="callout"><strong>The topic list is missing</strong><p>If there is no list on the left, you have opened a single page. Click <strong>Search</strong> at the top of the page, or open <code>index.html</code> in the help folder.</p></aside>
+</section>
+<section><h2 id="find">Searching</h2>
+<ol>
+<li>Click the box <strong>Find a word or topic</strong> and type. The list shows only the topics that match.</li>
+<li>Press Enter to open the page of the keyword you typed. If there is none, the first topic that begins with the typed text opens.</li>
+<li>Press Esc, or click the cross in the box, to show the whole list again.</li>
+</ol>
+<p>The search covers the titles of the topics and their alternative names, not the contents of the pages. If you do not find a topic, try a shorter or more general word, such as <code>date</code>, <code>file</code> or <code>loop</code>. A search for <code>error</code> and a number, such as <code>error 13</code>, finds <a href="../tables/error-numbers.html">Error numbers</a>.</p>
+</section>
+<section><h2 id="index">Contents and index</h2>
+<ul>
+<li>The <a href="../about/contents.html">table of contents</a> lists all pages by subject.</li>
+<li>The <a href="../reference/index.html">index</a> lists all keywords from A to Z. Click a letter, or press its key while the index is open. Operators such as <code>&amp;</code> and <code>\</code> are listed under Symbols.</li>
+</ul>
+</section>
+<section><h2 id="page">Structure of a reference page</h2>
+<p>Every page about a <a href="../about/glossary.html#keyword">keyword</a>, function or object has the same sections in the same order:</p>
+<table>
+<tr><th>Section</th><th>Contents</th></tr>
+<tr><td><strong>Overview</strong></td><td>The purpose, the syntax (see <a href="../about/notation.html">Syntax notation</a>) and the meaning of each part. This section is often sufficient.</td></tr>
+<tr><td><strong>Details</strong></td><td>The exact rules, the errors that can occur, and the differences from VB6</td></tr>
+<tr><td><strong>Example</strong></td><td>A complete program and its output</td></tr>
+<tr><td><strong>See also</strong></td><td>Links to related pages</td></tr>
+</table>
+<p>The bar at the top of a page contains links to its sections. The line above the title shows the position of the page in the table of contents, and the arrows at the bottom lead to the previous and next pages. The badges next to the title show the kind of the page and the <a href="../about/status.html">implementation status</a>: green for implemented, yellow for partly implemented and red for not yet implemented. In lists, a yellow or red dot has the same meaning.</p>
+</section>
+<section><h2 id="examples">Using the examples</h2>
+<p>In every example, the keywords and functions are links to their pages. In the following program, click <code>Mid$</code> or <code>For</code> to open its page, and use the Back button of your browser to return.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Word As String, Turned As String, i As Long
+
+    Console.Show
+    Word = "UBE"
+    For i = Len(Word) To 1 Step -1
+        Turned = Turned &amp; Mid$(Word, i, 1)
+    Next i
+    Console.WriteLine Turned
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>EBU</code></pre>
+<p>To run an example:</p>
+<ol>
+<li>Click <strong>Copy</strong> in the corner of the code.</li>
+<li>Paste the code into an empty file and save it as <code>Try.bas</code>.</li>
+<li>Open a terminal in the same folder and build the program: <code>ube Try.bas Try.exe</code> on Windows, <code>ube Try.bas Try</code> on Linux.</li>
+<li>Run it: <code>.\Try</code> on Windows, <code>./Try</code> on Linux.</li>
+</ol>
+<p><a href="../learn/first-program.html">Your first program</a> explains these steps in detail. The output shown on the pages was produced by running the examples on Windows. If the output can differ on your computer, for example because it contains the current date, the page says so. Code fragments without an output block are parts of a program and cannot be run separately.</p>
+<h3>Try it yourself</h3>
+<p>Run the example above. Then look up the meaning of <code>Step -1</code>, and change the program so that it prints the word forwards. UBE also has a function that reverses a string. Find it with the search box.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../about/status.html">&larr; Implementation status</a><a class="next" href="../about/notation.html">Syntax notation &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

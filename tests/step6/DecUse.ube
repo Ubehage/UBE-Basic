@@ -1,0 +1,4 @@
+Name="DecUse"
+Startup="Sub Main"
+Module=DecUse; DecUse.bas
+Class=DecHolder; DecHolder.cls

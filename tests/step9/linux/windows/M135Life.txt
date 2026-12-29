@@ -1,0 +1,426 @@
+# VB6 measuring run 2026-12-28 13:05:21, LCID 1030, M135Life
+FEmpty.Name -> String "FEmpty" (len 6)
+FEmpty.Caption -> String "UBE m135 FEmpty" (len 15)
+FEmpty.Left -> Single 1080
+FEmpty.Top -> Single 1035
+FEmpty.Width -> Single 5040
+FEmpty.Height -> Single 3585
+FEmpty.ScaleMode -> Integer 1
+FEmpty.ScaleLeft -> Single 0
+FEmpty.ScaleTop -> Single 0
+FEmpty.ScaleWidth -> Single 4800
+FEmpty.ScaleHeight -> Single 3000
+FEmpty.Appearance -> Integer 1
+FEmpty.AutoRedraw -> Boolean False
+FEmpty.BackColor -> Long -2147483633
+FEmpty.ForeColor -> Long -2147483630
+FEmpty.BorderStyle -> Integer 2
+FEmpty.ClipControls -> Boolean True
+FEmpty.ControlBox -> Boolean True
+FEmpty.MinButton -> Boolean True
+FEmpty.MaxButton -> Boolean True
+FEmpty.Enabled -> Boolean True
+FEmpty.Visible -> Boolean False
+FEmpty.Tag -> String "" (len 0)
+FEmpty.KeyPreview -> Boolean False
+FEmpty.HelpContextID -> Long 0
+FEmpty.MousePointer -> Integer 0
+FEmpty.Moveable -> Boolean True
+FEmpty.OLEDropMode -> Integer 0
+FEmpty.PaletteMode -> Integer 0
+FEmpty.RightToLeft -> Boolean False
+FEmpty.ShowInTaskbar -> Boolean True
+FEmpty.StartUpPosition -> Integer 0
+FEmpty.WindowState -> Integer 0
+FEmpty.WhatsThisButton -> Boolean False
+FEmpty.WhatsThisHelp -> Boolean False
+FEmpty.LinkTopic -> String "FEmpty" (len 6)
+FEmpty.LinkMode -> Integer 0
+FEmpty.FontName -> String "MS Sans Serif" (len 13)
+FEmpty.FontSize -> Single 8.25
+FEmpty.FontBold -> Boolean False
+FEmpty.FontItalic -> Boolean False
+FEmpty.FontUnderline -> Boolean False
+FEmpty.FontStrikethru -> Boolean False
+FEmpty.FontTransparent -> Boolean True
+FEmpty.HasDC -> Boolean True
+FEmpty.MDIChild -> Boolean False
+FEmpty.Count -> Long 0
+FEmpty.CurrentX -> Single 0
+FEmpty.CurrentY -> Single 0
+FEmpty.DrawMode -> Integer 13
+FEmpty.DrawStyle -> Integer 0
+FEmpty.DrawWidth -> Integer 1
+FEmpty.FillColor -> Long 0
+FEmpty.FillStyle -> Integer 1
+CommandButton.Name -> String "Command1" (len 8)
+CommandButton.Caption -> String "&One" (len 4)
+CommandButton.Left -> Single 120
+CommandButton.Top -> Single 120
+CommandButton.Width -> Single 1215
+CommandButton.Height -> Single 375
+CommandButton.Appearance -> Integer 1
+CommandButton.BackColor -> Long -2147483633
+CommandButton.Cancel -> Boolean False
+CommandButton.CausesValidation -> Boolean True
+CommandButton.Default -> Boolean False
+CommandButton.DragMode -> Integer 0
+CommandButton.Enabled -> Boolean True
+CommandButton.FontName -> String "MS Sans Serif" (len 13)
+CommandButton.FontSize -> Single 8.25
+CommandButton.HelpContextID -> Long 0
+CommandButton.MaskColor -> Long 12632256
+CommandButton.MousePointer -> Integer 0
+CommandButton.OLEDropMode -> Integer 0
+CommandButton.RightToLeft -> Boolean False
+CommandButton.Style -> Integer 0
+CommandButton.TabIndex -> Long 0
+CommandButton.TabStop -> Boolean True
+CommandButton.Tag -> String "" (len 0)
+CommandButton.ToolTipText -> String "" (len 0)
+CommandButton.UseMaskColor -> Boolean False
+CommandButton.Value -> Boolean False
+CommandButton.Visible -> Boolean True
+CommandButton.WhatsThisHelpID -> Long 0
+CommandButton.Index -> error 343 (Object not an array)
+Label.Name -> String "Label1" (len 6)
+Label.Caption -> String "&Label1" (len 7)
+Label.Alignment -> Integer 0
+Label.Appearance -> Integer 1
+Label.AutoSize -> Boolean False
+Label.BackColor -> Long -2147483633
+Label.BackStyle -> Integer 1
+Label.BorderStyle -> Integer 0
+Label.ForeColor -> Long -2147483630
+Label.DataField -> error 438 (Object doesn't support this property or method)
+Label.DragMode -> Integer 0
+Label.Enabled -> Boolean True
+Label.LinkItem -> error 438 (Object doesn't support this property or method)
+Label.LinkMode -> error 438 (Object doesn't support this property or method)
+Label.LinkTimeout -> error 438 (Object doesn't support this property or method)
+Label.LinkTopic -> error 438 (Object doesn't support this property or method)
+Label.MousePointer -> Integer 0
+Label.OLEDropMode -> Integer 0
+Label.RightToLeft -> Boolean False
+Label.TabIndex -> Long 4
+Label.Tag -> String "" (len 0)
+Label.ToolTipText -> String "" (len 0)
+Label.UseMnemonic -> Boolean True
+Label.Visible -> Boolean True
+Label.WhatsThisHelpID -> Long 0
+Label.WordWrap -> Boolean False
+TextBox.Name -> String "Text1" (len 5)
+TextBox.Text -> String "abc" (len 3)
+TextBox.Alignment -> Integer 0
+TextBox.Appearance -> Integer 1
+TextBox.BackColor -> Long -2147483643
+TextBox.BorderStyle -> Integer 1
+TextBox.CausesValidation -> Boolean True
+TextBox.Enabled -> Boolean True
+TextBox.ForeColor -> Long -2147483640
+TextBox.HideSelection -> Boolean True
+TextBox.Locked -> Boolean False
+TextBox.MaxLength -> LongLong 0
+TextBox.MousePointer -> Integer 0
+TextBox.MultiLine -> Boolean False
+TextBox.OLEDragMode -> Integer 0
+TextBox.OLEDropMode -> Integer 0
+TextBox.PasswordChar -> String "" (len 0)
+TextBox.RightToLeft -> Boolean False
+TextBox.ScrollBars -> Integer 0
+TextBox.SelLength -> LongLong 0
+TextBox.SelStart -> LongLong 0
+TextBox.SelText -> String "" (len 0)
+TextBox.TabIndex -> Long 2
+TextBox.TabStop -> Boolean True
+TextBox.Tag -> String "" (len 0)
+TextBox.ToolTipText -> String "" (len 0)
+TextBox.Visible -> Boolean True
+Command1.Font Is Command1.Font -> Boolean True
+Text1.FontSize after Set Text1.Font = Label1.Font: Label1.FontSize = 14 -> Single 13.5
+Label1.FontBold after Text1.Font.Bold = True -> Boolean True
+Font.Weight -> Integer 700
+Font.Charset -> Integer 0
+Font as a value -> String "MS Sans Serif" (len 13)
+FEmpty.WindowState = -1 -> error 380 (Invalid property value)
+FEmpty.WindowState = 3 -> error 380 (Invalid property value)
+FEmpty.WindowState = 1, read -> Integer 1
+FEmpty.ScaleMode = -1 -> error 380 (Invalid property value)
+FEmpty.ScaleMode = 8 -> error 380 (Invalid property value)
+FEmpty.ScaleMode = 9 -> error 380 (Invalid property value)
+FEmpty.ScaleMode = 10 -> error 380 (Invalid property value)
+FEmpty.ScaleMode = 11 -> error 380 (Invalid property value)
+FEmpty.ScaleMode = 0, read -> Integer 0
+FEmpty.ScaleMode = 1, read -> Integer 1
+FEmpty.MousePointer = 16 -> error 380 (Invalid property value)
+FEmpty.MousePointer = 15, read -> Integer 15
+FEmpty.MousePointer = 99, read -> Integer 99
+FEmpty.MousePointer = 100 -> error 380 (Invalid property value)
+FEmpty.MousePointer = -1 -> error 380 (Invalid property value)
+FEmpty.MousePointer = 0, read -> Integer 0
+FEmpty.Width = -15 -> error 380 (Invalid property value)
+FEmpty.Width = 0, read -> Single 2040
+FEmpty.Width = 100, read -> Single 2040
+FEmpty.Width = 1000000, read -> Single 15660
+CommandButton.Width = -100 -> error 380 (Invalid property value)
+CommandButton.Width = 0, read -> Single 0
+CommandButton.Width = 1000000, read -> Single 1000000
+CommandButton.Width = 300000, read -> Single 300000
+CommandButton.Left = 1000000, read -> Single 1000000
+CommandButton.Left = -300000, read -> Single -300000
+CommandButton.TabIndex = -1 -> error 380 (Invalid property value)
+CommandButton.TabIndex = 100, read -> Long 7
+CommandButton.TabIndex = 4, read -> Long 4
+CommandButton.TabIndex = 0, read -> Long 0
+TabIndex of all -> String "MS Sans Serif Command1=0 Command2=1 Text1=2 Text2=3 Label1=4 Text3=5 Command3=6 Label2=7" (len 88)
+CommandButton.FontSize = 0 -> error 380 (Invalid property value)
+CommandButton.FontSize = -1 -> error 380 (Invalid property value)
+CommandButton.FontSize = 2000, read -> Single 2000.25
+CommandButton.FontSize = 8, read -> Single 8.25
+CommandButton.FontName =  -> error 380 (Invalid property value)
+CommandButton.FontName = No Such Font -> error 380 (Invalid property value)
+CommandButton.FontName = MS Sans Serif, read -> String "MS Sans Serif" (len 13)
+Label.Alignment = 3 -> error 380 (Invalid property value)
+Label.Alignment = -1 -> error 380 (Invalid property value)
+Label.BackStyle = 2 -> error 380 (Invalid property value)
+Label.BackStyle = -1 -> error 380 (Invalid property value)
+Label.BorderStyle = 2 -> error 380 (Invalid property value)
+Label.BorderStyle = 1, read -> Integer 1
+Label.BorderStyle = 0, read -> Integer 0
+TextBox.BorderStyle = 2 -> error 380 (Invalid property value)
+TextBox.BorderStyle = 0, read -> Integer 0
+TextBox.BorderStyle = 1, read -> Integer 1
+Label.Appearance = 2 -> error 380 (Invalid property value)
+Label.Appearance = 0, read -> Integer 0
+Label.Appearance = 1, read -> Integer 1
+FEmpty.BorderStyle = 6 -> error 380 (Invalid property value)
+## x | FEmpty.Initialize FEmpty.Load FCtl.Initialize FCtl.Load FEmpty.Resize FEmpty.Resize FEmpty.QueryUnload 1 FEmpty.Unload FCtl.QueryUnload 1 FCtl.Unload
+ScaleWidth 100: mode, height -> String "0 3000" (len 6)
+twice as wide: ScaleWidth, ScaleLeft, ScaleHeight -> String "200 10 3000" (len 11)
+ScaleX(1, vbUser, vbTwips) -> Single 48
+ScaleX(1), ScaleX(100, 8, 1), ScaleY(1, 5, 4) -> String "3.779528E-02 56.69291 6" (len 23)
+ScaleX(1, 11, 1) -> error 5 (Invalid procedure call or argument)
+## x | FEmpty.Load FEmpty.Resize FEmpty.QueryUnload 1 FEmpty.Unload
+manual: Left, Top -> String "1080 1035" (len 9)
+centre: Left*2+Width, Top*2+Height, screen -> String "7200 5655 15360 11520" (len 21)
+no title: Left, Top, Width, Height, ScaleHeight -> String "1185 1485 4830 3030 3000" (len 24)
+FBare style, exstyle -> String "6830000 40000" (len 13)
+with a Caption: Height, ScaleHeight, style -> String "3585 3000 6C30000" (len 17)
+FEmpty style, exstyle -> String "6CF0000 40100" (len 13)
+## x | FEmpty.Load FCtl.Load FCtl.QueryUnload 1 FCtl.Unload FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  UnloadMe inside Load -> Boolean False
+Show, with UnloadMe in Load -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.QueryUnload 1 FEmpty.Unload FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  ShowMe inside Load -> Boolean True
+Show, with ShowMe in Load -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  Visible inside Load -> Boolean True
+Show, with Visible in Load -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  HideMe inside Load -> Boolean False
+Show, with HideMe in Load -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  LoadMe inside Load -> Boolean False
+Show, with LoadMe in Load -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  SetFocus inside Load -> error 5 (Invalid procedure call or argument)
+Show, with SetFocus in Load -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  Width inside Load -> Boolean False
+Show, with Width in Load -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+Show, with ShowMe in Initialize -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+Show, with UnloadMe in Initialize -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  UnloadMe inside Resize -> error 365 (Unable to unload within this context)
+Show, with UnloadMe in Resize -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+Show, with UnloadMe in Activate -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+  UnloadMe inside Activate -> Boolean False
+##   later | FEmpty.Activate FEmpty.QueryUnload 1 FEmpty.Unload FEmpty.Load
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+Show, with UnloadMe in Paint -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+  UnloadMe inside Paint -> error 365 (Unable to unload within this context)
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+  HideMe inside Resize -> Boolean False
+Show, with HideMe in Resize -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+Show, with HideMe in Activate -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+  HideMe inside Activate -> Boolean False
+##   later | FEmpty.Activate FEmpty.GotFocus
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+Show, with UnloadMe in QueryUnload -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+Show, with UnloadMe in Unload -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## (new) | FEmpty.Terminate
+Show, with ShowMe in Unload -> Empty
+##   Show returned | FEmpty.Initialize FEmpty.Load FEmpty.Resize
+##   later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+##   Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+## x | FEmpty.Terminate
+## Load | FEmpty.Initialize FEmpty.Load
+DoEvents with a hidden form -> Integer 0
+## Visible = True | FEmpty.Resize
+## later | FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+DoEvents with a visible form -> Integer 1
+## Hide |
+## later |
+## Show |
+## later | FEmpty.Paint
+## Show again |
+## later |
+## Refresh | FEmpty.Paint
+## later |
+## Enabled = False |
+## later |
+## Enabled = True |
+## WindowState = 2 | FEmpty.Resize FEmpty.Paint
+Left = 100 while maximized -> error 384 (A form can't be moved or sized while minimized or maximized)
+Width = 3000 while maximized -> error 384 (A form can't be moved or sized while minimized or maximized)
+Move while maximized -> error 384 (A form can't be moved or sized while minimized or maximized)
+## WindowState = 1 | FEmpty.Resize
+minimized: Left Top Width Height -> String "-480000 -480000 2400 420" (len 24)
+Left = 100 while minimized -> error 384 (A form can't be moved or sized while minimized or maximized)
+## WindowState = 0 | FEmpty.Resize FEmpty.Paint
+## Move to the same place |
+## Width the same |
+## Unload | FEmpty.QueryUnload 1 FEmpty.Unload
+SetFocus on a form not shown -> error 5 (Invalid procedure call or argument)
+## FCtl shown | FCtl.Load FCtl.Resize FCtl.Activate Command1.GotFocus FCtl.Paint
+foreground -> Boolean True
+## Text1.SetFocus |
+ActiveControl at once -> String "Text1" (len 5)
+## DoEvents | Command1.LostFocus Text1.GotFocus
+SetFocus on a disabled one -> error 5 (Invalid procedure call or argument)
+SetFocus on an invisible one -> error 5 (Invalid procedure call or argument)
+## x |
+## Text1 (has the focus) disabled | Text1.Validate
+## later | Text1.LostFocus Text2.GotFocus FCtl.Paint
+focus -> String "Text2" (len 5)
+## x | Text2.LostFocus Text1.GotFocus
+## Text1 hidden | Text1.Validate
+## later | Text1.LostFocus Text2.GotFocus FCtl.Paint
+focus -> String "Text2" (len 5)
+## x | Text2.LostFocus Text1.GotFocus
+## FCtl.SetFocus |
+focus -> String "Text1" (len 5)
+## FEmpty.Show | FEmpty.Load FEmpty.Resize Text1.LostFocus FCtl.Deactivate FEmpty.Activate FEmpty.GotFocus FEmpty.Paint
+## FCtl.SetFocus | FEmpty.LostFocus FEmpty.Deactivate FCtl.Activate Text1.GotFocus
+focus -> String "Text1" (len 5)
+## FEmpty.Show | Text1.LostFocus FCtl.Deactivate FEmpty.Activate FEmpty.GotFocus
+## FCtl.Command1.SetFocus | FEmpty.LostFocus FEmpty.Deactivate FCtl.Activate Text1.GotFocus Text1.LostFocus Command1.GotFocus
+focus -> String "Command1" (len 8)
+## Unload FEmpty | FEmpty.QueryUnload 1 FEmpty.Unload
+## Tab on Command1 | Command1.LostFocus Command2.GotFocus [up]
+## Tab | Command2.LostFocus Text1.GotFocus [up]
+## Shift+Tab | Text1.KeyDown 16 1 Text1.Validate Text1.LostFocus Command2.GotFocus [up]
+## x | Command2.LostFocus Command1.GotFocus
+## Enter on Command1 | Command1.Click [up]
+## Space on Command1 | Command1.KeyDown 32 0 Command1.KeyPress 32 [up] Command1.KeyUp 32 0 Command1.Click
+## Alt+X (Command2) | Command1.KeyDown 18 4 Command2.Click Command1.LostFocus Command2.GotFocus [up]
+focus -> String "Command2" (len 8)
+## Alt+O (Command1) | Command1.Click Command2.LostFocus Command1.GotFocus [up] Command1.KeyUp 79 4 Command1.KeyUp 18 0
+focus -> String "Command1" (len 8)
+## X alone on Command1 | Command1.KeyDown 88 0 Command1.KeyPress 120 [up] Command1.KeyUp 88 0
+focus -> String "Command1" (len 8)
+## Alt+L (Label1, then Text3) | Command1.KeyDown 18 4 Command1.LostFocus Text3.GotFocus [up] Text3.KeyUp 76 4 Text3.KeyUp 18 0
+focus -> String "Text3" (len 5)
+## Enter in Text3 (MultiLine), no Default | Text3.KeyDown 13 0 Text3.KeyPress 13 Text3.Change [up] Text3.KeyUp 13 0
+Text3 -> String "[000D][000A]" (len 2)
+Default of 1 and 2 -> String "False True" (len 10)
+## Enter in Text3, Command2 is Default | Command2.Click [up]
+## Ctrl+Enter in Text3 | Text3.KeyDown 17 2 Text3.KeyDown 13 2 Text3.KeyPress 10 Text3.Change [up] Text3.KeyUp 13 2 Text3.KeyUp 17 0
+Text3 -> String "[000D][000A][000D][000A]" (len 4)
+## Ctrl+Tab in Text3 | Text3.KeyDown 17 2 Text3.KeyDown 9 2 Text3.Change [up] Text3.KeyUp 9 2 Text3.KeyUp 17 0
+focus, Text3 -> String "Text3 [000D][000A][000D][000A][0009]" (len 11)
+## x | Text3.LostFocus Text1.GotFocus
+## Enter in Text1, no Default | Text1.KeyDown 13 0 Text1.KeyPress 13 [up] Text1.KeyUp 13 0
+## Esc in Text1, no Cancel | Text1.KeyDown 27 0 Text1.KeyPress 27 [up] Text1.KeyUp 27 0
+## A in Text1 | Text1.KeyDown 65 0 Text1.KeyPress 97 Text1.Change [up] Text1.KeyUp 65 0
+## Shift+A in Text1 | Text1.KeyDown 16 1 Text1.KeyDown 65 1 Text1.KeyPress 65 Text1.Change [up] Text1.KeyUp 65 1 Text1.KeyUp 16 0
+## F1 in Text1 | Text1.KeyDown 112 0 [up] Text1.KeyUp 112 0
+## Left in Text1 | Text1.KeyDown 37 0 [up] Text1.KeyUp 37 0
+## Delete in Text1 | Text1.KeyDown 46 0 Text1.Change [up] Text1.KeyUp 46 0
+## A, KeyPreview | FCtl.KeyDown 65 0 Text1.KeyDown 65 0 FCtl.KeyPress 97 Text1.KeyPress 97 Text1.Change [up] FCtl.KeyUp 65 0 Text1.KeyUp 65 0
+## A, KeyPreview, KeyCode = 0 | FCtl.KeyDown 65 0 FCtl.KeyPress 97 Text1.KeyPress 97 Text1.Change [up] FCtl.KeyUp 65 0 Text1.KeyUp 65 0
+## Tab, Validate cancels | Text1.Validate [up]
+focus -> String "Text1" (len 5)
+## Tab, Validate accepts | Text1.Validate Text1.LostFocus Text2.GotFocus [up]
+focus -> String "Text2" (len 5)
+## x |
+## x | Text2.LostFocus Command2.GotFocus
+## Right on Command2 | Command2.LostFocus Text1.GotFocus [up]
+focus -> String "Text1" (len 5)
+## Left | Text1.KeyDown 37 0 [up] Text1.KeyUp 37 0
+focus -> String "Text1" (len 5)
+## left on the form | FCtl.MouseDown 1 0 [up] FCtl.MouseUp 1 0 FCtl.Click
+## right on the form | FCtl.MouseDown 2 0 [up] FCtl.MouseUp 2 0 FCtl.Click
+## middle on the form | FCtl.MouseDown 4 0 [up] FCtl.MouseUp 4 0 FCtl.Click
+## double on the form | FCtl.MouseDown 1 0 [up] FCtl.MouseUp 1 0 FCtl.Click FCtl.DblClick [up] FCtl.MouseUp 1 0
+## left on a disabled button | FCtl.MouseDown 1 0 [up] FCtl.MouseUp 1 0 FCtl.Click
+## left on Label2 | Text1.Validate Label2.MouseDown 1 [up] Label2.MouseUp 1 Label2.Click
+## right on Label2 | Text1.Validate Label2.MouseDown 2 [up] Label2.MouseUp 2 Label2.Click
+## double on Label2 | Text1.Validate Label2.MouseDown 1 [up] Label2.MouseUp 1 Label2.Click Text1.Validate Label2.DblClick [up] Label2.MouseUp 1
+## left on Label2 disabled | FCtl.MouseDown 1 0 [up] FCtl.MouseUp 1 0 FCtl.Click
+## x |
+## left on Command2 (focus on Text1) | Text1.Validate Command2.MouseDown 1 Text1.LostFocus Command2.GotFocus [up] Command2.Click Command2.MouseUp 1
+## x | Command2.LostFocus Text1.GotFocus
+## left on Command1, Text1.Validate cancels | Text1.Validate [up]
+focus -> String "Text1" (len 5)
+## left on Text1 | Text1.MouseDown 1 [up] Text1.MouseUp 1 Text1.Click
+## double on Text1 | Text1.MouseDown 1 [up] Text1.MouseUp 1 Text1.Click Text1.DblClick [up] Text1.MouseUp 1
+## double on Command1 | Text1.Validate Command1.MouseDown 1 Text1.LostFocus Command1.GotFocus [up] Command1.Click Command1.MouseUp 1 Command1.MouseDown 1 [up] Command1.Click Command1.MouseUp 1
+## Unload FCtl | FCtl.QueryUnload 1 FCtl.Unload
+a control kept after Unload: Caption -> String "&One" (len 4)
+TypeName -> String "CommandButton" (len 13)
+Name -> String "Command1" (len 8)
+## end | FCtl.Load
+# end

@@ -1,0 +1,7 @@
+# A predeclared class (VB_PredeclaredId = True) used from another class, through As Object (late binding), and
+# hidden by a local variable of its name (Dim Kid As Kid); VB_PredeclaredId = False gives no object. The
+# expected output is VB6's (measured 2026-12-12).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

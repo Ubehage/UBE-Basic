@@ -1,0 +1,7 @@
+Type=Exe
+Module=AoErrMain; AoErrMain.bas
+Module=AoOther; AoOther.bas
+Module=AoThird; AoThird.bas
+Class=AoCls; AoCls.cls
+Name="AoErr"
+Console=Yes

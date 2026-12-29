@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/line-method.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Line method - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/line-method.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>Line method</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Draws lines and rectangles.</p>
+<!-- body -->
+<section id="overview">
+<p>Draws a line between two points, or a rectangle that has the two points as opposite corners.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>[object.]Line [[Step](x1, y1)]-[Step](x2, y2)[, [color][, B[F]]]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form, <a href="../forms/picturebox.html">PictureBox</a> or the <a href="../forms/printer.html">Printer</a>. If omitted, the form that contains the code.</dd>
+<dt><code>x1, y1</code></dt><dd>The start of the line. If omitted, the line starts at the current position, <code>CurrentX</code>, <code>CurrentY</code>.</dd>
+<dt><code>x2, y2</code></dt><dd>The end of the line, or the opposite corner of the rectangle.</dd>
+<dt><code>Step</code></dt><dd>Before the first point: the coordinates are relative to the current position. Before the second point: they are relative to the first point.</dd>
+<dt><code>color</code></dt><dd>The color of the line. If omitted, <code>ForeColor</code>.</dd>
+<dt><code>B</code></dt><dd>Draws a rectangle (box). It is filled according to <code>FillStyle</code> and <code>FillColor</code>; by default it is not filled.</dd>
+<dt><code>BF</code></dt><dd>Draws a rectangle that is filled with the color of the line.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The coordinates are in the units of the object. See <a href="../forms/scale.html">Scale members</a>.</li>
+<li>After the call, <code>CurrentX</code> and <code>CurrentY</code> are set to the second point, so that the next line can continue from there.</li>
+<li>If <code>color</code> is omitted before <code>B</code> or <code>BF</code>, both commas are still required: <code>Line (0, 0)-(500, 300), , B</code>.</li>
+<li><code>F</code> cannot be used without <code>B</code>; the compiler rejects it.</li>
+<li><a href="../forms/pens-fills.html">DrawWidth, DrawStyle and DrawMode</a> set the width and pattern of the line, and how its color is combined with the existing drawing.</li>
+<li>The end point of a line that is one pixel wide is not drawn. A line from pixel 10 to pixel 20 colors pixels 10 to 19. A rectangle includes both corners.</li>
+<li>A line wider than one pixel has round ends that extend beyond both points.</li>
+<li>Parts outside the object are clipped. This does not raise an error.</li>
+</ul>
+<h3>Common forms</h3>
+<table>
+<thead><tr><th>Statement</th><th>Result</th></tr></thead>
+<tbody>
+<tr><td><code>Line (0, 0)-(1000, 500)</code></td><td>A line between two points.</td></tr>
+<tr><td><code>Line -(2000, 0)</code></td><td>A line that starts at the current position, for example at the end of the previous line.</td></tr>
+<tr><td><code>Line (100, 100)-Step(800, 400), vbBlue, B</code></td><td>A blue rectangle, 800 wide and 400 high.</td></tr>
+<tr><td><code>Line (100, 100)-Step(800, 400), vbBlue, BF</code></td><td>The same rectangle, filled.</td></tr>
+</tbody>
+</table>
+<p>For a line that is displayed permanently without drawing code, use a <a href="../forms/line-control.html">Line control</a>. <a href="../reference/line-input-file.html">Line Input #</a> is unrelated: it reads a line from a file.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program draws a chart of the temperatures of seven days. It uses all forms of the method: separate lines for the grid, a rectangle for the frame, connected lines for the curve, and filled rectangles for the points.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="week" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FWeek.Show
+End Sub</code></pre>
+<p class="file-name">FWeek.frm</p>
+<pre data-example="week" data-file="FWeek.frm"><code>VERSION 5.00
+Begin VB.Form FWeek
+   AutoRedraw      =   -1  'True
+   BackColor       =   &amp;H00FFFFFF&amp;
+   BorderStyle     =   1  'Fixed Single
+   Caption         =   "Temperatures of a week"
+   ClientHeight    =   3300
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FWeek"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Dim Readings As Variant, k As Long
+
+    Readings = Array(12, 14, 19, 17, 23, 21, 16)
+    ' Days 1 to 7 and temperatures from 0 to 25 degrees, with a margin
+    Scale (0, 28)-(8, -3)
+
+    ' A gray line for every 5 degrees
+    For k = 0 To 25 Step 5
+        Line (1, k)-(7, k), RGB(210, 210, 210)
+    Next
+    ' The frame of the chart: no color argument, but both commas
+    Line (1, 0)-(7, 25), , B
+
+    ' The curve: each line starts at the end of the previous one
+    DrawWidth = 2
+    Line (1, Readings(0))-(2, Readings(1)), vbRed
+    For k = 2 To 6
+        Line -(k + 1, Readings(k)), vbRed
+    Next
+
+    ' The points: filled squares
+    For k = 0 To 6
+        Line (k + 0.95, Readings(k) - 0.5)-Step(0.1, 1), vbBlue, BF
+    Next
+End Sub</code></pre>
+<p>The window displays a red curve with seven blue points in a black frame, over gray lines at every 5 degrees. The points are drawn after the curve, in a separate loop, because each rectangle changes the current position at which the next line of the curve would start.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/circle.html">Circle</a><a href="../forms/pset-point.html">PSet and Point</a><a href="../forms/pens-fills.html">Pen and fill properties</a><a href="../forms/scale.html">Scale members</a><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/line-control.html">Line control</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/scale.html">&larr; Scale members</a><a class="next" href="../forms/circle.html">Circle &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

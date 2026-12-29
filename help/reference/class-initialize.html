@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/class-initialize.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Class_Initialize - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/class-initialize.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>Class_Initialize</h1><div class="metadata"><span class="badge library">Event</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Runs when an object is created.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Private Sub Class_Initialize()
+    [statements]
+End Sub</code></pre>
+<p><code>Class_Initialize</code> is written in a class module. It runs automatically for each new object, before the object can be used.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Class_Initialize</code> runs when an object is created: by <code>Set x = New C</code>, by the first use of a variable declared <a href="../reference/new.html">As New</a>, by the first use of a <a href="../objects/predeclared.html">predeclared object</a>, or by <a href="../reference/createobject.html">CreateObject</a>.</li>
+<li>Before it runs, all variables of the object have their default values: 0, an empty string or <code>Nothing</code>. Use <code>Class_Initialize</code> to assign other initial values and to create the objects that this object needs.</li>
+<li>It has no parameters. To set initial values that depend on the caller, call a method after <code>New</code>, or write a function that creates and initializes the object. See <a href="../objects/creating.html">Creating objects</a>.</li>
+<li>If <code>Class_Initialize</code> ends with an unhandled error, the object is not created. The error is passed to the statement that creates the object, the variable keeps its previous value, and <a href="../reference/class-terminate.html">Class_Terminate</a> does not run.</li>
+<li>Events raised in <code>Class_Initialize</code> have no effect, because no listener can be connected yet.</li>
+<li>Forms use <a href="../forms/form-events.html">Form_Initialize</a> instead.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, a dice cup creates its own dice when it is initialized, so it is ready for use immediately.</p>
+<p class="file-name">DiceCup.cls</p>
+<pre data-example="main" data-file="DiceCup.cls"><code>Option Explicit
+
+Private mDice As Collection
+Private mSides As Long
+
+Private Sub Class_Initialize()
+    Dim i As Long
+    mSides = 6                          ' six-sided dice
+    Set mDice = New Collection
+    For i = 1 To 5
+        mDice.Add 1                     ' initially, each die shows 1
+    Next i
+End Sub
+
+Public Property Get Sum() As Long
+    Dim D As Variant
+    For Each D In mDice
+        Sum = Sum + D
+    Next D
+End Property
+
+Public Property Get Highest() As Long
+    Highest = mDice.Count * mSides
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Cup As DiceCup
+
+    Console.Show
+    Set Cup = New DiceCup               ' Class_Initialize runs here
+    Console.WriteLine "The dice show " &amp; Cup.Sum &amp; " of " &amp; Cup.Highest
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The dice show 5 of 30</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/object-life.html">Lesson: Lifetime of objects</a><a href="../reference/class-terminate.html">Class_Terminate</a><a href="../reference/new.html">New</a><a href="../objects/creating.html">Creating objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/withevents.html">&larr; WithEvents</a><a class="next" href="../reference/class-terminate.html">Class_Terminate &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

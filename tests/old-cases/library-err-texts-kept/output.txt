@@ -1,0 +1,6 @@
+Split 2: 1234 [MySrc] [MyDesc] [MyHelp] 77
+compare 0: 1234 [MySrc] [MyDesc] [MyHelp] 77
+InStr 4: 1234 [MySrc] [MyDesc] [MyHelp] 77
+CStr 15: 1234 [MySrc] [MyDesc] [MyHelp] 77
+Format 012: 1234 [MySrc] [MyDesc] [MyHelp] 77
+Join a-b-c: 1234 [MySrc] [MyDesc] [MyHelp] 77

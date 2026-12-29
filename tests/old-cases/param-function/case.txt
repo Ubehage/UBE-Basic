@@ -1,0 +1,3 @@
+# A Function with three parameters (VB6: 123).
+compiler-exit = 0
+program-exit = 123

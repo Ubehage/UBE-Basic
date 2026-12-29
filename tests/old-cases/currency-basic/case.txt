@@ -1,0 +1,10 @@
+# Currency (T19.6a and b), checked against real VB6 (2026-12-11; this program, with WriteLine printing to a file,
+# gave this output in VB6 with commas for points, da-DK): storing Doubles and Singles (their exact value rounded half to even to 4
+# places), @ numbers (their digits rounded half to even), + - * / \ Mod ^ with every number type (Currency
+# with a Single or Double gives a Currency for + and -, a Double for *), comparisons (as Currency), If,
+# Boolean, rounding into whole numbers, text with &, parameters, ByRef, Function values, arrays, records,
+# module variables, For counters with and without Step, Select Case.
+# Since 0.0.283 Len of a record is its size as laid out, as LenB (owner, 2026-12-20): Len(R) 16 (VB6: 9).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

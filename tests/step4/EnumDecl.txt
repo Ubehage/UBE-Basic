@@ -1,0 +1,4 @@
+tests/step4/EnumDecl.bas(7): error: the name A is declared twice in this module
+tests/step4/EnumDecl.bas(10): error: the name Twice is declared twice in this module
+tests/step4/EnumDecl.bas(18): error: the name Main is declared twice in this module
+tests/step4/EnumDecl.bas(21): error: the name Twice is declared twice in this module

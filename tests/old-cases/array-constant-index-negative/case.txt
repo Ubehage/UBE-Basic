@@ -1,0 +1,4 @@
+# A constant index below the lower bound.
+compiler-exit = 1
+message = {source}(4,12): error:
+message = outside

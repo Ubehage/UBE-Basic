@@ -1,0 +1,7 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Huge; Huge.cls
+Class=Tiny; Tiny.cls
+Startup="Sub Main"
+Name="OwnFrame"
+Console=Yes

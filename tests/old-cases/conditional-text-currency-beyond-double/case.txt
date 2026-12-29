@@ -1,0 +1,5 @@
+# In #If a typed String compared with a Currency is made a Currency from its own digits, so a text beyond even a
+# Double's range is an Overflow, as VB6 gives (measured 2026-12-24, scratchpad t301\fix3\vb6\i3: Overflow at this
+# line). Until 0.0.301 fix round 3 the text was read as a Double first: a Type mismatch.
+compiler-exit = 1
+message = {source}(2,13): error: This is too large for a Currency (922337203685477.5807 at most) (VB6: Overflow).

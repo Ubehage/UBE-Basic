@@ -1,0 +1,4 @@
+# Input # (files) is not supported yet; Line Input # is (T33 part 1).
+compiler-exit = 1
+message = {source}(6,3): error:
+message = Input # (a statement for files) is not supported yet.

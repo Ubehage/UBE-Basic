@@ -1,0 +1,10 @@
+# Late binding: the members of an object As Object, and of a Variant's object, found by name when the program
+# runs: fields, Subs, Functions, properties (Get, Let, Set, with arguments), Optional arguments, ByRef
+# arguments (a variable passed changes, one in parentheses does not), conversions of the arguments, any case
+# of the name, chains (O.Make("x").Twice(5)); errors 91 (Nothing), 438 (no such Public member, a Private one),
+# 450 (too many arguments), 449 (too few), 13, 6, 451, 424 (a Variant without an object), and an error raised
+# by the member itself. The expected output is VB6's (measured 2026-12-12; VB6 wrote 2,5 by its locale).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

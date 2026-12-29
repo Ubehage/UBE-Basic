@@ -1,0 +1,3 @@
+# As Any only for a Declare's parameter: Dim X As Any (VB6: Syntax error, measured 2026-12-18).
+compiler-exit = 1
+message = Program.bas(3,12): error: As Any is only for a parameter of a DLL

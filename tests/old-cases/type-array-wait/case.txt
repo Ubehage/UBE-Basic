@@ -1,0 +1,4 @@
+# A Type waits for a constant of another module, which waits for one of this module; arrays of it wait for the Type.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 2042

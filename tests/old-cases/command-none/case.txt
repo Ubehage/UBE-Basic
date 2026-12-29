@@ -1,0 +1,4 @@
+# Command without anything after the program's name is "" (VB6, measured 2026-12-13).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

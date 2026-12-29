@@ -1,0 +1,6 @@
+# Option Console makes a single source file a console program (owner, 2026-12-15). Seen in a real console
+# window only in the VM (T32); here: the program kind and the output.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+program-subsystem = console

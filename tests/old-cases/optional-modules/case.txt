@@ -1,0 +1,6 @@
+# Optional parameters of another module's procedures: their defaults use that module's Public and
+# Private constants (VB6, measured 2026-12-10); left out at the end and in the middle, with the module in front.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

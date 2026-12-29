@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/datepart.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DatePart - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/datepart.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>DatePart</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns a part of a date, such as the quarter or the week.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>DatePart(interval, date [, firstDayOfWeek [, firstWeekOfYear]])</code></pre>
+<dl>
+<dt><code>interval</code></dt><dd>A string that specifies the part to return, as listed in the table.</dd>
+<dt><code>date</code></dt><dd>The date to evaluate.</dd>
+<dt><code>firstDayOfWeek</code></dt><dd>The first day of the week, specified as one of the <a href="../reference/date-constants.html">Date constants</a>. It is used with <code>"w"</code> and <code>"ww"</code>. The default is Sunday.</dd>
+<dt><code>firstWeekOfYear</code></dt><dd>Defines which week is week 1. It is used with <code>"ww"</code>. The default is the week that contains 1 January.</dd>
+</dl>
+<table><thead><tr><th>Interval</th><th>Returns</th><th>Range</th></tr></thead><tbody>
+<tr><td><code>"yyyy"</code></td><td>Year</td><td>1 to 9999</td></tr>
+<tr><td><code>"q"</code></td><td>Quarter</td><td>1 to 4</td></tr>
+<tr><td><code>"m"</code></td><td>Month</td><td>1 to 12</td></tr>
+<tr><td><code>"y"</code></td><td>Day of the year</td><td>1 to 366</td></tr>
+<tr><td><code>"d"</code></td><td>Day of the month</td><td>1 to 31</td></tr>
+<tr><td><code>"w"</code></td><td>Day of the week</td><td>1 to 7</td></tr>
+<tr><td><code>"ww"</code></td><td>Week of the year</td><td>1 to 54</td></tr>
+<tr><td><code>"h"</code></td><td>Hour</td><td>0 to 23</td></tr>
+<tr><td><code>"n"</code></td><td>Minute</td><td>0 to 59</td></tr>
+<tr><td><code>"s"</code></td><td>Second</td><td>0 to 59</td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Week numbering differs between countries. For ISO 8601 week numbers, which are used in most of Europe, use <code>DatePart("ww", d, vbMonday, vbFirstFourDays)</code>. Without the last two arguments, the function uses the numbering that is common in the United States.</li>
+<li>With ISO 8601 week numbers, the first days of January can belong to week 52 or 53 of the previous year, and the last days of December to week 1 of the next year.</li>
+<li>For the year, month, day, hour, minute and second there are separate functions: <a href="../reference/year-month-day.html">Year, Month and Day</a> and <a href="../reference/hour-minute-second.html">Hour, Minute and Second</a>.</li>
+<li>An invalid <code>interval</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). The same error is raised if <code>firstDayOfWeek</code> is outside the range 0 to 7 with <code>"w"</code> or <code>"ww"</code>, or if <code>firstWeekOfYear</code> is outside the range 0 to 3 with <code>"ww"</code>.</li>
+<li>Returns an <a href="../reference/integer.html">Integer</a>. If <code>date</code> is Null, the result is Null.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>With ISO 8601 week numbers, VB6 returns 53 for a few dates that belong to week 1, such as Monday, 30 December 2019. UBE returns 1.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the quarter and the week number of three delivery dates, with ISO 8601 and with United States week numbering.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Deliveries As Variant, Item As Variant
+
+    Console.Show
+    Deliveries = Array(#2026-12-28#, #2027-01-01#, #2027-05-20#)
+    For Each Item In Deliveries
+        Console.WriteLine Item &amp; "  quarter " &amp; DatePart("q", Item) &amp; _
+            "  week " &amp; DatePart("ww", Item, vbMonday, vbFirstFourDays) &amp; _
+            "  American week " &amp; DatePart("ww", Item)
+    Next Item
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>2026-12-28  quarter 4  week 53  American week 53
+2027-01-01  quarter 1  week 53  American week 1
+2027-05-20  quarter 2  week 20  American week 21</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/year-month-day.html">Year, Month and Day</a><a href="../reference/weekday.html">Weekday</a><a href="../reference/date-constants.html">Date constants</a><a href="../reference/datediff.html">DateDiff</a><a href="../reference/format.html">Format</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/datediff.html">&larr; DateDiff</a><a class="next" href="../reference/year-month-day.html">Year, Month and Day &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,29 @@
+a|track 1700,800,256 A|mv:A.4 w:500
+b|track 1700,980,256 A|mv:A.4 w:500
+c|track 1700,1000,256 A|mv:A.4 w:500
+d|track 100,980,256 A|mv:A.4 w:500
+e|track 1919,1079,256 A|
+f|track 1920,1080,256 A|
+g|track 1700,100,264 A|mv:A.4 w:500
+h|track 100,100,264 A|mv:A.4 w:500
+i|track 50,40,260 A|mv:A.4 w:500
+j|track 1900,1060,260 A|mv:A.4 w:500
+k|track 1910,1060,292 A|mv:A.4 w:500
+l|track 1910,60,296 A|mv:A.4 w:500
+m|track 1910,1070,272 A|mv:A.4 w:500
+n|track 910,20,272 A|mv:A.4 w:500
+o|track 910,1070,272 A|mv:A.4 w:500
+p|track -50,500,256 A|mv:A.4 w:500
+q|track 1700,995,256 A|mv:A.4 w:500
+r|track 1700,951,256 A|mv:A.4 w:500
+s|track 1700,952,256 A|mv:A.4 w:500
+2a|track 1000,700,256 T|mv:T.4 w:500 mv:T.6 w:500
+2b|track 1000,900,256 T|mv:T.4 w:500 mv:T.6 w:500
+2c|track 1000,100,256 T|mv:T.4 w:500 mv:T.6 w:500
+2d|track 1732,100,256 T|mv:T.4 w:500 mv:T.6 w:500
+2e|keys|f10 rt rt rt rt dn lf lf dn
+2f|keys|alt 'o dn dn dn|100,100,200,300
+2g|keys|alt 'o dn dn dn rt rt rt rt|100,900,200,170
+2h|keys|f10 dn rt rt|1600,900,200,170
+2i|keys|f10 dn rt rt rt rt|-20,-10,500,170
+2j|keys|f10 dn 'z 's 'e 's 't|100,100,500,170

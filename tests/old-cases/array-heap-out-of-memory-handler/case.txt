@@ -1,0 +1,4 @@
+# Error 7 reaches the caller's handler.
+compiler-exit = 0
+program-exit = 107
+program-memory-limit = 100

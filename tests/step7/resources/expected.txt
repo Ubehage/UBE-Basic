@@ -1,0 +1,172 @@
+LoadResString(101) "Dansk 101" (9)
+LoadResString(102) "Dansk omega [3A9] end" (17)
+LoadResString(103) error 326 ResProject: Resource with identifier '103' not found
+LoadResString(104) error 326 ResProject: Resource with identifier '104' not found
+LoadResString(200) "Nur Deutsch 200" (15)
+LoadResString(201) "Grin [D83D][DE00] end" (11)
+LoadResString(202) "Two[D][A]lines" (10)
+LoadResString(203) "a[0]b" (3)
+LoadResString(204) "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx..." (5000)
+LoadResString(208) "Neutral 208" (11)
+LoadResString(224) "Deutsch 224" (11)
+LoadResString(240) "French 240" (10)
+LoadResString(0) "Zero" (4)
+LoadResString(1) "One" (3)
+LoadResString(2) error 326 ResProject: Resource with identifier '2' not found
+LoadResString(65535) "Last 65535" (10)
+LoadResString(-1) "Last 65535" (10)
+LoadResString(-2) error 326 ResProject: Resource with identifier '65534' not found
+LoadResString(70000) error 5 ResProject: Invalid procedure call or argument
+LoadResString(-40000) error 5 ResProject: Invalid procedure call or argument
+LoadResString(999) error 326 ResProject: Resource with identifier '999' not found
+LoadResString("101") "Dansk 101" (9)
+LoadResString("#101") error 13 ResProject: Type mismatch
+LoadResString("abc") error 13 ResProject: Type mismatch
+LoadResString(101.5) "Dansk omega [3A9] end" (17)
+LoadResString(102.5) "Dansk omega [3A9] end" (17)
+LoadResString(Empty) "Zero" (4)
+LoadResString(Null) error 94 ResProject: Invalid use of Null
+LoadResString(True) "Last 65535" (10)
+LoadResData(1, 10) Byte() 0 To 4: 1 2 3 4 5
+LoadResData(2, 10) Byte() 0 To -1:
+LoadResData(3, 10) error 326 ResProject: Resource with identifier '3' not found
+LoadResData("1", 10) error 326 ResProject: Resource with identifier '1' not found
+LoadResData("#1", 10) Byte() 0 To 4: 1 2 3 4 5
+LoadResData("NOTES", 10) Byte() 0 To 9: 53 6F 6D 65 20 6E 6F 74 65 73
+LoadResData("notes", 10) Byte() 0 To 9: 53 6F 6D 65 20 6E 6F 74 65 73
+LoadResData("#NOTES", 10) error 326 ResProject: Resource with identifier '#NOTES' not found
+LoadResData(40000, 10) Byte() 0 To 13: 66 6F 72 74 79 20 74 68 6F 75 73 61...
+LoadResData("#40000", 10) Byte() 0 To 13: 66 6F 72 74 79 20 74 68 6F 75 73 61...
+LoadResData(-25536, 10) Byte() 0 To 13: 66 6F 72 74 79 20 74 68 6F 75 73 61...
+LoadResData(70000, 10) error 5 ResProject: Invalid procedure call or argument
+LoadResData("", 10) error 326 ResProject: Resource with identifier '' not found
+LoadResData(1.5, 10) Byte() 0 To -1:
+LoadResData(Empty, 10) error 326 ResProject: Resource with identifier '0' not found
+LoadResData(Null, 10) error 13 ResProject: Type mismatch
+LoadResData(True, 10) error 326 ResProject: Resource with identifier '65535' not found
+LoadResData("#99999", 10) error 326 ResProject: Resource with identifier '#99999' not found
+LoadResData("# 1", 10) Byte() 0 To 4: 1 2 3 4 5
+LoadResData("NOTES", "10") error 326 ResProject: Resource with identifier 'NOTES' not found
+LoadResData("NOTES", "#10") Byte() 0 To 9: 53 6F 6D 65 20 6E 6F 74 65 73
+LoadResData(1, "MYDATA") Byte() 0 To 8: 6D 79 20 64 61 74 61 20 31
+LoadResData(1, "mydata") Byte() 0 To 8: 6D 79 20 64 61 74 61 20 31
+LoadResData(1, "MyData") Byte() 0 To 8: 6D 79 20 64 61 74 61 20 31
+LoadResData(1, 256) Byte() 0 To 7: 74 79 70 65 20 32 35 36
+LoadResData(1, "#256") Byte() 0 To 7: 74 79 70 65 20 32 35 36
+LoadResData(1, "256") error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 0) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, -1) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 70000) error 5 ResProject: Invalid procedure call or argument
+LoadResData(1, "") error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, Empty) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, Null) error 13 ResProject: Type mismatch
+LoadResData(1, 10.4) Byte() 0 To 4: 1 2 3 4 5
+LoadResData(1, True) error 326 ResProject: Resource with identifier '1' not found
+LoadResData("NAMED", "MYDATA") Byte() 0 To 12: 6D 79 20 64 61 74 61 20 6E 61 6D 65...
+LoadResData("named", "mydata") Byte() 0 To 12: 6D 79 20 64 61 74 61 20 6E 61 6D 65...
+LoadResData(5, "MYDATA") Byte() 0 To 9: 64 61 74 61 20 44 61 6E 73 6B
+LoadResData("ABC", 5000) Byte() 0 To 8: 74 79 70 65 20 35 30 30 30
+LoadResData(1, 1) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 2) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 3) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 4) Byte() 0 To 3: 6D 65 6E 75
+LoadResData(1, 5) Byte() 0 To 5: 64 69 61 6C 6F 67
+LoadResData(1, 6) String "One" (3)
+LoadResData(1, 7) Byte() 0 To 6: 66 6F 6E 74 64 69 72
+LoadResData(1, 8) Byte() 0 To 3: 66 6F 6E 74
+LoadResData(1, 9) Byte() 0 To 11: 61 63 63 65 6C 65 72 61 74 6F 72 73
+LoadResData(1, 10) Byte() 0 To 4: 1 2 3 4 5
+LoadResData(1, 11) Byte() 0 To 7: 6D 65 73 73 61 67 65 73
+LoadResData(1, 12) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 13) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 14) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 15) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 17) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 18) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 19) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 20) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 21) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 22) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 23) Byte() 0 To 5: 3C 68 74 6D 6C 3E
+LoadResData(1, 24) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(1, 25) error 326 ResProject: Resource with identifier '1' not found
+LoadResData(101, 2) Byte() 0 To 215: 28 0 0 0 25 0 0 0 15 0 0 0...
+LoadResData(40, 3) Byte() 0 To 295: 28 0 0 0 10 0 0 0 20 0 0 0...
+LoadResData(201, 3) error 326 ResProject: Resource with identifier '201' not found
+LoadResData(201, 14) Byte() 0 To 47: 0 0 1 0 3 0 10 10 10 0 1 0...
+LoadResData(201, 12) error 326 ResProject: Resource with identifier '201' not found
+LoadResData(48, 1) error 326 ResProject: Resource with identifier '48' not found
+LoadResData(301, 1) error 326 ResProject: Resource with identifier '301' not found
+LoadResData(301, 12) Byte() 0 To 19: 0 0 2 0 1 0 20 0 40 0 1 0...
+LoadResData(7, 6) error 326 ResProject: Resource with identifier '7' not found
+LoadResData(101, 6) String "Dansk 101" (9)
+LoadResData(1, 6) String "One" (3)
+LoadResData("PHOTO", 2) Byte() 0 To 2391: 28 0 0 0 25 0 0 0 15 0 0 0...
+LoadResData("#101", 6) error 5 ResProject: Invalid procedure call or argument
+LoadResData("101", 6) error 5 ResProject: Invalid procedure call or argument
+LoadResData("abc", 6) error 5 ResProject: Invalid procedure call or argument
+LoadResData("", 6) error 5 ResProject: Invalid procedure call or argument
+LoadResData(70000, 6) error 5 ResProject: Invalid procedure call or argument
+LoadResData(-1, 6) String "Last 65535" (10)
+LoadResData(999, 6) error 326 ResProject: Resource with identifier '999' not found
+LoadResData(Empty, 6) String "Zero" (4)
+LoadResData(Null, 6) error 13 ResProject: Type mismatch
+LoadResData(101.5, 6) String "Dansk omega [3A9] end" (17)
+LoadResData("# 101", 6) error 5 ResProject: Invalid procedure call or argument
+LoadResData("#101x", 6) error 5 ResProject: Invalid procedure call or argument
+LoadResData("#65637", 6) error 5 ResProject: Invalid procedure call or argument
+LoadResData(101, "#6") error 326 ResProject: Resource with identifier '101' not found
+LoadResData(101, 65542) error 5 ResProject: Invalid procedure call or argument
+LoadResData("#1x", 10) Byte() 0 To 4: 1 2 3 4 5
+LoadResData("#+1", 10) Byte() 0 To 4: 1 2 3 4 5
+LoadResData("#-1", 10) error 326 ResProject: Resource with identifier '#-1' not found
+LoadResData(" #1", 10) error 326 ResProject: Resource with identifier ' #1' not found
+LoadResData("#&H1", 10) error 326 ResProject: Resource with identifier '#&H1' not found
+LoadResData("#", 10) error 326 ResProject: Resource with identifier '#' not found
+LoadResData("#0", 10) error 326 ResProject: Resource with identifier '#0' not found
+LoadResData("#65537", 10) error 326 ResProject: Resource with identifier '#65537' not found
+LoadResData("#1.5", 10) Byte() 0 To 4: 1 2 3 4 5
+LoadResPicture(101, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 972944
+LoadResPicture(102, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 786743
+LoadResPicture(103, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 449770
+LoadResPicture(104, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 565004
+LoadResPicture(105, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 139081
+LoadResPicture(106, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 21219
+LoadResPicture(107, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 21219
+LoadResPicture(108, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 786743
+LoadResPicture(109, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 435626
+LoadResPicture(110, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 285479
+LoadResPicture("PHOTO", 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 403711
+LoadResPicture("photo", 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 403711
+LoadResPicture("#101", 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 972944
+LoadResPicture("101", 0) error 326 ResProject: Resource with identifier '101' not found
+LoadResPicture(101.4, 0) Picture type 1, 979 x 556, handle True, pixels 37 x 21, sum 972944
+LoadResPicture(112, 0) error 481 ResProject: Invalid picture
+LoadResPicture(201, 0) error 326 ResProject: Resource with identifier '201' not found
+LoadResPicture(0, 0) error 326 ResProject: Resource with identifier '0' not found
+LoadResPicture(-1, 0) error 326 ResProject: Resource with identifier '65535' not found
+LoadResPicture(70000, 0) error 5 ResProject: Invalid procedure call or argument
+LoadResPicture("", 0) error 326 ResProject: Resource with identifier '' not found
+LoadResPicture(Empty, 0) error 326 ResProject: Resource with identifier '0' not found
+LoadResPicture(Null, 0) error 13 ResProject: Type mismatch
+LoadResPicture(201, 1) Picture type 3, 847 x 847, handle True, pixels 32 x 32, sum 224220
+LoadResPicture(202, 1) Picture type 3, 847 x 847, handle True, pixels 32 x 32, sum 365015
+LoadResPicture(203, 1) Picture type 3, 847 x 847, handle True, pixels 32 x 32, sum 747440
+LoadResPicture(204, 1) Picture type 3, 847 x 847, handle True, pixels 32 x 32, sum 185565
+LoadResPicture(205, 1) error 326 ResProject: Resource with identifier '205' not found
+LoadResPicture("APPICON", 1) Picture type 3, 847 x 847, handle True, pixels 32 x 32, sum 943215
+LoadResPicture(40, 1) error 326 ResProject: Resource with identifier '40' not found
+LoadResPicture(1, 1) error 326 ResProject: Resource with identifier '1' not found
+LoadResPicture(301, 1) error 326 ResProject: Resource with identifier '301' not found
+LoadResPicture(301, 2) Picture type 3, 847 x 847, handle True, pixels 32 x 32, sum 943215
+LoadResPicture(302, 2) Picture type 3, 847 x 847, handle True, pixels 32 x 32, sum 365015
+LoadResPicture("HAND", 2) Picture type 3, 847 x 847, handle True, pixels 32 x 32, sum 747440
+LoadResPicture(201, 2) error 326 ResProject: Resource with identifier '201' not found
+LoadResPicture(1, 2) error 326 ResProject: Resource with identifier '1' not found
+LoadResPicture(101, 3) error 485 ResProject: Invalid picture type
+LoadResPicture(101, -1) error 485 ResProject: Invalid picture type
+LoadResPicture(101, 100) error 485 ResProject: Invalid picture type
+Image1 37 x 21, icon type 3, mouse type 3
+saved 2406
+shown for five seconds: True
+end

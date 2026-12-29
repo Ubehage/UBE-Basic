@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/shell.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shell - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/shell.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>Shell</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Starts another program.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Shell(commandLine [, windowStyle])
+Shell commandLine [, windowStyle]</code></pre>
+<dl>
+<dt><code>commandLine</code></dt><dd>The program to start, followed by its <a href="../about/glossary.html#command-line-arguments">command-line arguments</a>.</dd>
+<dt><code>windowStyle</code></dt><dd>The initial state of the program's window. If omitted, <code>vbMinimizedFocus</code>.</dd>
+</dl>
+<p>Starts another program and returns its process ID as a <a href="../reference/double.html">Double</a>. Execution continues immediately; <code>Shell</code> does <strong>not</strong> wait until the other program has terminated.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Window state</th></tr>
+<tr><td><code>vbHide</code></td><td>0</td><td>Hidden</td></tr>
+<tr><td><code>vbNormalFocus</code></td><td>1</td><td>Normal size, active</td></tr>
+<tr><td><code>vbMinimizedFocus</code></td><td>2</td><td>Minimized, active</td></tr>
+<tr><td><code>vbMaximizedFocus</code></td><td>3</td><td>Maximized, active</td></tr>
+<tr><td><code>vbNormalNoFocus</code></td><td>4</td><td>Normal size; your window remains active</td></tr>
+<tr><td><code>vbMinimizedNoFocus</code></td><td>6</td><td>Minimized; your window remains active</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Enclose a path that contains spaces in quotation marks. In a string literal, each quotation mark is written twice: <code>Shell """C:\My tools\sort.exe"" list.txt", vbNormalFocus</code>.</li>
+<li>If the program name does not include a folder, Windows searches the folder of your program, the current folder, the Windows system folders and the folders in <code>PATH</code>. On Linux, only the folders in <code>PATH</code> are searched.</li>
+<li><code>Shell</code> can only start programs. To open a document, start the program that opens it. Commands such as <code>dir</code> and <code>copy</code>, and the operators <code>&gt;</code> and <code>|</code>, belong to the command interpreter: <code>Shell "cmd /c dir &gt; list.txt", vbHide</code>. On Linux: <code>Shell "sh -c ""ls &gt; list.txt"""</code>.</li>
+<li>To wait for a result, have the other program write a file and test whether it exists, as in the example, or call <a href="../reference/declare.html">system functions</a>.</li>
+<li>Pass the process ID to <a href="../reference/appactivate.html">AppActivate</a> to activate the window of the program.</li>
+<li><strong>Linux:</strong> <code>windowStyle</code> must be valid, but has no effect.</li>
+<li>Do not include user input in <code>commandLine</code> without validating it. In a command for <code>cmd</code>, a <code>&amp;</code> in the input can start another program.</li>
+</ul>
+<table>
+<tr><th>Error</th><th>Message</th><th>Cause</th></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 5</a></td><td>Invalid procedure call or argument</td><td><code>commandLine</code> is an empty string, a folder or a file that is not a program, or <code>windowStyle</code> is not in the range 0 to 9</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 53</a></td><td>File not found</td><td>The program does not exist</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 94</a></td><td>Invalid use of Null</td><td><code>commandLine</code> is Null</td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program starts the Windows command interpreter, which writes a file. It waits until the file exists and then reads it.</p>
+<pre data-example="main" data-target="windows"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Id As Double, Began As Double, Text As String
+
+    Console.Show
+    ' The file is renamed when it is complete
+    Id = Shell("cmd /c echo Hello from cmd&gt; part.txt" _
+        &amp; "&amp;&amp; ren part.txt answer.txt", vbHide)
+    Console.WriteLine "Started: " &amp; (Id &gt; 0)
+
+    Began = Timer
+    Do While Dir("answer.txt") = "" And Abs(Timer - Began) &lt; 10
+        DoEvents                              ' let other programs run
+    Loop
+
+    Open "answer.txt" For Input As #1
+    Line Input #1, Text
+    Close #1
+    Console.WriteLine Text
+    Kill "answer.txt"
+
+    On Error Resume Next
+    Id = Shell("no-such-program.exe")
+    Console.WriteLine "Error " &amp; Err.Number &amp; ", " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Started: True
+Hello from cmd
+Error 53, File not found</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/appactivate.html">AppActivate</a><a href="../reference/sendkeys.html">SendKeys</a><a href="../reference/command.html">Command</a><a href="../reference/environ.html">Environ</a><a href="../reference/doevents.html">DoEvents</a><a href="../reference/system-constants.html">Shell and IME constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/environ.html">&larr; Environ</a><a class="next" href="../reference/appactivate.html">AppActivate &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

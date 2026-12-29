@@ -1,0 +1,6 @@
+store 255 0
+cbyte 255 0
+down 0 255 6
+up 6 255 6
+var 0 255 6
+false 3 3 0

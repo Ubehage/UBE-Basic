@@ -1,0 +1,8 @@
+# A String for a ByRef number parameter of a DLL goes as a converted copy, as in VB6 (agent's verdict, reviewed; T45
+# item 7; built in 0.0.286, refused until then); a value that does not fit is error 6 before the call. VB6, measured
+# 2026-12-20 (scratchpad b286 m1): CopyL DL, "9", 4 gives 9, CopyI DI, 70000, 2 error 6 and DI 0. On Linux the DLL is
+# libc's memmove.
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

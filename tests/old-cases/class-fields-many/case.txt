@@ -1,0 +1,8 @@
+# Fields of a class that are arrays, records and Variants holding Strings and objects, in a job that lets the
+# program commit only 16 MB: a million objects filled (a quarter with four more objects in those fields, two
+# million in all; else Main returns 1) and ended at the next round, every one (else 2), with the Strings read
+# back (else 3). What the fields hold is given back as each object ends.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 16

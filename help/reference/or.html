@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/or.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Or - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/or.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Or</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Logical disjunction; also combines numbers bit by bit.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = value1 Or value2</code></pre>
+<table>
+<tr><th><code>value1</code></th><th><code>value2</code></th><th>Result </th></tr>
+<tr><td><code>True</code></td><td><code>True</code></td><td><code>True</code> </td></tr>
+<tr><td><code>True</code></td><td><code>False</code></td><td><code>True</code> </td></tr>
+<tr><td><code>False</code></td><td><code>True</code></td><td><code>True</code> </td></tr>
+<tr><td><code>False</code></td><td><code>False</code></td><td><code>False</code> </td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Both operands are always evaluated, even if the first is <code>True</code>.</li>
+<li>Write each comparison in full: <code>x = 1 Or x = 2</code>. The expression <code>x = 1 Or 2</code> compiles but is always true, because 2 is not 0. To compare with many values, <a href="../reference/select-case.html">Select Case</a> is easier to read.</li>
+<li><code>And</code> has higher precedence than <code>Or</code>: <code>A Or B And C</code> means <code>A Or (B And C)</code>.</li>
+<li>With whole numbers, <code>Or</code> is a <a href="../about/glossary.html#bitwise-operation">bitwise operation</a>: a bit of the result is 1 if it is 1 in either operand. <code>12 Or 10</code> is 14. Use it to set bits and to combine options: <code>vbYesNo Or vbQuestion</code>.</li>
+<li><code>True Or Null</code> is <code>True</code>. <code>False Or Null</code> is <a href="../language/null.html">Null</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program determines who has free entry to a museum: children under 12, people aged 67 or over, and everyone on Mondays.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function IsFree(ByVal Age As Long, ByVal DayName As String) _
+        As Boolean
+    IsFree = Age &lt; 12 Or Age &gt;= 67 Or DayName = "Monday"
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Age 9, Friday:  " &amp; IsFree(9, "Friday")
+    Console.WriteLine "Age 40, Friday: " &amp; IsFree(40, "Friday")
+    Console.WriteLine "Age 40, Monday: " &amp; IsFree(40, "Monday")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Age 9, Friday:  True
+Age 40, Friday: False
+Age 40, Monday: True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/and.html">And</a><a href="../reference/xor.html">Xor</a><a href="../reference/not.html">Not</a><a href="../reference/select-case.html">Select Case</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/and.html">&larr; And</a><a class="next" href="../reference/xor.html">Xor &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

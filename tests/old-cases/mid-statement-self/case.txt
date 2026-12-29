@@ -1,0 +1,4 @@
+# The value may come from the String itself (VB6: Mid$(S, 2, 3) = Mid$(S, 1, 3) gives aabcef).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

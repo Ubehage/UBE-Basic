@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/deletesetting.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DeleteSetting - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/deletesetting.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Settings</p>
+<header class="page-head"><h1>DeleteSetting</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Deletes a setting, a section or all settings of a program.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>DeleteSetting appName [, section [, key]]</code></pre>
+<dl>
+<dt><code>appName</code></dt><dd>The name of the program, as in <a href="../reference/savesetting.html">SaveSetting</a>.</dd>
+<dt><code>section</code></dt><dd>The section to delete, or the section that contains <code>key</code>.</dd>
+<dt><code>key</code></dt><dd>The setting to delete.</dd>
+</dl>
+<table>
+<tr><th>Arguments</th><th>Deletes</th></tr>
+<tr><td><code>appName</code>, <code>section</code>, <code>key</code></td><td>One setting</td></tr>
+<tr><td><code>appName</code>, <code>section</code></td><td>The section with all its settings</td></tr>
+<tr><td><code>appName</code></td><td>All settings of the program</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the setting, section or program name does not exist, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised. To ignore this error, use <a href="../reference/on-error.html">On Error Resume Next</a>.</li>
+<li>Specifying <code>key</code> without <code>section</code>, or an empty name, also raises error 5.</li>
+<li>Deleted settings cannot be restored.</li>
+<li>Provide a way for the user to delete all settings, for example when the program is uninstalled.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program deletes one setting, then a section, and then shows the error that is raised when no settings are left.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const PROGRAM_NAME As String = "UbeHelpExample"
+
+Sub Main()
+    Console.Show
+    SaveSetting PROGRAM_NAME, "Player", "Name", "Ida"
+    SaveSetting PROGRAM_NAME, "Player", "Best", 118
+
+    DeleteSetting PROGRAM_NAME, "Player", "Best"
+    Console.WriteLine "Best: " &amp; _
+        GetSetting(PROGRAM_NAME, "Player", "Best", "(forgotten)")
+    Console.WriteLine "Name: " &amp; GetSetting(PROGRAM_NAME, "Player", "Name")
+
+    DeleteSetting PROGRAM_NAME, "Player"
+    Console.WriteLine "Nothing left: " &amp; _
+        IsEmpty(GetAllSettings(PROGRAM_NAME, "Player"))
+    DeleteSetting PROGRAM_NAME
+
+    On Error Resume Next
+    DeleteSetting PROGRAM_NAME
+    Console.WriteLine "Again: error " &amp; Err.Number
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Best: (forgotten)
+Name: Ida
+Nothing left: True
+Again: error 5</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/savesetting.html">SaveSetting</a><a href="../reference/getsetting.html">GetSetting</a><a href="../reference/getallsettings.html">GetAllSettings</a><a href="../library/settings.html">Program settings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/getallsettings.html">&larr; GetAllSettings</a><a class="next" href="../library/financial.html">Financial functions &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

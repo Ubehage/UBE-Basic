@@ -1,0 +1,4 @@
+EmptyIntegerStringString
+SingleString
+StringEmpty
+StringNullString

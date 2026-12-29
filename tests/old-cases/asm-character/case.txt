@@ -1,0 +1,4 @@
+# Asm (T40): a character that is no part of a name, number or symbol of the assembler is refused.
+compiler-exit = 1
+message = {source}(3,16): error:
+message = cannot be used in Asm

@@ -1,0 +1,3 @@
+# Writing through the address of a ByRef parameter changes the caller's variable.
+compiler-exit = 0
+program-exit = 21

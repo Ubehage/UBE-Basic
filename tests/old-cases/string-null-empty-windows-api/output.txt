@@ -1,0 +1,6 @@
+env empty: n 0 lasterr 0
+env null: n 0 lasterr 203
+env empty var: n 0 lasterr 0
+env never set var: n 0 lasterr 203
+ini: [S]
+ini: K=

@@ -1,0 +1,9 @@
+start: DLL 0, literal 0, first 0, length 0, Len 0
+ByVal: DLL 0, literal 0, first 0, length 0, Len 0
+S [] True
+ByVal As Any: DLL 0, literal 0, first 0, length 0, Len 0
+ByVal literal: DLL 0, literal 0, first 0, length 0, Len 0
+ParamArray: DLL 0, literal 0, first 0, length 0, Len 0
+ByRef: the DLL got its own True, S after True
+as a number: DLL 0, literal 0, first 0, length 0, Len 0
+terminator only: DLL 0, literal 0, first 0, length 0, Len 0

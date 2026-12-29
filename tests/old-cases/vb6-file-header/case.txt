@@ -1,0 +1,3 @@
+# A module as VB6 saves it: Attribute VB_Name and Option Explicit.
+compiler-exit = 0
+program-exit = 11

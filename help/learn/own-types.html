@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/own-types.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>User-defined types and enumerations - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/own-types.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>User-defined types and enumerations</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Group related values with Type and name constants with Enum.</p>
+<!-- body -->
+<section id="overview">
+<p>A person has a name, a town and an age. If these values are stored in three separate variables, nothing shows that they belong together. A <strong>user-defined type</strong>, declared with <a href="../reference/type.html">Type</a>, combines them in one variable. An <strong>enumeration</strong>, declared with <a href="../reference/enum.html">Enum</a>, defines names for a set of related numbers.</p>
+</section>
+<section><h2 id="type">User-defined types</h2>
+<pre data-example="type"><code>Option Console
+Option Explicit
+
+Private Type Person
+    FullName As String
+    Town As String
+    Age As Long
+End Type
+
+Sub Main()
+    Dim Friend1 As Person, Twin As Person
+
+    Console.Show
+    Friend1.FullName = "Karen Holm"
+    Friend1.Town = "Aarhus"
+    Friend1.Age = 34
+
+    Twin = Friend1                      ' copies all three fields
+    Twin.FullName = "Kirsten Holm"
+
+    Console.WriteLine Friend1.FullName &amp; ", " &amp; Friend1.Age
+    Console.WriteLine Twin.FullName &amp; ", " &amp; Twin.Age &amp; ", " &amp; Twin.Town
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="type"><code>Karen Holm, 34
+Kirsten Holm, 34, Aarhus</code></pre>
+<p>Declare a Type at the top of the file, before the first procedure. The declaration does not create a variable; it describes the structure of a <code>Person</code>. <code>Dim Friend1 As Person</code> creates a variable of this type. The values that it contains are its <strong>fields</strong>. To access a field, write a dot and its name after the variable: <code>Friend1.Age</code>.</p>
+</section>
+<section><h2 id="with">The With statement</h2>
+<p>If several statements use the same variable, <a href="../reference/with.html">With</a> avoids the repetition of its name. Between <code>With</code> and <code>End With</code>, a name that starts with a dot refers to a field of that variable:</p>
+<pre><code>With Friend1
+    .FullName = "Karen Holm"
+    .Town = "Aarhus"
+    .Age = 34
+End With</code></pre>
+</section>
+<section><h2 id="list">Arrays of a user-defined type</h2>
+<p>An <a href="../learn/arrays.html">array</a> of a user-defined type corresponds to a table: each element is a row, and the fields are the columns.</p>
+<pre data-example="list"><code>Option Console
+Option Explicit
+
+Private Type Product
+    Title As String
+    Price As Currency
+    Stock As Long
+End Type
+
+Sub Main()
+    Dim Shop(1 To 3) As Product, I As Long, Worth As Currency
+
+    Console.Show
+    SetProduct Shop(1), "Lamp", 249, 4
+    SetProduct Shop(2), "Chair", 599.5, 10
+    SetProduct Shop(3), "Clock", 129, 0
+
+    For I = 1 To 3
+        If Shop(I).Stock = 0 Then
+            Console.WriteLine Shop(I).Title &amp; " is sold out"
+        Else
+            Console.WriteLine Shop(I).Title &amp; " costs " &amp; Shop(I).Price
+        End If
+        Worth = Worth + Shop(I).Price * Shop(I).Stock
+    Next I
+    Console.WriteLine "Everything is worth " &amp; Worth
+End Sub
+
+Private Sub SetProduct(ByRef Item As Product, ByVal Title As String, _
+        ByVal Price As Currency, ByVal Stock As Long)
+    Item.Title = Title
+    Item.Price = Price
+    Item.Stock = Stock
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="list"><code>Lamp costs 249
+Chair costs 599.5
+Clock is sold out
+Everything is worth 6991</code></pre>
+<p>A value of a user-defined type is always passed <a href="../learn/parameters.html">ByRef</a>. A function can also return such a value: <code>Private Function ReadPerson() As Person</code>.</p>
+<p><code>Private</code> means that the type can be used only in this file. The procedures that use it in their parameters are Private for the same reason. <a href="../learn/several-files.html">Programs with several files</a> shows how to declare types for the whole program.</p>
+</section>
+<section><h2 id="enum">Enumerations</h2>
+<p>A traffic light is red, yellow or green. A program could represent these states by the numbers 0, 1 and 2, but the meaning of the numbers would not be visible in the source code. An Enum defines a name for each number:</p>
+<pre data-example="enum"><code>Option Console
+Option Explicit
+
+Private Enum Light
+    Red
+    Yellow
+    Green
+End Enum
+
+Sub Main()
+    Dim Signal As Light, I As Long
+
+    Console.Show
+    Signal = Red
+    For I = 1 To 4
+        Console.WriteLine Advice(Signal)
+        If Signal = Green Then Signal = Red Else Signal = Signal + 1
+    Next I
+End Sub
+
+Private Function Advice(ByVal Signal As Light) As String
+    Select Case Signal
+        Case Red: Advice = "Stop"
+        Case Yellow: Advice = "Wait"
+        Case Green: Advice = "Drive"
+    End Select
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="enum"><code>Stop
+Wait
+Drive
+Stop</code></pre>
+<p>The first name has the value 0, and each following name has a value that is one higher. You can also specify a value: <code>Green = 5</code>. A colon separates two statements on one line, which is suitable for short cases like these.</p>
+<p>A variable of an Enum type stores a whole number, like a Long. UBE does not check whether the number belongs to the enumeration: a variable of type <code>Light</code> can also store 17.</p>
+</section>
+<section><h2 id="nested">Nested types</h2>
+<p>A field can itself have a user-defined type. To access the inner fields, write the names from the outside to the inside, separated by dots:</p>
+<pre data-example="nested"><code>Option Console
+Option Explicit
+
+Private Type Place
+    X As Double
+    Y As Double
+End Type
+
+Private Type Ship
+    Title As String
+    Position As Place
+End Type
+
+Sub Main()
+    Dim Ferry As Ship
+
+    Console.Show
+    Ferry.Title = "Aurora"
+    Ferry.Position.X = 3
+    Ferry.Position.Y = 4
+    Console.WriteLine Ferry.Title &amp; " is " &amp; _
+        Sqr(Ferry.Position.X ^ 2 + Ferry.Position.Y ^ 2) &amp; " miles from port"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="nested"><code>Aurora is 5 miles from port</code></pre>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Declare a Type for a book with title, author and year. Store three books in an array and print the oldest one.</li>
+<li>Declare an Enum for the suits of playing cards, and write a function that returns the name of a suit.</li>
+</ul>
+<details><summary>Answer to the first exercise</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Private Type Book
+    Title As String
+    Author As String
+    Printed As Long
+End Type
+
+Sub Main()
+    Dim Books(1 To 3) As Book, I As Long, Oldest As Long
+
+    Console.Show
+    Books(1).Title = "Emma"
+    Books(1).Author = "Jane Austen"
+    Books(1).Printed = 1815
+    Books(2).Title = "Frankenstein"
+    Books(2).Author = "Mary Shelley"
+    Books(2).Printed = 1818
+    Books(3).Title = "Candide"
+    Books(3).Author = "Voltaire"
+    Books(3).Printed = 1759
+
+    Oldest = 1
+    For I = 2 To 3
+        If Books(I).Printed &lt; Books(Oldest).Printed Then Oldest = I
+    Next I
+    Console.WriteLine Books(Oldest).Title &amp; " by " &amp; Books(Oldest).Author
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>Candide by Voltaire</code></pre>
+<p><code>Oldest</code> stores the index of the oldest book, not its year. With the index, the program can access all fields of the book.</p>
+</details>
+<p><a href="../learn/first-class.html">Classes</a>, the subject of a later lesson, extend this concept: they combine data with the procedures that work on it.</p>
+<p>Next: <a href="../learn/scope.html">Scope and lifetime of variables</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/recursion.html">&larr; Recursion</a><a class="next" href="../learn/scope.html">Scope and lifetime of variables &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A comparison of Strings stored in a Boolean and a Long.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

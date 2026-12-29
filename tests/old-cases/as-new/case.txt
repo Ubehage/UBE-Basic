@@ -1,0 +1,10 @@
+# Dim ... As New <class>: the object is made where the variable is first used (not where it is declared, not
+# when unused), and again after Set ... = Nothing: by a call, a field, Is, TypeName, TypeOf, Set P = X, ByVal and
+# ByRef passing, a store into a field (the object first, then the value); not by Set X = ... itself. Local
+# variables, module variables (ended at the program's end), class fields, Type members, fixed and dynamic arrays
+# (ReDim, Preserve, Erase). A Class_Initialize that fails leaves Nothing, and the statement fails. The expected
+# output is VB6's (measured 2026-12-12; the locals are let go of explicitly, as VB6 ends them in the other order).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

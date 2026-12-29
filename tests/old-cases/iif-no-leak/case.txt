@@ -1,0 +1,4 @@
+# IIf gives back the Strings and Variants it is given and gives: a million rounds in 64 MB.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

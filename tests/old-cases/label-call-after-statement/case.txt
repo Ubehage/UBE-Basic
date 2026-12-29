@@ -1,0 +1,3 @@
+# After another statement, a name and a colon is a call (VB6: 2).
+compiler-exit = 0
+program-exit = 2

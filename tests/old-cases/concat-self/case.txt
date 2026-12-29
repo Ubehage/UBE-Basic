@@ -1,0 +1,4 @@
+# S = S & x grows S; 10000 rounds.
+compiler-exit = 0
+no-message = yes
+program-exit = 10000

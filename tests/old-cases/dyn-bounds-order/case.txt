@@ -1,0 +1,3 @@
+# Bounds are worked out left to right, when the ReDim runs.
+compiler-exit = 0
+program-exit = 1

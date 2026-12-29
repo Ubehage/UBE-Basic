@@ -1,0 +1,3 @@
+# PokeLongLong writes 64 bits.
+compiler-exit = 0
+program-exit = 1

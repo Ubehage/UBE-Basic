@@ -1,0 +1,4 @@
+# A Currency number beyond the largest Currency is refused (VB6: Syntax error; measured 2026-12-11).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = The number 922337203685477.5808@ is too large for a Currency (922337203685477.5807 at most)

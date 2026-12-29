@@ -1,0 +1,7 @@
+# Optional Variant parameters of a class's methods (Function, Sub, Property Get) get their defaults when left out:
+# a String, number, Date, a Private constant of the class and a Public one of a module; none: missing. Called
+# through a variable of the class, through Object and inside the class. output.txt is VB6's (measured 2026-12-21).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

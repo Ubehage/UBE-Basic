@@ -1,0 +1,5 @@
+# A whole array stored into a Variant (0.0.174), as VB6 (measured 2026-12-14): a copy of its own, VarType 8192 +
+# its type, TypeName "Long()"; from a Function, Split, into Variant parameters and a ParamArray; error 13 as a value.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

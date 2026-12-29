@@ -1,0 +1,4 @@
+# VB6: a Public Type of another module, also as Module2.TP, and its Public records.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 15

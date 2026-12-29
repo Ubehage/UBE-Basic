@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/longlong.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LongLong - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/longlong.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>LongLong</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A signed whole number of 64 bits.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As LongLong
+Dim name^</code></pre>
+<table>
+<tr><td>Values</td><td>Whole numbers from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807</td></tr>
+<tr><td>Size</td><td>8 bytes (64 bits)</td></tr>
+<tr><td>Initial value</td><td>0</td></tr>
+<tr><td>Type character</td><td><code>^</code></td></tr>
+<tr><td>Conversion</td><td><a href="../reference/clnglng.html">CLngLng and CLngPtr</a></td></tr>
+</table>
+<p>Use LongLong for whole numbers that can exceed the range of a <a href="../reference/long.html">Long</a>, such as disk sizes in bytes, times in milliseconds and large products.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>UBE performs all whole-number <a href="../language/arithmetic.html">calculations</a> in 64 bits, so the result of <code>a * b</code> is already a LongLong. A LongLong is not slower than a Long.</li>
+<li>A result outside the range raises <a href="../tables/error-numbers.html">error 6</a> (Overflow).</li>
+<li>A whole-number literal that is too large for a Long, such as <code>3000000000</code>, is a LongLong.</li>
+<li><a href="../reference/len.html">Len</a>, <a href="../reference/instr.html">InStr</a>, <a href="../reference/lbound-ubound.html">LBound and UBound</a>, <a href="../reference/filelen.html">FileLen</a> and other functions return a LongLong.</li>
+<li>A <a href="../reference/double.html">Double</a> is accurate to 15 digits, a LongLong to 18. A calculation that combines them returns a Double.</li>
+<li>Write spaces around the <a href="../reference/power-operator.html">exponentiation operator</a> after a variable: <code>n ^ 2</code>. In <code>n^2</code>, the <code>^</code> is read as the type character of the name, and the compiler reports an error.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 does not have this type. It corresponds to LongLong in 64-bit Office, but UBE allows a LongLong to be assigned to a Long without a conversion function. Error 6 is raised only if the value does not fit.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the size of a film collection in bytes. The total far exceeds the range of a Long.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Films As Long, BytesPerFilm As LongLong, Total As LongLong
+
+    Console.Show
+    Films = 850
+    BytesPerFilm = 4700000000            ' the size of one DVD
+    Total = Films * BytesPerFilm
+    Console.WriteLine "All films: " &amp; Total &amp; " bytes"
+    Console.WriteLine "In terabytes: " &amp; Total / 1000000000000
+
+    On Error Resume Next
+    Films = Total                        ' a Long cannot hold this
+    Console.WriteLine "As a Long: error " &amp; Err.Number
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>All films: 3995000000000 bytes
+In terabytes: 3.995
+As a Long: error 6</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/long.html">Long</a><a href="../reference/long128.html">Long128</a><a href="../reference/longptr.html">LongPtr</a><a href="../reference/clnglng.html">CLngLng and CLngPtr</a><a href="../language/arithmetic.html">Numeric calculations</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/long.html">&larr; Long</a><a class="next" href="../reference/longptr.html">LongPtr &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

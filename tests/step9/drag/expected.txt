@@ -1,0 +1,85 @@
+# VB6 measuring run 2026-12-28 09:40:23, LCID 1030, B151
+## Cmd1 1 False 0 0
+## Cmd2 0 False 0 0
+## Lab1 1 False 0 0
+## Img1 1 False 0 0
+## Txt1 0 False 0 0
+## Lst1 0 False 0 0
+## Pic2 1 False 0 0
+## Txt2 0 False 0 0
+## Lab3 0 False 0 0
+## Bar1 0 False 0 0
+## Txt3 1 False 0 0
+## Lst2 1 False 0 0
+## Chk1 1 False 0 0
+## Shp1 none
+## Pic1 0 False 0 0
+## Lab2 0 False 0 0
+## Fra1 0 False 0 0
+## Cmd3 0 False 0 0
+DragMode -> Integer 1
+DragMode = 0 -> Integer 0
+DragMode = 1 -> Integer 1
+DragMode = 2 -> error 380 (Invalid property value)
+DragMode = -1 -> error 380 (Invalid property value)
+DragIcon = a bitmap -> error 380 (Invalid property value)
+DragIcon = a metafile -> error 53 (File not found: 'shape.wmf')
+DragIcon = Nothing -> Boolean False
+DragIcon = LoadPicture() -> Integer 0
+DragIcon = an icon -> Integer 3
+Drag 0 without a drag -> Empty
+Drag 2 without a drag -> Empty
+Drag 3 -> error 5 (Invalid procedure call or argument)
+Drag -1 -> error 5 (Invalid procedure call or argument)
+Drag of a shape -> error 438 (Object doesn't support this property or method)
+Drag of a form -> error 438 (Object doesn't support this property or method)
+Drag 1.4 -> Empty
+## events so far |
+## shown | Cmd1.got Cmd1.lost TxtB.got TxtB.lost Cmd1.got Form.move(0) Form.move(0)
+## the button over all, dropped on the bar | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [25 22] Cmd1.over(Cmd1,225,180,2) [60 100] Cmd1.over(Cmd1,225,180,1) Form.over(Cmd1,900,1500,0) [65 105] Form.over(Cmd1,975,1575,2) <pointer 0,0> <shot 1> [65 105] [230 20] Form.over(Cmd1,975,1575,1) Txt1.over(Cmd1,420,120,0) [235 22] Txt1.over(Cmd1,495,150,2) <pointer 0,0> <shot 2> [210 60] Txt1.over(Cmd1,495,150,1) Pic1.over(Cmd1,8,8,0) [212 62] Pic1.over(Cmd1,10,10,2) [215 66] Pic1.over(Cmd1,13,14,2) [220 70] Pic1.over(Cmd1,18,18,2) [250 120] Pic1.over(Cmd1,48,68,2) [360 20] Pic1.over(Cmd1,48,68,1) Lst1.over(Cmd1,120,120,0) [362 22] Lst1.over(Cmd1,150,150,2) [360 115] Lst1.over(Cmd1,150,150,1) Bar1.over(Cmd1,150,75,0) Bar1.DROP(Cmd1,150,75)
+## the button over the rest, dropped outside | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [220 180] Cmd1.over(Cmd1,150,150,1) Cmd3.over(Cmd1,150,0,0) [212 190] Cmd3.over(Cmd1,30,150,2) [222 192] Cmd3.over(Cmd1,180,180,2) [360 160] Cmd3.over(Cmd1,180,180,1) Form.over(Cmd1,5400,2400,0) [362 162] Form.over(Cmd1,5430,2430,2) [360 200] Form.over(Cmd1,5400,3000,2) [362 202] Form.over(Cmd1,5430,3030,2) [360 240] Form.over(Cmd1,5400,3600,2) [460 280] Form.over(Cmd1,6900,4200,2) [600 40] Form.over(Cmd1,6900,4200,1) TxtB.over(Cmd1,870,120,0) [620 60] TxtB.over(Cmd1,870,120,1) Form.over(Cmd1,1500,750,0) [700 60] Form.over(Cmd1,1500,750,1) <pointer 8,8> <shot 3> [20 -100] <pointer 8,8> <shot 4>
+## dropped on the form | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) Form.DROP(Cmd1,900,1500) Form.move(0)
+## dropped on the text | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [230 20] Cmd1.over(Cmd1,150,150,1) Txt1.over(Cmd1,420,120,0) Txt1.DROP(Cmd1,420,120) Txt1.move(0)
+## dropped on a label in the picture box | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [215 66] Cmd1.over(Cmd1,150,150,1) Pic1.over(Cmd1,13,14,0) Pic1.DROP(Cmd1,13,14) Pic1.move(0)
+## dropped on the disabled label | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [360 200] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,5400,3000,0) Form.DROP(Cmd1,5400,3000) Form.move(0)
+## dropped on the disabled text | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [360 160] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,5400,2400,0) Form.DROP(Cmd1,5400,2400) Form.move(0)
+## dropped on the shape | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [360 240] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,5400,3600,0) Form.DROP(Cmd1,5400,3600) Form.move(0)
+## dropped on the text of the other form | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [620 60] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,1500,750,0) Form.DROP(Cmd1,1500,750) Form.move(0)
+## a click without moving | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) <pointer 0,0> <shot 5> Cmd1.DROP(Cmd1,150,150) Cmd1.move(0)
+## out and back | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [20 20] Form.over(Cmd1,900,1500,1) Cmd1.over(Cmd1,150,150,0) Cmd1.DROP(Cmd1,150,150) Cmd1.move(0)
+## A and Esc while dragging | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [65] [27] <pointer 0,0> <shot 6> [65 105] Form.over(Cmd1,975,1575,2) Form.DROP(Cmd1,975,1575) Form.move(0)
+## the right button while dragging | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [65 105] Form.over(Cmd1,975,1575,2) Form.DROP(Cmd1,975,1575) Form.move(0)
+## with the right button | [20 20] Cmd1.move(0) Cmd1.down(2) [60 100] Cmd1.move(2) [65 105] Cmd1.move(2) Cmd1.up(2) Form.move(0)
+## with Shift and Ctrl | [20 20] Cmd1.move(0) Cmd1.key(16) Cmd1.key(17) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) Form.DROP(Cmd1,900,1500) Form.move(0)
+## a double click | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) Cmd1.DROP(Cmd1,150,150) Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) Cmd1.DROP(Cmd1,150,150) Cmd1.move(0)
+## focus |
+## space and Enter on the button | [32] Cmd1.key(32) Cmd1.click Cmd1.move(0) [13] Cmd1.click
+## the label | [20 60] Lab1.move(0) Lab1.over(Lab1,150,150,0) [25 62] Lab1.over(Lab1,225,180,2) [60 100] Lab1.over(Lab1,225,180,1) Form.over(Lab1,900,1500,0) <pointer 0,0> <shot 7> Form.DROP(Lab1,900,1500) Form.move(0)
+## the image with an icon | [20 90] Img1.move(0) Img1.over(Img1,150,150,0) [60 100] Img1.over(Img1,150,150,1) Form.over(Img1,900,1500,0) <pointer 16,16> <shot 8> [230 20] Form.over(Img1,900,1500,1) Txt1.over(Img1,420,120,0) <pointer 16,16> <shot 9> Txt1.DROP(Img1,420,120) Txt1.move(0)
+## the picture box | [20 140] Pic2.move(0) Pic2.over(Pic2,120,120,0) [60 100] Pic2.over(Pic2,120,120,1) Form.over(Pic2,900,1500,0) <pointer 0,0> <shot 10> Form.DROP(Pic2,900,1500) Form.move(0)
+## the text box | [20 210] Txt3.move(0) Txt3.over(Txt3,120,120,0) [60 100] Txt3.over(Txt3,120,120,1) Form.over(Txt3,900,1500,0) <pointer 0,0> <shot 11> Form.DROP(Txt3,900,1500) Form.move(0)
+## the list | [20 245] Lst2.move(0) Lst2.over(Lst2,120,120,0) [60 100] Lst2.over(Lst2,120,120,1) Form.over(Lst2,900,1500,0) <pointer 0,0> <shot 12> Form.DROP(Lst2,900,1500) Form.move(0)
+## the disabled check box | [110 210] Form.move(0) Form.down(1) [60 100] Form.move(1) Form.up(1) Form.click Form.move(0)
+## Drag in MouseDown | [110 20] Cmd2.move(0) Cmd2.down(1) Cmd2.over(Cmd2,150,150,0) after Drag Cmd1.lost Cmd2.got [60 100] Cmd2.over(Cmd2,150,150,1) Form.over(Cmd2,900,1500,0) [65 105] Form.over(Cmd2,975,1575,2) Form.DROP(Cmd2,975,1575) Form.move(0)
+## Drag 1 in MouseDown | [110 20] Cmd2.move(0) Cmd2.down(1) Cmd2.over(Cmd2,150,150,0) after Drag [60 100] Cmd2.over(Cmd2,150,150,1) Form.over(Cmd2,900,1500,0) [65 105] Form.over(Cmd2,975,1575,2) Form.DROP(Cmd2,975,1575) Form.move(0)
+## Drag 1 in MouseDown, a click | [110 20] Cmd2.move(0) Cmd2.down(1) Cmd2.over(Cmd2,150,150,0) after Drag Cmd2.DROP(Cmd2,150,150) Cmd2.move(0)
+## Drag 1 of another in MouseDown | [110 20] Cmd2.move(0) Cmd2.down(1) Txt1.over(Txt1,720,150,0) after Drag <at 250,22> [60 100] Txt1.over(Txt1,720,150,1) Form.over(Txt1,900,1500,0) [65 105] Form.over(Txt1,975,1575,2) Form.DROP(Txt1,975,1575) Form.move(0)
+## Drag 1 without a button | [60 100] Form.move(0) (x1 Cmd2.over(Cmd2,600,180,0) ) <at 140,22> <at 140,22> [65 105] Cmd2.over(Cmd2,600,180,1) Form.over(Cmd2,975,1575,0) <pointer 0,0> <shot 13> [70 105] Form.over(Cmd2,1050,1575,2) [230 20] Form.over(Cmd2,1050,1575,1) Txt1.over(Cmd2,420,120,0) [235 22] Txt1.over(Cmd2,495,150,2) Txt1.DROP(Cmd2,495,150) Txt1.move(0) [240 20] Txt1.move(0)
+## Drag 1 and 2 without a button | [60 100] Form.move(0) (x1 Cmd2.over(Cmd2,600,180,0) ) [65 105] Cmd2.over(Cmd2,600,180,1) Form.over(Cmd2,975,1575,0) [230 20] Form.over(Cmd2,975,1575,1) Txt1.over(Cmd2,420,120,0) (x2 Txt1.DROP(Cmd2,420,120) ) Txt1.move(0) [235 20] Txt1.move(0)
+## Drag 1 and 0 without a button | [60 100] Form.move(0) (x1 Cmd2.over(Cmd2,600,180,0) ) [65 105] Cmd2.over(Cmd2,600,180,1) Form.over(Cmd2,975,1575,0) [230 20] Form.over(Cmd2,975,1575,1) Txt1.over(Cmd2,420,120,0) (x3 ) Txt1.move(0) Txt1.move(0) [235 20] Txt1.move(0)
+## Drag 1 of the label and 2 of the button | [60 100] Form.move(0) (x4 Lab1.over(Lab1,600,150,0) ) <at 50,60> <at 50,60> [65 105] Lab1.over(Lab1,600,150,1) Form.over(Lab1,975,1575,0) [230 20] Form.over(Lab1,975,1575,1) Txt1.over(Lab1,420,120,0) (x2 Txt1.DROP(Lab1,420,120) ) Txt1.move(0) [235 20] Txt1.move(0)
+## Drag 1 of the button, then of the label | [60 100] Form.move(0) (x1 Cmd2.over(Cmd2,600,180,0) ) (x4 Lab1.over(Lab1,600,150,0) ) [65 105] Lab1.over(Lab1,600,150,1) Form.over(Lab1,975,1575,0) [230 20] Form.over(Lab1,975,1575,1) Txt1.over(Lab1,420,120,0) Txt1.DROP(Lab1,420,120) Txt1.move(0)
+## Drag 1 twice | [60 100] Form.move(0) (x7 Cmd2.over(Cmd2,600,180,0) Cmd2.over(Cmd2,600,180,0) ) [65 105] Cmd2.over(Cmd2,600,180,1) Form.over(Cmd2,975,1575,0) Form.DROP(Cmd2,975,1575) Form.move(0)
+## Drag 0 in DragOver | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [65 105] Form.over(Cmd1,975,1575,2) { } Form.move(1) [70 105] Form.move(1) [75 105] Form.move(1) [80 105] Form.move(1)
+## Drag 2 in DragOver | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [65 105] Form.over(Cmd1,975,1575,2) { Form.DROP(Cmd1,975,1575) } Form.move(1) [70 105] Form.move(1) [75 105] Form.move(1) [80 105] Form.move(1)
+## the source hidden in DragOver | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [65 105] Form.over(Cmd1,975,1575,2) { } [70 105] Form.over(Cmd1,1050,1575,2) [75 105] Form.over(Cmd1,1125,1575,2) [80 105] Form.over(Cmd1,1200,1575,2) Form.DROP(Cmd1,1200,1575) Form.move(0)
+## another Drag in DragOver | Form.move(0) [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [65 105] Form.over(Cmd1,975,1575,2) { Txt1.over(Txt1,720,150,0) } [70 105] Txt1.over(Txt1,720,150,1) Form.over(Txt1,1050,1575,0) [75 105] Form.over(Txt1,1125,1575,2) [80 105] Form.over(Txt1,1200,1575,2) Form.DROP(Txt1,1200,1575) Form.move(0)
+## the source disabled in DragOver | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [65 105] Form.over(Cmd1,975,1575,2) { } [70 105] Form.move(1) [75 105] Form.move(1) [80 105] Form.move(1)
+## Drag 1 in DragOver | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) [65 105] Form.over(Cmd1,975,1575,2) { Cmd1.over(Cmd1,600,180,0) } [70 105] Cmd1.over(Cmd1,600,180,1) Form.over(Cmd1,1050,1575,0) [75 105] Form.over(Cmd1,1125,1575,2) [80 105] Form.over(Cmd1,1200,1575,2) Form.DROP(Cmd1,1200,1575) Form.move(0)
+## the form under it hidden | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [620 60] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,1500,750,0) (x5 ) Form.over(Cmd1,1500,750,1) [625 62]
+## the form in pixels | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,60,100,0) [20 60] Form.over(Cmd1,60,100,1) Lab1.over(Cmd1,150,150,0) [230 20] Lab1.over(Cmd1,150,150,1) Txt1.over(Cmd1,420,120,0) Txt1.DROP(Cmd1,420,120) Txt1.move(0)
+## with pointers | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) <pointer 0,0> <shot 14> [230 20] Form.over(Cmd1,900,1500,1) Txt1.over(Cmd1,420,120,0) <pointer 0,0> <shot 15> Txt1.DROP(Cmd1,420,120) Txt1.move(0)
+## with Screen.MousePointer | [20 20] Cmd1.move(0) Cmd1.over(Cmd1,150,150,0) [60 100] Cmd1.over(Cmd1,150,150,1) Form.over(Cmd1,900,1500,0) <pointer 0,0> <shot 16> Form.DROP(Cmd1,900,1500) Form.move(0)
+## the MDI form | Bar.got MDIForm.move(0)
+## over the MDI form | [20 15] Cmd1.move(0) Cmd1.over(Cmd1,120,120,0) [100 20] Cmd1.over(Cmd1,120,120,1) Bar.over(Cmd1,1470,270,0) [100 100] Bar.over(Cmd1,1470,270,1) MDIForm.over(Cmd1,1500,1500,0) [105 100] MDIForm.over(Cmd1,1575,1500,2) <pointer 0,0> <shot 17> MDIForm.DROP(Cmd1,1575,1500) MDIForm.move(0)
+# end

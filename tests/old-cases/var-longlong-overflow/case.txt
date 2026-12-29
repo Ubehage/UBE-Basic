@@ -1,0 +1,3 @@
+# A LongLong that would go past its largest value keeps its value.
+compiler-exit = 0
+program-exit = 7

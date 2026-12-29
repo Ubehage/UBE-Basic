@@ -1,0 +1,4 @@
+# An Enum and a Type of one name (VB6: Ambiguous name detected).
+compiler-exit = 1
+message = {source}(4,6): error:
+message = already the name of the Type

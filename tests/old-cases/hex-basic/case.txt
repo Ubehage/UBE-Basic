@@ -1,0 +1,6 @@
+# Hex$ (and Hex): positive numbers as in VB6; a negative variable, element, member or Function gives the
+# digits of its declared type, as in VB6; a negative number written or calculated counts as a LongLong, 16
+# digits (owner, 2026-12-10; VB6 types those too, Hex$(-1) is "FFFF" there).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

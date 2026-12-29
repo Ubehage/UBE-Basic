@@ -1,0 +1,4 @@
+Name="ArrUse"
+Startup="Sub Main"
+Module=ArrUse; ArrUse.bas
+Class=Holder; Holder.cls

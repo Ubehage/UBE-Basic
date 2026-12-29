@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/close.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Close - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/close.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Close</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Closes one or more files.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Close [[#]fileNumber [, [#]fileNumber] ...]</code></pre>
+<dl>
+<dt><code>fileNumber</code></dt><dd>The <a href="../about/glossary.html#file-number">file number</a> of a file opened with <a href="../reference/open.html">Open</a>. If omitted, all open files are closed.</dd>
+</dl>
+<p>Writes any buffered data to the file, closes it and releases the file number.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Close a file as soon as it is no longer needed. Until then, other programs may be unable to use it, and the last lines may not have been written to it.</li>
+<li>A file number that is not in use is ignored. A number less than 0 or greater than 32767 raises <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number).</li>
+<li>Closing a file removes the locks set by <a href="../reference/lock-unlock.html">Lock</a>.</li>
+<li>If the buffered data cannot be written, Close raises an error, for example <a href="../tables/error-numbers.html">error 61</a> (Disk full). The file is closed nevertheless.</li>
+<li>When a program terminates, including termination by an error, all its files are closed.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program divides a list of names between two files. One Close statement closes both files. The Close statement at the end has no effect, because no file is open.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Guests() As String, k As Long
+
+    Console.Show
+    Guests = Split("Ann,Bo,Carla,David,Eve", ",")
+    Open "a-c.txt" For Output As #1
+    Open "d-z.txt" For Output As #2
+    For k = 0 To UBound(Guests)
+        If Guests(k) &lt; "D" Then Print #1, Guests(k) Else Print #2, Guests(k)
+    Next
+    Close #1, #2                  ' all text is now written to the files
+
+    Console.WriteLine "a-c.txt has " &amp; FileLen("a-c.txt") &amp; " bytes"
+    Console.WriteLine "d-z.txt has " &amp; FileLen("d-z.txt") &amp; " bytes"
+    Close                         ' no file is open: no effect
+    Kill "a-c.txt"
+    Kill "d-z.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>a-c.txt has 16 bytes
+d-z.txt has 12 bytes</code></pre>
+<p>Each name is followed by a line ending of two bytes, so "Ann", "Bo" and "Carla" take 5 + 4 + 7 bytes.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/open.html">Open</a><a href="../reference/reset.html">Reset</a><a href="../reference/flush.html">Flush</a><a href="../reference/freefile.html">FreeFile</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/open.html">&larr; Open</a><a class="next" href="../reference/reset.html">Reset &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# ReDim of a variable that is no array is refused.
+compiler-exit = 1
+message = {source}(3,9): error:
+message = not an array

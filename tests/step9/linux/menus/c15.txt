@@ -1,0 +1,31 @@
+m15|track 150,150,0 A|mv:A.0 ld lu
+m16|track 150,150,0 A|esc
+m17|track 1900,1070,0 A|mv:A.4 w:500
+m18|track 1800,150,0 A|mv:A.4 w:500 mv:A2.0
+m19|track 300,300,8 A|mv:A.4 w:500
+m20|track 300,300,36 A|mv:A.4 w:500
+m21|track 300,300,16 A|mv:A.4 w:500
+m22|track 1900,1070,40 A|
+m23|track -30,-20,0 A|
+m24|track 1950,300,0 A|mv:A.4 w:500
+a|track 150,150,256 A|mv:A.4 w:500 mv:A.1 dn dn up rt lf dn
+b|track 150,150,256 A|mv:A.4 w:500 mv:A.1 up up
+c|track 150,150,256 A|mv:A.4 w:500 mv:A.1 'o 'd
+d|track 150,150,256 A|mv:A.4 w:500 mv:A.1 lf
+e|track 150,150,256 A|mv:A.4 w:500 mv:A.1 rt
+f|track 150,150,256 A|mv:A.4 w:500 mv:A.1 ent
+g|track 150,150,256 A|mv:A.4 w:500 mv:A.1 esc dn
+h|track 150,150,256 A|mv:A.4 w:500 mv:A.1 w:500 mv:A.4 dn
+i|track 150,150,256 A|mv:A.4 w:500 mv:3,3 dn dn
+j|track 150,150,256 A|mv:A.4 w:500 dn up
+k|track 150,150,256 A|mv:A.4 w:500 mv:A2.0 mv:A.4 dn up
+l|track 150,150,256 A|mv:A.4 ld lu ldd lu ld lu
+m|track 150,150,256 A|mv:A.4 ldd lu ld lu
+n|track 150,150,256 A|mv:A.4 ld ld lu lu
+o|track 150,150,256 A|mv:A.0 ldd lu
+p|keys|f10 mv:bar.0 ld lu ldd lu
+q|keys|f10 mv:bar.0 ld lu mv:A.0 rd ru
+r|keys|f10 mv:bar.0 ld lu mv:3,3 rd
+s|track 150,150,258 A|mv:A.4 rd ru mv:A2.1 rd ru mv:A2.0 rd ru
+t|track 150,150,256 A|mv:A.4 rd ru
+u|keys|f10 mv:bar.0 ldd lu

@@ -1,0 +1,4 @@
+# A Boolean cannot be the counter of a For (VB6: Type mismatch when compiling, measured 2026-12-17; until
+# 0.0.233 UBE said "not supported yet").
+compiler-exit = 1
+message = {source}(3,7): error: C is a Boolean; only a variable of a number type can be the counter of a For (VB6: Type mismatch).

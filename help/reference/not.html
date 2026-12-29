@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/not.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Not - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/not.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Not</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Logical negation; inverts each bit of a number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = Not value</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>A condition, or a whole number whose bits are to be inverted.</dd>
+</dl>
+<table>
+<tr><th><code>value</code></th><th><code>Not value</code> </th></tr>
+<tr><td><code>True</code></td><td><code>False</code> </td></tr>
+<tr><td><code>False</code></td><td><code>True</code> </td></tr>
+<tr><td>Null</td><td>Null </td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Not</code> has lower precedence than the comparison operators: <code>Not A = B</code> means <code>Not (A = B)</code>, which is equivalent to <code>A &lt;&gt; B</code>.</li>
+<li>For a number, <code>Not</code> inverts every bit. For signed types, <code>Not n</code> equals <code>-n - 1</code>: <code>Not 0</code> is -1, and <code>Not 5</code> is -6. For a <a href="../reference/byte.html">Byte</a>, <code>Not 5</code> is 250.</li>
+<li>A number with a fractional part is rounded to a whole number first.</li>
+</ul>
+<aside class="callout"><strong>Not with numbers in a condition</strong><p>In a condition, every number except 0 is treated as True. <code>Not 5</code> is -6, which is also treated as True. <code>If Not InStr(s, "x") Then</code> therefore does not test whether "x" is absent. Use a comparison: <code>If InStr(s, "x") = 0 Then</code>.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program opens a door for every card that has not been reported as lost. It then uses <code>Not</code> to clear one bit of a number.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Lost As Boolean, CardNo As Long, Flags As Long
+
+    Console.Show
+    For CardNo = 101 To 103
+        Lost = (CardNo = 102)
+        If Not Lost Then
+            Console.WriteLine "Card " &amp; CardNo &amp; ": the door opens"
+        Else
+            Console.WriteLine "Card " &amp; CardNo &amp; ": the door stays shut"
+        End If
+    Next CardNo
+
+    Flags = 7                            ' the bits 4, 2 and 1 are set
+    Flags = Flags And Not 2              ' clear the bit with the value 2
+    Console.WriteLine "Flags: " &amp; Flags
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Card 101: the door opens
+Card 102: the door stays shut
+Card 103: the door opens
+Flags: 5</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/and.html">And</a><a href="../reference/or.html">Or</a><a href="../reference/if.html">If...Then...Else</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/typeof.html">&larr; TypeOf</a><a class="next" href="../reference/and.html">And &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

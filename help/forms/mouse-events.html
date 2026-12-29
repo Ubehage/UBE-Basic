@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/mouse-events.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mouse events and pointer - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/mouse-events.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Mouse events and pointer</h1><div class="metadata"><span class="badge library">Event</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">MouseDown, MouseMove, MouseUp, MousePointer and MouseIcon.</p>
+<!-- body -->
+<section id="overview">
+<p>These events report the position of the mouse pointer and the state of the mouse buttons. <code>MousePointer</code> and <code>MouseIcon</code> set the shape of the pointer.</p>
+<pre class="syntax"><code>Private Sub object_MouseDown(Button As Integer, Shift As Integer, _
+    X As Single, Y As Single)
+Private Sub object_MouseMove(Button As Integer, Shift As Integer, _
+    X As Single, Y As Single)
+Private Sub object_MouseUp(Button As Integer, Shift As Integer, _
+    X As Single, Y As Single)
+object.MousePointer [= pointer]
+Set object.MouseIcon = picture</code></pre>
+<dl>
+<dt><code>object</code></dt><dd><code>Form</code> or the name of a control.</dd>
+<dt><code>Button</code></dt><dd><code>vbLeftButton</code> (1), <code>vbRightButton</code> (2) or <code>vbMiddleButton</code> (4). In <code>MouseMove</code>, the sum of all buttons that are held down, or 0.</dd>
+<dt><code>Shift</code></dt><dd>The modifier keys that are held down: the sum of <code>vbShiftMask</code> (1), <code>vbCtrlMask</code> (2) and <code>vbAltMask</code> (4).</dd>
+<dt><code>X</code>, <code>Y</code></dt><dd>The position of the pointer, relative to the upper left corner of the object.</dd>
+<dt><code>pointer</code></dt><dd>A value from the <a href="../forms/mouse-events.html#pointer">table below</a>.</dd>
+<dt><code>picture</code></dt><dd>An icon or a cursor, for example from <a href="../forms/loadpicture.html">LoadPicture</a>. It is displayed if <code>MousePointer</code> is <code>vbCustom</code> (99).</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<p>UBE also has events for the mouse wheel and for the pointer entering and leaving an object. See <a href="../forms/system-events.html">Events beyond VB6</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>X</code> and <code>Y</code> are in the unit of the object if it has a <a href="../forms/scale.html">ScaleMode</a>, that is, for a form or a <a href="../forms/picturebox.html">PictureBox</a>. For all other controls they are in twips. They are relative to the object itself: (0, 0) on a button is the upper left corner of the button.</li>
+<li>After a mouse button is pressed on an object, that object receives all mouse events until the button is released, even if the pointer leaves the object. <code>X</code> and <code>Y</code> can then be negative or greater than the size of the object.</li>
+<li>The order of events for a click is <code>MouseDown</code>, <code>MouseUp</code>, <code>Click</code>. For a command button it is <code>MouseDown</code>, <code>Click</code>, <code>MouseUp</code>. A second quick click causes <code>DblClick</code> and <code>MouseUp</code>.</li>
+<li><code>MouseMove</code> occurs frequently, so keep its procedure short. It can also occur when the mouse has not moved.</li>
+<li>To detect that the pointer has entered or left a control, use <a href="../forms/system-events.html#enter">MouseEnter and MouseLeave</a>.</li>
+<li><code>ComboBox</code>, <code>DriveListBox</code>, the scroll bars, <code>Line</code>, <code>Shape</code>, <code>Timer</code> and <code>Menu</code> have no mouse events.</li>
+<li>A control whose <a href="../forms/drag-members.html">DragMode</a> is <code>vbAutomatic</code> receives no events for the left button, because pressing the button starts dragging.</li>
+<li>A disabled control receives no mouse events. Its container, such as the form, receives them instead.</li>
+<li>In a text box, the right button also opens the shortcut menu with Copy and Paste.</li>
+<li>If a <code>Validate</code> event keeps the focus on its control, the click on the other control causes no mouse events.</li>
+</ul>
+<p>To test whether the right button is held down during a move, use <code>And</code>: <code>If (Button And vbRightButton) &lt;&gt; 0 Then</code>.</p>
+</section>
+<section id="pointer"><h2>Pointer shapes</h2>
+<table>
+<thead><tr><th>Value</th><th>Constant</th><th>Pointer</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><code>vbDefault</code></td><td>Default pointer of the object</td></tr>
+<tr><td>1</td><td><code>vbArrow</code></td><td>Arrow</td></tr>
+<tr><td>2</td><td><code>vbCrosshair</code></td><td>Crosshair</td></tr>
+<tr><td>3</td><td><code>vbIbeam</code></td><td>I-beam, as used for text</td></tr>
+<tr><td>4</td><td><code>vbIconPointer</code></td><td>Arrow</td></tr>
+<tr><td>5</td><td><code>vbSizePointer</code></td><td>Four-headed arrow</td></tr>
+<tr><td>6</td><td><code>vbSizeNESW</code></td><td>Double arrow, lower left to upper right</td></tr>
+<tr><td>7</td><td><code>vbSizeNS</code></td><td>Double arrow, vertical</td></tr>
+<tr><td>8</td><td><code>vbSizeNWSE</code></td><td>Double arrow, upper left to lower right</td></tr>
+<tr><td>9</td><td><code>vbSizeWE</code></td><td>Double arrow, horizontal</td></tr>
+<tr><td>10</td><td><code>vbUpArrow</code></td><td>Up arrow</td></tr>
+<tr><td>11</td><td><code>vbHourglass</code></td><td>Busy</td></tr>
+<tr><td>12</td><td><code>vbNoDrop</code></td><td>Not allowed</td></tr>
+<tr><td>13</td><td><code>vbArrowHourglass</code></td><td>Arrow with busy indicator</td></tr>
+<tr><td>14</td><td><code>vbArrowQuestion</code></td><td>Arrow with question mark</td></tr>
+<tr><td>15</td><td><code>vbSizeAll</code></td><td>Four-headed arrow</td></tr>
+<tr><td>99</td><td><code>vbCustom</code></td><td>The picture in <code>MouseIcon</code></td></tr>
+</tbody>
+</table>
+<p>A control whose <code>MousePointer</code> is 0 displays the pointer of the form. <a href="../forms/screen.html">Screen.MousePointer</a> takes precedence over all other settings: set it to <code>vbHourglass</code> during a long operation, and back to <code>vbDefault</code> afterwards. An invalid value raises error 380 (Invalid property value).</p>
+<p>To display your own pointer, assign an icon or a cursor to <code>MouseIcon</code>, and set <code>MousePointer</code> to <code>vbCustom</code>. Any other kind of picture raises error 380. If <code>MouseIcon</code> is empty, the default pointer is displayed.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays a card that can be moved with the mouse. The title bar shows the position of the pointer on the form.</p>
+<p class="file-name">FCard.frm</p>
+<pre data-example="main" data-file="FCard.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FCard
+   Caption         =   "Drag the card"
+   ClientHeight    =   4200
+   ClientWidth     =   6000
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblCard
+      Alignment       =   2
+      BackColor       =   &amp;H00C0FFFF&amp;
+      BorderStyle     =   1
+      Caption         =   "Drag me"
+      Height          =   1200
+      Left            =   2100
+      MousePointer    =   15
+      TabIndex        =   0
+      Top             =   1500
+      Width           =   1800
+   End
+End
+Attribute VB_Name = "FCard"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private GrabX As Single, GrabY As Single       ' offset in the card
+
+Private Sub lblCard_MouseDown(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    GrabX = X
+    GrabY = Y
+End Sub
+
+Private Sub lblCard_MouseMove(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button &lt;&gt; vbLeftButton Then Exit Sub     ' left button only
+    lblCard.Move lblCard.Left + X - GrabX, lblCard.Top + Y - GrabY
+End Sub
+
+Private Sub Form_MouseMove(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    Caption = "Mouse at " &amp; CLng(X) &amp; ", " &amp; CLng(Y)
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FCard.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Over the card, the pointer changes to a four-headed arrow. Hold down the left button and move the mouse: the card follows, and the pointer stays at the same point of the card. While the pointer is over an empty area of the form, the title bar shows its position in twips.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/change-click-scroll.html">Change, Click and Scroll</a> <a href="../forms/drag-and-drop.html">Drag and drop</a> <a href="../forms/mouse-constants.html">Mouse and drag constants</a> <a href="../forms/coordinates.html">Coordinates</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/keyboard-events.html">&larr; Keyboard events</a><a class="next" href="../forms/drag-members.html">Drag members &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

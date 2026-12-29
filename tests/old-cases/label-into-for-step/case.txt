@@ -1,0 +1,3 @@
+# VB6 (measured 1099): the same with a negative step.
+compiler-exit = 0
+program-exit = 1099

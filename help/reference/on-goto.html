@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/on-goto.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>On...GoTo and On...GoSub - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/on-goto.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>On...GoTo and On...GoSub</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Jump to one of several labels, selected by a number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>On number GoTo label1 [, label2] ...
+On number GoSub label1 [, label2] ...</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>The position of the label to jump to: 1 for the first label, 2 for the second, and so on. A number with a fractional part is rounded; a half is rounded to the nearest even number.</dd>
+<dt><code>label1</code>, <code>label2</code></dt><dd><a href="../language/labels.html">Labels</a> or line numbers in the same procedure.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>number</code> is 0 or greater than the number of labels, execution continues with the next statement.</li>
+<li>A number that is negative or greater than 255 raises error 5 (Invalid procedure call or argument). A number outside the range of an <a href="../reference/integer.html">Integer</a> raises error 6 (Overflow).</li>
+<li>After <code>On ... GoSub</code>, <a href="../reference/gosub.html">Return</a> continues at the statement after the <code>On ... GoSub</code> statement, regardless of which label was used.</li>
+<li><a href="../reference/select-case.html">Select Case</a> serves the same purpose more clearly, and also supports strings and ranges.</li>
+<li>The <a href="../reference/on-error.html">On Error</a> statement, which begins with the same keyword, is used for error handling.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a menu with three choices. The number 4 has no label, so execution continues with the next statement.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Choice As Long
+
+    Console.Show
+    For Choice = 1 To 4
+        Console.WriteText Choice &amp; ": "
+        On Choice GoSub Tea, Coffee, Water
+        If Choice &gt; 3 Then Console.WriteLine "not on the menu"
+    Next Choice
+    Exit Sub
+
+Tea:
+    Console.WriteLine "one cup of tea": Return
+Coffee:
+    Console.WriteLine "one cup of coffee": Return
+Water:
+    Console.WriteLine "one glass of water": Return
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>1: one cup of tea
+2: one cup of coffee
+3: one glass of water
+4: not on the menu</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/select-case.html">Select Case</a><a href="../reference/goto.html">GoTo</a><a href="../reference/gosub.html">GoSub...Return</a><a href="../reference/choose.html">Choose</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/gosub.html">&larr; GoSub...Return</a><a class="next" href="../reference/end.html">End &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

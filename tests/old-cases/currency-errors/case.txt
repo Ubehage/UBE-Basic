@@ -1,0 +1,9 @@
+# Currency run-time errors (T19.6a), checked against real VB6 (2026-12-11; this program with On Error Resume
+# Next, a Double for the LongLong): error 6 for a Double, Single or LongLong too large, a sum or product too
+# large (also one beyond 64 bits before rounding), a value too large for the whole number it is stored in;
+# error 11 for / \ and Mod by 0, 6 for 0 / 0. Differences, by UBE's rules: the statement is abandoned (VB6
+# stores infinity for 1 / 0 and 0 / 0), and -C of the smallest Currency is error 6 (VB6 keeps it silently).
+# "large product" needs more than 64 bits before it is rounded back to 4 places.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

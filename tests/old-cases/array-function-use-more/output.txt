@@ -1,0 +1,16 @@
+join a,b,c
+variant text 42 Integer
+bump 102
+end i1
+kept i2
+loop 10
+while 3 4
+case two
+words abc
+raised 5 7
+end i1
+end i2
+end i3
+after 9
+end i2
+done

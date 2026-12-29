@@ -1,0 +1,17 @@
+== LateErr.ube
+tests/step8/errors/LateErr.bas(5): error: an Integer is not an object (an Object is needed)
+tests/step8/errors/LateErr.bas(9): error: For Each over an ErrThing needs a member that gives its enumerator (Attribute VB_UserMemId = -4)
+tests/step8/errors/LateErr.bas(13): error: the variable of a For Each over a Collection or another object must be a Variant or an object variable (as VB6)
+tests/step8/errors/LateErr.bas(20): error: ErrThing has no Property Let Nowhere
+tests/step8/errors/LateErr.bas(24): error: Nothing has no items
+tests/step8/errors/LateErr.bas(27): error: ByRef argument type mismatch: Object given, Long expected
+tests/step8/errors/LateErr.bas(30): error: an index of a Variant cannot be named (what it holds is known only when the program runs)
+== LateErr2.ube
+tests/step8/errors/ErrThing2.cls(6): error: Object cannot be implemented
+== LateErr3.bas
+tests/step8/errors/LateErr3.bas(1): error: As New needs a class, found the end of the line
+tests/step8/errors/LateErr3.bas(4): error: an argument by position cannot follow a named argument (Name:=value), found '2'
+== LateErr4.bas
+tests/step8/errors/LateErr4.bas(3): error: Object cannot be made with New
+== LateErr5.ube
+tests/step8/errors/ErrThing3.cls(6): error: Items has VB_UserMemId = -4, so it must be a Function or Property Get without parameters

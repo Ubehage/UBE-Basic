@@ -1,0 +1,4 @@
+# Mid$ statement errors (VB6: 5): start past the end, start 0, length below 0, an empty String; the String is unchanged.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

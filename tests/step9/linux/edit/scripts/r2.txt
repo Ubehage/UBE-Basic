@@ -1,0 +1,40 @@
+make 200044 200 200 120 4 a\tb\tc\thello\tworld this\tis a long text\r\nz\tx
+l CB 3 10 20 40
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0
+m D6 8 0
+m D6 9 0
+m D6 11 0
+m D6 12 0
+m D6 13 0
+m D6 14 0
+m D6 23 0
+m D6 24 0
+m D6 28 0
+m D6 29 0
+make 200044 200 200 120 4 a\t\t\t\tb\t\r\nz\tx
+l CB 3 10 20 40
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0
+m D6 8 0
+m D6 9 0
+l CB 2 10 20 40
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0
+m D6 8 0
+m D6 9 0

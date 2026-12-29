@@ -1,0 +1,4 @@
+# Exit Do in a For without a Do (VB6: Exit Do not within Do...Loop).
+compiler-exit = 1
+message = {source}(4,5): error:
+message = Exit Do

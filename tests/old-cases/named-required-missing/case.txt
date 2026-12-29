@@ -1,0 +1,4 @@
+# A parameter that is not Optional, not named (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(7,21): error:
+message = A of F is not Optional; give an argument for it

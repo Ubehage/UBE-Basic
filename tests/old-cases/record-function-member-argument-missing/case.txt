@@ -1,0 +1,5 @@
+# A member of a Function's record without parentheses, where the Function needs an argument (VB6: Argument
+# not optional, measured 2026-12-18).
+compiler-exit = 1
+message = {source}(10,10): error:
+message = takes 1 argument; 0 are given

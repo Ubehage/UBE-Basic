@@ -1,0 +1,39 @@
+line-all: ube: made temp/names/n.exe
+line-f-only: Form1.frm(22): error: expected B or BF, found 'F'
+line-fb: Form1.frm(22): error: expected B or BF, found 'FB'
+line-no-end: Form1.frm(22): error: a call statement with more than one argument has no parentheses (or use Call), found the end of the line
+line-no-parens: Form1.frm(22): error: Line needs its places as (x1, y1)-(x2, y2)
+line-late: ube: made temp/names/n.exe
+line-of-button: Form1.frm(22): error: CommandButton has no member Line
+line-text: ube: made temp/names/n.exe
+line-color-text: ube: made temp/names/n.exe
+line-variable-bf: ube: made temp/names/n.exe
+circle-all: ube: made temp/names/n.exe
+circle-no-radius: Form1.frm(22): error: a call statement with more than one argument has no parentheses (or use Call), found the end of the line
+circle-too-many: Form1.frm(22): error: expected the end of the statement, found ','
+pset-all: ube: made temp/names/n.exe
+pset-no-parens: Form1.frm(22): error: PSet needs its place as (x, y)
+point-function: ube: made temp/names/n.exe
+print-tab: ube: made temp/names/n.exe
+print-to-button: Form1.frm(22): error: CommandButton has no member Print
+print-question: ube: made temp/names/n.exe
+print-named: Form1.frm(22): error: expected a value, found ':='
+scale-all: ube: made temp/names/n.exe
+scale-half: Form1.frm(22): error: a call statement with more than one argument has no parentheses (or use Call), found the end of the line
+scale-no-parens: Form1.frm(22): error: Scale needs its places as (x1, y1)-(x2, y2)
+cls-args: Form1.frm(22): error: too many arguments for Cls
+paint-few: Form1.frm(22): error: the argument X1 of PaintPicture is missing
+paint-text: Form1.frm(22): error: a String is not an object (a StdPicture is needed)
+picture-let: ube: made temp/names/n.exe
+picture-text: Form1.frm(22): error: a String is not an object (a StdPicture is needed)
+image-set: Form1.frm(22): error: Form1 has no Property Set Image
+new-picture: ube: made temp/names/n.exe
+new-font: ube: made temp/names/n.exe
+font-picture: ube: made temp/names/n.exe
+hdc-let: Form1.frm(22): error: Form1 has no Property Let hDC
+style-let: Form1.frm(22): error: CommandButton has no Property Let Style
+hasdc-let: Form1.frm(22): error: Form1 has no Property Let HasDC
+button-picture: ube: made temp/names/n.exe
+with-line: ube: made temp/names/n.exe
+currentx-pair: ube: made temp/names/n.exe
+print-question-file: ube: made temp/names/n.exe

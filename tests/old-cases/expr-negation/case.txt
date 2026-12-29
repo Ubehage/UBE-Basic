@@ -1,0 +1,3 @@
+# Negation of a parenthesis, and signs on both sides of *.
+compiler-exit = 0
+program-exit = -4

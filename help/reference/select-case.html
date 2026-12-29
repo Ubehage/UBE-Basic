@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/select-case.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Select Case - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/select-case.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>Select Case</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Executes one of several blocks, depending on a value.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Select Case testValue
+Case item [, item] ...
+    [statements]
+...
+[Case Else
+    [statements]]
+End Select</code></pre>
+<dl>
+<dt><code>testValue</code></dt><dd>The expression to compare. It is evaluated once.</dd>
+<dt><code>item</code></dt><dd>A value or condition to compare with <code>testValue</code>, in one of three forms:</dd>
+</dl>
+<table>
+<tr><th>Item</th><th>Matches if</th></tr>
+<tr><td><code>value</code></td><td>the test value is equal to <code>value</code></td></tr>
+<tr><td><code>low To high</code></td><td>the test value is greater than or equal to <code>low</code> and less than or equal to <code>high</code></td></tr>
+<tr><td><code>Is operator value</code></td><td>the comparison is <code>True</code>, as in <code>Is &gt;= 100</code> </td></tr>
+</table>
+<dl>
+<dt><code>Case Else</code></dt><dd>Its statements are executed if no item matches. It must be the last <code>Case</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Only the statements of the first matching <code>Case</code> are executed. Execution then continues after <code>End Select</code>; it never falls through to the next <code>Case</code>.</li>
+<li>Items separated by commas are alternatives: <code>Case 1, 3, 5 To 9, Is &gt; 20</code>.</li>
+<li>In a range, write the lower value first. <code>Case 5 To 1</code> never matches.</li>
+<li>Items can contain variables and function calls. They are evaluated in order, and only until one matches.</li>
+<li>Strings are compared as with <code>=</code>. The comparison is case-sensitive unless the module contains <a href="../reference/option-compare.html">Option Compare Text</a>. In <code>Case "a" To "m"</code>, the string "mango" does not match, because it sorts after "m".</li>
+<li><a href="../language/null.html">Null</a> matches no item, not even <code>Case Null</code>. Only <code>Case Else</code> is executed.</li>
+<li><code>Select Case True</code> with a condition in each <code>Case</code> executes the block of the first condition that is <code>True</code>.</li>
+<li>After <a href="../reference/on-error.html">On Error Resume Next</a>, if the test value raises an error, <code>Case Else</code> is executed. An item that raises an error does not match.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 first converts each item to the type of the test value, so that <code>Case 1.5</code> matches the Integer 2. In UBE, a <code>Case</code> compares exactly as <code>=</code> does.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program first looks up the price of a cinema ticket for several ages. It then responds to three commands of the kind that a user could enter.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function Price(ByVal Age As Long) As Currency
+    Select Case Age
+    Case Is &lt; 3
+        Price = 0
+    Case 3 To 11, Is &gt;= 67               ' children and old people
+        Price = 6.5
+    Case Else
+        Price = 11
+    End Select
+End Function
+
+Sub Main()
+    Dim Age As Variant, Command1 As Variant
+
+    Console.Show
+    For Each Age In Array(2, 9, 35, 70)
+        Console.WriteLine "Age " &amp; Age &amp; ": " &amp; Price(Age)
+    Next Age
+
+    For Each Command1 In Array("quit", "Help", "dance")
+        Select Case LCase(Command1)
+        Case "help", "?": Console.WriteLine "Ask the staff."
+        Case "quit", "exit": Console.WriteLine "Goodbye."
+        Case Else: Console.WriteLine "I do not know " &amp; Command1
+        End Select
+    Next Command1
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Age 2: 0
+Age 9: 6.5
+Age 35: 11
+Age 70: 6.5
+Goodbye.
+Ask the staff.
+I do not know dance</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/decisions.html">Lesson: Conditional statements</a><a href="../reference/if.html">If...Then...Else</a><a href="../reference/choose.html">Choose</a><a href="../reference/switch.html">Switch</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/if.html">&larr; If...Then...Else</a><a class="next" href="../reference/for-next.html">For...Next &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

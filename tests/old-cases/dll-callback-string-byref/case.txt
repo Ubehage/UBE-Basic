@@ -1,0 +1,11 @@
+# A callback assigns to a String that the running DLL call (CallWindowProcW; Linux: bsearch) holds ByRef (0.0.288):
+# the variable keeps the callback's String, nothing is freed twice or leaked. 0.0.287 copied the callback's String
+# (leaking it) and freed the String the call started with a second time: two later Strings shared one block,
+# then the heap broke (0xC0000374). From text, "" and vbNullString; vbNullString and "" assigned; a String only
+# read; a record's member, a fixed and a dynamic array's element; a nested call with the same String; 2000 rounds.
+# VB6 (measured 2026-12-20) passes a copy and writes it back after the call, so its variable keeps what it held; UBE
+# passes a copy too, but the callback's assignment stays unless the DLL changed its copy (owner's decision; LANGUAGE.md).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

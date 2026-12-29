@@ -1,0 +1,8 @@
+# An untyped constant gets the type a program gives its value in a Variant: a number with a type character its
+# type (5& a Long), a typed constant its type, Booleans joined by Not or And a Boolean, -32768 a Long, a Byte
+# with an Integer an Integer; as VB6 (measured 2026-12-18). K1 * 10000 and 32767 + 1: VB6 says Overflow when
+# compiling; UBE widens a whole number that does not fit its type to the next larger, as its programs do in a
+# Variant (LANGUAGE.md). Before 0.0.249 UBE typed them by their value alone (5& and K4 were Integers).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

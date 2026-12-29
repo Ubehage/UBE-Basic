@@ -1,0 +1,3 @@
+# VB6 (measured): in A(I) = V the index is worked out first, then the value.
+compiler-exit = 0
+program-exit = 125

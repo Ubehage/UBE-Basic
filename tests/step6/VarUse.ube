@@ -1,0 +1,4 @@
+Name="VarUse"
+Startup="Sub Main"
+Module=VarUse; VarUse.bas
+Class=Holder; Holder.cls

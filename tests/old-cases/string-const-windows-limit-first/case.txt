@@ -1,0 +1,11 @@
+# When a Windows program passes its strings' limit, the message names the string that passed it, not a later one
+# (third review of 0.0.295: every later string failed too and the last one's message won, here Module2's "xy"). The
+# limit is lowered to 40 bytes for the test (-windows-strings-limit): Module1's 26 characters pass it. On Linux the
+# limit does not apply: the program is made, 26 + 2.
+source = Program.UBE
+arguments = {source} {output} -windows-strings-limit 40
+compiler-exit = 1
+message = Module1.bas(5,7): error: A Windows program cannot be 2 GB or more, and the string in quotes in line 5 (26 characters, 2 bytes each) would make this one that large
+linux-compiler-exit = 0
+linux-message = none
+linux-program-exit = 28

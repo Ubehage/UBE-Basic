@@ -1,0 +1,10 @@
+tests/step4/FixStrParse.bas(6): error: a Const cannot be a fixed-length String (as VB6), found '*'
+tests/step4/FixStrParse.bas(7): error: a Function cannot give a fixed-length String (as VB6; give it As String), found '*'
+tests/step4/FixStrParse.bas(10): error: the length of a fixed-length String is a whole number or the name of a constant (as VB6), found '('
+tests/step4/FixStrParse.bas(11): error: the length of a fixed-length String is a whole number or the name of a constant (as VB6), found '-'
+tests/step4/FixStrParse.bas(12): error: the length of a fixed-length String is a whole number or the name of a constant (as VB6), found '2.5'
+tests/step4/FixStrParse.bas(13): error: expected the end of the statement, found '('
+tests/step4/FixStrParse.bas(14): error: the length of a fixed-length String is a whole number or the name of a constant (as VB6), found "4"
+tests/step4/FixStrParse.bas(17): error: a parameter cannot be a fixed-length String (as VB6; give it As String), found '*'
+tests/step4/FixStrParse.bas(20): error: a Function or Property cannot give a fixed-length String (as VB6; give it As String), found '*'
+tests/step4/FixStrParse.bas(23): error: a Function or Property cannot give a fixed-length String (as VB6; give it As String), found '*'

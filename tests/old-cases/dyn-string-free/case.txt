@@ -1,0 +1,5 @@
+# The Strings of a dynamic array are given back by ReDim, ReDim Preserve (those it drops), Erase and when the
+# procedure ends: 2000 rounds of 1000 Strings of 2 KB (4 GB in all) in 64 MB.
+compiler-exit = 0
+program-exit = 2000
+program-memory-limit = 64

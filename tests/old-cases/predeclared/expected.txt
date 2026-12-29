@@ -1,0 +1,18 @@
+start
+  init 1
+name a
+same True
+type Kid
+  show a True
+nothing
+  term a
+after
+  init 2
+is nothing False
+name 
+  init 3
+  show b False
+  term 
+set b
+end
+  term b

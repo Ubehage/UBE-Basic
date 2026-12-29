@@ -1,0 +1,4 @@
+# ChrA and AscA in Windows-1252 on every PC, as VB6's Chr and Asc on a Western PC (0.0.136, fixed table 0.0.137).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

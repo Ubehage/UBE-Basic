@@ -1,0 +1,4 @@
+# A new String is empty (VB6: Len 0).
+compiler-exit = 0
+no-message = yes
+program-exit = 0

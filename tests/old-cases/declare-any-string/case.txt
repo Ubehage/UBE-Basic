@@ -1,0 +1,3 @@
+# A String for ByRef As Any: its characters go with ByVal S (VB6 passes the address of its BSTR).
+compiler-exit = 1
+message = Program.bas(13,17): error: This is a String; Src of CopyMemory is ByRef As Any

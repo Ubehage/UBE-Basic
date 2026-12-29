@@ -1,0 +1,4 @@
+# Line Input # without a variable after the number (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,15): error:
+message = Line Input # reads into a variable: Line Input #<number>, <variable>.

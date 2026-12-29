@@ -1,0 +1,3 @@
+# Resume Next after a bad address goes on with the next statement.
+compiler-exit = 0
+program-exit = 15

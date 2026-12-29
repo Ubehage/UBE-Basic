@@ -1,0 +1,4 @@
+# Constants of the module come before the first procedure (VB6: Only comments may appear after End Sub).
+compiler-exit = 1
+message = {source}(4,1): error:
+message = before the first

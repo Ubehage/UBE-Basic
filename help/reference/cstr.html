@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/cstr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CStr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/cstr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Conversion</p>
+<header class="page-head"><h1>CStr</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Converts a value to String.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>CStr(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>Any value except Null.</dd>
+</dl>
+<table>
+<tr><th>Value</th><th>Result</th></tr>
+<tr><td>Number</td><td>The digits, with "." as the decimal separator: <code>1.5</code></td></tr>
+<tr><td>Boolean</td><td><code>True</code> or <code>False</code></td></tr>
+<tr><td>Date without a time</td><td><code>2026-12-28</code></td></tr>
+<tr><td>Date with a time</td><td><code>2026-12-28 14:30:05</code></td></tr>
+<tr><td>Time without a date</td><td><code>14:30:05</code></td></tr>
+<tr><td>Empty Variant</td><td>An empty string</td></tr>
+<tr><td><a href="../reference/cverr.html">Error value</a></td><td><code>Error 5</code></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The result does not depend on the regional settings, so it is suitable for files and for strings that a program reads again. To display values to the user, use <a href="../reference/format.html">Format$</a>, which follows the <a href="../about/glossary.html#regional-settings">regional settings</a>.</li>
+<li>A <a href="../reference/double.html">Double</a> is converted with up to 15 significant digits, a <a href="../reference/single.html">Single</a> with up to 7. Very large and very small numbers are written with an exponent: <code>1E+15</code>.</li>
+<li>The result has no trailing zeros: 2.50 is converted to "2.5".</li>
+<li>The <a href="../reference/concatenation-operator.html">&</a> operator performs the same conversion, so <code>"Total: " &amp; n</code> does not require <code>CStr</code>.</li>
+<li><a href="../reference/str.html">Str$</a> adds a leading space to numbers that are not negative; <code>CStr</code> does not.</li>
+<li>Null raises <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null).</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 converts numbers and dates according to the regional settings, for example to "1,5" and "28-12-2026" on a computer with Danish settings. In UBE the result is the same on every computer.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the sum of the digits of a number. It converts the number to a string to access each digit.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function DigitSum(ByVal Number As Long) As Long
+    Dim Digits As String, Index As Long
+
+    Digits = CStr(Number)
+    For Index = 1 To Len(Digits)
+        DigitSum = DigitSum + CLng(Mid$(Digits, Index, 1))
+    Next Index
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "The digits of 2026 add up to " &amp; DigitSum(2026)
+    ' Conversion of values of other types
+    Console.WriteLine CStr(0.5) &amp; "   " &amp; CStr(1E+20) &amp; "   " &amp; CStr(True)
+    Console.WriteLine CStr(#12/28/2026 2:30:00 PM#)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The digits of 2026 add up to 10
+0.5   1E+20   True
+2026-12-28 14:30:00</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/str.html">Str</a><a href="../reference/format.html">Format</a><a href="../reference/val.html">Val</a><a href="../language/values-as-text.html">Conversion to strings</a><a href="../library/conversion.html">Converting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/cdate.html">&larr; CDate</a><a class="next" href="../reference/cvar.html">CVar &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A member with its Enum's name: E.E is the member (VB6, measured); alone it is the member too (VB6
+# refuses it: Type mismatch).
+compiler-exit = 0
+program-exit = 4

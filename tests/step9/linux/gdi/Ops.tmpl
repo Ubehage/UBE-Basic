@@ -1,0 +1,98 @@
+Attribute VB_Name = "@@"
+Option Explicit
+Public Dc As LongLong, Bits As LongLong
+Private mDib As LongLong, mSrc As LongLong, mSrcDib As LongLong, mSrcBits As LongLong, mMono As LongLong, mMonoBmp As LongLong
+Private mPen As LongLong, mBrush As LongLong, mPat As LongLong, mOldPen As LongLong, mOldBrush As LongLong
+Private mOld1 As LongLong, mOld2 As LongLong, mOld3 As LongLong
+
+Public Sub MakeDib(ByRef Dc As LongLong, ByRef Dib As LongLong, ByRef Bits As LongLong, ByRef Old As LongLong, ByVal W0 As Long, ByVal H0 As Long, ByVal Depth As Long, Tab() As Long)
+    Dim b(0 To 300) As Long, i As Long
+    b(0) = 40: b(1) = W0: b(2) = H0: b(3) = 1 + Depth * 65536
+    If Depth <= 8 Then
+        For i = 0 To 2 ^ Depth - 1: b(10 + i) = Tab(i): Next
+    End If
+    Dc = @@.CreateCompatibleDC(0)
+    Dib = @@.CreateDIBSection(0, VarPtr(b(0)), 0, VarPtr(Bits), 0, 0)
+    Old = @@.SelectObject(Dc, Dib)
+End Sub
+
+Public Sub Setup(V() As Long, ByVal W0 As Long, ByVal H0 As Long, ByVal Depth As Long, ByVal SrcDepth As Long, Tab() As Long, ByVal MonoBits As LongLong)
+    Dim b(0 To 3) As Long
+    MakeDib Dc, mDib, Bits, mOld1, W0, H0, Depth, Tab
+    MakeDib mSrc, mSrcDib, mSrcBits, mOld2, 40, 30, SrcDepth, Tab
+    mMono = @@.CreateCompatibleDC(0)
+    mMonoBmp = @@.CreateBitmap(48, 30, 1, 1, MonoBits)
+    mOld3 = @@.SelectObject(mMono, mMonoBmp)
+    @@.SetROP2 Dc, V(0)
+    @@.SetBkMode Dc, V(1)
+    @@.SetTextColor Dc, V(2)
+    @@.SetBkColor Dc, V(3)
+    @@.SetStretchBltMode Dc, V(4)
+    @@.SetPolyFillMode Dc, V(5)
+    Select Case V(6)
+    Case 1: @@.SetViewportOrgEx Dc, V(7), V(8), 0
+    Case 2: @@.SetMapMode Dc, 8: @@.SetViewportOrgEx Dc, V(7), V(8), 0: @@.SetWindowExtEx Dc, V(9), V(10), 0: @@.SetViewportExtEx Dc, V(11), V(12), 0
+    End Select
+    @@.SetBrushOrgEx Dc, V(13), V(14), 0
+    mPen = @@.CreatePen(V(15), V(16), V(17))
+    Select Case V(18)
+    Case 0: mBrush = @@.CreateSolidBrush(V(19))
+    Case 1: mBrush = @@.CreateHatchBrush(V(20), V(19))
+    Case 2: mPat = @@.CreateBitmap(8, 8, 1, 1, MonoBits): mBrush = @@.CreatePatternBrush(mPat): @@.DeleteObject mPat
+    Case 3: mBrush = @@.CreatePatternBrush(mSrcDib)
+    Case 4: mBrush = @@.GetStockObject(5)
+    End Select
+    mOldPen = @@.SelectObject(Dc, mPen): mOldBrush = @@.SelectObject(Dc, mBrush)
+    If V(21) = 1 Then @@.IntersectClipRect Dc, V(22), V(23), V(24), V(25)
+    If V(21) = 2 Then
+        Dim r As LongLong, s As LongLong
+        r = @@.CreateRectRgn(V(22), V(23), V(24), V(25)): s = @@.CreateRectRgn(V(26), V(27), V(28), V(29))
+        @@.CombineRgn r, r, s, V(30)
+        @@.SelectObject Dc, r
+        @@.DeleteObject r: @@.DeleteObject s
+    End If
+    @@.SetTextColor mSrc, V(3): @@.SetBkColor mSrc, V(31): @@.SetBkColor mMono, V(31)
+End Sub
+
+Public Property Get SrcBits() As LongLong
+    SrcBits = mSrcBits
+End Property
+
+Public Sub Done()
+    @@.SelectObject Dc, mOldPen: @@.SelectObject Dc, mOldBrush: @@.SelectObject Dc, mOld1
+    @@.SelectObject mSrc, mOld2: @@.SelectObject mMono, mOld3
+    @@.DeleteObject mPen: @@.DeleteObject mBrush: @@.DeleteObject mDib: @@.DeleteObject mSrcDib: @@.DeleteObject mMonoBmp
+    @@.DeleteDC Dc: @@.DeleteDC mSrc: @@.DeleteDC mMono
+End Sub
+
+Public Function Act(ByVal Op As Long, V() As Long) As Long
+    Dim p As LongLong
+    p = VarPtr(V(0))
+    Select Case Op
+    Case 1: @@.MoveToEx Dc, V(0), V(1), 0: @@.LineTo Dc, V(2), V(3): @@.LineTo Dc, V(4), V(5)
+    Case 2: @@.Polyline Dc, p, 2 + V(20)
+    Case 3: @@.Rectangle Dc, V(0), V(1), V(2), V(3)
+    Case 4: @@.Ellipse Dc, V(0), V(1), V(2), V(3)
+    Case 5: @@.RoundRect Dc, V(0), V(1), V(2), V(3), V(21), V(22)
+    Case 6: @@.Arc Dc, V(0), V(1), V(2), V(3), V(4), V(5), V(6), V(7)
+    Case 7: @@.Pie Dc, V(0), V(1), V(2), V(3), V(4), V(5), V(6), V(7)
+    Case 8: @@.Chord Dc, V(0), V(1), V(2), V(3), V(4), V(5), V(6), V(7)
+    Case 9: @@.Polygon Dc, p, 2 + V(20)
+    Case 10: Act = @@.FillRect(Dc, p, mBrush)
+    Case 11: Act = @@.FrameRect(Dc, p, mBrush)
+    Case 12: Act = @@.DrawFocusRect(Dc, p)
+    Case 13: Act = @@.DrawEdge(Dc, p, V(23), V(24)) + V(0) * 100 + V(1) * 1000 + V(2) * 7 + V(3) * 10000
+    Case 14: Act = @@.BitBlt(Dc, V(0), V(1), V(25), V(26), 0, 0, 0, V(29))
+    Case 15: Act = @@.BitBlt(Dc, V(0), V(1), V(25), V(26), mSrc, V(27), V(28), V(30))
+    Case 16: Act = @@.BitBlt(Dc, V(0), V(1), V(25), V(26), mMono, V(27), V(28), V(30))
+    Case 17: Act = @@.StretchBlt(Dc, V(0), V(1), V(25), V(26), mSrc, V(27), V(28), V(31), V(32), V(30))
+    Case 18: Act = @@.StretchBlt(Dc, V(0), V(1), V(25), V(26), mMono, V(27), V(28), V(31), V(32), V(30))
+    Case 19: Act = @@.GdiAlphaBlend(Dc, V(0), V(1), Abs(V(25)), Abs(V(26)), mSrc, V(33), V(34), V(35), V(36), V(37))
+    Case 20: Act = @@.BitBlt(Dc, V(0), V(1), V(25), V(26), Dc, V(2), V(3), V(30))
+    Case 21: Act = @@.StretchBlt(Dc, V(0), V(1), V(25), V(26), Dc, V(27), V(28), V(31), V(32), V(30))
+    Case 22: Act = @@.GetPixel(Dc, V(0), V(1))
+    Case 23: @@.SetPixel Dc, V(0), V(1), V(38): @@.SetPixel Dc, V(4), V(5), V(38)
+    Case 24: Act = @@.BitBlt(mMono, V(0) \ 4, V(1) \ 4, V(25), V(26), Dc, V(2), V(3), V(30)): Act = Act + @@.BitBlt(Dc, V(4), V(5), 48, 30, mMono, 0, 0, &HCC0020)
+    End Select
+    @@.GdiFlush
+End Function

@@ -1,0 +1,3 @@
+# A range that includes its ends (VB6: 1).
+compiler-exit = 0
+program-exit = 1

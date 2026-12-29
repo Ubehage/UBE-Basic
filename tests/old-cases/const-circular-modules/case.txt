@@ -1,0 +1,4 @@
+# Constants of two modules that use each other (VB6: Constant expression required).
+source = Program.UBE
+compiler-exit = 1
+message = depends on itself

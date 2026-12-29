@@ -1,0 +1,4 @@
+# AddressOf (T42) of a record result is refused with a message.
+compiler-exit = 1
+message = {source}(8,17): error:
+message = X cannot be called by the system: its result is a record passed ByVal (only ByRef, as its address).

@@ -1,0 +1,4 @@
+# String$ with 3 arguments.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = takes 2 arguments

@@ -1,0 +1,4 @@
+# An Enum inside a procedure (VB6: Invalid inside procedure).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = Enum cannot be inside a procedure

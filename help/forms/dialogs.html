@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/dialogs.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dialog boxes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dialogs.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
+<header class="page-head"><h1>Dialog boxes</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Create a dialog box and return the user's input.</p>
+<!-- body -->
+<section id="overview">
+<p>A dialog box is a window that requests input and returns it to the code that opened it. For a yes/no question, use <a href="../reference/msgbox.html">MsgBox</a>; for a single line of text, use <a href="../reference/inputbox.html">InputBox</a>. For all other input, create a form and show it as a <a href="../about/glossary.html#modal">modal</a> window: <code>Show</code> then does not return, and the other windows do not accept input, until the dialog box is hidden or closed.</p>
+<pre class="syntax"><code>form.Show vbModal [, owner]</code></pre>
+<dl>
+<dt><code>form</code></dt><dd>The form that is used as the dialog box.</dd>
+<dt><code>owner</code></dt><dd>The form that opens the dialog box, usually <code>Me</code>. The dialog box always stays above it.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="steps"><h2>Showing a dialog box and reading the result</h2>
+<ol>
+<li>Assign the initial values to the controls of the dialog box. This loads the form.</li>
+<li>Call <code>Show vbModal, Me</code>. The calling code waits until the dialog box is hidden or closed.</li>
+<li>In the <code>Click</code> procedures of the buttons, store which button was clicked and call <code>Hide</code>. Execution then continues after <code>Show</code>.</li>
+<li>Read the values from the controls, and close the dialog box with <code>Unload</code>.</li>
+</ol>
+<p>Do not use <code>Unload Me</code> in the procedure of the OK button. It destroys the controls, and reading them afterwards would load the form again, with the values from the form file.</p>
+<p>The user can also close a dialog box with the close button (X), which unloads it without a <code>Click</code> event of any button. Therefore, set the variable that indicates "OK was clicked" to <code>False</code> before <code>Show</code>, and read the controls only if it is <code>True</code> afterwards.</p>
+</section>
+<section id="function"><h2>Dialog box as a function</h2>
+<p>All four steps can be placed in a <code>Public Function</code> of the dialog form. The rest of the program then uses the dialog box like <code>InputBox</code>, with a single call that does not depend on its controls. The example uses this method.</p>
+</section>
+<section id="look"><h2>Standard properties of a dialog box</h2>
+<p>The following lines in the form file create a typical dialog box: fixed size, only a close button in the title bar, no button on the taskbar, and centered on its owner.</p>
+<pre><code>BorderStyle     =   3  'Fixed Dialog
+MaxButton       =   0   'False
+MinButton       =   0   'False
+ShowInTaskbar   =   0   'False
+StartUpPosition =   1  'CenterOwner</code></pre>
+<p>Set <code>Default = -1</code> for the OK button, so that Enter clicks it, and <code>Cancel = -1</code> for the Cancel button, so that Esc clicks it. Give the control that should have the focus first the lowest <code>TabIndex</code>.</p>
+</section>
+<section id="owner"><h2>Owned windows</h2>
+<p>An owner can also be specified for a modeless form: <code>FTools.Show , Me</code>. The new window always stays above its owner, but the user can work in both. This is suitable for toolbox and search windows. When the owner is closed, the windows it owns are closed too.</p>
+<p><code>StartUpPosition = 1</code> centers a form on its owner. If the form has no owner, it is centered on the screen.</p>
+</section>
+<section id="rules"><h2>Rules for modal forms</h2>
+<ul>
+<li>A form that is already visible cannot be shown modally. This raises error 400 (Form already displayed; can't show modally).</li>
+<li>An <a href="../forms/mdiform.html">MDI form</a> and its child forms cannot be shown modally. This raises error 403 or 404. An MDI form can be the owner of a dialog box.</li>
+<li>While a modal form is open, other forms can only be shown modally. Otherwise error 401 (Can't show non-modal form when modal form is displayed) is raised. A dialog box can open another dialog box.</li>
+<li>The other windows do not respond to the mouse and the keyboard, but their code can run, and the <code>Enabled</code> property of these forms is still <code>True</code>.</li>
+<li>A dialog box that is hidden but not unloaded keeps the contents of its controls. It also prevents the program from terminating, unless its owner is closed.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The main window of this program displays a name, and a dialog box changes it. The function <code>Ask</code> of the dialog box can be used to request any other string as well.</p>
+<p class="file-name">FAsk.frm</p>
+<pre data-example="main" data-file="FAsk.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FAsk
+   BorderStyle     =   3  'Fixed Dialog
+   Caption         =   "Question"
+   ClientHeight    =   1740
+   ClientWidth     =   4500
+   MaxButton       =   0   'False
+   MinButton       =   0   'False
+   ShowInTaskbar   =   0   'False
+   StartUpPosition =   1  'CenterOwner
+   Begin VB.Label lblQuestion
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   4020
+   End
+   Begin VB.TextBox txtAnswer
+      Height          =   315
+      Left            =   240
+      TabIndex        =   1
+      Top             =   540
+      Width           =   4020
+   End
+   Begin VB.CommandButton cmdOK
+      Caption         =   "OK"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   1560
+      TabIndex        =   2
+      Top             =   1080
+      Width           =   1260
+   End
+   Begin VB.CommandButton cmdCancel
+      Cancel          =   -1  'True
+      Caption         =   "Cancel"
+      Height          =   435
+      Left            =   3000
+      TabIndex        =   3
+      Top             =   1080
+      Width           =   1260
+   End
+End
+Attribute VB_Name = "FAsk"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Accepted As Boolean
+
+' Requests a string. Answer passes the old text and receives the new one.
+' Returns True if OK was clicked.
+Public Function Ask(ByVal Owner As Form, ByVal Question As String, _
+        ByRef Answer As String) As Boolean
+    Accepted = False
+    lblQuestion.Caption = Question
+    txtAnswer.Text = Answer
+    txtAnswer.SelLength = Len(Answer)           ' typing replaces the old text
+    Me.Show vbModal, Owner                      ' waits here
+    If Accepted Then Answer = txtAnswer.Text
+    Ask = Accepted
+    Unload Me
+End Function
+
+Private Sub cmdOK_Click()
+    Accepted = True
+    Hide
+End Sub
+
+Private Sub cmdCancel_Click()
+    Hide
+End Sub</code></pre>
+<p class="file-name">FPlayer.frm</p>
+<pre data-example="main" data-file="FPlayer.frm"><code>VERSION 5.00
+Begin VB.Form FPlayer
+   Caption         =   "Player"
+   ClientHeight    =   1800
+   ClientWidth     =   4500
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblName
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   14.25
+         Weight          =   700
+      EndProperty
+      Alignment       =   2
+      Caption         =   "Nobody"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   0
+      Top             =   360
+      Width           =   4020
+   End
+   Begin VB.CommandButton cmdRename
+      Caption         =   "&amp;Rename..."
+      Height          =   435
+      Left            =   1380
+      TabIndex        =   1
+      Top             =   1080
+      Width           =   1740
+   End
+End
+Attribute VB_Name = "FPlayer"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdRename_Click()
+    Dim NewName As String
+
+    NewName = lblName.Caption
+    If FAsk.Ask(Me, "What is the name of the player?", NewName) Then
+        lblName.Caption = NewName
+    End If
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FPlayer.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Click "Rename...". The dialog box opens in the center of the main window, and "Nobody" is selected. If you type a name and press Enter, the name in the main window changes. If you press Esc or close the dialog box, the name does not change.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/menus-dialogs.html">Lesson: Menus and dialogs</a> <a href="../forms/form.html">Form</a> <a href="../forms/validation.html">Validating input</a> <a href="../forms/form-life.html">Lifetime of a form</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/mdiform.html">&larr; MDIForm</a><a class="next" href="../forms/menus.html">Menus on a form &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

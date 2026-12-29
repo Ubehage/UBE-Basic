@@ -1,0 +1,3 @@
+# VB6 (measured): With .A inside With N; the outer With again after End With (88, 4).
+compiler-exit = 0
+program-exit = 92

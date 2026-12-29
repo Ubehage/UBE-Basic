@@ -1,0 +1,3 @@
+# Members of elements, read and written.
+compiler-exit = 0
+program-exit = 8

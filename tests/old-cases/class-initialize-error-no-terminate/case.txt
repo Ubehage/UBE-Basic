@@ -1,0 +1,6 @@
+# An object whose Class_Initialize fails is not made: the error reaches New (6), the variable stays Nothing, and
+# no Class_Terminate runs for it; the next New makes one (VB6 measured, t300 p23-init-term; 0.0.300).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

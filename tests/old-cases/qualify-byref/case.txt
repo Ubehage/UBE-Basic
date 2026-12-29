@@ -1,0 +1,4 @@
+# A variable with its module in front passes itself ByRef (VB6: inc module2.g = 1).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

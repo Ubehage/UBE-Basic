@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/new.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/new.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>New</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Creates an object.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Set variable = New class
+
+Dim | Private | Public | Static variable As New class</code></pre>
+<dl>
+<dt><code>variable</code></dt><dd>An object variable, declared as the class itself, as an <a href="../objects/interfaces.html">interface</a> that it implements, or as <a href="../reference/object-type.html">Object</a> or <a href="../reference/variant.html">Variant</a>.</dd>
+<dt><code>class</code></dt><dd>A class of the program or of the standard library, such as <a href="../reference/collection.html">Collection</a>.</dd>
+</dl>
+<p><code>New</code> can be used wherever an object is expected, for example as an argument: <code>Things.Add New Duck</code>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Set x = New C</code> creates the object immediately and runs its <a href="../reference/class-initialize.html">Class_Initialize</a>. The previous reference in <code>x</code> is released afterwards.</li>
+<li>A variable declared <code>As New</code> is initially <code>Nothing</code>. The object is created when the variable is first used. If the variable is set to <code>Nothing</code>, the next use creates a new object.</li>
+<li>For a variable declared <code>As New</code>, <code>x Is Nothing</code> is therefore always False, because the test itself creates the object. Use an ordinary variable if the program must perform this test.</li>
+<li><code>New</code> takes no arguments. To set initial values, call a method after creating the object, or write a function that creates and initializes it. See <a href="../objects/creating.html">Creating objects</a>.</li>
+<li>An unhandled error in <code>Class_Initialize</code> is raised in the statement that contains <code>New</code>, and no object is created.</li>
+<li><a href="../reference/withevents.html">WithEvents</a> variables cannot be declared <code>As New</code>.</li>
+<li><code>New</code> cannot create the following: <code>Object</code>, numeric types, <code>String</code>, and <a href="../reference/thread.html">Thread</a> objects, which are returned by <code>CallNew</code>.</li>
+<li>If the name of the class is known only at run time, use <a href="../reference/createobject.html">CreateObject</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program creates the object <code>Plan</code> explicitly with <code>Set ... = New</code>. The object <code>Memo</code> is declared <code>As New</code> and is created when it is first used.</p>
+<p class="file-name">Notes.cls</p>
+<pre data-example="main" data-file="Notes.cls"><code>Option Explicit
+
+Private mText As String
+
+Private Sub Class_Initialize()
+    Console.WriteLine "  (new notes)"
+End Sub
+
+Public Sub Note(ByVal Entry As String)
+    mText = mText &amp; Entry &amp; "; "
+End Sub
+
+Public Property Get Text() As String
+    Text = mText
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Plan As Notes, Memo As New Notes
+
+    Console.Show
+    Console.WriteLine "Plan is Nothing: " &amp; (Plan Is Nothing)
+    Set Plan = New Notes                ' created here
+    Plan.Note "book the room"
+    Console.WriteLine Plan.Text
+
+    Console.WriteLine "Now the first use of Memo"
+    Memo.Note "buy coffee"            ' created here
+    Console.WriteLine Memo.Text
+    Set Memo = Nothing
+    Console.WriteLine "And again"
+    Console.WriteLine "[" &amp; Memo.Text &amp; "]"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Plan is Nothing: True
+  (new notes)
+book the room;
+Now the first use of Memo
+  (new notes)
+buy coffee;
+And again
+  (new notes)
+[]</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/first-class.html">Lesson: Your first class</a><a href="../objects/creating.html">Creating objects</a><a href="../reference/set.html">Set</a><a href="../reference/class-initialize.html">Class_Initialize</a><a href="../reference/createobject.html">CreateObject</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/event-patterns.html">&larr; Event patterns</a><a class="next" href="../reference/me.html">Me &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

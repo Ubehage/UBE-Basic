@@ -1,0 +1,3 @@
+# Parentheses come first.
+compiler-exit = 0
+program-exit = 20

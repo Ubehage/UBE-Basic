@@ -1,0 +1,3 @@
+# A constant passed ByRef passes a copy (VB6: C after Inc = 5).
+compiler-exit = 0
+program-exit = 5

@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/loops.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Loops - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/loops.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<header class="page-head"><h1>Loops</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Repeat statements with For and Do.</p>
+<!-- body -->
+<section id="overview">
+<p>A <strong>loop</strong> is a statement that executes other statements repeatedly: a fixed number of times, or as long as a condition is true. This lesson introduces the two kinds of loops, <code>For</code> and <code>Do</code>.</p>
+</section>
+<section><h2 id="for">For loops</h2>
+<pre data-example="for"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Number As Long
+
+    Console.Show
+    For Number = 1 To 5
+        Console.WriteLine Number &amp; " times 7 is " &amp; Number * 7
+    Next Number
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="for"><code>1 times 7 is 7
+2 times 7 is 14
+3 times 7 is 21
+4 times 7 is 28
+5 times 7 is 35</code></pre>
+<p>The statements between <a href="../reference/for-next.html">For</a> and <code>Next</code> are the <strong>body</strong> of the loop. <code>For</code> assigns 1 to the loop variable <code>Number</code> and executes the body. <code>Next</code> adds 1 to <code>Number</code>, and the body is executed again as long as <code>Number</code> is not greater than 5. Each execution of the body is called an <strong>iteration</strong>. If the start value is already greater than the end value, as in <code>For Number = 2 To 1</code>, the body is not executed at all.</p>
+<p><code>Step</code> specifies a different increment. A negative value counts down:</p>
+<pre data-example="step"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Count As Long
+
+    Console.Show
+    For Count = 10 To 0 Step -2
+        Console.WriteText Count &amp; " "
+    Next Count
+    Console.WriteLine "Go!"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="step"><code>10 8 6 4 2 0 Go!</code></pre>
+</section>
+<section><h2 id="sum">Calculating a sum</h2>
+<p>To add many numbers, start with a sum of 0 and add one number in each iteration. The variable <code>Sum</code> keeps its value from one iteration to the next:</p>
+<pre data-example="sum"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Number As Long, Sum As Long
+
+    Console.Show
+    Sum = 0
+    For Number = 1 To 100
+        Sum = Sum + Number
+    Next Number
+    Console.WriteLine "1 + 2 + ... + 100 = " &amp; Sum
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="sum"><code>1 + 2 + ... + 100 = 5050</code></pre>
+</section>
+<section><h2 id="letters">Processing the characters of a string</h2>
+<p>With a loop and <a href="../reference/mid-function.html">Mid$</a>, a program can examine every character of a string. This program counts the vowels:</p>
+<pre data-example="letters"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Sentence As String, Letter As String
+    Dim Place As Long, Vowels As Long
+
+    Console.Show
+    Sentence = "The rain stays on the plain"
+    For Place = 1 To Len(Sentence)
+        Letter = LCase$(Mid$(Sentence, Place, 1))
+        If InStr("aeiou", Letter) &gt; 0 Then Vowels = Vowels + 1
+    Next Place
+    Console.WriteLine Vowels &amp; " vowels"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="letters"><code>8 vowels</code></pre>
+<p>The condition <code>InStr("aeiou", Letter) &gt; 0</code> is a short way to test whether the letter is one of the five vowels.</p>
+</section>
+<section><h2 id="do">Do loops</h2>
+<p>Often the number of iterations is not known in advance. <a href="../reference/do-loop.html">Do ... Loop</a> repeats its body depending on a condition. This program calculates how many years it takes until 1000 in a bank account has doubled:</p>
+<pre data-example="do"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Money As Double, Years As Long
+
+    Console.Show
+    Money = 1000
+    Do While Money &lt; 2000
+        Money = Money * 1.05        ' five percent interest
+        Years = Years + 1
+    Loop
+    Console.WriteLine "After " &amp; Years &amp; " years: " &amp; Round(Money, 2)
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="do"><code>After 15 years: 2078.93</code></pre>
+<p>The condition can be specified with <code>While</code> or <code>Until</code>, at the start or at the end of the loop:</p>
+<table>
+<tr><th>Syntax</th><th>Behavior</th></tr>
+<tr><td><code>Do While condition</code></td><td>Repeats <strong>as long as</strong> the condition is true. The condition is tested before each iteration.</td></tr>
+<tr><td><code>Do Until condition</code></td><td>Repeats <strong>until</strong> the condition is true. The condition is tested before each iteration.</td></tr>
+<tr><td><code>Loop While condition</code></td><td>Like <code>Do While</code>, but the condition is tested after each iteration, so the body is executed at least once.</td></tr>
+<tr><td><code>Loop Until condition</code></td><td>Like <code>Do Until</code>, but the condition is tested after each iteration, so the body is executed at least once.</td></tr>
+</table>
+<p>A condition at the end is suitable for validating input, because the program must read the input at least once before it can test it:</p>
+<pre data-example="until" data-input="maybe&#10;42&#10;7"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Answer As String
+
+    Console.Show
+    Do
+        Console.WriteLine "Type a number from 1 to 10."
+        Answer = Console.ReadLine
+    Loop Until IsNumeric(Answer) And Val(Answer) &gt;= 1 And Val(Answer) &lt;= 10
+    Console.WriteLine "Thank you for the " &amp; Answer &amp; "."
+End Sub</code></pre>
+<p>With the input <code>maybe</code>, <code>42</code> and <code>7</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="until"><code>Type a number from 1 to 10.
+Type a number from 1 to 10.
+Type a number from 1 to 10.
+Thank you for the 7.</code></pre>
+</section>
+<section><h2 id="exit">Exiting a loop</h2>
+<p><a href="../reference/exit.html">Exit Do</a> and <code>Exit For</code> terminate the loop immediately. Execution continues after <code>Loop</code> or <code>Next</code>. The loop in this program has no condition of its own; it ends only with <code>Exit Do</code>:</p>
+<pre data-example="exit" data-input="12.5&#10;8&#10;4.5&#10;"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Answer As String, Sum As Double, Count As Long
+
+    Console.Show
+    Console.WriteLine "Type prices, and an empty line when you are done."
+    Do
+        Answer = Console.ReadLine
+        If Answer = "" Then Exit Do
+        Sum = Sum + Val(Answer)
+        Count = Count + 1
+    Loop
+    Console.WriteLine Count &amp; " prices, together " &amp; Sum
+    If Count &gt; 0 Then Console.WriteLine "Average: " &amp; Round(Sum / Count, 2)
+End Sub</code></pre>
+<p>With the input <code>12.5</code>, <code>8</code>, <code>4.5</code> and an empty line:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="exit"><code>Type prices, and an empty line when you are done.
+3 prices, together 25
+Average: 8.33</code></pre>
+<p>The <code>If</code> in the last line prevents a division by zero if no price was entered.</p>
+<aside class="callout"><strong>Infinite loops</strong><p>A loop runs forever if the condition that ends it never occurs. Press Ctrl+C in the terminal to terminate the program. Then look for the statement in the loop that should change the values in the condition.</p></aside>
+</section>
+<section><h2 id="nested">Nested loops</h2>
+<p>A loop can contain another loop. In each iteration of the outer loop, the inner loop runs completely. Nested loops are suitable for tables and patterns:</p>
+<pre data-example="nested"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Row As Long, Column As Long
+
+    Console.Show
+    For Row = 1 To 4
+        For Column = 1 To 5
+            Console.WriteText Right$("   " &amp; Row * Column, 4)
+        Next Column
+        Console.WriteLine               ' end the line after each row
+    Next Row
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="nested"><code>   1   2   3   4   5
+   2   4   6   8  10
+   3   6   9  12  15
+   4   8  12  16  20</code></pre>
+<p><code>Right$("   " &amp; Row * Column, 4)</code> adds spaces before the number and returns the last four characters. All numbers therefore have the same width and are aligned in columns.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Print a triangle of asterisks: one in the first line, two in the second, and so on up to six.</li>
+<li>Print a string in reverse order, one character at a time, with a loop that counts down.</li>
+<li>Print all prime numbers below 50. A prime number is divisible only by 1 and by itself.</li>
+</ul>
+<details><summary>Answers</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim I As Long, Number As Long, IsPrime As Boolean
+    Dim Word As String
+
+    Console.Show
+    For I = 1 To 6
+        Console.WriteLine String$(I, "*")
+    Next I
+
+    Word = "stressed"
+    For I = Len(Word) To 1 Step -1
+        Console.WriteText Mid$(Word, I, 1)
+    Next I
+    Console.WriteLine
+
+    For Number = 2 To 49
+        IsPrime = True
+        For I = 2 To Number - 1
+            If Number Mod I = 0 Then
+                IsPrime = False         ' divisible by I
+                Exit For
+            End If
+        Next I
+        If IsPrime Then Console.WriteText Number &amp; " "
+    Next Number
+    Console.WriteLine
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>*
+**
+***
+****
+*****
+******
+desserts
+2 3 5 7 11 13 17 19 23 29 31 37 41 43 47</code></pre>
+<p>For the second exercise, UBE also has a built-in function, <a href="../reference/strreverse.html">StrReverse</a>.</p>
+</details>
+<p>Next: <a href="../learn/debugging.html">Debugging</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/decisions.html">&larr; Conditional statements</a><a class="next" href="../learn/debugging.html">Debugging &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

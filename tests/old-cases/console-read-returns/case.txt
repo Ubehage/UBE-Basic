@@ -1,0 +1,5 @@
+# A CR is part of the line unless an LF follows it: "a CR b", "x CR", and a last line of a lone CR.
+compiler-exit = 0
+program-exit = 0
+program-input = input.txt
+program-output = expected.txt

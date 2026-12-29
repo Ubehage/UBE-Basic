@@ -1,0 +1,5 @@
+# A constant's value with Module.Constant, Enum.Member and Module.Enum.Member (T34; VB6 measured).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

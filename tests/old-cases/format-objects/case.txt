@@ -1,0 +1,6 @@
+# Format of objects (T19.11 part 6), VB6 measured 2026-12-13 (the output is VB6's): an object as the value or the
+# format is error 438 (a class of the program has no default member), Nothing error 91, with every kind of format.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

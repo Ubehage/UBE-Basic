@@ -1,0 +1,4 @@
+# VB6: Wrong number of arguments.
+compiler-exit = 1
+message = {source}(3,10): error:
+message = VarPtr takes 1 argument

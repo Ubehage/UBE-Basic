@@ -1,0 +1,4 @@
+# A Function call as a statement has no parentheses without Call (VB6: syntax error).
+compiler-exit = 1
+message = {source}(2,7): error:
+message = Call

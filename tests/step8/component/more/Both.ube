@@ -1,0 +1,9 @@
+Type=Exe
+Reference=*\G{30A553E0-ECA2-3B28-9B26-6CF05E1CD338}#1.0#0#..\UbeParts.dll#Parts for UBE's own tests
+Reference=*\G{CC880F0A-8AB8-3AC3-B0F9-D04566B965F5}#1.0#0#UbeMore.dll#A component that uses UbeParts
+Module=BothMain; BothMain.bas
+Class=Hearer; Hearer.cls
+Startup="Sub Main"
+Name="Both"
+ExeName32="Both.exe"
+Console=Yes

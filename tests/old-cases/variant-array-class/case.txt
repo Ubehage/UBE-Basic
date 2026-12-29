@@ -1,0 +1,7 @@
+# An array of objects taken from a Variant into an array of a class (L = V, 0.0.175): every object must be of
+# that class or Nothing, else error 13 and L is kept. Also after Set V(2) = New Bar into the Foo() V holds (0.0.176). VB6 copies Bar objects into a Foo() and then reads a Bar's
+# memory as a Foo's (measured 2026-12-14: garbage); in UBE that could crash. A Foo() and Nothing pass.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

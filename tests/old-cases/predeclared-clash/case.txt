@@ -1,0 +1,7 @@
+# A predeclared class Kid and a Public Kid As Long in Module1: in Module1 its own variable wins; in Module2 the
+# object wins, with no ambiguity (Module1.Kid still reaches the Long). The expected output is VB6's (measured
+# 2026-12-12).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

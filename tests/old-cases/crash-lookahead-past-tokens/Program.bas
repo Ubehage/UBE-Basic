@@ -1,0 +1,27 @@
+Option Explicit
+Private Declare Function GetModuleHandleW Lib "kernel32" (ByVal lpModuleName As LongPtr) As LongPtr
+Dim Order As String
+Function F(A As Long, Optional B As Long = 10, Optional ByVal C As String = "c") As String
+  F = A & "," & B & "," & C
+End Function
+Sub S(ByVal X As Long, Optional ByVal Y As Long = 7)
+  Console.WriteLine "S " & X & " " & Y
+End Sub
+Sub Twice(ByRef V As Long, ByVal W As Long)
+  V = V * 2 + W
+End Sub
+Function Mark(ByVal N As Long) As Long
+  Order = Order & N
+  Mark = N
+End Function
+Function Three(ByVal P As Long, ByVal Q As Long, ByVal R As Long) As String
+  Three = P & Q & R
+End Function
+Sub Main()
+  Dim L As Long
+  Dim T As String
+  Console.WriteLine F(A:=1)
+  Console.WriteLine F(1, C:="x")
+  Console.WriteLine F(C:="y", A:=2)
+  Console.WriteLine F(b:=3, a:=4)
+  Console.WriteLine F(1, ,

@@ -1,0 +1,5 @@
+Name="VarArr"
+Startup="Sub Main"
+Module=VarArr; VarArr.bas
+Module=VarArrB; VarArrB.bas
+Class=Thing; Thing.cls

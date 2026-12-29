@@ -1,0 +1,4 @@
+# A Type's member As New Long (VB6: Syntax error).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(5,12): error: As New makes an object of a class of the program (Class= in its project); Long is no such class.

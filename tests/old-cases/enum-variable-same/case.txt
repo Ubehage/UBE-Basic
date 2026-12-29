@@ -1,0 +1,4 @@
+# A member with the name of a module variable (VB6: Ambiguous name detected).
+compiler-exit = 1
+message = {source}(4,5): error:
+message = already declared

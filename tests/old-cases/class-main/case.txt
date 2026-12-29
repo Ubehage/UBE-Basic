@@ -1,0 +1,4 @@
+# Main in a class.
+source = Program.UBE
+compiler-exit = 1
+message = A class cannot have the program's Main

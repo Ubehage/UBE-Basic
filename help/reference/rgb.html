@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/rgb.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RGB - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/rgb.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Messages, sound and color</p>
+<header class="page-head"><h1>RGB</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns a color value from its red, green and blue components.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>RGB(red, green, blue)</code></pre>
+<dl>
+<dt><code>red, green, blue</code></dt><dd>The intensity of each color component, from 0 (none) to 255 (full).</dd>
+</dl>
+<p>Returns a color as a <a href="../reference/long.html">Long</a>. Use it with <a href="../reference/console.html">Console.ColorRGB</a> and for the colors of <a href="../forms/appearance.html">forms and controls</a> and <a href="../forms/drawing.html">drawings</a>.</p>
+<table>
+<tr><th>Color</th><th>Red</th><th>Green</th><th>Blue</th></tr>
+<tr><td>Black</td><td>0</td><td>0</td><td>0</td></tr>
+<tr><td>White</td><td>255</td><td>255</td><td>255</td></tr>
+<tr><td>Gray</td><td>128</td><td>128</td><td>128</td></tr>
+<tr><td>Red</td><td>255</td><td>0</td><td>0</td></tr>
+<tr><td>Yellow</td><td>255</td><td>255</td><td>0</td></tr>
+<tr><td>Orange</td><td>255</td><td>165</td><td>0</td></tr>
+<tr><td>Light blue</td><td>173</td><td>216</td><td>230</td></tr>
+<tr><td>Brown</td><td>139</td><td>69</td><td>19</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The result is <code>red + green * 256 + blue * 65536</code>. In <a href="../reference/hex.html">hexadecimal</a> notation each component has two digits, with blue first: <code>RGB(255, 165, 0)</code> is <code>&amp;H00A5FF</code>. Color codes on web pages have red first.</li>
+<li>A component above 255 is treated as 255. A negative component raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>There are constants for common colors, such as <code>vbRed</code>. See <a href="../tables/colors.html">Colors</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program blends two colors in five steps and splits each result into its components with <a href="../reference/integer-division-operator.html">\</a> and <a href="../reference/mod.html">Mod</a>.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function Mix(ByVal A As Long, ByVal B As Long, ByVal Part As Double) As Long
+    Mix = A + (B - A) * Part
+End Function
+
+Sub Main()
+    Dim k As Long, Tone As Long
+
+    Console.Show
+    For k = 0 To 4
+        ' from red (255, 0, 0) to gold (255, 200, 40)
+        Tone = RGB(255, Mix(0, 200, k / 4), Mix(0, 40, k / 4))
+        Console.WriteLine "Red " &amp; Tone Mod 256 _
+            &amp; ", green " &amp; Tone \ 256 Mod 256 _
+            &amp; ", blue " &amp; Tone \ 65536
+    Next
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Red 255, green 0, blue 0
+Red 255, green 50, blue 10
+Red 255, green 100, blue 20
+Red 255, green 150, blue 30
+Red 255, green 200, blue 40</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/qbcolor.html">QBColor</a><a href="../tables/colors.html">Colors</a><a href="../reference/console.html">Console.ColorRGB</a><a href="../reference/hex.html">Hex</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/beep.html">&larr; Beep</a><a class="next" href="../reference/qbcolor.html">QBColor &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

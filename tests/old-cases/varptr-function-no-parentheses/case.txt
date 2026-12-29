@@ -1,0 +1,4 @@
+# A Function's result is a value, also without parentheses.
+compiler-exit = 1
+message = {source}(4,17): error:
+message = VarPtr needs a variable

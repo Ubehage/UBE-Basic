@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/type-libraries.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Type libraries - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/type-libraries.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Late binding and COM</p>
+<header class="page-head"><h1>Type libraries</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Use the classes, constants and events of a COM library through Reference=.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>UBE does not yet read type libraries. A <code>Reference=</code> line in a project file is ignored. Use <code>CreateObject</code> and variables declared <code>As Object</code> instead; see <a href="../objects/com.html">Using COM objects</a>.</p></aside>
+<p>A type library is a file that describes the classes of a COM component: their members, parameters, constants and events. With this information, the compiler can treat them like the classes of your own program.</p>
+<h2>Syntax in the project file</h2>
+<pre class="syntax"><code>Reference=*\G{guid}#version#0#file#description</code></pre>
+<dl>
+<dt><code>guid</code></dt><dd>The unique identifier (GUID) of the library, in the format that VB6 writes.</dd>
+<dt><code>version</code></dt><dd>The version of the library, for example <code>1.0</code>.</dd>
+<dt><code>file</code></dt><dd>The path of the library on the computer on which the project was created.</dd>
+<dt><code>description</code></dt><dd>A descriptive name. It is informational only.</dd>
+</dl>
+<p>Project files created by VB6 already contain such lines.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<p>The following table lists the planned features and the current alternatives:</p>
+<table>
+<tr><th>With a type library</th><th>Current alternative</th></tr>
+<tr><td><code>Dim d As New Dictionary</code></td><td><code>Dim d As Object</code> and <code>Set d = CreateObject("Scripting.Dictionary")</code></td></tr>
+<tr><td>The compiler reports misspelled member names</td><td>They raise error 438 at run time</td></tr>
+<tr><td>Calls use <a href="../objects/binding.html">early binding</a></td><td>Calls use late binding</td></tr>
+<tr><td>The constants of the component are available by name</td><td>Declare a <code>Const</code> with the value</td></tr>
+<tr><td><code>WithEvents</code> for the events of the component</td><td>Not supported</td></tr>
+<tr><td><code>Implements</code> for the interfaces of the component</td><td>Not supported</td></tr>
+<tr><td>Other programs can read a description of your classes</td><td>Other programs can call the members through late binding; see <a href="../objects/com-out.html">Passing objects to COM</a></td></tr>
+</table>
+<p>Type libraries exist only on Windows. A program that uses them cannot run on Linux.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../objects/com.html">Using COM objects</a><a href="../objects/com-out.html">Passing objects to COM</a><a href="../reference/createobject.html">CreateObject</a><a href="../compiler/project-files.html">Project files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/callbyname-constants.html">&larr; CallByName constants</a><a class="next" href="../library/index.html">Library &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

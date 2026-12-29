@@ -1,0 +1,4 @@
+# A date without its closing # (VB6: Syntax error): the # is no date then (it may start a file number), so no value.
+compiler-exit = 1
+message = {source}(4,7)
+message = A value was expected here.

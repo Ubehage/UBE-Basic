@@ -1,0 +1,6 @@
+# AddressOf (T42) of a class's procedure written with the class's name is refused (VB6: Variable not defined,
+# measured 2026-12-18).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,17): error:
+message = Class1 is a class, not an object: make one (Dim X As New Class1), or give the class Attribute VB_PredeclaredId = True for an object under its own name (VB6: Variable not defined).

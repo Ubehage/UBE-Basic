@@ -1,0 +1,5 @@
+# Strings joined with & and then multiplied: the text is read as a number (0.0.279, owner 2026-12-20: "Work like
+# VB6"; refused until then): ("1" & "2") * 2 is 24.
+compiler-exit = 0
+no-message = yes
+program-exit = 24

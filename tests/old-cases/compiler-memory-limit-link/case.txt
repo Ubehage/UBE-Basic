@@ -1,0 +1,10 @@
+# The compiler with little memory, where 0.0.297 failed when it linked (0.0.298). Windows: in a job of 80 MB lld-link
+# started a worker thread for each core, they got no memory, and it failed (exit 3, 0xC00000FD, 0xC0000005 or a hang,
+# from 41 to 140 MB); on one thread (/threads:1) it links. Linux: under ulimit -v 316 MB (the limit and 16 MB) ld.lld ended with
+# "std::system_error: Resource temporarily unavailable" (exit 134, from 270 to 490 MB): each of its threads takes a
+# stack of the 64 MB the compiler's own stack limit gives; on one thread (--threads=1) it links.
+compiler-memory-limit = 80
+linux-compiler-memory-limit = 300
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

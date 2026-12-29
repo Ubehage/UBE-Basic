@@ -1,0 +1,3 @@
+# CR LF, LF and CR in one file.
+compiler-exit = 0
+program-exit = 42

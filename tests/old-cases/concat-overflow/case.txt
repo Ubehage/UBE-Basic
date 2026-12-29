@@ -1,0 +1,4 @@
+# A number in & that does not fit a LongLong is error 6; the String keeps its value.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

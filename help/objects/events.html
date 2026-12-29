@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/events.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Events and event procedures - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/events.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Working with events</p>
+<header class="page-head"><h1>Events and event procedures</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">How an object raises events and how other code handles them.</p>
+<!-- body -->
+<section id="overview">
+<p>An event notifies other code that something has happened in an object. The object that raises the event does not need to know which objects handle it, or how many there are. If you are new to events, start with the lesson <a href="../learn/events.html">Events</a>.</p>
+</section>
+<section><h2 id="parts">Elements of event handling</h2>
+<dl>
+<dt><code>Event</code></dt><dd>Declares the event and its parameters, in the class that raises it (the <strong>event source</strong>). See <a href="../reference/event.html">Event</a>.</dd>
+<dt><code>RaiseEvent</code></dt><dd>Raises the event, in the same class. See <a href="../reference/raiseevent.html">RaiseEvent</a>.</dd>
+<dt><code>WithEvents</code></dt><dd>Declares a variable that refers to an event source, in the class that handles its events (the <strong>listener</strong>). See <a href="../reference/withevents.html">WithEvents</a>.</dd>
+<dt><code>Private Sub variable_event</code></dt><dd>The <strong>event procedure</strong> in the listener. It runs when the source that the variable refers to raises the event.</dd>
+</dl>
+<p>The listener must be a class or a form. A standard module cannot handle events. In a program without forms, <code>Sub Main</code> therefore creates an object that handles them.</p>
+</section>
+<section><h2 id="connect">Connecting and disconnecting a listener</h2>
+<p>A listener is connected and disconnected by assigning its <code>WithEvents</code> variable with <a href="../reference/set.html">Set</a>:</p>
+<ul>
+<li><code>Set mSource = X</code> disconnects the listener from the previous source and then connects it to <code>X</code>, after the listeners that are already connected.</li>
+<li><code>Set mSource = Nothing</code> disconnects the listener.</li>
+<li>When the listener is destroyed, it is disconnected automatically.</li>
+<li><code>Set mSource = mSource</code> disconnects and reconnects the listener, which makes it the last in the order.</li>
+</ul>
+<p>If two <code>WithEvents</code> variables of a listener refer to the same source, every event is handled twice, once by the event procedures of each variable.</p>
+</section>
+<section><h2 id="order">Order of execution</h2>
+<ol>
+<li><code>RaiseEvent</code> evaluates the arguments.</li>
+<li>The event procedures of the listeners run one after another, in the order in which the listeners were connected.</li>
+<li>Execution continues in the source at the statement after <code>RaiseEvent</code>.</li>
+</ol>
+<p>Raising an event is a synchronous call: events are not queued, and the event procedures do not run in parallel. The source waits until all of them have returned.</p>
+<p class="file-name">Station.cls</p>
+<pre data-example="main" data-file="Station.cls"><code>Option Explicit
+
+Public Event Arrived(ByVal Train As String, ByRef Seen As Long)
+
+Public Sub Announce(ByVal Train As String)
+    Dim Seen As Long
+    Console.WriteLine "Station: " &amp; Train
+    RaiseEvent Arrived(Train, Seen)
+    Console.WriteLine "Station: heard by " &amp; Seen
+End Sub</code></pre>
+<p class="file-name">Traveller.cls</p>
+<pre data-example="main" data-file="Traveller.cls"><code>Option Explicit
+
+Private WithEvents mStation As Station
+Public FullName As String
+
+Public Sub WaitAt(ByVal Place As Station)
+    Set mStation = Place                ' connect; Nothing: disconnect
+End Sub
+
+Private Sub mStation_Arrived(ByVal Train As String, ByRef Seen As Long)
+    Seen = Seen + 1                     ' visible to the next listener
+    Console.WriteLine "  " &amp; FullName &amp; " is number " &amp; Seen
+    If Train = "Express" Then Set mStation = Nothing    ' disconnect
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Central As New Station, Ann As New Traveller, Bob As New Traveller
+
+    Console.Show
+    Ann.FullName = "Ann"
+    Bob.FullName = "Bob"
+    Bob.WaitAt Central                   ' Bob is connected first
+    Ann.WaitAt Central
+    Central.Announce "Local"
+    Bob.WaitAt Central                   ' reconnect: Bob is now last
+    Central.Announce "Express"
+    Central.Announce "Night train"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Station: Local
+  Bob is number 1
+  Ann is number 2
+Station: heard by 2
+Station: Express
+  Ann is number 1
+  Bob is number 2
+Station: heard by 2
+Station: Night train
+Station: heard by 0</code></pre>
+</section>
+<section><h2 id="during">Changes during an event</h2>
+<ul>
+<li>A listener that is disconnected before its event procedure has run is not called.</li>
+<li>A listener that is connected during the event is called for the same event, after the others.</li>
+<li>An event procedure can raise events, also from the same source. The nested event is completed before the outer event continues. If an event procedure triggers its own event, the result can be infinite <a href="../about/glossary.html#recursion">recursion</a>. To prevent this, set a module-level variable while the procedure is running and test it at the start; see <a href="../objects/event-patterns.html#busy">Preventing recursive events</a>.</li>
+<li>The source is not destroyed before <code>RaiseEvent</code> has finished, even if the last reference to it is released during the event.</li>
+</ul>
+</section>
+<section><h2 id="arguments">Arguments</h2>
+<ul>
+<li><code>ByVal</code>: each listener receives its own copy of the value.</li>
+<li><code>ByRef</code>: all listeners and the source share one variable. A value assigned by one listener is visible to the next listener and finally to the source. In this way, a listener can return information to the source.</li>
+<li>An event can have parameters of numeric types, strings, objects, Variants and arrays, but not of a <a href="../reference/type.html">user-defined type</a>. Pass an object instead.</li>
+<li>The event procedure must have the same parameters as the event. Otherwise, the compiler reports an error.</li>
+</ul>
+<p>A misspelled event name is <strong>not</strong> reported as an error, because <code>mStation_Arived</code> is a valid name for an ordinary Sub. If an event procedure does not run, check its name first, and then check that the <code>Set</code> statement has been executed.</p>
+</section>
+<section><h2 id="life">Lifetime of source and listener</h2>
+<p>A <code>WithEvents</code> variable is also an ordinary object variable, so the listener keeps the source alive. The source does not keep its listeners alive. If the last reference to a listener is released, the listener is destroyed and no longer handles events, as in this example:</p>
+<pre><code>Sub Main()
+    Listen                              ' no events are handled after this
+    ...
+End Sub
+
+Sub Listen()
+    Dim L As New Listener               ' destroyed when this Sub ends
+    L.Watch gSource
+End Sub</code></pre>
+<p>Store the listener in a module-level variable or in the object that needs it.</p>
+</section>
+<section><h2 id="errors">Errors</h2>
+<p>An unhandled error in an event procedure terminates the program. It is not passed to the source. See <a href="../objects/errors.html#events">Errors in event procedures</a> for the reason and for ways to handle such errors.</p>
+</section>
+<section><h2 id="implements">Events and interfaces</h2>
+<p>Events belong to the class that declares them; <code>Implements</code> does not include them. Assigning an object that only implements the class of the <code>WithEvents</code> variable raises error 459 (Object or class does not support the set of events).</p>
+</section>
+<section><h2 id="threads">Threads</h2>
+<p>Event procedures run on the thread that raises the event. If the source runs on a separate <a href="../threads/starting.html">thread</a>, so do the event procedures of its listeners. Use <a href="../reference/synclock.html">SyncLock</a> to protect shared data.</p>
+</section>
+<section><h2 id="com">Events of COM objects</h2>
+<p>Handling the events of COM objects is not yet implemented. See <a href="../objects/type-libraries.html">Type libraries</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/events.html">Lesson: Events</a><a href="../objects/event-patterns.html">Event patterns</a><a href="../reference/withevents.html">WithEvents</a><a href="../reference/raiseevent.html">RaiseEvent</a><a href="../objects/errors.html">Errors in objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/errors.html">&larr; Errors in objects</a><a class="next" href="../objects/event-patterns.html">Event patterns &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

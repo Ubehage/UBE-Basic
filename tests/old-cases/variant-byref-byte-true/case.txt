@@ -1,0 +1,5 @@
+# True stored into a Byte passed to a ByRef Variant parameter is 255 (VB6, measured 2026-12-14); 0.0.175 gave
+# error 6 (the library converted it as a whole number, -1). A variable, an element, a record member; False 0.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

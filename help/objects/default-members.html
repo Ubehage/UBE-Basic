@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/default-members.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Default members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/default-members.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Default members</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Use an object as a value, and access items with ( ) and !.</p>
+<!-- body -->
+<section id="overview">
+<p>A class can have one default member. It is used when an expression contains the object without a member name. For example, <code>Phones("Kitchen")</code> works because <code>Item</code> is the default member of <a href="../reference/collection.html">Collection</a>.</p>
+</section>
+<section><h2 id="make">Declaring the default member</h2>
+<p>Add an <code>Attribute</code> line with the value 0 directly after the first line of the procedure:</p>
+<pre><code>Public Property Get Value() As Double
+Attribute Value.VB_UserMemId = 0
+    Value = mValue
+End Property</code></pre>
+<p>The name before the dot is the name of the member. For a property, only one of its procedures needs the line. A class can have only one default member. The VB6 editor hides <code>Attribute</code> lines, but they are present in the file. See <a href="../reference/attribute.html">Attribute</a>.</p>
+</section>
+<section><h2 id="use">Using the default member</h2>
+<table>
+<tr><th>Code</th><th>Equivalent to</th></tr>
+<tr><td><code>n = Meter</code></td><td><code>n = Meter.Value</code>, if <code>n</code> is not an object variable</td></tr>
+<tr><td><code>Meter = 5</code></td><td><code>Meter.Value = 5</code></td></tr>
+<tr><td><code>Set m = Meter</code></td><td>Assigns the object itself; the default member is not used</td></tr>
+<tr><td><code>List(3)</code></td><td><code>List.Item(3)</code></td></tr>
+<tr><td><code>List!Anna</code></td><td><code>List.Item("Anna")</code></td></tr>
+</table>
+<p>The <code>!</code> operator passes the name that follows it as a string argument. The last two forms require a default member with a parameter.</p>
+<p class="file-name">Meter.cls</p>
+<pre data-example="main" data-file="Meter.cls"><code>Option Explicit
+
+Private mValue As Double
+
+Public Property Get Value() As Double
+Attribute Value.VB_UserMemId = 0
+    Value = mValue
+End Property
+
+Public Property Let Value(ByVal NewValue As Double)
+    mValue = NewValue
+End Property</code></pre>
+<p class="file-name">Panel.cls</p>
+<pre data-example="main" data-file="Panel.cls"><code>Option Explicit
+
+Private mMeters As New Collection
+
+' Returns the meter with this name; creates it if it does not exist
+Public Property Get Item(ByVal Title As String) As Meter
+Attribute Item.VB_UserMemId = 0
+    On Error Resume Next
+    Set Item = mMeters(Title)
+    On Error GoTo 0
+    If Item Is Nothing Then
+        Set Item = New Meter
+        mMeters.Add Item, Title
+    End If
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Board As New Panel, M As Meter, Copy As Variant
+
+    Console.Show
+    Board("speed") = 80                 ' Board.Item("speed").Value = 80
+    Board!fuel = 35.5
+    Console.WriteLine Board("speed") + 10
+    Console.WriteLine "Fuel: " &amp; Board!fuel
+
+    Set M = Board!speed                 ' the object
+    Copy = M                            ' the value, a Double
+    M = 90
+    Console.WriteLine "Now " &amp; Board!speed &amp; ", the copy is " &amp; Copy
+    Console.WriteLine TypeName(M) &amp; " and " &amp; TypeName(Copy)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>90
+Fuel: 35.5
+Now 90, the copy is 80
+Meter and Double</code></pre>
+<p><code>Board("speed") = 80</code> uses two default members in succession: <code>Item</code> of the panel and <code>Value</code> of the meter. UBE resolves a chain of up to ten default members.</p>
+</section>
+<section><h2 id="rules">Rules</h2>
+<ul>
+<li>The default member is used where a value is required: in calculations, comparisons, conditions, string expressions and assignments without <code>Set</code>.</li>
+<li>A parameter declared <code>As Variant</code> or <code>As Object</code> receives the object, not its value.</li>
+<li><code>v = Meter</code> stores the value in a Variant; <code>Set v = Meter</code> stores a reference to the object.</li>
+<li>If the class has no default member, the compiler reports "Meter has no default member, so it cannot be used as a value". If the class is known only at run time, error 438 is raised.</li>
+<li>If the variable is <code>Nothing</code>, error 91 is raised.</li>
+<li><code>VB_UserMemId = 0</code> can be used for a Sub, Function or Property. <code>VB_VarUserMemId</code>, which VB6 writes for a Public variable, is not yet supported. Use a property instead of the variable.</li>
+</ul>
+</section>
+<section><h2 id="should">When to declare a default member</h2>
+<p>In a class that contains items, <code>Item</code> is conventionally the default member. In other classes, a default member can hide errors: <code>If A = B</code> with two objects compares their default values, not whether they are the same object, and the compiler no longer reports a missing <code>Set</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/attribute.html">Attribute</a><a href="../reference/set.html">Set</a><a href="../objects/enumeration.html">Supporting For Each</a><a href="../learn/own-collection.html">Lesson: Writing a collection class</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/members.html">&larr; Methods and properties</a><a class="next" href="../objects/predeclared.html">Predeclared objects &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

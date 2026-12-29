@@ -1,0 +1,3 @@
+# No spaces between the parts.
+compiler-exit = 0
+program-exit = 9

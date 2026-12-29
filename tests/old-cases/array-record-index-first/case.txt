@@ -1,0 +1,3 @@
+# The index is worked out before the record it gets.
+compiler-exit = 0
+program-exit = 125

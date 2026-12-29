@@ -1,0 +1,4 @@
+# Trim, LTrim and RTrim remove only spaces (U+0020) and ideographic spaces (U+3000), as VB6 (0.0.107; measured 2026-12-12).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

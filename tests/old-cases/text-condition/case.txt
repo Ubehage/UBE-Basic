@@ -1,0 +1,10 @@
+# A String as a condition (If, ElseIf, one-line If, Do While/Until, Loop While/Until, While, IIf) is read as a
+# Boolean where it stands, as a store into a Boolean reads it (0.0.280; refused until then): "True" or "False", or
+# a number, True when not 0 (VB6, measured 2026-12-20: "12" True, "0" False, "True" True, "abc" error 13, ""
+# error 13, "1e400" error 6). Text that is none is error 13 and the condition fails: as any failed condition in
+# UBE it counts as False (LANGUAGE.md, Run-time errors are silent), where VB6 under Resume Next enters the Then
+# branch or the loop. UBE's text rules: "0.4" with a point (VB6 by the PC's settings) and " True " with spaces
+# (VB6: error 13) are True.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

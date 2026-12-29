@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/creating.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Creating objects - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/creating.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Creating objects</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The ways to create an object and store a reference to it.</p>
+<!-- body -->
+<section id="overview">
+<p>An object variable and an object are separate. <code>Dim</code> declares a variable that can refer to an object; the object itself is created with <code>New</code> or one of the other ways below.</p>
+</section>
+<section><h2 id="ways">Ways to create an object</h2>
+<table>
+<tr><th>Code</th><th>When the object is created</th></tr>
+<tr><td><code>Set x = New Account</code></td><td>Immediately</td></tr>
+<tr><td><code>Dim x As New Account</code></td><td>When <code>x</code> is first used</td></tr>
+<tr><td><code>Things.Add New Account</code></td><td>Immediately. The collection has the only reference to it</td></tr>
+<tr><td><code>With New Account</code> ... <code>End With</code></td><td>Immediately. The object is destroyed at <code>End With</code>, unless another reference to it exists</td></tr>
+<tr><td><code>Set x = CreateObject("Project.Account")</code></td><td>Immediately. The class is found by its name at run time</td></tr>
+</table>
+<p>A function can also create an object and return it; see <a href="../objects/creating.html#factory">Factory functions</a>. The <code>New</code> keyword is described in detail on its own page, <a href="../reference/new.html">New</a>.</p>
+</section>
+<section><h2 id="holds">Object variables and references</h2>
+<p>An object variable contains a <a href="../about/glossary.html#reference"><strong>reference</strong></a> to an object, or <code>Nothing</code>.</p>
+<ul>
+<li><code>Set b = a</code> copies the reference, so that both variables refer to the same object. To copy the object itself, see <a href="../objects/lifetime.html#copy">Copying an object</a>.</li>
+<li>Without <code>Set</code>, <code>b = a</code> assigns the value of the object's <a href="../objects/default-members.html">default member</a>. If the class has no default member, the compiler reports "an object is given with Set".</li>
+<li><code>a Is b</code> is True if both variables refer to the same object. <code>a Is Nothing</code> is True if <code>a</code> does not refer to an object. See <a href="../reference/is.html">Is</a>.</li>
+<li>Accessing a member through a variable that is <code>Nothing</code> raises error 91 (Object variable or With block variable not set).</li>
+<li>A variable declared as a class can refer only to objects of that class. A variable declared as an interface can refer to objects of every class that implements it. <code>Object</code> and <code>Variant</code> variables can refer to any object. Assigning an object of the wrong class raises error 13 (Type mismatch).</li>
+</ul>
+</section>
+<section><h2 id="asnew">New compared with As New</h2>
+<p><code>Dim x As New Account</code> is shorter, but it does not show when the object is created, and <code>x Is Nothing</code> is never True, because the test itself creates the object. Use <code>As New</code> for auxiliary objects that are always needed, such as a list. Use <code>Set x = New Account</code> if the program depends on whether or when the object exists.</p>
+</section>
+<section><h2 id="factory">Factory functions</h2>
+<p><code>New</code> takes no arguments, and <a href="../reference/class-initialize.html">Class_Initialize</a> has no parameters. To create an object with initial values, write a function that creates the object, initializes it and returns it. Because the function returns the object only when the initialization has succeeded, the rest of the program never receives an incomplete object:</p>
+<p class="file-name">Room.cls</p>
+<pre data-example="main" data-file="Room.cls"><code>Option Explicit
+
+Private mTitle As String
+Private mPlaces As Long
+
+' Called only by NewRoom
+Friend Sub Setup(ByVal Title As String, ByVal Places As Long)
+    If Places &lt; 1 Then Err.Raise 5, "Room", "A room needs places"
+    mTitle = Title
+    mPlaces = Places
+End Sub
+
+Public Property Get Title() As String
+    Title = mTitle
+End Property
+
+Public Property Get Places() As Long
+    Places = mPlaces
+End Property</code></pre>
+<p class="file-name">Rooms.bas</p>
+<pre data-example="main" data-file="Rooms.bas"><code>Option Explicit
+
+Public Function NewRoom(ByVal Title As String, ByVal Places As Long) As Room
+    Dim R As Room
+    Set R = New Room
+    R.Setup Title, Places
+    Set NewRoom = R                     ' reached only without an error
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Big As Room, Bad As Room
+
+    Console.Show
+    Set Big = NewRoom("Aurora", 40)
+    Console.WriteLine Big.Title &amp; " has " &amp; Big.Places &amp; " places"
+
+    On Error Resume Next
+    Set Bad = NewRoom("Closet", 0)
+    Console.WriteLine Err.Description
+    Console.WriteLine "Bad is Nothing: " &amp; (Bad Is Nothing)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Aurora has 40 places
+A room needs places
+Bad is Nothing: True</code></pre>
+<p>Such a function is called a <strong>factory</strong>. It can also be a method of another object: <code>Town.OpenAccount("Alma")</code> creates an account and registers it with the bank at the same time.</p>
+</section>
+<section><h2 id="arrays">Arrays and collections of objects</h2>
+<p>All elements of a new object array are <code>Nothing</code>. Create an object for each element:</p>
+<pre><code>Dim Seats(1 To 50) As Seat
+For i = 1 To 50
+    Set Seats(i) = New Seat
+Next i</code></pre>
+<p>If the number of objects is not known in advance, use a <a href="../reference/collection.html">Collection</a>. Create each object inside the loop. If a single object is created before the loop and added fifty times, the collection contains fifty references to the same object.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/new.html">New</a><a href="../reference/set.html">Set</a><a href="../reference/is.html">Is</a><a href="../objects/lifetime.html">The lifetime of an object</a><a href="../objects/predeclared.html">Predeclared objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/classes.html">&larr; Class modules</a><a class="next" href="../objects/lifetime.html">The lifetime of an object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

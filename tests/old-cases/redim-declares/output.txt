@@ -1,0 +1,25 @@
+a 0 3 7 Long()
+b 5 7
+c 2o
+d 11
+e 11Byte()
+e 21Byte()
+f -1 9 Long()
+g Variant() String Integer
+h Integer() String()
+i 14s
+j Kid True
+end kid 9
+j2
+l 3
+k 1
+k 2
+m 555
+n 21q
+o 34[]
+p 2
+q 4
+r -1 9
+s 3
+t
+end kid 3

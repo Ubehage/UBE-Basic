@@ -1,0 +1,3 @@
+# Else right after a statement in a block If.
+compiler-exit = 1
+message = {source}(3,14): error:

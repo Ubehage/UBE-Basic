@@ -1,0 +1,6 @@
+# Storing into the array a Variant holds, in every place: three levels deep, an element of a Variant array, a
+# record's Variant and an array of records, a module's Variant, ByRef and ByVal parameters, With, a Function's value
+# (a copy) and the same array as the value (0.0.176). Its case.txt was missing until 0.0.270, so it had never run.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

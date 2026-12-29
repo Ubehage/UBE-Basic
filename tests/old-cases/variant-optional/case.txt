@@ -1,0 +1,4 @@
+# Optional Variants, IsMissing, Null and Empty as arguments, as VB6 (0.0.103).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

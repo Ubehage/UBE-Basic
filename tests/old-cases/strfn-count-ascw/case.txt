@@ -1,0 +1,4 @@
+# AscW with 2 arguments (VB6: Wrong number of arguments).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = takes 1 argument

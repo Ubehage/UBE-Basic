@@ -1,0 +1,4 @@
+# Public, Private and Global Enums, comments and empty lines inside (VB6, measured).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

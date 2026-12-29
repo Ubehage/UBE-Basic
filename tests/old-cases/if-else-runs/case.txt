@@ -1,0 +1,3 @@
+# Else runs when nothing else does.
+compiler-exit = 0
+program-exit = 4

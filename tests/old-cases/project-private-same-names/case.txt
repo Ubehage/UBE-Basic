@@ -1,0 +1,4 @@
+# Each module has its own Private Sub of one name.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 11

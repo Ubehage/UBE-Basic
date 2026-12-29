@@ -1,0 +1,8 @@
+./M1 input | k 36
+./M1 input | k 53; k 119; k 54; k 36
+./M1 input | k 22; k 36
+./M1 input | k 9
+./M1 input | k 23; k 36
+./M1 input | k 23; k 23; k 113; k 65
+./M1 inpos | k 36
+./M1 inhelp | K 64; k 43; L 64; k 113; k 53; k 23; k 23; k 36

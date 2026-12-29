@@ -1,0 +1,19 @@
+# Built-in functions and statements that succeed keep Err (number, Source, Description), as VB6 (owner, 2026-12-20:
+# "Keep Err, like VB6"; VB6 measured 2026-12-16 and, for Open, Print # and Split with vbTextCompare, 2026-12-24).
+# Until 0.0.302 every call here went through a relay handler (On Error GoTo, then Err.Raise Err.Number), whose On
+# Error cleared Err: 0.0.301 gives 0 [] [] for them. 0.0.302 removed the relays, and a library routine
+# with a handler of its own (one that cleans up or recovers) puts the caller's Err back when it returns without an
+# error (modEmit): until then Open (all three modes), Print #, Console.ReadLine and Split with vbTextCompare still
+# cleared it on Windows (each proven by taking out that routine's On Error: FileOpen, PrintTextError, StreamReadLine,
+# StringTextSplit), and on Linux also Environ, Command, Format, MonthName and the text comparisons (their platform
+# routines' handlers give back a lock). The Join forms kept it already. Then calls that fail: the statement gets
+# VB6's number and Description and its target keeps its value, also when Err held the same number with a description
+# of the program's own (VB6 measured 2026-12-24: Err.Raise 5, "Mine", "kept text", then MonthName(13) gives
+# "Invalid procedure call or argument"; an earlier build of 0.0.302 kept "kept text" for MonthName, Mid, Format, CDec and
+# Print #). The same for Mid, Format, StrComp with compare 2 (typed and Variant) and a Variant
+# multiplication of a String that is no number (VB6 measured 2026-12-24; the first 0.0.302 build kept "kept text"), and
+# IsNumeric("abc") keeps Err (0.0.301 gave 0). Linux: the same program and output (LF line ends).
+compiler-exit = 0
+program-exit = 0
+program-input = input.txt
+program-output = output.txt

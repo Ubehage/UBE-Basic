@@ -1,0 +1,3 @@
+# Division by zero in Select Case goes to Case Else.
+compiler-exit = 0
+program-exit = 9

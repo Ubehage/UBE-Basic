@@ -1,0 +1,2 @@
+own ChrA of 65
+AscA is 7, Chr B, Asc 67

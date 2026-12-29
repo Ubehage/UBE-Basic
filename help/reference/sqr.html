@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/sqr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sqr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/sqr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Numbers</p>
+<header class="page-head"><h1>Sqr</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the square root of a number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Sqr(number)</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>A number greater than or equal to 0.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Returns the <a href="../reference/double.html">Double</a> that is nearest to the exact root.</li>
+<li>If <code>number</code> is negative, <code>Sqr</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>A string that does not represent a number raises error 13 (Type mismatch). Null raises error 94 (Invalid use of Null).</li>
+<li>For other roots, use the <a href="../reference/power-operator.html">^ operator</a>: <code>x ^ (1 / 3)</code> is the cube root of a positive number.</li>
+<li><code>Sqr(x * x + y * y)</code> is the distance from (0, 0) to the point (x, y).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates how long a ladder must be to reach a window. The wall, the ground and the ladder form a right triangle.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Height As Double, Distance As Double
+
+    Console.Show
+    Height = 4                             ' the window, in meters
+    For Distance = 1 To 3
+        ' Pythagorean theorem: the sum of the squares of the legs
+        Console.WriteLine Distance &amp; " m from the wall: " &amp; _
+            Round(Sqr(Height ^ 2 + Distance ^ 2), 2) &amp; " m"
+    Next Distance
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>1 m from the wall: 4.12 m
+2 m from the wall: 4.47 m
+3 m from the wall: 5 m</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/power-operator.html">^</a><a href="../reference/abs.html">Abs</a><a href="../reference/exp.html">Exp</a><a href="../reference/derived-math.html">Derived math functions</a><a href="../library/numbers.html">Numeric functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/round.html">&larr; Round</a><a class="next" href="../reference/exp.html">Exp &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

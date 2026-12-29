@@ -1,0 +1,5 @@
+# Line (0, 0)-(10, 10) draws on a form (VB6 in a module: Method not valid without suitable object, measured
+# 2026-12-13); before, UBE said the arguments are written without parentheses.
+compiler-exit = 1
+message = {source}(6,3): error:
+message = Line draws on a form or a picture box, which UBE does not have yet (VB6 in a module: Method not valid without suitable object)

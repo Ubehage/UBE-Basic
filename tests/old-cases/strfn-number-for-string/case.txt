@@ -1,0 +1,4 @@
+# A number where a string function takes a String becomes its text first, as VB6 does (0.0.282; refused until
+# then): Mid$(5, 1) is "5".
+compiler-exit = 0
+program-exit = 1

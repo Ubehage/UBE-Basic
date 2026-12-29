@@ -1,0 +1,3 @@
+# Each call of a Function starts its record at 0.
+compiler-exit = 0
+program-exit = 3

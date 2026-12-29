@@ -1,0 +1,11 @@
+# VarPtr of a value as a call's argument gives the address of a copy that lives until the call returns (agent's
+# verdict, reviewed; T45 item 5; built in 0.0.285, refused until then): a number, a constant, an expression, a name
+# in parentheses (writing through it leaves the variable), a Function's value (called once), a Variant expression;
+# read by a DLL and by the program's own procedures, also nested. The copy has the expression's type (5 an Integer,
+# L + 1 a Long, V + 1 a Variant). VB6, measured 2026-12-20 (scratchpad b285 ptr): the same, but 2,5. A value that
+# does not fit its type is error 6 and the call is not made (VB6 the same); an error raised in the call is kept.
+# On Linux the DLL is libc's memmove.
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

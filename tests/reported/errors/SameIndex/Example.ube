@@ -1,0 +1,6 @@
+Type=Exe
+Form=F1.frm
+Module=Main; Main.bas
+Startup="Sub Main"
+Name="Example"
+Console=No

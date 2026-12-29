@@ -1,0 +1,4 @@
+Type=Exe
+Module=Order; Order.bas
+Class=Kid; Kid.cls
+Console=Yes

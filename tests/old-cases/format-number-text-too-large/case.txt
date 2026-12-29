@@ -1,0 +1,6 @@
+# Format of number text beyond a Double ("1e999") gives the text as it is, as VB6 does (measured
+# 2026-12-16), with any style; before 0.0.217 Val's error 6 was lost in the library and it gave 0.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

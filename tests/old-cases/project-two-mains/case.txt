@@ -1,0 +1,5 @@
+# Two Mains (VB6: Ambiguous name detected: Main).
+source = Program.UBE
+compiler-exit = 1
+message = Module2.bas(3,5): error:
+message = Main

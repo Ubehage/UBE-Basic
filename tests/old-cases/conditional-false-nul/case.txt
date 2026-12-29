@@ -1,0 +1,5 @@
+# Zero bytes and bytes that are no text in a false block, and a #Const line with a zero byte after it (VB6 cannot
+# load zero bytes). Until 0.0.299 fix 2 UBE skipped them there; now a zero byte is refused in a false block too, as
+# everywhere in UBE source (owner's rule, LANGUAGE.md "Names and source text"); the first one is reported.
+compiler-exit = 1
+message = {source}(5,3): error: The character U+0000 is invisible or a special space; it is never allowed in UBE source.

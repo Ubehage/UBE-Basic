@@ -1,0 +1,7 @@
+# A Null written as Split's delimiter is no refusal: it goes to the Variant parameter and is error 94 when Split
+# runs, after the check of the limit (error 5 first), as LANGUAGE.md says (VB6 measured 2026-12-13). The refused
+# written Nulls are the written-null-refused-* cases.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output.txt

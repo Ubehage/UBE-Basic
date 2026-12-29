@@ -1,0 +1,15 @@
+init k1
+init k2
+error 5, nothing True
+init k3
+error 5, nothing True
+init k4
+error 5, nothing True
+init k5
+error 5, nothing True
+kept k2 k3 k4
+keep let go
+kept let go
+holder let go
+end of Main
+term k1

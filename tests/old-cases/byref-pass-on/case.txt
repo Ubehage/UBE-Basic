@@ -1,0 +1,3 @@
+# A ByRef parameter passed on ByRef changes the first variable (VB6: 2).
+compiler-exit = 0
+program-exit = 2

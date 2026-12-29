@@ -1,0 +1,13 @@
+Long 5
+Integer 5
+Boolean False
+Boolean False
+Long 255
+Long 5
+Long 6
+Long 50000
+Long 32768
+Long -32768
+Boolean False
+Integer 6
+Integer -5

@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/event-procedures.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Event procedures of controls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/event-procedures.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>Event procedures of controls</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Write the procedures that handle the events of controls.</p>
+<!-- body -->
+<section id="overview">
+<p>A control raises an <a href="../about/glossary.html#event">event</a> when, for example, it is clicked, its text changes or it receives the focus. To handle an event, write a procedure for it in the form's module. The procedure runs each time the event occurs.</p>
+<pre class="syntax"><code>Private Sub control_event([parameters])
+    [statements]
+End Sub</code></pre>
+<dl>
+<dt><code>control</code></dt><dd>The name of the control in the form file.</dd>
+<dt><code>event</code></dt><dd>The name of the event.</dd>
+<dt><code>parameters</code></dt><dd>The parameters of the event. They must be declared exactly as shown on the page of the control.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all events in the table below work. The events of the controls <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a> and those for <a href="../forms/dde.html">DDE</a> are not yet implemented. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="which"><h2>Events by control</h2>
+<p>In this table, "all with the focus" means the controls that can have the <a href="../forms/focus.html">focus</a>: CheckBox, ComboBox, CommandButton, DirListBox, DriveListBox, FileListBox, HScrollBar, ListBox, OptionButton, PictureBox, TextBox and VScrollBar.</p>
+<table>
+<thead><tr><th>Event</th><th>Controls</th><th>Page</th></tr></thead>
+<tbody><tr><td><code>Click</code></td><td>All except DriveListBox, Line, Shape, Timer and the scroll bars; also menu items</td><td><a href="../forms/change-click-scroll.html">Change, Click and Scroll</a></td></tr>
+<tr><td><code>DblClick</code></td><td>ComboBox, FileListBox, Frame, Image, Label, ListBox, OptionButton, PictureBox, TextBox</td><td>the same</td></tr>
+<tr><td><code>Change</code></td><td>ComboBox, DirListBox, DriveListBox, HScrollBar, Label, PictureBox, TextBox, VScrollBar</td><td>the same</td></tr>
+<tr><td><code>Scroll</code></td><td>ComboBox, DirListBox, DriveListBox, FileListBox, HScrollBar, ListBox, VScrollBar</td><td>the same</td></tr>
+<tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>All with the focus</td><td><a href="../forms/keyboard-events.html">Keyboard events</a></td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code></td><td>CheckBox, CommandButton, DirListBox, FileListBox, Frame, Image, Label, ListBox, OptionButton, PictureBox, TextBox</td><td><a href="../forms/mouse-events.html">Mouse events</a></td></tr>
+<tr><td><code>GotFocus</code>, <code>LostFocus</code></td><td>All with the focus</td><td><a href="../forms/focus-members.html">Focus members</a></td></tr>
+<tr><td><code>Validate</code></td><td>All with the focus, except CommandButton</td><td><a href="../forms/validation.html">Validating input</a></td></tr>
+<tr><td><code>DragOver</code>, <code>DragDrop</code></td><td>All except Line, Shape and Timer</td><td><a href="../forms/drag-members.html">Drag members</a></td></tr>
+<tr><td><code>OLEStartDrag</code>, <code>OLEDragOver</code>, <code>OLEDragDrop</code>, <code>OLEGiveFeedback</code>, <code>OLESetData</code>, <code>OLECompleteDrag</code></td><td>All except Line, Shape, Timer and the scroll bars</td><td><a href="../forms/ole-drag-members.html">OLE drag members</a></td></tr>
+<tr><td><code>Paint</code>, <code>Resize</code></td><td>PictureBox</td><td><a href="../forms/picturebox.html">PictureBox</a></td></tr>
+<tr><td><code>DropDown</code></td><td>ComboBox</td><td><a href="../forms/combobox.html">ComboBox</a></td></tr>
+<tr><td><code>ItemCheck</code></td><td>ListBox</td><td><a href="../forms/listbox.html">ListBox</a></td></tr>
+<tr><td><code>PathChange</code>, <code>PatternChange</code></td><td>FileListBox</td><td><a href="../forms/filelistbox.html">FileListBox</a></td></tr>
+<tr><td><code>Timer</code></td><td>Timer</td><td><a href="../forms/timer-control.html">Timer control</a></td></tr></tbody></table>
+<p>Line and Shape have no events.</p>
+<p>The names of the event procedures of the form itself start with <code>Form_</code>. See <a href="../forms/form-events.html">Form events</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><b>Names.</b> A procedure is connected to an event only by its name. If you rename a control, rename its event procedures too. A procedure whose name does not match a control and an event is an ordinary procedure that is never called by an event. The compiler does not report this.</li>
+<li><b>Parameters.</b> The compiler checks the parameters and reports a difference, for example "Command1_Click does not match the event CommandButton.Click". The names of the parameters can be chosen freely; their number, their types and <code>ByVal</code> or <code>ByRef</code> must match. A procedure without any statement is accepted with other parameters.</li>
+<li><b>Control arrays.</b> The controls of a <a href="../forms/control-arrays.html">control array</a> share their event procedures. The first parameter is then <code>Index As Integer</code>, followed by the parameters of the event: <code>Private Sub cmdDigit_Click(Index As Integer)</code>.</li>
+<li><b>Direct calls.</b> An event procedure can be called like any other procedure: the statement <code>cmdSave_Click</code> executes its code. If two buttons perform the same action, the code is clearer if both call a separate procedure with a descriptive name.</li>
+<li><b>Nested events.</b> While an event procedure runs, no other events occur, except those that its own code causes. <code>txtName.Text = "x"</code> runs <code>txtName_Change</code> before the next statement is executed. <code>Show vbModal</code>, <code>MsgBox</code> and <code>DoEvents</code> allow other events to occur.</li>
+<li><b>Duration.</b> The window does not respond until the procedure ends. For long operations, see <a href="../forms/startup.html#busy">Long operations and DoEvents</a>.</li>
+<li><b>Errors.</b> An <a href="../about/glossary.html#unhandled-error">unhandled error</a> in an event procedure terminates the program. Use <a href="../language/errors.html">On Error</a> for operations that can fail, such as opening a file.</li>
+</ul>
+</section>
+<section id="order"><h2>Order of events</h2>
+<p>A click on another control causes several events. If the user enters text in <code>txtName</code> and then clicks <code>cmdOK</code>, the following events occur:</p>
+<ol>
+<li><code>txtName_Validate</code>. If it sets <code>Cancel</code>, no further events occur.</li>
+<li><code>cmdOK_MouseDown</code></li>
+<li><code>txtName_LostFocus</code></li>
+<li><code>cmdOK_GotFocus</code></li>
+<li><code>cmdOK_Click</code></li>
+<li><code>cmdOK_MouseUp</code></li>
+</ol>
+<p>For CommandButton, CheckBox, OptionButton and ListBox, <code>Click</code> occurs before <code>MouseUp</code>. For a label, a text box and the form, it occurs after <code>MouseUp</code>.</p>
+<p>When the user types a character in a text box, <code>KeyDown</code>, <code>KeyPress</code> and <code>Change</code> occur, and <code>KeyUp</code> when the key is released.</p>
+</section>
+<section id="class"><h2>Handling events in a class module</h2>
+<p>A <a href="../objects/classes.html">class module</a> can handle the events of a control with <a href="../reference/withevents.html">WithEvents</a>. The behavior is then written once and can be used for any number of controls, as in the example.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, the background of a text box is yellow while it has the focus. The class <code>Field</code> handles the events, so the form needs no event procedures for its three text boxes.</p>
+<p class="file-name">Field.cls</p>
+<pre data-example="main" data-file="Field.cls" data-window data-target="windows"><code>Option Explicit
+
+Private WithEvents Box As TextBox
+
+Public Sub Watch(ByVal NewBox As TextBox)
+    Set Box = NewBox                    ' starts receiving its events
+End Sub
+
+Private Sub Box_GotFocus()
+    Box.BackColor = &amp;HC0FFFF            ' light yellow
+End Sub
+
+Private Sub Box_LostFocus()
+    Box.BackColor = vbWindowBackground
+End Sub</code></pre>
+<p class="file-name">FAddress.frm</p>
+<pre data-example="main" data-file="FAddress.frm"><code>VERSION 5.00
+Begin VB.Form FAddress
+   Caption         =   "Address"
+   ClientHeight    =   2160
+   ClientWidth     =   4500
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblName
+      Caption         =   "&amp;Name:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1200
+   End
+   Begin VB.TextBox txtName
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   1
+      Top             =   240
+      Width           =   2700
+   End
+   Begin VB.Label lblStreet
+      Caption         =   "&amp;Street:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   780
+      Width           =   1200
+   End
+   Begin VB.TextBox txtStreet
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   3
+      Top             =   720
+      Width           =   2700
+   End
+   Begin VB.Label lblCity
+      Caption         =   "&amp;City:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   4
+      Top             =   1260
+      Width           =   1200
+   End
+   Begin VB.TextBox txtCity
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   5
+      Top             =   1200
+      Width           =   2700
+   End
+End
+Attribute VB_Name = "FAddress"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Fields(1 To 3) As New Field
+
+Private Sub Form_Load()
+    Fields(1).Watch txtName
+    Fields(2).Watch txtStreet
+    Fields(3).Watch txtCity
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FAddress.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Press Tab to move the focus. The text box that has the focus is yellow.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/controls.html">Lesson: Buttons, labels and text boxes</a> <a href="../forms/controls.html">Overview of controls</a> <a href="../reference/withevents.html">WithEvents</a> <a href="../objects/event-patterns.html">Event patterns</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/menu.html">&larr; Menu</a><a class="next" href="../forms/focus.html">Focus and tab order &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

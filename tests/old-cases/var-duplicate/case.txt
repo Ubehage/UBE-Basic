@@ -1,0 +1,4 @@
+# The same name declared twice.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = already declared

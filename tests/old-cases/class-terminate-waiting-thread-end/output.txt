@@ -1,0 +1,21 @@
+big terminate t1.1
+small terminate k1.1
+big after kid t1.1
+big terminate t1.2
+small terminate k1.2
+big after kid t1.2
+big terminate t1.3
+small terminate k1.3
+big after kid t1.3
+thread 1 ended
+big terminate t2.1
+small terminate k2.1
+big after kid t2.1
+big terminate t2.2
+small terminate k2.2
+big after kid t2.2
+big terminate t2.3
+small terminate k2.3
+big after kid t2.3
+thread 2 ended
+main end

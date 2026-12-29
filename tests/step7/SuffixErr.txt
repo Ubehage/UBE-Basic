@@ -1,0 +1,7 @@
+tests/step7/SuffixErr.bas(20): error: mCount is of type Long, but its type character here means Integer
+tests/step7/SuffixErr.bas(23): error: mCount is of type Long, but its type character here means String
+tests/step7/SuffixErr.bas(26): error: mName is of type String, but its type character here means Long
+tests/step7/SuffixErr.bas(30): error: a is of type Long, but its type character here means Integer
+tests/step7/SuffixErr.bas(33): error: Own is of type Long, but its type character here means Integer
+tests/step7/SuffixErr.bas(36): error: Now is of type Date, but its type character here means String
+tests/step7/SuffixErr.bas(39): error: UCase is of type String, but its type character here means Integer

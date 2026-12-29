@@ -1,0 +1,4 @@
+# Deep recursion with a parameter stops at the stack limit.
+compiler-exit = 0
+program-exit = 1
+time-limit = 20000

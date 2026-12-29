@@ -1,0 +1,4 @@
+# A dynamic array of Strings that never gets elements: nothing to give back at the end. Until 0.0.50 it was
+# "not supported yet".
+compiler-exit = 0
+program-exit = 0

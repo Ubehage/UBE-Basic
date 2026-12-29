@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/val.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Val - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/val.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Conversion</p>
+<header class="page-head"><h1>Val</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the number at the start of a string.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Val(text)</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>The string to evaluate. The number must be at its start.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Val</code> stops at the first character that cannot be part of a number and ignores the rest of the string: <code>Val("12 apples")</code> returns 12. If the string does not start with a number, <code>Val</code> returns 0 and does not raise an error.</li>
+<li>The return value 0 can therefore mean "0" or an invalid string such as "abc". Use <a href="../reference/isnumeric.html">IsNumeric</a> to distinguish the two.</li>
+<li>Spaces, tabs and line breaks are ignored, even within the number: <code>Val("1 2 3")</code> returns 123.</li>
+<li>Only "." is recognized as the decimal separator. A comma ends the number: <code>Val("1,234")</code> returns 1, whereas <a href="../reference/cdbl.html">CDbl</a> returns 1234.</li>
+<li>Exponents are recognized: <code>Val("1E3")</code> returns 1000.</li>
+<li>Hexadecimal digits after <code>&amp;H</code> and octal digits after <code>&amp;O</code> are recognized. A hexadecimal number with up to four digits is interpreted as an Integer, so <code>Val("&amp;HFFFF")</code> returns -1. One with five to eight digits is interpreted as a Long, so <code>Val("&amp;HFFFFFFFF")</code> returns -1. The suffix <code>&amp;</code> prevents the interpretation as an Integer: <code>Val("&amp;HFFFF&amp;")</code> returns 65535.</li>
+<li>Returns a <a href="../reference/double.html">Double</a>. For whole numbers with more than 15 digits, use <a href="../reference/clnglng.html">CLngLng</a>.</li>
+<li>A number that is too large raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). A number with a decimal separator that is immediately followed by <code>%</code> or <code>&amp;</code>, such as "1.5%", raises error 13 (Type mismatch), because these characters are the <a href="../tables/type-characters.html">type characters</a> of whole number types. Null raises error 94 (Invalid use of Null).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the total weight of a shopping list in which each entry starts with an amount.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Lines() As String, Index As Long, Total As Double
+
+    Console.Show
+    Lines = Split("2.5 kg potatoes,0.75 kg carrots,salt,1 kg rice", ",")
+    For Index = 0 To UBound(Lines)
+        ' For "salt", Val returns 0
+        Console.WriteLine Val(Lines(Index)) &amp; " from '" &amp; Lines(Index) &amp; "'"
+        Total = Total + Val(Lines(Index))
+    Next Index
+    Console.WriteLine "To carry: " &amp; Total &amp; " kg"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>2.5 from '2.5 kg potatoes'
+0.75 from '0.75 kg carrots'
+0 from 'salt'
+1 from '1 kg rice'
+To carry: 4.25 kg</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/cdbl.html">CDbl</a><a href="../reference/isnumeric.html">IsNumeric</a><a href="../reference/str.html">Str</a><a href="../learn/input.html">Lesson: Reading user input</a><a href="../library/conversion.html">Converting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/str.html">&larr; Str</a><a class="next" href="../reference/hex.html">Hex &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

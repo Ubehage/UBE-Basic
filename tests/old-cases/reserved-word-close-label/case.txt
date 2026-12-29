@@ -1,0 +1,5 @@
+# Close at the start of a line followed by : is the Close statement, not a label, as in VB6 (measured 2026-12-16: Close: A = 1 builds; Print: and Open: are read as the statements) (T34 a7).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

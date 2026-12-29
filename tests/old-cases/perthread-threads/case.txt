@@ -1,0 +1,8 @@
+# PerThread and callbacks on threads the system starts (T43, T42 part 2): each thread gets a context of its own
+# (Err, LastError, stack limit, PerThread variables, empty at first) that lasts until the thread ends, and then
+# gives back what they hold. One thread at a time; the cases thread-* run them at once.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,13 @@
+# In #If a String compared with a Currency is made a Currency from its own digits, as in code and as CCur makes it:
+# rounded half to even at the fourth place ("0.00005" = 0@ is True, "0.000050000000000000001" = 0.0001@ True,
+# "922337203685477.5806" equals that Currency), a typed String (lit) and one in a #Const (var, a Variant) alike, every
+# operator, both orders; a #Const past the Currency's range is larger or smaller by its sign with no error ("1E20",
+# "-1E20", "922337203685477.58075"); a #Const beyond a Double ("-1E400") is no number: larger than 0@ and 0#, as between
+# a String and a number in Variants; a typed String with a #Const Currency (KC) is compared as text. Measured with VB6
+# 2026-12-24 (scratchpad t301\fix3\vb6\i1 and i2): the same program with a comma for the decimal point in each text, as
+# that PC is Danish, so the texts mean the same values; its output with the commas made points is expected.txt. Until
+# 0.0.301 fix round 3 the text was read as a Double first ("0.00005" was then above 0@, KR an Overflow, KH a Type
+# mismatch).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

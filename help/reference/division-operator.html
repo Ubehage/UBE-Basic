@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/division-operator.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>/ - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/division-operator.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>/</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Divides two numbers and returns a floating-point result.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = number1 / number2</code></pre>
+<dl>
+<dt><code>number1</code></dt><dd>The dividend: any numeric expression.</dd>
+<dt><code>number2</code></dt><dd>The divisor: any numeric expression except 0.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The result includes the fractional part: <code>7 / 2</code> is 3.5. For integer division, use <a href="../reference/integer-division-operator.html">\</a>.</li>
+<li>The result is a <a href="../reference/double.html">Double</a>, even if both operands are whole numbers or <a href="../reference/currency.html">Currency</a>. There are two exceptions: it is a <a href="../reference/decimal.html">Decimal</a> if either operand is a Decimal, and a <a href="../reference/single.html">Single</a> if one operand is a Single and the other is a Single, Byte, Integer or Boolean.</li>
+<li>Division by zero raises error 11 (Division by zero). <code>0 / 0</code> raises error 6 (Overflow), because its result is undefined.</li>
+<li>A Double is accurate to about 15 digits, so <code>1 / 3</code> is very close to one third, but not exact.</li>
+<li>When the result is assigned to a whole-number variable, it is rounded. A half is rounded to the nearest even number: 2.5 becomes 2 and 3.5 becomes 4.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program divides a bill equally among a decreasing number of friends. It tests for 0 before it divides.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Bill As Currency, Friends As Long, Each1 As Double
+
+    Console.Show
+    Bill = 100
+    For Friends = 3 To 0 Step -1
+        If Friends = 0 Then
+            Console.WriteLine "Nobody came, so nothing is divided."
+        Else
+            Each1 = Bill / Friends
+            Console.WriteLine Friends &amp; " pay " &amp; Round(Each1, 2)
+        End If
+    Next Friends
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>3 pay 33.33
+2 pay 50
+1 pay 100
+Nobody came, so nothing is divided.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/integer-division-operator.html">\</a><a href="../reference/mod.html">Mod</a><a href="../reference/round.html">Round</a><a href="../language/arithmetic.html">Numeric calculations</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/arithmetic-operators.html">&larr; + - *</a><a class="next" href="../reference/integer-division-operator.html">\ &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

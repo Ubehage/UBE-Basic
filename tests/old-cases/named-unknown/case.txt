@@ -1,0 +1,4 @@
+# A name that is no parameter (VB6: Named argument not found).
+compiler-exit = 1
+message = {source}(7,29): error:
+message = F has no parameter called D

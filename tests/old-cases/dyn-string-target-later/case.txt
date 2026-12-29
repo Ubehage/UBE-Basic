@@ -1,0 +1,5 @@
+# An element of a String array stored into, also by the Mid$ statement, is found when the value is ready: a
+# ReDim Preserve in the value keeps the element ("aXc", as VB6, measured 2026-12-09); when the element is
+# gone it is error 9 (VB6 gives error 5 for Mid$, and writes into given-back memory for =).
+compiler-exit = 0
+program-exit = 39911

@@ -1,0 +1,4 @@
+# Open For a word that is no mode (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,20): error:
+message = Input, Output or Append was expected after For.

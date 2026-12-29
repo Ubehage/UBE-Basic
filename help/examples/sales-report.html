@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/sales-report.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sales report - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/sales-report.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Files and data</p>
+<header class="page-head"><h1>Sales report</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Reads a CSV file and calculates the sales of each region.</p>
+<!-- body -->
+<section id="overview">
+<p>CSV (comma-separated values) is a common file format for exchanging tables between programs. Each line contains one record, with commas or semicolons between the fields. This program reads a CSV file, calculates the total sales of each region and prints a report.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p>The first line of the file contains the column names. To make the example complete, the program first creates a small file. One of its lines contains an error on purpose.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Type Region
+    Title As String
+    Sales As Long               ' number of sales
+    Amount As Currency          ' total of these sales
+End Type
+
+Const FILE_NAME = "sales.csv"
+
+Private Regions() As Region
+Private RegionCount As Long
+
+Sub Main()
+    Console.Show
+    WriteExample
+    ReadSales FILE_NAME
+    PrintReport
+    Kill FILE_NAME
+End Sub
+
+Sub ReadSales(ByVal FileName As String)
+    Dim FileNo As Integer, Row As String, RowNumber As Long
+    Dim Parts() As String, Amount As Currency
+
+    FileNo = FreeFile
+    Open FileName For Input As #FileNo
+    If Not EOF(FileNo) Then
+        Line Input #FileNo, Row         ' skip the column names
+        RowNumber = 1
+    End If
+    Do Until EOF(FileNo)
+        Line Input #FileNo, Row
+        RowNumber = RowNumber + 1
+        Parts = FieldsOf(Row)
+        If UBound(Parts) &lt;&gt; 3 Then
+            Console.WriteLine "Line " &amp; RowNumber &amp; " has " &amp; _
+                UBound(Parts) + 1 &amp; " fields, not 4: skipped"
+        ElseIf Not IsNumeric(Parts(3)) Then
+            Console.WriteLine "Line " &amp; RowNumber &amp; ": '" &amp; _
+                Parts(3) &amp; "' is not an amount: skipped"
+        Else
+            Amount = CCur(Parts(3))
+            AddSale Parts(1), Amount
+        End If
+    Loop
+    Close #FileNo
+End Sub
+
+' Splits a line into fields. A comma between quotation marks belongs
+' to the field, and "" there represents one quotation mark.
+Function FieldsOf(ByVal Row As String) As String()
+    Dim Parts() As String, Last As Long, i As Long
+    Dim Letter As String, InQuotes As Boolean
+
+    ReDim Parts(0 To 0)
+    For i = 1 To Len(Row)
+        Letter = Mid$(Row, i, 1)
+        If Letter = """" Then
+            If InQuotes And Mid$(Row, i + 1, 1) = """" Then
+                Parts(Last) = Parts(Last) &amp; """"
+                i = i + 1                   ' skip the second one
+            Else
+                InQuotes = Not InQuotes
+            End If
+        ElseIf Letter = "," And Not InQuotes Then
+            Last = Last + 1                 ' the next field begins
+            ReDim Preserve Parts(0 To Last)
+        Else
+            Parts(Last) = Parts(Last) &amp; Letter
+        End If
+    Next i
+    FieldsOf = Parts
+End Function
+
+Sub AddSale(ByVal Title As String, ByVal Amount As Currency)
+    Dim i As Long
+
+    For i = 1 To RegionCount
+        If StrComp(Regions(i).Title, Title, vbTextCompare) = 0 Then Exit For
+    Next i
+    If i &gt; RegionCount Then                 ' not found: a new region
+        RegionCount = i
+        ReDim Preserve Regions(1 To RegionCount)
+        Regions(i).Title = Title
+    End If
+    Regions(i).Sales = Regions(i).Sales + 1
+    Regions(i).Amount = Regions(i).Amount + Amount
+End Sub
+
+Sub PrintReport()
+    Dim i As Long, Total As Currency
+
+    For i = 1 To RegionCount
+        Total = Total + Regions(i).Amount
+    Next i
+    Console.WriteLine
+    Console.WriteLine "Region       Sales      Amount   Share"
+    For i = 1 To RegionCount
+        With Regions(i)
+            Console.WriteLine InLeft(.Title, 12) &amp; InRight(.Sales, 6) &amp; _
+                InRight(Format$(.Amount, "0.00"), 12) &amp; _
+                InRight(Format$(.Amount / Total, "0%"), 8)
+        End With
+    Next i
+    Console.WriteLine InLeft("Total", 18) &amp; _
+        InRight(Format$(Total, "0.00"), 12)
+End Sub
+
+Function InLeft(ByVal Text As String, ByVal Wide As Long) As String
+    InLeft = Left$(Text &amp; Space$(Wide), Wide)
+End Function
+
+Function InRight(ByVal Text As String, ByVal Wide As Long) As String
+    InRight = Right$(Space$(Wide) &amp; Text, Wide)
+End Function
+
+Sub WriteExample()
+    Dim FileNo As Integer
+
+    FileNo = FreeFile
+    Open FILE_NAME For Output As #FileNo
+    Print #FileNo, "Date,Region,Item,Amount"
+    Print #FileNo, "2026-11-02,North,Lamp,129.50"
+    Print #FileNo, "2026-11-02,South,""Table, round"",480.00"
+    Print #FileNo, "2026-11-03,north,Chair,75.25"
+    Print #FileNo, "2026-11-05,West,Lamp,"
+    Print #FileNo, "2026-11-06,South,""Sign """"Open"""""",19.95"
+    Print #FileNo, "2026-11-09,West,Shelf,210.00"
+    Close #FileNo
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Line 5: '' is not an amount: skipped
+
+Region       Sales      Amount   Share
+North            2      204,75     22%
+South            2      499,95     55%
+West             1      210,00     23%
+Total                   914,70</code></pre>
+<p>The decimal separator in the report depends on the regional settings of the computer.</p>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Splitting a line into fields</h3>
+<p>For a simple file, <code>Split(Row, ",")</code> is sufficient. The text "Table, round", however, contains a comma itself. Programs that write CSV files enclose such a field in quotation marks. <code>FieldsOf</code> therefore uses the variable <code>InQuotes</code> to record whether the current character is inside quotation marks. A comma inside them is part of the field, and two consecutive quotation marks represent one.</p>
+<p>The function returns an <a href="../language/arrays.html">array</a> of strings, as <a href="../reference/split.html">Split</a> does.</p>
+<h3>Decimal separators</h3>
+<p><a href="../reference/ccur.html">CCur</a> converts "129.50", with a decimal point, on every computer, regardless of the regional settings. This is appropriate for data files, whose content must have the same meaning everywhere. The report is intended for the user, so it uses <a href="../reference/format.html">Format</a>, which follows the regional settings. The format <code>"0%"</code> multiplies the number by 100 and appends a percent sign.</p>
+<h3>Invalid data</h3>
+<p>Data from external sources can contain errors. Before the program uses a line, it checks that the line has four fields and that the last one <a href="../reference/isnumeric.html">is a number</a>. It reports the number of each invalid line and continues with the next. Without this check, one empty field would raise <a href="../tables/error-numbers.html">error 13</a> (Type mismatch) and terminate the program.</p>
+<h3>Finding the region</h3>
+<p><code>AddSale</code> searches the regions found so far. If the <a href="../reference/for-next.html">For</a> loop finishes without finding the name, <code>i</code> is <code>RegionCount</code> plus one, which is the index for a new region. Because of <code>vbTextCompare</code>, the comparison is case-insensitive, so "north" and "North" are the same region.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Many European programs write semicolons as the delimiter and a comma as the decimal separator. Make the delimiter a constant, and use <a href="../reference/replace.html">Replace</a> to convert the amounts.</li>
+<li>Calculate the totals by month instead of by region.</li>
+<li>Sort the regions by amount before you print them.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/text-files.html">Text files</a><a href="../reference/split.html">Split</a><a href="../reference/line-input-file.html">Line Input #</a><a href="../reference/format.html">Format</a><a href="../examples/word-counter.html">Word counter</a><a href="../examples/stock-records.html">Inventory with record files</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/quiz.html">&larr; Quiz</a><a class="next" href="../examples/find-files.html">Finding files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/lbound-ubound.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LBound and UBound - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/lbound-ubound.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Arrays</p>
+<header class="page-head"><h1>LBound and UBound</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Return the lower and upper bound of an array dimension.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>LBound(array [, dimension])
+UBound(array [, dimension])</code></pre>
+<dl>
+<dt><code>array</code></dt><dd>The name of an <a href="../language/arrays.html">array</a>, or a <a href="../reference/variant.html">Variant</a> that contains one.</dd>
+<dt><code>dimension</code></dt><dd>The number of the dimension, starting at 1. The default is 1.</dd>
+</dl>
+<p><code>LBound</code> returns the lowest index of the dimension and <code>UBound</code> the highest.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The number of elements is <code>UBound(a) - LBound(a) + 1</code>.</li>
+<li>A loop in the form <code>For i = LBound(a) To UBound(a)</code> works with any bounds.</li>
+<li>An unallocated array, or a dimension that does not exist, raises <a href="../tables/error-numbers.html">error 9</a> (Subscript out of range).</li>
+<li>For an array without elements, such as the result of <code>Array()</code> or <code>Split("")</code>, <code>UBound</code> is one less than <code>LBound</code>.</li>
+<li>A Variant that does not contain an array raises error 13 (Type mismatch). Test it with <a href="../reference/isarray.html">IsArray</a> first.</li>
+<li>The return value is a <a href="../reference/longlong.html">LongLong</a>. It can be assigned to a Long.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The function <code>Average</code> in this program calculates the average of an array of numbers with any bounds. The program also prints the bounds of a two-dimensional array.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Week(1 To 7) As Double, i As Long
+    Dim Grid(0 To 2, 1 To 5) As Long
+
+    Console.Show
+    For i = 1 To 7
+        Week(i) = 10 + i
+    Next i
+    Console.WriteLine "Average: " &amp; Average(Week)
+    Console.WriteLine "Rows:    " &amp; LBound(Grid, 1) &amp; " to " &amp; UBound(Grid, 1)
+    Console.WriteLine "Columns: " &amp; LBound(Grid, 2) &amp; " to " &amp; UBound(Grid, 2)
+End Sub
+
+Function Average(Values() As Double) As Double
+    Dim i As Long, Total As Double
+
+    For i = LBound(Values) To UBound(Values)
+        Total = Total + Values(i)
+    Next i
+    Average = Total / (UBound(Values) - LBound(Values) + 1)
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Average: 14
+Rows:    0 to 2
+Columns: 1 to 5</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/arrays.html">Arrays</a><a href="../reference/redim.html">ReDim</a><a href="../reference/for-next.html">For...Next</a><a href="../reference/option-base.html">Option Base</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/array.html">&larr; Array</a><a class="next" href="../reference/isarray.html">IsArray &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

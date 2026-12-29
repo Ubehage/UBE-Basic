@@ -1,0 +1,7 @@
+# Err.Raise where a procedure switches between a handler and On Error Resume Next, as VB6 (measured 2026-12-20;
+# output.txt is VB6's): On Error GoTo <label> takes Resume Next away and the other way round; Resume Next set
+# inside the handler stays on after Resume Next goes back; an error after Err.Raise under Resume Next goes on
+# too (1 \ 0 gives 11).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

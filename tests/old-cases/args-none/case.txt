@@ -1,0 +1,5 @@
+# No arguments: the usage text.
+arguments =
+compiler-exit = 2
+message = Usage: ube <source file or project (.UBE)> <output program>
+source = none

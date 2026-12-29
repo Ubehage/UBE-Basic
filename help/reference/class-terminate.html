@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/class-terminate.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Class_Terminate - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/class-terminate.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>Class_Terminate</h1><div class="metadata"><span class="badge library">Event</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Runs when the last reference to an object is released.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Private Sub Class_Terminate()
+    [statements]
+End Sub</code></pre>
+<p><code>Class_Terminate</code> is written in a class module. It runs automatically before the object is destroyed. Use it to release resources, for example to close a file or delete a temporary file.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Class_Terminate</code> runs immediately when the last reference to the object is released: at <code>Set x = Nothing</code>, when the variable is set to another object, when the procedure of a local variable ends, or when the item is removed from a collection. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</li>
+<li>The variables of the object still have their values. The references in them are released immediately afterwards, so objects that have no other references are destroyed next.</li>
+<li>When the program terminates normally, <code>Class_Terminate</code> runs for every object that still exists, the newest first.</li>
+<li>It does <strong>not</strong> run after <a href="../reference/end.html">End</a> or <a href="../reference/stop.html">Stop</a>, or after an unhandled error has terminated the program.</li>
+<li>It does not run if <a href="../reference/class-initialize.html">Class_Initialize</a> ended with an unhandled error.</li>
+<li>An unhandled error in <code>Class_Terminate</code> terminates the program, even if the calling procedure uses <a href="../reference/on-error.html">On Error</a>. Handle errors inside <code>Class_Terminate</code>.</li>
+<li><a href="../reference/err.html">Err</a> is empty when <code>Class_Terminate</code> starts. When it ends, the previous values of <code>Err</code> are restored.</li>
+<li>It runs only once for each object. If <code>Class_Terminate</code> stores <code>Me</code> in a variable, the object continues to exist, but <code>Class_Terminate</code> does not run again.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In VB6, <code>Class_Terminate</code> can clear or change the error that the calling procedure is handling. In UBE, it cannot.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program creates a temporary file that is deleted automatically. The file is deleted however the procedure <code>Work</code> ends, even after an error.</p>
+<p class="file-name">TempFile.cls</p>
+<pre data-example="main" data-file="TempFile.cls"><code>Option Explicit
+
+Private mName As String
+Private mNumber As Integer
+
+Public Sub Create(ByVal FileName As String)
+    mName = FileName
+    mNumber = FreeFile
+    Open mName For Output As #mNumber
+End Sub
+
+Public Sub Add(ByVal Text As String)
+    Print #mNumber, Text
+End Sub
+
+Private Sub Class_Terminate()
+    If mNumber = 0 Then Exit Sub        ' never opened
+    Close #mNumber
+    Kill mName
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    On Error Resume Next
+    Work
+    Console.WriteLine "Work ended with error " &amp; Err.Number
+    Console.WriteLine "The file is gone: " &amp; (Dir$("scratch.tmp") = "")
+End Sub
+
+Sub Work()
+    Dim F As TempFile
+    Set F = New TempFile
+    F.Create "scratch.tmp"
+    F.Add "half a thought"
+    Console.WriteLine "The file is there: " &amp; (Dir$("scratch.tmp") &lt;&gt; "")
+    Err.Raise 11                        ' simulates an error
+End Sub                                 ' F is destroyed here</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The file is there: True
+Work ended with error 11
+The file is gone: True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/object-life.html">Lesson: Lifetime of objects</a><a href="../objects/lifetime.html">The lifetime of an object</a><a href="../objects/errors.html">Errors in objects</a><a href="../reference/class-initialize.html">Class_Initialize</a><a href="../reference/end.html">End</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/class-initialize.html">&larr; Class_Initialize</a><a class="next" href="../reference/collection.html">Collection &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

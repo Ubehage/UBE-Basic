@@ -1,0 +1,7 @@
+Type=Exe
+Module=Module1; Module1.bas
+Class=Kid; Kid.cls
+Class=Box; Box.cls
+Startup="Sub Main"
+ExeName32="Program.exe"
+Name="Program"

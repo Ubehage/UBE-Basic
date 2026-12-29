@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/beep.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Beep - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/beep.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Messages, sound and color</p>
+<header class="page-head"><h1>Beep</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Plays the system alert sound.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Beep</code></pre>
+<p>Plays the default system sound, for example to signal the end of a long operation.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The program does not wait until the sound has finished.</li>
+<li>The sound, its volume and whether it is played at all depend on the system settings. Do not use <code>Beep</code> as the only notification of an important event.</li>
+<li>On Linux, <code>Beep</code> writes the bell character to standard error. Many terminals flash or remain silent instead of playing a sound.</li>
+<li>To specify the frequency and duration on Windows, call the system function <code>Beep</code>. See <a href="../learn/system-calls.html">Calling system functions</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program adds a large series of numbers and beeps when the result is available.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim k As Long, Sum As LongLong
+
+    Console.Show
+    For k = 1 To 10000000
+        Sum = Sum + k
+    Next
+    Beep
+    Console.WriteLine "Done: " &amp; Sum
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Done: 50000005000000</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/msgbox.html">MsgBox</a><a href="../reference/timer-function.html">Timer function</a><a href="../reference/declare.html">Declare</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/inputbox.html">&larr; InputBox</a><a class="next" href="../reference/rgb.html">RGB &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A Function named without arguments when it has a required parameter (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(5,7): error:
+message = P takes 1 to 2 arguments; 0 are given here

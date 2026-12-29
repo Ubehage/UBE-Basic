@@ -1,0 +1,3 @@
+# Static without a name (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(2,9): error:

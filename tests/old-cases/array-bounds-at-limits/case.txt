@@ -1,0 +1,3 @@
+# Bounds at the top of LongLong; the offset never overflows.
+compiler-exit = 0
+program-exit = 15

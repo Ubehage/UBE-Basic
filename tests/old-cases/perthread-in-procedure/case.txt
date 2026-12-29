@@ -1,0 +1,4 @@
+# PerThread (T43) is only for a module's variables: inside a procedure it is refused with a message.
+compiler-exit = 1
+message = {source}(2,7): error:
+message = PerThread is only for the variables of a standard module, written before its first Sub or Function; a procedure's own variables already belong to the thread that runs it.

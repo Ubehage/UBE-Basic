@@ -1,0 +1,6 @@
+Type=Exe
+Module=More; More.bas
+Class=Probe; Probe.cls
+Startup="Sub Main"
+Name="More"
+Console=Yes

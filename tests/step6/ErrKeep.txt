@@ -1,0 +1,2 @@
+array copy: 5 x
+Type copy: 5 sx

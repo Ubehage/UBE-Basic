@@ -1,0 +1,4 @@
+# A line of the library's list without = gets the project reader's message (T10.1a, never tested until 0.0.215).
+compiler-exit = 2
+library = lib
+message = UBECore.vbp(1,1): error: Each line of a project file is <key>=<value>; this one has no =. (in UBE's library)

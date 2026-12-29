@@ -1,0 +1,4 @@
+# 1000 module variables.
+compiler-exit = 0
+program-exit = 3002
+time-limit = 20000

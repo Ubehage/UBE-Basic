@@ -1,0 +1,6 @@
+# An array Function left by Err.Raise lets go of its array and its Strings, and the variable it was to be
+# stored in keeps its array (T38, 0.0.222): 20,000 rounds of 1,000 elements in 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

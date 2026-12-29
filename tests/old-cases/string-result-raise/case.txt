@@ -1,0 +1,4 @@
+# A String Function left by Err.Raise: the variable it was to be stored in keeps its String (VB6, measured: "kept", error 5).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

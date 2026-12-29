@@ -1,0 +1,4 @@
+# String$ with a count below 0 or an empty String is error 5 (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

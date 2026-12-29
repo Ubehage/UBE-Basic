@@ -1,0 +1,4 @@
+# An object variable given a value without Set.
+source = Program.UBE
+compiler-exit = 1
+message = X holds an object: it is given one with Set (Set X = <object>)

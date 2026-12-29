@@ -1,0 +1,6 @@
+Type=Exe
+Module=ArrLeak; ArrLeak.bas
+Class=ArrItem; ArrItem.cls
+Class=ArrHolder; ArrHolder.cls
+Name="ArrLeak"
+Console=Yes

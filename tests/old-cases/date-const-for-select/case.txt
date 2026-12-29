@@ -1,0 +1,7 @@
+# Date constants (Date + number a Date, Date - Date and Date * number Doubles), For with a Date counter (whole,
+# fraction and Date steps, down, past the last date), Long and Double counters with Date bounds, Select Case of a
+# Date with Dates, ranges, Is and numbers, of a Double with Dates, and Optional Date parameters: as VB6 (measured
+# 2026-12-11).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

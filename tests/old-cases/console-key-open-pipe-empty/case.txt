@@ -1,0 +1,5 @@
+# InKey on a pipe that is open but has nothing in it gives "" at once, a thousand times (it never waits).
+compiler-exit = 0
+program-exit = 1
+program-input-open = yes
+program-output = empty.txt

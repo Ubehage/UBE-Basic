@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/component-projects.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DLLs, servers and OCX controls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/component-projects.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>DLLs, servers and OCX controls</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Create components for other programs, and use those of others.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>UBE currently builds only standard programs. A program can create objects of other programs by name, see <a href="../objects/com.html">Using COM objects</a>, and pass its own objects to them at run time, see <a href="../objects/com-out.html">Passing objects to COM</a>.</p></aside>
+<p>A component is a file that provides classes or controls to other programs, which can be written in UBE, VB6, Office macros or a scripting language. This guide describes the types of component projects and how components are used on each operating system.</p>
+</section>
+<section id="kinds"><h2>Project types</h2>
+<table>
+<thead><tr><th>Project type</th><th>File on Windows</th><th>File on Linux</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td>Standard program</td><td>.exe</td><td>no extension</td><td>A program that the user runs.</td></tr>
+<tr><td>ActiveX DLL</td><td>.dll</td><td>.so</td><td>Classes that run in the process of the program that uses them. Calls are fast.</td></tr>
+<tr><td>ActiveX EXE</td><td>.exe</td><td>no extension</td><td>A program that also provides its classes to other programs. It runs in its own process, so a failure on one side does not terminate the other.</td></tr>
+<tr><td>ActiveX control</td><td>.ocx</td><td>.so</td><td>Controls for the forms of other programs.</td></tr>
+</tbody>
+</table>
+<p>The project type is specified in the first line of the project file, for example <code>Type=OleDll</code>. See <a href="../compiler/project-files.html">Project files</a>.</p>
+</section>
+<section id="need"><h2>When to use a component</h2>
+<p>If only your own programs use a class or a control, a component is usually unnecessary: add the source file to each project. The compiler includes it in the program, and only one file has to be distributed. Create a component if other developers are to use your classes without the source code, or from another programming language.</p>
+</section>
+<section id="make"><h2>Creating a component</h2>
+<ul>
+<li>Other programs can create instances of every class whose <code>Instancing</code> property is "MultiUse". Classes that are "Private" are not accessible to them.</li>
+<li>The name of a class in other programs consists of the project name and the class name, such as <code>Shop.Customer</code>. This is the <a href="../about/glossary.html#progid">ProgID</a> for <a href="../reference/createobject.html">CreateObject</a>.</li>
+<li>After you have released a component, do not remove or change its public members. Add new members instead.</li>
+<li>A component should display windows only when the calling program requests it.</li>
+</ul>
+</section>
+<section id="install"><h2>Installation and registration</h2>
+<p><strong>UBE programs</strong> search their own folder first. Copy the <code>.dll</code>, <code>.ocx</code> or <code>.so</code> file to the folder of the program; no installation is required.</p>
+<p><strong>Other programs on Windows</strong> locate a component through the <a href="../about/glossary.html#registry">registry</a>. Register a DLL or OCX with <code>regsvr32 shop.dll</code>. An ActiveX EXE registers itself when it is started with <code>/regserver</code>, and removes its registration when it is started with <code>/unregserver</code>. A 64-bit DLL or OCX can be used only by 64-bit programs. An ActiveX EXE can be used by any program.</p>
+</section>
+<section id="use"><h2>Using third-party controls</h2>
+<p>On Windows, a form can contain any registered 64-bit OCX control. Its properties and events are used like those of a standard control. 32-bit controls, which include most controls from the time of VB6, cannot be loaded into a 64-bit program.</p>
+<p>OCX controls do not exist on Linux. User controls whose UBE source code is available are supported there.</p>
+</section>
+<section id="linux"><h2>Components on Linux</h2>
+<p>Linux does not support <a href="../about/glossary.html#com">COM</a>. UBE builds a <a href="../about/glossary.html#shared-library">shared library</a> from a DLL or OCX project, and UBE programs use it as on Windows, including with <code>CreateObject</code>. An ActiveX EXE runs as a standard program. Other programs cannot create its objects; the attempt raises error 429.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/own-controls.html">User controls</a><a href="../objects/com.html">Using COM objects</a><a href="../objects/com-out.html">Passing objects to COM</a><a href="../reference/createobject.html">CreateObject</a><a href="../forms/licenses.html">Licenses</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/ole-types.html">&larr; OLE types</a><a class="next" href="../compiler/index.html">The compiler &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

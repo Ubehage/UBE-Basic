@@ -1,0 +1,4 @@
+# Asm (T40): an instruction the assembler refuses is an error at its line, with the assembler's reason.
+compiler-exit = 1
+message = {source}(5,5): error:
+message = movx

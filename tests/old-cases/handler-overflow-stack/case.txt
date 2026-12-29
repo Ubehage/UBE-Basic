@@ -1,0 +1,3 @@
+# Error 6 reaches the handler; error 28 deep in a callee without a handler stays there, and Err tells.
+compiler-exit = 0
+program-exit = 34

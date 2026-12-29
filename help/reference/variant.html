@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/variant.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Variant - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/variant.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Variant</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A variable that can hold a value of any type.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name [As Variant]</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>A variable that can contain a number, a string, a date, an object reference, an array or a <a href="../reference/type.html">Type</a>. The type of the contents can change with each assignment.</dd>
+</dl>
+<table>
+<tr><td>Size</td><td>24 bytes, and the memory of the string or array it contains</td></tr>
+<tr><td>Initial value</td><td><a href="../reference/empty-null-nothing.html">Empty</a></td></tr>
+<tr><td>Conversion</td><td><a href="../reference/cvar.html">CVar</a></td></tr>
+</table>
+<p>A variable that is declared without a type is a Variant. Use a Variant when the type of a value is not known in advance: for the elements of <a href="../reference/array.html">Array</a>, the items of a <a href="../reference/collection.html">Collection</a> or the loop variable of <a href="../reference/for-each.html">For Each</a>. Otherwise declare a specific type, which is faster and allows the compiler to detect more errors.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Determining the type of the contents</h3>
+<p><a href="../reference/typename.html">TypeName</a> returns the name of the type that the Variant currently contains, and <a href="../reference/vartype.html">VarType</a> returns its number. <a href="../reference/isnumeric.html">IsNumeric</a>, <a href="../reference/isdate.html">IsDate</a>, <a href="../reference/isarray.html">IsArray</a>, <a href="../reference/isobject.html">IsObject</a>, <a href="../reference/isempty.html">IsEmpty</a>, <a href="../reference/isnull.html">IsNull</a> and <a href="../reference/iserror.html">IsError</a> each test for one kind of value.</p>
+<p>Four special values can only be stored in a Variant: <a href="../reference/empty-null-nothing.html">Empty, Null, Missing</a> and an <a href="../reference/cverr.html">error value</a>.</p>
+<h3>Calculations and comparisons</h3>
+<ul>
+<li>The contents determine the operation. <code>v + 1</code> adds if <code>v</code> contains a number or the string "5". <code>v + "1"</code> concatenates if <code>v</code> contains a string. Use <a href="../reference/concatenation-operator.html">&amp;</a> for concatenation to avoid the ambiguity.</li>
+<li>If a whole-number result is too large for its type, the Variant changes to a larger type: from Integer to Long, LongLong and finally Double. A variable with a specific type raises an error instead. See <a href="../language/arithmetic.html">Numeric calculations</a>.</li>
+<li>When two Variants are compared and one contains a number and the other a string, the number is always the smaller value. Therefore 10 is less than "9". If the string represents a number, convert it first: <code>CDbl(v)</code>.</li>
+</ul>
+<h3>Objects and arrays</h3>
+<ul>
+<li>Assign an object with <a href="../reference/set.html">Set</a>: <code>Set v = New Dog</code>.</li>
+<li>Assigning an array copies it into the Variant. <code>v(0)</code> then refers to an element, and <a href="../reference/lbound-ubound.html">LBound and UBound</a> can be used. A Variant can contain an array of Variants that themselves contain arrays: <code>v(1)(2)</code>.</li>
+</ul>
+<aside class="callout"><strong>Not yet implemented</strong><p>A Variant can contain a value of a Type, and so can an item of a Collection, but its fields cannot be accessed there: <code>v.Name</code> raises error 424 (Object required). Assign the value to a variable of the Type first: <code>p = v</code>. <code>LenB(v)</code> and <code>TypeOf v Is</code> do not support a Type in a Variant either.</p></aside>
+<h3>Differences from VB6</h3>
+<p>A value of any Type can be stored in a Variant. VB6 allows this only for Types of a public class.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program describes values of different types.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Describe 42
+    Describe "forty-two"
+    Describe #2026-12-24#
+    Describe Array("a", "b", "c")
+    Describe Empty
+End Sub
+
+Sub Describe(ByVal Value As Variant)
+    If IsArray(Value) Then
+        Console.WriteLine "A list of " &amp; UBound(Value) + 1 &amp; " things"
+    ElseIf IsEmpty(Value) Then
+        Console.WriteLine "Nothing has been stored yet"
+    ElseIf IsNumeric(Value) Then
+        Console.WriteLine "A number. Twice as much is " &amp; Value * 2
+    Else
+        Console.WriteLine "The " &amp; TypeName(Value) &amp; " " &amp; Value
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>A number. Twice as much is 84
+The String forty-two
+The Date 2026-12-24
+A list of 3 things
+Nothing has been stored yet</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/variants.html">Lesson: Variants</a><a href="../reference/typename.html">TypeName</a><a href="../reference/empty-null-nothing.html">Empty, Null, Nothing and Missing</a><a href="../language/conversions.html">Conversion rules</a><a href="../reference/cvar.html">CVar</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/object-type.html">&larr; Object</a><a class="next" href="../reference/true-false.html">True and False &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

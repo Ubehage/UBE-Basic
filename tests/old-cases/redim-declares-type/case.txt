@@ -1,0 +1,5 @@
+# A later ReDim cannot change the type of an array a ReDim declared (VB6: Can't change data types of array
+# elements, measured 2026-12-18).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(4,17): error: ReDim cannot change the type of Q's elements: it is an array of Long

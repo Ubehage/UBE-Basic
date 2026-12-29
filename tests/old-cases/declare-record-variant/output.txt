@@ -1,0 +1,6 @@
+seen 3 5 5 1 24 8002000D
+after 77 3 other True text 2.5 zero 3
+replaced 13 4 zero four
+emptied 13 4 four
+rows 0 other 0
+own own

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/text-formats.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>String format characters - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/text-formats.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>String format characters</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Format characters for strings in the Format function.</p>
+<!-- body -->
+<section id="overview">
+<p>These characters define how <a href="../reference/format.html">Format</a> displays a string.</p>
+<table><thead><tr><th>Character</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>@</code></td><td>Character placeholder. Displays a character of the string, or a space if there is no character for this position.</td></tr>
+<tr><td><code>&amp;</code></td><td>Character placeholder. Displays a character of the string, or nothing if there is no character for this position.</td></tr>
+<tr><td><code>&lt;</code></td><td>Converts the string to lowercase.</td></tr>
+<tr><td><code>&gt;</code></td><td>Converts the string to uppercase.</td></tr>
+<tr><td><code>!</code></td><td>Fills the placeholders from left to right. The default is from right to left.</td></tr>
+<tr><td><code>\</code></td><td>Displays the next character literally.</td></tr>
+<tr><td><code>"..."</code></td><td>Displays the text between the quotation marks literally.</td></tr>
+<tr><td><code>;</code></td><td>Starts the section that is used for empty strings and Null.</td></tr>
+</tbody></table>
+<h3>Examples of patterns</h3>
+<table><thead><tr><th>String</th><th>Pattern</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>Ann</code></td><td><code>@@@@@@</code></td><td><code>   Ann</code> (three leading spaces)</td></tr>
+<tr><td><code>Ann</code></td><td><code>!@@@@@@</code></td><td><code>Ann   </code> (three trailing spaces)</td></tr>
+<tr><td><code>Ann</code></td><td><code>&amp;&amp;&amp;&amp;&amp;&amp;</code></td><td><code>Ann</code></td></tr>
+<tr><td><code>Ann</code></td><td><code>&gt;</code></td><td><code>ANN</code></td></tr>
+<tr><td><code>5551234</code></td><td><code>@@@-@@@@</code></td><td><code>555-1234</code></td></tr>
+<tr><td><code>12</code></td><td><code>@@@-@@@</code></td><td><code>   - 12</code> (three leading spaces)</td></tr>
+<tr><td><code>12</code></td><td><code>&amp;&amp;&amp;-&amp;&amp;&amp;</code></td><td><code>-12</code></td></tr>
+<tr><td>(empty string)</td><td><code>@;none</code></td><td><code>none</code></td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the string has more characters than the pattern has placeholders, the remaining characters are appended to the result: <code>Format("abcd", "@@-x")</code> returns <code>ab-xcd</code>. If the pattern contains <code>!</code>, only the last characters are used instead: <code>Format("12345", "!@@@")</code> returns <code>345</code>.</li>
+<li>To pad or truncate a string to a fixed width, <code>Left$(text &amp; Space$(10), 10)</code> is easier to read; see <a href="../reference/left.html">Left</a> and <a href="../reference/space.html">Space</a>.</li>
+<li>Numbers and dates are first converted to strings according to the regional settings. <code>Format(42, "@@@@@@")</code> returns <code>42</code> with four leading spaces.</li>
+<li>To change only the case of a string, you can also use <a href="../reference/ucase.html">UCase</a> or <a href="../reference/lcase.html">LCase</a>.</li>
+<li>The length of the string is not limited. VB6 truncates it to 255 characters.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a left-aligned column of names, followed by phone numbers with a hyphen.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim People As Variant, Phones As Variant, i As Long
+
+    Console.Show
+    People = Array("Ann", "Christopher", "Bo")
+    Phones = Array("5551234", "5559876", "")
+    For i = 0 To 2
+        Console.WriteLine Format(People(i), "!&gt;@@@@@@@@@@@@") &amp; _
+            Format(Phones(i), "@@@-@@@@;no phone")
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>ANN         555-1234
+CHRISTOPHER 555-9876
+BO          no phone</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/format.html">Format</a><a href="../reference/ucase.html">UCase</a><a href="../reference/lcase.html">LCase</a><a href="../reference/left.html">Left</a><a href="../reference/space.html">Space</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/date-formats.html">&larr; Date format characters</a><a class="next" href="../reference/format-constants.html">Format constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# Len in arithmetic, a loop bound, (L), a space before the parenthesis, and as an argument to a ByRef parameter (a copy).
+compiler-exit = 0
+program-exit = 42

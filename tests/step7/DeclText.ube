@@ -1,0 +1,6 @@
+Type=Exe
+Module=DeclText; DeclText.bas
+Startup="Sub Main"
+Name="DeclText"
+ExeName32="DeclText.exe"
+Console=Yes

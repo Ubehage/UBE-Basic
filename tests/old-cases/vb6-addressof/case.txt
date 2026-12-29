@@ -1,0 +1,5 @@
+# AddressOf of a Function that takes no arguments, passed to that Function: AddressOf works since 0.0.244 (T42),
+# so the call has one argument too many (before: "AddressOf is not supported yet").
+compiler-exit = 1
+message = {source}(6,8): error:
+message = Foo takes no arguments; 1 is given here.

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/date-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Date constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/date-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Date constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for days of the week, the first week of the year and calendars.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined and can be used anywhere in a program instead of their numeric values.</p>
+<h3>Days of the week (VbDayOfWeek)</h3>
+<p>Used for the <code>firstDayOfWeek</code> argument of <a href="../reference/weekday.html">Weekday</a>, <a href="../reference/weekdayname.html">WeekdayName</a>, <a href="../reference/datepart.html">DatePart</a>, <a href="../reference/datediff.html">DateDiff</a> and <a href="../reference/format.html">Format</a>.</p>
+<table><thead><tr><th>Name</th><th>Value</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>vbUseSystemDayOfWeek</code></td><td>0</td><td>The first day of the week in the <a href="../platforms/locale.html">regional settings</a></td></tr>
+<tr><td><code>vbSunday</code></td><td>1</td><td>Sunday</td></tr>
+<tr><td><code>vbMonday</code></td><td>2</td><td>Monday</td></tr>
+<tr><td><code>vbTuesday</code></td><td>3</td><td>Tuesday</td></tr>
+<tr><td><code>vbWednesday</code></td><td>4</td><td>Wednesday</td></tr>
+<tr><td><code>vbThursday</code></td><td>5</td><td>Thursday</td></tr>
+<tr><td><code>vbFriday</code></td><td>6</td><td>Friday</td></tr>
+<tr><td><code>vbSaturday</code></td><td>7</td><td>Saturday</td></tr>
+</tbody></table>
+<h3>First week of the year (VbFirstWeekOfYear)</h3>
+<p>Used for the <code>firstWeekOfYear</code> argument of <a href="../reference/datepart.html">DatePart</a> and <a href="../reference/format.html">Format</a>.</p>
+<table><thead><tr><th>Name</th><th>Value</th><th>Week 1</th></tr></thead><tbody>
+<tr><td><code>vbUseSystem</code></td><td>0</td><td>The week specified in the regional settings</td></tr>
+<tr><td><code>vbFirstJan1</code></td><td>1</td><td>The week that contains 1 January</td></tr>
+<tr><td><code>vbFirstFourDays</code></td><td>2</td><td>The first week with at least four days in the new year</td></tr>
+<tr><td><code>vbFirstFullWeek</code></td><td>3</td><td>The first week that is entirely in the new year</td></tr>
+</tbody></table>
+<h3>Calendars (VbCalendar)</h3>
+<p>Used for the <a href="../reference/calendar.html">Calendar</a> property.</p>
+<table><thead><tr><th>Name</th><th>Value</th><th>Meaning</th></tr></thead><tbody>
+<tr><td><code>vbCalGreg</code></td><td>0</td><td>The Gregorian calendar</td></tr>
+<tr><td><code>vbCalHijri</code></td><td>1</td><td>The Hijri calendar</td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>vbMonday</code> combined with <code>vbFirstFourDays</code> produces the week numbers defined by the international standard ISO 8601.</li>
+<li>The names of the <a href="../about/glossary.html#enumeration">enumerations</a> can be used as data types: <code>Dim Day1 As VbDayOfWeek</code>. Such a variable is a <a href="../reference/long.html">Long</a>.</li>
+<li>The comparison <code>Weekday(d) = vbSunday</code> is valid because <a href="../reference/weekday.html">Weekday</a> uses Sunday as the first day of the week by default.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program shows how the definition of week 1 changes the week number of 1 January 2027, which is a Friday.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim NewYear As Date
+
+    Console.Show
+    NewYear = #2027-01-01#
+    Console.WriteLine "Week with 1 January: " &amp; _
+        DatePart("ww", NewYear, vbMonday, vbFirstJan1)
+    Console.WriteLine "At least four days:  " &amp; _
+        DatePart("ww", NewYear, vbMonday, vbFirstFourDays)
+    Console.WriteLine "First full week:     " &amp; _
+        DatePart("ww", NewYear, vbMonday, vbFirstFullWeek)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Week with 1 January: 1
+At least four days:  53
+First full week:     52</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/weekday.html">Weekday</a><a href="../reference/weekdayname.html">WeekdayName</a><a href="../reference/datepart.html">DatePart</a><a href="../reference/datediff.html">DateDiff</a><a href="../reference/calendar.html">Calendar</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/calendar.html">&larr; Calendar</a><a class="next" href="../library/formatting.html">Formatting values &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

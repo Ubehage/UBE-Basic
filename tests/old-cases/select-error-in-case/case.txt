@@ -1,0 +1,3 @@
+# An error in a Case body abandons only that statement.
+compiler-exit = 0
+program-exit = 3

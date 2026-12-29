@@ -1,0 +1,6 @@
+# A built-in keeps the program's Err (0.0.302): Err's Strings are not saved, and a String of the library's own would free
+# the caller's, so library code may not set Err.Source: the compile stops with an internal error (the form of
+# library-rule-err-text-set for the source). The library's Strings.bas has only the names the compiler asks for.
+compiler-exit = 2
+library = lib
+message = Calc.bas(5,7): error: Internal error in UBE: the library cannot set Err's description, source or help file (a built-in keeps the program's Err).

@@ -1,0 +1,54 @@
+== cycle
+init o1
+init o2
+after a = Nothing
+after b = Nothing
+after Cycle returned
+== locals order
+init o3
+init o4
+init o5
+locals end
+term o4
+term o5
+term o3
+== replace
+init o6
+init o7
+term o6
+replaced
+term o7
+== temporary
+init o8
+twice 42
+term o8
+after temporary
+== same object
+init o9
+is True False True True
+x cleared, y holds o9
+term renamed
+== byval/byref
+init o10
+after byval: False
+term o10
+after byref: True
+== error 91
+err 91
+err 91
+== error in Initialize
+init o11
+err 5 nothing True
+== keep
+init o12
+init o13
+err 5 nothing False name o12
+term o12
+== module variable
+init o14
+init o15
+end of Main
+term o15
+term o14
+term o2
+term o1

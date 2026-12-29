@@ -1,0 +1,4 @@
+# A String constant with its type.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

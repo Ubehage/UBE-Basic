@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/option-console.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Option Console - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/option-console.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Module options</p>
+<header class="page-head"><h1>Option Console</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Builds a program without a project file as a console program.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Option Console</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A program that is built from a single <code>.bas</code> file is a windowed program unless the file contains this statement. Most examples in this help use it.</li>
+<li>A console program uses the <a href="../about/glossary.html#terminal">terminal</a> from which it is started. It writes an unhandled error to the terminal instead of displaying a message box.</li>
+<li>Write the statement at the top of the file, before the first procedure, and only once.</li>
+<li>In a program built from a project file, the statement is a compiler error. Add the line <code>Console=Yes</code> to the <a href="../compiler/project-files.html">project file</a> instead.</li>
+<li>The statement does not open the console. Call <code>Console.Show</code> before the first output; see <a href="../reference/console.html">Console object</a>.</li>
+<li>A console program can also show forms and message boxes.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 cannot build console programs.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This is a minimal console program:</p>
+<pre data-example="main"><code>Option Console
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Written in the terminal"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Written in the terminal</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/console.html">Console programs</a><a href="../reference/console.html">Console object</a><a href="../compiler/program-kinds.html">Console and windowed programs</a><a href="../learn/first-program.html">Lesson: Your first program</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/option-private-module.html">&larr; Option Private Module</a><a class="next" href="../reference/attribute.html">Attribute &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

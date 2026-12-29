@@ -1,0 +1,4 @@
+# A String constant joins numbers and Booleans with & as a program does, and compares Strings (VB6, measured: "n" & 5 is "n5", "a" & True "aTrue", ("a" < "b") True).
+compiler-exit = 0
+no-message = yes
+program-exit = 63

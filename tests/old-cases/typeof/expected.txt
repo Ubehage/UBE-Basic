@@ -1,0 +1,28 @@
+typeof nothing err 91
+typeof object nothing err 91
+  init k1
+typeof True False True
+typeof object True False True
+typeof other False True
+not False True
+if typeof
+and typeof
+if not typeof
+compared True False
+me True
+element True
+element nothing err 91
+typeof variant True False True
+typeof variant nothing err 91
+typeof variant number False
+typeof variant number err 0
+typeof variant empty False
+typeof variant empty err 0
+  init k2
+typeof make True
+  end k2
+  init k3
+typeof make other False
+  end k3
+  end k1
+end of main

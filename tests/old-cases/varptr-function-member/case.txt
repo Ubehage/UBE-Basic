@@ -1,0 +1,4 @@
+# A member of a Function's record is a value.
+compiler-exit = 1
+message = {source}(8,17): error:
+message = VarPtr needs a variable

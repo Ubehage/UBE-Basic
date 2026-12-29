@@ -1,0 +1,3 @@
+Load -> Empty
+L1 -> String "4: [one=11] [=-2] [three and more=70000] [[00E6][00F8][00E5]=0] -1 -1" (len 54)
+C1 (sorted) -> String "4: [=11] [one=-2] [three and more=70000] [[00E6][00F8][00E5]=0] -1 -1" (len 54)

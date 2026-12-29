@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/lock-unlock.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lock and Unlock - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/lock-unlock.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Lock and Unlock</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Lock part of a file against access by other programs.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Lock [#]fileNumber [, place]
+Unlock [#]fileNumber [, place]</code></pre>
+<dl>
+<dt><code>fileNumber</code></dt><dd>The number of an open file.</dd>
+<dt><code>place</code></dt><dd>The part of the file to lock: one record number, or a range in the form <code>first To last</code>. <code>To last</code> without a first number starts at record 1. In a file open <code>For Binary</code>, the numbers are byte numbers. If omitted, the whole file is locked.</dd>
+</dl>
+<p><code>Lock</code> prevents other programs from reading or writing a part of a file until it is released with <code>Unlock</code>. Without a lock, two programs that change the same record can overwrite each other's changes: one program can change the record after another has read it but before that program has written it back.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The arguments of Unlock must be identical to those of Lock. Otherwise <a href="../tables/error-numbers.html">error 70</a> (Permission denied) is raised.</li>
+<li>If another program has locked the part, Lock retries for about 9 seconds before it raises <a href="../tables/error-numbers.html">error 70</a> (Permission denied). <a href="../reference/get-file.html">Get #</a> and <a href="../reference/put-file.html">Put #</a> raise the error immediately if they access a locked part.</li>
+<li>Keep a lock only as long as it is needed, and release it before you close the file.</li>
+<li>If the part overlaps a part that is already locked through the same open file, <a href="../tables/error-numbers.html">error 70</a> (Permission denied) is raised.</li>
+<li>A text file is always locked as a whole, regardless of <code>place</code>.</li>
+<li>A number less than 1, or a last number less than the first, raises <a href="../tables/error-numbers.html">error 63</a> (Bad record number). If the file is not open, <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) is raised.</li>
+<li>To prevent other programs from using the file from the moment it is opened, specify <code>Lock Read Write</code> in the <a href="../reference/open.html">Open</a> statement.</li>
+<li><strong>Linux:</strong> the locks apply only between programs built with UBE. Other programs ignore them.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program opens the same file twice to simulate two programs that sell tickets. While the first program has the record locked, the second cannot read it.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Left1 As Long, Left2 As Long
+
+    Console.Show
+    Open "tickets.dat" For Random Shared As #1 Len = Len(Left1)
+    Open "tickets.dat" For Random Shared As #2 Len = Len(Left2)
+    Left1 = 10
+    Put #1, 1, Left1                  ' record 1: tickets left
+
+    Lock #1, 1                        ' first program: start of the sale
+    Get #1, 1, Left1
+
+    On Error Resume Next
+    Get #2, 1, Left2                  ' second program: record is locked
+    Console.WriteLine "Second: error " &amp; Err.Number &amp; ", " &amp; Err.Description
+    On Error GoTo 0
+
+    Left1 = Left1 - 1
+    Put #1, 1, Left1
+    Unlock #1, 1                      ' first program: end of the sale
+
+    Get #2, 1, Left2
+    Console.WriteLine "Second: " &amp; Left2 &amp; " tickets left"
+    Close
+    Kill "tickets.dat"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Second: error 70, Permission denied
+Second: 9 tickets left</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/open.html">Open</a><a href="../library/record-files.html">Record and binary files</a><a href="../reference/get-file.html">Get #</a><a href="../reference/put-file.html">Put #</a><a href="../reference/synclock.html">SyncLock</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/flush.html">&larr; Flush</a><a class="next" href="../reference/fileattr.html">FileAttr &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

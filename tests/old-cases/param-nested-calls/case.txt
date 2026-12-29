@@ -1,0 +1,3 @@
+# Calls as arguments of calls.
+compiler-exit = 0
+program-exit = 321

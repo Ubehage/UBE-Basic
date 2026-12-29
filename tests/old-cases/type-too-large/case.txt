@@ -1,0 +1,6 @@
+# A record of 2 GB or more is refused at the member that makes it so (VB6 already refuses 64 KB: Fixed or static
+# data can't be larger than 64K; UBE since 0.0.146 allows up to 2 GB, as for arrays). Before 0.0.26 a Type of
+# 32 GB wrapped around in the compiler and was laid out wrongly.
+compiler-exit = 1
+message = {source}(128,3): error:
+message = With M16, T7 would have more than 2 GB

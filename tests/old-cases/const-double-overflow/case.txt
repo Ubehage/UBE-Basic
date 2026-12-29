@@ -1,0 +1,4 @@
+# Const D = 1E+308 * 10: refused when compiling, as VB6 refuses it (0.0.79).
+compiler-exit = 1
+message = {source}(1,18): error:
+message = The value of D is too large for a Double while it is wo

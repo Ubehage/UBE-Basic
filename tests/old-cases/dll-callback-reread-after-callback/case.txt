@@ -1,0 +1,11 @@
+# A DLL calls back, then reads its ByRef String again (as C code re-reading *s does) and changes the first character
+# of the text it finds; the callback had replaced the String (assigned, a record copied over, a nested DLL call
+# pointing it at text of its own) and made a String of the old size. The DLL works on a copy of its own for the
+# whole call (0.0.288, like VB6): it never writes into freed text, the later String stays whole, and the DLL's change
+# wins. A String, a dynamic array given whole, a record's member and the record copied over, nested; 2000 rounds.
+# 0.0.287 gave the DLL the program's String, so it wrote into the callback's new text ("Xbc"); an earlier 0.0.288
+# wrote into the freed text (review rev288c, fault 1).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

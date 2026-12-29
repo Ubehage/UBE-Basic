@@ -1,0 +1,7 @@
+Type=Exe
+Module=Extras1; Extras.bas
+Module=Inputs; Inputs.bas
+Form=FExtra.frm
+Object={6FBA474E-43AC-11CE-9A0E-00AA0062BB4C}#1.0#0; SYSINFO.OCX
+Startup="Sub Main"
+Name="Extras"

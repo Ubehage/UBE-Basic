@@ -1,0 +1,3 @@
+# Division by 0 written as a number is a run-time error too.
+compiler-exit = 0
+program-exit = 3

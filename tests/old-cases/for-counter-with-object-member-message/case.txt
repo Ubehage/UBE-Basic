@@ -1,0 +1,6 @@
+# A field of a With's object as the counter of a For (With H: For .M = 1 To 2; VB6, measured 2026-12-21: Variable
+# required - can't assign to this expression), as For GH.M. Before: "A member of a With's record ... not supported yet".
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(8,10): error:
+message = M is reached through an object; the counter of a For is a variable (VB6: Variable required - can't assign to this expression).

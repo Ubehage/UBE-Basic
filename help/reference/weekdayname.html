@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/weekdayname.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>WeekdayName - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/weekdayname.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>WeekdayName</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the name of a day of the week.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>WeekdayName(weekday [, abbreviate [, firstDayOfWeek]])</code></pre>
+<dl>
+<dt><code>weekday</code></dt><dd>The number of the day, from 1 to 7.</dd>
+<dt><code>abbreviate</code></dt><dd>If <code>True</code>, the abbreviated name is returned. If <code>False</code> or omitted, the full name is returned.</dd>
+<dt><code>firstDayOfWeek</code></dt><dd>The day that is numbered 1, specified as one of the <a href="../reference/date-constants.html">Date constants</a>. If omitted, the first day of the week in the regional settings is used.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<aside class="callout"><strong>Use the same first day in both functions</strong><p>If <code>firstDayOfWeek</code> is omitted, <a href="../reference/weekday.html">Weekday</a> starts the week on Sunday, but <code>WeekdayName</code> starts it on the day specified in the regional settings. On computers where the week starts on Monday, combining the two then returns the name of the following day. Specify the first day in both calls: <code>WeekdayName(Weekday(d, vbMonday), False, vbMonday)</code>.</p></aside>
+<ul>
+<li>To get the name of the day of a date directly, use <code>Format(d, "dddd")</code>; see <a href="../reference/format.html">Format</a>.</li>
+<li>The language of the name follows the <a href="../platforms/locale.html">regional settings</a>.</li>
+<li>A <code>weekday</code> outside the range 1 to 7 or a <code>firstDayOfWeek</code> outside the range 0 to 7 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the opening hours of a library. The language of the names depends on the regional settings; this output was produced with Danish settings.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Hours As Variant, i As Long
+
+    Console.Show
+    Hours = Array("10-18", "10-18", "10-20", "10-18", _
+        "10-16", "10-14", "closed")
+    For i = 1 To 7
+        Console.WriteLine WeekdayName(i, False, vbMonday) &amp; ": " &amp; Hours(i - 1)
+    Next i
+    Console.WriteLine "Christmas Day 2026 is a " &amp; _
+        WeekdayName(Weekday(#2026-12-25#, vbMonday), False, vbMonday)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>mandag: 10-18
+tirsdag: 10-18
+onsdag: 10-20
+torsdag: 10-18
+fredag: 10-16
+lørdag: 10-14
+søndag: closed
+Christmas Day 2026 is a fredag</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/weekday.html">Weekday</a><a href="../reference/monthname.html">MonthName</a><a href="../reference/date-constants.html">Date constants</a><a href="../reference/format.html">Format</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/monthname.html">&larr; MonthName</a><a class="next" href="../reference/calendar.html">Calendar &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

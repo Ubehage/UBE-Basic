@@ -1,0 +1,3 @@
+# A change made through ByRef stays when the statement fails later (VB6: X = 2, Bt stays 4).
+compiler-exit = 0
+program-exit = 24

@@ -1,0 +1,4 @@
+# A constant used with its type character (F!), as VB6 allows (unsupported before 0.0.197; T34). VB6 prints 0,5 Single.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

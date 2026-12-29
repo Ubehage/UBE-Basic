@@ -1,0 +1,17 @@
+# VB6's own window settings
+*.vbw
+/media/*
+!/media/icon.png
+!/media/logo.png
+/tools/*
+!/tools/help/
+/temp/
+/api/generator/
+/help/*.md
+/help/*.txt
+/*.md
+!/README.md
+/VB6.md
+/dismiss-vb6-message.ps1
+/vb6-lang/
+/vb6-RE/

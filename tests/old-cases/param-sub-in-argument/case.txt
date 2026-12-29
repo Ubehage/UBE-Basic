@@ -1,0 +1,4 @@
+# A Sub has no value, also as an argument.
+compiler-exit = 1
+message = {source}(6,5): error:
+message = Sub

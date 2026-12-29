@@ -1,0 +1,19 @@
+1614 t ta taa taaa taaaa taaaaa taaaab taaaav taaaar taaab taaaba
+the same when the stack is low: True
+chain 0 False: 1000, wrong 0
+chain 0 True: 1000, wrong 0
+chain 0 False: 1000000, wrong 0
+chain 0 True: 100000, wrong 0
+chain 1 False: 1000, wrong 0
+chain 1 True: 1000, wrong 0
+chain 1 False: 1000000, wrong 0
+chain 1 True: 100000, wrong 0
+chain 2 False: 1000, wrong 0
+chain 2 True: 1000, wrong 0
+chain 2 False: 1000000, wrong 0
+chain 2 True: 100000, wrong 0
+chain 3 False: 1000, wrong 0
+chain 3 True: 1000, wrong 0
+chain 3 False: 1000000, wrong 0
+chain 3 True: 100000, wrong 0
+end

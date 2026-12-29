@@ -1,0 +1,4 @@
+# A type character that does not fit, refused (VB6: Expected: Identifier without type suffix; T34).
+compiler-exit = 1
+message = {source}(2,5): error:
+message = A Sub gives no value, so its name takes no type character: write S

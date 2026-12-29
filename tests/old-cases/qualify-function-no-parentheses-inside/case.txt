@@ -1,0 +1,4 @@
+# Inside a Function without parameters, its name with the module in front is a call too (VB6: compiles).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

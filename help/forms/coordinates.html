@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/coordinates.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Coordinates - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/coordinates.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>Coordinates</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Units of measurement, scale modes and high-resolution screens.</p>
+<!-- body -->
+<section id="overview">
+<p>Every position and size on a form is a number in a certain unit. This page describes the units, the conversion between them, and the effect of high-resolution screens. The units apply to the placement of controls, to mouse events and to the <a href="../forms/drawing.html">drawing methods</a>.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="twips"><h2>Twips</h2>
+<p>The default unit is the twip, which is 1/1440 of an inch.</p>
+<table>
+<thead><tr><th>Length</th><th>Twips</th></tr></thead>
+<tbody>
+<tr><td>1 inch</td><td>1440</td></tr>
+<tr><td>1 centimeter</td><td>about 567</td></tr>
+<tr><td>1 point, the unit of font sizes</td><td>20</td></tr>
+<tr><td>1 pixel, at a display scale of 100 %</td><td>15</td></tr>
+</tbody>
+</table>
+<p>Because twips do not depend on the size of a pixel, a button with a <code>Width</code> of 1215 has the same size relative to its text on every screen. The origin <code>(0, 0)</code> is the upper left corner. X increases to the right, and Y increases downward.</p>
+</section>
+<section id="pixels"><h2>Pixels and DPI</h2>
+<p>The number of pixels per inch, called DPI, is a setting of the computer. It is 96 at a display scale of 100 %, 120 at 125 % and 144 at 150 %. A pixel is <code>1440 / DPI</code> twips.</p>
+<table>
+<thead><tr><th>Display scale</th><th>DPI</th><th>Twips per pixel</th></tr></thead>
+<tbody>
+<tr><td>100 %</td><td>96</td><td>15</td></tr>
+<tr><td>125 %</td><td>120</td><td>12</td></tr>
+<tr><td>150 %</td><td>144</td><td>10</td></tr>
+<tr><td>175 %</td><td>168</td><td>8.571429</td></tr>
+<tr><td>200 %</td><td>192</td><td>7.5</td></tr>
+</tbody>
+</table>
+<p>Do not write a fixed value such as 15 in a program. Use <code>Screen.TwipsPerPixelX</code> and <code>Screen.TwipsPerPixelY</code>; see <a href="../forms/screen.html">Screen</a>.</p>
+<p>A UBE program reads the DPI when it starts, and displays everything sharp and in the correct size. It does not adjust to a change of the display scale while it is running, and it uses the same DPI on a second screen that has a different scale.</p>
+</section>
+<section id="units"><h2>Units of ScaleMode</h2>
+<p>The <code>ScaleMode</code> property sets the unit of a form, a <a href="../forms/picturebox.html">PictureBox</a> or the <a href="../forms/printer.html">Printer</a>.</p>
+<table>
+<thead><tr><th>ScaleMode</th><th>Constant</th><th>Unit</th></tr></thead>
+<tbody>
+<tr><td>0</td><td><code>vbUser</code></td><td>A custom unit, defined with <code>ScaleWidth</code> and <code>ScaleHeight</code>.</td></tr>
+<tr><td>1</td><td><code>vbTwips</code></td><td>Twips.</td></tr>
+<tr><td>2</td><td><code>vbPoints</code></td><td>Points, 72 to an inch.</td></tr>
+<tr><td>3</td><td><code>vbPixels</code></td><td>Pixels.</td></tr>
+<tr><td>4</td><td><code>vbCharacters</code></td><td>Characters: 120 twips horizontally, 240 twips vertically.</td></tr>
+<tr><td>5</td><td><code>vbInches</code></td><td>Inches.</td></tr>
+<tr><td>6</td><td><code>vbMillimeters</code></td><td>Millimeters.</td></tr>
+<tr><td>7</td><td><code>vbCentimeters</code></td><td>Centimeters.</td></tr>
+</tbody>
+</table>
+<p>Changing the unit does not move the controls. It changes only the numbers that you read and write.</p>
+</section>
+<section id="which"><h2>Units by property</h2>
+<table>
+<thead><tr><th>Value</th><th>Unit</th></tr></thead>
+<tbody>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code> of a form</td><td>Always twips, relative to the screen.</td></tr>
+<tr><td><code>ScaleWidth</code>, <code>ScaleHeight</code> of a form or PictureBox</td><td>The unit of the object. The size excludes the border and the title bar.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code> of a control</td><td>The unit of the form or PictureBox that contains it. In a <a href="../forms/frame.html">Frame</a>, always twips.</td></tr>
+<tr><td>The same properties in a form file</td><td>Always twips, regardless of <code>ScaleMode</code>.</td></tr>
+<tr><td>Coordinates of the <a href="../forms/drawing.html">drawing methods</a>, <code>CurrentX</code>, <code>CurrentY</code>, <code>TextWidth</code>, <code>TextHeight</code></td><td>The unit of the object that is drawn on.</td></tr>
+<tr><td><a href="../forms/pens-fills.html">DrawWidth</a>, and <code>BorderWidth</code> of a Shape or Line control</td><td>Always pixels.</td></tr>
+<tr><td>X and Y in the mouse events of a form or PictureBox</td><td>The unit of the object.</td></tr>
+<tr><td>X and Y in the mouse events of another control</td><td>Twips, relative to the upper left corner of the control.</td></tr>
+<tr><td><code>Screen.Width</code>, <code>Screen.Height</code></td><td>Always twips.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="convert"><h2>Converting between units</h2>
+<p><code>ScaleX</code> converts a horizontal length to another unit, and <code>ScaleY</code> converts a vertical length.</p>
+<pre class="syntax"><code>[object.]ScaleX(length [, fromScale [, toScale]])
+[object.]ScaleY(length [, fromScale [, toScale]])</code></pre>
+<p><code>fromScale</code> and <code>toScale</code> are values from the table of <a href="../forms/coordinates.html#units">units</a>. In addition, <code>vbHimetric</code> (8) is allowed. It is 1/100 of a millimeter, the unit in which pictures return their size. If <code>fromScale</code> is omitted, it is <code>vbHimetric</code>. If <code>toScale</code> is omitted, it is the unit of the object. See <a href="../forms/scale.html">Scale members</a>.</p>
+</section>
+<section id="whole"><h2>Rounding</h2>
+<p>Positions are stored in whole twips, and on the screen they are rounded to the nearest pixel. In centimeters or in a custom unit, a property can therefore return a slightly different value than you assigned. Do not compare such values with <code>=</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays a strip that is 5 centimeters long, and its length in other units. The strip is a label.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="ruler" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FRuler.Show
+End Sub</code></pre>
+<p class="file-name">FRuler.frm</p>
+<pre data-example="ruler" data-file="FRuler.frm"><code>VERSION 5.00
+Begin VB.Form FRuler
+   Caption         =   "Five centimeters"
+   ClientHeight    =   2400
+   ClientWidth     =   4800
+   StartUpPosition =   2
+   Begin VB.Label lblStrip
+      BackColor       =   &amp;H000080FF&amp;
+      Height          =   300
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   300
+   End
+   Begin VB.Label lblText
+      Height          =   1455
+      Left            =   240
+      TabIndex        =   1
+      Top             =   720
+      Width           =   4320
+   End
+End
+Attribute VB_Name = "FRuler"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Dim Length As Single
+
+    ' The form uses twips, so the label width is in twips, too
+    Length = ScaleX(5, vbCentimeters, vbTwips)
+    lblStrip.Width = Length
+    lblText.Caption = "Twips: " &amp; Length &amp; vbCrLf &amp; _
+        "Pixels: " &amp; ScaleX(5, vbCentimeters, vbPixels) &amp; vbCrLf &amp; _
+        "Points: " &amp; ScaleX(5, vbCentimeters, vbPoints) &amp; vbCrLf &amp; _
+        "Inches: " &amp; Format$(ScaleX(5, vbCentimeters, vbInches), "0.000")
+End Sub</code></pre>
+<p>The form displays an orange strip and, below it, four lines with its length. The number of pixels depends on the display scale. If you measure the strip with a ruler, it is exactly 5 centimeters long only if the DPI setting matches the physical screen, which is rarely the case.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<p>Change the program so that the strip is one inch long, and then so that it is also one inch high. Which function do you need for the height?</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/scale.html">Scale members</a><a href="../forms/position.html">Position and size</a><a href="../forms/screen.html">Screen</a><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/drawing-constants.html">Drawing constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/drawing.html">&larr; Drawing on forms</a><a class="next" href="../forms/scale.html">Scale members &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

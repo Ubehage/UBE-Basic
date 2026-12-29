@@ -1,0 +1,3 @@
+# A Dim inside an If counts for the rest of the procedure, run or not.
+compiler-exit = 0
+program-exit = 3

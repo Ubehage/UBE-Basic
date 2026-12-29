@@ -1,0 +1,8 @@
+# AscW(Mid$(S, I)) and AscW(Mid$(S, I, N)) with N a number of 1 or more read the character without making a
+# String (T24); the other forms as before. VB6 measured 2026-12-13: error 5 for a start below 1 or past the end,
+# for a length of 0 and for an empty String; a Double start is rounded as for Mid$. The output is VB6's with
+# UBE's AscW of 0 to 65535 (owner, 2026-12-09) in place of VB6's negative codes.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

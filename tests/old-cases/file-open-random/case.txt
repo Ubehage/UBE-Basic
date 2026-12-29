@@ -1,0 +1,4 @@
+# Open For Random is not supported yet (T33 part 1 has Input, Output and Append).
+compiler-exit = 1
+message = {source}(4,20): error:
+message = Open For Random is not supported yet; For Input, Output and Append are.

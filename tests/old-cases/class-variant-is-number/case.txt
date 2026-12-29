@@ -1,0 +1,4 @@
+# Is of a Variant and a number: Is compares only objects.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(8,27): error: Is compares two objects (X Is Y, X Is Nothing); this is no object (VB6: Type mismatch).

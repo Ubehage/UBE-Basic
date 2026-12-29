@@ -1,0 +1,3 @@
+# A colon before Else in a one-line If (VB6: 1).
+compiler-exit = 0
+program-exit = 1

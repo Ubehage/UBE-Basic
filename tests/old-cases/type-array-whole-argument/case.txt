@@ -1,0 +1,4 @@
+# VB6: ByRef argument type mismatch.
+compiler-exit = 1
+message = {source}(36,8): error:
+message = V is an array

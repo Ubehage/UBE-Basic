@@ -1,0 +1,3 @@
+# A Function with arguments but no parentheses in an expression (VB6: syntax error).
+compiler-exit = 1
+message = {source}(5,9): error:

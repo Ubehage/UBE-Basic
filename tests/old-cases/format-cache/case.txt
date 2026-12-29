@@ -1,0 +1,9 @@
+# Format keeps the last format it read (since 0.0.161: the named-format choice, a number section in its parts, a
+# date section and its AM/PM): 14 formats, each on 8 values, then each value through all formats in the other
+# order, twice; formats that differ only in case ("Standard" and "standard", "hh:nn AM/PM" and "HH:NN am/pm"),
+# grouping up to 2.958.465,50, negatives, zero, values that round to zero, dates. VB6's output (measured
+# 2026-12-14 on a Danish PC; VB6's console wrote the code page, the "oe" of the day names is UTF-8 here).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,4 @@
+# A non-breaking space is not an ordinary space.
+compiler-exit = 1
+message = {source}(2,7): error:
+message = U+00A0

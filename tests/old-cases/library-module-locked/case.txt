@@ -1,0 +1,6 @@
+# A library file held open by another program (no sharing): a message naming it, exit 2, no crash (T10.1a: never
+# tested until 0.0.215).
+lock-library = Strings.bas
+compiler-exit = 2
+message = cannot be read:
+# Linux: the file is unreadable (chmod a-r) instead, as Linux has no enforced locks.

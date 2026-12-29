@@ -1,0 +1,8 @@
+# Other types as Err.Source, Err.HelpFile and Err.HelpContext, as VB6 converts them (measured 2026-12-18: 5 is
+# "5", True "True", "12" 12, 2.5 2). A help context that does not fit a Long is error 6 (VB6 gives an error of
+# OLE's instead, -2147352566, for Err.Raise; UBE treats it as Err.Raise's number). A run-time error of the
+# library (Mid$ from 0) replaces the program's source and help, as one of VB6's own does.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

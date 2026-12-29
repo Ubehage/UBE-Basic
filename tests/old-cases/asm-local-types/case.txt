@@ -1,0 +1,4 @@
+# Asm (T40): an instruction names a local variable of each number type by name; the compiler gives the size
+# (byte, word, dword or qword ptr) from the variable's type, and the instruction reads and writes the variable.
+compiler-exit = 0
+program-exit = 42

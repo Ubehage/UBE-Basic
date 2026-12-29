@@ -1,0 +1,5 @@
+# Colons between a module's declarations that VB6 takes too (measured 2026-12-21): a Type on one line, members after
+# a colon, a Dim after End Type and a colon, a colon alone on a line and one before a Dim.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

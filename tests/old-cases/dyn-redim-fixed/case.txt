@@ -1,0 +1,4 @@
+# ReDim of a fixed-size array is refused (VB6: Array already dimensioned).
+compiler-exit = 1
+message = {source}(3,9): error:
+message = Array already dimensioned

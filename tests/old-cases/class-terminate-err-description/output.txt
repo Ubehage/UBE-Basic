@@ -1,0 +1,8 @@
+  in terminate: 1000 outer text
+mode 0: 1000 outer text
+mode 1: 1000 outer text
+mode 2: 1000 outer text
+  in terminate: 1000 changed
+mode 3: 1000 outer text
+  in terminate: 0 
+mode 4: 1000 outer text

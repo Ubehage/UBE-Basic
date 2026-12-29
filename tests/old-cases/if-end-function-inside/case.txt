@@ -1,0 +1,4 @@
+# End Function while an outer If is open.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = End If

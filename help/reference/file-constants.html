@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/file-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>File attribute constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/file-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>File attribute constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for the attributes of files and folders.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants represent the attributes of files and folders. They are used by <a href="../reference/dir.html">Dir</a>, <a href="../reference/getattr.html">GetAttr</a> and <a href="../reference/setattr.html">SetAttr</a> and belong to the enumeration <code>VbFileAttribute</code>.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th><th>Dir</th><th>GetAttr</th><th>SetAttr</th></tr>
+<tr><td><code>vbNormal</code></td><td>0</td><td>No attributes</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>vbReadOnly</code></td><td>1</td><td>Read-only</td><td>No effect</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>vbHidden</code></td><td>2</td><td>Hidden; not shown in normal file lists</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>vbSystem</code></td><td>4</td><td>System file</td><td>Yes</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>vbVolume</code></td><td>8</td><td>Volume label of the disk</td><td>Yes</td><td></td><td></td></tr>
+<tr><td><code>vbDirectory</code></td><td>16</td><td>Folder</td><td>Yes</td><td>Yes</td><td></td></tr>
+<tr><td><code>vbArchive</code></td><td>32</td><td>Modified since the last backup</td><td>No effect</td><td>Yes</td><td>Yes</td></tr>
+<tr><td><code>vbAlias</code></td><td>64</td><td>Macintosh alias. Not supported: <code>Dir</code> and <code>SetAttr</code> raise <a href="../tables/error-numbers.html">error 5</a></td><td></td><td></td><td></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Each value is a single bit, so the values can be added. <code>vbReadOnly + vbHidden</code> is 3 and represents both attributes.</li>
+<li>Test for a single attribute with <a href="../reference/and.html">And</a>, as in the example. A comparison with <code>=</code> is False if any other attribute is also set.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the attributes of a file as letters, similar to the Windows command <code>attrib</code>.</p>
+<pre data-example="main" data-target="windows"><code>Option Console
+Option Explicit
+
+Function AttrText(ByVal Path As String) As String
+    Dim Bits As Long
+    Bits = GetAttr(Path)
+    AttrText = IIf(Bits And vbDirectory, "D", "-") _
+        &amp; IIf(Bits And vbArchive, "A", "-") _
+        &amp; IIf(Bits And vbSystem, "S", "-") _
+        &amp; IIf(Bits And vbHidden, "H", "-") _
+        &amp; IIf(Bits And vbReadOnly, "R", "-")
+End Function
+
+Sub Main()
+    Console.Show
+    Open "letter.txt" For Output As #1
+    Close #1
+    Console.WriteLine AttrText("letter.txt") &amp; " a new file"
+    SetAttr "letter.txt", vbReadOnly + vbHidden
+    Console.WriteLine AttrText("letter.txt") &amp; " protected and hidden"
+    SetAttr "letter.txt", vbNormal
+    Console.WriteLine AttrText("letter.txt") &amp; " no attributes"
+    Kill "letter.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>-A--- a new file
+---HR protected and hidden
+----- no attributes</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/getattr.html">GetAttr</a><a href="../reference/setattr.html">SetAttr</a><a href="../reference/dir.html">Dir</a><a href="../tables/constants.html">Constants by name</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/curdir.html">&larr; CurDir</a><a class="next" href="../library/console.html">Console programs &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

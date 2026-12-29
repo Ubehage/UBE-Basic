@@ -1,0 +1,4 @@
+# A local Byte constant from text beyond a Byte is refused, at its value (0.0.282; until then Internal error 5).
+# VB6, measured 2026-12-20: Overflow.
+compiler-exit = 1
+message = {source}(6,9): error: The value of R, 300, does not fit in a Byte (0 to 255) (VB6: Overflow).

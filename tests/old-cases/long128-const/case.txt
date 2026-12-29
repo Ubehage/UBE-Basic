@@ -1,0 +1,3 @@
+# Constants of a Long128: a number beyond 64 bits gives one, and their steps go on in 128 bits.
+compiler-exit = 0
+program-exit = 7

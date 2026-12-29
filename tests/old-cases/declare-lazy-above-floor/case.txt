@@ -1,0 +1,15 @@
+# A Declare of a function of kernel32 that came after Windows Vista, the oldest Windows a made program loads on
+# (GetCurrentThreadStackLimits, Windows 8; not in modTargetWindows KERNEL32_FLOOR), stays lazy: the made program does not
+# import it, so it loads on Windows Vista and 7 too, where the call gives 453 (seen on Windows 7 x64
+# on 2026-12-25; an earlier build of 0.0.302 declared it in the start-up code, so it was bound and the program did not
+# load there; now the start-up code looks it up itself). Here the call finds it. Linux: ProgramLinux.bas names pthread_getattr_np, which the
+# start-up code declares but which stays lazy (LIBC_NEWER, moved into libc.so.6 in glibc 2.34): not imported; then
+# LIBC.SO.6, which Linux reads as another file's name: a library like any other, found at the first call,
+# and there is none, so free and getpid give 53 (an earlier build of 0.0.302 read the name in any case and bound free).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+program-imports = kernel32.dll!ExitProcess, kernel32.dll!GetLastError, kernel32.dll!GetLocaleInfoW, kernel32.dll!GetProcAddress, kernel32.dll!GetProcessHeap, kernel32.dll!HeapAlloc, kernel32.dll!HeapFree, kernel32.dll!LoadLibraryW, kernel32.dll!Sleep, kernel32.dll!SwitchToThread
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt
+linux-program-imports = libc.so.6: __errno_location, __libc_start_main, calloc, dlopen, dlsym, exit, fcntl, free, getrlimit, memmove, memset, newlocale, open, pthread_attr_destroy, pthread_self, sched_yield, setrlimit, signal, usleep

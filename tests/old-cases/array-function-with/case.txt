@@ -1,0 +1,8 @@
+# With Items()(2): the With keeps the element's object until End With; the array and its other objects end with
+# the With statement. VB6 keeps nothing: both objects end at the With, and .Name then uses the ended object and
+# the program stops (measured 2026-12-13; with On Error Resume Next it printed "inside 0" and nothing more), so
+# no VB6 program can rely on it. The output is UBE's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

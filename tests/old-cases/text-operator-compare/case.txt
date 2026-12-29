@@ -1,0 +1,8 @@
+# A String compared with a number is compared as numbers when the program runs (owner, 2026-12-20: "Work like
+# VB6"): as Doubles, as Singles with a Single ("16777217" = 16777216! is True), as Currencies with a Currency (the
+# text read to the 1/10000, half to even), as Booleans with a Boolean ("True", "-1" and "0.4" are True), as Dates
+# with a Date (a date's text or a number of days). Two Strings still compare as text. output.txt is VB6's (measured
+# 2026-12-20 on a Danish PC, with "," for the point where VB6 needs it there).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,5 @@
+Type=Exe
+Module=EvDeclMain; EvDeclMain.bas
+Class=DSrc; DSrc.cls
+Name="EvDecl"
+Console=Yes

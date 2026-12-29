@@ -1,0 +1,5 @@
+# Any character beyond ASCII may be part of a name, as in VB6: an Arabic-Indic digit U+0663 is not the digit 3,
+# so A3 is another name. UBE 0.0.207 refused characters that are not letters (T34 a11).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

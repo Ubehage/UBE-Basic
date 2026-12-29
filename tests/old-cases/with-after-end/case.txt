@@ -1,0 +1,5 @@
+# After End With the With is no longer set: a GoTo back into it from outside is refused when compiling (since
+# 0.0.231, the owner's choice; VB6 compiles it and fails at the dot with error 91, measured; UBE did the same
+# until then).
+compiler-exit = 1
+message = {source}(21,27): error: This GoTo jumps into a With block from outside it, where the With is not set; jump to the With line instead (VB6: error 91 when it runs).

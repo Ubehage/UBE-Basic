@@ -1,0 +1,4 @@
+# Asm (T40): a block without End Asm (here the procedure's end follows) is an error at its Asm.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = End Asm

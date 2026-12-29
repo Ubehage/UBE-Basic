@@ -1,0 +1,4 @@
+# A keyword is no label.
+compiler-exit = 1
+message = {source}(2,8): error:
+message = label

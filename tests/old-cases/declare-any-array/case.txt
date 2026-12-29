@@ -1,0 +1,3 @@
+# A whole array for As Any: one of its elements gives the address (the expression's checks refuse a whole array).
+compiler-exit = 1
+message = Program.bas(13,14): error: A is an array; use one of its elements, as in A(0) (VB6: Type mismatch).

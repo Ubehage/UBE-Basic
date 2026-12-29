@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/startup.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Showing the first form - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/startup.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
+<header class="page-head"><h1>Showing the first form</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Show the first form from Sub Main.</p>
+<!-- body -->
+<section id="overview">
+<p>Every UBE program, including one with forms, starts in <code>Sub Main</code>. <code>Main</code> shows the first form, and the program runs as long as a form is loaded.</p>
+<pre><code>Sub Main()
+    FMain.Show
+End Sub</code></pre>
+<p>The project file lists both files and contains <code>Startup="Sub Main"</code>:</p>
+<pre class="plain"><code>Type=Exe
+Form=FMain.frm
+Module=Main; Main.bas
+Startup="Sub Main"
+ExeName32="MyProgram.exe"</code></pre>
+<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="loop"><h2>The message loop</h2>
+<p>The <a href="../about/glossary.html#message-loop">message loop</a> receives messages from Windows, such as mouse clicks and keystrokes, and calls the corresponding event procedures. UBE runs it automatically: it starts when <code>Main</code> returns and a form is loaded, and ends when the last form is unloaded. The program then terminates.</p>
+<ul>
+<li><code>Main</code> can execute other code before it shows a form: read settings, display a <a href="../reference/msgbox.html">MsgBox</a>, evaluate the <a href="../reference/command.html">command-line arguments</a> or choose the first form.</li>
+<li>A <b>hidden</b> form is still loaded and keeps the program running. If a program does not terminate after its windows are closed, a form was hidden, or loaded without being shown, and was never unloaded. See <a href="../forms/unload.html">Unload</a>.</li>
+<li><code>End</code> terminates the program immediately, without the events <code>QueryUnload</code> and <code>Unload</code>. Unload the forms instead.</li>
+<li>An <a href="../about/glossary.html#unhandled-error">unhandled error</a> in an event procedure is displayed in a message box, and the program terminates.</li>
+</ul>
+</section>
+<section id="busy"><h2>Long operations and DoEvents</h2>
+<p>The message loop does not run while your code executes. During a procedure that takes ten seconds, the window is not redrawn and does not respond to input. In a long operation, call <a href="../reference/doevents.html">DoEvents</a> at regular intervals. It processes the pending events and returns the number of visible forms. If the return value is 0, the user has closed the window.</p>
+<p>Any event can occur during <code>DoEvents</code>: the user can click the same button again, or close the form. Disable the button during the operation, and check that the form is still loaded before you use it, because using a control of an unloaded form loads the form again.</p>
+</section>
+<section id="threads"><h2>Forms and threads</h2>
+<p>Forms and controls belong to the thread that loaded the first form, normally the thread that runs <code>Main</code>. If another <a href="../threads/index.html">thread</a> loads or shows a form, error 5 (Invalid procedure call or argument) is raised. Do not access loaded forms from other threads either.</p>
+<p>Use other threads for calculations and the main thread for display. A thread stores its result in a variable that is protected with <code>SyncLock</code>, and the main thread reads it. See <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+</section>
+<section id="start"><h2>Executing code after the window appears</h2>
+<p><code>Form_Load</code> runs before the window is visible. If the user must see the window while an operation runs, start the operation in <code>Main</code> after <code>Show</code>, as in the example.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the sum of one billion square roots and displays its progress. The window can be moved and closed during the calculation.</p>
+<p class="file-name">FProgress.frm</p>
+<pre data-example="main" data-file="FProgress.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FProgress
+   BorderStyle     =   1
+   Caption         =   "Adding square roots"
+   ClientHeight    =   1500
+   ClientWidth     =   4500
+   MaxButton       =   0   'False
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblDone
+      Alignment       =   2
+      Caption         =   "0 %"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   0
+      Top             =   540
+      Width           =   4020
+   End
+End
+Attribute VB_Name = "FProgress"
+Attribute VB_PredeclaredId = True
+Option Explicit</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Private Const STEPS As Long = 1000000000
+Private Const ONE_PERCENT As Long = STEPS \ 100
+
+Sub Main()
+    Dim i As Long, Sum As Double
+
+    FProgress.Show
+    For i = 1 To STEPS
+        Sum = Sum + Sqr(i)
+        If i Mod ONE_PERCENT = 0 Then
+            If DoEvents() = 0 Then Exit Sub     ' the window was closed
+            FProgress.lblDone.Caption = i \ ONE_PERCENT &amp; " %"
+        End If
+    Next i
+    FProgress.lblDone.Caption = "The sum is " &amp; Format(Sum, "#,##0")
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>The label counts from 1 % to 100 % and then shows the sum until you close the window. If you close the window earlier, the program terminates immediately, because <code>DoEvents</code> returns 0.</p>
+</section>
+<section id="vb6"><h2>Differences from VB6</h2>
+<p>In Visual Basic 6, a form could be the startup object. A UBE program always starts in <code>Main</code>. A project with <code>Startup="FMain"</code> causes a compiler error, and the message shows the lines to write instead.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/first-form.html">Lesson: Your first window</a> <a href="../forms/form-life.html">Lifetime of a form</a> <a href="../reference/doevents.html">DoEvents</a> <a href="../compiler/program-kinds.html">Console and windowed programs</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/form-files.html">&larr; Form files and form classes</a><a class="next" href="../forms/form-life.html">Lifetime of a form &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

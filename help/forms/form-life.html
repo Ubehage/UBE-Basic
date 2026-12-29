@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/form-life.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lifetime of a form - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form-life.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
+<header class="page-head"><h1>Lifetime of a form</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">The events of a form from Initialize to Terminate.</p>
+<!-- body -->
+<section id="overview">
+<p>A form has five states. They determine which events occur, when the values of variables and controls are lost, and when the program terminates.</p>
+<table>
+<thead><tr><th>State</th><th>Cause</th><th>What exists</th></tr></thead>
+<tbody><tr><td>Created</td><td><code>New</code>, or the first use of the form's name</td><td>The object and its variables</td></tr>
+<tr><td>Loaded</td><td><code>Load</code>, <code>Show</code>, or the first use of a control or property</td><td>The object, the window and the controls; the window is not visible</td></tr>
+<tr><td>Shown</td><td><code>Show</code>, or <code>Visible = True</code></td><td>The same; the window is visible</td></tr>
+<tr><td>Unloaded</td><td><code>Unload</code>, or the user closes the window</td><td>Only the object and its variables</td></tr>
+<tr><td>Destroyed</td><td>The last reference to the object is released</td><td>Nothing</td></tr>
+</tbody></table>
+<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="opening"><h2>Showing a form</h2>
+<p>When <code>FMain.Show</code> is executed for a new form, the following events occur in this order:</p>
+<ol>
+<li><code>Form_Initialize</code>: the object has been created. Assign the initial values of the form's variables here.</li>
+<li><code>Form_Load</code>: the window and the controls have been created. Fill the controls, set sizes and read settings here.</li>
+<li><code>Form_Resize</code>: the window has its size. This event occurs before <code>Show</code> returns.</li>
+<li><code>Form_Activate</code>: the form has become the active window of the program.</li>
+<li><code>GotFocus</code> of the first control in the tab order, or <code>Form_GotFocus</code> if no control can have the focus.</li>
+<li><code>Form_Paint</code>: the window is drawn. This event does not occur if <a href="../forms/autoredraw.html">AutoRedraw</a> is <code>True</code>.</li>
+</ol>
+<p>The last three events are raised by the <a href="../forms/startup.html#loop">message loop</a>, after <code>Show</code> has returned.</p>
+<p><code>SetFocus</code> in <code>Form_Load</code> raises error 5, because a window that is not visible cannot have the focus. To set the initial focus, give the control the lowest <code>TabIndex</code>.</p>
+</section>
+<section id="closing"><h2>Closing a form</h2>
+<ol>
+<li><code>Form_QueryUnload</code> determines whether the form may be closed. The argument <code>UnloadMode</code> specifies the cause. Set <code>Cancel</code> to <code>True</code> to keep the form open.</li>
+<li><code>Form_Unload</code>: the form is about to be closed. Save data here. <code>Cancel</code> can be used here too.</li>
+<li>The window and the controls are destroyed.</li>
+<li><code>Form_Terminate</code> occurs only when the last reference to the object is released.</li>
+</ol>
+<p>If the form owns other forms, or is an <a href="../forms/mdiform.html">MDI form</a> with child forms, the same events occur for them, and they are closed too. See <a href="../forms/form-events.html">Form events</a>.</p>
+</section>
+<section id="again"><h2>After Unload</h2>
+<p>The object can continue to exist after its window is closed. The predeclared instance, which you use by the name of the form, exists until the program terminates or <code>Set FMain = Nothing</code> is executed. This has three effects:</p>
+<ul>
+<li><b>Variables keep their values.</b> A <code>Public</code> variable of the form can be read after the form is closed, so a dialog box can return its result in one.</li>
+<li><b>Controls and properties do not keep their values.</b> When the form is loaded again, every control and property has the value from the form file. Controls that were added at run time, with <a href="../forms/load.html#array">Load</a> or <code>Controls.Add</code>, no longer exist.</li>
+<li><b>Using a control or a property loads the form again.</b> <code>FMain.txtName.Text</code> after <code>Unload FMain</code> raises no error: it runs <code>Form_Load</code> again and returns the text of the newly loaded, invisible form. This form then prevents the program from terminating. Read the values you need before you unload the form.</li>
+</ul>
+<p>Using a <code>Public</code> variable or procedure from the form's code does not load the form.</p>
+</section>
+<section id="hide"><h2>Hide and Unload</h2>
+<p><code>Hide</code> makes the window invisible but keeps the form loaded, so it can be shown again quickly and with its contents unchanged. <code>Unload</code> closes the form. Hide a form that is needed again soon, and unload the others.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program logs the events of a form. The buttons of the left window show, hide and unload the form.</p>
+<p class="file-name">FLog.frm</p>
+<pre data-example="main" data-file="FLog.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FLog
+   Caption         =   "The life of a form"
+   ClientHeight    =   4200
+   ClientLeft      =   900
+   ClientTop       =   1200
+   ClientWidth     =   5400
+   StartUpPosition =   0  'Manual
+   Begin VB.CommandButton cmdShow
+      Caption         =   "Show"
+      Height          =   435
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   1140
+   End
+   Begin VB.CommandButton cmdHide
+      Caption         =   "Hide"
+      Height          =   435
+      Left            =   1500
+      TabIndex        =   1
+      Top             =   240
+      Width           =   1140
+   End
+   Begin VB.CommandButton cmdUnload
+      Caption         =   "Unload"
+      Height          =   435
+      Left            =   2760
+      TabIndex        =   2
+      Top             =   240
+      Width           =   1140
+   End
+   Begin VB.CommandButton cmdNothing
+      Caption         =   "Nothing"
+      Height          =   435
+      Left            =   4020
+      TabIndex        =   3
+      Top             =   240
+      Width           =   1140
+   End
+   Begin VB.TextBox txtLog
+      Height          =   3060
+      Left            =   240
+      Locked          =   -1  'True
+      MultiLine       =   -1  'True
+      ScrollBars      =   2
+      TabIndex        =   4
+      TabStop         =   0   'False
+      Top             =   900
+      Width           =   4920
+   End
+End
+Attribute VB_Name = "FLog"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdShow_Click()
+    FChild.Show
+End Sub
+
+Private Sub cmdHide_Click()
+    FChild.Hide
+End Sub
+
+Private Sub cmdUnload_Click()
+    Unload FChild
+End Sub
+
+Private Sub cmdNothing_Click()
+    Set FChild = Nothing        ' destroys the object if unloaded
+End Sub
+
+Private Sub Form_Unload(Cancel As Integer)
+    Closing = True                      ' see Note in Main.bas
+    Unload FChild
+End Sub</code></pre>
+<p class="file-name">FChild.frm</p>
+<pre data-example="main" data-file="FChild.frm"><code>VERSION 5.00
+Begin VB.Form FChild
+   Caption         =   "Watched"
+   ClientHeight    =   1500
+   ClientLeft      =   7200
+   ClientTop       =   1200
+   ClientWidth     =   3000
+   StartUpPosition =   0  'Manual
+   Begin VB.CommandButton cmdOne
+      Caption         =   "A button"
+      Height          =   435
+      Left            =   600
+      TabIndex        =   0
+      Top             =   540
+      Width           =   1800
+   End
+End
+Attribute VB_Name = "FChild"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Initialize()
+    Note "Initialize"
+End Sub
+
+Private Sub Form_Load()
+    Note "Load"
+End Sub
+
+Private Sub Form_Resize()
+    Note "Resize"
+End Sub
+
+Private Sub Form_Activate()
+    Note "Activate"
+End Sub
+
+Private Sub cmdOne_GotFocus()
+    Note "GotFocus of the button"
+End Sub
+
+Private Sub Form_Deactivate()
+    Note "Deactivate"
+End Sub
+
+Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
+    Note "QueryUnload, UnloadMode " &amp; UnloadMode
+End Sub
+
+Private Sub Form_Unload(Cancel As Integer)
+    Note "Unload"
+End Sub
+
+Private Sub Form_Terminate()
+    Note "Terminate"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Public Closing As Boolean
+
+Sub Main()
+    FLog.Show
+End Sub
+
+' Adds a line to the log, but not after FLog is closed: that would reload it
+Public Sub Note(ByVal What As String)
+    If Closing Then Exit Sub
+    FLog.txtLog.Text = FLog.txtLog.Text &amp; What &amp; vbCrLf
+    FLog.txtLog.SelStart = Len(FLog.txtLog.Text)  ' show the last line
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>To follow the events:</p>
+<ol>
+<li>Click "Show". The log shows Initialize, Load, Resize, Activate and GotFocus of the button.</li>
+<li>Click in the left window. Deactivate is added.</li>
+<li>Click "Unload", then "Show". The new entries start with Load, because the object still existed.</li>
+<li>Click "Unload", "Nothing" and "Show". Initialize occurs again, because the object was destroyed.</li>
+<li>Close the second window with its close button (X). <code>UnloadMode</code> is now 0 instead of 1.</li>
+</ol>
+</section>
+<section id="vb6"><h2>Differences from VB6</h2>
+<p>The states, the events and their order are the same as in Visual Basic 6. One detail differs: the <code>Visible</code> property of a control returns the control's own setting, even while its form is hidden.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/form.html">Form</a> <a href="../forms/load.html">Load</a> <a href="../forms/unload.html">Unload</a> <a href="../objects/lifetime.html">The lifetime of an object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/startup.html">&larr; Showing the first form</a><a class="next" href="../forms/form.html">Form &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

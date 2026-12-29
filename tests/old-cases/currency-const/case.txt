@@ -1,0 +1,8 @@
+# Currency constants (T19.6d): Const K@, As Currency, @ numbers in constants and their types (+ and - give a
+# Currency, * with a Single or Double and / a Double, comparisons as Currency, & its text, \ Mod And round it half
+# to even), Optional Currency defaults, Enum members and array bounds with @ numbers (rounded half to even).
+# This program ran in real VB6 (2026-12-11, WriteLine printing to a file) and gave this output with commas
+# for points (da-DK).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,4 @@
+# Len and LenB of a literal; two quotes are one quote (VB6: Len("a""b") 3, LenB 6).
+compiler-exit = 0
+no-message = yes
+program-exit = 36

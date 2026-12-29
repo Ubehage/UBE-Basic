@@ -1,0 +1,5 @@
+# CVErr rounds half to even.
+# VB6 (measured 2026-12-23): builds; prints round2 T, round4 T, end
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

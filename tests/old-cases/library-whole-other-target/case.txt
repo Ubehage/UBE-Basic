@@ -1,0 +1,10 @@
+# -whole-library for the other system: every procedure of UBE's library for Linux (lin-lib) is read, checked and
+# written on Windows, and Windows' (win-lib) on Linux, so a fault of the library that only the other system's
+# modules have is found by either test run (library-whole covers the own system's). On 2026-12-24 it found three
+# Linux library procedures (PlatformFileOpen, PlatformReadWholeFile, PlatformCText) that read Err with a statement
+# before their On Error, which the library may not; the Windows run did not compile them. The made program is not
+# run: it is for the other system.
+arguments = {source} {output} -target linux -whole-library
+linux-arguments = {source} {output} -target windows -whole-library
+compiler-exit = 0
+no-message = yes

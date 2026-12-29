@@ -1,0 +1,8 @@
+Type=Exe
+Module=WriteLib; Write.bas
+Module=Host; ..\..\..\host\windows\HostWin.bas
+Module=Types; ..\..\..\compiler\Types.bas
+Class=TypeLibWriter; ..\..\..\compiler\TypeLibWriter.cls
+Startup="Sub Main"
+Name="TypelibWrite"
+Console=Yes

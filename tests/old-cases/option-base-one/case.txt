@@ -1,0 +1,3 @@
+# VB6 (measured): with Option Base 1 a lower bound left out is 1; one given stays.
+compiler-exit = 0
+program-exit = 13150

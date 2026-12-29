@@ -1,0 +1,79 @@
+# VB6 measuring run 2026-12-28 13:08:51, LCID 1030, M142Seen
+Load -> Empty
+shot 1, shown:  | Form.Resize | Form.Activate | Form.Paint | P1.Paint | P2.Paint -> Empty
+shot 2, Refresh:  | Form.Paint -> Empty
+shot 3, B0, B2 and B11 pressed:  -> Empty
+shot 4, B1 has the focus:  | B1.GotFocus -> Empty
+shot 5, B3 has the focus, B0 and B2 off, B5 with DisabledPicture:  | B1.LostFocus -> Empty
+Style -> Integer 1
+shot 6, B8 cyan, B7 masks blue:  -> Empty
+shot 7, a box on the form:  -> Empty
+shot 8, a box in P1:  -> Empty
+shot 9, P1.ForeColor:  -> Empty
+shot 10, P1.FontBold:  -> Empty
+shot 11, P1.Print:  -> Empty
+shot 12, P1.Cls:  -> Empty
+shot 13, P1.BackColor:  -> Empty
+shot 14, P1.AutoRedraw = True:  -> Empty
+shot 15, a line in P1:  -> Empty
+shot 16, P1.AutoRedraw = False:  -> Empty
+shot 17, a line in P1:  -> Empty
+shot 18, P1.Refresh:  | P1.Paint -> Empty
+shot 19, P1.Cls:  -> Empty
+shot 20, P1.Picture:  | P1.Paint | P1.Change -> Empty
+shot 21, P1.Picture = Nothing:  | P1.Paint | P1.Change -> Empty
+shot 22, L1.Caption:  -> Empty
+shot 23, I1.Stretch = False:  | P1.Paint -> Empty
+shot 24, P1.Appearance = 0:  | P1.Resize | P1.Paint -> Empty
+shot 25, P1.BorderStyle = 0:  | P1.Resize | P1.Paint -> Empty
+shot 26, P3 drawn:  -> Empty
+shot 27, P3.Refresh:  -> Empty
+shot 28, P3 wider:  | P3.Resize -> Empty
+shot 29, P3 on itself:  -> Empty
+shot 30, an icon in P3:  -> Empty
+shot 31, P1.Move:  | Form.Paint -> Empty
+shot 32, P1 wider:  | P1.Resize | P1.Paint -> Empty
+shot 33, P1 hidden:  | Form.Paint -> Empty
+shot 34, P1 visible:  | P1.Paint | P2.Paint -> Empty
+shot 35, P1 off:  -> Empty
+shot 36, P1 on:  -> Empty
+shot 37, L2 into P1:  | Form.Paint | P1.Paint -> Empty
+shot 38, C1 onto the form:  | P2.Paint -> Empty
+shot 39, C1 into P2 again:  -> Empty
+shot 40, P1.Align = 2:  | P1.Resize | Form.Paint | P1.Paint -> Empty
+shot 41, form lower:  | Form.Resize | P1.Paint -> Empty
+shot 42, back:  | Form.Resize | P1.Resize | Form.Paint -> Empty
+T2.SetFocus | T2.GotFocus -> String "T2" (len 2)
+P1.SetFocus | T2.LostFocus | P1.GotFocus -> String "P1" (len 2)
+P2.SetFocus | P1.LostFocus | P2.GotFocus -> String "P2" (len 2)
+P3.SetFocus | P2.LostFocus | P3.GotFocus -> String "P3" (len 2)
+T1.SetFocus | P3.LostFocus | T1.GotFocus -> String "T1" (len 2)
+P1 hidden with the focus in it | T1.Validate | T1.LostFocus | P3.GotFocus | Form.Paint -> String "P3" (len 2)
+T1.SetFocus while P1 is hidden -> error 5 (Invalid procedure call or argument)
+back in T1 | P3.LostFocus | T1.GotFocus | P1.Paint | P2.Paint -> String "T1" (len 2)
+P1 off with the focus in it | T1.Validate | T1.LostFocus | P3.GotFocus -> String "P3" (len 2)
+T2 | P3.LostFocus | T2.GotFocus -> String "T2" (len 2)
+left on P1 | T2.Validate | P1.MouseDown 1 280 100 | T2.LostFocus | P1.GotFocus | P1.MouseUp 1 280 100 | P1.Click -> String "P1" (len 2)
+right on P3 | T2.Validate | P3.MouseDown 2 75 90 | T2.LostFocus | P3.GotFocus | P3.MouseUp 2 75 90 | P3.Click -> String "P3" (len 2)
+left on P3 | T2.Validate | P3.MouseDown 1 75 90 | T2.LostFocus | P3.GotFocus | P3.MouseUp 1 75 90 | P3.Click -> String "P3" (len 2)
+and again (double) | P3.DblClick | P3.MouseUp 1 75 90 -> String "P3" (len 2)
+left on L1 in P1 | T2.Validate | L1.MouseDown 1 75 75 | L1.Click -> String "T2" (len 2)
+left on I1 in P1 | T2.Validate | I1.MouseDown 1 75 150 | I1.Click -> String "T2" (len 2)
+double on I1 in P1 | T2.Validate | I1.DblClick -> String "T2" (len 2)
+left on I2 | T2.Validate | P3.MouseDown 1 3360 60 | T2.LostFocus | P3.GotFocus | P3.MouseUp 1 3360 60 | P3.Click -> String "P3" (len 2)
+left on P2 | P2.MouseDown 1 1350 750 | P3.LostFocus | P2.GotFocus | P2.MouseUp 1 1350 750 | P2.Click -> String "P2" (len 2)
+left on P2, C1 had the focus | P2.DblClick | P2.MouseUp 1 1350 750 -> String "C1" (len 2)
+left on B1 | B1.MouseDown | C1.LostFocus | B1.GotFocus | B1.Click True | B1.MouseUp -> String "B1" (len 2)
+double on B1 | T2.Validate | B1.MouseDown | T2.LostFocus | B1.GotFocus | B1.Click True | B1.MouseUp | B1.MouseDown | B1.Click True | B1.MouseUp -> String "B1" (len 2)
+B1.Value = True | B1.Click True -> Boolean False
+shot 43, BackColor:  -> Empty
+shot 44, Picture:  | Form.Paint -> Empty
+shot 45, Picture = Nothing:  | Form.Paint -> Empty
+shot 46, ForeColor:  -> Empty
+shot 47, Cls:  -> Empty
+shot 48, AutoRedraw = True:  -> Empty
+shot 49, BackColor:  -> Empty
+shot 50, AutoRedraw = False:  -> Empty
+FNoDc.Show | B1.LostFocus | FNoDc.Paint | FNoDc.P1.Paint -> Empty
+drawn -> String "255 15790320 True False False" (len 29)
+# end

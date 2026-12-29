@@ -1,0 +1,4 @@
+# VB6: Invalid ParamArray use (measured 2026-12-12).
+compiler-exit = 1
+message = {source}(2,5): error:
+message = A is a ParamArray; it cannot be passed to an array parameter (VB6: Invalid ParamArray use).

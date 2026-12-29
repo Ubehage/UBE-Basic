@@ -1,0 +1,10 @@
+# 2000 If blocks with X unknown when compiling (Len(Command$)). Whole numbers were carried as i128 around
+# every 64-bit operation, which made LLVM's InstCombine about four times slower (T34 b6, measured 2026-12-16:
+# 0.0.208 15.6 s alone). Since 0.0.209 they are carried in 64 bits, i128 only for Long128: 6.1 s.
+source-head = head.txt
+source-prefix = line.txt
+source-prefix-repeat = 2000
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+time-limit = 12000

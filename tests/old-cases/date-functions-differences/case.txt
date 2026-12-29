@@ -1,0 +1,7 @@
+# Where UBE's date functions differ from VB6 on purpose. DateSerial takes the year as written (owner, 2026-12-11):
+# a year below 100 after the months are counted in is error 5 (VB6 on this PC: 30 is 2030, 0 2000, 99 1999, -1
+# 1999, 100 with month 0 1999-12-01; 99 with month 13 is the year 100 in both). Year of a number too large
+# for a Date is error 6, as storing it (VB6: 13). Val of a Date reads its ISO text (VB6 on this PC: 11).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

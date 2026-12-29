@@ -1,0 +1,4 @@
+# A left-out argument of UBE's PokeLong (VB6 form: Argument not optional).
+compiler-exit = 1
+message = {source}(3,12): error:
+message = can be left out only for an Optional parameter

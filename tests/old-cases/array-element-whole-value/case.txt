@@ -1,0 +1,4 @@
+# A whole array stored in an element is refused (VB6: Type mismatch); it compiled before 0.0.42.
+compiler-exit = 1
+message = {source}(3,10): error:
+message = A is an array

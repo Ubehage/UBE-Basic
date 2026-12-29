@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/control-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Control constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/control-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Control constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for the properties of controls.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for the property values of the standard controls, for example the alignment of text, the scroll bars of a text box and the selection mode of a list.</p>
+<p>The constants are available in every program. The controls are implemented on Windows; forms are not yet implemented on Linux.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>AlignmentConstants</h3>
+<p>For the property <code>Alignment</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbLeftJustify</code></td><td>0</td><td>Left-aligned. In a check box or option button, the box is on the left.</td></tr>
+<tr><td><code>vbRightJustify</code></td><td>1</td><td>Right-aligned. In a check box or option button, the box is on the right.</td></tr>
+<tr><td><code>vbCenter</code></td><td>2</td><td>Centered.</td></tr>
+</tbody>
+</table>
+<h3>ScrollBarConstants</h3>
+<p>For the property <code>ScrollBars</code> of a <a href="../forms/textbox.html">TextBox</a> or an <a href="../forms/mdiform.html">MDIForm</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbSBNone</code></td><td>0</td><td>No scroll bars.</td></tr>
+<tr><td><code>vbHorizontal</code></td><td>1</td><td>A horizontal scroll bar at the bottom.</td></tr>
+<tr><td><code>vbVertical</code></td><td>2</td><td>A vertical scroll bar on the right.</td></tr>
+<tr><td><code>vbBoth</code></td><td>3</td><td>Both scroll bars.</td></tr>
+</tbody>
+</table>
+<h3>ButtonConstants</h3>
+<p>For the property <code>Style</code> of buttons. See <a href="../forms/picture-buttons.html">Picture buttons</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbButtonStandard</code></td><td>0</td><td>Standard appearance, text only.</td></tr>
+<tr><td><code>vbButtonGraphical</code></td><td>1</td><td>Graphical, with custom pictures and colors.</td></tr>
+</tbody>
+</table>
+<h3>CheckBoxConstants</h3>
+<p>For the property <code>Value</code> of a <a href="../forms/checkbox.html">CheckBox</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbUnchecked</code></td><td>0</td><td>Not checked.</td></tr>
+<tr><td><code>vbChecked</code></td><td>1</td><td>Checked.</td></tr>
+<tr><td><code>vbGrayed</code></td><td>2</td><td>Grayed: neither checked nor unchecked.</td></tr>
+</tbody>
+</table>
+<h3>ComboBoxConstants</h3>
+<p>For the property <code>Style</code> of a <a href="../forms/combobox.html">ComboBox</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbComboDropdown</code></td><td>0</td><td>An edit field and a drop-down list.</td></tr>
+<tr><td><code>vbComboSimple</code></td><td>1</td><td>An edit field and a list that is always visible.</td></tr>
+<tr><td><code>vbComboDropdownList</code></td><td>2</td><td>A drop-down list without an edit field.</td></tr>
+</tbody>
+</table>
+<h3>ListBoxConstants</h3>
+<p>For the property <code>Style</code> of a <a href="../forms/listbox.html">ListBox</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbListBoxStandard</code></td><td>0</td><td>A list without check boxes.</td></tr>
+<tr><td><code>vbListBoxCheckbox</code></td><td>1</td><td>Each item has a check box.</td></tr>
+</tbody>
+</table>
+<h3>MultiSelectConstants</h3>
+<p>For the property <code>MultiSelect</code> of a <a href="../forms/listbox.html">ListBox</a> or <a href="../forms/filelistbox.html">FileListBox</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbMultiSelectNone</code></td><td>0</td><td>Only one item can be selected.</td></tr>
+<tr><td><code>vbMultiSelectSimple</code></td><td>1</td><td>Several items can be selected. A click selects an item or cancels its selection.</td></tr>
+<tr><td><code>vbMultiSelectExtended</code></td><td>2</td><td>Several items can be selected with Shift and Ctrl.</td></tr>
+</tbody>
+</table>
+<h3>ShapeConstants</h3>
+<p>For the property <code>Shape</code> of a <a href="../forms/shape.html">Shape</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbShapeRectangle</code></td><td>0</td><td>A rectangle.</td></tr>
+<tr><td><code>vbShapeSquare</code></td><td>1</td><td>A square.</td></tr>
+<tr><td><code>vbShapeOval</code></td><td>2</td><td>An oval.</td></tr>
+<tr><td><code>vbShapeCircle</code></td><td>3</td><td>A circle.</td></tr>
+<tr><td><code>vbShapeRoundedRectangle</code></td><td>4</td><td>A rectangle with rounded corners.</td></tr>
+<tr><td><code>vbShapeRoundedSquare</code></td><td>5</td><td>A square with rounded corners.</td></tr>
+</tbody>
+</table>
+<h3>BorderStyleConstants</h3>
+<p>For the property <code>BorderStyle</code> of a <a href="../forms/shape.html">Shape</a> or a <a href="../forms/line-control.html">Line control</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbTransparent</code></td><td>0</td><td>No visible line.</td></tr>
+<tr><td><code>vbBSSolid</code></td><td>1</td><td>Solid line.</td></tr>
+<tr><td><code>vbBSDash</code></td><td>2</td><td>Dashed line.</td></tr>
+<tr><td><code>vbBSDot</code></td><td>3</td><td>Dotted line.</td></tr>
+<tr><td><code>vbBSDashDot</code></td><td>4</td><td>Alternating dashes and dots.</td></tr>
+<tr><td><code>vbBSDashDotDot</code></td><td>5</td><td>Alternating dashes and double dots.</td></tr>
+<tr><td><code>vbBSInsideSolid</code></td><td>6</td><td>Solid line. A wide line is drawn entirely inside the shape.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/controls.html">Overview of controls</a><a href="../forms/form-constants.html">Form constants</a><a href="../forms/mouse-constants.html">Mouse and drag constants</a><a href="../forms/drawing-constants.html">Drawing constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/menu-constants.html">&larr; Menu constants</a><a class="next" href="../forms/mouse-constants.html">Mouse and drag constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

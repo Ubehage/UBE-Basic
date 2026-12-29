@@ -1,0 +1,10 @@
+# One procedure of 20000 statements (head.txt, then line.txt 20000 times, then Program.bas): it must stay
+# fast. Each statement once wrote seven error exits whether it could fail that way or not, and the IR was
+# turned into UTF-8 one character at a time (UBE 0.0.65: about 7 s, 45 MB of IR).
+source-head = head.txt
+source-prefix = line.txt
+source-prefix-repeat = 20000
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+time-limit = 6000

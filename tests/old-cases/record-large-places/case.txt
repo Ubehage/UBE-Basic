@@ -1,0 +1,8 @@
+# T26: records of about 80 KB (over 64 KB, VB6's limit) as a module variable, elements of a dynamic array
+# (ReDim Preserve, Erase), a fixed local array of them (from the system at each call), members of a record of
+# 160 KB; Len of one without Strings (4 + 2 per element). VB6 measured 2026-12-13 with 300 elements instead of
+# 40000.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

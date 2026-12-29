@@ -1,0 +1,5 @@
+Type=Exe
+Module=DeclErrors; DeclErrors.bas
+Class=DeclClass; DeclClass.cls
+Name="DeclClass"
+Console=Yes

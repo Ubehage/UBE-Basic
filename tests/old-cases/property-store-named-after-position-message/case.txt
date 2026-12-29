@@ -1,0 +1,5 @@
+# A store through a property that gives a parameter in order and then by name says it is given twice, as other calls
+# do; 0.0.289 before its review counted the arguments ("1 argument before the value; 2 are given").
+compiler-exit = 1
+message = {source}(6,8): error:
+message = The argument for I of P is given twice (VB6: Named argument already specified).

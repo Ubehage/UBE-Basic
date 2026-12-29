@@ -1,0 +1,3 @@
+# Asm (T40): one label twice in a block is refused by the assembler, at the second.
+compiler-exit = 1
+message = {source}(6,3): error:

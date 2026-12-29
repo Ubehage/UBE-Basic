@@ -1,0 +1,3 @@
+# PeekLongPtr reads an address stored in a variable.
+compiler-exit = 0
+program-exit = 61

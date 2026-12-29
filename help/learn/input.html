@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/input.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reading user input - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/input.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<header class="page-head"><h1>Reading user input</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Read strings and numbers from the keyboard and validate them.</p>
+<!-- body -->
+<section id="overview">
+<p>In the previous lessons, all values were part of the source code, so you had to change and rebuild the program to use other values. In this lesson, the program reads its values from the keyboard while it runs. The person who runs the program is called the <strong>user</strong>.</p>
+</section>
+<section><h2 id="line">Reading a string</h2>
+<p><a href="../reference/console.html">Console.ReadLine</a> waits until the user has typed a line and pressed Enter, and returns the line as a string:</p>
+<pre data-example="line" data-input="Anna"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim UserName As String
+
+    Console.Show
+    Console.WriteLine "What is your name?"
+    UserName = Console.ReadLine
+    Console.WriteLine "Hello, " &amp; UserName &amp; "!"
+    Console.WriteLine "Your name has " &amp; Len(UserName) &amp; " letters."
+End Sub</code></pre>
+<p>If the user enters <code>Anna</code>, the program prints:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="line"><code>What is your name?
+Hello, Anna!
+Your name has 4 letters.</code></pre>
+<p>The output blocks in this help show only what the program prints. In a terminal, the input of the user also appears between the lines.</p>
+<p>Always print a <strong>prompt</strong>, a line that tells the user what to enter. Otherwise the user cannot see that the program is waiting for input.</p>
+<aside class="callout"><strong>Prompt and input on one line</strong><p><code>Console.WriteText</code> prints a value without starting a new line. After <code>Console.WriteText "Your name: "</code>, the input appears on the same line as the prompt.</p></aside>
+</section>
+<section><h2 id="number">Reading a number</h2>
+<p>The input is always a string. If you assign it to a numeric variable, it is converted to a number automatically:</p>
+<pre data-example="number" data-input="1990&#10;2026"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Born As Long, ThisYear As Long
+
+    Console.Show
+    Console.WriteLine "In which year were you born?"
+    Born = Console.ReadLine
+    Console.WriteLine "Which year is it now?"
+    ThisYear = Console.ReadLine
+    Console.WriteLine "This year you turn " &amp; ThisYear - Born &amp; "."
+End Sub</code></pre>
+<p>With the input <code>1990</code> and <code>2026</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="number"><code>In which year were you born?
+Which year is it now?
+This year you turn 36.</code></pre>
+<p>Use a <code>Double</code> for numbers with decimal places. The decimal separator in the input must be a point, as in <code>3.5</code>, regardless of the regional settings.</p>
+<aside class="callout"><strong>Commas in numbers</strong><p>UBE treats a comma in a number as a thousands separator, as in <code>1,000</code>. The input <code>3,5</code> is therefore converted to 35, without an error. If your users write a comma as the decimal separator, replace it with a point: <code>Length = Replace(Console.ReadLine, ",", ".")</code>.</p></aside>
+</section>
+<section><h2 id="wrong">Invalid input</h2>
+<p>If the input is not a number, it cannot be converted. Here the user enters <code>last year</code>:</p>
+<pre data-example="wrong" data-input="last year"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Born As Long
+
+    Console.Show
+    Console.WriteLine "In which year were you born?"
+    Born = Console.ReadLine
+    Console.WriteLine "Thank you"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="wrong"><code>In which year were you born?
+Run-time error 13: Type mismatch</code></pre>
+<p>The program terminates at the assignment with a run-time error, because <code>last year</code> cannot be converted to a Long. "Type mismatch" means that a value is not suitable for the required data type. The same error occurs if the user presses Enter without typing anything.</p>
+<p><a href="../reference/val.html">Val</a> does not raise an error. It converts the number at the start of the string and ignores the rest, or returns 0 if the string does not start with a number:</p>
+<pre data-example="val" data-input="25 km"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Kilometers As Double
+
+    Console.Show
+    Console.WriteLine "How far did you go?"
+    Kilometers = Val(Console.ReadLine)
+    Console.WriteLine Kilometers &amp; " kilometers are " &amp; _
+        Round(Kilometers * 0.621371, 1) &amp; " miles."
+End Sub</code></pre>
+<p>With the input <code>25 km</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="val"><code>How far did you go?
+25 kilometers are 15.5 miles.</code></pre>
+<p>The <a href="../learn/decisions.html">next lesson</a> shows how to check the input before you use it, and how to report invalid input to the user.</p>
+</section>
+<section><h2 id="both">Adding two inputs</h2>
+<p>This program is meant to add two numbers, but it contains a common error:</p>
+<pre data-example="trap" data-input="5&#10;7"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim A As String, B As String
+
+    Console.Show
+    Console.WriteLine "Type a number."
+    A = Console.ReadLine
+    Console.WriteLine "And one more."
+    B = Console.ReadLine
+    Console.WriteLine "Together: " &amp; (A + B)
+End Sub</code></pre>
+<p>With the input <code>5</code> and <code>7</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="trap"><code>Type a number.
+And one more.
+Together: 57</code></pre>
+<p>The variables have the type String, so <code>+</code> joins them instead of adding them. If you declare them <code>As Double</code>, the result is 12.</p>
+</section>
+<section><h2 id="end">Keeping the window open</h2>
+<p>If you start a console program by double-clicking it, its window closes as soon as the program terminates, before you can read the output. To prevent this, let the program wait for a key at the end:</p>
+<pre><code>Console.WriteLine "Press a key to finish."
+Console.ReadKey</code></pre>
+<p><a href="../reference/console.html">Console.ReadKey</a> waits for a single key. The user does not have to press Enter.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Read a first name and a last name, and print a greeting that contains both.</li>
+<li>Read the length and the width of a room, and print its area.</li>
+<li>Read a price and a discount in percent, and print the reduced price.</li>
+</ul>
+<details><summary>Answer to the last exercise</summary>
+<pre data-example="answer" data-input="80&#10;25"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Price As Currency, Percent As Double
+
+    Console.Show
+    Console.WriteLine "What does it cost?"
+    Price = Val(Console.ReadLine)
+    Console.WriteLine "How many percent off?"
+    Percent = Val(Console.ReadLine)
+    Console.WriteLine "You pay " &amp; Price - Price * Percent / 100
+End Sub</code></pre>
+<p>With the input <code>80</code> and <code>25</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>What does it cost?
+How many percent off?
+You pay 60</code></pre>
+</details>
+<p>Next: <a href="../learn/decisions.html">Conditional statements</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/text.html">&larr; Working with strings</a><a class="next" href="../learn/decisions.html">Conditional statements &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

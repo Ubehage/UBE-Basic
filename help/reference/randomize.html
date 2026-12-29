@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/randomize.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Randomize - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/randomize.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Numbers</p>
+<header class="page-head"><h1>Randomize</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Initializes the random-number generator.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Randomize [number]</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>The seed, a number that determines the sequence. If omitted, the time of day is used.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Call <code>Randomize</code> once, before the first call of <a href="../reference/rnd.html">Rnd</a>. Repeated calls in a loop do not make the numbers more random.</li>
+<li>To generate the same numbers in every run, for example while debugging, omit the <code>Randomize</code> statement.</li>
+<li>To generate a specific, repeatable sequence, call <code>Rnd</code> with a negative number immediately before <code>Randomize</code>: <code>Rnd -1</code>, then <code>Randomize 42</code>. <code>Randomize 42</code> alone does not restart its sequence, because the new state also depends on the numbers generated before.</li>
+<li>The time of day is read from the system clock. Two programs that start at the same moment can generate the same numbers.</li>
+<li>Each <a href="../threads/index.html">thread</a> has its own sequence. <code>Randomize</code> affects only the thread that calls it.</li>
+<li>Null raises <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null). A string that does not represent a number raises error 13 (Type mismatch).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program shuffles a list twice in the same order. A card game can use this technique to deal the same cards to two players who enter the same game number.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function Shuffled(ByVal GameNumber As Long) As String
+    Dim Cards() As String, Index As Long, Other As Long, Spare As String
+
+    Rnd -1                                 ' reset to a known state
+    Randomize GameNumber                   ' set the seed
+    Cards = Split("A K Q J 10 9 8 7")
+    For Index = UBound(Cards) To 1 Step -1
+        Other = Int((Index + 1) * Rnd)     ' a card from 0 to Index
+        Spare = Cards(Index)
+        Cards(Index) = Cards(Other)
+        Cards(Other) = Spare
+    Next Index
+    Shuffled = Join(Cards)
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Game 42: " &amp; Shuffled(42)
+    Console.WriteLine "Game 43: " &amp; Shuffled(43)
+    Console.WriteLine "Game 42: " &amp; Shuffled(42)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Game 42: J 8 9 A Q K 10 7
+Game 43: K 7 8 Q 9 10 A J
+Game 42: J 8 9 A Q K 10 7</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/rnd.html">Rnd</a><a href="../reference/int.html">Int</a><a href="../reference/timer-function.html">Timer function</a><a href="../library/numbers.html">Numeric functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/rnd.html">&larr; Rnd</a><a class="next" href="../library/conversion.html">Converting values &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

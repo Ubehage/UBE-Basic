@@ -1,0 +1,4 @@
+# Module1.V% on a Long V: refused (VB6: Type-declaration character does not match declared data type). A rewritten name's left-over node took the character for a built-in's and hid the use (found 2026-12-15; T34).
+compiler-exit = 1
+message = {source}(5,34): error:
+message = V is a Long, and % is the type character of an Integer; write V or V&

@@ -1,0 +1,3 @@
+# A module variable passed ByRef is the same variable inside (VB6: G = 2, read as 2).
+compiler-exit = 0
+program-exit = 22

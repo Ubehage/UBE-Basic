@@ -1,0 +1,67 @@
+make 200044 200 200 120 4 hello world this is a long text that wraps\r\nand more of it here\r\nz
+l B3 0 10 5 100 60
+l B3 0 
+l B4 0 10 5 100 60
+s 220 130
+l B3 0 -10 -5 300 200
+s 200 90
+l B3 1 5 5 -5 -5
+l B3 0 50 50 40 40
+m D3 3 262148
+l B3 0
+make 2000C4 200 200 120 4 hello world this is a long text that wraps\r\nand more of it here\r\nz
+l B3 0 10 5 100 60
+f 1
+k 65 97 0
+k 35 0 2
+m D3 3 262148
+s 220 130
+m 30 1 1
+make 80 200 200 60 4 hello world this is a long text that wraps
+l B3 0 10 5 100 40
+l B4 0 10 5 100 40
+make 200044 200 200 120 4 hello world this is a long text that wraps\r\nand more of it here\r\nz
+m C8 1 0
+f 1
+k 65 97 0
+m C8 0 0
+m C8 0 0
+make 200044 200 200 120 4 a\tb\tc\thello\tworld this\tis a long text\r\nz\tx
+l CB 1 16
+l CB 3 10 20 40
+l CB 2 10 40
+l CB 0
+make 80 200 200 60 4 a\tb\tc\thello
+l CB 1 16
+make 2000C4 200 200 120 4 hello world this is a long text that wraps\r\nand more of it here\r\nz
+l B3 0 10 5 100 60
+f 1
+k 35 0 2
+m 30 1 1
+l B3 0 10 5 100 60
+f 0
+m A 0 0
+d 0
+d 1
+make 200044 200 200 120 4 hello world this is a long text that wraps\r\nand more of it here\r\nz
+f 1
+b 60 25
+m C8 1 0
+m C8 0 0
+make 200044 200 200 120 4 hello world this is a long text that wraps\r\nand more of it here\r\nz
+l B3 0 10 5 15 9
+l B3 0 10 5 10 9
+l B3 0 10 5 12 7
+l B3 0 10 5 12 40
+l B3 0 10 5 11 40
+l B3 0 10 5 8 40
+l B3 0 10 5 40 23
+l B3 0 10 5 41 22
+make 200044 200 200 14 4 hello world this is a long\r\nz
+s 200 40
+s 200 14
+s 200 21
+s 200 22
+make 40 0 200 15 4 hello world this is a long\r\nz
+s 200 10
+s 200 0

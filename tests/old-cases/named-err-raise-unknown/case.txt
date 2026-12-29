@@ -1,0 +1,4 @@
+# A name that is no parameter of Err.Raise (VB6: Named argument not found).
+compiler-exit = 1
+message = {source}(2,13): error:
+message = Err.Raise has no parameter called Numbr; its parameters are Number, Source, Description, HelpFile, HelpContext (VB6: Named argument not found).

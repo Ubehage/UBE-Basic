@@ -1,0 +1,12 @@
+K16 4194304 True
+KT 4194305 True
+KJ 4194310 True
+L 4194307 True LT 8388614 True
+Variant 8 4194305 True
+LenB 8388608 8388610
+joined 8388609 True
+InStr 4194305 42
+Select KT
+Declare 0 True
+default 4194305 True 4194305 8 4194304
+default 1 False 1 2 1

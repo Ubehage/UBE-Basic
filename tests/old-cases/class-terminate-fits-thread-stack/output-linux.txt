@@ -1,0 +1,7 @@
+init 0
+size 0
+create 0
+sub ran 40
+terminate ran 40
+worker after release
+main end

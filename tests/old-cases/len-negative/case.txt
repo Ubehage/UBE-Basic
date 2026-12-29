@@ -1,0 +1,4 @@
+# VB6: Variable required - can't assign to this expression.
+compiler-exit = 1
+message = {source}(3,15): error:
+message = Variable required

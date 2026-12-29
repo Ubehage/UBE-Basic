@@ -1,0 +1,4 @@
+# A member of two Enums used alone in a constant.
+compiler-exit = 1
+message = {source}(7,11): error:
+message = Ambiguous

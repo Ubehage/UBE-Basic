@@ -1,0 +1,4 @@
+# Comparisons of Strings are binary, by UTF-16 unit (VB6, measured).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

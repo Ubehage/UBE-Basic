@@ -1,0 +1,7 @@
+# Not one name: a character beyond ASCII never folds into ASCII (long s U+017F and s, Kelvin sign U+212A and k,
+# so keywords keep one spelling), dotless i U+0131 and i, capital I with dot U+0130 and i, sharp s and ss.
+# Marks may follow a letter: Devanagari vowel signs and virama, e with a combining acute (U+0301), which is
+# not the same name as e with acute (U+00E9).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

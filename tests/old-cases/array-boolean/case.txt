@@ -1,0 +1,3 @@
+# A Boolean element: any value but 0 is True.
+compiler-exit = 0
+program-exit = 1

@@ -1,0 +1,8 @@
+# The String functions whose error 7 the library lost with the memory full fail the statement (T38, 0.0.222):
+# before, Chr$, ChrA$, UCase$, LCase$, Trim$, LTrim$, RTrim$, Hex$, Oct$, the text of a Long128, Error$,
+# Err.Description, Split, CStr and Str of each type, StrConv, and CDbl, Val, IsNumeric and CSng of a long number gave "" (or a wrong array) with Err 7. The
+# exit code is 100000 plus a bit for each check that does not fail as it should.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64

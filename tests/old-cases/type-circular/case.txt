@@ -1,0 +1,4 @@
+# VB6: a Type cannot contain itself (Circular dependencies between modules).
+compiler-exit = 1
+message = {source}(3,8): error:
+message = itself

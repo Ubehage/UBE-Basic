@@ -1,0 +1,3 @@
+# After a failed condition the next ElseIf is tried.
+compiler-exit = 0
+program-exit = 3

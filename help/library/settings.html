@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/settings.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Program settings - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/settings.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Settings</p>
+<header class="page-head"><h1>Program settings</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Store settings between runs of a program.</p>
+<!-- body -->
+<section id="overview">
+<p>Many programs store settings between runs, such as the size of a window, the last open file or the name of a player. UBE has two statements and two functions for this purpose. You identify a setting by name; the system determines where it is stored.</p>
+<table>
+<tr><th>Task</th><th>Use</th></tr>
+<tr><td>Save a setting</td><td><a href="../reference/savesetting.html">SaveSetting</a></td></tr>
+<tr><td>Read a setting</td><td><a href="../reference/getsetting.html">GetSetting</a></td></tr>
+<tr><td>Read all settings of a section</td><td><a href="../reference/getallsettings.html">GetAllSettings</a></td></tr>
+<tr><td>Delete a setting, a section or all settings</td><td><a href="../reference/deletesetting.html">DeleteSetting</a></td></tr>
+</table>
+</section>
+<section><h2 id="names">Program name, section and key</h2>
+<p>Three names identify a setting: the <strong>program name</strong>, a <strong>section</strong> and a <strong>key</strong>. A section groups related settings. The names are case-insensitive.</p>
+<pre class="plain"><code>SaveSetting "Dart Game", "Player", "Name", "Ida"
+SaveSetting "Dart Game", "Player", "Best", "118"
+SaveSetting "Dart Game", "Window", "Left", "200"</code></pre>
+<p>Choose a unique program name and do not change it later, because existing settings would no longer be found. Define it as a <a href="../reference/const.html">constant</a>, so that it is written in only one place.</p>
+</section>
+<section><h2 id="example">Example</h2>
+<p>This program counts how often it has been started. For demonstration, <code>Main</code> calls the same procedure three times. The last statement deletes the settings, so that the example leaves none on your computer; a real program would keep them.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const PROGRAM_NAME As String = "UbeHelpExample"
+
+Sub Greet()
+    Dim Starts As Long
+
+    ' "0" is returned the first time, when nothing has been saved
+    Starts = GetSetting(PROGRAM_NAME, "Use", "Starts", "0")
+    Starts = Starts + 1
+    SaveSetting PROGRAM_NAME, "Use", "Starts", Starts
+    If Starts = 1 Then
+        Console.WriteLine "Welcome!"
+    Else
+        Console.WriteLine "Welcome back. This is start number " &amp; Starts
+    End If
+End Sub
+
+Sub Main()
+    Console.Show
+    Greet
+    Greet
+    Greet
+    DeleteSetting PROGRAM_NAME
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Welcome!
+Welcome back. This is start number 2
+Welcome back. This is start number 3</code></pre>
+</section>
+<section><h2 id="where">Storage location</h2>
+<table>
+<tr><th>System</th><th>Location</th></tr>
+<tr><td>Windows</td><td>The <a href="../about/glossary.html#registry">registry</a>, under <code>HKEY_CURRENT_USER\Software\VB and VBA Program Settings</code>. Programs built with VB6 use the same location, so a program that you port from VB6 finds its existing settings</td></tr>
+<tr><td>Linux</td><td>One text file for each program, in the folder <code>~/.config/vb-program-settings/</code>. The file name is the program name with the extension <code>.ini</code>. If <code>XDG_CONFIG_HOME</code> is set, that folder is used instead of <code>~/.config</code></td></tr>
+</table>
+<p>The settings are stored separately for each user of the computer.</p>
+</section>
+<section><h2 id="text">Data type of settings</h2>
+<p>Settings are always stored as strings. Numbers and dates are converted to strings in a format that does not depend on the regional settings, and are converted back when you assign them to a variable of the original type. If the user may have edited a setting, test it with <a href="../reference/isnumeric.html">IsNumeric</a> before you convert it.</p>
+</section>
+<section><h2 id="notfor">Unsuitable data</h2>
+<ul>
+<li>Passwords. Everyone who uses the same user account can read the settings.</li>
+<li>Long texts, pictures or large numbers of records. Use a <a href="../library/files.html">file</a> instead.</li>
+<li>Settings that must be portable, for example on a USB drive with the program. Write them to a <a href="../examples/settings-file.html">settings file</a> in the program folder.</li>
+</ul>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Also save the date of the last start, and display how many days ago it was. Use <a href="../reference/datediff.html">DateDiff</a>.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/savesetting.html">SaveSetting</a><a href="../reference/getsetting.html">GetSetting</a><a href="../reference/getallsettings.html">GetAllSettings</a><a href="../reference/deletesetting.html">DeleteSetting</a><a href="../examples/settings-file.html">Settings file</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/macscript.html">&larr; MacScript</a><a class="next" href="../reference/savesetting.html">SaveSetting &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

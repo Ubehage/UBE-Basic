@@ -1,0 +1,3 @@
+# StrPtr of an element, a member, an element's member, a module variable, ByRef and ByVal parameters, a With name.
+compiler-exit = 0
+program-exit = 1

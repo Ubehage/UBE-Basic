@@ -1,0 +1,4 @@
+# A constant's value may use the built-in constants: "a" & vbCrLf & "b" has 4 characters (VB6, measured
+# 2026-12-10).
+compiler-exit = 0
+program-exit = 42

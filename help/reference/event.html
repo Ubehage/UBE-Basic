@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/event.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Event - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/event.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>Event</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares an event of a class.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>[Public] Event name[(parameters)]
+
+parameter: [ByVal | ByRef] name[()] [As type]</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of the event. It describes what has happened or is about to happen: <code>Full</code>, <code>Closed</code>, <code>BeforeSave</code>.</dd>
+<dt><code>parameters</code></dt><dd>The information that is passed to the listeners. Through a <code>ByRef</code> parameter, a listener can also return a value.</dd>
+</dl>
+<p>The class raises the event with <a href="../reference/raiseevent.html">RaiseEvent</a>. Other classes and forms handle it with <a href="../reference/withevents.html">WithEvents</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>An event is declared at the top of a class or form, before the procedures. Events cannot be declared in a standard module.</li>
+<li>An event is always Public. <code>Private Event</code> is a compiler error.</li>
+<li>Parameters are <code>ByRef</code> by default, as in procedures. Use <code>ByVal</code> for values that listeners must not change.</li>
+<li>A parameter cannot be <code>Optional</code>, a <code>ParamArray</code>, a fixed-length string or a <a href="../reference/type.html">user-defined type</a>. Instead of a user-defined type, pass an object or several parameters.</li>
+<li>An event has no return value. Use a <code>ByRef</code> parameter to receive a value from the listeners; see <a href="../objects/event-patterns.html">Event patterns</a>.</li>
+<li>A class can have a method with the same name as an event. <code>Class_Initialize</code> and <code>Class_Terminate</code> cannot be used as event names.</li>
+<li>The event procedure in a listener must have the same number of parameters as the event, with the same types and the same <code>ByVal</code> or <code>ByRef</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program simulates a download that reports its progress with an event. The listener cancels it at 60 percent through a <code>ByRef</code> parameter.</p>
+<p class="file-name">Download.cls</p>
+<pre data-example="main" data-file="Download.cls"><code>Option Explicit
+
+Public Event Progress(ByVal Percent As Long, ByRef StopNow As Boolean)
+Public Event Finished(ByVal Completed As Boolean)
+
+Public Sub Start()
+    Dim Percent As Long, StopNow As Boolean
+    For Percent = 20 To 100 Step 20
+        RaiseEvent Progress(Percent, StopNow)
+        If StopNow Then Exit For
+    Next Percent
+    RaiseEvent Finished(Not StopNow)
+End Sub</code></pre>
+<p class="file-name">Watcher.cls</p>
+<pre data-example="main" data-file="Watcher.cls"><code>Option Explicit
+
+Private WithEvents mJob As Download
+
+Public Sub Run()
+    Set mJob = New Download
+    mJob.Start
+End Sub
+
+Private Sub mJob_Progress(ByVal Percent As Long, ByRef StopNow As Boolean)
+    Console.WriteLine Percent &amp; " %"
+    If Percent &gt;= 60 Then StopNow = True    ' cancel the download
+End Sub
+
+Private Sub mJob_Finished(ByVal Completed As Boolean)
+    Console.WriteLine IIf(Completed, "All there", "Stopped")
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim W As New Watcher
+    Console.Show
+    W.Run
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>20 %
+40 %
+60 %
+Stopped</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/events.html">Lesson: Events</a><a href="../objects/events.html">Events and event procedures</a><a href="../objects/event-patterns.html">Event patterns</a><a href="../reference/raiseevent.html">RaiseEvent</a><a href="../reference/withevents.html">WithEvents</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/implements.html">&larr; Implements</a><a class="next" href="../reference/raiseevent.html">RaiseEvent &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

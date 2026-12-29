@@ -1,0 +1,4 @@
+# Next I, J with only one For (VB6: Next without For).
+compiler-exit = 1
+message = {source}(4,11): error:
+message = For

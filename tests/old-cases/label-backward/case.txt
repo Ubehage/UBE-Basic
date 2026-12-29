@@ -1,0 +1,3 @@
+# GoTo jumps back: a loop made with a label.
+compiler-exit = 0
+program-exit = 5

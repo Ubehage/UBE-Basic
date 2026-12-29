@@ -1,0 +1,3 @@
+# Type [Holder] is refused; VB6 refuses it too (measured 2026-12-17: Invalid inside Enum on the line after it).
+compiler-exit = 1
+message = {source}(1,6): error: A name in brackets ([Holder]) cannot be the name of a Type; only an Enum, its members and line labels can be declared with one (VB6 refuses it too).

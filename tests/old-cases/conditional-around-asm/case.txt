@@ -1,0 +1,3 @@
+# Directives around a whole Asm block: the block of the true branch is compiled, the other never read.
+compiler-exit = 0
+program-exit = 42

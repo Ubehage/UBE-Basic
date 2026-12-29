@@ -1,0 +1,3 @@
+tests/step4/OnGoToGen.bas(10): error: the label Nowhere is not in this procedure
+tests/step4/OnGoToGen.bas(16): error: this On ... GoSub jumps into a With block from outside it, where the With is not set; jump to the With line instead (VB6: error 91 when it runs)
+tests/step4/OnGoToGen.bas(25): error: a R cannot be used as an Integer

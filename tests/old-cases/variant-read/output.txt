@@ -1,0 +1,18 @@
+Empty: 0 []
+12: 12
+2.5: 2
+3.5: 4
+True: -1 True
+40000 into Integer: 6 7
+abc: 13 5
+Null: 94 9
+Null & x: x
+Null is not True
+1.25 1.25 1.25 1.25
+2024-03-05 2024-03-05
+300 into Byte: 6 1
+123456789012
+Hello
+5
+Hello into Boolean: 13
+xx

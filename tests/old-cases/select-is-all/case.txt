@@ -1,0 +1,3 @@
+# Every comparison after Is.
+compiler-exit = 0
+program-exit = 63

@@ -1,0 +1,5 @@
+# A name in front that is no module.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,3): error:
+message = no module called

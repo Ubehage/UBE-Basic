@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/compiler-messages.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Common compiler errors - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/compiler-messages.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Common compiler errors</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Frequent compiler errors with their cause and solution.</p>
+<!-- body -->
+<section id="overview">
+<p>In these tables, <em>X</em> and <em>Y</em> stand for names in your program. The format of the messages is described in <a href="../compiler/messages.html">Compiler errors and warnings</a>. If a message is not listed, look for a similar one; the words after "expected" name the element that the compiler requires at that position.</p>
+<h2 id="names">Names</h2>
+<table>
+<tr><th>Message</th><th>Cause</th><th>Solution</th></tr>
+<tr><td>unknown name <em>X</em></td><td>A variable is not declared, or a name is misspelled.</td><td>Check the spelling, or declare the variable with <a href="../reference/dim.html">Dim</a>.</td></tr>
+<tr><td>unknown procedure <em>X</em></td><td>There is no Sub or Function <em>X</em>, or it is <a href="../reference/private.html">Private</a> in another module.</td><td>Check the spelling. Declare the procedure as <a href="../reference/public.html">Public</a>. Check that its module is part of the project.</td></tr>
+<tr><td>unknown type <em>X</em></td><td>There is no type or class <em>X</em>.</td><td>Check the spelling. Add the <code>Class=</code> line to the project file.</td></tr>
+<tr><td>the name <em>X</em> is declared twice</td><td>A procedure declares two variables with the same name.</td><td>Delete or rename one of them. A <code>Dim</code> inside a loop or an <code>If</code> block applies to the whole procedure.</td></tr>
+<tr><td><em>X</em> is a function; a variable cannot have the same name</td><td>A variable has the name of a library function, such as <code>Left</code> or <code>Year</code>.</td><td>Rename the variable, for example to <code>LeftSide</code>.</td></tr>
+<tr><td>a variable, constant or parameter cannot be called <em>X</em>, a word of the language</td><td>The name is a keyword, such as <code>Next</code> or <code>Loop</code>.</td><td>Choose another name.</td></tr>
+<tr><td><em>X</em> has no member <em>Y</em></td><td>The class has no method or property with this name.</td><td>Look up the members of the object in this help.</td></tr>
+<tr><td>the Type <em>X</em> has no member <em>Y</em></td><td>The <a href="../reference/type.html">Type</a> has no field with this name.</td><td>Compare the name with the declaration of the Type.</td></tr>
+<tr><td>the label <em>X</em> is not in this procedure</td><td><a href="../reference/goto.html">GoTo</a> or <code>On Error GoTo</code> refers to a label that does not exist in the procedure.</td><td>Add the label, followed by a colon, to the same procedure.</td></tr>
+<tr><td><em>X</em> is not declared; it is a new variable of <em>Y</em> (warning)</td><td>The module has no <code>Option Explicit</code>, and the variable is not declared.</td><td>Declare the variable, and use <a href="../reference/option-explicit.html">Option Explicit</a>.</td></tr>
+</table>
+<h2 id="blocks">Blocks</h2>
+<table>
+<tr><th>Message</th><th>Cause</th><th>Solution</th></tr>
+<tr><td>expected Next<br>expected Loop<br>expected End If<br>expected Case or End Select</td><td>A block above this line is not closed.</td><td>Add the missing statement at the end of the block.</td></tr>
+<tr><td>expected End sub, found the end of the line</td><td>The file ends before the procedure does. Often a block above is not closed.</td><td>Correct the preceding message first.</td></tr>
+<tr><td>End If without its start<br>Else without its start</td><td>The <a href="../reference/if.html">If</a> statement above is a single-line <code>If</code>, because a statement follows <code>Then</code> on the same line.</td><td>Move the statement after <code>Then</code> to the next line.</td></tr>
+<tr><td>Next without its start<br>Loop without its start</td><td>No loop is open at this point.</td><td>Delete the statement, or add the missing <code>For</code> or <code>Do</code>.</td></tr>
+<tr><td>Next names another variable</td><td>Loops overlap: <code>For i</code>, <code>For j</code>, <code>Next i</code>.</td><td>Close the inner loop first.</td></tr>
+<tr><td>Exit For outside a For loop</td><td>The <a href="../reference/exit.html">Exit</a> statement is not inside a loop of this kind.</td><td>Move it into the loop, or use <code>Exit Do</code> or <code>Exit Sub</code>.</td></tr>
+<tr><td>expected a declaration or a procedure (statements must be inside a procedure)</td><td>An executable statement is outside all procedures.</td><td>Move it into a procedure. If it appears to be inside one, look above for a superfluous <code>End Sub</code>.</td></tr>
+<tr><td>#If without #End If</td><td>The <a href="../reference/conditional-if.html">#If</a> block is not closed.</td><td>Add <code>#End If</code>.</td></tr>
+</table>
+<h2 id="writing">Syntax of a line</h2>
+<table>
+<tr><th>Message</th><th>Cause</th><th>Solution</th></tr>
+<tr><td>expected then, found the end of the line</td><td><code>If</code> or <code>ElseIf</code> has no <code>Then</code>.</td><td>Add <code>Then</code>.</td></tr>
+<tr><td>expected a value, found <em>X</em></td><td>An operand is missing in an expression, or the line contains an operator of another language: <code>==</code>, <code>+=</code>, <code>&amp;&amp;</code>, or a <code>//</code> comment after a value.</td><td>Write <code>=</code>, <code>n = n + 1</code> and <a href="../reference/and.html">And</a>. Comments begin with <code>'</code>.</td></tr>
+<tr><td>expected ), found <em>X</em></td><td>A parenthesis is not closed, or a comma is missing.</td><td>Check the parentheses and commas.</td></tr>
+<tr><td>expected the end of the statement, found <em>X</em></td><td>The statement is followed by something that does not belong to it: an initial value in a <code>Dim</code> statement, a <code>;</code> at the end, a <code>//</code> comment after a declaration.</td><td>Assign the initial value in a separate statement. Comments begin with <code>'</code>.</td></tr>
+<tr><td>the text has no closing quote</td><td>A string literal does not end with <code>"</code>.</td><td>Add the closing quotation mark. Inside a string literal, a quotation mark is written twice.</td></tr>
+<tr><td>unknown name “Hello”</td><td>The string literal is enclosed in curly quotation marks, usually copied from a word processor or a web page.</td><td>Replace them with straight quotation marks, <code>"</code>.</td></tr>
+<tr><td>a call statement with more than one argument has no parentheses (or use Call)</td><td>The arguments of a call statement are in parentheses: <code>Total(1, 2)</code>.</td><td>Write <code>Total 1, 2</code> or <code>Call Total(1, 2)</code>.</td></tr>
+<tr><td>a name with a leading dot is allowed only inside a With block</td><td>A member such as <code>.Name</code> is used outside a <a href="../reference/with.html">With</a> block.</td><td>Write the object before the dot.</td></tr>
+<tr><td>Print needs an object to print on (Form1.Print ...) or a file (Print #number, ...)</td><td><code>Print "Hello"</code> is used in a standard module, for example for screen output as in QuickBASIC.</td><td>Use <a href="../reference/console.html">Console.WriteLine</a> for the console, or write the name of the form before the <a href="../forms/print-method.html">Print method</a>.</td></tr>
+<tr><td>the date <em>X</em> does not exist</td><td>A date literal is invalid, for example <code>#2026-13-45#</code>.</td><td>Correct the month or the day. See <a href="../language/date-literals.html">Date literals</a>.</td></tr>
+</table>
+<h2 id="calls">Calls and values</h2>
+<table>
+<tr><th>Message</th><th>Cause</th><th>Solution</th></tr>
+<tr><td>the argument <em>X</em> of <em>Y</em> is missing</td><td>The call has too few arguments.</td><td>Compare the call with the parameters of the procedure.</td></tr>
+<tr><td>too many arguments for <em>X</em></td><td>The call has too many arguments.</td><td>Compare the call with the parameters of the procedure.</td></tr>
+<tr><td>ByRef argument type mismatch: Integer given, Long expected</td><td>The parameter is passed by reference, which requires a variable of exactly the same type.</td><td>Declare the variable with the type of the parameter, or declare the parameter as <a href="../reference/byval-byref.html">ByVal</a>.</td></tr>
+<tr><td><em>X</em> is a Sub and gives no value</td><td>A Sub is used in an expression.</td><td>Change it to a <a href="../reference/function.html">Function</a>.</td></tr>
+<tr><td>a constant cannot be changed</td><td>A value is assigned to a <a href="../reference/const.html">Const</a> or a member of an Enum.</td><td>Use a variable.</td></tr>
+<tr><td>Set needs an object variable</td><td><a href="../reference/set.html">Set</a> is used to assign a value that is not an object.</td><td>Delete <code>Set</code>.</td></tr>
+<tr><td>the default member Item of Collection cannot be assigned to<br>an object is given with Set</td><td>An object is assigned without <code>Set</code>.</td><td>Write <code>Set</code> at the beginning of the assignment.</td></tr>
+<tr><td>a String is not an object</td><td>A dot follows a value that is not an object.</td><td>Check the type of the name before the dot.</td></tr>
+<tr><td>an array is needed here</td><td>A single value is assigned to a whole array.</td><td>Assign it to an element: <code>a(0) = 5</code>.</td></tr>
+<tr><td>AddressOf gives a LongPtr, too big for Long</td><td>An address is assigned to a Long.</td><td>Use <a href="../reference/longptr.html">LongPtr</a>.</td></tr>
+</table>
+<h2 id="declarations">Declarations and program structure</h2>
+<table>
+<tr><th>Message</th><th>Cause</th><th>Solution</th></tr>
+<tr><td>the program has no Sub Main() or Function Main() As Long</td><td>The program has no startup procedure.</td><td>Add a <code>Sub Main()</code>.</td></tr>
+<tr><td>the program has more than one Main</td><td>Two modules contain a <code>Main</code>.</td><td>Rename or delete one of them.</td></tr>
+<tr><td>the name <em>X</em> is declared twice in this module</td><td>Two procedures, or a procedure and a variable, have the same name.</td><td>Rename one of them.</td></tr>
+<tr><td>the name <em>X</em> is given to two modules</td><td>Two lines of the project file specify the same module name.</td><td>Correct the <a href="../tables/project-lines.html">Module= or Class= line</a>.</td></tr>
+<tr><td>the bounds of the fixed-size array <em>X</em> must be constant whole numbers</td><td>A bound is a variable: <code>Dim a(n)</code>.</td><td>Declare a dynamic array with <code>Dim a() As Long</code> and set its size with <a href="../reference/redim.html">ReDim</a>.</td></tr>
+<tr><td>the value of the constant <em>X</em> cannot be worked out</td><td>The value does not fit in the type, or the expression divides by zero.</td><td>Use a larger type, for example LongLong.</td></tr>
+<tr><td>Option Explicit must come before the first Sub or Function</td><td>An Option statement follows a procedure.</td><td>Move it to the top of the module.</td></tr>
+<tr><td>Option Console works only in a program of a single .bas file</td><td>A module of a project contains <code>Option Console</code>.</td><td>Delete it and add <code>Console=Yes</code> to the project file.</td></tr>
+<tr><td>Thread cannot be made with New</td><td>The program uses <code>New Thread</code>.</td><td>Use <a href="../reference/callnew.html">CallNew</a>.</td></tr>
+</table>
+<h2 id="forms">Form files</h2>
+<table>
+<tr><th>Message</th><th>Cause</th><th>Solution</th></tr>
+<tr><td>this Begin has no End</td><td>The <code>End</code> line of the form, a control or a menu is missing.</td><td>Add the line. See <a href="../forms/form-files.html">Form files and form classes</a>.</td></tr>
+<tr><td>unknown type Data<br>unknown type MSComctlLib.ListView</td><td>The form contains a control that is not yet implemented, or an OCX control.</td><td>Use one of the <a href="../forms/controls.html">standard controls</a>.</td></tr>
+<tr><td><em>X</em> has no Property Let <em>Y</em></td><td>The form or control <em>X</em> has no property <em>Y</em>, or the property is read-only.</td><td>Check the spelling, or delete the line.</td></tr>
+<tr><td>two controls are named <em>X</em>, and not each has an Index</td><td>Two controls have the same name but do not form a <a href="../forms/control-arrays.html">control array</a>.</td><td>Rename one of them, or give each an <code>Index</code>.</td></tr>
+<tr><td>the file <em>X</em>.frx is missing (<em>Y</em> is in it)</td><td>The property <em>Y</em> refers to a <code>.frx</code> file that does not exist.</td><td>Copy the <code>.frx</code> file to the folder of the form file, or delete the line.</td></tr>
+<tr><td>unknown Shortcut: <em>X</em></td><td>The value of <code>Shortcut</code> is not a supported key.</td><td>Use one of the keys in <a href="../forms/menu-constants.html">Menu constants</a>.</td></tr>
+<tr><td>a project has one MDI form, and <em>X</em> is it already</td><td>The project contains two MDI forms.</td><td>Remove one of them.</td></tr>
+<tr><td>unknown name FMain</td><td>The form file has no line <code>Attribute VB_PredeclaredId = True</code>.</td><td>Add the line, or create the form with <a href="../reference/new.html">New</a>.</td></tr>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/messages.html">Compiler errors and warnings</a><a href="../compiler/troubleshooting.html">Troubleshooting builds</a><a href="../tables/error-numbers.html">Error numbers</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/messages.html">&larr; Compiler errors and warnings</a><a class="next" href="../compiler/troubleshooting.html">Troubleshooting builds &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

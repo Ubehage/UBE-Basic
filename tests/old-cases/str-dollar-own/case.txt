@@ -1,0 +1,3 @@
+# Str$ is the library's Str only when the program has no Str of its own (its own Str has no $ form yet).
+compiler-exit = 1
+message = {source}(6,21): error: There is no Sub or Function called "Str$".

@@ -1,0 +1,4 @@
+# Left$ and Right$ (also without $): 0 gives "", more than there is gives all (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

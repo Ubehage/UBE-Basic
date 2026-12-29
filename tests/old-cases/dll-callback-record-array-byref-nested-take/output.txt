@@ -1,0 +1,5 @@
+mode 0 True
+mode 1 True
+mode 2 True
+T [xx] U [yy]
+rounds wrong 0 27

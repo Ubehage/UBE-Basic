@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/vbcontrolextender.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VBControlExtender - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/vbcontrolextender.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>VBControlExtender</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">A control that is added by its name at run time.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>For the ways to add controls at run time that are already supported, see <a href="../forms/controls-collection.html">Controls collection</a>.</p></aside>
+<p>When a program adds a control by name with <code>Controls.Add</code>, the events of the control are not known at compile time. A variable of the type <code>VBControlExtender</code> receives all of them through a single event, <code>ObjectEvent</code>.</p>
+<pre><code>Private WithEvents Gauge As VBControlExtender
+
+Private Sub Form_Load()
+    Set Gauge = Controls.Add("Shop.Gauge", "Gauge1")
+    Gauge.Visible = True
+End Sub
+
+Private Sub Gauge_ObjectEvent(Info As EventInfo)
+    If Info.Name = "LimitReached" Then lblState.Caption = "Full"
+End Sub</code></pre>
+<h3>Members</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Object</code></td><td>The control itself, with its own properties and methods.</td></tr>
+<tr><td><code>Name</code>, <code>Left</code>, <code>Top</code>, <code>Visible</code>, <code>TabIndex</code> and others</td><td>The properties that a form adds to every control. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>, <a href="../forms/position.html">Position and size</a> and <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>Move</code>, <code>ZOrder</code>, <code>SetFocus</code>, <code>Drag</code>, <code>ShowWhatsThis</code></td><td>The methods that a form adds to every control.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>ObjectEvent(Info As EventInfo)</code></td><td>The control raised one of its own events.</td></tr>
+<tr><td><code>GotFocus</code>, <code>LostFocus</code>, <code>Validate</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>As for every control. These events are not passed through <code>ObjectEvent</code>.</td></tr>
+</tbody>
+</table>
+<h3>EventInfo object</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code></td><td>String: the name of the event.</td></tr>
+<tr><td><code>EventParameters.Count</code></td><td>Long: the number of arguments of the event.</td></tr>
+<tr><td><code>EventParameters(index)</code></td><td>Returns one argument as an <code>EventParameter</code> object, by number (starting at 0) or by name.</td></tr>
+<tr><td><code>EventParameter.Name</code></td><td>String: the name of the argument.</td></tr>
+<tr><td><code>EventParameter.Value</code></td><td>Variant: the value of the argument. If the control passed the argument <code>ByRef</code>, a new value is returned to the control.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>VBControlExtender</code> is not needed for a control that was placed on the form at design time. Its events have their own event procedures.</li>
+<li>If the control has a property with the same name as a member of the form, such as <code>Tag</code>, the property is accessible only through <code>Object</code>.</li>
+<li>Argument names are case-insensitive.</li>
+<li>If there is no argument with the specified number or name, error -2147352565 is raised.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/controls-collection.html">Controls collection</a><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/licenses.html">Licenses</a><a href="../objects/events.html">Events and event procedures</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/databindings.html">&larr; DataBindings</a><a class="next" href="../forms/licenses.html">Licenses &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

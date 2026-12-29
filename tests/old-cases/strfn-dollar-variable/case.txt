@@ -1,0 +1,3 @@
+# $ on a variable's name gives a String, as in VB6 (Dim A$; refused as not supported before 0.0.197; T34).
+compiler-exit = 0
+program-exit = 0

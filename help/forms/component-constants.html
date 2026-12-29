@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/component-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Component constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/component-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Component constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for user controls.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for the values that <a href="../forms/usercontrol.html">user controls</a> use for reading data asynchronously, for hit testing in windowless controls, and for the <code>ParentControls</code> collection.</p>
+<p>The constants are available, but the features that use them are not yet implemented.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>AsyncTypeConstants</h3>
+<p>For the argument <code>AsyncType</code> of <a href="../forms/asyncread.html">AsyncRead</a>, which specifies the form in which the data is returned.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbAsyncTypePicture</code></td><td>0</td><td>A picture.</td></tr>
+<tr><td><code>vbAsyncTypeFile</code></td><td>1</td><td>The name of a file that contains the data.</td></tr>
+<tr><td><code>vbAsyncTypeByteArray</code></td><td>2</td><td>A Byte array.</td></tr>
+</tbody>
+</table>
+<h3>AsyncReadConstants</h3>
+<p>For the argument <code>AsyncReadOptions</code>. The values can be added.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbAsyncReadSynchronousDownload</code></td><td>1</td><td>Return only when all data has been read.</td></tr>
+<tr><td><code>vbAsyncReadOfflineOperation</code></td><td>8</td><td>Use only data that is cached on the computer.</td></tr>
+<tr><td><code>vbAsyncReadForceUpdate</code></td><td>16</td><td>Read the data again even if it is cached.</td></tr>
+<tr><td><code>vbAsyncReadResynchronize</code></td><td>512</td><td>Read the data again only if it has changed.</td></tr>
+<tr><td><code>vbAsyncReadGetFromCacheIfNetFail</code></td><td>524288</td><td>Use the cached copy if the network fails.</td></tr>
+</tbody>
+</table>
+<h3>AsyncStatusCodeConstants</h3>
+<p>For the property <code>StatusCode</code> of the <code>AsyncProperty</code> object, which reports the state of the operation.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbAsyncStatusCodeError</code></td><td>0</td><td>The operation has failed.</td></tr>
+<tr><td><code>vbAsyncStatusCodeFindingResource</code></td><td>1</td><td>The server is being located.</td></tr>
+<tr><td><code>vbAsyncStatusCodeConnecting</code></td><td>2</td><td>The connection is being established.</td></tr>
+<tr><td><code>vbAsyncStatusCodeRedirecting</code></td><td>3</td><td>The server has redirected the request to another address.</td></tr>
+<tr><td><code>vbAsyncStatusCodeBeginDownloadData</code></td><td>4</td><td>The data transfer has started.</td></tr>
+<tr><td><code>vbAsyncStatusCodeDownloadingData</code></td><td>5</td><td>More data has been received.</td></tr>
+<tr><td><code>vbAsyncStatusCodeEndDownloadData</code></td><td>6</td><td>All data has been received.</td></tr>
+<tr><td><code>vbAsyncStatusCodeUsingCachedCopy</code></td><td>10</td><td>The cached copy is used.</td></tr>
+<tr><td><code>vbAsyncStatusCodeSendingRequest</code></td><td>11</td><td>The request is being sent to the server.</td></tr>
+<tr><td><code>vbAsyncStatusCodeMIMETypeAvailable</code></td><td>13</td><td>The data type (MIME type) is known.</td></tr>
+<tr><td><code>vbAsyncStatusCodeCacheFileNameAvailable</code></td><td>14</td><td>The name of the cache file is known.</td></tr>
+<tr><td><code>vbAsyncStatusCodeBeginSyncOperation</code></td><td>15</td><td>A synchronous operation has started.</td></tr>
+<tr><td><code>vbAsyncStatusCodeEndSyncOperation</code></td><td>16</td><td>A synchronous operation has ended.</td></tr>
+</tbody>
+</table>
+<h3>HitResultConstants</h3>
+<p>For the argument <code>HitResult</code> of the <code>HitTest</code> event of a <a href="../forms/usercontrol.html">UserControl</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbHitResultOutside</code></td><td>0</td><td>The point is outside the control.</td></tr>
+<tr><td><code>vbHitResultTransparent</code></td><td>1</td><td>The point is in a transparent area of the control.</td></tr>
+<tr><td><code>vbHitResultClose</code></td><td>2</td><td>The point is close to the control.</td></tr>
+<tr><td><code>vbHitResultHit</code></td><td>3</td><td>The point is on the control.</td></tr>
+</tbody>
+</table>
+<h3>ParentControlsType</h3>
+<p>For the property <code>ParentControlsType</code> of the <a href="../forms/contained-controls.html">ParentControls</a> collection.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbNoExtender</code></td><td>0</td><td>The controls without the members that the form adds.</td></tr>
+<tr><td><code>vbExtender</code></td><td>1</td><td>The controls with the members that the form adds, such as <code>Left</code> and <code>Name</code>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/asyncread.html">AsyncRead</a><a href="../forms/contained-controls.html">ContainedControls and ParentControls</a><a href="../forms/ole-types.html">OLE types</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/ole-constants.html">&larr; OLE constants</a><a class="next" href="../forms/own-controls.html">User controls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

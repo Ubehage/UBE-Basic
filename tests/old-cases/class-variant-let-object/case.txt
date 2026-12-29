@@ -1,0 +1,4 @@
+# An object stored into a Variant without Set (VB6 would read the object's default member).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(10,7): error: X gives an object; an object can only be stored with Set (Set Y = ...), passed for an object parameter, compared with Is, or used through its members (X.Name) (VB6: Type mismatch).

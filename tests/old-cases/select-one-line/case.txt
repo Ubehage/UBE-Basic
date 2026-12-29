@@ -1,0 +1,3 @@
+# On one line (VB6: 4).
+compiler-exit = 0
+program-exit = 4

@@ -1,0 +1,8 @@
+# Numbers with a point, an exponent, ! or # (T19.5a): every way to write one (.5, 1., 5!, 5#, 1D-2), and the
+# value modFloat works out from its digits, which must be the nearest Double or Single, halfway rounded to even:
+# 2^53 + 1, 2^24 + 1, a digit far after the point that tips the rounding, 0.1 written with all 55 digits of its
+# Double, the smallest Doubles and Singles (halfway to 0 rounds to 0), the largest ones, 50 digits, and
+# exponents that make 0 or need many digits.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

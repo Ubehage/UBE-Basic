@@ -1,0 +1,6 @@
+# Format, CStr and dates on 8 threads at once (T43): each thread's result must be what the main thread
+# gets alone. Main returns 1 when the threads could not run, 2 when a result differs.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0

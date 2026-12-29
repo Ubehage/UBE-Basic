@@ -1,0 +1,4 @@
+# A type character that does not fit, refused (A% on a String A after A$ was used; T34).
+compiler-exit = 1
+message = {source}(6,21): error:
+message = A is a String, and % is the type character of an Integer; write A or A$

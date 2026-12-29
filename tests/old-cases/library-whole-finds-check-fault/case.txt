@@ -1,0 +1,7 @@
+# -whole-library (0.0.276) checks every procedure of the library too: an undeclared variable in one no program
+# calls is found.
+arguments = {source} {output} -whole-library
+compiler-exit = 2
+library = lib
+message = Extra.bas(6,3): error:
+message = is not declared

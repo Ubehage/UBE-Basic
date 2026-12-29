@@ -1,0 +1,66 @@
+6 1046 one
+[]
+42 -10 2.5 True 200 2000-01-01 24.6912 10000000000 1 24691357802469135781
+one two
+eins
+7/x/missing | 1/x/missing | 7/b/missing | 2/x/c | 7/named/missing
+13 -6 5 2.5 13 -6 200 32
+2 40 40
+42 5000000001 251 thing
+none:0 two:2 last
+was empty
+Int16
+Decimal
+DateTime
+Decimal
+DBNull
+LongLong 7000000000
+Variant() x
+Null
+kept
+6 6
+2 c
+3 new
+a,zero,one,two
+9 nine | UbeServer
+1234 own text
+-2146233080 Indekset lå uden for matrixens grænser.
+error 91
+kid False Thing True False
+given gave Long() 8
+given True 3/x/missing
+Numbers -7 250 1.5 -2.25 True 5000000000 12.5 1999-12-31
+  300 13
+  HELLO more+hello
+  nam!
+  var/7 10,5 Double
+  3 6 1 99
+  made True
+  11 22 5 77 201
+  800A0009 Subscript out of range [ServerTest]
+  800A04D2 my own words [ServerTest]
+  5 s
+  True
+  Blue
+  True False
+42 narrow/6/1046
+200 3 BY ID m+by id id
+True True True True False Handler
+5 True
+True Handler
+11 Division by zero
+only c
+Handler ends
+Ticked 5 1
+Spoke text 42
+Given 12.5 text 42 changed
+Asked True False
+Listed a,b,now,True
+Born born
+Nothing
+Mixed -3 200 1.5 2.25 2001-02-03 5000000000 40
+Unhandled 11
+quiet
+Handler ends
+Handler ends
+many

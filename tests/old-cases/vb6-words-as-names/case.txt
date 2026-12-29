@@ -1,0 +1,8 @@
+# Words that UBE now reports as VB6 statements not supported yet are still names where VB6 takes them so:
+# variables Line and Name, a Type's members Name and Line, Name(1) read, a program's own Sub Kill (it wins
+# over VB6's), constants with & and # (Const Big& = 5), A & B. VB6 measured 2026-12-13 (it refuses a
+# Function named Print, Dim Open, Dim Circle(3), Name(1) = X as a statement, and A&B; UBE takes them).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

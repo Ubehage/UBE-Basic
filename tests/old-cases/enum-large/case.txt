@@ -1,0 +1,5 @@
+# 20000 members, each the one before plus 1 (from -10000), 200 of them used with the Enum in front (time it).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+time-limit = 20000

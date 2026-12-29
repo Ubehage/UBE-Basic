@@ -1,0 +1,6 @@
+# A store through a path of names works out the object, the arguments, then the value, left to right (0.0.290; VB6
+# differs, see Program.bas).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

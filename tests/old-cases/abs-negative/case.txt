@@ -1,0 +1,4 @@
+# Abs of a negative Long (VB6: 5).
+compiler-exit = 0
+no-message = yes
+program-exit = 5

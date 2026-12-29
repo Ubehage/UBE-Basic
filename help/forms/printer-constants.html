@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/printer-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clipboard and printer constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/printer-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Clipboard and printer constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for clipboard formats, paper and printing.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for the formats of the <a href="../forms/clipboard.html">Clipboard</a> object and for the property values of the <a href="../forms/printer.html">Printer</a> object.</p>
+<p>On Windows, both objects can be used. They are not yet available on Linux. A printer supports only some of the values; setting another one raises error 380.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>ClipBoardConstants</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbCFLink</code></td><td>-16640</td><td>The source of a <a href="../forms/dde.html">DDE link</a>.</td></tr>
+<tr><td><code>vbCFText</code></td><td>1</td><td>Text.</td></tr>
+<tr><td><code>vbCFBitmap</code></td><td>2</td><td>A bitmap.</td></tr>
+<tr><td><code>vbCFMetafile</code></td><td>3</td><td>A metafile (.wmf).</td></tr>
+<tr><td><code>vbCFDIB</code></td><td>8</td><td>A device-independent bitmap.</td></tr>
+<tr><td><code>vbCFPalette</code></td><td>9</td><td>A color palette. It can only be passed to <code>GetFormat</code>; there is no picture for it.</td></tr>
+<tr><td><code>vbCFEMetafile</code></td><td>14</td><td>An enhanced metafile (.emf).</td></tr>
+<tr><td><code>vbCFFiles</code></td><td>15</td><td>A list of files.</td></tr>
+<tr><td><code>vbCFRTF</code></td><td>-16639</td><td>Formatted text (RTF).</td></tr>
+</tbody>
+</table>
+<h3>PrinterObjectConstants</h3>
+<p>This enumeration contains the values of six properties. The letters after <code>vbPR</code> identify the property.</p>
+<p><strong>Color mode, duplex, orientation and quality:</strong> <code>ColorMode</code> (CM), <code>Duplex</code> (DP), <code>Orientation</code> (OR), <code>PrintQuality</code> (PQ).</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbPRCMMonochrome</code></td><td>1</td><td>Monochrome.</td></tr>
+<tr><td><code>vbPRCMColor</code></td><td>2</td><td>Color.</td></tr>
+<tr><td><code>vbPRDPSimplex</code></td><td>1</td><td>Single-sided.</td></tr>
+<tr><td><code>vbPRDPHorizontal</code></td><td>2</td><td>Double-sided, flipped on the long edge like a book.</td></tr>
+<tr><td><code>vbPRDPVertical</code></td><td>3</td><td>Double-sided, flipped on the short edge like a calendar.</td></tr>
+<tr><td><code>vbPRORPortrait</code></td><td>1</td><td>Portrait.</td></tr>
+<tr><td><code>vbPRORLandscape</code></td><td>2</td><td>Landscape.</td></tr>
+<tr><td><code>vbPRPQDraft</code></td><td>-1</td><td>Draft, the fastest mode.</td></tr>
+<tr><td><code>vbPRPQLow</code></td><td>-2</td><td>Low.</td></tr>
+<tr><td><code>vbPRPQMedium</code></td><td>-3</td><td>Medium.</td></tr>
+<tr><td><code>vbPRPQHigh</code></td><td>-4</td><td>High.</td></tr>
+</tbody>
+</table>
+<p>A positive value of <code>PrintQuality</code> is the resolution in dots per inch.</p>
+<p><strong>Paper source:</strong> <code>PaperBin</code> (BN). Each printer supports only some of these values.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbPRBNUpper</code></td><td>1</td><td>The upper tray.</td></tr>
+<tr><td><code>vbPRBNLower</code></td><td>2</td><td>The lower tray.</td></tr>
+<tr><td><code>vbPRBNMiddle</code></td><td>3</td><td>The middle tray.</td></tr>
+<tr><td><code>vbPRBNManual</code></td><td>4</td><td>Manual feed, sheet by sheet.</td></tr>
+<tr><td><code>vbPRBNEnvelope</code></td><td>5</td><td>The envelope feeder.</td></tr>
+<tr><td><code>vbPRBNEnvManual</code></td><td>6</td><td>Manual feed for envelopes.</td></tr>
+<tr><td><code>vbPRBNAuto</code></td><td>7</td><td>Selected automatically by the printer.</td></tr>
+<tr><td><code>vbPRBNTractor</code></td><td>8</td><td>Tractor feed for continuous paper.</td></tr>
+<tr><td><code>vbPRBNSmallFmt</code></td><td>9</td><td>The feeder for small paper sizes.</td></tr>
+<tr><td><code>vbPRBNLargeFmt</code></td><td>10</td><td>The feeder for large paper sizes.</td></tr>
+<tr><td><code>vbPRBNLargeCapacity</code></td><td>11</td><td>The high-capacity tray.</td></tr>
+<tr><td><code>vbPRBNCassette</code></td><td>14</td><td>The paper cassette.</td></tr>
+</tbody>
+</table>
+<p><strong>Paper size:</strong> <code>PaperSize</code> (PS). Dimensions are width x height.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbPRPSLetter</code></td><td>1</td><td>Letter, 8.5 x 11 inches.</td></tr>
+<tr><td><code>vbPRPSLetterSmall</code></td><td>2</td><td>Letter with a smaller printable area.</td></tr>
+<tr><td><code>vbPRPSTabloid</code></td><td>3</td><td>Tabloid, 11 x 17 inches.</td></tr>
+<tr><td><code>vbPRPSLedger</code></td><td>4</td><td>Ledger, 17 x 11 inches.</td></tr>
+<tr><td><code>vbPRPSLegal</code></td><td>5</td><td>Legal, 8.5 x 14 inches.</td></tr>
+<tr><td><code>vbPRPSStatement</code></td><td>6</td><td>Statement, 5.5 x 8.5 inches.</td></tr>
+<tr><td><code>vbPRPSExecutive</code></td><td>7</td><td>Executive, 7.25 x 10.5 inches.</td></tr>
+<tr><td><code>vbPRPSA3</code></td><td>8</td><td>A3, 297 x 420 mm.</td></tr>
+<tr><td><code>vbPRPSA4</code></td><td>9</td><td>A4, 210 x 297 mm.</td></tr>
+<tr><td><code>vbPRPSA4Small</code></td><td>10</td><td>A4 with a smaller printable area.</td></tr>
+<tr><td><code>vbPRPSA5</code></td><td>11</td><td>A5, 148 x 210 mm.</td></tr>
+<tr><td><code>vbPRPSB4</code></td><td>12</td><td>B4, 250 x 354 mm.</td></tr>
+<tr><td><code>vbPRPSB5</code></td><td>13</td><td>B5, 182 x 257 mm.</td></tr>
+<tr><td><code>vbPRPSFolio</code></td><td>14</td><td>Folio, 8.5 x 13 inches.</td></tr>
+<tr><td><code>vbPRPSQuarto</code></td><td>15</td><td>Quarto, 215 x 275 mm.</td></tr>
+<tr><td><code>vbPRPS10x14</code></td><td>16</td><td>10 x 14 inches.</td></tr>
+<tr><td><code>vbPRPS11x17</code></td><td>17</td><td>11 x 17 inches.</td></tr>
+<tr><td><code>vbPRPSNote</code></td><td>18</td><td>Note, 8.5 x 11 inches.</td></tr>
+<tr><td><code>vbPRPSEnv9</code></td><td>19</td><td>Envelope 9, 3 7/8 x 8 7/8 inches.</td></tr>
+<tr><td><code>vbPRPSEnv10</code></td><td>20</td><td>Envelope 10, 4 1/8 x 9.5 inches.</td></tr>
+<tr><td><code>vbPRPSEnv11</code></td><td>21</td><td>Envelope 11, 4.5 x 10 3/8 inches.</td></tr>
+<tr><td><code>vbPRPSEnv12</code></td><td>22</td><td>Envelope 12, 4.75 x 11 inches.</td></tr>
+<tr><td><code>vbPRPSEnv14</code></td><td>23</td><td>Envelope 14, 5 x 11.5 inches.</td></tr>
+<tr><td><code>vbPRPSCSheet</code></td><td>24</td><td>C sheet, 17 x 22 inches.</td></tr>
+<tr><td><code>vbPRPSDSheet</code></td><td>25</td><td>D sheet, 22 x 34 inches.</td></tr>
+<tr><td><code>vbPRPSESheet</code></td><td>26</td><td>E sheet, 34 x 44 inches.</td></tr>
+<tr><td><code>vbPRPSEnvDL</code></td><td>27</td><td>Envelope DL, 110 x 220 mm.</td></tr>
+<tr><td><code>vbPRPSEnvC3</code></td><td>29</td><td>Envelope C3, 324 x 458 mm.</td></tr>
+<tr><td><code>vbPRPSEnvC4</code></td><td>30</td><td>Envelope C4, 229 x 324 mm.</td></tr>
+<tr><td><code>vbPRPSEnvC5</code></td><td>28</td><td>Envelope C5, 162 x 229 mm.</td></tr>
+<tr><td><code>vbPRPSEnvC6</code></td><td>31</td><td>Envelope C6, 114 x 162 mm.</td></tr>
+<tr><td><code>vbPRPSEnvC65</code></td><td>32</td><td>Envelope C65, 114 x 229 mm.</td></tr>
+<tr><td><code>vbPRPSEnvB4</code></td><td>33</td><td>Envelope B4, 250 x 353 mm.</td></tr>
+<tr><td><code>vbPRPSEnvB5</code></td><td>34</td><td>Envelope B5, 176 x 250 mm.</td></tr>
+<tr><td><code>vbPRPSEnvB6</code></td><td>35</td><td>Envelope B6, 176 x 125 mm.</td></tr>
+<tr><td><code>vbPRPSEnvItaly</code></td><td>36</td><td>Italian envelope, 110 x 230 mm.</td></tr>
+<tr><td><code>vbPRPSEnvMonarch</code></td><td>37</td><td>Envelope Monarch, 3 7/8 x 7.5 inches.</td></tr>
+<tr><td><code>vbPRPSEnvPersonal</code></td><td>38</td><td>Personal envelope, 3 5/8 x 6.5 inches.</td></tr>
+<tr><td><code>vbPRPSFanfoldUS</code></td><td>39</td><td>US fanfold paper, 14 7/8 x 11 inches.</td></tr>
+<tr><td><code>vbPRPSFanfoldStdGerman</code></td><td>40</td><td>German standard fanfold paper, 8.5 x 12 inches.</td></tr>
+<tr><td><code>vbPRPSFanfoldLglGerman</code></td><td>41</td><td>German legal fanfold paper, 8.5 x 13 inches.</td></tr>
+<tr><td><code>vbPRPSUser</code></td><td>256</td><td>A custom size. Set <code>Width</code> and <code>Height</code> instead of this value.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/clipboard.html">Clipboard</a><a href="../forms/printer.html">Printer</a><a href="../forms/printers.html">Printers</a><a href="../forms/printing.html">Printing</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/picture-constants.html">&larr; Picture constants</a><a class="next" href="../forms/data-constants.html">Data and DDE constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

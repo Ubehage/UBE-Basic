@@ -1,0 +1,27 @@
+# VB6 measuring run 2026-12-28 11:21:33, LCID 1030, B155
+TypeName(Printers) -> String "ObjectList" (len 10)
+Printers.Count -> Long 0
+TypeName(Printer) -> String "Printer" (len 7)
+DeviceName -> error 484 (Problem getting printer information from the system. Make sure the printer is set up correctly.)
+Width -> error 482 (Printer error)
+Page -> Long 1
+FontName -> error 482 (Printer error)
+FontCount -> error 482 (Printer error)
+hDC -> error 482 (Printer error)
+TrackDefault -> Boolean True
+ScaleMode -> error 482 (Printer error)
+Orientation -> error 482 (Printer error)
+Orientation = 2 -> error 482 (Printer error)
+FontSize = 20 -> error 482 (Printer error)
+Print -> error 482 (Printer error)
+Line -> error 482 (Printer error)
+TextWidth -> error 482 (Printer error)
+NewPage -> error 482 (Printer error)
+EndDoc -> Empty
+KillDoc -> Empty
+Printers(0) -> error 9 (Subscript out of range)
+Set Printer = Nothing -> Empty
+Set p = Printer -> Boolean False
+For Each -> String "Printer" (len 7)
+PrintForm -> error 482 (Printer error)
+# end

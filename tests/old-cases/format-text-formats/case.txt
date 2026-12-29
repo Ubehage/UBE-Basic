@@ -1,0 +1,9 @@
+# Format's text formats (T19.11 part 6), VB6 measured 2026-12-13 on this Danish PC (the output is VB6's): @ and
+# & filled from the right (longer text fills from the left and the rest follows), ! from the left (longer text
+# keeps its end), < and > (both: neither; letters beyond ASCII too), literals, quotes, \, *, sections (the 2nd
+# for "", Null and Empty), numbers, Booleans and Dates written as without a format first, "abc@" and "d@" as
+# date formats.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

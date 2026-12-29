@@ -1,0 +1,4 @@
+# ReDim with another type is refused (VB6: Can't change data types of array elements).
+compiler-exit = 1
+message = {source}(3,17): error:
+message = change data types

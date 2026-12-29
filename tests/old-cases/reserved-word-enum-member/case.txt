@@ -1,0 +1,4 @@
+# An Enum member named Spc (T34 a7; VB6: Expected: identifier, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = "Spc" is a reserved word of the language; it cannot be the name of a member of an Enum (VB6: Expected: identifier).

@@ -1,0 +1,4 @@
+# UCase, LCase, Trim, LTrim, RTrim and Space of typed values, with and without $, as VB6 (0.0.107; measured 2026-12-12).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

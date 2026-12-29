@@ -1,0 +1,5 @@
+# A(0).Inner.X = 13 on an array of Variants: an internal error in the compiler before 0.0.190.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/environ.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Environ - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/environ.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>Environ</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the value of an environment variable.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Environ[$](name)
+Environ[$](number)</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of an <a href="../about/glossary.html#environment-variable">environment variable</a>, such as <code>"PATH"</code>.</dd>
+<dt><code>number</code></dt><dd>The position of a variable in the environment, starting at 1.</dd>
+</dl>
+<p>With a name, <code>Environ</code> returns the value of that variable. With a number, it returns a complete entry in the form <code>NAME=value</code>, which makes it possible to list all variables.</p>
+<table>
+<tr><th>Variable</th><th>Windows</th><th>Linux</th></tr>
+<tr><td>Home folder of the user</td><td><code>USERPROFILE</code></td><td><code>HOME</code></td></tr>
+<tr><td>User name</td><td><code>USERNAME</code></td><td><code>USER</code></td></tr>
+<tr><td>Folder for temporary files</td><td><code>TEMP</code></td><td><code>TMPDIR</code>, often not set</td></tr>
+<tr><td>Folders that are searched for programs</td><td><code>PATH</code>, separated by <code>;</code></td><td><code>PATH</code>, separated by <code>:</code></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If there is no variable with this name, or <code>number</code> is greater than the number of entries, the result is an empty string.</li>
+<li>Names are case-insensitive. On Linux, where two names can differ only in case, an exact match takes precedence.</li>
+<li><code>"3"</code> in quotation marks is a name; <code>3</code> is a number.</li>
+<li>An empty name or a number less than 1 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). Null raises <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null).</li>
+<li><code>Environ</code> returns the environment as it was when the program started. Later changes, by your program or by others, are not included.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program determines the folder for temporary files on both systems and counts the environment variables.</p>
+<pre data-example="main" data-varies><code>Option Console
+Option Explicit
+
+Function TempFolder() As String
+    TempFolder = Environ$("TEMP")                       ' Windows
+    If TempFolder = "" Then TempFolder = Environ$("TMPDIR")
+    If TempFolder = "" Then TempFolder = "/tmp"         ' Linux
+End Function
+
+Sub Main()
+    Dim Num As Long, Longest As String, Entry As String
+
+    Console.Show
+    Console.WriteLine "Temporary folder found: " _
+        &amp; (Dir(TempFolder(), vbDirectory) &lt;&gt; "")
+    Num = 1
+    Do While Environ$(Num) &lt;&gt; ""
+        Entry = Split(Environ$(Num), "=")(0)            ' the name
+        If Len(Entry) &gt; Len(Longest) Then Longest = Entry
+        Num = Num + 1
+    Loop
+    Console.WriteLine Num - 1 &amp; " entries"
+    Console.WriteLine "The longest name has " &amp; Len(Longest) &amp; " letters"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Temporary folder found: True
+94 entries
+The longest name has 47 letters</code></pre>
+<p>The numbers are different on every computer.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/command.html">Command</a><a href="../reference/app.html">App object</a><a href="../reference/shell.html">Shell</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/command.html">&larr; Command</a><a class="next" href="../reference/shell.html">Shell &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

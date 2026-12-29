@@ -1,0 +1,3 @@
+# A Sub changes a module variable; Exit Sub leaves before the second change.
+compiler-exit = 0
+program-exit = 1

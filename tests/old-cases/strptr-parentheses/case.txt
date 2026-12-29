@@ -1,0 +1,4 @@
+# (S) is a copy of S, not S.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = StrPtr needs a String variable

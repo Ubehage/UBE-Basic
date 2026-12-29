@@ -1,0 +1,3 @@
+Type=Exe
+Console=Maybe
+Module=Program; Program.bas

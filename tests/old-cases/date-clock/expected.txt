@@ -1,0 +1,10 @@
+Date is Now's day: True
+Now has no time over a day: True True
+Time on 1899-12-30: True True
+Time is Now's time: True
+Timer is Time in seconds: True
+whole seconds: True
+a year: True
+Date$ mm-dd-yyyy: True
+Time$ hh:mm:ss: True True True True
+Date in arithmetic: 1 True

@@ -1,0 +1,4 @@
+# A variable named Mid (T34 a7; owner, 2026-12-16: only a Function or Sub may have a function's name; it was taken until 0.0.202, as VB6 takes it).
+compiler-exit = 1
+message = {source}(2,7): error:
+message = Mid is the name of one of the language's functions; a variable cannot have a function's name

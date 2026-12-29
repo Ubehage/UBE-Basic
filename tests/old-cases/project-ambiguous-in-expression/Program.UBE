@@ -1,0 +1,7 @@
+Type=Exe
+Module=Module1; Module1.bas
+Module=Module2; Module2.bas
+Module=Module3; Module3.bas
+Startup="Sub Main"
+ExeName32="Program.exe"
+Name="Program"

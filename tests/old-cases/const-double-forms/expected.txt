@@ -1,0 +1,10 @@
+Half 0.5 Third 0.3333333 Steps 8 Big 1E+300 Tau 6.28318530717959
+Truth True Rounded 8 PowerOfTwo 1024 Small 0.001 Mask 15
+Table 0 To 3
+Enum 2 3 5
+Scaled 1 18.5 3
+Single True 1
+For 0 0.5 1
+Select Half
+Long 2 Other 3.64159265358979 9.92477796076938
+Negative -0.5 -0.3333333

@@ -1,0 +1,3 @@
+# VB6: On Error Resume Next and On Error GoTo 0 set Err to 0.
+compiler-exit = 0
+program-exit = 3

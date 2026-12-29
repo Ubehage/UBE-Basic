@@ -1,0 +1,3 @@
+# A program's own Function StrPtr wins over the built-in one, as with VarPtr.
+compiler-exit = 0
+program-exit = 7

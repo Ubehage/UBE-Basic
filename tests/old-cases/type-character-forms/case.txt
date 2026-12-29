@@ -1,0 +1,4 @@
+# Type characters on every kind of name (A%, Arr%(1), T.X%, Fs$(), P$, K&, F!, G! of a Const As Single, Module1.M%): VB6's output (measured 2026-12-15; T34).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

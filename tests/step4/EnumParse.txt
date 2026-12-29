@@ -1,0 +1,5 @@
+tests/step4/EnumParse.bas(5): error: an Enum's name has no type character, found 'Bad%'
+tests/step4/EnumParse.bas(10): error: an Enum needs at least one member, found 'End'
+tests/step4/EnumParse.bas(13): error: a member of an Enum has no type character, found 'A&'
+tests/step4/EnumParse.bas(17): error: expected the end of the line after a member of an Enum, found 'B'
+tests/step4/EnumParse.bas(25): error: expected End Enum, found 'Type'

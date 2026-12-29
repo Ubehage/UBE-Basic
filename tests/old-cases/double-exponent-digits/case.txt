@@ -1,0 +1,4 @@
+# An exponent without digits.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = The exponent of a number (E or D) must be followed by its

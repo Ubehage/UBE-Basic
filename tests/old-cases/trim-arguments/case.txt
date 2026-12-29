@@ -1,0 +1,4 @@
+# Trim takes 1 argument (0.0.107).
+compiler-exit = 1
+message = {source}(5,7): error:
+message = Trim takes 1 argument: the String whose spaces it removes, as in Trim(S); 2 are given here.

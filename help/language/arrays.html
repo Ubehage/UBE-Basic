@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/arrays.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arrays - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/arrays.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Arrays</p>
+<header class="page-head"><h1>Arrays</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Declare, fill, copy and pass arrays.</p>
+<!-- body -->
+<section id="overview">
+<p>An <strong>array</strong> is a variable that contains several elements of the same type. Each element is identified by a number in parentheses, its <strong>index</strong>: <code>Price(3)</code>. The index can be a variable, so that a loop can process all elements.</p>
+<pre><code>Dim Price(1 To 12) As Currency   ' fixed: 12 elements, 1 to 12
+Dim Board(7, 7) As Long          ' two dimensions: 0 to 7 each
+Dim List() As String             ' dynamic: no elements yet
+ReDim List(1 To n)               ' now it has n elements</code></pre>
+<table>
+<tr><th>Task</th><th>Statement or function</th></tr>
+<tr><td>Declare an array</td><td><a href="../reference/dim.html">Dim</a>, <a href="../reference/private.html">Private</a>, <a href="../reference/public.html">Public</a>, <a href="../reference/static.html">Static</a></td></tr>
+<tr><td>Set or change the size at run time</td><td><a href="../reference/redim.html">ReDim</a></td></tr>
+<tr><td>Determine the bounds</td><td><a href="../reference/lbound-ubound.html">LBound and UBound</a></td></tr>
+<tr><td>Clear or release an array</td><td><a href="../reference/erase.html">Erase</a></td></tr>
+<tr><td>Create an array from a list of values</td><td><a href="../reference/array.html">Array</a>, <a href="../reference/split.html">Split</a></td></tr>
+<tr><td>Iterate over the elements</td><td><a href="../reference/for-next.html">For...Next</a>, <a href="../reference/for-each.html">For Each...Next</a></td></tr>
+<tr><td>Test whether a variable is an array</td><td><a href="../reference/isarray.html">IsArray</a></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Bounds</h3>
+<ul>
+<li>If <code>To</code> is omitted, the lower bound is 0. <code>Dim a(3)</code> therefore declares <strong>four</strong> elements: 0, 1, 2 and 3. <a href="../reference/option-base.html">Option Base 1</a> changes the default lower bound of a module to 1.</li>
+<li>Bounds can be negative: <code>Dim Temperature(-20 To 40) As Double</code>.</li>
+<li>An index outside the bounds raises <a href="../tables/error-numbers.html">error 9</a> (Subscript out of range). The same error occurs if a dynamic array is used before it has been allocated.</li>
+<li>An index with a fractional part is rounded.</li>
+<li>The elements are initialized to 0, <code>""</code> or the initial value of their type.</li>
+</ul>
+<h3>Multidimensional arrays</h3>
+<p><code>Board(row, column)</code> has two dimensions. The number of dimensions is not limited, but the number of elements is the product of the sizes of all dimensions. In memory, elements whose first index differs by one are adjacent. A nested loop over a large array is therefore fastest if the inner loop varies the <strong>first</strong> index.</p>
+<h3>Fixed and dynamic arrays</h3>
+<p>The bounds of a <strong>fixed</strong> array are specified in the declaration as numbers or constants and cannot change. A <strong>dynamic</strong> array is declared with empty parentheses. <a href="../reference/redim.html">ReDim</a> sets its size, and can be used any number of times.</p>
+<h3>Copying arrays</h3>
+<p><code>b = a</code> copies all elements. <code>b</code> must be a dynamic array of the same type, and it receives the bounds of <code>a</code>. A whole array cannot be assigned to a fixed array.</p>
+<h3>Arrays as arguments and return values</h3>
+<ul>
+<li>An array parameter is declared with empty parentheses: <code>Sub Sort(Names() As String)</code>. The call is <code>Sort Names</code>. Arrays are passed by reference: the procedure operates on the array of the caller, not on a copy.</li>
+<li>A <a href="../reference/function.html">Function</a> can return an array: <code>Function Primes() As Long()</code>. Assign the result to a dynamic array.</li>
+</ul>
+<h3>Arrays in a Variant</h3>
+<p>A <a href="../reference/variant.html">Variant</a> can contain an array whose elements also contain arrays: <code>v(1)(2)</code>. In this way you can create rows of different lengths.</p>
+<h3>Size</h3>
+<p>The size of an array is limited only by the available memory. An array of 100 million Long elements occupies 400 MB. If there is not enough memory, <code>ReDim</code> raises error 7 (Out of memory).</p>
+<h3>Differences from VB6</h3>
+<p><code>UBound</code> and <code>LBound</code> return a <a href="../reference/longlong.html">LongLong</a>. <code>ReDim a(0 To -1)</code> creates an array without elements, which VB6 does not allow.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program stores the sales of three shops on two days in a two-dimensional array and calculates the total of each row.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Sales(1 To 3, 1 To 2) As Currency, Sums() As Currency
+    Dim Shop As Long
+
+    Console.Show
+    Sales(1, 1) = 120: Sales(1, 2) = 80
+    Sales(2, 1) = 310.5: Sales(2, 2) = 45
+    Sales(3, 1) = 95: Sales(3, 2) = 200
+
+    Sums = RowSums(Sales)                ' Sums must be a dynamic array
+    For Shop = LBound(Sums) To UBound(Sums)
+        Console.WriteLine "Shop " &amp; Shop &amp; ": " &amp; Sums(Shop)
+    Next Shop
+End Sub
+
+Function RowSums(Table() As Currency) As Currency()
+    Dim Result() As Currency, Row As Long, Column As Long
+
+    ReDim Result(LBound(Table, 1) To UBound(Table, 1))
+    For Row = LBound(Table, 1) To UBound(Table, 1)
+        For Column = LBound(Table, 2) To UBound(Table, 2)
+            Result(Row) = Result(Row) + Table(Row, Column)
+        Next Column
+    Next Row
+    RowSums = Result
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Shop 1: 200
+Shop 2: 355.5
+Shop 3: 295</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/arrays.html">Lesson: Arrays</a><a href="../reference/redim.html">ReDim</a><a href="../reference/lbound-ubound.html">LBound and UBound</a><a href="../reference/collection.html">Collection</a><a href="../examples/sorting.html">Sorting methods compared</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/type-characters.html">&larr; Type characters</a><a class="next" href="../reference/redim.html">ReDim &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

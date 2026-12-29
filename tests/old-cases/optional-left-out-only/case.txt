@@ -1,0 +1,4 @@
+# P , alone (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,6): error:
+message = A value is missing here.

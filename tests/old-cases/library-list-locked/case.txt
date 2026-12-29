@@ -1,0 +1,7 @@
+# A library file held open by another program (no sharing): a message naming it, exit 2, no crash (T10.1a: never
+# tested until 0.0.215).
+compiler-exit = 2
+message = cannot be read:
+lock-library = win-lib\UBEWin.vbp
+# Linux: the Linux part's list of modules is unreadable (chmod a-r; Linux has no enforced locks).
+linux-lock-library = lin-lib\UBELin.vbp

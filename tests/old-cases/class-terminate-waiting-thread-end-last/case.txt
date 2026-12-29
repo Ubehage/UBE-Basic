@@ -1,0 +1,8 @@
+# An object a thread released in a handler of error 28 waits for room and, with no release after it, ends as the thread
+# ends: after the thread's last statement, before the thread's end lets Main go on (0.0.300 fix round 5, from the fifth
+# review's probe).
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

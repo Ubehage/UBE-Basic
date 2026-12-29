@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/fix.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fix - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/fix.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Numbers</p>
+<header class="page-head"><h1>Fix</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Removes the fractional part of a number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Fix(number)</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>Any number, or a string that represents a number.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Fix</code> rounds toward zero: <code>Fix(2.7)</code> returns 2 and <code>Fix(-2.7)</code> returns -2. <a href="../reference/int.html">Int</a> rounds down: <code>Int(-2.7)</code> returns -3. For positive numbers the two functions are identical.</li>
+<li>The result has the type of <code>number</code>, so <code>Fix(2.7)</code> returns a <a href="../reference/double.html">Double</a> with the value 2. For a string, the result is a Double; for a <a href="../reference/boolean.html">Boolean</a>, it is an Integer. If <code>number</code> is Null, the result is Null.</li>
+<li><code>number - Fix(number)</code> is the fractional part, with the sign of the number.</li>
+<li>If <code>number</code> is a string that does not represent a number, <code>Fix</code> raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program converts geographic coordinates from decimal degrees to degrees and minutes.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub ShowPosition(ByVal Place As String, ByVal Degrees As Double)
+    Dim Whole As Double
+
+    Whole = Fix(Degrees)                   ' -33.9 gives -33, not -34
+    Console.WriteText Place &amp; ": " &amp; Whole &amp; " degrees and "
+    Console.WriteLine Round(Abs(Degrees - Whole) * 60) &amp; " minutes"
+End Sub
+
+Sub Main()
+    Console.Show
+    ShowPosition "Paris", 48.85
+    ShowPosition "Cape Town", -33.92
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Paris: 48 degrees and 51 minutes
+Cape Town: -33 degrees and 55 minutes</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/int.html">Int</a><a href="../reference/round.html">Round</a><a href="../reference/abs.html">Abs</a><a href="../library/numbers.html">Numeric functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/int.html">&larr; Int</a><a class="next" href="../reference/round.html">Round &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,8 @@
+# Comparing Booleans with text.
+# VB6 (measured 2026-12-23) gives the same output, but for B = "False" and T = "True": VB6 on this PC turns Booleans
+# into its Danish words ("Falsk", "Sand"); UBE's text of a Boolean is True or False everywhere.
+# Linux: Win32 is 0 and Win64 False there, so the lines that test them give the other answer.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+linux-program-output = expected-linux.txt

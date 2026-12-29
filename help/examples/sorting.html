@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/sorting.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Sorting methods compared - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/sorting.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Advanced</p>
+<header class="page-head"><h1>Sorting methods compared</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Three sorting algorithms and their run times.</p>
+<!-- body -->
+<section id="overview">
+<p>This program sorts the same random numbers with three sorting algorithms: bubble sort, insertion sort and quicksort. For each algorithm, it counts the comparisons and measures the run time.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Compared As LongLong        ' comparisons in the current sort
+
+Sub Main()
+    Dim Size As Variant
+
+    Console.Show
+    Console.WriteLine "  Numbers  Method        Comparisons        Time"
+    For Each Size In Array(1000, 4000, 16000)
+        Console.WriteLine
+        Measure "Bubble sort", Size
+        Measure "Insertion sort", Size
+        Measure "Quicksort", Size
+    Next Size
+End Sub
+
+' Sorts Size random numbers with one method and prints the result
+Sub Measure(ByVal Method As String, ByVal Size As Long)
+    Dim Numbers() As Long, Started As Double, Seconds As Double
+
+    FillNumbers Numbers, Size
+    Compared = 0
+    Started = Timer
+    Select Case Method
+        Case "Bubble sort":    BubbleSort Numbers
+        Case "Insertion sort": InsertionSort Numbers
+        Case "Quicksort":      QuickSort Numbers, 1, Size
+    End Select
+    Seconds = Timer - Started
+    If Not InOrder(Numbers) Then Err.Raise 5, , Method &amp; " is wrong"
+
+    Console.WriteLine InRight(CStr(Size), 9) &amp; "  " &amp; _
+        Left$(Method &amp; Space$(14), 14) &amp; _
+        InRight(CStr(Compared), 11) &amp; _
+        InRight(Format$(Seconds * 1000, "0.0") &amp; " ms", 12)
+End Sub
+
+' Creates the same random numbers for every method
+Sub FillNumbers(ByRef Numbers() As Long, ByVal Size As Long)
+    Dim i As Long
+
+    ReDim Numbers(1 To Size)
+    Rnd -1                          ' restart the random sequence
+    Randomize 7
+    For i = 1 To Size
+        Numbers(i) = Int(Rnd * 1000000)
+    Next i
+End Sub
+
+' Passes through the array repeatedly and swaps adjacent elements
+' that are in the wrong order. Large numbers rise like bubbles.
+Sub BubbleSort(ByRef A() As Long)
+    Dim i As Long, Last As Long, Swapped As Boolean, Kept As Long
+
+    Last = UBound(A)
+    Do
+        Swapped = False
+        For i = LBound(A) To Last - 1
+            Compared = Compared + 1
+            If A(i) &gt; A(i + 1) Then
+                Kept = A(i): A(i) = A(i + 1): A(i + 1) = Kept
+                Swapped = True
+            End If
+        Next i
+        Last = Last - 1             ' the largest is in its final place
+    Loop While Swapped
+End Sub
+
+' Inserts each number at the correct position among the numbers
+' before it, as you sort playing cards in your hand
+Sub InsertionSort(ByRef A() As Long)
+    Dim i As Long, j As Long, Card As Long
+
+    For i = LBound(A) + 1 To UBound(A)
+        Card = A(i)
+        For j = i - 1 To LBound(A) Step -1
+            Compared = Compared + 1
+            If A(j) &lt;= Card Then Exit For
+            A(j + 1) = A(j)         ' move it up
+        Next j
+        A(j + 1) = Card
+    Next i
+End Sub
+
+' Moves small numbers to the left and large ones to the right, and
+' then sorts each side in the same way
+Sub QuickSort(ByRef A() As Long, ByVal First As Long, ByVal Last As Long)
+    Dim i As Long, j As Long, Middle As Long, Kept As Long
+
+    If First &gt;= Last Then Exit Sub  ' nothing to sort
+    i = First
+    j = Last
+    Middle = A((First + Last) \ 2)
+    Do While i &lt;= j
+        Do While A(i) &lt; Middle      ' belongs on the left
+            i = i + 1
+            Compared = Compared + 1
+        Loop
+        Do While A(j) &gt; Middle      ' belongs on the right
+            j = j - 1
+            Compared = Compared + 1
+        Loop
+        Compared = Compared + 2     ' the tests that ended the loops
+        If i &lt;= j Then
+            Kept = A(i): A(i) = A(j): A(j) = Kept
+            i = i + 1
+            j = j - 1
+        End If
+    Loop
+    QuickSort A, First, j
+    QuickSort A, i, Last
+End Sub
+
+Function InOrder(ByRef A() As Long) As Boolean
+    Dim i As Long
+
+    For i = LBound(A) To UBound(A) - 1
+        If A(i) &gt; A(i + 1) Then Exit Function
+    Next i
+    InOrder = True
+End Function
+
+Function InRight(ByVal Text As String, ByVal Wide As Long) As String
+    InRight = Right$(Space$(Wide) &amp; Text, Wide)
+End Function</code></pre>
+<h3>Output</h3>
+<p>The times depend on the computer. The numbers of comparisons are always the same.</p>
+<pre class="output" data-output="main" data-varies><code>  Numbers  Method        Comparisons        Time
+
+     1000  Bubble sort        497730      2,0 ms
+     1000  Insertion sort     258000      1,0 ms
+     1000  Quicksort           14664      0,0 ms
+
+     4000  Bubble sort       7997972     26,0 ms
+     4000  Insertion sort    4056864      9,0 ms
+     4000  Quicksort           62467      0,0 ms
+
+    16000  Bubble sort     127988430    466,0 ms
+    16000  Insertion sort   64650624    131,0 ms
+    16000  Quicksort          316117      2,0 ms</code></pre>
+</section>
+<section id="numbers"><h2>Comparing the results</h2>
+<p>The number of comparisons grows differently for each algorithm. For four times as many numbers, bubble sort and insertion sort need about <strong>sixteen</strong> times as many comparisons, but quicksort only four to five times as many. With 1000 numbers the difference is hardly noticeable. With a million numbers, quicksort finishes almost immediately, while the other two need many minutes.</p>
+<table>
+<tr><th>Algorithm</th><th>Comparisons for n numbers</th><th>Suitable for</th></tr>
+<tr><td>Bubble sort</td><td>about n × n / 2</td><td>Learning; lists that are nearly sorted</td></tr>
+<tr><td>Insertion sort</td><td>about n × n / 4</td><td>Short lists, and lists that are nearly sorted</td></tr>
+<tr><td>Quicksort</td><td>about n × log n</td><td>Long lists</td></tr>
+</table>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Bubble sort</h3>
+<p>After the first pass, the largest number is at the end, so each pass can stop one element earlier than the previous one. When a pass has swapped nothing, the array is sorted.</p>
+<h3>Insertion sort</h3>
+<p>The numbers before index <code>i</code> are always sorted. The next number is compared with them from right to left, and each larger number moves up by one element. If the inner loop finishes without <code>Exit For</code>, <code>j</code> is one less than the lower bound, so <code>j + 1</code> is the correct position in this case too.</p>
+<p>Insertion sort is a <em>stable</em> algorithm: equal elements keep their original order. This matters when you sort records. If a list of people is sorted by name first and then by town, the people in each town are still sorted by name.</p>
+<h3>Quicksort</h3>
+<p>Two indexes move towards each other from the ends of the array. The left index stops at a number that is too large for its side, the right index at a number that is too small, and the two numbers are swapped. When the indexes have passed each other, the array is divided into two parts, and no number in the left part is larger than any number in the right part. The procedure then <a href="../learn/recursion.html">calls itself</a> for each part.</p>
+<h3>Measuring</h3>
+<p>All algorithms sort the same numbers, because <a href="../reference/rnd.html">Rnd</a> with a negative argument, followed by <a href="../reference/randomize.html">Randomize</a> with a fixed number, always starts the same sequence. <code>InOrder</code> verifies that the result is sorted. To measure a very short operation, repeat it many times: the resolution of the <a href="../reference/timer-function.html">Timer function</a> is about a thousandth of a second.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Sort numbers that are already sorted. Which algorithm is the fastest in this case?</li>
+<li>Sort strings instead of numbers. What must you change? See <a href="../language/text-comparison.html">Comparing and sorting strings</a>.</li>
+<li>Sort an array of <a href="../reference/type.html">records</a> by one of their fields.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/recursion.html">Lesson: Recursion</a><a href="../learn/speed.html">Lesson: Optimizing a program</a><a href="../reference/timer-function.html">Timer function</a><a href="../reference/rnd.html">Rnd</a><a href="../examples/parallel-primes.html">Prime numbers with threads</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/text-adventure.html">&larr; Text adventure</a><a class="next" href="../examples/parallel-primes.html">Prime numbers with threads &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

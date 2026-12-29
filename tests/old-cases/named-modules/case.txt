@@ -1,0 +1,6 @@
+# Named arguments to procedures of another module, with and without the module's name; a default from a
+# Private constant of that module (VB6, measured 2026-12-10).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

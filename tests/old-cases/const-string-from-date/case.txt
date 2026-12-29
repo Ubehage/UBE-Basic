@@ -1,0 +1,4 @@
+# A Date for a String constant: its ISO text (VB6: "02-01-2000" by the regional settings). Refused in 0.0.235.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

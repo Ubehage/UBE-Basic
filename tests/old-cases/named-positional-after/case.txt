@@ -1,0 +1,4 @@
+# An argument in order after a named one (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(7,29): error:
+message = After a named argument

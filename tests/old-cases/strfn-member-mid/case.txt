@@ -1,0 +1,4 @@
+# Mid$ gives no record: no members after it.
+compiler-exit = 1
+message = {source}(3,22): error:
+message = Mid$ gives no record

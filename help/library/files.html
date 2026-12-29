@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Working with files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Working with files</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Text, random and binary files, and how to choose.</p>
+<!-- body -->
+<section id="overview">
+<p>A file stores data permanently, so that it is still available after the program has terminated. To use a file, open it with <a href="../reference/open.html">Open</a>, read or write data, and close it with <a href="../reference/close.html">Close</a>. While the file is open, the program refers to it by its <a href="../about/glossary.html#file-number">file number</a>, which is written with a preceding <code>#</code>: <code>#1</code>.</p>
+<table>
+<tr><th>Purpose</th><th>Open mode</th><th>Read with</th><th>Write with</th></tr>
+<tr><td>Store text for people to read</td><td><code>For Output</code>, <code>For Append</code>, <code>For Input</code></td><td><a href="../reference/line-input-file.html">Line Input #</a>, <a href="../reference/input-function.html">Input function</a></td><td><a href="../reference/print-file.html">Print #</a></td></tr>
+<tr><td>Store values for a program to read back</td><td><code>For Output</code>, <code>For Append</code>, <code>For Input</code></td><td><a href="../reference/input-file.html">Input #</a></td><td><a href="../reference/write-file.html">Write #</a></td></tr>
+<tr><td>Store records and change them individually</td><td><code>For Random</code></td><td><a href="../reference/get-file.html">Get #</a></td><td><a href="../reference/put-file.html">Put #</a></td></tr>
+<tr><td>Read or change any byte of a file</td><td><code>For Binary</code></td><td><a href="../reference/get-file.html">Get #</a>, <a href="../reference/input-function.html">Input function</a></td><td><a href="../reference/put-file.html">Put #</a></td></tr>
+</table>
+<p>If you are not sure which type of file to use, start with a text file. You can open it in any text editor and check what the program has written.</p>
+</section>
+<section><h2 id="text">Text files</h2>
+<p>A text file is read and written sequentially, from the start to the end. <code>For Output</code> creates an empty file and <strong>deletes the contents of an existing file</strong>. <code>For Append</code> adds text to the end of the file. <code>For Input</code> reads the file. <a href="../library/text-files.html">Text files</a> describes the common operations and how characters and line endings are stored.</p>
+</section>
+<section><h2 id="records">Record and binary files</h2>
+<p>A record file consists of records of the same length, so a program can access any record directly, for example record 500. In a binary file, a program can access every byte directly. Both types can be read and written while they are open. See <a href="../library/record-files.html">Record and binary files</a>.</p>
+</section>
+<section><h2 id="example">Example</h2>
+<p>This program writes a shopping list to a text file, appends a line to it and prints the file.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim FileNo As Integer, Item As String
+
+    Console.Show
+    FileNo = FreeFile                            ' a number that is not in use
+    Open "shopping.txt" For Output As #FileNo    ' a new, empty file
+    Print #FileNo, "Bread"
+    Print #FileNo, "Milk"
+    Close #FileNo
+
+    Open "shopping.txt" For Append As #FileNo    ' add to the end of the file
+    Print #FileNo, "Apples"
+    Close #FileNo
+
+    Open "shopping.txt" For Input As #FileNo     ' read from the start
+    Do Until EOF(FileNo)
+        Line Input #FileNo, Item
+        Console.WriteLine "- " &amp; Item
+    Loop
+    Close #FileNo
+    Kill "shopping.txt"                          ' delete the example file
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>- Bread
+- Milk
+- Apples</code></pre>
+</section>
+<section><h2 id="where">Location of files</h2>
+<p>A file name without a folder, such as <code>"shopping.txt"</code>, refers to a file in the <a href="../reference/curdir.html">current folder</a>. This is usually the folder from which the program was started, not the folder that contains the program. To store a file in the same folder as the program, use <a href="../reference/app.html">App.Path</a>:</p>
+<pre class="plain"><code>Open App.Path &amp; "\shopping.txt" For Input As #1</code></pre>
+<p>Both <code>\</code> and <code>/</code> can be used to separate folder names, on Windows and on Linux. See <a href="../platforms/paths.html">Paths and files</a>.</p>
+</section>
+<section><h2 id="errors">File errors</h2>
+<p>File operations can fail for reasons outside the control of the program: the file has been deleted, the disk is full, or another program is using the file. Handle these errors with <a href="../reference/on-error.html">On Error</a>.</p>
+<table>
+<tr><th>Error</th><th>Message</th><th>Usual cause</th></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 52</a></td><td>Bad file name or number</td><td>No file is open with this file number, or the file name contains an invalid character</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 53</a></td><td>File not found</td><td>The folder contains no file with this name</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 54</a></td><td>Bad file mode</td><td>The operation is not allowed in the open mode, for example <code>Print #</code> with a file that is open <code>For Input</code></td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 55</a></td><td>File already open</td><td>The program already uses the file number or the file</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 62</a></td><td>Input past end of file</td><td>The program tried to read after the end of the file. Test <a href="../reference/eof.html">EOF</a> before each read operation.</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 70</a></td><td>Permission denied</td><td>Another program has opened the file and does not share it</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 75</a></td><td>Path/File access error</td><td>The file is read-only, or the name refers to a folder</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 76</a></td><td>Path not found</td><td>The folder in the path does not exist</td></tr>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/files.html">Lesson: Reading and writing files</a><a href="../library/text-files.html">Text files</a><a href="../library/record-files.html">Record and binary files</a><a href="../library/folders.html">Files and folders on disk</a><a href="../examples/sales-report.html">Sales report</a><a href="../migrate/files.html">Files created by VB6</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/isnumeric.html">&larr; IsNumeric</a><a class="next" href="../library/text-files.html">Text files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

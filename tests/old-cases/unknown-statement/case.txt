@@ -1,0 +1,4 @@
+# A statement UBE cannot compile yet.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = Beep

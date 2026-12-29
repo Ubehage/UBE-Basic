@@ -1,0 +1,20 @@
+<mid:one:3 [mid:one:3 base-init;mid-init;leaf-init;leaf-resized0/5;leaf-resized3/5;
+<mid:one:3 one True TLeaf
+two9 base-init;mid-init;leaf-init;leaf-resized0/5;leaf-resized3/5;leaf-resized9/5;leaf-resized9/5;
+TrueTrueTrueFalseTrue
+L_Changed three;B_Done;L_Changed no;B_Done;L_Extra 4;B_Done; three13 count 1
+late (mid:late:13 cap 1
+default cap cap
+v cap
+late
+<base:t:0base-init;base-resized;
+Set x = b: 13
+u.B = t 0
+u.L = o 13
+nothere 438
+friend late 438
+friend late 438
+leaf-term ownmid|base-term base-init;mid-init;leaf-init;leaf-resized0/5;leaf-resized3/5;leaf-resized9/5;leaf-resized9/5;leaf-resized9/5;leaf-resized13/5;leaf-resized13/5;anything|
+base-term base-init;base-resized;anything|
+end 100 a5000
+Err 2000 source 1000 text 1000

@@ -1,0 +1,4 @@
+# An empty name for the output program.
+arguments = {source} ""
+compiler-exit = 2
+message = The name of the output program is empty.

@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/controls-collection.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Controls collection - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/controls-collection.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>Controls collection</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">All controls of a form, including those that were added at run time.</p>
+<!-- body -->
+<section id="overview">
+<p>The <code>Controls</code> collection contains all controls of a form. Use it to process several controls in a loop, or to access a control whose name is determined at run time.</p>
+<pre class="syntax"><code>[form.]Controls.Count
+[form.]Controls(index)
+[form.]Controls(name)
+form!name
+For Each control In [form.]Controls
+    [statements]
+Next [control]
+Set control = [form.]Controls.Add(progID, name [, container])
+[form.]Controls.Remove control | name</code></pre>
+<dl>
+<dt><code>form</code></dt><dd>The form. It can be omitted in the code of the form itself.</dd>
+<dt><code>index</code></dt><dd>The index of the control, from 0 to <code>Count - 1</code>, in the order of the form file.</dd>
+<dt><code>name</code></dt><dd>The name of the control as a string: <code>Controls("txtName")</code>. It is case-insensitive.</dd>
+<dt><code>control</code></dt><dd>A variable of type <code>Control</code>, <code>Object</code> or <code>Variant</code>, or of the type of the control.</dd>
+<dt><code>progID</code></dt><dd>The type of the new control as a string: <code>"VB."</code> and the name of the type, for example <code>"VB.TextBox"</code>.</dd>
+<dt><code>container</code></dt><dd>The <a href="../forms/frame.html">Frame</a> or <a href="../forms/picturebox.html">PictureBox</a> that is to contain the new control. If omitted, the form.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Controls</code> is the <a href="../about/glossary.html#default-member">default member</a> of a form, so <code>FMain("txtName")</code> and <code>FMain!txtName</code> also return a control.</li>
+<li>The controls are in the order of the form file, not in the order of <code>TabIndex</code>.</li>
+<li>The elements of a <a href="../forms/control-arrays.html">control array</a> are separate controls in the loop and for a numeric index. With the common name, <code>Controls</code> returns the array: <code>Controls("cmdDigit")(3)</code>.</li>
+<li>Menu items, timers, lines and shapes also belong to the collection.</li>
+<li>If no control has the specified name, error 730 (Control 'x' not found) is raised. If the index is out of range, error 9 (Subscript out of range) is raised.</li>
+<li>An item of the collection can be a control of any type. Members that not all controls have, such as <code>Text</code>, are resolved at run time, and error 438 is raised if the control does not have the member. Test the type of the control first: <code>If TypeOf c Is TextBox Then</code>.</li>
+<li><code>txtName.Text</code> is checked by the compiler and is faster than <code>Controls("txtName").Text</code>. Use the collection only if the name is not known at compile time.</li>
+<li>The <code>Count</code> property of the form returns the same value as <code>Controls.Count</code>.</li>
+</ul>
+</section>
+<section id="add"><h2>Adding and removing controls</h2>
+<p><code>Controls.Add</code> creates a control at run time and returns it. No control of this type has to exist on the form.</p>
+<ol>
+<li>Create the control and assign it to a variable: <code>Set box = Controls.Add("VB.CheckBox", "chkNew")</code>.</li>
+<li>Set its properties. A new control is at position 0, 0, is 1200 twips wide and 480 twips high, and has no text.</li>
+<li>Set <code>Visible</code> to <code>True</code>, because a new control is invisible.</li>
+</ol>
+<p>All <a href="../forms/controls.html">standard controls</a> can be added, except <code>Data</code>, <code>OLE</code> and menu items.</p>
+<p>To handle the events of the new control, declare the variable at module level with <a href="../reference/withevents.html">WithEvents</a> and the type of the control:</p>
+<pre><code>Private WithEvents cmdNew As CommandButton
+
+Private Sub Form_Load()
+    Set cmdNew = Controls.Add("VB.CommandButton", "cmdNew")
+    cmdNew.Caption = "New"
+    cmdNew.Visible = True
+End Sub
+
+Private Sub cmdNew_Click()
+    Caption = "New button clicked"
+End Sub</code></pre>
+<p>If you need several controls with the same function, a <a href="../forms/control-arrays.html#load">control array</a> is simpler, because one event procedure handles the events of all its elements.</p>
+<p><code>Controls.Remove</code> removes a control that was created by <code>Controls.Add</code>. The argument is the control or its name. When the form is unloaded, all controls that were added at run time are removed.</p>
+<table>
+<thead><tr><th>Error</th><th>Message</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>364</td><td>Object was unloaded</td><td>A control is used after it was removed.</td></tr>
+<tr><td>365</td><td>Unable to unload within this context</td><td><code>Remove</code> is used with a container that still contains other controls.</td></tr>
+<tr><td>711</td><td>Invalid class string</td><td><code>progID</code> is not the name of a control type.</td></tr>
+<tr><td>721</td><td>'x' is not a valid control container</td><td><code>container</code> is a control that cannot contain other controls.</td></tr>
+<tr><td>727</td><td>There is already a control with the name 'x'</td><td>The name is in use on the form.</td></tr>
+<tr><td>729</td><td>Controls.Remove can only remove controls added with Controls.Add</td><td>The control is defined in the form file or is an element of a control array.</td></tr>
+</tbody></table>
+</section>
+<section id="example"><h2>Examples</h2>
+<h3>Text boxes with numbered names</h3>
+<p>This form records the hours worked on each day. The Total button accesses the text boxes by a name that contains a number, and the Clear button processes all controls of the form.</p>
+<p class="file-name">FHours.frm</p>
+<pre data-example="main" data-file="FHours.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FHours
+   Caption         =   "Hours this week"
+   ClientHeight    =   2160
+   ClientWidth     =   4500
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblMon
+      Caption         =   "Mon"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   720
+   End
+   Begin VB.TextBox txtDay1
+      Height          =   315
+      Left            =   240
+      TabIndex        =   1
+      Top             =   540
+      Width           =   720
+   End
+   Begin VB.Label lblTue
+      Caption         =   "Tue"
+      Height          =   255
+      Left            =   1080
+      TabIndex        =   2
+      Top             =   240
+      Width           =   720
+   End
+   Begin VB.TextBox txtDay2
+      Height          =   315
+      Left            =   1080
+      TabIndex        =   3
+      Top             =   540
+      Width           =   720
+   End
+   Begin VB.Label lblWed
+      Caption         =   "Wed"
+      Height          =   255
+      Left            =   1920
+      TabIndex        =   4
+      Top             =   240
+      Width           =   720
+   End
+   Begin VB.TextBox txtDay3
+      Height          =   315
+      Left            =   1920
+      TabIndex        =   5
+      Top             =   540
+      Width           =   720
+   End
+   Begin VB.Label lblThu
+      Caption         =   "Thu"
+      Height          =   255
+      Left            =   2760
+      TabIndex        =   6
+      Top             =   240
+      Width           =   720
+   End
+   Begin VB.TextBox txtDay4
+      Height          =   315
+      Left            =   2760
+      TabIndex        =   7
+      Top             =   540
+      Width           =   720
+   End
+   Begin VB.Label lblFri
+      Caption         =   "Fri"
+      Height          =   255
+      Left            =   3600
+      TabIndex        =   8
+      Top             =   240
+      Width           =   720
+   End
+   Begin VB.TextBox txtDay5
+      Height          =   315
+      Left            =   3600
+      TabIndex        =   9
+      Top             =   540
+      Width           =   720
+   End
+   Begin VB.CommandButton cmdTotal
+      Caption         =   "&amp;Total"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   240
+      TabIndex        =   10
+      Top             =   1200
+      Width           =   1260
+   End
+   Begin VB.CommandButton cmdClear
+      Caption         =   "&amp;Clear"
+      Height          =   435
+      Left            =   1620
+      TabIndex        =   11
+      Top             =   1200
+      Width           =   1260
+   End
+   Begin VB.Label lblTotal
+      Height          =   255
+      Left            =   3060
+      TabIndex        =   12
+      Top             =   1290
+      Width           =   1260
+   End
+End
+Attribute VB_Name = "FHours"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdTotal_Click()
+    Dim i As Long, Hours As Double, Typed As String
+
+    For i = 1 To 5
+        Typed = Controls("txtDay" &amp; i).Text             ' txtDay1 to txtDay5
+        If IsNumeric(Typed) Then Hours = Hours + CDbl(Typed)
+    Next i
+    lblTotal.Caption = Hours &amp; " hours"
+End Sub
+
+Private Sub cmdClear_Click()
+    Dim c As Control
+
+    For Each c In Controls
+        If TypeOf c Is TextBox Then c.Text = ""     ' labels have no Text
+    Next c
+    lblTotal.Caption = ""
+    txtDay1.SetFocus
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FHours.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Enter a few numbers and press Enter: the total appears at the bottom of the window. The Clear button clears all five text boxes.</p>
+<h3>Controls added at run time</h3>
+<p>This task list creates a check box for each task that the user enters, and removes the check boxes of the completed tasks.</p>
+<p class="file-name">FTasks.frm</p>
+<pre data-example="tasks" data-file="FTasks.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FTasks
+   Caption         =   "Tasks"
+   ClientHeight    =   3600
+   ClientWidth     =   4500
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.TextBox txtTask
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   2700
+   End
+   Begin VB.CommandButton cmdAdd
+      Caption         =   "&amp;Add"
+      Default         =   -1  'True
+      Height          =   375
+      Left            =   3060
+      TabIndex        =   1
+      Top             =   210
+      Width           =   1200
+   End
+   Begin VB.CommandButton cmdRemove
+      Caption         =   "&amp;Remove done"
+      Height          =   375
+      Left            =   3060
+      TabIndex        =   2
+      Top             =   660
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "FTasks"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Created As Long                 ' for unique names
+
+Private Sub cmdAdd_Click()
+    Dim Box As CheckBox
+
+    If Trim$(txtTask.Text) = "" Then Exit Sub
+    Created = Created + 1
+    Set Box = Controls.Add("VB.CheckBox", "chkTask" &amp; Created)
+    Box.Caption = txtTask.Text
+    Box.Visible = True
+    Arrange
+    txtTask.Text = ""
+    txtTask.SetFocus
+End Sub
+
+Private Sub cmdRemove_Click()
+    Dim i As Long
+
+    ' Backward, because Remove changes the following indexes
+    For i = Controls.Count - 1 To 0 Step -1
+        If TypeOf Controls(i) Is CheckBox Then
+            If Controls(i).Value = vbChecked Then
+                Controls.Remove Controls(i).Name
+            End If
+        End If
+    Next i
+    Arrange
+End Sub
+
+' Places the check boxes below each other
+Private Sub Arrange()
+    Dim c As Control, NextTop As Single
+
+    NextTop = 780
+    For Each c In Controls
+        If TypeOf c Is CheckBox Then
+            c.Move 240, NextTop, 2700, 300
+            NextTop = NextTop + 360
+        End If
+    Next c
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="tasks" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTasks.Show
+End Sub</code></pre>
+<p>Enter a few tasks, each followed by Enter: a check box appears for each task. Select one of them and click "Remove done": the check box disappears, and those below it move up.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/control-type.html">Control</a> <a href="../forms/control-arrays.html">Control arrays</a> <a href="../forms/forms-collection.html">Forms collection</a> <a href="../reference/typeof.html">TypeOf</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/control-arrays.html">&larr; Control arrays</a><a class="next" href="../forms/control-type.html">Control &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

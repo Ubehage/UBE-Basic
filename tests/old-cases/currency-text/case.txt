@@ -1,0 +1,8 @@
+# Currency as text (T19.6b), VB6 measured 2026-12-11 (scratchpad cur/r24, cur/text; da-DK, so VB6 wrote and read
+# commas where UBE always has a point, owner 2026-12-10): CStr, & and Str (no 0 before the point, a space
+# before a number not below 0), a Currency stored in a String or passed for one; text stored in a Currency
+# or passed for one, its digits rounded half to even at 4 places, E, &H, spaces; errors 13 and 6, the
+# variable kept. "1,5" is no number in UBE (no comma in numbers on any PC).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

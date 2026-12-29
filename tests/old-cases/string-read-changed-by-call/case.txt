@@ -1,0 +1,6 @@
+# A String is read where it stands, left to right: a call later in the expression that changes it does not
+# change (or free) what was read. VB6 reads the freed characters here (measured 2026-12-09: G & Change()
+# gave "cc"); UBE gives "abc...zc". The Mid$ statement changes the String its target holds after the other
+# arguments are worked out.
+compiler-exit = 0
+program-exit = 127

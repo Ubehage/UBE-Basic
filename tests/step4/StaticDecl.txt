@@ -1,0 +1,4 @@
+tests/step4/StaticDecl.bas(7): error: the name n is declared twice
+tests/step4/StaticDecl.bas(12): error: the name k is declared twice
+tests/step4/StaticDecl.bas(16): error: the name p is declared twice
+tests/step4/StaticDecl.bas(21): error: the name a is declared twice

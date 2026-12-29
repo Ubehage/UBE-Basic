@@ -1,0 +1,3 @@
+# WasError is False when nothing failed.
+compiler-exit = 0
+program-exit = 0

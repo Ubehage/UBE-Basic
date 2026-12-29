@@ -1,0 +1,8 @@
+# Print # writes UTF-8, Append adds at the end, a file left open is written at the end (T33 part 1); the
+# expected files were made byte for byte by hand (Program.bas says what each line tests).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-file = w.txt w-expected.txt
+program-file = a.txt a-expected.txt
+program-file = left.txt left-expected.txt

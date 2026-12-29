@@ -1,0 +1,4 @@
+# A condition after both Do and Loop (VB6: Loop without Do).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = condition

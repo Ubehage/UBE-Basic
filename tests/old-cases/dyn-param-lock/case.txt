@@ -1,0 +1,4 @@
+# An element passed ByRef with its array in the same call: the array is locked, ReDim in the callee is error
+# 10 (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 1029

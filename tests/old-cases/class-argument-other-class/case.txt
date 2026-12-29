@@ -1,0 +1,4 @@
+# An object of another class passed for an object parameter (VB6: Type mismatch).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(10,8): error: This is a Class2; X of Show takes a Class1 (VB6: Type mismatch).

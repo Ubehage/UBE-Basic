@@ -1,0 +1,4 @@
+# A $ after a space is no type character.
+compiler-exit = 1
+message = {source}(3,11): error:
+message = cannot be used here

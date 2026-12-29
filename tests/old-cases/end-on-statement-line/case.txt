@@ -1,0 +1,6 @@
+# A procedure's statements may follow its first line after a colon, and End Sub and End Function may
+# follow other statements on their line (VB6, measured 2026-12-17; refused until 0.0.230). Foo there is a call,
+# not a label: a label starts its line.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

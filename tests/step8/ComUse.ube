@@ -1,0 +1,6 @@
+Name="ComUse"
+Startup="Sub Main"
+Module=ComUse; ComUse.bas
+Module=ScriptHost; ScriptHost.bas
+Class=ComPart; ComPart.cls
+Console=Yes

@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/fixed-string.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fixed-length String - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/fixed-string.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Fixed-length String</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A string with a constant number of characters.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As String * length</code></pre>
+<dl>
+<dt><code>length</code></dt><dd>The number of characters: a whole number or the name of a <a href="../reference/const.html">constant</a>, from 1 to 536,870,911.</dd>
+</dl>
+<p>A fixed-length String always has the same number of characters. Use it in a <a href="../reference/type.html">Type</a> for file records, which must all have the same size, and for system functions that fill a <a href="../about/glossary.html#buffer">buffer</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If an assigned string is too short, it is padded with trailing spaces. If it is too long, it is truncated.</li>
+<li><code>Len</code> always returns <code>length</code>. Use <a href="../reference/trim.html">RTrim</a> to remove the trailing spaces: <code>RTrim$(Code)</code>.</li>
+<li>The trailing spaces are significant in comparisons: <code>Code = "AB"</code> is False if <code>Code</code> has four characters. Compare <code>RTrim$(Code)</code> instead.</li>
+<li><a href="../reference/rset.html">RSet</a> right-aligns the string and pads it with leading spaces.</li>
+<li>Before the first assignment, all characters are <code>Chr(0)</code>, not spaces. The string is not equal to <code>""</code>.</li>
+<li>In a Type or an array, the characters are stored directly in the record or element, 2 bytes each.</li>
+<li>The length cannot be an expression: <code>String * 2 + 1</code> causes a compiler error. Declare a constant with the value instead.</li>
+<li>Parameters, return values, constants and Public variables of a class cannot be fixed-length strings. Declare the parameter <code>As String</code>. If a fixed-length variable is passed <a href="../reference/byval-byref.html">ByRef</a>, it receives the changed string, padded or truncated to its length.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a list in columns. The fixed-length string pads and truncates each item to the width of the column.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Item As String * 12, Row As Variant
+
+    Console.Show
+    For Each Row In Array("Bread", "Orange juice, 1 litre", "Tea")
+        Item = Row                       ' padded or truncated to 12
+        Console.WriteLine "|" &amp; Item &amp; "|"
+    Next Row
+    Console.WriteLine "Length: " &amp; Len(Item)
+    Console.WriteLine "Without blanks: " &amp; Len(RTrim$(Item))
+    Console.WriteLine "Item = ""Tea"" is " &amp; (Item = "Tea")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>|Bread       |
+|Orange juice|
+|Tea         |
+Length: 12
+Without blanks: 3
+Item = "Tea" is False</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/string-type.html">String</a><a href="../reference/type.html">Type</a><a href="../reference/lset.html">LSet</a><a href="../library/record-files.html">Record and binary files</a><a href="../reference/trim.html">Trim, LTrim and RTrim</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/string-type.html">&larr; String</a><a class="next" href="../reference/object-type.html">Object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

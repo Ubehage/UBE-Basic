@@ -1,0 +1,7 @@
+# A value stored into a property with only a Property Set and a Get that gives an object, through a path
+# (H.K.OK(1) = New Kid). VB6 stores it into the default member of the object the Get gives, and Kid has none (error
+# 438 when it runs, 91 for Nothing; measured 2026-12-21).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(8,7): error:
+message = OK is a property with a Property Set and no Property Let: VB6 sends this store to the default member of the Kid its Property Get gives, and Kid has none (VB6: error 438 when the program runs, 91 when it is Nothing).

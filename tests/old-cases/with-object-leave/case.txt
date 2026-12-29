@@ -1,0 +1,8 @@
+# With on an object left by Exit For or GoTo: the object is held until the procedure ends; With New in a loop
+# ends each object at End With; a With whose New fails (error 5 in Class_Initialize) is not set: its members
+# fail with 91. The expected output is VB6's (measured 2026-12-12). Entering by a GoTo from outside is refused
+# since 0.0.231 (with-goto-into); that part was taken out and the objects renumbered.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

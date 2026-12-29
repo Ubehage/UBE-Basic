@@ -1,0 +1,4 @@
+# The Mid$ statement on a module's String, and with a start from a string function.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

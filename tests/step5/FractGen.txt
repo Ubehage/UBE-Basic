@@ -1,0 +1,4 @@
+tests/step5/FractGen.bas(3): error: the value of the constant TooBig cannot be worked out
+tests/step5/FractGen.bas(4): error: the value of the constant NoText cannot be worked out
+tests/step5/FractGen.bas(5): error: the value of the constant Zero cannot be worked out
+tests/step5/FractGen.bas(27): error: the default value of X does not fit its type

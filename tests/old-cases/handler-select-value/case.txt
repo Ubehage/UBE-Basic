@@ -1,0 +1,3 @@
+# Resume Next after an error in the Select Case value goes to Case Else.
+compiler-exit = 0
+program-exit = 103

@@ -1,0 +1,4 @@
+# A record stored into a Variant (0.0.95; VB6 refuses it too).
+compiler-exit = 1
+message = {source}(8,7): error:
+message = V is a Variant; a record (T) cannot be stored in it

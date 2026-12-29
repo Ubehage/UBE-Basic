@@ -1,0 +1,3 @@
+# A procedure's variables start at 0 in every call.
+compiler-exit = 0
+program-exit = 2

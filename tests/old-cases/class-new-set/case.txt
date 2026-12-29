@@ -1,0 +1,10 @@
+# Classes, step 1a (T19.12): New, Set to an object variable and to Nothing, Class_Initialize and
+# Class_Terminate, a field used inside the class. Each object ends when its last reference goes, by the rules
+# measured in VB6 (class-lifetime): locals in the order declared, also when the procedure is left by
+# Err.Raise; the new object is made before the old one ends; when Class_Initialize raises an error the
+# variable keeps its object and the new one ends without Class_Terminate; after Main its locals, then the
+# module variables in the order declared.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

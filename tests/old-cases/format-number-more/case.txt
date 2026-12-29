@@ -1,0 +1,9 @@
+# More of Format's number formats (T19.11 part 6), VB6 measured 2026-12-13 on this Danish PC (the output is
+# VB6's): rounding of many halves on the decimal form, 15 digits of a Double (the rest zeros), Single and
+# Currency, sections and zero, exponents (places, signs, E without a sign, "0E+0E+0"), text read as numbers by
+# the regional rules, grouping and dividing commas in many places, literals between digits ("0-0-0"), quotes,
+# \, *, %, [Red] (skipped), letters after a digit (literals), "0;d" and "d;0".
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

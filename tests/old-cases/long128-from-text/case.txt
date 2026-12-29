@@ -1,0 +1,4 @@
+# Text read as a Long128: a String stored into one and CLng128, with spaces, a point (half to even), an exponent,
+# &H (64 bits at most, as a program), error 6 beyond a Long128 and error 13 for no number; the variable keeps its value.
+compiler-exit = 0
+program-exit = 2047

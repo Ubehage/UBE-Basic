@@ -1,0 +1,5 @@
+# Loops in a one-line If with an Else, in the forms VB6 accepts (measured 2026-12-17): Wend Else, Loop While
+# or Until <condition> Else, Next N Else, Next: Else, Loop: Else, End Select Else.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

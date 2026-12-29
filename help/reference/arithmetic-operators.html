@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/arithmetic-operators.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>+ - * - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/arithmetic-operators.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>+ - *</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Addition, subtraction and multiplication; + also concatenates strings.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = number1 + number2
+result = number1 - number2
+result = number1 * number2
+result = -number
+result = text1 + text2</code></pre>
+<dl>
+<dt><code>number1</code>, <code>number2</code>, <code>number</code></dt><dd>Any numeric expressions. A string that contains a number is converted.</dd>
+<dt><code>text1</code>, <code>text2</code></dt><dd>Two strings, which <code>+</code> concatenates. The operator <a href="../reference/concatenation-operator.html">&amp;</a> is preferable for this purpose.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Calculations with whole numbers (<a href="../reference/byte.html">Byte</a>, <a href="../reference/integer.html">Integer</a>, <a href="../reference/long.html">Long</a>) are performed in 64 bits, so <code>30000 + 30000</code> and <code>100000 * 100000</code> return the correct result. The result must still fit in the variable to which it is assigned: assigning 60000 to an Integer raises error 6 (Overflow).</li>
+<li>If an operand is a <a href="../reference/single.html">Single</a>, <a href="../reference/double.html">Double</a>, <a href="../reference/currency.html">Currency</a> or <a href="../reference/decimal.html">Decimal</a>, the result is also of one of these types. <a href="../language/arithmetic.html">Numeric calculations</a> contains the full table.</li>
+<li>A <a href="../reference/date-type.html">Date</a> plus or minus a number is a Date: <code>Date + 7</code> is the date one week from today. A Date minus a Date is the number of days between them.</li>
+<li>If either operand is <a href="../language/null.html">Null</a>, the result is Null.</li>
+</ul>
+<h3>Addition and concatenation with +</h3>
+<table>
+<tr><th>Expression</th><th>Result</th></tr>
+<tr><td><code>2 + 3</code></td><td>The number 5</td></tr>
+<tr><td><code>"2" + "3"</code></td><td>The string "23"</td></tr>
+<tr><td><code>"2" + 3</code></td><td>The number 5</td></tr>
+<tr><td><code>"two" + 3</code></td><td>Error 13 (Type mismatch)</td></tr>
+<tr><td><code>"2" &amp; 3</code></td><td>The string "23"; <code>&amp;</code> always concatenates</td></tr>
+</table>
+<p><code>-</code> and <code>*</code> convert strings to numbers even if both operands are strings: <code>"12" - "2"</code> is 10.</p>
+<h3>Differences from VB6</h3>
+<p>VB6 calculates with two Integers in 16 bits and with two Longs in 32 bits, so <code>24 * 60 * 60</code> causes an overflow. In UBE the result is 86400. As a consequence, <a href="../reference/typename.html">TypeName</a> returns "LongLong" for the sum of two Integers.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>A shop has bought a box of cups. This program calculates the remaining stock and the balance after the first day of sales.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Bought As Long, Sold As Long
+    Dim Cost As Currency, Price As Currency, Balance As Currency
+
+    Console.Show
+    Bought = 48: Cost = 2.25
+    Sold = 17: Price = 5.95
+
+    Console.WriteLine "Cups left: " &amp; Bought - Sold
+    Balance = Sold * Price - Bought * Cost
+    Console.WriteLine "Balance after day one: " &amp; Balance
+    Console.WriteLine "Missing before we earn: " &amp; -Balance
+    Console.WriteLine "Seconds in a day: " &amp; 24 * 60 * 60
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Cups left: 31
+Balance after day one: -6.85
+Missing before we earn: 6.85
+Seconds in a day: 86400</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/arithmetic.html">Numeric calculations</a><a href="../reference/division-operator.html">/</a><a href="../reference/mod.html">Mod</a><a href="../tables/precedence.html">Operator precedence</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/precedence.html">&larr; Operator precedence</a><a class="next" href="../reference/division-operator.html">/ &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

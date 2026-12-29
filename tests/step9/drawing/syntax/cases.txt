@@ -1,0 +1,39 @@
+line-all | Sub T()\n Line (1, 2)-(3, 4), vbRed, BF\n Line (1, 2)-(3, 4), , B\n Line -(3, 4)\n Line Step(1, 1)-Step(3, 4)\nEnd Sub
+line-f-only | Sub T()\n Line (1, 2)-(3, 4), vbRed, F\nEnd Sub
+line-fb | Sub T()\n Line (1, 2)-(3, 4), vbRed, FB\nEnd Sub
+line-no-end | Sub T()\n Line (1, 2)\nEnd Sub
+line-no-parens | Sub T()\n Line 1, 2, 3, 4\nEnd Sub
+line-late | Sub T()\n Dim o As Object\n Set o = Me\n o.Line (1, 2)-(3, 4), vbRed, B\nEnd Sub
+line-of-button | Sub T()\n Command1.Line (1, 2)-(3, 4)\nEnd Sub
+line-text | Sub T()\n Line ("a", 2)-(3, 4)\nEnd Sub
+line-color-text | Sub T()\n Line (1, 2)-(3, 4), "red"\nEnd Sub
+line-variable-bf | Sub T()\n Dim BF As Long\n Line (1, 2)-(3, 4), , BF\nEnd Sub
+circle-all | Sub T()\n Circle (1, 2), 3\n Circle Step(1, 2), 3, vbRed, 1, 2, 0.5\n Circle (1, 2), 3, , , , 2\nEnd Sub
+circle-no-radius | Sub T()\n Circle (1, 2)\nEnd Sub
+circle-too-many | Sub T()\n Circle (1, 2), 3, 4, 5, 6, 7, 8\nEnd Sub
+pset-all | Sub T()\n PSet (1, 2)\n PSet Step(1, 2), vbRed\nEnd Sub
+pset-no-parens | Sub T()\n PSet 1, 2\nEnd Sub
+point-function | Sub T()\n Dim c As Long\n c = Point(1, 2)\n c = Me.Point(1, 2)\nEnd Sub
+print-tab | Sub T()\n Print Tab(3); "a", Spc(2); 5\n Print\n Print "a"; "b",\n Print 1; 2 3\nEnd Sub
+print-to-button | Sub T()\n Command1.Print "x"\nEnd Sub
+print-question | Sub T()\n ? "x"; 5\nEnd Sub
+print-named | Sub T()\n Print x:=5\nEnd Sub
+scale-all | Sub T()\n Scale (0, 0)-(100, 100)\n Scale\nEnd Sub
+scale-half | Sub T()\n Scale (0, 0)\nEnd Sub
+scale-no-parens | Sub T()\n Scale 0, 0, 5, 5\nEnd Sub
+cls-args | Sub T()\n Cls 5\nEnd Sub
+paint-few | Sub T()\n PaintPicture Picture\nEnd Sub
+paint-text | Sub T()\n PaintPicture "x", 1, 2\nEnd Sub
+picture-let | Sub T()\n Picture = LoadPicture()\n Set Picture = LoadPicture()\n Picture = Nothing\nEnd Sub
+picture-text | Sub T()\n Picture = "x.bmp"\nEnd Sub
+image-set | Sub T()\n Set Image = LoadPicture()\nEnd Sub
+new-picture | Sub T()\n Dim p As New StdPicture, q As Picture, r As IPictureDisp\n Set q = p\n Set r = q\nEnd Sub
+new-font | Sub T()\n Dim f As New StdFont, g As Font, h As IFontDisp\n Set g = f\n Set Font = g\n Font = f\nEnd Sub
+font-picture | Sub T()\n Set Font = LoadPicture()\nEnd Sub
+hdc-let | Sub T()\n hDC = 5\nEnd Sub
+style-let | Sub T()\n Command1.Style = 1\nEnd Sub
+hasdc-let | Sub T()\n HasDC = False\nEnd Sub
+button-picture | Sub T()\n Command1.Picture = LoadPicture()\n Set Command1.DownPicture = Command1.Picture\n Command1.MaskColor = vbRed\nEnd Sub
+with-line | Sub T()\n With Me\n .Line (1, 2)-(.ScaleWidth, 4)\n .Circle (1, 2), 5\n .PSet (3, 3)\n .Print "x"\n End With\nEnd Sub
+currentx-pair | Sub T()\n Form1.CurrentX = 5: Form1.CurrentY = 6: Form1.Print CurrentX\nEnd Sub
+print-question-file | Sub T()\n ? #1, "x"; 5\n Debug.? 5\nEnd Sub

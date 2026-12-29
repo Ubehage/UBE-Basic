@@ -1,0 +1,5 @@
+o1|500,400,a|new:30CF0000:a new:10CF0000:b next
+o2|500,400,a|new:30CF0000:a new:30CF0000:b sw:1:9
+o3|500,400,a|new:10CF0000:a sw:1:3 new:30CF0000:b next
+o4|500,400,a|new:10CF0000:a sw:1:0 new:30CF0000:b
+o5|500,400,a|new:10CF0000:a sw:1:6 new:30CF0000:b next

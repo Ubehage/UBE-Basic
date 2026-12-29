@@ -1,0 +1,13 @@
+tests/step4/NamedGen.bas(10): error: Two has no argument named C
+tests/step4/NamedGen.bas(14): error: the argument A of Two is given twice
+tests/step4/NamedGen.bas(18): error: the argument A of Two is given twice
+tests/step4/NamedGen.bas(22): error: too many arguments for Two
+tests/step4/NamedGen.bas(26): error: the argument A of Two is missing
+tests/step4/NamedGen.bas(30): error: Len takes no named arguments (as VB6)
+tests/step4/NamedGen.bas(34): error: InStr takes no named arguments (as VB6)
+tests/step4/NamedGen.bas(38): error: CLng takes no named arguments (as VB6)
+tests/step4/NamedGen.bas(43): error: UBound takes no named arguments (as VB6)
+tests/step4/NamedGen.bas(49): error: the Mid statement takes no named arguments (as VB6)
+tests/step4/NamedGen.bas(54): error: a named argument (Index:=) cannot be used here
+tests/step4/NamedGen.bas(59): error: VarPtr has no argument named Bad
+tests/step4/NamedGen.bas(63): error: Mid has no argument named Text

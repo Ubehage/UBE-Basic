@@ -1,0 +1,3 @@
+# The smallest LongLong divided by 2.
+compiler-exit = 0
+program-exit = 1

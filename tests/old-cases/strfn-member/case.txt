@@ -1,0 +1,5 @@
+# Left$ gives no record: no members after it. Until 0.0.47 the type was read from node 0, which the library
+# happened to change: the message named a type at random, and with the 0.0.47 library the line compiled.
+compiler-exit = 1
+message = {source}(3,23): error:
+message = no members

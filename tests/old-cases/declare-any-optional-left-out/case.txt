@@ -1,0 +1,3 @@
+# An Optional As Any must be given: VB6's compiler fails on a call that leaves it out (measured 2026-12-18).
+compiler-exit = 1
+message = Program.bas(5,3): error: Dest of ZeroMemory is Optional As Any, which every call must give

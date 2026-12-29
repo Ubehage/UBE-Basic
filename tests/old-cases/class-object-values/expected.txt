@@ -1,0 +1,39 @@
+== function
+init o1
+made a size 1
+== byval
+show: a
+show: Nothing
+init o2
+show: b
+term b
+after show b
+== byref
+init o3
+x c y a
+init o4
+field kept: False
+show: d!
+== temporary in a condition
+init o5
+term e
+size one
+after if
+== is
+True True False True
+== discarded
+init o6
+term f
+after discarded
+== pair
+init o7
+term a
+pair o7 of True
+== error 91 through a temporary
+err 91
+== end
+x cleared
+term o7
+term c
+term d!
+end of Main

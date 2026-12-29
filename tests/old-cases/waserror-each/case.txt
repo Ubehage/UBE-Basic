@@ -1,0 +1,3 @@
+# Each new error makes WasError True again.
+compiler-exit = 0
+program-exit = 3

@@ -1,0 +1,3 @@
+# Peek and Poke in a For loop's bounds and body.
+compiler-exit = 0
+program-exit = 10

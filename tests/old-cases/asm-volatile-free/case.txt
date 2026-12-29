@@ -1,0 +1,5 @@
+# Asm (T44): a block without Uses may change the volatile registers both systems have (rax, rcx, rdx, r8 to r11,
+# xmm0 to xmm5), the flags and memory, as a call may: the values its procedure keeps around it, and its callers'
+# around the call (Spoil), stay right. Checked by doing the same sums without the blocks.
+compiler-exit = 0
+program-exit = 42

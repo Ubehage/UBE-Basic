@@ -1,0 +1,3 @@
+# VB6: Resume runs the statement that failed again.
+compiler-exit = 0
+program-exit = 25

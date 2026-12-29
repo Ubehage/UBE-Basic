@@ -1,0 +1,3 @@
+# A continued comment may itself end in _: the next line belongs to it too.
+compiler-exit = 0
+program-exit = 1

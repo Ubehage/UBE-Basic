@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/while-wend.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>While...Wend - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/while-wend.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>While...Wend</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Repeats statements while a condition is True.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>While condition
+    [statements]
+Wend</code></pre>
+<dl>
+<dt><code>condition</code></dt><dd>The loop repeats as long as the condition is <code>True</code>. It is tested before each iteration, so the loop body may not be executed at all.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>While...Wend</code> is equivalent to <a href="../reference/do-loop.html">Do While...Loop</a>. <code>Do</code> is preferred in new programs, because it can also test the condition at the end and can be left with <code>Exit Do</code>.</li>
+<li>There is no <code>Exit While</code>. <code>Exit Do</code> is valid only inside a <code>Do</code> loop; in a <code>While</code> loop it is a compiler error.</li>
+<li>A condition that is <a href="../language/null.html">Null</a> is treated as <code>False</code>.</li>
+<li>After <a href="../reference/on-error.html">On Error Resume Next</a>, a condition that raises an error ends the loop.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates how many months it takes to save 400, starting with 120 and adding 75 each month.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Saved As Currency, Months As Long
+
+    Console.Show
+    Saved = 120
+    While Saved &lt; 400
+        Saved = Saved + 75
+        Months = Months + 1
+    Wend
+    Console.WriteLine "After " &amp; Months &amp; " months: " &amp; Saved
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>After 4 months: 420</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/do-loop.html">Do...Loop</a><a href="../reference/for-next.html">For...Next</a><a href="../learn/loops.html">Lesson: Loops</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/do-loop.html">&larr; Do...Loop</a><a class="next" href="../reference/with.html">With &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

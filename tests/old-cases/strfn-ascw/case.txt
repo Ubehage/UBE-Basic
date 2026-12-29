@@ -1,0 +1,4 @@
+# AscW: the code of the first character, 0 to 65535 (owner 2026-12-09; VB6 gives -1 for FFFF).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

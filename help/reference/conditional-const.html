@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/conditional-const.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>#Const - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/conditional-const.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditional compilation</p>
+<header class="page-head"><h1>#Const</h1><div class="metadata"><span class="badge language">Directive</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Defines a constant for #If.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>#Const name = value</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of the constant.</dd>
+<dt><code>value</code></dt><dd>A number, a string, <code>True</code> or <code>False</code>, or an expression that consists of other compiler constants and operators.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The constant can be used only in <a href="../reference/conditional-if.html">#If</a> and <code>#Const</code> lines, not in statements. To define a constant for use in statements, use <a href="../reference/const.html">Const</a>.</li>
+<li>The constant applies to the module that contains it, from the line of its definition. Before that line, its value is 0.</li>
+<li>A <code>#Const</code> line in a block that is excluded by <a href="../reference/conditional-if.html">#If</a> has no effect.</li>
+<li>To define constants for the whole project, add a line to the <a href="../compiler/project-files.html">project file</a>: <code>CondComp="DEMO = 1 : LEVEL = 3"</code>.</li>
+<li>To define constants for a single build, use the <a href="../compiler/command-line.html">command line</a>: <code>ube Shop.ube Shop.exe -d DEMO=1:LEVEL=3</code>. These values take precedence over those in the project file. In both places, only whole numbers are allowed.</li>
+<li>A <code>#Const</code> with the same name takes precedence over both in its module.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, a compiler constant determines how much progress information the program prints.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+#Const LEVEL = 2                         ' 0 quiet, 1 short, 2 all
+
+Sub Main()
+    Dim i As Long, Sum As Long
+
+    Console.Show
+    For i = 1 To 3
+        Sum = Sum + i * i
+#If LEVEL &gt;= 2 Then
+        Console.WriteLine "step " &amp; i &amp; ", sum " &amp; Sum
+#End If
+    Next i
+#If LEVEL &gt;= 1 Then
+    Console.WriteLine "ready"
+#End If
+    Console.WriteLine Sum
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>step 1, sum 1
+step 2, sum 5
+step 3, sum 14
+ready
+14</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/conditional-if.html">#If...#End If</a><a href="../tables/compiler-constants.html">Compiler constants</a><a href="../compiler/command-line.html">Command line</a><a href="../reference/const.html">Const</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/conditional-if.html">&larr; #If...#End If</a><a class="next" href="../tables/compiler-constants.html">Compiler constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

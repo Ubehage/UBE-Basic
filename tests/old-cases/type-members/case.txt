@@ -1,0 +1,3 @@
+# Members of every whole-number type keep their own values.
+compiler-exit = 0
+program-exit = 1

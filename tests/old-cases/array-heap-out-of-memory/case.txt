@@ -1,0 +1,4 @@
+# No memory for a large array is error 7 (VB6 calls it Out of memory) in the caller; the statement is abandoned.
+compiler-exit = 0
+program-exit = 75
+program-memory-limit = 100

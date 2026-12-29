@@ -1,0 +1,5 @@
+# Mid(W(0), 2, 1) = "Z" on an element of the array a Variant holds, as VB6 (0.0.187; refused before).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

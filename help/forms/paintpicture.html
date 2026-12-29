@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/paintpicture.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PaintPicture - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/paintpicture.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>PaintPicture</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Draws a picture, optionally stretched or mirrored.</p>
+<!-- body -->
+<section id="overview">
+<p>Draws a picture or a part of it on a form, a picture box or the printer, in its original size, stretched or mirrored.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>[object.]PaintPicture picture, x1, y1[, [width1][, [height1][, [x2][, _
+    [y2][, [width2][, [height2][, opcode]]]]]]]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form, a <a href="../forms/picturebox.html">PictureBox</a> or a <a href="../forms/printer.html">Printer</a>. If omitted, the form that contains the code.</dd>
+<dt><code>picture</code></dt><dd>A <a href="../forms/stdpicture.html">StdPicture</a>, or the <code>Picture</code> or <code>Image</code> property of a form or control.</dd>
+<dt><code>x1, y1</code></dt><dd>The position of the upper left corner of the picture on the object.</dd>
+<dt><code>width1, height1</code></dt><dd>The size in which the picture is drawn. If omitted, the original size of the part that is drawn.</dd>
+<dt><code>x2, y2</code></dt><dd>The upper left corner of the part of the picture to draw. If omitted, 0, 0.</dd>
+<dt><code>width2, height2</code></dt><dd>The size of that part. If omitted, the whole picture is drawn.</dd>
+<dt><code>opcode</code></dt><dd>How the pixels are combined with the existing drawing. If omitted, <code>vbSrcCopy</code>, which replaces the existing pixels. <a href="../forms/drawing-constants.html">Drawing constants</a> lists the other values.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>All positions and sizes are in the units of the object on which the picture is drawn. This includes <code>x2</code>, <code>y2</code>, <code>width2</code> and <code>height2</code>. The method does not change <code>CurrentX</code> and <code>CurrentY</code>.</li>
+<li><strong>Mirroring:</strong> a negative <code>width1</code> mirrors the picture horizontally, and a negative <code>height1</code> mirrors it vertically. <code>x1</code> or <code>y1</code> then specifies the last pixel column or row of the area instead of the first. With <code>ScaleMode = vbPixels</code>, <code>PaintPicture p, x + w - 1, y, -w, h</code> covers the same area as <code>PaintPicture p, x, y, w, h</code>.</li>
+<li><strong>Stretching:</strong> pixels are repeated or omitted without interpolation. Sharp edges stay sharp, but a photo that is reduced considerably looks coarse.</li>
+<li><code>opcode</code> applies only to bitmaps. For icons and metafiles, any value other than <code>vbSrcCopy</code> raises error 5.</li>
+<li>An icon is drawn with its transparent areas. It is always drawn as a whole, even if <code>x2</code>, <code>y2</code>, <code>width2</code> or <code>height2</code> select a part of it.</li>
+<li>On a printer, the original size is the size that the picture has on the screen, not one printer dot per pixel.</li>
+<li>A metafile is drawn by executing its drawing commands.</li>
+<li>To fill a form with a small pattern, call <code>PaintPicture</code> in two nested loops that place the copies side by side.</li>
+</ul>
+<p>The <code>Width</code> and <code>Height</code> properties of a picture are in 1/100 millimeter. <code>ScaleX(p.Width, vbHimetric)</code> returns the width in the units of the form; see <a href="../forms/coordinates.html#convert">Coordinates</a>.</p>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>5</td><td>The width or height is 0, or <code>opcode</code> is not <code>vbSrcCopy</code> for an icon or a metafile.</td></tr>
+<tr><td>91</td><td><code>picture</code> is Nothing.</td></tr>
+<tr><td>481</td><td><code>picture</code> is empty.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program draws a row of houses on a shore in a hidden <a href="../forms/picturebox.html">PictureBox</a>. It then paints this drawing on the form twice: in its original size, and mirrored at half the height as the reflection in a lake.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="lake" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FLake.Show
+End Sub</code></pre>
+<p class="file-name">FLake.frm</p>
+<pre data-example="lake" data-file="FLake.frm"><code>VERSION 5.00
+Begin VB.Form FLake
+   AutoRedraw      =   -1
+   Caption         =   "Lake"
+   ClientHeight    =   3600
+   ClientWidth     =   6000
+   ScaleMode       =   3
+   StartUpPosition =   2
+   Begin VB.PictureBox picShore
+      AutoRedraw      =   -1
+      BackColor       =   &amp;H00FFE0C0&amp;
+      BorderStyle     =   0
+      Height          =   2400
+      Left            =   0
+      ScaleMode       =   3
+      TabIndex        =   0
+      Top             =   0
+      Visible         =   0
+      Width           =   6000
+   End
+End
+Attribute VB_Name = "FLake"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Dim Row As Long
+
+    DrawShore
+    ' The shore in its original size: 400 x 160 pixels
+    PaintPicture picShore.Image, 0, 0
+    ' The same picture upside down and half as high. The height is negative, so
+    ' y is the last pixel row of the area: rows 160 to 239
+    PaintPicture picShore.Image, 0, 239, 400, -80
+    ' Waves: every fourth line of the water is blue
+    For Row = 162 To 238 Step 4
+        Line (0, Row)-(400, Row), RGB(60, 110, 170)
+    Next
+End Sub
+
+Private Sub DrawShore()
+    Dim k As Long, X As Long
+
+    With picShore
+        .FillStyle = vbFSSolid
+        .FillColor = vbYellow
+        picShore.Circle (330, 40), 18, vbYellow
+        For k = 0 To 3
+            X = 30 + k * 85
+            ' A house: the wall, the door and the roof
+            picShore.Line (X, 100)-(X + 50, 159), RGB(170, 60 + k * 30, 50), BF
+            picShore.Line (X + 20, 130)-(X + 30, 159), vbWhite, BF
+            .DrawWidth = 3
+            picShore.Line (X - 6, 100)-(X + 25, 70), RGB(70, 50, 40)
+            picShore.Line -(X + 56, 100), RGB(70, 50, 40)
+            .DrawWidth = 1
+        Next
+    End With
+End Sub</code></pre>
+<p>The window displays four houses and the sun, with their reflection below. Horizontal lines over the reflection represent the waves.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/stdpicture.html">StdPicture</a><a href="../forms/loadpicture.html">LoadPicture</a><a href="../forms/picturebox.html">PictureBox</a><a href="../forms/scale.html">Scale members</a><a href="../forms/drawing-constants.html">Drawing constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/textwidth-textheight.html">&larr; TextWidth and TextHeight</a><a class="next" href="../forms/pens-fills.html">Pen and fill properties &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

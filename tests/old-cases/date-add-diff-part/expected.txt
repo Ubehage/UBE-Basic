@@ -1,0 +1,89 @@
+DA d 1: 46368.604224537 err 0
+DA D up: 46368.604224537 err 0
+DA d -1: 46366.604224537 err 0
+DA d 1.5: 46368.604224537 err 0
+DA d 2.5: 46369.604224537 err 0
+DA d -1.5: 46366.604224537 err 0
+DA d 0.4: 46367.604224537 err 0
+DA y 1: 46368.604224537 err 0
+DA w 1: 46368.604224537 err 0
+DA ww 1: 46374.604224537 err 0
+DA m 1: 46398.604224537 err 0
+DA m jan31: 46081.6041666667 err 0
+DA m jan31 leap: 45351 err 0
+DA m -1 mar31: 46081 err 0
+DA q 1: 46446 err 0
+DA yyyy feb29: 45716 err 0
+DA yyyy -1: 46002.604224537 err 0
+DA h 1: 46367.6458912037 err 0
+DA n 1: 46367.6049189815 err 0
+DA s 1: 46367.6042361111 err 0
+DA s 0.5: 46367.604224537 err 0
+DA n 0.5: 46367.604224537 err 0
+DA h 1.5: 46367.6458912037 err 0
+DA h neg: -1.29166666666667 err 0
+DA h neg2: 8.33333333333333E-02 err 0
+DA d neg: 0.25 err 0
+DA d -2 neg: -2.25 err 0
+DA s neg: -1.99998842592593 err 0
+DA h -1 zero: -1.95833333333333 err 0
+DA h -1 zero6: -1.95833333333333 err 0
+DA m neg: 30.25 err 0
+DA d max: - err 5
+DA d min: - err 5
+DA yyyy big: - err 5
+DA x: - err 5
+DA empty: - err 5
+DA space: - err 5
+DA str date: 46368 err 0
+DD d: 1 err 0
+DD d rev: -1 err 0
+DD y: 1 err 0
+DD yyyy: 1 err 0
+DD yyyy rev: -1 err 0
+DD m: 1 err 0
+DD q: 1 err 0
+DD h: 1 err 0
+DD n: 1 err 0
+DD s: 1 err 0
+DD w: 1 err 0
+DD w2: 2 err 0
+DD ww: 1 err 0
+DD ww mon: 0 err 0
+DD ww mon2: 1 err 0
+DD ww same: 0 err 0
+DD ww rev: -2 err 0
+DD w rev: -2 err 0
+DD d neg: 1 err 0
+DD d neg2: 0 err 0
+DD h neg: 18 err 0
+DD h neg2: 12 err 0
+DD s max: 312413673600 err 0
+DD n max: 5206894560 err 0
+DD s round: 1 err 0
+DD s round2: 2 err 0
+DD s 0.99999: 86400 err 0
+DD x: - err 5
+DD str: 14 err 0
+DD ww 8: - err 5
+DP yyyy: 2026 err 0
+DP q: 4 err 0
+DP m: 12 err 0
+DP y: 345 err 0
+DP d: 11 err 0
+DP w: 6 err 0
+DP w mon: 5 err 0
+DP ww: 50 err 0
+DP ww jan1: 1 err 0
+DP ww dec31: 53 err 0
+DP ww iso 2027: 53 err 0
+DP ww iso 2026: 53 err 0
+DP ww full: 1 err 0
+DP ww full2: 52 err 0
+DP ww 1 4: - err 5
+DP h: 14 err 0
+DP n: 30 err 0
+DP s: 5 err 0
+DP h neg: 6 err 0
+DP x: - err 5
+DP s round: 0 err 0

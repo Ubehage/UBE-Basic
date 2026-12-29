@@ -1,0 +1,5 @@
+Type=Exe
+Module=CondComp; CondComp.bas
+Name="CondComp"
+CondComp="PN = 5 : PX = -3"
+Console=Yes

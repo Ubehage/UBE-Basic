@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/chr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Chr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/chr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>Chr</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the character with a given character code.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Chr$(code)      Chr(code)
+ChrW$(code)     ChrW(code)
+ChrA$(code)     ChrA(code)
+ChrB$(code)     ChrB(code)</code></pre>
+<dl>
+<dt><code>code</code></dt><dd>The <a href="../about/glossary.html#character-code">character code</a>.</dd>
+</dl>
+<table>
+<tr><th>Function</th><th>Codes</th><th>Returns</th></tr>
+<tr><td><code>Chr$</code></td><td>0 to 65535</td><td>The character with this Unicode code</td></tr>
+<tr><td><code>ChrW$</code></td><td>-32768 to 1114111</td><td>The same, and also characters above 65535, such as emoji</td></tr>
+<tr><td><code>ChrA$</code></td><td>0 to 255</td><td>The character with this code in the Western code page, Windows-1252</td></tr>
+<tr><td><code>ChrB$</code></td><td>0 to 255</td><td>A string that contains a single byte</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Use <code>Chr$</code> for characters that cannot be typed in the source code: <code>Chr$(34)</code> returns a quotation mark, and <code>Chr$(7)</code> the bell character. For line breaks and tabs there are <a href="../reference/text-constants.html">constants</a>, such as <code>vbCrLf</code> and <code>vbTab</code>.</li>
+<li><code>Chr$(97)</code> to <code>Chr$(122)</code> return "a" to "z". For other characters, see <a href="../tables/character-codes.html">Character codes</a>.</li>
+<li>A code outside the range raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). <code>ChrB$</code> raises error 6 (Overflow) instead.</li>
+<li>A character with a code above 65535 is stored as two 16-bit values, so <code>Len(ChrW$(128512))</code> returns 2. See <a href="../language/unicode.html">Characters and bytes</a>.</li>
+<li><code>ChrW$</code> adds 65536 to a negative code, so -1 is equivalent to 65535. Legacy programs use such codes.</li>
+<li><code>ChrB$</code> returns half a character, because a character consists of two bytes. Two concatenated bytes form a complete character: <code>ChrB$(65) &amp; ChrB$(0)</code> is "A".</li>
+<li>The functions with and without <code>$</code> return the same string. The inverse function is <a href="../reference/asc.html">Asc</a>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In VB6, <code>Chr</code> uses the code page of the computer and accepts codes up to 255 on a computer with Western settings: <code>Chr(128)</code> returns "€". In UBE, use <code>ChrA$(128)</code> or <code>Chr$(8364)</code>, which return "€" on every computer. Codes 0 to 127 represent the same characters in both.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program encrypts a message by replacing each letter with the one three positions later in the alphabet (a Caesar cipher).</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Message As String, Secret As String, Index As Long, Code As Long
+
+    Console.Show
+    Message = "MEET ME AT TWELVE"
+    For Index = 1 To Len(Message)
+        Code = Asc(Mid$(Message, Index, 1))
+        If Code &gt;= 65 And Code &lt;= 90 Then
+            ' Z is followed by A
+            Code = (Code - 65 + 3) Mod 26 + 65
+        End If
+        Secret = Secret &amp; Chr$(Code)
+    Next Index
+    ' Chr$(34) is a quotation mark
+    Console.WriteLine Chr$(34) &amp; Secret &amp; Chr$(34)
+    Console.WriteLine "Price: 5 " &amp; Chr$(8364)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>"PHHW PH DW WZHOYH"
+Price: 5 €</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/asc.html">Asc</a><a href="../reference/text-constants.html">String constants</a><a href="../tables/character-codes.html">Character codes</a><a href="../language/unicode.html">Characters and bytes</a><a href="../reference/string-function.html">String function</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/asc.html">&larr; Asc</a><a class="next" href="../language/unicode.html">Characters and bytes &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

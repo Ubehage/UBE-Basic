@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="platforms/locale.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Regional settings - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#platforms/locale.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../platforms/index.html">Windows and Linux</a></p>
+<header class="page-head"><h1>Regional settings</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Which functions depend on the regional settings of the computer.</p>
+<!-- body -->
+<section id="overview">
+<p>The regional settings of a computer define the decimal and thousands separators, the order of day, month and year, the names of months and weekdays, and the currency. In UBE, functions that format values for people use these settings. Functions that convert values for programs do not, so their results are the same on every computer.</p>
+<table>
+<tr><th>Depends on the regional settings</th><th>Same result on every computer</th></tr>
+<tr><td><a href="../reference/format.html">Format</a>, <a href="../reference/formatnumber.html">FormatNumber</a>, <a href="../reference/formatcurrency.html">FormatCurrency</a>, <a href="../reference/formatpercent.html">FormatPercent</a>, <a href="../reference/formatdatetime.html">FormatDateTime</a></td><td><a href="../reference/cstr.html">CStr</a>, <a href="../reference/str.html">Str</a> and concatenation with <code>&amp;</code></td></tr>
+<tr><td><a href="../reference/monthname.html">MonthName</a>, <a href="../reference/weekdayname.html">WeekdayName</a></td><td><a href="../reference/cdbl.html">CDbl</a>, <a href="../reference/val.html">Val</a>, <a href="../reference/isnumeric.html">IsNumeric</a>, <a href="../reference/cdate.html">CDate</a>, <a href="../reference/isdate.html">IsDate</a></td></tr>
+<tr><td>The first day of the week, if <code>vbUseSystem</code> is specified</td><td><a href="../reference/print-file.html">Print #</a>, <a href="../reference/write-file.html">Write #</a>, <a href="../reference/input-file.html">Input #</a> and the console</td></tr>
+<tr><td>The sort order of strings in <a href="../reference/option-compare.html">case-insensitive comparisons</a></td><td>True, False and error descriptions, which are always in English</td></tr>
+</table>
+</section>
+<section><h2 id="example">Example</h2>
+<p>This program writes the same number and date with functions of both groups.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Price As Double, Day1 As Date
+
+    Console.Show
+    Price = 1234.5
+    Day1 = #12/31/2026#
+    Console.WriteLine "For people:   " &amp; Format$(Price, "#,##0.00") &amp; "   " &amp; _
+        Format$(Day1, "Short Date") &amp; "   " &amp; MonthName(12)
+    Console.WriteLine "For programs: " &amp; CStr(Price) &amp; "   " &amp; CStr(Day1)
+End Sub</code></pre>
+<h3>Output with Danish regional settings</h3>
+<pre class="output" data-output="main" data-varies><code>For people:   1.234,50   31-12-2026   december
+For programs: 1234.5   2026-12-31</code></pre>
+<p>The first line depends on the regional settings of your computer. The second line is the same on every computer.</p>
+</section>
+<section><h2 id="rule">Choosing the right function</h2>
+<ul>
+<li>To <strong>display</strong> values, use <code>Format</code> and the related functions.</li>
+<li>To <strong>store or transfer</strong> values, use <code>CStr</code>, <code>Print #</code> or <code>Write #</code>. A file written on a Danish computer can then be read on an American one.</li>
+<li>Do not convert the result of <code>Format</code> back to a number. <code>CDbl</code> always interprets a point as the decimal separator and a comma as the thousands separator: <code>CDbl("2,5")</code> returns 25, and <code>CDbl("1.234,50")</code> returns 1.2345.</li>
+</ul>
+<h3>Numbers entered by the user</h3>
+<p>A Danish user enters <code>2,5</code>. Replace the comma with a point before you convert the string: <code>CDbl(Replace(Answer, ",", "."))</code>. This works only if the user enters no thousands separators, so state the expected format in the prompt.</p>
+</section>
+<section><h2 id="years">Two-digit years</h2>
+<p><a href="../reference/dateserial.html">DateSerial</a> does not add a century: <code>DateSerial(26, 1, 1)</code> returns a date in the year 26. Use four-digit years in the source code, and ask the user for four-digit years.</p>
+</section>
+<section><h2 id="where">Source of the settings</h2>
+<h3>Windows</h3>
+<p>UBE uses the region in the Windows settings of the user, including all changes that the user has made to its formats. A change takes effect immediately, even in a program that is already running.</p>
+<h3>Linux</h3>
+<p>UBE reads the settings from <a href="../about/glossary.html#environment-variable">environment variables</a>. <code>LANG=da_DK.UTF-8</code> selects all settings. The following variables override <code>LANG</code> for one group of settings, and <code>LC_ALL</code> overrides all of them:</p>
+<table>
+<tr><th>Variable</th><th>Settings</th></tr>
+<tr><td><code>LC_NUMERIC</code></td><td>Decimal and thousands separators</td></tr>
+<tr><td><code>LC_MONETARY</code></td><td>Currency</td></tr>
+<tr><td><code>LC_TIME</code></td><td>Dates, times, names of months and weekdays</td></tr>
+<tr><td><code>LC_COLLATE</code></td><td>Sort order of strings</td></tr>
+</table>
+<p>UBE contains a table of 275 languages and regions with the values that Windows uses, so a program with Danish settings produces the same output on both systems. For an unknown name, and for <code>C</code>, UBE uses the settings for American English.</p>
+<p>To test a program with other settings on Linux, set the variable when you start it: <code>LANG=de_DE.UTF-8 ./Shop</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/formatting.html">Formatting values</a><a href="../language/values-as-text.html">Conversion to strings</a><a href="../language/text-comparison.html">Comparing and sorting strings</a><a href="../language/unicode.html">Characters and bytes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../platforms/paths.html">&larr; Paths and files</a><a class="next" href="../platforms/portable-code.html">Writing for both systems &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

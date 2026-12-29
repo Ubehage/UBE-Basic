@@ -1,0 +1,4 @@
+# Call with a field of the object an element holds (Call A(1).Name): a field cannot be called.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(13,13): error: Name is a field of the object; it cannot be called.

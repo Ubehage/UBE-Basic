@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/folders.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Files and folders on disk - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/folders.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>Files and folders on disk</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Find, copy, rename and delete files, and manage folders.</p>
+<!-- body -->
+<section id="overview">
+<p>These functions and statements manage files and folders: they test whether a file exists, and read or change names, sizes, dates and attributes. To read or write the contents of files, see <a href="../library/files.html">Working with files</a>.</p>
+<table>
+<tr><th>Task</th><th>Use</th></tr>
+<tr><td>Test whether a file exists, or list files</td><td><a href="../reference/dir.html">Dir</a></td></tr>
+<tr><td>Copy, rename or move, or delete a file</td><td><a href="../reference/filecopy.html">FileCopy</a>, <a href="../reference/name-statement.html">Name</a>, <a href="../reference/kill.html">Kill</a></td></tr>
+<tr><td>Get the size or the date of a file</td><td><a href="../reference/filelen.html">FileLen</a>, <a href="../reference/filedatetime.html">FileDateTime</a></td></tr>
+<tr><td>Get or set attributes such as read-only</td><td><a href="../reference/getattr.html">GetAttr</a>, <a href="../reference/setattr.html">SetAttr</a></td></tr>
+<tr><td>Create or remove a folder</td><td><a href="../reference/mkdir.html">MkDir</a>, <a href="../reference/rmdir.html">RmDir</a></td></tr>
+<tr><td>Get or change the current folder</td><td><a href="../reference/curdir.html">CurDir</a>, <a href="../reference/chdir.html">ChDir</a>, <a href="../reference/chdrive.html">ChDrive</a></td></tr>
+<tr><td>Get the folder that contains the program</td><td><a href="../reference/app.html">App.Path</a></td></tr>
+</table>
+</section>
+<section><h2 id="paths">Names and paths</h2>
+<p>A path specifies the location of a file. <code>C:\Work\plan.txt</code> is an absolute path. <code>plan.txt</code> is relative to the <a href="../about/glossary.html#current-folder">current folder</a>, and <code>Old\plan.txt</code> refers to a file in its subfolder <code>Old</code>. <code>..</code> refers to the parent folder.</p>
+<ul>
+<li>Both <code>\</code> and <code>/</code> can be used as the path separator on Windows and on Linux. A program that uses <code>App.Path &amp; "\data.txt"</code> also works on Linux.</li>
+<li>Paths can be longer than 260 characters and can contain letters of any language.</li>
+<li>On Linux, a drive letter refers to the root folder <code>/</code>, and an existing file is found even if the case of its name differs. See <a href="../platforms/paths.html">Paths and files</a>.</li>
+</ul>
+</section>
+<section><h2 id="example">Example</h2>
+<p>This program creates a folder with three files, renames one of them, lists the files with their sizes, and then deletes the files and the folder.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub MakeFile(ByVal Path As String, ByVal Text As String)
+    Open Path For Output As #1
+    Print #1, Text
+    Close #1
+End Sub
+
+Sub Main()
+    Dim FileName As String, Total As LongLong
+
+    Console.Show
+    MkDir "letters"
+    MakeFile "letters\anna.txt", "Dear Anna, thank you for the book."
+    MakeFile "letters\ben.txt", "Hello Ben!"
+    MakeFile "letters\bank.txt", "Please close my account."
+    Name "letters\ben.txt" As "letters\benjamin.txt"
+
+    FileName = Dir("letters\*.txt")             ' the first file
+    Do While FileName &lt;&gt; ""
+        Console.WriteLine FileName &amp; ", " &amp; FileLen("letters\" &amp; FileName)
+        Total = Total + FileLen("letters\" &amp; FileName)
+        FileName = Dir                          ' the next file
+    Loop
+    Console.WriteLine "Together " &amp; Total &amp; " bytes"
+
+    Kill "letters\*.txt"                        ' RmDir needs an empty folder
+    RmDir "letters"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>anna.txt, 36
+bank.txt, 26
+benjamin.txt, 12
+Together 74 bytes</code></pre>
+</section>
+<section><h2 id="care">Precautions</h2>
+<ul>
+<li><a href="../reference/kill.html">Kill</a> deletes files permanently. They are not moved to the recycle bin.</li>
+<li><a href="../reference/filecopy.html">FileCopy</a> overwrites an existing file. <a href="../reference/name-statement.html">Name</a> does not.</li>
+<li>Another program can delete a file after you have tested that it exists. Handle the <a href="../tables/error-numbers.html">error</a> as well.</li>
+</ul>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a program that prompts for the name of a folder and lists its contents without deleting anything.</li>
+<li>Print the date of each file as well, with <a href="../reference/filedatetime.html">FileDateTime</a>.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/dir.html">Dir</a><a href="../examples/find-files.html">Finding files</a><a href="../library/files.html">Working with files</a><a href="../platforms/paths.html">Paths and files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/fileattr.html">&larr; FileAttr</a><a class="next" href="../reference/dir.html">Dir &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

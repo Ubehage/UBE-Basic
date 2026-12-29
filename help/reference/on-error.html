@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/on-error.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>On Error - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/on-error.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Errors</p>
+<header class="page-head"><h1>On Error</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Enables or disables an error handler.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>On Error GoTo label
+On Error Resume Next
+On Error GoTo 0
+On Error GoTo -1</code></pre>
+<dl>
+<dt><code>On Error GoTo label</code></dt><dd>Enables an <a href="../about/glossary.html#error-handler">error handler</a>: when an error occurs, execution continues at <code>label</code>, a <a href="../language/labels.html">label</a> or line number in the same procedure.</dd>
+<dt><code>On Error Resume Next</code></dt><dd>When an error occurs, it is stored in <a href="../reference/err.html">Err</a>, and execution continues with the next statement.</dd>
+<dt><code>On Error GoTo 0</code></dt><dd>Disables error handling in the procedure. Errors are passed to the caller again.</dd>
+<dt><code>On Error GoTo -1</code></dt><dd>Ends the handling of the current error without <a href="../reference/resume.html">Resume</a>, so that the procedure can handle another error.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The statement applies only to the procedure that contains it, from the time it is executed until the next <code>On Error</code> or the end of the procedure. It also applies to errors in called procedures that do not handle them.</li>
+<li>Every form of the statement clears <code>Err</code>.</li>
+<li>While an error handler is active, the procedure does not handle another error; it is passed to the caller. The handler remains active until <a href="../reference/resume.html">Resume</a> or <code>On Error GoTo -1</code> is executed or the procedure returns.</li>
+<li>Place <a href="../reference/exit.html">Exit Sub</a> or <code>Exit Function</code> before the label, so that the handler is not executed when no error has occurred.</li>
+<li>After <code>On Error Resume Next</code>, if a function call in an assignment raises an error, nothing is assigned: the variable keeps its previous value.</li>
+<li>If the condition of an <a href="../reference/if.html">If</a> statement or a loop raises an error under <code>On Error Resume Next</code>, it is treated as <code>False</code>, so a loop ends. If an error occurs in the test value of <a href="../reference/select-case.html">Select Case</a>, <code>Case Else</code> is executed.</li>
+<li>Two faults cannot be handled: exhausting the <a href="../about/glossary.html#stack">stack</a> through unlimited recursion, and accessing memory at an invalid address. The program terminates.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In VB6, if the condition of an <code>If</code> statement raises an error under <code>On Error Resume Next</code>, the <code>Then</code> block is executed. In UBE, it is not. The legacy form <code>On Local Error</code> is not supported.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program converts strings to numbers. The function handles invalid input with an error handler; <code>Main</code> uses <code>On Error Resume Next</code> for a single statement.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function Twice(ByVal Typed As String) As String
+    On Error GoTo Failed
+    Twice = CInt(Typed) * 2
+    Exit Function                        ' do not continue into Failed
+
+Failed:
+    If Err.Number = 13 Then
+        Twice = "not a number"
+    Else
+        Twice = Err.Description
+    End If
+End Function
+
+Sub Main()
+    Dim Size1 As Long
+
+    Console.Show
+    Console.WriteLine "21: " &amp; Twice("21")
+    Console.WriteLine "abc: " &amp; Twice("abc")
+    Console.WriteLine "99999: " &amp; Twice("99999")
+
+    Size1 = -1
+    On Error Resume Next
+    Size1 = FileLen("no-such-file.txt")
+    Console.WriteLine "Size " &amp; Size1 &amp; ", error " &amp; Err.Number
+    On Error GoTo 0
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>21: 42
+abc: not a number
+99999: Overflow
+Size -1, error 53</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/errors.html">How errors work</a><a href="../reference/resume.html">Resume</a><a href="../reference/err.html">Err object</a><a href="../reference/lasterror.html">LastError object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/errors.html">&larr; How errors work</a><a class="next" href="../reference/resume.html">Resume &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

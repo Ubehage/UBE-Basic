@@ -1,0 +1,3 @@
+# A bound may be any constant expression.
+compiler-exit = 0
+program-exit = 76

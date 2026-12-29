@@ -1,0 +1,5 @@
+# After a taken branch an #ElseIf's condition is not worked out, but its shape is read, an unknown function's arguments
+# too: Foo(1 +) is no expression (VB6: Expected: expression, measured 2026-12-24, scratchpad t301\fix2\vb6\c1).
+# 0.0.301 fix round 1 passed over an unknown function's parentheses.
+compiler-exit = 1
+message = {source}(3,16): error: A value is expected here, not ).

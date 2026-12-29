@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/npv.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>NPV - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/npv.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Financial functions</p>
+<header class="page-head"><h1>NPV</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the net present value of an investment with varying cash flows.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>NPV(rate, values())</code></pre>
+<dl>
+<dt><code>rate</code></dt><dd>The discount rate per period, as a fraction: the interest rate that the money would earn elsewhere.</dd>
+<dt><code>values()</code></dt><dd>An array of <a href="../reference/double.html">Double</a> that contains the amount for each period, in chronological order. Payments are negative, receipts are positive.</dd>
+</dl>
+<p>Returns the total value of all amounts today. If it is greater than 0, the return on the investment is higher than <code>rate</code>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The first element is discounted by one period, because it is due at the end of the first period. Do not include an amount that is paid today in the array; add it to the result, as in the example.</li>
+<li>The array must contain an element for every period. Use 0 for a period without an amount.</li>
+<li>The array must have one dimension and can have any lower bound. If its elements are not of type Double, a compiler error occurs.</li>
+<li>If the array has no elements or <code>rate</code> is -1, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised.</li>
+<li>If all amounts are equal, use <a href="../reference/pv.html">PV</a> instead.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>Solar panels cost 10,000 today and save a different amount each year. This program compares them with a bank account at 5 percent interest.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Savings(1 To 5) As Double, Gain As Double
+
+    Console.Show
+    Savings(1) = 2000: Savings(2) = 2400: Savings(3) = 2600
+    Savings(4) = 2700: Savings(5) = 2700
+    ' The 10,000 is paid today, so it is not in the array
+    Gain = NPV(0.05, Savings) - 10000
+    Console.WriteLine "Worth today: " &amp; Round(Gain, 2)
+    If Gain &gt; 0 Then
+        Console.WriteLine "Better than the bank."
+    Else
+        Console.WriteLine "The bank is better."
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Worth today: 664.43
+Better than the bank.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/irr.html">IRR</a><a href="../reference/mirr.html">MIRR</a><a href="../reference/pv.html">PV</a><a href="../library/financial.html">Financial functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/fv.html">&larr; FV</a><a class="next" href="../reference/irr.html">IRR &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

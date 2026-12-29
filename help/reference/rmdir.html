@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/rmdir.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RmDir - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/rmdir.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>RmDir</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Removes an empty folder.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>RmDir path</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The folder to remove. It must be empty.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the folder is not empty, <a href="../tables/error-numbers.html">error 75</a> (Path/File access error) is raised. Delete its files with <a href="../reference/kill.html">Kill</a> and its subfolders with <code>RmDir</code> first. <code>Kill</code> skips hidden files, which also prevent the folder from being removed.</li>
+<li>On Windows, the current folder cannot be removed; this also raises <a href="../tables/error-numbers.html">error 75</a> (Path/File access error). Change to another folder with <a href="../reference/chdir.html">ChDir</a> first.</li>
+<li>If the folder does not exist, the path refers to a file or the name is empty, <a href="../tables/error-numbers.html">error 76</a> (Path not found) is raised.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program defines a procedure that removes a folder and all its contents. It calls itself for each subfolder, which is called <a href="../learn/recursion.html">recursion</a>.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub RemoveAll(ByVal Folder As String)
+    Dim Item As String, Items As New Collection, Entry As Variant
+
+    ' Read all names first: Dir supports only one search at a time
+    Item = Dir(Folder &amp; "\*", vbDirectory)
+    Do While Item &lt;&gt; ""
+        If Item &lt;&gt; "." And Item &lt;&gt; ".." Then Items.Add Folder &amp; "\" &amp; Item
+        Item = Dir
+    Loop
+    For Each Entry In Items
+        If GetAttr(Entry) And vbDirectory Then
+            RemoveAll Entry
+        Else
+            Kill Entry
+        End If
+    Next
+    RmDir Folder
+    Console.WriteLine "Removed " &amp; Folder
+End Sub
+
+Sub Main()
+    Console.Show
+    MkDir "trip"
+    MkDir "trip\day1"
+    MkDir "trip\day2"
+    Open "trip\list.txt" For Output As #1: Close #1
+    Open "trip\day2\map.txt" For Output As #1: Close #1
+    RemoveAll "trip"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Removed trip\day1
+Removed trip\day2
+Removed trip</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/mkdir.html">MkDir</a><a href="../reference/kill.html">Kill</a><a href="../reference/dir.html">Dir</a><a href="../reference/chdir.html">ChDir</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/mkdir.html">&larr; MkDir</a><a class="next" href="../reference/chdir.html">ChDir &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

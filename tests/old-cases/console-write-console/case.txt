@@ -1,0 +1,10 @@
+# Text to a real console (one without a window, 120 columns; console-host.exe) goes through the console as
+# UTF-16: a long line in several pieces, wrapped by the console (a full row, then the line end, shows an empty row).
+compiler-exit = 0
+program-exit = 4
+program-console = yes
+program-output = expected.txt
+# A console program (Console=Yes, since 0.0.130): it runs in a console of its own, or with no window at all.
+source = Program.UBE
+# Linux: a terminal gets the text as written (it wraps it itself), lines ending in CR LF.
+linux-program-output = output-linux.txt

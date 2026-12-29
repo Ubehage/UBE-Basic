@@ -1,0 +1,183 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/printing.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Printing - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/printing.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Screen, clipboard and printer</p>
+<header class="page-head"><h1>Printing</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Print a page, choose a printer and set the paper.</p>
+<!-- body -->
+<section id="overview">
+<p>To print, call the drawing methods of the <a href="../forms/printer.html">Printer</a> object, which are the same as those of a form, and then call <code>EndDoc</code>. This guide explains how to print a page, set margins, print several pages, and select the paper and the printer.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, everything in this guide works. The <code>Printer</code> object is not yet available on Linux.</p></aside>
+</section>
+<section id="first"><h2>The first page</h2>
+<pre><code>Printer.Print "Hello, paper"
+Printer.EndDoc</code></pre>
+<p>The document does not have to be opened. The first <code>Print</code> starts it, and <code>EndDoc</code> sends it to the printer. If <code>EndDoc</code> is not called, the document is printed when the program terminates.</p>
+</section>
+<section id="place"><h2>Units and margins</h2>
+<p>The default unit is the <a href="../about/glossary.html#twip">twip</a>. Millimeters are more convenient for paper. The properties <code>CurrentX</code> and <code>CurrentY</code> set the position of the next output:</p>
+<pre><code>Printer.ScaleMode = vbMillimeters
+Printer.Font.Name = "Arial"
+Printer.Font.Size = 16
+Printer.CurrentX = 20
+Printer.CurrentY = 15
+Printer.Print "Invoice 1048"
+Printer.Line (20, 25)-(Printer.ScaleWidth - 20, 25)</code></pre>
+<p>After each line, <code>CurrentX</code> is reset to 0, not to your margin. Set it before every line. The position <code>(0, 0)</code> is the upper-left corner of the printable area. Most printers cannot print on the outer few millimeters of the paper.</p>
+<p>To right-align a number, subtract its width from the position of the right edge:</p>
+<pre><code>Printer.CurrentX = 180 - Printer.TextWidth(Amount)
+Printer.Print Amount</code></pre>
+</section>
+<section id="pages"><h2>Several pages</h2>
+<p>If a line does not fit on the paper, <code>Print</code> starts a new page automatically and continues at its upper edge, without your margin and heading. For a page with a bottom margin, check before each line whether it still fits:</p>
+<pre><code>If Printer.CurrentY + Printer.TextHeight("X") &gt; Printer.ScaleHeight - 15 Then
+    Printer.NewPage
+    Printer.CurrentY = 15
+End If</code></pre>
+<p><code>Printer.Page</code> returns the number of the current page, which you can print in a footer such as "Page 2".</p>
+</section>
+<section id="paper"><h2>Paper and printer</h2>
+<p>Set the paper properties before the first output. After the first output on a page, setting them raises error 396:</p>
+<pre><code>Printer.PaperSize = vbPRPSA4
+Printer.Orientation = vbPRORLandscape
+Printer.Copies = 2</code></pre>
+<p>If the printer does not support a value, setting the property raises error 380. Some printers, such as "Microsoft Print to PDF", accept only the value 1 for <code>Copies</code>. Handle the error if the program can continue without the setting; see <a href="../language/errors.html">How errors work</a>. To use another printer, select it from the <a href="../forms/printers.html">Printers</a> collection.</p>
+</section>
+<section id="screen"><h2>Print preview</h2>
+<p>Write a procedure that draws on an object passed as an argument. The same procedure can then draw the page in a <a href="../forms/picturebox.html">PictureBox</a> as a preview, and on the printer:</p>
+<pre><code>Private Sub DrawPage(ByVal Target As Object)
+    Target.Print "Invoice 1048"
+End Sub</code></pre>
+<p>Call it with <code>DrawPage picPreview</code> or <code>DrawPage Printer</code>. Use the measuring methods of <code>Target</code> as well, because the width of a string differs slightly between the screen and the printer. Because font sizes are rounded to whole pixels on the screen, a page can also contain a different number of lines in the preview.</p>
+</section>
+<section id="advice"><h2>Recommendations</h2>
+<ul>
+<li>During development, use a printer that writes a file, such as "Microsoft Print to PDF" on Windows, to avoid wasting paper.</li>
+<li>If an error occurs within a document, call <code>Printer.KillDoc</code> to cancel it. If the user cancels in a dialog box of the printer driver, the next output raises error 482.</li>
+<li>Use fonts that are installed on every computer, such as Arial on Windows. If the printer does not have a font, a similar one is used.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a table of kilometers and miles on two A4 pages. The procedure <code>DrawPage</code> draws both the preview in the window and the printed pages. It returns the number of the row with which the next page starts.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="table" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTable.Show
+End Sub</code></pre>
+<p class="file-name">FTable.frm</p>
+<pre data-example="table" data-file="FTable.frm"><code>VERSION 5.00
+Begin VB.Form FTable
+   Caption         =   "Kilometers to miles"
+   ClientHeight    =   5100
+   ClientWidth     =   5400
+   StartUpPosition =   2
+   Begin VB.PictureBox picPreview
+      AutoRedraw      =   -1
+      BackColor       =   &amp;H00FFFFFF&amp;
+      Height          =   4635
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3285
+   End
+   Begin VB.CommandButton cmdPrint
+      Caption         =   "&amp;Print"
+      Height          =   375
+      Left            =   3840
+      TabIndex        =   1
+      Top             =   240
+      Width           =   1320
+   End
+   Begin VB.Label lblState
+      Height          =   735
+      Left            =   3840
+      TabIndex        =   2
+      Top             =   840
+      Width           =   1320
+   End
+End
+Attribute VB_Name = "FTable"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Const LastRow = 100
+Private Const Margin = 20           ' millimeters
+Private Const BottomLine = 270
+
+Private Sub Form_Load()
+    ' The preview uses the same coordinates as an A4 page in millimeters.
+    ' Its text is smaller by the same factor as the page.
+    picPreview.Scale (0, 0)-(210, 297)
+    DrawPage picPreview, 1, 1, picPreview.Width / 11906
+End Sub
+
+Private Sub cmdPrint_Click()
+    Dim Row As Long, Number As Long
+
+    On Error GoTo Failed
+    Printer.PaperSize = vbPRPSA4
+    Printer.ScaleMode = vbMillimeters
+    Row = 1
+    Do
+        Number = Number + 1
+        If Number &gt; 1 Then Printer.NewPage
+        Row = DrawPage(Printer, Row, Number, 1)
+    Loop While Row &lt;= LastRow
+    Printer.EndDoc
+    lblState.Caption = Number &amp; " pages printed"
+    Exit Sub
+
+Failed:
+    lblState.Caption = Err.Description
+    Printer.KillDoc
+End Sub
+
+' Draws one page, from the row First on. Returns the first row of the next page.
+Private Function DrawPage(ByVal Target As Object, ByVal First As Long, _
+    ByVal Number As Long, ByVal Factor As Single) As Long
+    Dim Row As Long
+
+    Target.FontName = "Arial"
+    Target.FontSize = 18 * Factor
+    Target.CurrentX = Margin
+    Target.CurrentY = Margin
+    Target.Print "Kilometers to miles"
+    Target.Line (Margin, 30)-(210 - Margin, 30)
+
+    Target.FontSize = 11 * Factor
+    Target.CurrentY = 35
+    Row = First
+    Do While Row &lt;= LastRow
+        ' Stop if the next line does not fit above the footer
+        If Target.CurrentY + Target.TextHeight("X") &gt; BottomLine Then Exit Do
+        PrintRight Target, Row &amp; " km", 60
+        PrintRight Target, Format$(Row * 0.621371, "0.00") &amp; " miles", 110
+        Target.Print
+        Row = Row + 1
+    Loop
+
+    Target.CurrentX = Margin
+    Target.CurrentY = 280
+    Target.Print "Page " &amp; Number
+    DrawPage = Row
+End Function
+
+' Prints a text so that it ends at the position RightEdge.
+Private Sub PrintRight(ByVal Target As Object, ByVal Text As String, _
+    ByVal RightEdge As Single)
+    Target.CurrentX = RightEdge - Target.TextWidth(Text)
+    Target.Print Text;
+End Sub</code></pre>
+<p>The window displays the first page as a preview. Click Print: the printed document has two pages, each with the heading, a line and the page number at the bottom, and the text "2 pages printed" appears in the window. The numbers are right-aligned, because <code>PrintRight</code> subtracts the width of each string from the position of the right edge.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<p>Design a page that lists the names and phone numbers of twenty friends in two columns. How do you calculate the position of the second column, and when is a new page needed?</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/printer.html">Printer</a><a href="../forms/printers.html">Printers</a><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/print-method.html">Print method</a><a href="../forms/textwidth-textheight.html">TextWidth and TextHeight</a><a href="../forms/printer-constants.html">Clipboard and printer constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/printers.html">&larr; Printers</a><a class="next" href="../forms/form-constants.html">Form constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

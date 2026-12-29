@@ -1,0 +1,4 @@
+# A procedure through an object in an element's record (R(1).First.Missing) that the class does not have.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(13,14): error: Kid has no Public member called Missing (VB6: Method or data member not found).

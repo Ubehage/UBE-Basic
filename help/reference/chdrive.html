@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/chdrive.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ChDrive - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/chdrive.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>ChDrive</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Changes the current drive.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>ChDrive drive</code></pre>
+<dl>
+<dt><code>drive</code></dt><dd>A string that begins with a drive letter, such as <code>"D"</code>, <code>"D:"</code> or a full path. Only the first character is used.</dd>
+</dl>
+<p>Windows stores a current folder for each drive. <code>ChDrive</code> changes the current drive, and the current folder becomes the one stored for that drive.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>To change to a folder that may be on another drive, call <code>ChDrive Path</code> and then <code>ChDir Path</code>.</li>
+<li>An empty string has no effect.</li>
+<li>If the first character is not a letter, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised. If the drive does not exist or contains no disk, <a href="../tables/error-numbers.html">error 68</a> (Device unavailable) is raised.</li>
+<li>A network path such as <code>\\server\share</code> has no drive letter, so <code>ChDrive</code> raises error 5. Use full paths for network folders.</li>
+<li><strong>Linux:</strong> there are no drives. Every letter refers to the root folder <code>/</code>, so <code>ChDrive</code> has no effect. A mounted disk has a path such as <code>/media/usb</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program changes to the folder that contains the program, on whichever drive it is, and then handles the error for a drive that does not exist.</p>
+<pre data-example="main" data-target="windows"><code>Option Console
+Option Explicit
+
+Sub GoToFolder(ByVal Path As String)
+    ChDrive Path
+    ChDir Path
+End Sub
+
+Sub Main()
+    Console.Show
+    GoToFolder App.Path
+    Console.WriteLine "In the program's folder: " &amp; _
+        (LCase$(CurDir) = LCase$(App.Path))
+
+    On Error Resume Next
+    ChDrive "Q:"
+    If Err.Number = 68 Then Console.WriteLine "There is no drive Q"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>In the program's folder: True
+There is no drive Q</code></pre>
+<p>The second line is not displayed if your computer has a drive Q.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/chdir.html">ChDir</a><a href="../reference/curdir.html">CurDir</a><a href="../reference/app.html">App.Path</a><a href="../platforms/paths.html">Paths and files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/chdir.html">&larr; ChDir</a><a class="next" href="../reference/curdir.html">CurDir &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

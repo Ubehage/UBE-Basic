@@ -1,0 +1,4 @@
+# Set of a record member that holds a number (VB6: Object required).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(11,9): error: N is no object variable; Set stores an object, into a variable, field or record member declared As <class> or As Variant (VB6: Object required).

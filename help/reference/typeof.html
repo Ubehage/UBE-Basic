@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/typeof.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TypeOf - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/typeof.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>TypeOf</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Tests whether an object is of a class or implements an interface.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>TypeOf object Is class</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>An object variable, or a <a href="../reference/variant.html">Variant</a> that contains an object.</dd>
+<dt><code>class</code></dt><dd>The name of a class. <code>Object</code> matches every object.</dd>
+</dl>
+<p>Returns <code>True</code> if the object is an instance of the class, or if its class implements <code>class</code> as an <a href="../reference/implements.html">interface</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>TypeOf ... Is</code> can be used as part of a larger expression: <code>If Not TypeOf x Is Dog Then</code>.</li>
+<li>If the variable is <a href="../reference/empty-null-nothing.html">Nothing</a>, error 91 (Object variable or With block variable not set) occurs. Test with <a href="../reference/is.html">Is Nothing</a> first, in a separate <code>If</code> statement.</li>
+<li>If a Variant contains a number or string, the result is <code>False</code>.</li>
+<li><a href="../reference/typename.html">TypeName</a> returns the name of the class as a string. <code>TypeOf</code> is more reliable, because the compiler checks the class name, and it also recognizes interfaces.</li>
+<li>After the test, use <a href="../reference/set.html">Set</a> to assign the object to a variable of its class. The compiler can then check the members that you use.</li>
+</ul>
+<h3>Not yet implemented</h3>
+<p>A Type in a Variant cannot be tested: <code>TypeOf v Is Address</code>, where <code>Address</code> is a <a href="../reference/type.html">Type</a>, causes a compiler error.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The Collection in this program contains objects of two classes. The program tests the class of each object and prints the corresponding properties.</p>
+<p class="file-name">Book.cls</p>
+<pre data-example="main" data-file="Book.cls"><code>Option Explicit
+
+Public Title As String
+Public Pages As Long</code></pre>
+<p class="file-name">Film.cls</p>
+<pre data-example="main" data-file="Film.cls"><code>Option Explicit
+
+Public Title As String
+Public Minutes As Long</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Items As New Collection, Item As Object
+    Dim Read1 As New Book, Seen As New Film
+    Dim B As Book, F As Film
+
+    Console.Show
+    Read1.Title = "The Lighthouse": Read1.Pages = 210
+    Seen.Title = "Night Train": Seen.Minutes = 95
+    Items.Add Read1
+    Items.Add Seen
+
+    For Each Item In Items
+        If TypeOf Item Is Book Then
+            Set B = Item                 ' gives access to the members of Book
+            Console.WriteLine B.Title &amp; ", " &amp; B.Pages &amp; " pages"
+        ElseIf TypeOf Item Is Film Then
+            Set F = Item
+            Console.WriteLine F.Title &amp; ", " &amp; F.Minutes &amp; " minutes"
+        End If
+    Next Item
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The Lighthouse, 210 pages
+Night Train, 95 minutes</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/is.html">Is</a><a href="../reference/typename.html">TypeName</a><a href="../reference/implements.html">Implements</a><a href="../objects/interfaces.html">Interfaces</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/is.html">&larr; Is</a><a class="next" href="../reference/not.html">Not &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

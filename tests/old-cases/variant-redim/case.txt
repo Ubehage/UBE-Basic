@@ -1,0 +1,9 @@
+# ReDim of a Variant (0.0.180): on Empty, a String, a number, Null, a Double, a Boolean or an object it makes a
+# Variant(); an array it holds keeps its type (Long() stays Long()); As sets the type; Preserve keeps the
+# elements, refuses a non-array (13), and may change only the last dimension (9). Bounds from a Variant holding
+# "2". Measured with VB6 2026-12-14 (Collection replaced by a class); line 18 is UBE's own: ReDim V(3 To 1) is
+# error 9 and V keeps its value, where VB6 gives 7 and empties it (owner, 2026-12-14).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

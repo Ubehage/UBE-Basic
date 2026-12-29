@@ -1,0 +1,4 @@
+# A reserved word as a Static variable (T34 a7; VB6: Syntax error, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(2,10): error:
+message = "Write" is a reserved word of the language; it cannot be the name of a variable (VB6: Syntax error).

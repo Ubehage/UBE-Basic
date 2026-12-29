@@ -1,0 +1,23 @@
+1 order ivnF err 0
+2 out of range ivnF err 9
+3 mismatch F err 13
+4 value fails v err 11
+5 index fails i err 11
+6 call fails vX err 5
+7 let F err 0
+8 string err 0
+9 variant err 0
+end 
+10 variant set err 0
+end zero
+11 object set err 0
+end new
+11b after release
+end zero
+12 set nothing err 0
+end zero
+13 kept err 0 kept
+15 mid err 0
+16 two indexes err 9
+done
+end kept

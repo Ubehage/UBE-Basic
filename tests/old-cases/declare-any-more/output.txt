@@ -1,0 +1,16 @@
+s 620061
+len 4 0 3 2
+ll -10
+ll3 -15
+fn 42
+rec 31 32
+member 5
+dyn 77
+big 123456789012345678901234567890
+lenw 2 0
+zero 0
+public 4
+variant 3 70000
+vcopy 70000 3
+vexpr 3
+velem 2

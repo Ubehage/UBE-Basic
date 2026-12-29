@@ -1,0 +1,3 @@
+# Constants in For, Select Case, conditions and arguments.
+compiler-exit = 0
+program-exit = 42

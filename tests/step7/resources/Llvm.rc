@@ -1,0 +1,8 @@
+#define X
+101 BITMAP "p.bmp"
+names RCDATA { "abc", 1, 2L }
+custom MyType { "hello" }
+1 ICON "i.ico"
+STRINGTABLE { 5 L"Five \x03A9" 6 "Six" }
+LANGUAGE 6, 1
+STRINGTABLE { 5 "Fem" }

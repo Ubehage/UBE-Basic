@@ -1,0 +1,4 @@
+# Abs of the smallest LongLong does not fit: error 6 fails the caller's statement (X keeps its value, the next statement runs).
+compiler-exit = 0
+no-message = yes
+program-exit = 63

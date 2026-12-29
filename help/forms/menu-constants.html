@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/menu-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Menu constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/menu-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Menu constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for pop-up menus and shortcut keys.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants specify the position of a pop-up menu, the mouse buttons that select its items, and the shortcut keys of menu items.</p>
+<p>The first group is used with the method <code>PopupMenu</code>, the second with the property <code>Shortcut</code> of a menu item. See <a href="../forms/menus.html">Menus on a form</a> and <a href="../forms/menu.html">Menu</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>MenuControlConstants</h3>
+<p>For the argument <code>flags</code> of the method <code>PopupMenu</code>. Add one of the three alignment constants and one of the two button constants.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbPopupMenuLeftAlign</code></td><td>0</td><td>The left edge of the menu is at the x-coordinate.</td></tr>
+<tr><td><code>vbPopupMenuCenterAlign</code></td><td>4</td><td>The menu is centered at the x-coordinate.</td></tr>
+<tr><td><code>vbPopupMenuRightAlign</code></td><td>8</td><td>The right edge of the menu is at the x-coordinate.</td></tr>
+<tr><td><code>vbPopupMenuLeftButton</code></td><td>0</td><td>Items can be selected with the left mouse button only.</td></tr>
+<tr><td><code>vbPopupMenuRightButton</code></td><td>2</td><td>Items can be selected with both mouse buttons.</td></tr>
+</tbody>
+</table>
+<h3>MenuAccelConstants</h3>
+<p>These constants represent the shortcut keys that a menu item can have. Use them to set the property <code>Shortcut</code> in code, for example <code>mnuPrint.Shortcut = vbMenuAccelCtrlP</code>. The value 0 removes the shortcut key. A form file does not contain these numbers. It specifies the shortcut as text, for example <code>Shortcut = ^A</code>; see <a href="../forms/menu.html#shortcut">Shortcut keys</a>.</p>
+<p>There is no constant for F10, because Windows uses this key to activate the menu bar.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbMenuAccelCtrlA</code></td><td>1</td><td>Ctrl+A</td></tr>
+<tr><td><code>vbMenuAccelCtrlB</code></td><td>2</td><td>Ctrl+B</td></tr>
+<tr><td><code>vbMenuAccelCtrlC</code></td><td>3</td><td>Ctrl+C</td></tr>
+<tr><td><code>vbMenuAccelCtrlD</code></td><td>4</td><td>Ctrl+D</td></tr>
+<tr><td><code>vbMenuAccelCtrlE</code></td><td>5</td><td>Ctrl+E</td></tr>
+<tr><td><code>vbMenuAccelCtrlF</code></td><td>6</td><td>Ctrl+F</td></tr>
+<tr><td><code>vbMenuAccelCtrlG</code></td><td>7</td><td>Ctrl+G</td></tr>
+<tr><td><code>vbMenuAccelCtrlH</code></td><td>8</td><td>Ctrl+H</td></tr>
+<tr><td><code>vbMenuAccelCtrlI</code></td><td>9</td><td>Ctrl+I</td></tr>
+<tr><td><code>vbMenuAccelCtrlJ</code></td><td>10</td><td>Ctrl+J</td></tr>
+<tr><td><code>vbMenuAccelCtrlK</code></td><td>11</td><td>Ctrl+K</td></tr>
+<tr><td><code>vbMenuAccelCtrlL</code></td><td>12</td><td>Ctrl+L</td></tr>
+<tr><td><code>vbMenuAccelCtrlM</code></td><td>13</td><td>Ctrl+M</td></tr>
+<tr><td><code>vbMenuAccelCtrlN</code></td><td>14</td><td>Ctrl+N</td></tr>
+<tr><td><code>vbMenuAccelCtrlO</code></td><td>15</td><td>Ctrl+O</td></tr>
+<tr><td><code>vbMenuAccelCtrlP</code></td><td>16</td><td>Ctrl+P</td></tr>
+<tr><td><code>vbMenuAccelCtrlQ</code></td><td>17</td><td>Ctrl+Q</td></tr>
+<tr><td><code>vbMenuAccelCtrlR</code></td><td>18</td><td>Ctrl+R</td></tr>
+<tr><td><code>vbMenuAccelCtrlS</code></td><td>19</td><td>Ctrl+S</td></tr>
+<tr><td><code>vbMenuAccelCtrlT</code></td><td>20</td><td>Ctrl+T</td></tr>
+<tr><td><code>vbMenuAccelCtrlU</code></td><td>21</td><td>Ctrl+U</td></tr>
+<tr><td><code>vbMenuAccelCtrlV</code></td><td>22</td><td>Ctrl+V</td></tr>
+<tr><td><code>vbMenuAccelCtrlW</code></td><td>23</td><td>Ctrl+W</td></tr>
+<tr><td><code>vbMenuAccelCtrlX</code></td><td>24</td><td>Ctrl+X</td></tr>
+<tr><td><code>vbMenuAccelCtrlY</code></td><td>25</td><td>Ctrl+Y</td></tr>
+<tr><td><code>vbMenuAccelCtrlZ</code></td><td>26</td><td>Ctrl+Z</td></tr>
+<tr><td><code>vbMenuAccelF1</code></td><td>27</td><td>F1</td></tr>
+<tr><td><code>vbMenuAccelF2</code></td><td>28</td><td>F2</td></tr>
+<tr><td><code>vbMenuAccelF3</code></td><td>29</td><td>F3</td></tr>
+<tr><td><code>vbMenuAccelF4</code></td><td>30</td><td>F4</td></tr>
+<tr><td><code>vbMenuAccelF5</code></td><td>31</td><td>F5</td></tr>
+<tr><td><code>vbMenuAccelF6</code></td><td>32</td><td>F6</td></tr>
+<tr><td><code>vbMenuAccelF7</code></td><td>33</td><td>F7</td></tr>
+<tr><td><code>vbMenuAccelF8</code></td><td>34</td><td>F8</td></tr>
+<tr><td><code>vbMenuAccelF9</code></td><td>35</td><td>F9</td></tr>
+<tr><td><code>vbMenuAccelF11</code></td><td>36</td><td>F11</td></tr>
+<tr><td><code>vbMenuAccelF12</code></td><td>37</td><td>F12</td></tr>
+<tr><td><code>vbMenuAccelCtrlF1</code></td><td>38</td><td>Ctrl+F1</td></tr>
+<tr><td><code>vbMenuAccelCtrlF2</code></td><td>39</td><td>Ctrl+F2</td></tr>
+<tr><td><code>vbMenuAccelCtrlF3</code></td><td>40</td><td>Ctrl+F3</td></tr>
+<tr><td><code>vbMenuAccelCtrlF4</code></td><td>41</td><td>Ctrl+F4</td></tr>
+<tr><td><code>vbMenuAccelCtrlF5</code></td><td>42</td><td>Ctrl+F5</td></tr>
+<tr><td><code>vbMenuAccelCtrlF6</code></td><td>43</td><td>Ctrl+F6</td></tr>
+<tr><td><code>vbMenuAccelCtrlF7</code></td><td>44</td><td>Ctrl+F7</td></tr>
+<tr><td><code>vbMenuAccelCtrlF8</code></td><td>45</td><td>Ctrl+F8</td></tr>
+<tr><td><code>vbMenuAccelCtrlF9</code></td><td>46</td><td>Ctrl+F9</td></tr>
+<tr><td><code>vbMenuAccelCtrlF11</code></td><td>47</td><td>Ctrl+F11</td></tr>
+<tr><td><code>vbMenuAccelCtrlF12</code></td><td>48</td><td>Ctrl+F12</td></tr>
+<tr><td><code>vbMenuAccelShiftF1</code></td><td>49</td><td>Shift+F1</td></tr>
+<tr><td><code>vbMenuAccelShfitF2</code></td><td>50</td><td>Shift+F2. The misspelling is part of the name.</td></tr>
+<tr><td><code>vbMenuAccelShiftF3</code></td><td>51</td><td>Shift+F3</td></tr>
+<tr><td><code>vbMenuAccelShiftF4</code></td><td>52</td><td>Shift+F4</td></tr>
+<tr><td><code>vbMenuAccelShiftF5</code></td><td>53</td><td>Shift+F5</td></tr>
+<tr><td><code>vbMenuAccelShiftF6</code></td><td>54</td><td>Shift+F6</td></tr>
+<tr><td><code>vbMenuAccelShiftF7</code></td><td>55</td><td>Shift+F7</td></tr>
+<tr><td><code>vbMenuAccelShiftF8</code></td><td>56</td><td>Shift+F8</td></tr>
+<tr><td><code>vbMenuAccelShiftF9</code></td><td>57</td><td>Shift+F9</td></tr>
+<tr><td><code>vbMenuAccelShiftF11</code></td><td>58</td><td>Shift+F11</td></tr>
+<tr><td><code>vbMenuAccelShiftF12</code></td><td>59</td><td>Shift+F12</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF1</code></td><td>60</td><td>Shift+Ctrl+F1</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF2</code></td><td>61</td><td>Shift+Ctrl+F2</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF3</code></td><td>62</td><td>Shift+Ctrl+F3</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF4</code></td><td>63</td><td>Shift+Ctrl+F4</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF5</code></td><td>64</td><td>Shift+Ctrl+F5</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF6</code></td><td>65</td><td>Shift+Ctrl+F6</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF7</code></td><td>66</td><td>Shift+Ctrl+F7</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF8</code></td><td>67</td><td>Shift+Ctrl+F8</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF9</code></td><td>68</td><td>Shift+Ctrl+F9</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF11</code></td><td>69</td><td>Shift+Ctrl+F11</td></tr>
+<tr><td><code>vbMenuAccelShiftCtrlF12</code></td><td>70</td><td>Shift+Ctrl+F12</td></tr>
+<tr><td><code>vbMenuAccelCtrlIns</code></td><td>71</td><td>Ctrl+Insert</td></tr>
+<tr><td><code>vbMenuAccelShiftIns</code></td><td>72</td><td>Shift+Insert</td></tr>
+<tr><td><code>vbMenuAccelDel</code></td><td>73</td><td>Delete</td></tr>
+<tr><td><code>vbMenuAccelShiftDel</code></td><td>74</td><td>Shift+Delete</td></tr>
+<tr><td><code>vbMenuAccelAltBksp</code></td><td>75</td><td>Alt+Backspace</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/menus.html">Menus on a form</a><a href="../forms/menu.html">Menu</a><a href="../tables/key-codes.html">Key codes</a><a href="../forms/keyboard-events.html">Keyboard events</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/form-constants.html">&larr; Form constants</a><a class="next" href="../forms/control-constants.html">Control constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

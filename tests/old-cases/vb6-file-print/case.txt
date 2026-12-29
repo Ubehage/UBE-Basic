@@ -1,0 +1,4 @@
+# Write # (files) is not supported yet; Print # is (T33 part 1).
+compiler-exit = 1
+message = {source}(6,3): error:
+message = Write # (a statement for files) is not supported yet.

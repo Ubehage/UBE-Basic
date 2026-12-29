@@ -1,0 +1,4 @@
+Name="VarCalc"
+Startup="Sub Main"
+Module=VarCalc; VarCalc.bas
+Class=Holder; Holder.cls

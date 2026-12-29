@@ -1,0 +1,9 @@
+# Mid$(S, Start[, Length]) = ChrW$(Code) writes the character without making a String for the ChrW$ (T24),
+# also as Mid(S, I, 1) = ChrW(C), in a Variant, an element and a member. VB6 measured 2026-12-13, the output is
+# VB6's: error 5 for a start below 1 or past the end, a length below 0, an empty String or a code outside
+# -32768 to 65535; error 6 for a code or start that does not fit, a start's first; a length of 0 changes
+# nothing; Doubles are rounded.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

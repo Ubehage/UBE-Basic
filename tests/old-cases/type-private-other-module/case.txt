@@ -1,0 +1,4 @@
+# VB6: a Private Type of another module cannot be used (User-defined type not defined).
+source = Program.UBE
+compiler-exit = 1
+message = Private

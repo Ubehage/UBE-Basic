@@ -1,0 +1,4 @@
+# VB6: a Declare and a Sub of one name: Ambiguous name detected.
+compiler-exit = 1
+message = {source}(2,1): error:
+message = already

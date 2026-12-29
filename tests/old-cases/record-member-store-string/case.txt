@@ -1,0 +1,4 @@
+# A String stored into a record gets the record message, as a number does (0.0.282; until then the general
+# message for a String). VB6, measured 2026-12-20: Type mismatch.
+compiler-exit = 1
+message = {source}(15,3): error: U is a record (T1); only a record of that Type can be stored in it (VB6: Type mismatch).

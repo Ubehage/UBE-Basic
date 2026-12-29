@@ -1,0 +1,22 @@
+made 4000 3998
+1: freed 1, copies that fail: True, deep: True
+2: freed 2, copies that fail: True, deep: True
+3: freed 3, copies that fail: True, deep: True
+4: freed 4, copies that fail: True, deep: True
+5: freed 5, copies that fail: True, deep: True
+6: freed 6, copies that fail: True, deep: True
+7: freed 7, copies that fail: True, deep: True
+8: freed 8, copies that fail: True, deep: True
+9: freed 9, copies that fail: True, deep: True
+10: freed 10, copies that fail: True, deep: True
+11: freed 11, copies that fail: True, deep: True
+12: freed 12, copies that fail: True, deep: True
+13: freed 13, copies that fail: True, deep: True
+14: freed 14, copies that fail: True, deep: True
+15: freed 15, copies that fail: True, deep: True
+16: freed 16, copies that fail: True, deep: True
+17: freed 17, copies that fail: True, deep: True
+18: freed 18, copies that fail: True, deep: True
+19: freed 19, copies that fail: True, deep: True
+20: freed 20, copies that fail: True, deep: True
+end

@@ -1,0 +1,4 @@
+# A name in two other modules is no problem when the module has its own.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 3

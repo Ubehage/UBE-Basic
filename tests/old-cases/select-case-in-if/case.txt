@@ -1,0 +1,4 @@
+# Case inside an If inside the Select Case.
+compiler-exit = 1
+message = {source}(6,5): error:
+message = Case

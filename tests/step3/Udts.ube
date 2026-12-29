@@ -1,0 +1,7 @@
+Type=Exe
+Module=Udts; Udts.bas
+Module=UdtOther; UdtOther.bas
+Class=UdtObj; UdtObj.cls
+Class=UdtHolder; UdtHolder.cls
+Name="Udts"
+Console=Yes

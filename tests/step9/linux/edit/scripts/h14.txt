@@ -1,0 +1,63 @@
+make 1000C4 0 200 60 4 line 1 of the text that is long and wide\r\nline 2 of the text that is long and wide\r\nline 3 of the text that is long and wide\r\nline 4 of the text that is long and wide\r\nline 5 of the text that is long and wide\r\nline 6 of the text that is long and wide\r\nline 7 of the text that is long and wide\r\nline 8 of the text that is long and wide\r\nline 9 of the text that is long and wide\r\nline 10 of the text that is long and wide\r\nline 11 of the text that is long and wide\r\nline 12 of the text that is long and wide\r\nline 13 of the text that is long and wide\r\nline 14 of the text that is long and wide\r\nline 15 of the text that is long and wide\r\nline 16 of the text that is long and wide\r\nline 17 of the text that is long and wide\r\nline 18 of the text that is long and wide\r\nline 19 of the text that is long and wide\r\nline 20 of the text that is long and wide
+f 1
+m 20A 4287102976 0
+m 20A 4287102976 0
+m 20A 7864320 0
+m 20A 3932160 0
+m 20A 3932160 0
+m 20A 4287102984 0
+m 20A 4287102980 0
+m 20E 7864320 0
+m 20A 4291035136 0
+m 20A 4291035136 0
+m 20A 4291035136 0
+m 20A 4291035136 0
+make 3000C4 0 200 60 4 line 1 of the text that is long and wide\r\nline 2 of the text that is long and wide\r\nline 3 of the text that is long and wide\r\nline 4 of the text that is long and wide\r\nline 5 of the text that is long and wide\r\nline 6 of the text that is long and wide\r\nline 7 of the text that is long and wide\r\nline 8 of the text that is long and wide\r\nline 9 of the text that is long and wide\r\nline 10 of the text that is long and wide\r\nline 11 of the text that is long and wide\r\nline 12 of the text that is long and wide\r\nline 13 of the text that is long and wide\r\nline 14 of the text that is long and wide\r\nline 15 of the text that is long and wide\r\nline 16 of the text that is long and wide\r\nline 17 of the text that is long and wide\r\nline 18 of the text that is long and wide\r\nline 19 of the text that is long and wide\r\nline 20 of the text that is long and wide
+m 20A 4287102976 0
+m 20A 4287102976 0
+m 20A 7864320 0
+m 20A 23592960 0
+m 20A 23592960 0
+m 20A 23592960 0
+m 20A 4194304000 0
+m 20E 7864320 0
+m 20E 4287102976 0
+make 2000C4 0 200 160 4 line 1 of the text that is long and wide\r\nline 2 of the text that is long and wide\r\nline 3 of the text that is long and wide\r\nline 4 of the text that is long and wide\r\nline 5 of the text that is long and wide\r\nline 6 of the text that is long and wide\r\nline 7 of the text that is long and wide\r\nline 8 of the text that is long and wide\r\nline 9 of the text that is long and wide\r\nline 10 of the text that is long and wide\r\nline 11 of the text that is long and wide\r\nline 12 of the text that is long and wide\r\nline 13 of the text that is long and wide\r\nline 14 of the text that is long and wide\r\nline 15 of the text that is long and wide\r\nline 16 of the text that is long and wide\r\nline 17 of the text that is long and wide\r\nline 18 of the text that is long and wide\r\nline 19 of the text that is long and wide\r\nline 20 of the text that is long and wide
+m 20A 4287102976 0
+make 2000C4 0 200 160 4 line 1 of the text that is long and wide\r\nline 2 of the text that is long and wide\r\nline 3 of the text that is long and wide\r\nline 4 of the text that is long and wide\r\nline 5 of the text that is long and wide\r\nline 6 of the text that is long and wide\r\nline 7 of the text that is long and wide\r\nline 8 of the text that is long and wide\r\nline 9 of the text that is long and wide\r\nline 10 of the text that is long and wide\r\nline 11 of the text that is long and wide\r\nline 12 of the text that is long and wide\r\nline 13 of the text that is long and wide\r\nline 14 of the text that is long and wide\r\nline 15 of the text that is long and wide\r\nline 16 of the text that is long and wide\r\nline 17 of the text that is long and wide\r\nline 18 of the text that is long and wide\r\nline 19 of the text that is long and wide\r\nline 20 of the text that is long and wide
+m 20A 4287102984 0
+make C0 0 200 60 4 a b c
+k 65 65 0
+m 20A 4287102976 0
+m 104 8 536870912
+m 106 8 536870912
+m 304 0 0
+m 304 0 0
+make C0 0 200 60 4 a b c
+k 65 65 0
+m 100 8 1
+m C7 0 0
+m C5 0 0
+m C5 -1 0
+m C5 5 0
+t C2 1 more text
+k 65 65 0
+t C 0 more text than there is room for
+k 65 65 0
+make C4 0 200 60 4 a b c
+m C5 0 0
+m C5 5 0
+t C2 1 more text
+b 0 3
+k 65 65 0
+t C2 1 more text
+k 65 65 0
+t C 0 more text than there is room for
+k 65 65 0
+k 13 13 0
+k 9 9 0
+b 0 1
+k 13 13 0
+k 9 9 0
+b 0 10
+k 13 13 0

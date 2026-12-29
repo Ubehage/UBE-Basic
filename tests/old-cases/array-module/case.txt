@@ -1,0 +1,3 @@
+# An array of the module keeps its values between calls.
+compiler-exit = 0
+program-exit = 11

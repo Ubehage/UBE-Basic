@@ -1,0 +1,4 @@
+# String$ and String repeat the first character of a String (VB6: String$(3, "ab") is "aaa").
+compiler-exit = 0
+no-message = yes
+program-exit = 1

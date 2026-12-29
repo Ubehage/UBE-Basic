@@ -1,0 +1,4 @@
+# AddressOf (T42) with nothing after it is refused.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = AddressOf needs the name of a Sub or Function after it, as in AddressOf MyProc.

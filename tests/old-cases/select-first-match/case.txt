@@ -1,0 +1,3 @@
+# Only the first matching Case runs (VB6: 1).
+compiler-exit = 0
+program-exit = 1

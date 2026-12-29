@@ -1,0 +1,5 @@
+# 20000 small dynamic arrays at once fit in 64 MB: an array's memory is a small block of the process heap
+# (copies of one record; before 0.0.77 each took a page of its own from VirtualAlloc, 4 KB: 80 MB, error 7).
+compiler-exit = 0
+program-exit = 20000
+program-memory-limit = 64

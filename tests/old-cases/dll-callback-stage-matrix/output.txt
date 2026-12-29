@@ -1,0 +1,4 @@
+depth 1 wrong 0 ran True
+depth 2 wrong 0 ran True
+depth 3 wrong 0 ran True
+shared False 27 [bbbbb]

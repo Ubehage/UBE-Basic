@@ -1,0 +1,4 @@
+# An array has no single address here; VarPtr(A(0)) is its first element's.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = array

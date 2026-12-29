@@ -1,0 +1,4 @@
+main 100 main 0
+first 14 seen 0 [] True again 7 deep True 28 err 11 ended worker7
+second 18 seen 0 [] True again 9 deep True 28 err 11 ended worker7worker9
+main 100 main 0 0

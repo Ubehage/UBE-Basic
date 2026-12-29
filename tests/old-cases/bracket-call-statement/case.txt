@@ -1,0 +1,3 @@
+# A call without Call cannot start with a name in brackets: VB6 gives a syntax error for [Go] and [Go] 1, and takes Call [Go] (measured 2026-12-17).
+compiler-exit = 1
+message = {source}(5,3): error: A statement cannot start with a call of a name in brackets ([Go]); write Call [Go] (VB6: Syntax error).

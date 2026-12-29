@@ -1,0 +1,7 @@
+# Objects on 8 threads at once (T43): counts made and ended from every thread, a shared object's count, and
+# cycles that wait while threads run and are collected after.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

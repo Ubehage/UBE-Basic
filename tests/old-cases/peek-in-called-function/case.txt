@@ -1,0 +1,3 @@
+# A bad address inside a called Function skips that statement there; the caller goes on.
+compiler-exit = 0
+program-exit = 31

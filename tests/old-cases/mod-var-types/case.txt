@@ -1,0 +1,3 @@
+# Module variables keep their types: a value that does not fit is a run-time error.
+compiler-exit = 0
+program-exit = 7

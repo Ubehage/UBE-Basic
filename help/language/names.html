@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/names.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Names - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/names.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Source code</p>
+<header class="page-head"><h1>Names</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The rules for identifiers, and names in square brackets.</p>
+<!-- body -->
+<section id="overview">
+<p>A name (identifier) refers to a variable, constant, procedure, type or module. Choose names that describe their purpose: <code>Price</code> is more informative than <code>p</code>.</p>
+<h3>Rules</h3>
+<ul>
+<li>A name begins with a letter or an underscore and continues with letters, digits and underscores: <code>Total</code>, <code>Row2</code>, <code>Max_Speed</code>, <code>_count</code>. It cannot begin with a digit.</li>
+<li>Letters of all languages are allowed: <code>Größe</code>, <code>År</code>, <code>имя</code>.</li>
+<li>Spaces, periods and characters such as <code>-</code> and <code>+</code> are not allowed.</li>
+<li>Names are case-insensitive: <code>Total</code> and <code>TOTAL</code> are the same name.</li>
+<li>There is no practical limit to the length; names of several hundred characters are accepted.</li>
+<li>A name can be declared only once in the same scope. A procedure can declare a name that also exists at module level; see <a href="../language/scope.html">Scope and lifetime</a>.</li>
+</ul>
+</section>
+<section><h2 id="taken">Reserved names</h2>
+<p>The following cannot be used as the name of a variable, constant, parameter or member of an <a href="../reference/enum.html">Enum</a>:</p>
+<ul>
+<li><strong>Keywords</strong>, such as <code>If</code>, <code>Dim</code> and <code>Next</code>. <a href="../tables/reserved-words.html">Reserved words</a> lists all of them.</li>
+<li><strong>Names of functions</strong>, both of the library and of your own program. For <code>Dim Left As Long</code>, the compiler reports <code>Left is a function; a variable cannot have the same name</code>, because <code>Left</code> would otherwise be ambiguous.</li>
+</ul>
+<p>Fields of a <a href="../reference/type.html">Type</a> can have these names, because they are always written after a period, as in <code>Box.Left</code>.</p>
+<p>A procedure of your own can have the same name as a library function. The name then refers to your procedure, and <a href="../language/qualified-names.html"><code>VBA.Left</code></a> refers to the library function.</p>
+</section>
+<section><h2 id="brackets">Names in square brackets</h2>
+<p>A name in square brackets can contain spaces and other characters, or be a keyword. The brackets are required wherever the name is used:</p>
+<pre><code>Dim [Next] As Long, [unit price] As Currency
+[Next] = 5
+[unit price] = 12.5</code></pre>
+<p>New programs rarely need such names. They are intended for names that are defined elsewhere, such as <code>[_NewEnum]</code> in the <a href="../reference/collection.html">Collection</a> class. Brackets do not make it possible to use the name of a function for a variable.</p>
+</section>
+<section><h2 id="type-characters">Type characters</h2>
+<p>A <a href="../tables/type-characters.html">type character</a> at the end of a name specifies its data type, as in <code>Count%</code>, <code>Sum#</code> and <code>Text$</code>. It is not part of the name: <code>Sum#</code> and <code>Sum</code> are the same variable. If the type character does not match the declared type, the compiler reports an error.</p>
+<h3>Differences from VB6</h3>
+<p>In VB6, a name must begin with a letter and can have at most 255 characters. Do not begin a name with <code>_</code> in source code that must also compile with VB6.</p>
+<p>VB6 accepts a variable with the name of a function, such as <code>Dim Hex As String</code>. UBE does not, so such variables must be renamed. Parameters of a <a href="../reference/declare.html">Declare</a> statement and fields of a Type are exempt.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the length of a fence. It uses a name with a non-English letter, and refers to two variables in lowercase to show that names are case-insensitive.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim GardenWidth As Double, GardenLength As Double
+    Dim Clôture As Double                ' French for fence
+
+    Console.Show
+    GardenWidth = 12.5
+    GardenLength = 20
+    ' The same two variables, in lowercase
+    Clôture = 2 * (gardenwidth + gardenlength)
+    Console.WriteLine "The fence is " &amp; Clôture &amp; " meters long."
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The fence is 65 meters long.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/variables.html">Variables and constants</a><a href="../language/scope.html">Scope and lifetime</a><a href="../language/qualified-names.html">Qualified names</a><a href="../tables/reserved-words.html">Reserved words</a><a href="../tables/type-characters.html">Type characters</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/source-files.html">&larr; Source files</a><a class="next" href="../language/qualified-names.html">Qualified names &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

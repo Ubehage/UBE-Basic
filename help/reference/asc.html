@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/asc.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Asc - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/asc.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>Asc</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the character code of the first character.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Asc(text)
+AscW(text)
+AscA(text)
+AscB(text)</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>The string whose first character is evaluated. The remaining characters are ignored.</dd>
+</dl>
+<table>
+<tr><th>Function</th><th>Returns</th></tr>
+<tr><td><code>Asc</code>, <code>AscW</code></td><td>The Unicode <a href="../about/glossary.html#character-code">code</a> of the character, 0 to 65535. The two functions are identical.</td></tr>
+<tr><td><code>AscA</code></td><td>The code of the character in the Western code page, Windows-1252, 0 to 255</td></tr>
+<tr><td><code>AscB</code></td><td>The first byte of the string, 0 to 255</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>text</code> is an empty string, the functions raise <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). If it is Null, they raise error 94 (Invalid use of Null).</li>
+<li>The codes of "0" to "9" are 48 to 57, those of "A" to "Z" are 65 to 90, and those of "a" to "z" are 97 to 122. For other characters, see <a href="../tables/character-codes.html">Character codes</a>.</li>
+<li><code>Asc(c) - 48</code> converts a digit to its value, and <code>Asc(c) - 64</code> converts the letters "A" to "Z" to the numbers 1 to 26.</li>
+<li><code>AscA</code> returns 63, the code of "?", for a character that does not exist in Windows-1252.</li>
+<li><code>Asc</code>, <code>AscW</code> and <code>AscA</code> return a <a href="../reference/long.html">Long</a>; <code>AscB</code> returns a <a href="../reference/byte.html">Byte</a>.</li>
+<li>The inverse function is <a href="../reference/chr.html">Chr</a>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In VB6, <code>Asc</code> returns a code from the code page of the computer: <code>Asc("€")</code> returns 128 on a computer with Western settings. In UBE it returns 8364 on every computer; <code>AscA("€")</code> returns 128. <code>AscW</code> never returns a negative number in UBE. <code>AscA</code> is new in UBE.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program counts how often each letter occurs in a word. The code of each letter determines the array element that is incremented.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Word As String, Index As Long, Code As Long
+    Dim Count(1 To 26) As Long
+
+    Console.Show
+    Word = "BANANA"
+    For Index = 1 To Len(Word)
+        Code = Asc(Mid$(Word, Index, 1)) - 64     ' A is 1, B is 2 ...
+        If Code &gt;= 1 And Code &lt;= 26 Then
+            Count(Code) = Count(Code) + 1
+        End If
+    Next Index
+    For Index = 1 To 26
+        If Count(Index) &gt; 0 Then
+            Console.WriteLine Chr$(Index + 64) &amp; ": " &amp; Count(Index)
+        End If
+    Next Index
+    Console.WriteLine "The code of the euro sign is " &amp; Asc("€")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>A: 3
+B: 1
+N: 2
+The code of the euro sign is 8364</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/chr.html">Chr</a><a href="../tables/character-codes.html">Character codes</a><a href="../language/unicode.html">Characters and bytes</a><a href="../reference/string-function.html">String function</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/strconv.html">&larr; StrConv</a><a class="next" href="../reference/chr.html">Chr &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

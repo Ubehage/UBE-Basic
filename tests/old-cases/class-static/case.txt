@@ -1,0 +1,9 @@
+# Static variables in classes and Static object variables (T19.12): a Static of a class's procedure is one per
+# object (VB6: Count 1 2 1 3, a Static Function 10 20 10), also a String, an array, a Variant, an object and
+# As New, one in a Property Get called late too; when an object ends, its Terminate, then its fields, then its Statics in the order of the source.
+# Static objects in modules (As Counter, As Object, an array of them) end at the program's end with what is
+# left, newest first. The expected output is VB6's (measured 2026-12-13, scratchpad vbx/class-static).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

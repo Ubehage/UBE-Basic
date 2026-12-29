@@ -1,0 +1,5 @@
+# 3000 ElseIf branches in one If: limit 4 s (0.0.82; before, 10 s self-built: the hash of the error exits' labels
+# used only their first part, which all of an If's share).
+compiler-exit = 0
+program-exit = 10
+time-limit = 4000

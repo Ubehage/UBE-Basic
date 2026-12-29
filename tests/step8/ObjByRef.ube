@@ -1,0 +1,7 @@
+Name="ObjByRef"
+Startup="Sub Main"
+Module=ObjByRef; ../../vb6-lang/measure/m132-object-byref/ObjByRef.bas
+Class=LateThing; LateThing.cls
+Module=Report; ../../vb6-lang/measure/common/Report.bas
+CondComp="UBE = -1 : REV=0:EACHV=-1"
+Console=Yes

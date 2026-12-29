@@ -1,0 +1,3 @@
+# Is with numbers: Is compares objects only (VB6: Type mismatch).
+compiler-exit = 1
+message = {source}(2,10): error: Is compares two objects (X Is Y, X Is Nothing); this is no object (VB6: Type mismatch).

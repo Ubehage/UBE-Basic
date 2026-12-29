@@ -1,0 +1,22 @@
+aBcB | b: 4 4 0
+x\u00DFy | SS: 2 2 0
+a\u00DFb\u00DFc | s: 4 4 0
+x\u00E6y | ae: 0 2 0
+\u03A3\u03C3\u03C2 | \u03C3: 2 2 2
+\uD801\uDC00 | \uD801\uDC28: 1 1 0
+abc | : 3 3 3
+ | b: 0 0 0
+starts a\u00DFb\u00DFc | s: 4 error 5 0 2 2 4 4 0 0
+starts a\u00DFb\u00DFc | ss: 4 error 5 0 2 2 4 4 0 0
+starts a\u00DFb\u00DFc | sb: 2 error 5 0 0 2 2 2 0 0
+starts a\u00DFb\u00DFc | BS: 3 error 5 0 0 0 3 3 0 0
+edges 2 0 0 0 1 1 1 error 5
+locale 1: 0 2 0 2 0 0
+locale 2: 0 0 0 0 0 0
+locale 406: 0 2 0 2 0 0
+locale 409: 2 2 2 2 0 2
+locale C07: 2 2 2 0 2 2
+locale 1007: 2 2 2 2 0 2
+locale 1407: 2 2 2 2 0 2
+locale 400: 0 2 0 2 0 0
+variable 4 2 4

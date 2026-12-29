@@ -1,0 +1,6 @@
+# An array given to the library's Variant parameters, as VB6 (measured 2026-12-14): Format, its style, IIf's
+# condition, Environ, Randomize and Split's delimiter raise error 13; IIf and CVar give the array; IsDate and
+# IsMissing are False. Replaces format-array, which expected a compile error before arrays could be Variants.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

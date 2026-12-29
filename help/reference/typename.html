@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/typename.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TypeName - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/typename.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Selecting and testing values</p>
+<header class="page-head"><h1>TypeName</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the name of the data type or class of a value.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>TypeName(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>Any expression or variable.</dd>
+</dl>
+<p>Returns the name of the data type as a string, such as <code>Long</code>. If <code>value</code> is an object, the function returns the name of its class.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<table><thead><tr><th>Value</th><th>Result</th></tr></thead><tbody>
+<tr><td>A value of a built-in data type</td><td><code>Byte</code>, <code>Integer</code>, <code>Long</code>, <code>LongLong</code>, <code>Long128</code>, <code>Single</code>, <code>Double</code>, <code>Currency</code>, <code>Decimal</code>, <code>Date</code>, <code>String</code> or <code>Boolean</code></td></tr>
+<tr><td>An object</td><td>The name of its class, such as <code>Collection</code></td></tr>
+<tr><td>An object variable that does not refer to an object</td><td><code>Nothing</code></td></tr>
+<tr><td>An array</td><td>The element type followed by <code>()</code>, such as <code>Long()</code>. For an array created with <a href="../reference/array.html">Array</a>, <code>Variant()</code>.</td></tr>
+<tr><td>A <a href="../about/glossary.html#record">record</a></td><td>The name of its <a href="../reference/type.html">Type</a></td></tr>
+<tr><td>A <a href="../reference/variant.html">Variant</a> to which no value has been assigned</td><td><code>Empty</code></td></tr>
+<tr><td>Null</td><td><code>Null</code></td></tr>
+<tr><td>A value created with <a href="../reference/cverr.html">CVErr</a></td><td><code>Error</code></td></tr>
+</tbody></table>
+<ul>
+<li>For a Variant, the function returns the type of the value it contains, never <code>Variant</code>.</li>
+<li>For a <a href="../reference/longptr.html">LongPtr</a> the result is <code>LongLong</code>, and for a variable of an <a href="../reference/enum.html">Enum</a> type it is <code>Long</code>.</li>
+<li>The comparison <code>If TypeName(v) = "String" Then</code> requires the exact spelling, including uppercase and lowercase. To distinguish between many types, <a href="../reference/vartype.html">VarType</a> with <a href="../reference/select-case.html">Select Case</a> is faster.</li>
+<li>To test whether an object is an instance of a class, use <a href="../reference/typeof.html">TypeOf</a>, which also supports <a href="../objects/interfaces.html">interfaces</a>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>UBE adds and multiplies whole numbers in 64 bits. If <code>i</code> and <code>j</code> are Integers, <code>TypeName(i + j)</code> therefore returns <code>LongLong</code>. See <a href="../language/arithmetic.html">Numeric calculations</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the type and the value of each element of an array, followed by the types of the array and of an object variable.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Things As Variant, Item As Variant, Basket As Collection
+
+    Console.Show
+    Things = Array(12, 70000, 1.5, "12", #2026-12-28#, True, Null, Empty)
+    For Each Item In Things
+        Console.WriteLine TypeName(Item) &amp; ": " &amp; Item
+    Next Item
+
+    Console.WriteLine "The list itself: " &amp; TypeName(Things)
+    Console.WriteLine "Basket: " &amp; TypeName(Basket)
+    Set Basket = New Collection
+    Console.WriteLine "Basket: " &amp; TypeName(Basket)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Integer: 12
+Long: 70000
+Double: 1.5
+String: 12
+Date: 2026-12-28
+Boolean: True
+Null:
+Empty:
+The list itself: Variant()
+Basket: Nothing
+Basket: Collection</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/vartype.html">VarType</a><a href="../reference/typeof.html">TypeOf</a><a href="../reference/isobject.html">IsObject</a><a href="../reference/isarray.html">IsArray</a><a href="../language/data-types.html">Data types</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/partition.html">&larr; Partition</a><a class="next" href="../reference/vartype.html">VarType &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

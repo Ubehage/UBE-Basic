@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/data-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data and DDE constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/data-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Data and DDE constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Constants for the Data control and DDE links.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for the values that the <a href="../forms/data.html">Data</a> control and the <a href="../forms/dde.html">DDE members</a> use.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>The constants are available, except <code>vbRSTypeTable</code>, <code>vbRSTypeDynaset</code> and <code>vbRSTypeSnapShot</code>; use their numeric values instead. The Data control and DDE are not yet implemented.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>DataValidateConstants</h3>
+<p>For the argument <code>Action</code> of the <code>Validate</code> event of a Data control, which specifies the operation that is about to be performed.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbDataActionCancel</code></td><td>0</td><td>Assign this value to <code>Action</code> to cancel the operation.</td></tr>
+<tr><td><code>vbDataActionMoveFirst</code></td><td>1</td><td><code>MoveFirst</code>.</td></tr>
+<tr><td><code>vbDataActionMovePrevious</code></td><td>2</td><td><code>MovePrevious</code>.</td></tr>
+<tr><td><code>vbDataActionMoveNext</code></td><td>3</td><td><code>MoveNext</code>.</td></tr>
+<tr><td><code>vbDataActionMoveLast</code></td><td>4</td><td><code>MoveLast</code>.</td></tr>
+<tr><td><code>vbDataActionAddNew</code></td><td>5</td><td><code>AddNew</code>: a new record is added.</td></tr>
+<tr><td><code>vbDataActionUpdate</code></td><td>6</td><td><code>Update</code>: the record is saved.</td></tr>
+<tr><td><code>vbDataActionDelete</code></td><td>7</td><td><code>Delete</code>.</td></tr>
+<tr><td><code>vbDataActionFind</code></td><td>8</td><td>A search, such as <code>FindFirst</code>.</td></tr>
+<tr><td><code>vbDataActionBookmark</code></td><td>9</td><td>The property <code>Bookmark</code> was set.</td></tr>
+<tr><td><code>vbDataActionClose</code></td><td>10</td><td><code>Close</code>.</td></tr>
+<tr><td><code>vbDataActionUnload</code></td><td>11</td><td>The form is being closed.</td></tr>
+</tbody>
+</table>
+<h3>DataErrorConstants</h3>
+<p>For the argument <code>Response</code> of the <code>Error</code> event.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbDataErrContinue</code></td><td>0</td><td>Continue without displaying a message.</td></tr>
+<tr><td><code>vbDataErrDisplay</code></td><td>1</td><td>Display the error message.</td></tr>
+</tbody>
+</table>
+<h3>DataBOFconstants</h3>
+<p>For the property <code>BOFAction</code>, which applies when the user moves before the first record.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbMoveFirst</code></td><td>0</td><td>Stay on the first record.</td></tr>
+<tr><td><code>vbBOF</code></td><td>1</td><td>Move to the position before the first record.</td></tr>
+</tbody>
+</table>
+<h3>DataEOFConstants</h3>
+<p>For the property <code>EOFAction</code>, which applies when the user moves past the last record.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbMoveLast</code></td><td>0</td><td>Stay on the last record.</td></tr>
+<tr><td><code>vbEOF</code></td><td>1</td><td>Move to the position after the last record.</td></tr>
+<tr><td><code>vbAddNew</code></td><td>2</td><td>Add a new record.</td></tr>
+</tbody>
+</table>
+<h3>RecordsetTypeConstants</h3>
+<p>For the property <code>RecordsetType</code>. The compiler does not yet recognize these three constants.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbRSTypeTable</code></td><td>0</td><td>The table itself.</td></tr>
+<tr><td><code>vbRSTypeDynaset</code></td><td>1</td><td>An updatable set of records.</td></tr>
+<tr><td><code>vbRSTypeSnapShot</code></td><td>2</td><td>A read-only copy of the records.</td></tr>
+</tbody>
+</table>
+<h3>DefaultCursorTypeConstants</h3>
+<p>For the property <code>DefaultCursorType</code>. It applies to ODBCDirect, which has no 64-bit version.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbUseDefaultCursor</code></td><td>0</td><td>The driver selects the cursor.</td></tr>
+<tr><td><code>vbUseODBCCursor</code></td><td>1</td><td>The cursor is managed on this computer.</td></tr>
+<tr><td><code>vbUseServersideCursor</code></td><td>2</td><td>The cursor is managed on the server.</td></tr>
+</tbody>
+</table>
+<h3>LinkModeConstants</h3>
+<p>For the property <code>LinkMode</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbLinkNone</code></td><td>0</td><td>No link.</td></tr>
+<tr><td><code>vbLinkSource</code></td><td>1</td><td>For a form: the form is a source that provides data to other programs.</td></tr>
+<tr><td><code>vbLinkAutomatic</code></td><td>1</td><td>For a control: the data is updated whenever the source changes.</td></tr>
+<tr><td><code>vbLinkManual</code></td><td>2</td><td>The data is updated only when <code>LinkRequest</code> is called.</td></tr>
+<tr><td><code>vbLinkNotify</code></td><td>3</td><td>The event <code>LinkNotify</code> occurs when new data is available.</td></tr>
+</tbody>
+</table>
+<h3>OldLinkModeConstants</h3>
+<p>Legacy names for the same values.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbHot</code></td><td>1</td><td>Same as <code>vbLinkAutomatic</code>.</td></tr>
+<tr><td><code>vbServer</code></td><td>1</td><td>Same as <code>vbLinkSource</code>.</td></tr>
+<tr><td><code>vbCold</code></td><td>2</td><td>Same as <code>vbLinkManual</code>.</td></tr>
+</tbody>
+</table>
+<h3>LinkErrorConstants</h3>
+<p>For the argument <code>LinkErr</code> of the <code>LinkError</code> event.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbWrongFormat</code></td><td>1</td><td>The data was requested in the wrong format.</td></tr>
+<tr><td><code>vbDDESourceClosed</code></td><td>6</td><td>An attempt was made to use a link that is no longer connected.</td></tr>
+<tr><td><code>vbTooManyLinks</code></td><td>7</td><td>There are too many links.</td></tr>
+<tr><td><code>vbDataTransferFailed</code></td><td>8</td><td>The data transfer failed.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data.html">Data</a><a href="../forms/data-binding.html">Data binding</a><a href="../forms/dde.html">DDE members</a><a href="../forms/printer-constants.html">Clipboard and printer constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/printer-constants.html">&larr; Clipboard and printer constants</a><a class="next" href="../forms/ole-constants.html">OLE constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

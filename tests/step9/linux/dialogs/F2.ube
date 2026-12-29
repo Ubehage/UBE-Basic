@@ -1,0 +1,6 @@
+Type=Exe
+Form=F2.frm
+Module=F2Main; F2Main.bas
+Startup="Sub Main"
+Name="FormTwo"
+Title="Form Two"

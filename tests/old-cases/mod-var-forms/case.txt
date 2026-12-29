@@ -1,0 +1,3 @@
+# Dim, Private, Public and Global, several in one line (VB6: all start at 0).
+compiler-exit = 0
+program-exit = 0

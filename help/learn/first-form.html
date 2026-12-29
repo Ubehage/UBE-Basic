@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/first-form.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your first window - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/first-form.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Windows and controls</p>
+<header class="page-head"><h1>Your first window</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Create a form and show it from Sub Main.</p>
+<!-- body -->
+<section id="overview">
+<p>A window of a program is called a <b>form</b>. In this lesson, you create a form, first an empty one and then one with a button that responds to a click.</p>
+<p>A form is defined in a text file. UBE does not have a visual designer yet, so you write this file in a text editor. A few lines are enough for a window, and this lesson explains each of them. You can also use form files that were created with Visual Basic 6; <a href="../forms/controls.html">Overview of controls</a> lists the few controls that are not yet implemented.</p>
+<aside class="callout"><strong>Windows only</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="parts"><h2>The files of the program</h2>
+<p>A small console program can consist of one file. A program with a form needs at least three:</p>
+<table>
+<thead><tr><th>File</th><th>Contents</th></tr></thead>
+<tbody><tr><td><code>FHello.frm</code></td><td>The form: the properties of the window, and the code that belongs to it.</td></tr>
+<tr><td><code>Main.bas</code></td><td>A standard module with <code>Sub Main</code>, where execution starts.</td></tr>
+<tr><td><code>Hello.ube</code></td><td>The project file, which lists the files of the program.</td></tr>
+</tbody></table>
+<p>Create a new folder for these files, and save them as plain text.</p>
+</section>
+<section id="form"><h2>1. The form</h2>
+<p class="file-name">FHello.frm</p>
+<pre data-example="empty" data-file="FHello.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FHello
+   Caption         =   "My first window"
+   ClientHeight    =   2400
+   ClientWidth     =   4800
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FHello"
+Attribute VB_PredeclaredId = True
+Option Explicit</code></pre>
+<dl>
+<dt><code>VERSION 5.00</code></dt><dd>The version of the file format. It is the same in every form file.</dd>
+<dt><code>Begin VB.Form FHello</code> ... <code>End</code></dt><dd>The lines between these two define the form. <code>FHello</code> is the name of the form, which you choose yourself. Many programmers begin the names of forms with F.</dd>
+<dt><code>Caption = "My first window"</code></dt><dd>The text in the title bar. <code>Caption</code> is a <b>property</b> of the form, a value that you can set.</dd>
+<dt><code>ClientHeight</code> and <code>ClientWidth</code></dt><dd>The height and width of the client area, which is the inside of the window without the title bar and borders. The unit is the <b>twip</b>, 1/1440 inch. On a screen with a scale of 100 %, one pixel equals 15 twips, so the client area is 320 pixels wide and 160 pixels high.</dd>
+<dt><code>StartUpPosition = 2</code></dt><dd>The window opens in the center of the screen. The text after <code>'</code> is a comment.</dd>
+<dt><code>Attribute VB_Name = "FHello"</code></dt><dd>The name of the form in your code. It must be the same name as after <code>Begin VB.Form</code>.</dd>
+<dt><code>Attribute VB_PredeclaredId = True</code></dt><dd>Lets you use the name <code>FHello</code> in your code without creating the form with <code>New</code>. If this line is missing, <code>FHello.Show</code> in the next step causes the compiler error <code>unknown name FHello</code>.</dd>
+<dt><code>Option Explicit</code></dt><dd>The code of the form begins here. This form does not contain any procedures yet.</dd>
+</dl>
+</section>
+<section id="main"><h2>2. The Main procedure</h2>
+<p class="file-name">Main.bas</p>
+<pre data-example="empty" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FHello.Show
+End Sub</code></pre>
+<p><code>Show</code> displays the form. The program does not terminate when <code>Main</code> returns: it continues to run as long as a form is open, and waits for user input. It terminates when the last form is closed.</p>
+</section>
+<section id="project"><h2>3. The project file</h2>
+<pre class="plain"><code>Type=Exe
+Form=FHello.frm
+Module=Main; Main.bas
+Startup="Sub Main"
+ExeName32="Hello.exe"</code></pre>
+<p>A <code>Form=</code> line specifies a form file. A <code>Module=</code> line specifies the name of a module and its file. A larger program has one such line for each file. <code>ExeName32</code> is the name of the executable file that the compiler creates. The setting <code>Console=Yes</code> is omitted, because this program uses a window instead of a console. For all settings, see <a href="../compiler/project-files.html">Project files</a>.</p>
+</section>
+<section id="build"><h2>4. Build and run the program</h2>
+<p>Open a terminal in the folder and enter:</p>
+<pre class="plain"><code>ube Hello.ube
+.\Hello</code></pre>
+<p>An empty gray window with the title "My first window" appears in the center of the screen. You can move, resize and close it. This requires no code in your program, because Windows and the UBE library provide these functions.</p>
+</section>
+<section id="controls"><h2>5. Add a label and a button</h2>
+<p>The elements of a form that display information or accept input are called <b>controls</b>. Each control is defined within the form, between its own <code>Begin</code> and <code>End</code> lines. Change <code>FHello.frm</code> as follows:</p>
+<p class="file-name">FHello.frm</p>
+<pre data-example="hello" data-file="FHello.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FHello
+   Caption         =   "My first window"
+   ClientHeight    =   2400
+   ClientWidth     =   4800
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblGreeting
+      Alignment       =   2  'Center
+      Caption         =   "Press the button."
+      Height          =   375
+      Left            =   240
+      TabIndex        =   0
+      Top             =   480
+      Width           =   4320
+   End
+   Begin VB.CommandButton cmdGreet
+      Caption         =   "Say hello"
+      Height          =   495
+      Left            =   1500
+      TabIndex        =   1
+      Top             =   1320
+      Width           =   1800
+   End
+End
+Attribute VB_Name = "FHello"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Clicks As Long
+
+Private Sub cmdGreet_Click()
+    Clicks = Clicks + 1
+    lblGreeting.Caption = "Hello! You pressed " &amp; Clicks &amp; " times."
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="hello" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FHello.Show
+End Sub</code></pre>
+<p>Build and run the program again. The window contains the text "Press the button." above a button. Each click changes the text and increases the number in it.</p>
+<dl>
+<dt><code>Begin VB.Label lblGreeting</code></dt><dd>A <a href="../forms/label.html">Label</a> displays text. Its name is <code>lblGreeting</code>; the prefix <code>lbl</code> indicates that it is a label.</dd>
+<dt><code>Begin VB.CommandButton cmdGreet</code></dt><dd>A <a href="../forms/commandbutton.html">CommandButton</a> is a button that the user can click.</dd>
+<dt><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code></dt><dd>The position and size of the control in twips. <code>Left</code> and <code>Top</code> are measured from the upper left corner of the client area.</dd>
+<dt><code>TabIndex</code></dt><dd>The position of the control in the tab order, starting at 0. The Tab key moves from control to control in this order.</dd>
+</dl>
+</section>
+<section id="event"><h2>Event procedures</h2>
+<p>The name of the procedure <code>cmdGreet_Click</code> consists of the name of the control, an underscore and the name of an <b>event</b>. Such a procedure is called an <b>event procedure</b>. Your code does not call it; it runs automatically when the event occurs, in this case when the user clicks the button.</p>
+<p>This is the main difference from the console programs in the earlier lessons. A console program determines itself in which order its statements are executed. A program with forms waits for events and runs the matching event procedure for each one. This is called <b>event-driven programming</b>.</p>
+<p><code>Clicks</code> is a module-level variable of the form and not a local variable of the procedure. It therefore keeps its value between clicks.</p>
+<p><code>lblGreeting.Caption = ...</code> sets the property at run time. The window displays the new text immediately.</p>
+</section>
+<section id="errors"><h2>Compiler errors</h2>
+<table>
+<thead><tr><th>Message</th><th>Cause</th></tr></thead>
+<tbody><tr><td><code>this Begin has no End</code></td><td>An <code>End</code> line is missing in the definition of the form or of a control.</td></tr>
+<tr><td><code>FHello has no Property Let Captoin</code></td><td>The name of a property is misspelled, or the form or control does not have this property.</td></tr>
+<tr><td><code>unknown type Buton</code></td><td>The type of control after <code>VB.</code> is misspelled or not yet implemented.</td></tr>
+<tr><td><code>the module file ... was not found</code></td><td>The project file lists a file that does not exist.</td></tr>
+</tbody></table>
+<p>If the program compiles but a click has no effect, compare the name before <code>_Click</code> with the name in the <code>Begin</code> line. If they differ, the procedure is an ordinary procedure that is never called, and the compiler does not report this.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Increase the width of the window, and move the button to the right.</li>
+<li>Add a second button <code>cmdReset</code> with the caption "Start again". Its <code>Click</code> event procedure sets <code>Clicks</code> to 0.</li>
+<li>Add the line <code>BackColor = &amp;H00C0FFFF&amp;</code> to the definition of the form. What changes, and what does not? <a href="../forms/appearance.html">Colors and borders</a> explains the reason.</li>
+</ul>
+<p>Next: <a href="../learn/controls.html">Buttons, labels and text boxes</a>, in which the program processes text that the user enters.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/portable.html">&larr; Portable programs</a><a class="next" href="../learn/controls.html">Buttons, labels and text boxes &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,8 @@
+# Late binding through every kind of holder: a Variant and an object As Object in a record (R.V.Name, R.O.Add 4,
+# stores too), a module's Variant by its module's name, elements of arrays of Variants and of objects (an Empty
+# element 424, a Nothing element 91), a Function that gives a Variant, a chain through a Variant field
+# (B(2).Thing.Name, a store too), and a million late calls. The expected output is VB6's (measured 2026-12-12).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

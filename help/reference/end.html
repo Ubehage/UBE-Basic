@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/end.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>End - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/end.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>End</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Terminates the program immediately.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>End</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>No code runs after <code>End</code>, neither in the current procedure nor in its callers. An error handler cannot intercept it.</li>
+<li>Open files are written to disk and closed, and memory is released.</li>
+<li><a href="../reference/class-terminate.html">Class_Terminate</a> of objects, and the Unload events of forms, do <strong>not</strong> run.</li>
+<li>The <a href="../language/program-start.html#exit-code">exit code</a> is the value of <a href="../reference/app.html">App.ExitCode</a>, which is 0 by default. A value assigned to <code>Main</code> in a <code>Function Main</code> is not used.</li>
+<li>A program normally terminates when <code>Main</code> returns. All objects are then released, and their <code>Class_Terminate</code> procedures run. Use <code>End</code> only if the program cannot continue.</li>
+<li><code>End</code> is also part of the statements that end a block: <code>End If</code>, <code>End Select</code>, <code>End With</code>, <code>End Sub</code>, <code>End Function</code>, <code>End Property</code>, <code>End Type</code>, <code>End Enum</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program requires a file of prices. If the file is missing, the program terminates with exit code 2, which a script that started it can test.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Sub CheckFile(ByVal FileName As String)
+    If Dir(FileName) = "" Then
+        Console.WriteLine FileName &amp; " is missing. I stop here."
+        App.ExitCode = 2
+        End                              ' terminates the program
+    End If
+End Sub
+
+Sub Main()
+    Console.Show
+    CheckFile "prices-2031.txt"
+    Console.WriteLine "This line is not reached."
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>prices-2031.txt is missing. I stop here.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/program-start.html">How a program starts and ends</a><a href="../reference/exit.html">Exit</a><a href="../reference/stop.html">Stop</a><a href="../reference/app.html">App object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/on-goto.html">&larr; On...GoTo and On...GoSub</a><a class="next" href="../reference/stop.html">Stop &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

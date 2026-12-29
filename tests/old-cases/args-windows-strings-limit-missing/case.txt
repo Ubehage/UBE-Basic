@@ -1,0 +1,4 @@
+# -windows-strings-limit at the end, without its number of bytes (after the review of 0.0.295).
+arguments = {source} {output} -windows-strings-limit
+compiler-exit = 2
+message = Error: -windows-strings-limit needs a number of bytes after it, from 1 to 2147483648.

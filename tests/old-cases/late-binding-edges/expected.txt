@@ -1,0 +1,24 @@
+set on let property err 450
+let on get-only err 451
+get on let-only err 450
+  writeonly 3
+let-only err 0
+field as statement err 438
+let object field err 91
+set variant field Kid err 0
+  run k
+call run err 0
+add none err 449
+  add 1 2 1000
+add two err 0
+add four err 450
+let function err 451
+set from number err 424
+field args err 451
+give variant Kid err 0
+let from variant 0 err 438
+paramarray err 438
+property extra arg err 451
+let text 12 err 0
+let bad text 12 err 13
+end

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/getattr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GetAttr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/getattr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>GetAttr</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the attributes of a file or folder.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>GetAttr(path)</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The name of a file or folder.</dd>
+</dl>
+<p>Returns the sum of the attribute values below. Test for a single attribute with <a href="../reference/and.html">And</a>.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>vbNormal</code></td><td>0</td><td>No attributes</td></tr>
+<tr><td><code>vbReadOnly</code></td><td>1</td><td>Read-only</td></tr>
+<tr><td><code>vbHidden</code></td><td>2</td><td>Hidden; not shown in normal file lists</td></tr>
+<tr><td><code>vbSystem</code></td><td>4</td><td>System file</td></tr>
+<tr><td><code>vbDirectory</code></td><td>16</td><td>Folder</td></tr>
+<tr><td><code>vbArchive</code></td><td>32</td><td>Modified since the last backup; set for most files</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Do not test for an attribute with <code>=</code>. For a read-only file the result is usually 33, not 1. Use <code>If GetAttr(Path) And vbReadOnly Then</code>.</li>
+<li>The result can include other Windows attributes that have no constant here, for example 2048 for a compressed file.</li>
+<li>Errors: <a href="../tables/error-numbers.html">error 53</a> (File not found), also for an empty name; <a href="../tables/error-numbers.html">error 76</a> (Path not found); and <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) for a name that contains <code>*</code> or <code>?</code>.</li>
+<li><strong>Linux:</strong> <code>vbReadOnly</code> means that the owner does not have write permission, and <code>vbHidden</code> that the name begins with a dot. <code>vbArchive</code> is set for every file and <code>vbSystem</code> is never set.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program defines a function that tests whether a folder exists. <a href="../reference/dir.html">Dir</a> alone cannot distinguish a folder from a file.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function FolderExists(ByVal Path As String) As Boolean
+    On Error Resume Next              ' path not found: stays False
+    FolderExists = (GetAttr(Path) And vbDirectory) &lt;&gt; 0
+End Function
+
+Sub Main()
+    Console.Show
+    MkDir "music"
+    Open "song.txt" For Output As #1
+    Close #1
+    Console.WriteLine "music:    " &amp; FolderExists("music")
+    Console.WriteLine "song.txt: " &amp; FolderExists("song.txt")
+    Console.WriteLine "films:    " &amp; FolderExists("films")
+    Kill "song.txt"
+    RmDir "music"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>music:    True
+song.txt: False
+films:    False</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/setattr.html">SetAttr</a><a href="../reference/file-constants.html">File attribute constants</a><a href="../reference/dir.html">Dir</a><a href="../reference/and.html">And</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/filedatetime.html">&larr; FileDateTime</a><a class="next" href="../reference/setattr.html">SetAttr &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

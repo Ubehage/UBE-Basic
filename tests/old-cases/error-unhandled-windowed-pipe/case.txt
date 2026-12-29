@@ -1,0 +1,6 @@
+# A windowed program whose standard error is a pipe: an error that leaves Main writes its line there and ends with exit
+# code 1, and no box opens (a box waits to be closed, so the test would stop the program after 10 s) (0.0.300).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt
+program-subsystem = windows

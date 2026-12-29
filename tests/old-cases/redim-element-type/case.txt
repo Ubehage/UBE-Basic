@@ -1,0 +1,5 @@
+# T23: ReDim of an element's array member As another type (VB6, measured 2026-12-13: Can't change data types of array elements).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(11,
+message = (VB6: Can't change data types of array elements)

@@ -1,0 +1,3 @@
+# A loop of a million errors, each through the handler with Resume Next: fast, and the stack does not grow.
+compiler-exit = 0
+program-exit = 42

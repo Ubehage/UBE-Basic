@@ -1,0 +1,6 @@
+# The forms of Open, Close, Print # and Line Input # that VB6 takes (T33 part 1); the same output as VB6
+# (measured 2026-12-15).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

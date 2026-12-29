@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/raiseevent.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RaiseEvent - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/raiseevent.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>RaiseEvent</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Raises an event of the class.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>RaiseEvent name[(arguments)]</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of an event that is declared in the same class with <a href="../reference/event.html">Event</a>.</dd>
+<dt><code>arguments</code></dt><dd>A value for each parameter of the event, in order.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Only the class that declares an event can raise it. To let other code trigger the event, write a method that raises it.</li>
+<li>The arguments are enclosed in parentheses, and none can be omitted. Named arguments are not allowed.</li>
+<li>The event procedures run immediately, before the next statement of the calling procedure. They run one after another, in the order in which the listeners were connected. See <a href="../objects/events.html">Events and event procedures</a>.</li>
+<li>If no listener is connected, the arguments are evaluated but nothing else happens.</li>
+<li>Listeners can change a variable that is passed to a <code>ByRef</code> parameter. Each listener receives the value assigned by the previous one, and the last value is available after <code>RaiseEvent</code>.</li>
+<li>The object that raises the event is not destroyed while the event procedures run, even if one of them releases the last reference to it.</li>
+<li>An unhandled error in an event procedure is <strong>not</strong> passed to the procedure that raised the event. It terminates the program. See <a href="../objects/errors.html">Errors in objects</a>.</li>
+<li>Raising an event in <a href="../reference/class-initialize.html">Class_Initialize</a> has no effect, because no listener can be connected yet.</li>
+<li>The event procedures run on the thread that raises the event.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program simulates a thermostat. It raises an event only when the temperature crosses the limit, not for every reading.</p>
+<p class="file-name">Thermostat.cls</p>
+<pre data-example="main" data-file="Thermostat.cls"><code>Option Explicit
+
+Public Event TooHot(ByVal Degrees As Double)
+Public Event Normal()
+
+Public Limit As Double
+Private mHot As Boolean
+
+Public Sub Reading(ByVal Degrees As Double)
+    If Degrees &gt; Limit And Not mHot Then
+        mHot = True
+        RaiseEvent TooHot(Degrees)
+    ElseIf Degrees &lt;= Limit And mHot Then
+        mHot = False
+        RaiseEvent Normal               ' no parameters, no parentheses
+    End If
+End Sub</code></pre>
+<p class="file-name">Fan.cls</p>
+<pre data-example="main" data-file="Fan.cls"><code>Option Explicit
+
+Private WithEvents mSensor As Thermostat
+
+Public Sub ConnectTo(ByVal Sensor As Thermostat)
+    Set mSensor = Sensor
+End Sub
+
+Private Sub mSensor_TooHot(ByVal Degrees As Double)
+    Console.WriteLine "Fan on, at " &amp; Degrees &amp; " degrees"
+End Sub
+
+Private Sub mSensor_Normal()
+    Console.WriteLine "Fan off"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Sensor As New Thermostat, Cooler As New Fan, Degrees As Variant
+
+    Console.Show
+    Sensor.Limit = 25
+    Cooler.ConnectTo Sensor
+    For Each Degrees In Array(22, 26.5, 28, 27, 24, 23)
+        Console.WriteLine "Reading " &amp; Degrees
+        Sensor.Reading Degrees
+    Next Degrees
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Reading 22
+Reading 26.5
+Fan on, at 26.5 degrees
+Reading 28
+Reading 27
+Reading 24
+Fan off
+Reading 23</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/events.html">Lesson: Events</a><a href="../reference/event.html">Event</a><a href="../reference/withevents.html">WithEvents</a><a href="../objects/events.html">Events and event procedures</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/event.html">&larr; Event</a><a class="next" href="../reference/withevents.html">WithEvents &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

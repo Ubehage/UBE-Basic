@@ -1,0 +1,27 @@
+0: 0 1 0 aBc aBc
+1: 2 -1 2 a#c a,c
+2: e5 e5 2 a#c a,c
+3: 2 -1 2 a#c a,c
+7: 2 -1 2 a#c a,c
+-1: e5 e5 e5 e5 e5
+-2: e5 e5 e5 e5 e5
+1000: e5 e5 e5 e5 e5
+1033: 2 -1 2 a#c a,c
+65535: e5 e5 e5 e5 e5
+2147483647: e5 e5 e5 e5 e5
+-2147483648: e5 e5 e5 e5 e5
+0.5: 0 1 0 aBc aBc
+1.5: e5 e5 2 a#c a,c
+2.5: e5 e5 2 a#c a,c
+0.6: 2 -1 2 a#c a,c
+byte 2: e5 e5 2 a#c a,c
+text 2: e5 e5 2 a#c a,c
+text 1: 2 -1 2 a#c a,c
+Empty: 0 1 0 aBc aBc
+True: e5 e5 e5 e5 e5
+text x: e13 e13 e13 e13 e13
+Null: e94 e94 e94 e94 e94
+3e9: e5 e5 e5 e5 e5
+variables 2 0 2 0 -1 1 -1 1
+variant 2 -1 2 a#c a,c
+order e5 e5 e5 e5 e5 True True 0 1 0 0 0 e5 e5 e5 e5 e5 e5 0 -1 e5 e5 e5

@@ -1,0 +1,3 @@
+# WasError tells of an error that was several statements before.
+compiler-exit = 0
+program-exit = 1

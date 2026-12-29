@@ -1,0 +1,3 @@
+# An element of a String array stored in a number variable is read as a number (T10.5).
+compiler-exit = 0
+program-exit = 33

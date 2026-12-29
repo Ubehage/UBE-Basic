@@ -1,0 +1,6 @@
+# Native and Intrinsic are names, as in VB6 (owner, 2026-12-18, T41 part 2: the planned `Native Type` and
+# `Intrinsic` procedures were dropped; until then both were keywords of UBE). VB6's output, measured 2026-12-18.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,8 @@
+InStr: 10000 fast
+InStrRev: 10000 fast
+Split: 10000 fast
+Replace: 1010000 fast
+InStr ligature: 50 fast
+edge 4104 4104 4103
+pair 0 3
+pair back 0 1901

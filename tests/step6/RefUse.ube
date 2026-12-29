@@ -1,0 +1,6 @@
+Name="RefUse"
+Startup="Sub Main"
+Module=RefUse; RefUse.bas
+Class=RefBox; RefBox.cls
+Class=RefMaker; RefMaker.cls
+Class=RefHear; RefHear.cls

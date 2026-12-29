@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/isnull.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IsNull - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/isnull.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Selecting and testing values</p>
+<header class="page-head"><h1>IsNull</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns True if a value is Null.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>IsNull(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>Any expression, usually a <a href="../reference/variant.html">Variant</a>.</dd>
+</dl>
+<p>Returns <code>True</code> if <code>value</code> is <a href="../reference/empty-null-nothing.html">Null</a>, which represents an unknown value.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<aside class="callout"><strong>Do not test for Null with =</strong><p>The result of <code>v = Null</code> is always Null, whatever the value of <code>v</code>, and <a href="../reference/if.html">If</a> treats Null as False. The statements after <code>If v = Null Then</code> are therefore never executed. Use <code>IsNull(v)</code> instead.</p></aside>
+<ul>
+<li>Most calculations with Null return Null: <code>Null + 5</code> is Null. <code>IsNull(a + b)</code> therefore tests whether at least one of the operands is Null. The <code>&amp;</code> operator is an exception: <code>Null &amp; "x"</code> is <code>x</code>.</li>
+<li>Only a Variant can contain Null. Assigning Null to a variable of another type raises <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null).</li>
+<li>Empty, <code>""</code>, 0 and Nothing are not Null. See <a href="../reference/isempty.html">IsEmpty</a>.</li>
+<li>The rules for Null in expressions are described in <a href="../language/null.html">Null in expressions</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the average of the answers to a survey question. Null represents a missing answer, which must not be counted as 0.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Answers As Variant, Item As Variant, Sum As Long, Count As Long
+
+    Console.Show
+    Answers = Array(4, 5, Null, 3, Null, 5)
+    For Each Item In Answers
+        If Not IsNull(Item) Then
+            Sum = Sum + Item
+            Count = Count + 1
+        End If
+    Next Item
+    Console.WriteLine Count &amp; " of " &amp; UBound(Answers) + 1 &amp; " answered."
+    Console.WriteLine "Average: " &amp; Sum / Count
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>4 of 6 answered.
+Average: 4.25</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/empty-null-nothing.html">Empty, Null, Nothing and Missing</a><a href="../language/null.html">Null in expressions</a><a href="../reference/isempty.html">IsEmpty</a><a href="../reference/vartype.html">VarType</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/isempty.html">&larr; IsEmpty</a><a class="next" href="../reference/isnumeric.html">IsNumeric &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

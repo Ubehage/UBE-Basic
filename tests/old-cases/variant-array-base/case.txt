@@ -1,0 +1,6 @@
+# Array follows the Option Base of the module that calls it (0.0.174; VB6, measured 2026-12-14): 1 To 2 under
+# Option Base 1, 0 To 1 from a module without it; Array() is 1 To 0 there.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

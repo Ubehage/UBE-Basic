@@ -1,0 +1,5 @@
+nest 50000 error 0
+copied 0, freed 0; deep: True
+G empty: True, D empty: True, ended 0
+copy: levels 50000, wrong 0
+ended 50000

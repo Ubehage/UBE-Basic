@@ -1,0 +1,3 @@
+# Else belongs to the nearest one-line If (VB6: 2).
+compiler-exit = 0
+program-exit = 2

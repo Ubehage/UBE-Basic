@@ -1,0 +1,4 @@
+# Abs's error 6 reaches the caller's handler.
+compiler-exit = 0
+no-message = yes
+program-exit = 60

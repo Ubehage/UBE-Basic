@@ -1,0 +1,4 @@
+# Type characters VB6 takes and ignores, and UBE too (owner, 2026-12-15: "UBE should accept those suffix-characters."): on a keyword (Dim%, If%), a Sub (S%, Call S$), a label (L&:), Enum members without a value (A%, B$), built-ins (Len%, Abs%, CStr%, UBound%, Asc%, Sqr#). VB6's output (measured 2026-12-15, its decimal comma made a point; T34).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

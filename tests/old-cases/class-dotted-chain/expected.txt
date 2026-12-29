@@ -1,0 +1,76 @@
+== read
+  kid of a
+  kid of a
+  kid of b
+  b c b c
+== store
+  kid of a
+  let B 7
+  kid of a
+  kid of B
+  let C 8
+  B C 7 8
+== calls
+  show B
+  kid of a
+  kid of B
+  show C
+  twice in B
+  kid of a
+  twice in B
+  10 12
+== function without parentheses
+  kid of a
+  a B B
+  show A
+  m
+  term m
+  show n
+  term n
+  kid of o
+  True
+  term o
+== record and element
+  kid of A
+  B B C
+  let B 9
+  9 B2
+== inside
+  kid of A
+  inside B2 B2 B2
+  kid of A
+  let B2! 4
+  B2! 4
+== kept while the arguments run
+  cut
+  twice in B2!
+  6
+  term B2!
+  term C
+  after
+  cut
+  term late
+  after
+  kid of A
+  cut
+  let e 3
+  term e
+  after
+== stores into a call's object
+  term f
+  fresh
+  term fresh
+  A2 g g2
+== deeper kept
+  cut
+  let g2 3
+  term g
+  term g2
+  after
+== nothing
+  read 91
+  store 91
+  kid of A2
+  call 91
+end
+  term A2

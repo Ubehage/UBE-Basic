@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/isobject.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IsObject - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/isobject.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>IsObject</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns True if a variable is an object variable.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>IsObject(variable)</code></pre>
+<dl>
+<dt><code>variable</code></dt><dd>The variable or value to test.</dd>
+</dl>
+<p>Returns a <a href="../reference/boolean.html">Boolean</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Returns True for a variable declared as a class or <code>As Object</code>, and for a <a href="../reference/variant.html">Variant</a> that contains an object.</li>
+<li>Also returns True if the variable is <code>Nothing</code>. To test whether a variable refers to an object, use <code>Is Nothing</code>; see <a href="../reference/is.html">Is</a>.</li>
+<li>Returns False for a Variant that contains a value that is not an object, Empty or Null.</li>
+<li>The <a href="../objects/default-members.html">default member</a> of the object is not evaluated.</li>
+<li><code>IsObject</code> is mainly used to choose between <code>=</code> and <a href="../reference/set.html">Set</a> when a Variant can contain either a value or an object.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The procedure <code>Describe</code> in this program accepts any argument and distinguishes between objects, <code>Nothing</code> and other values.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Things As New Collection, Nobody As Collection
+
+    Console.Show
+    Things.Add 5
+    Describe Things(1)
+    Describe Things
+    Describe Nobody
+    Describe Empty
+End Sub
+
+Sub Describe(ByVal What As Variant)
+    If Not IsObject(What) Then
+        Console.WriteLine "A plain value: " &amp; TypeName(What)
+    ElseIf What Is Nothing Then
+        Console.WriteLine "An object variable without an object"
+    Else
+        Console.WriteLine "An object: " &amp; TypeName(What)
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>A plain value: Integer
+An object: Collection
+An object variable without an object
+A plain value: Empty</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/is.html">Is</a><a href="../reference/typename.html">TypeName</a><a href="../reference/vartype.html">VarType</a><a href="../reference/set.html">Set</a><a href="../reference/variant.html">Variant</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/collection.html">&larr; Collection</a><a class="next" href="../objects/binding.html">Early and late binding &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

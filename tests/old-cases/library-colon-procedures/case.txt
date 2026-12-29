@@ -1,0 +1,6 @@
+# Library procedures (read when first used) with statements after their first line and End after other
+# statements on its line (since 0.0.230): each one ends where it should, the last one in the file too. 1 + 20 + 300 = 321 (exit 65 on Linux).
+compiler-exit = 0
+library = lib
+no-message = yes
+program-exit = 321

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/text.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>String functions - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/text.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>String functions</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The functions for strings, by task.</p>
+<!-- body -->
+<section id="overview">
+<p>The string functions do not change their arguments; they return a new string. Only the statements <code>Mid</code>, <code>LSet</code> and <code>RSet</code> change the contents of a variable.</p>
+<table>
+<tr><th>Task</th><th>Function or statement</th></tr>
+<tr><td>Determine the length of a string</td><td><a href="../reference/len.html">Len</a></td></tr>
+<tr><td>Extract characters from the start, the end or the middle</td><td><a href="../reference/left.html">Left$</a>, <a href="../reference/right.html">Right$</a>, <a href="../reference/mid-function.html">Mid$</a></td></tr>
+<tr><td>Find a substring</td><td><a href="../reference/instr.html">InStr</a>; from the end: <a href="../reference/instrrev.html">InStrRev</a></td></tr>
+<tr><td>Replace a substring</td><td><a href="../reference/replace.html">Replace</a></td></tr>
+<tr><td>Overwrite characters in a variable</td><td><a href="../reference/mid-statement.html">Mid statement</a></td></tr>
+<tr><td>Divide a string at a delimiter</td><td><a href="../reference/split.html">Split</a></td></tr>
+<tr><td>Join strings</td><td><a href="../reference/concatenation-operator.html">&</a>; for an array: <a href="../reference/join.html">Join</a></td></tr>
+<tr><td>Select the array elements that contain a substring</td><td><a href="../reference/filter.html">Filter</a></td></tr>
+<tr><td>Compare a string with a pattern</td><td><a href="../reference/like.html">Like</a></td></tr>
+<tr><td>Compare or sort strings</td><td><a href="../reference/comparison-operators.html">= and <</a>, <a href="../reference/strcomp.html">StrComp</a></td></tr>
+<tr><td>Convert to uppercase or lowercase</td><td><a href="../reference/ucase.html">UCase$</a>, <a href="../reference/lcase.html">LCase$</a></td></tr>
+<tr><td>Capitalize the first letter of every word</td><td><a href="../reference/strconv.html">StrConv</a></td></tr>
+<tr><td>Remove leading and trailing spaces</td><td><a href="../reference/trim.html">Trim$, LTrim$ and RTrim$</a></td></tr>
+<tr><td>Create a string of spaces or of a repeated character</td><td><a href="../reference/space.html">Space$</a>, <a href="../reference/string-function.html">String$</a></td></tr>
+<tr><td>Align text in a string of fixed width</td><td><a href="../reference/lset.html">LSet</a>, <a href="../reference/rset.html">RSet</a></td></tr>
+<tr><td>Reverse a string</td><td><a href="../reference/strreverse.html">StrReverse</a></td></tr>
+<tr><td>Convert between characters and character codes</td><td><a href="../reference/asc.html">Asc</a>, <a href="../reference/chr.html">Chr$</a></td></tr>
+<tr><td>Insert a line break</td><td><a href="../reference/text-constants.html">vbCrLf</a></td></tr>
+<tr><td>Convert between strings and numbers</td><td><a href="../library/conversion.html">Converting values</a></td></tr>
+<tr><td>Format numbers and dates</td><td><a href="../library/formatting.html">Formatting values</a></td></tr>
+</table>
+</section>
+<section id="counting"><h2>Character positions</h2>
+<p>The first character of a string has position 1. <code>Mid$(s, 1, 1)</code> returns the first character and <code>Mid$(s, Len(s), 1)</code> the last. <code>InStr</code> returns 0 if the substring is not found. It never returns a position outside the string, unless the substring is empty.</p>
+<p><code>Split</code> and <code>Filter</code> return arrays. The index of their first element is 0.</p>
+</section>
+<section id="dollar"><h2>Functions with and without $</h2>
+<p>Many functions exist in two forms, such as <code>Left$</code> and <code>Left</code>. The form with <code>$</code> always returns a <a href="../reference/string-type.html">String</a>. The form without <code>$</code> also accepts a <a href="../reference/variant.html">Variant</a> that contains <a href="../language/null.html">Null</a> and then returns Null, whereas the form with <code>$</code> raises error 94. Use the form with <code>$</code> unless the program works with Null values.</p>
+</section>
+<section id="case"><h2>Case sensitivity</h2>
+<p>By default, comparisons and searches are <a href="../about/glossary.html#case-sensitive">case-sensitive</a>: "A" and "a" are different. There are two ways to make them case-insensitive: pass <code>vbTextCompare</code> to the function, or write <a href="../reference/option-compare.html">Option Compare Text</a> at the top of the module. The latter applies to <code>=</code>, <code>&lt;</code>, <code>Like</code>, <code>InStr</code> and the other comparisons in that module. The differences are explained in <a href="../language/text-comparison.html">Comparing and sorting strings</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program uses several string functions to convert a title into a file name.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function FileNameOf(ByVal Title As String) As String
+    Dim Index As Long, Letter As String, Clean As String
+
+    Title = LCase$(Trim$(Title))
+    For Index = 1 To Len(Title)
+        Letter = Mid$(Title, Index, 1)
+        ' Keep letters and digits; replace all others by a space
+        If Not Letter Like "[a-z0-9]" Then Letter = " "
+        Clean = Clean &amp; Letter
+    Next Index
+    Do While InStr(Clean, "  ") &gt; 0        ' remove double spaces
+        Clean = Replace(Clean, "  ", " ")
+    Loop
+    FileNameOf = Replace(Trim$(Clean), " ", "-") &amp; ".txt"
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine FileNameOf("  Trip to Rome, 2026 (part 2)! ")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>trip-to-rome-2026-part-2.txt</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/text.html">Lesson: Working with strings</a><a href="../language/unicode.html">Characters and bytes</a><a href="../language/text-literals.html">String literals</a><a href="../reference/string-type.html">String</a><a href="../language/text-comparison.html">Comparing and sorting strings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/index.html">&larr; Library</a><a class="next" href="../reference/len.html">Len &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

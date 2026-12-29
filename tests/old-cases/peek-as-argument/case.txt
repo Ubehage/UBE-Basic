@@ -1,0 +1,3 @@
+# Peek and VarPtr as arguments of a procedure, ByRef and ByVal (copies).
+compiler-exit = 0
+program-exit = 60

@@ -1,0 +1,4 @@
+# StrComp's arguments cannot be named (VB6: Syntax error, measured 2026-12-13), as InStr's (named-builtin).
+compiler-exit = 1
+message = {source}(5,25): error:
+message = StrComp takes its arguments only in order; VB6 does not let them be named (VB6: Syntax error).

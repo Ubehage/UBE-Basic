@@ -1,0 +1,4 @@
+# Join(P) of a never-dimensioned Integer() and other arrays through a Variant gives "" as VB6 (0.0.189).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

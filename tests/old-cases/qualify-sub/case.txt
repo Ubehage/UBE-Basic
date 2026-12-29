@@ -1,0 +1,4 @@
+# A Sub of another module with its module in front, with and without Call and ().
+source = Program.UBE
+compiler-exit = 0
+program-exit = 3

@@ -1,0 +1,4 @@
+# Next without For.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = For

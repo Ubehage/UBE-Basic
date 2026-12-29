@@ -1,0 +1,7 @@
+# Split 300000 rounds in 32 MB: into an array, with a Limit, an element of Split used where it is made (also
+# error 9 past the end), error 5 from a Limit of -2 and error 94 from a Null delimiter (the array keeps its
+# old content, On Error Resume Next), UBound of Split and Join of Split. The total is VB6's (measured
+# 2026-12-13, the same program with Sub Main).
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

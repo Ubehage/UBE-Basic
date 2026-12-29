@@ -1,0 +1,4 @@
+# A String read into Long, Integer, Byte and Boolean: each variable's own range (error 6), Booleans from
+# "True"/"False" in any case or a number (VB6, measured 2026-12-09; "Sand" is error 13 also on a Danish PC).
+compiler-exit = 0
+program-exit = 18

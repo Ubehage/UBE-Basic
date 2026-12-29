@@ -1,0 +1,5 @@
+# A Long128 in a record: copied with the record; placed as C places a 128-bit number on 64-bit systems (at a
+# multiple of 16, the record's size a multiple of 16), so Kind As Integer, Value As Long128, Tail As Byte
+# puts Value at 16 and takes 48 bytes; a record array element and a ByRef member.
+compiler-exit = 0
+program-exit = 15

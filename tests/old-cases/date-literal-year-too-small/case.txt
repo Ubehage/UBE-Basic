@@ -1,0 +1,4 @@
+# A year below 100 (VB6 reads 0099 as 1999, by the PC's two-digit-year setting).
+compiler-exit = 1
+message = {source}(4,7)
+message = from year 100 to 9999

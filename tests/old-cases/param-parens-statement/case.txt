@@ -1,0 +1,4 @@
+# Two arguments in parentheses without Call (VB6: syntax error).
+compiler-exit = 1
+message = {source}(4,4): error:
+message = Call

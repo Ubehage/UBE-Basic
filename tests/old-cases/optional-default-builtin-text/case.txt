@@ -1,0 +1,5 @@
+# Text that is no number for a conversion in a default is refused, as a program gives error 13 there (VB6: Type
+# mismatch when compiling, measured 2026-12-18).
+compiler-exit = 1
+message = {source}(1,36): error:
+message = the text "x", is no number (VB6: Type mismatch)

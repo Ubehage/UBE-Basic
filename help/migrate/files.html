@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Files created by VB6 - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from VB6</p>
+<header class="page-head"><h1>Files created by VB6</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Read text files and record files that were written by VB6 programs.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE can read the text files and record files that VB6 programs have written. However, it writes text files in a different encoding. This page describes the differences that matter if both a VB6 program and a UBE program use the same files.</p>
+</section>
+<section id="text"><h2>Encoding of text files</h2>
+<p>VB6 wrote text files in the <a href="../about/glossary.html#code-page">code page</a> of the computer, which is Windows-1252 in Western countries. UBE writes <a href="../language/unicode.html">UTF-8</a>, which can represent all Unicode characters.</p>
+<p>When UBE reads a file, it detects the encoding: valid UTF-8 is read as UTF-8, and all other text is read in the code page. Programs that read existing files need no change.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const FILE_NAME = "names.txt"
+
+Sub Main()
+    Dim Bytes() As Byte
+
+    Console.Show
+    ' A file as VB6 wrote it: the letter e with an accent is one byte
+    Bytes = StrConv("Ren" &amp; ChrW$(233) &amp; vbCrLf, vbFromUnicode)
+    Open FILE_NAME For Binary As #1
+    Put #1, , Bytes
+    Close #1
+    ShowFile "Written by VB6"
+
+    ' The same text written by UBE: that letter is two bytes
+    Open FILE_NAME For Output As #1
+    Print #1, "Ren" &amp; ChrW$(233)
+    Close #1
+    ShowFile "Written by UBE"
+    Kill FILE_NAME
+End Sub
+
+Sub ShowFile(ByVal Title As String)
+    Dim Row As String
+
+    Open FILE_NAME For Input As #1
+    Line Input #1, Row
+    Close #1
+    Console.WriteLine Title &amp; ": " &amp; Row &amp; ", " &amp; Len(Row) &amp; _
+        " letters, " &amp; FileLen(FILE_NAME) &amp; " bytes with the line end"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Written by VB6: René, 4 letters, 6 bytes with the line end
+Written by UBE: René, 4 letters, 7 bytes with the line end</code></pre>
+<p>Each line ends with two characters, CR and LF, on Windows and on Linux.</p>
+</section>
+<section id="mix"><h2>Appending to existing files</h2>
+<p><code>Open ... For Append</code> adds text in UTF-8, regardless of the encoding of the existing text. If the file contains characters above 127 in the code page, it then contains two encodings, and no program can read all of it correctly. Convert such a file once before you append to it:</p>
+<pre data-example="convert"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    WriteOldFile "old.txt"
+    Convert "old.txt"
+    Open "old.txt" For Append As #1         ' now this is safe
+    Print #1, "Zo" &amp; ChrW$(235)
+    Close #1
+    Console.WriteText WholeFile("old.txt")
+    Kill "old.txt"
+End Sub
+
+' Reads a file in either encoding and writes it as UTF-8
+Sub Convert(ByVal FileName As String)
+    Dim Text As String
+
+    Text = WholeFile(FileName)
+    Open FileName For Output As #1
+    Print #1, Text;
+    Close #1
+End Sub
+
+Function WholeFile(ByVal FileName As String) As String
+    Dim Row As String
+
+    Open FileName For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Row
+        WholeFile = WholeFile &amp; Row &amp; vbNewLine
+    Loop
+    Close #1
+End Function
+
+Sub WriteOldFile(ByVal FileName As String)
+    Dim Bytes() As Byte
+
+    Bytes = StrConv("Ren" &amp; ChrW$(233) &amp; vbCrLf, vbFromUnicode)
+    Open FileName For Binary As #1
+    Put #1, , Bytes
+    Close #1
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="convert"><code>René
+Zoë</code></pre>
+</section>
+<section id="back"><h2>Writing files for VB6 programs</h2>
+<p>VB6 does not support UTF-8. The characters 0 to 127, which include the English letters, digits and punctuation, are the same in both encodings, but é appears in VB6 as Ã©. To write a file in the code page, convert the string to bytes and write them to a file that is opened <a href="../library/record-files.html">For Binary</a>, as <code>WriteOldFile</code> does above. Characters that the code page does not contain are replaced by question marks.</p>
+</section>
+<section id="lines"><h2>Line endings, Ctrl+Z and number formats</h2>
+<ul>
+<li><a href="../reference/line-input-file.html">Line Input #</a> recognizes CR LF, LF and CR as the end of a line, so it can also read files from Linux line by line. In VB6, such a file was read as one long line.</li>
+<li>Chr(26), Ctrl+Z, is an ordinary character. In VB6 it marked the end of the file. If a legacy file ends with this character, remove it with <a href="../reference/replace.html">Replace</a>.</li>
+<li><a href="../reference/print-file.html">Print #</a> writes numbers with a decimal point and dates as <code>2026-12-31</code>, on every computer. A VB6 program on a computer with a decimal comma wrote <code>1,5</code>. If you read such a file with <a href="../reference/split.html">Split</a> and <a href="../reference/cdbl.html">CDbl</a>, replace the comma with a point first.</li>
+<li><a href="../reference/write-file.html">Write #</a> and <a href="../reference/input-file.html">Input #</a> use the same format as VB6: <code>#TRUE#</code>, <code>#2026-12-31#</code>, <code>#NULL#</code>.</li>
+</ul>
+</section>
+<section id="records"><h2>Record files and binary files</h2>
+<p><a href="../reference/put-file.html">Put #</a> and <a href="../reference/get-file.html">Get #</a> store all types in the same binary format as VB6. UBE can read and modify a record file that was created by VB6, and VB6 can read the file afterwards. Strings in these files are still stored in the code page, with one byte for each character, so that the size of the records does not change.</p>
+<table>
+<tr><th>Field</th><th>Format in the file</th></tr>
+<tr><td>Integer, Long, Single, Double, Currency, Date, Boolean, Byte</td><td>As in memory: 2, 4, 4, 8, 8, 8, 2 and 1 bytes</td></tr>
+<tr><td><code>String * n</code></td><td>n bytes</td></tr>
+<tr><td>String</td><td>The length in 2 bytes, followed by one byte for each character</td></tr>
+<tr><td>Padding between fields</td><td>Not stored</td></tr>
+</table>
+<p>Do not change the fields of the record. A <code>LongPtr</code> field, for example, occupies 8 bytes in the file instead of the 4 bytes of a <code>Long</code>, so all data after it would be read incorrectly. The <code>Len =</code> clause of <a href="../reference/open.html">Open</a> also remains the same, because <code>Len(Record)</code> does not count the padding, as in VB6.</p>
+<p>For a program that uses such a file, see <a href="../examples/stock-records.html">Inventory with record files</a>.</p>
+</section>
+<section id="where"><h2>File names and folders</h2>
+<p>File names can contain all Unicode characters, and long paths are supported. <code>Dir</code> returns the names in alphabetical order. On Linux, the path separator is <code>/</code>, and <code>A.txt</code> and <code>a.txt</code> are two different files. See <a href="../platforms/paths.html">Paths and files</a>.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Compare a text file written by VB6 with one written by UBE in the <a href="../examples/hex-viewer.html">hex viewer</a>.</li>
+<li>Write a program that converts all <code>.txt</code> files in a folder.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/text-files.html">Text files</a><a href="../library/record-files.html">Record and binary files</a><a href="../language/unicode.html">Characters and bytes</a><a href="../reference/open.html">Open</a><a href="../reference/strconv.html">StrConv</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/declares.html">&larr; Declare statements in 64-bit programs</a><a class="next" href="../migrate/errors-objects.html">Error and object differences from VB6 &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

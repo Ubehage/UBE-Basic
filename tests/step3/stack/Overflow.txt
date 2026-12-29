@@ -1,0 +1,35 @@
+Plain: 28 Out of stack space, live 0
+deep enough: True
+Strings: 28 Out of stack space, live 0
+Variants: 28 Out of stack space, live 0
+Objects: 28 Out of stack space, live 0
+Arrays: 28 Out of stack space, live 0
+Types: 28 Out of stack space, live 1
+Type's object: 0 , live 0
+Big frames: 28 Out of stack space, live 0
+Large arrays: 0 , live 0
+34950
+Two procedures: 28 Out of stack space, live 0
+Handled: 0 , live 0
+deep: True
+Resume Next: 0 , live 0
+deep: True
+Half: 56
+Half: 28 Out of stack space, live 0
+Method: 28 Out of stack space, live 1
+Property Get: 28 Out of stack space, live 1
+Property Let: 28 Out of stack space, live 1
+Late bound: 28 Out of stack space, live 1
+CallByName: 28 Out of stack space, live 1
+Default member: 28 Out of stack space, live 1
+Event: 28 Out of stack space, live 1
+caught in the handler: True
+All gone: 0 , live 0
+30 rounds: 28 Out of stack space, live 0
+20 rounds: 28 Out of stack space, live 0
+Class_Terminate that calls: 28 Out of stack space, live 0
+ended True
+Dive in Class_Terminate: 0 , live 0
+Lasterr 28
+uncaught:
+Run-time error 28: Out of stack space

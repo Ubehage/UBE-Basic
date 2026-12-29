@@ -1,0 +1,3 @@
+# A condition that fails counts as False, and Err holds its error.
+compiler-exit = 0
+program-exit = 111

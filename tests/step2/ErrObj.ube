@@ -1,0 +1,6 @@
+Type=Exe
+Module=ErrObj; ErrObj.bas
+Class=Cell; Cell.cls
+Class=Label; Label.cls
+Name="ErrObj"
+Console=Yes

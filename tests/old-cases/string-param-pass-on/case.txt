@@ -1,0 +1,4 @@
+# A String parameter passed on ByRef: a ByRef one is still the caller's variable, a ByVal one the callee's copy.
+compiler-exit = 0
+no-message = yes
+program-exit = 7

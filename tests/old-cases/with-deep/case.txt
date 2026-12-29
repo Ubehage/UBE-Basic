@@ -1,0 +1,3 @@
+# 500 Withs inside each other (time, no recursion).
+compiler-exit = 0
+program-exit = 42

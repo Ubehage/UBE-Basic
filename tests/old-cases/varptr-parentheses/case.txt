@@ -1,0 +1,4 @@
+# (L) is a copy of L, not L.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = VarPtr needs a variable

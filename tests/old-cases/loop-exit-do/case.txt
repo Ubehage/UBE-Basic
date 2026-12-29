@@ -1,0 +1,3 @@
+# Exit Do in a Do without a condition (VB6: 7).
+compiler-exit = 0
+program-exit = 7

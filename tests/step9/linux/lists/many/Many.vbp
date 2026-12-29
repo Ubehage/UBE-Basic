@@ -1,0 +1,5 @@
+Type=Exe
+Form=F1.frm
+Module=Many; Many.bas
+Startup="Sub Main"
+Name="ManyP"

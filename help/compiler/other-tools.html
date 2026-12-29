@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/other-tools.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Using UBE from other tools - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/other-tools.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Using UBE from other tools</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Exit codes and message format for editors and scripts.</p>
+<!-- body -->
+<section id="overview">
+<p>An editor, a script or another program can start the compiler and evaluate the result. It needs the following information:</p>
+<table>
+<tr><th>Information</th><th>Source</th></tr>
+<tr><td>Program file to start</td><td>On Windows, <code>ube.exe</code> from a windowed program and <code>ube.com</code> from a script. On Linux, <code>ube</code>.</td></tr>
+<tr><td>Result of the build</td><td>The <a href="../about/glossary.html#exit-code">exit code</a>: 0 for success, 1 for errors in the source code, 2 for an invalid command line, a missing file or a tool that failed, 3 for an internal compiler error.</td></tr>
+<tr><td>Errors and warnings</td><td>The output of the compiler, one message on each line.</td></tr>
+</table>
+</section>
+<section><h2 id="which">ube.com and ube.exe</h2>
+<p>Both files contain the same compiler. <code>ube.com</code> is a console program: if a program without a console starts it, Windows briefly opens a console window. <code>ube.exe</code> never opens a window. It writes messages only if its output is redirected to a pipe or a file; when started in a command window, it shows no output.</p>
+</section>
+<section><h2 id="format">Message format</h2>
+<pre class="plain"><code>Shop.bas(12): error: unknown name Totl
+.\Prices.bas(3): warning: Tax is not declared; it is a new variable of Main
+Shop.bas(30): error: expected Next, found 'End'
+ube: error: the module file .\Prices.bas was not found
+ube: made Shop.exe in 2.07 s</code></pre>
+<ul>
+<li>A message consists of the file, the line number in parentheses, <code>error</code> or <code>warning</code>, and the text. There is no column number.</li>
+<li>The names of files in a project begin with the folder of the project file as it was specified on the command line, or with <code>.\</code> for the current folder.</li>
+<li>The messages are written to <a href="../about/glossary.html#standard-input-output-and-error">standard output</a>, encoded as UTF-8.</li>
+<li>Errors in <a href="../reference/asm.html">Asm</a> blocks are reported by <code>clang</code> on standard error, in the format <code>Shop.bas:6:1: error: ...</code></li>
+</ul>
+<p>Many editors use a regular expression to extract the file, the line, the severity and the text. The following expression matches the messages of UBE:</p>
+<pre class="plain"><code>^(.+)\((\d+)\): (error|warning): (.*)$</code></pre>
+</section>
+<section><h2 id="script">Scripts</h2>
+<p>This batch file for Windows builds a program and runs it only if the build succeeded:</p>
+<pre class="plain"><code>ube Shop.ube Shop.exe
+if errorlevel 1 exit /b 1
+Shop.exe</code></pre>
+<p>The equivalent command in a Linux shell:</p>
+<pre class="plain"><code>ube Shop.ube Shop &amp;&amp; ./Shop</code></pre>
+<p>A script is never required to build a UBE program, because one command performs the complete build. Scripts are useful for steps before or after the build.</p>
+</section>
+<section><h2 id="program">Reading the messages in a program</h2>
+<p>This program extracts the file, the line number and the text from the compiler's messages and lists the lines that contain errors. An editor written in UBE could process the output of <code>ube.exe</code> in the same way.</p>
+<pre data-example="read"><code>Option Console
+Option Explicit
+
+' Splits "file(line): error: text". Returns False for others.
+Function ReadMessage(ByVal Message As String, File As String, _
+        LineNumber As Long, Text As String) As Boolean
+    Dim Mark As Long, Bracket As Long
+
+    Mark = InStr(Message, "): error: ")
+    If Mark = 0 Then Exit Function
+    Bracket = InStrRev(Message, "(", Mark)
+    File = Left$(Message, Bracket - 1)
+    LineNumber = Mid$(Message, Bracket + 1, Mark - Bracket - 1)
+    Text = Mid$(Message, Mark + 10)
+    ReadMessage = True
+End Function
+
+Sub Main()
+    Dim Answer As String, Message As Variant
+    Dim File As String, LineNumber As Long, Text As String
+
+    Console.Show
+    Answer = "Shop.bas(12): error: unknown name Totl" &amp; vbLf &amp; _
+             "Shop.bas(30): error: expected Next, found 'End'"
+    For Each Message In Split(Answer, vbLf)
+        If ReadMessage(Message, File, LineNumber, Text) Then
+            Console.WriteLine "Go to line " &amp; LineNumber &amp; " of " &amp; File &amp; _
+                ": " &amp; Text
+        End If
+    Next Message
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="read"><code>Go to line 12 of Shop.bas: unknown name Totl
+Go to line 30 of Shop.bas: expected Next, found 'End'</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/command-line.html">Command line</a><a href="../compiler/messages.html">Compiler errors and warnings</a><a href="../reference/shell.html">Shell</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/linux-target.html">&larr; Building for Linux</a><a class="next" href="../compiler/building-ube.html">Building UBE itself &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

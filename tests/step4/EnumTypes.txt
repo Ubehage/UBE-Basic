@@ -1,0 +1,4 @@
+tests/step4/EnumTypes.bas(9): error: Shade is an Enum, not a class
+tests/step4/EnumTypes.bas(13): error: Shade is an Enum, not a class
+tests/step4/EnumTypes.bas(14): error: Shade is an Enum, not a class
+tests/step4/EnumTypes.bas(15): error: Shade is an Enum, not a class

@@ -1,0 +1,3 @@
+# An expression is passed as a copy (VB6: Inc X + 0 leaves 1).
+compiler-exit = 0
+program-exit = 1

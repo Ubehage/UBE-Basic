@@ -1,0 +1,5 @@
+wait 0 0
+at once wrong 0 0 [aaaaaaa] [bbbbbb]
+unlocked 5 6
+erased none
+end

@@ -1,0 +1,4 @@
+# CLng takes 1 argument.
+compiler-exit = 1
+message = {source}(2,10): error:
+message = CLng takes 1 argument

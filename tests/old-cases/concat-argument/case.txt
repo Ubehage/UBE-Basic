@@ -1,0 +1,3 @@
+# A joined String as a ByVal Long argument is read as a number (T10.5, owner 2026-12-09).
+compiler-exit = 0
+program-exit = 42

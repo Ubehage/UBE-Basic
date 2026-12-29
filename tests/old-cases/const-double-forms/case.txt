@@ -1,0 +1,7 @@
+# Single and Double constants everywhere (0.0.79): typed and not, Boolean and Integer ones of a Double, ^ and
+# And, an array's bound (2.6 is 3), Enum members (1.5 is 2), Optional Double and Single defaults, For, Select
+# Case, another module's Public constant. The output is VB6's (scratchpad fnm/r20-constforms).
+source = Program.vbp
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

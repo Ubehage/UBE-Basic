@@ -1,0 +1,3 @@
+# Text that is no number, True or False in a Boolean constant (VB6: Type mismatch, measured 2026-12-17).
+compiler-exit = 1
+message = {source}(1,22): error: The value of K, the text "x", is neither a number nor True or False (VB6: Type mismatch).

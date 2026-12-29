@@ -1,0 +1,3 @@
+# ByVal written before an argument of the program's own Sub (VB6: Type mismatch, measured 2026-12-18).
+compiler-exit = 1
+message = Program.bas(13,9): error: ByVal before an argument is only for a DLL's procedure (Declare); Plain is none, and its parameter says how the argument is passed (VB6: Type mismatch).

@@ -1,0 +1,4 @@
+# Names in expressions are not supported yet.
+compiler-exit = 1
+message = {source}(2,14): error:
+message = "X"

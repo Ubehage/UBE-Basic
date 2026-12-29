@@ -1,0 +1,4 @@
+# Fix, Int, Abs, Sgn, Round and Str of a Variant leave nothing behind, also when they fail (0.0.108).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

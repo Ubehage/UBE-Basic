@@ -1,0 +1,4 @@
+# Print "x" in a module (VB6: Method not valid without suitable object, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(6,3): error:
+message = Print draws on a form or a picture box, which UBE does not have yet

@@ -1,0 +1,4 @@
+# A Sub's parameter that is not Optional, not named (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(7,3): error:
+message = X of S is not Optional; give an argument for it

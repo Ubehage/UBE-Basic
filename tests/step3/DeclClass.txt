@@ -1,0 +1,1 @@
+tests/step3\DeclClass.cls(8): error: a Declare in a class module must be Private, found the end of the line

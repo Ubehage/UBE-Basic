@@ -1,0 +1,6 @@
+# Print # in every form (zones, Tab, Spc, ; and , at the end, items side by side, an empty Print #, each kind of
+# value), byte for byte as VB6 wrote it (measured 2026-12-15) but for the regional forms: 1.5 and 2024-02-29.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-file = forms.txt forms-expected.txt

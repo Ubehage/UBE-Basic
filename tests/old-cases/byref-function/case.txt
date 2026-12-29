@@ -1,0 +1,3 @@
+# A Function changes its ByRef argument (VB6: X = 2, value 2).
+compiler-exit = 0
+program-exit = 22

@@ -1,0 +1,6 @@
+# A variable of a class passed to a ByRef As Object goes as a copy: the procedure may store any object into
+# it, and the variable keeps its own (VB6, measured 2026-12-12: the copy's object ends when the call returns).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

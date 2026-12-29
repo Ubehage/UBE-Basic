@@ -1,0 +1,4 @@
+# A run-time error (300 stored in a Static Byte) leaves the Static variables as they were (VB6, measured 2026-12-10).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

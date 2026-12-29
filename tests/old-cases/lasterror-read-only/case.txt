@@ -1,0 +1,3 @@
+# LastError.Number = 5: LastError is read-only (T39, 0.0.220; owner, 2026-12-16).
+compiler-exit = 1
+message = {source}(4,3): error: LastError is read-only: it changes only when a run-time error reaches the program.

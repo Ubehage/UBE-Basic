@@ -1,0 +1,11 @@
+a|keys|f10 mv:300,140 mv:301,141 rt
+b|keys|f10 mv:300,340 mv:301,341 mv:310,340 rt
+c|keys|f10 mv:bar.1 dn lf mv:300,140 mv:301,141 dn
+d|keys|f10 mv:bar.3 dn mv:300,140 rt
+e|keys|f10 mv:bar.3 dn mv:300,140 mv:301,140 rt
+f|track 150,150,256 A|mv:A.0 dn mv:3,3 mv:4,3 dn
+g|track 150,150,256 A|mv:A.0 dn mv:3,3 dn
+h|track 150,150,256 A|dn mv:3,3 mv:4,3 dn
+i|track 150,150,256 A|mv:A.0 'z mv:3,3 mv:4,3 dn
+j|keys|f10 mv:bar.0 ld mv:300,340 mv:301,340 rt
+k|keys|f10 ld mv:300,340 mv:301,340 rt

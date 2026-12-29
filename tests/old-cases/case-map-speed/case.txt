@@ -1,0 +1,6 @@
+# LCase$ and UCase$ of plain text, 200,000 times each, take well under 0.2 s (since 0.0.162: below code 128 only
+# A to Z and a to z change, read without the long table; LCase$ of a lower-case letter ran through all of it
+# before, 0.33 s). VB6's output (measured 2026-12-14).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

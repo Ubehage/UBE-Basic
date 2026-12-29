@@ -1,0 +1,6 @@
+# Late binding: a member with an array parameter cannot be reached late yet (error 438, also for an element;
+# VB6 takes a whole array, which UBE refuses when compiling); a class without Public members has none (438).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

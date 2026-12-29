@@ -1,0 +1,3 @@
+# Hex up to 8 digits, or with &, is a Long, read as 32 bits with a sign (VB6: &HFFFF& = 65535, &HFFFFFFFF = -1).
+compiler-exit = 0
+program-exit = 100

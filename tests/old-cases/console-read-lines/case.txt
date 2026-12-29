@@ -1,0 +1,7 @@
+# Console.ReadLine gives each line without CR LF or LF, also empty ones and a last line without a line end;
+# Console.AtEnd says when the input is over; reading past it is error 62 (VB6: Input past end of file) and the
+# variable keeps its value.
+compiler-exit = 0
+program-exit = 6
+program-input = input.txt
+program-output = expected.txt

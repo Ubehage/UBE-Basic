@@ -1,0 +1,15 @@
+close text 13
+close null 94
+close list 13
+number 2 after the list 52
+freefile text 5 13
+freefile null 5 94
+freefile minus one 256 0
+freefile zero 1 0
+close minus one 52
+close zero 0
+spc text 13
+tab text 13
+print object 438
+print nothing 91
+[egend]

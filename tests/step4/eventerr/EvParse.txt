@@ -1,0 +1,17 @@
+tests/step4/eventerr\EvParseMain.bas(5): error: Event is allowed only in a class (as VB6), found 'Event'
+tests/step4/eventerr\EvParseMain.bas(6): error: WithEvents is allowed only in a class (as VB6), found 'WithEvents'
+tests/step4/eventerr\EvParseMain.bas(9): error: RaiseEvent is allowed only in a class (as VB6), found 'RaiseEvent'
+tests/step4/eventerr\PSrc.cls(10): error: an Event is always Public (as VB6), found 'Event'
+tests/step4/eventerr\PSrc.cls(11): error: an event cannot have Optional parameters (as VB6), found 'Optional'
+tests/step4/eventerr\PSrc.cls(12): error: an event cannot have a ParamArray (as VB6), found 'ParamArray'
+tests/step4/eventerr\PSrc.cls(13): error: an event gives no value (as VB6), found 'As'
+tests/step4/eventerr\PSrc.cls(14): error: an event cannot be named Class_Initialize (as VB6), found 'Class_Initialize'
+tests/step4/eventerr\PSrc.cls(15): error: a parameter cannot be a fixed-length String (as VB6; give it As String), found '*'
+tests/step4/eventerr\PSrc.cls(16): error: a WithEvents variable cannot be an array (as VB6), found the end of the line
+tests/step4/eventerr\PSrc.cls(17): error: a WithEvents variable cannot be As New (as VB6), found the end of the line
+tests/step4/eventerr\PSrc.cls(18): error: WithEvents needs As and a class that has events, found the end of the line
+tests/step4/eventerr\PSrc.cls(19): error: WithEvents needs As and a class that has events, found the end of the line
+tests/step4/eventerr\PSrc.cls(22): error: WithEvents is allowed only for a variable of a class, outside procedures (as VB6), found 'WithEvents'
+tests/step4/eventerr\PSrc.cls(23): error: RaiseEvent raises an event of its own class only (as VB6), found '.'
+tests/step4/eventerr\PSrc.cls(24): error: the arguments of RaiseEvent go in parentheses (as VB6), found '1'
+tests/step4/eventerr\PSrc.cls(25): error: expected ), found the end of the line

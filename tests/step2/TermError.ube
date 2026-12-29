@@ -1,0 +1,5 @@
+Type=Exe
+Module=TermError; TermError.bas
+Class=Bad; Bad.cls
+Name="TermError"
+Console=Yes

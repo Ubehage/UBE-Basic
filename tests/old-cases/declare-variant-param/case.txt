@@ -1,0 +1,11 @@
+# A Variant parameter of a Declare (0.0.270; refused until 0.0.269; the owner's choice, 2026-12-19, "Simple
+# meaning"): ByRef, the DLL gets the address of the Variant's 24 bytes as UBE holds them (its VarType at 0, a whole
+# number or a Double's bits at 8), and what it writes there stays, nothing taken back; ByVal, the address of a copy,
+# so the program's Variant keeps its value (as Windows x64 passes a VARIANT by value). An element goes as itself, an
+# expression as a copy. Through CallWindowProcW with AddressOf.
+# Linux: ProgramLinux.bas, libc's bsearch in CallWindowProcW's place (it calls the program's procedure with the key's and the element's addresses); the same output.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

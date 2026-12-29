@@ -1,0 +1,4 @@
+# Option Console twice, as VB6 refuses a second Option Base.
+compiler-exit = 1
+message = {source}(2,1): error:
+message = This module already has an Option Console, on line 1 (VB6: Duplicate Option statement).

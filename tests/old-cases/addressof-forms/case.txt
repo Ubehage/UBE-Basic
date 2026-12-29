@@ -1,0 +1,7 @@
+# AddressOf (T42) anywhere a LongPtr fits (owner, 2026-12-18: "Anywhere"; VB6 only as an argument): stored, in a
+# record, in a Variant (VarType 20), compared, passed, in arithmetic; one address per procedure, also named from
+# another module or with its module's name; Main has one; too large for an Integer is error 6.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

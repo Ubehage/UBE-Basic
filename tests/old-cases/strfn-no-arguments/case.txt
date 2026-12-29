@@ -1,0 +1,4 @@
+# Left$ without its arguments (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = takes 2 arguments

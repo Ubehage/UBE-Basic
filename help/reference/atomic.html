@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/atomic.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Atomic functions - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/atomic.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
+<header class="page-head"><h1>Atomic functions</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Read and change a shared number without a lock.</p>
+<!-- body -->
+<section id="overview">
+<p>An <a href="../about/glossary.html#atomic-operation">atomic operation</a> is performed as a single step that no other <a href="../threads/index.html">thread</a> can interrupt.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>AtomicAdd(target, value)
+AtomicExchange(target, value)
+AtomicCompareExchange(target, newValue, comparand)</code></pre>
+<table>
+<tr><th>Function</th><th>Operation</th><th>Return value</th></tr>
+<tr><td><code>AtomicAdd</code></td><td>Adds <code>value</code> to <code>target</code>.</td><td>The new value of <code>target</code></td></tr>
+<tr><td><code>AtomicExchange</code></td><td>Assigns <code>value</code> to <code>target</code>.</td><td>The previous value of <code>target</code></td></tr>
+<tr><td><code>AtomicCompareExchange</code></td><td>Assigns <code>newValue</code> to <code>target</code>, but only if <code>target</code> equals <code>comparand</code>.</td><td>The previous value of <code>target</code>, whether or not it was changed</td></tr>
+</table>
+<dl>
+<dt><code>target</code></dt><dd>The shared variable or array element, of type <a href="../reference/long.html">Long</a> or <a href="../reference/longlong.html">LongLong</a>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>target</code> has any other type, the compiler reports "the target must be a Long or LongLong variable".</li>
+<li>To subtract, use <code>AtomicAdd</code> with a negative number.</li>
+<li>An overflow raises no error: when a Long exceeds 2147483647, it wraps around to -2147483648. Use a LongLong for counters that can become that large.</li>
+<li>Use the return value of the function. If you read <code>target</code> again, another thread may already have changed it.</li>
+<li>The atomic functions are faster than <a href="../reference/synclock.html">SyncLock</a>, but each call protects only one number.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>Four threads process measurements. The program counts them and stores the highest value without a lock. <code>Keep</code> shows the typical use of <code>AtomicCompareExchange</code>: read the current value, decide whether to replace it, and store the new value only if no other thread has changed it in the meantime. If another thread has changed it, the loop starts again.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private mReadings As Long
+Private mHighest As Long
+
+Sub Keep(ByVal Value As Long)
+    Dim Seen As Long
+
+    Do
+        Seen = mHighest
+        If Value &lt;= Seen Then Exit Sub  ' not higher
+        ' Store it, unless another thread has changed mHighest
+    Loop Until AtomicCompareExchange(mHighest, Value, Seen) = Seen
+End Sub
+
+Sub Measure(ByVal First As Long)
+    Dim i As Long
+
+    For i = First To 10000 Step 4
+        Keep (i * 7) Mod 9973
+        AtomicAdd mReadings, 1
+    Next i
+End Sub
+
+Sub Main()
+    Dim Jobs(1 To 4) As Thread, i As Long
+
+    Console.Show
+    For i = 1 To 4
+        Set Jobs(i) = CallNew Measure(i)
+    Next i
+    For i = 1 To 4
+        Jobs(i).Wait
+    Next i
+    Console.WriteLine "Readings: " &amp; mReadings
+    ' Take the highest and start again at 0, in one step
+    Console.WriteLine "Highest:  " &amp; AtomicExchange(mHighest, 0)
+    Console.WriteLine "Now:      " &amp; mHighest
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Readings: 10000
+Highest:  9972
+Now:      0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/sharing.html">Sharing data between threads</a><a href="../reference/synclock.html">SyncLock</a><a href="../threads/starting.html#pool">Many jobs, a few threads</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/perthread.html">&larr; PerThread</a><a class="next" href="../system/index.html">System calls and memory &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

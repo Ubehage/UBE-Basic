@@ -1,0 +1,9 @@
+# Open of a file in a missing folder fails with 76 or 7, and Open with Line Input # gives the line or fails with 7
+# and keeps the target, with the memory nearly full (T38, 0.0.228). Before, on Linux, a failed C path left the
+# file on descriptor 0 (standard input), and lines came out wrong.
+# On Windows, an Open that failed for want of memory (ERROR_NOT_ENOUGH_MEMORY) gave error 75, not 7.
+# The exit code is 100000 plus a bit for each check that does not hold.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64

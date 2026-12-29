@@ -1,0 +1,3 @@
+# A whole dynamic array as an argument is refused (array parameters come later).
+compiler-exit = 1
+message = {source}(7,8): error:

@@ -1,0 +1,3 @@
+# ReDim may repeat the array's own type (VB6).
+compiler-exit = 0
+program-exit = 3

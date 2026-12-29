@@ -1,0 +1,3 @@
+# In parentheses the argument is a copy (VB6: Inc (X) leaves 1).
+compiler-exit = 0
+program-exit = 1

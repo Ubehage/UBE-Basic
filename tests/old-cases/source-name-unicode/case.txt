@@ -1,0 +1,4 @@
+# A source name with Danish and Japanese letters and an emoji: the message repeats it exactly.
+source-name = æøå 日本 😀.bas
+compiler-exit = 1
+message = {source}

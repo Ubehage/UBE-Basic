@@ -1,0 +1,2 @@
+own Trim of [ x ]
+Space is 7, UCase$ Y

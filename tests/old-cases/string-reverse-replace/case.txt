@@ -1,0 +1,6 @@
+# StrReverse, InStrRev and Replace (with and without $) as VB6, measured 2026-12-13: starts, counts, an empty
+# find, Null in a Variant (error 94), a Variant read as text or as a number, and a String of 2 million characters.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

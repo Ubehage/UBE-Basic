@@ -1,0 +1,4 @@
+# Two modules of one name (VB6: Name conflicts with existing module).
+source = Program.UBE
+compiler-exit = 1
+message = already a module called Module1

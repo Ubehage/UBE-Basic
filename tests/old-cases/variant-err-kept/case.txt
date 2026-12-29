@@ -1,0 +1,4 @@
+# A Variant read or operation keeps the program's Err (0.0.97; 0.0.96 cleared it).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

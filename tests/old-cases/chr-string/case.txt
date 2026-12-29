@@ -1,0 +1,4 @@
+# Chr reads a String as a number, as VB6 does (0.0.282; refused since 0.0.136): Chr("65") is "A".
+source = Program.UBE
+compiler-exit = 0
+program-exit = 65

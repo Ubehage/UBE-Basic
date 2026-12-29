@@ -1,0 +1,7 @@
+# Text in a constant of a number type or a Boolean is read as a program reads it when it runs (VB6 takes these
+# too, measured 2026-12-17, but by the PC's regional settings; UBE always reads a point): each line shows the
+# constant and the same text stored in a variable while the program runs, which must be equal. Until 0.0.235
+# UBE said "not supported yet".
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

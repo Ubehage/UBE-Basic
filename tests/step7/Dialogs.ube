@@ -1,0 +1,5 @@
+Name="Dialogs"
+Startup="Sub Main"
+Module=Tests; Dialogs.bas
+Module=Report; ../../vb6-lang/measure/common/Report.bas
+CondComp="UBE = -1"

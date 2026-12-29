@@ -1,0 +1,3 @@
+# Two Elses: the second belongs to the outer If (VB6: 3).
+compiler-exit = 0
+program-exit = 3

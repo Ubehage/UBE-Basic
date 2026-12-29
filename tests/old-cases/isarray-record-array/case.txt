@@ -1,0 +1,4 @@
+# IsArray of an array of records is refused (VB6, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(8,26): error:
+message = IsArray cannot take a record (a Type) or an array of records (VB6: Only user-defined types defined in public object modules can be coerced to or from a variant or passed to late-bound functions).

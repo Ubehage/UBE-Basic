@@ -1,0 +1,4 @@
+# A variable cannot be called.
+compiler-exit = 1
+message = {source}(3,3): error:
+message = variable

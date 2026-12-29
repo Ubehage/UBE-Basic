@@ -1,0 +1,3 @@
+# ByVal and ByRef parameters together.
+compiler-exit = 0
+program-exit = 252

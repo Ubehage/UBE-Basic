@@ -1,0 +1,12 @@
+# Exp and ^ whose exact value lies within 2^-89 to 2^-109 of halfway between two Doubles, so the fast steps
+# cannot tell which way to round and the slow, exact check decides (T41 part 3, 0.0.248): Exp of numbers near
+# 2^-53 and -2^-54; square roots and fourth roots of numbers near 1, also times 4^300, 4^-300, 4^511 and 4^-537
+# (both signs of the logarithm, below and above 1); each ^ also as a constant, which must equal the run time.
+# Seven lines are controls that do not reach the check (Log of Lefevre and Muller's hard case
+# 6239214722492854 * 2^626, 2^-118 from a Double; six of the scaled powers). Expected bits worked out exactly
+# (scratchpad cr/exactref.pl; distances cr/dist.pl).
+# VB6 (measured 2026-12-18) is one last bit off in 22 of the 57 values; UBE does it right.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

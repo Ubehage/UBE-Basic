@@ -1,0 +1,5 @@
+# A library whose Strings has no StringTakeUnits (the library of str-library-old): a record with Strings As Any
+# says what is missing, no crash (0.0.263).
+compiler-exit = 1
+library = lib
+message = {source}(9,14): error: A ByRef String or a record with Strings in a Declare needs StringTakeUnits in the module Strings

@@ -1,0 +1,4 @@
+# An undeclared name after Select Case.
+compiler-exit = 1
+message = {source}(2,15): error:
+message = not declared

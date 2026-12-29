@@ -1,0 +1,6 @@
+# Two CondComp lines in a project: the second takes the place of the first, all of it (B is not given).
+# VB6 (measured 2026-12-23, a .vbp with these two lines) gives the same output.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,12 @@
+# A thread of 1 MB releases an object whose Class_Terminate frame (640 KB) fits the thread's stack: the object ends at
+# once, as in VB6, and the program goes on (0.0.300 fix round 5: "can never end" added the library's reserve of 64 KB
+# to the frame, while the check that runs Class_Terminate needs the frame alone, and error 28 ended the program; fix
+# round 6: the object still waited until the thread ended, as its frame and the reserve did not fit at the release).
+# Fix round 7: the records' addresses are read, so that the frame is real on the stack (LLVM had left 40
+# bytes or less of it).
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-program-output = output-linux.txt

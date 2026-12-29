@@ -1,0 +1,4 @@
+# A record member that holds an object where no object can stand (VB6: Type mismatch).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(11,21): error: R.First gives an object; an object can only be stored with Set (Set Y = ...), passed for an object parameter, compared with Is, or used through its members (X.Name) (VB6: Type mismatch).

@@ -1,0 +1,6 @@
+# A chain of 100000 terms on one line (T1.1's Verify: a message or a result, never a crash): the result.
+source-head = Head.bas
+source-prefix = Term.bas
+source-prefix-repeat = 100000
+compiler-exit = 0
+program-exit = 100000

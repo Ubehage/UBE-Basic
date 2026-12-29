@@ -1,0 +1,8 @@
+# 400 random powers a ^ n (n from -40 to 40, a of every size and sign), each printed as a's bits, n, the bits of
+# the constant and the bits of the same power at run time (0.0.80). Before 0.0.80 the run-time value was up to
+# 12 last bits off; since 0.0.248 all 400 are the nearest Double, checked exactly (VB6: 394 exact and 6 one bit off). Since 0.0.239 the
+# constant is worked out like the run time and equals it (lines 12, 126 and 230 were 1 bit off until 0.0.248; 230 is 12 ^ 34, exactly halfway, which goes to the even Double). The expected text is UBE's output: it keeps every bit from changing unnoticed.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

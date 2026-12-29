@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/dateserial.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DateSerial - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/dateserial.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>DateSerial</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns a date from a year, a month and a day.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>DateSerial(year, month, day)</code></pre>
+<dl>
+<dt><code>year</code></dt><dd>The complete year. 26 is the year 26, not 2026.</dd>
+<dt><code>month</code></dt><dd>The month, usually 1 to 12.</dd>
+<dt><code>day</code></dt><dd>The day, usually 1 to 31.</dd>
+</dl>
+<p>Returns a <a href="../reference/date-type.html">Date</a> without a time.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<p><code>month</code> and <code>day</code> can be outside the usual range. The excess is then carried over to the following or preceding months, which simplifies many calculations:</p>
+<table><thead><tr><th>Expression</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>DateSerial(2026, 13, 1)</code></td><td>1 January 2027 (month 13 is the month after December)</td></tr>
+<tr><td><code>DateSerial(2026, 3, 0)</code></td><td>28 February 2026 (day 0 is the day before the first of the month)</td></tr>
+<tr><td><code>DateSerial(2024, 3, 0)</code></td><td>29 February 2024 (2024 is a leap year)</td></tr>
+<tr><td><code>DateSerial(2026, 1, 400)</code></td><td>4 February 2027 (399 days after 1 January 2026)</td></tr>
+</tbody></table>
+<ul>
+<li>If the result is outside the years 1 to 9999, <code>DateSerial</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li><code>DateSerial</code> does not raise an error for a date that does not exist, such as 30 February, because it adjusts the date. To validate a date entered by the user, use <a href="../reference/isdate.html">IsDate</a>.</li>
+<li>If <a href="../reference/calendar.html">Calendar</a> is set to the Hijri calendar, the arguments are the Hijri year, month and day.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 interprets a year below 100 as a year of the current or the previous century, depending on a setting of the computer. UBE uses the year as specified. The parameters have the type <a href="../reference/long.html">Long</a>, so the day can be greater than 32,767.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the last day of each quarter. It is day 0 of the month that follows the quarter, regardless of the length of the last month.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Quarter As Long, LastDay As Date
+
+    Console.Show
+    For Quarter = 1 To 4
+        LastDay = DateSerial(2028, Quarter * 3 + 1, 0)
+        Console.WriteLine "Quarter " &amp; Quarter &amp; " ends on " &amp; LastDay
+    Next Quarter
+    ' 2028 is a leap year if February has 29 days
+    Console.WriteLine "Days in February: " &amp; Day(DateSerial(2028, 3, 0))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Quarter 1 ends on 2028-03-31
+Quarter 2 ends on 2028-06-30
+Quarter 3 ends on 2028-09-30
+Quarter 4 ends on 2028-12-31
+Days in February: 29</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/timeserial.html">TimeSerial</a><a href="../reference/datevalue.html">DateValue</a><a href="../reference/dateadd.html">DateAdd</a><a href="../reference/year-month-day.html">Year, Month and Day</a><a href="../library/dates.html">Date functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/timer-function.html">&larr; Timer function</a><a class="next" href="../reference/timeserial.html">TimeSerial &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

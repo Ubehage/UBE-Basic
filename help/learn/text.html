@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/text.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Working with strings - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/text.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<header class="page-head"><h1>Working with strings</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Join, split, search and compare strings.</p>
+<!-- body -->
+<section id="overview">
+<p>Names, addresses, messages and files all consist of text. In a program, text is stored in a <strong>string</strong>, a sequence of characters. This lesson shows how to join strings, extract parts of them, search in them and compare them.</p>
+</section>
+<section><h2 id="join">Joining strings</h2>
+<p>The operator <code>&amp;</code> joins strings, which is also called <strong>concatenation</strong>. It converts numbers to strings automatically:</p>
+<pre data-example="join"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim FirstName As String, LastName As String, FullName As String
+
+    Console.Show
+    FirstName = "Karen"
+    LastName = "Blixen"
+    FullName = FirstName &amp; " " &amp; LastName
+    Console.WriteLine FullName
+    Console.WriteLine "She wrote ""Out of Africa"" in " &amp; 1937
+    Console.WriteLine String$(20, "-")
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="join"><code>Karen Blixen
+She wrote "Out of Africa" in 1937
+--------------------</code></pre>
+<p>To include a quotation mark in a string, write it twice, as around the book title. <a href="../reference/string-function.html">String$</a> returns a string that repeats one character, here a line of 20 hyphens.</p>
+</section>
+<section><h2 id="measure">Length and conversion</h2>
+<pre data-example="measure"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Word As String
+
+    Console.Show
+    Word = "  Lighthouse "
+    Word = Trim$(Word)                  ' remove the outer spaces
+    Console.WriteLine Word &amp; " has " &amp; Len(Word) &amp; " letters"
+    Console.WriteLine UCase$(Word)
+    Console.WriteLine LCase$(Word)
+    Console.WriteLine Replace(Word, "house", "ship")
+    Console.WriteLine Word
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="measure"><code>Lighthouse has 10 letters
+LIGHTHOUSE
+lighthouse
+Lightship
+Lighthouse</code></pre>
+<table>
+<tr><th>Function</th><th>Return value</th></tr>
+<tr><td><a href="../reference/trim.html">Trim$</a></td><td>The string without leading and trailing spaces</td></tr>
+<tr><td><a href="../reference/len.html">Len</a></td><td>The number of characters</td></tr>
+<tr><td><a href="../reference/ucase.html">UCase$</a>, <a href="../reference/lcase.html">LCase$</a></td><td>The string in uppercase or lowercase</td></tr>
+<tr><td><a href="../reference/replace.html">Replace</a></td><td>The string with every occurrence of one string replaced by another</td></tr>
+</table>
+<p>The last line of the output shows that <code>Word</code> is still Lighthouse. These functions return a new string and do not change their argument. To keep the result, assign it to a variable: <code>Word = UCase$(Word)</code>. The line with <code>Trim$</code> does this.</p>
+<p>The dollar sign at the end of these names means that the function returns a String. The names without it, such as <code>Trim(Word)</code>, are also valid. <a href="../library/text.html">String functions</a> explains the difference.</p>
+</section>
+<section><h2 id="cut">Extracting parts of a string</h2>
+<p>The characters of a string are numbered, starting with 1. Three functions return a part of a string:</p>
+<table>
+<tr><th>Function</th><th>Return value</th><th>With <code>"Lighthouse"</code></th></tr>
+<tr><td><a href="../reference/left.html">Left$</a></td><td>Characters from the start</td><td><code>Left$(Word, 5)</code> returns <code>Light</code></td></tr>
+<tr><td><a href="../reference/right.html">Right$</a></td><td>Characters from the end</td><td><code>Right$(Word, 5)</code> returns <code>house</code></td></tr>
+<tr><td><a href="../reference/mid-function.html">Mid$</a></td><td>Characters from any position</td><td><code>Mid$(Word, 3, 2)</code> returns <code>gh</code>: two characters, starting at position 3</td></tr>
+</table>
+<p>If the last argument is omitted, <code>Mid$</code> returns all characters from the start position to the end. This program capitalizes a name, prints it with the last name first, and prints the initials:</p>
+<pre data-example="cut"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim FirstName As String, LastName As String
+
+    Console.Show
+    FirstName = "karen"
+    LastName = "blixen"
+
+    ' first letter in uppercase, then the rest of the name
+    FirstName = UCase$(Left$(FirstName, 1)) &amp; Mid$(FirstName, 2)
+    LastName = UCase$(Left$(LastName, 1)) &amp; Mid$(LastName, 2)
+
+    Console.WriteLine LastName &amp; ", " &amp; FirstName
+    Console.WriteLine "Initials: " &amp; Left$(FirstName, 1) &amp; Left$(LastName, 1)
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="cut"><code>Blixen, Karen
+Initials: KB</code></pre>
+<p>The argument of a function can be the result of another function. Such nested calls are evaluated from the inside to the outside: in <code>UCase$(Left$(FirstName, 1))</code>, <code>Left$</code> returns the first letter, and <code>UCase$</code> converts it to uppercase.</p>
+</section>
+<section><h2 id="search">Searching</h2>
+<p><a href="../reference/instr.html">InStr</a> ("in string") returns the position at which one string occurs in another, or 0 if it does not occur. Together with <code>Left$</code> and <code>Mid$</code>, it can divide a string whose parts have different lengths:</p>
+<pre data-example="search"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Address As String, Place As Long
+
+    Console.Show
+    Address = "karen@example.com"
+    Place = InStr(Address, "@")
+    Console.WriteLine "The @ is character number " &amp; Place
+    Console.WriteLine "User: " &amp; Left$(Address, Place - 1)
+    Console.WriteLine "Domain: " &amp; Mid$(Address, Place + 1)
+    Console.WriteLine "Is there a # in it? " &amp; InStr(Address, "#")
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="search"><code>The @ is character number 6
+User: karen
+Domain: example.com
+Is there a # in it? 0</code></pre>
+</section>
+<section><h2 id="compare">Comparing</h2>
+<p>Two strings are equal only if all their characters are equal. The comparison is <strong>case-sensitive</strong>: uppercase and lowercase letters are different characters. For a case-insensitive comparison, convert the strings to lowercase first:</p>
+<pre data-example="compare"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Typed As String
+
+    Console.Show
+    Typed = "YES"
+    Console.WriteLine "Equal? " &amp; (Typed = "yes")
+    Console.WriteLine "Equal without case? " &amp; (LCase$(Typed) = "yes")
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="compare"><code>Equal? False
+Equal without case? True</code></pre>
+<p>The operators <code>&lt;</code> and <code>&gt;</code> compare the order of two strings, for example <code>"apple" &lt; "pear"</code>. <a href="../language/text-comparison.html">Comparing and sorting strings</a> describes this order.</p>
+</section>
+<section><h2 id="digits">Strings that contain numbers</h2>
+<p><code>"12"</code> is a string of two characters, and <code>12</code> is a number. The operator <code>+</code> treats them differently:</p>
+<pre data-example="digits"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim A As String, B As String
+
+    Console.Show
+    A = "12"
+    B = "30"
+    Console.WriteLine A + B                 ' joins two strings
+    Console.WriteLine Val(A) + Val(B)       ' adds two numbers
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="digits"><code>1230
+42</code></pre>
+<p><a href="../reference/val.html">Val</a> converts the digits at the start of a string to a number. Use <code>&amp;</code> to join strings and <code>+</code> only to add numbers, so that the purpose of each expression is clear. The difference matters in the next lesson, because all keyboard input is read as strings.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Print a string in a box of asterisks. The width of the box must match any string.</li>
+<li>Divide <code>"2026-12-24"</code> into year, month and day, and print each on a separate line.</li>
+<li>Print a full name such as <code>"Karen Blixen"</code> with the last name first. Use <code>InStr</code> to find the space.</li>
+</ul>
+<details><summary>Answers</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Message As String, Day1 As String, Person As String, Gap As Long
+
+    Console.Show
+    Message = "Welcome"
+    Console.WriteLine String$(Len(Message) + 4, "*")
+    Console.WriteLine "* " &amp; Message &amp; " *"
+    Console.WriteLine String$(Len(Message) + 4, "*")
+
+    Day1 = "2026-12-24"
+    Console.WriteLine "Year " &amp; Left$(Day1, 4)
+    Console.WriteLine "Month " &amp; Mid$(Day1, 6, 2)
+    Console.WriteLine "Day " &amp; Right$(Day1, 2)
+
+    Person = "Karen Blixen"
+    Gap = InStr(Person, " ")
+    Console.WriteLine Mid$(Person, Gap + 1) &amp; ", " &amp; Left$(Person, Gap - 1)
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>***********
+* Welcome *
+***********
+Year 2026
+Month 12
+Day 24
+Blixen, Karen</code></pre>
+</details>
+<p>Next: <a href="../learn/input.html">Reading user input</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/numbers.html">&larr; Numbers and calculations</a><a class="next" href="../learn/input.html">Reading user input &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,8 @@
+# Err.Source, Err.HelpFile and Err.HelpContext, set by Err.Raise and by the program (0.0.251), as VB6 does
+# (measured 2026-12-18 with a project named MyProj): an error's source is the project's name (Name=) unless the
+# program gives one, and an argument left out keeps what Err has. HelpFile and HelpContext are "" and 0 unless
+# the program gives them (owner, 2026-12-18; VB6 gives 1000000 + the number, a place in its own help file).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

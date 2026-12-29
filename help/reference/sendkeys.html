@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/sendkeys.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SendKeys - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/sendkeys.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>SendKeys</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Sends keystrokes to the active window.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>SendKeys keys [, wait]</code></pre>
+<dl>
+<dt><code>keys</code></dt><dd>The keystrokes to send. Ordinary characters represent themselves; the tables list the codes for other keys.</dd>
+<dt><code>wait</code></dt><dd>If True, your program processes its own pending events before <code>SendKeys</code> returns. If omitted, <code>SendKeys</code> returns immediately.</dd>
+</dl>
+<p>Sends keystrokes to the active window as if they were typed on the keyboard.</p>
+<aside class="callout"><strong>Not yet implemented on Linux</strong><p>SendKeys works on Windows. Until UBE supports windows on Linux, a program that uses it cannot be built for Linux.</p></aside>
+<table>
+<tr><th>Code</th><th>Meaning</th><th>Example</th></tr>
+<tr><td><code>+</code></td><td>Shift with the next key</td><td><code>+{TAB}</code></td></tr>
+<tr><td><code>^</code></td><td>Ctrl with the next key</td><td><code>^s</code> is Ctrl+S</td></tr>
+<tr><td><code>%</code></td><td>Alt with the next key</td><td><code>%{F4}</code> is Alt+F4</td></tr>
+<tr><td><code>( )</code></td><td>Holds Shift, Ctrl or Alt for all keys in the parentheses</td><td><code>^(ac)</code> is Ctrl+A, Ctrl+C</td></tr>
+<tr><td><code>~</code></td><td>Enter</td><td><code>Yes~</code></td></tr>
+<tr><td><code>{name}</code></td><td>The key with this name</td><td><code>{DOWN}</code></td></tr>
+<tr><td><code>{name count}</code></td><td>The key, repeated <code>count</code> times</td><td><code>{DOWN 3}</code>, <code>{- 20}</code></td></tr>
+<tr><td><code>{+}</code>, <code>{^}</code>, <code>{%}</code>, <code>{~}</code>, <code>{(}</code>, <code>{)}</code>, <code>{{}</code>, <code>{}}</code></td><td>The character itself</td><td><code>50{%}</code></td></tr>
+</table>
+<table>
+<tr><th>Key</th><th>Name</th><th>Key</th><th>Name</th></tr>
+<tr><td>Enter</td><td><code>ENTER</code></td><td>Insert</td><td><code>INSERT</code>, <code>INS</code></td></tr>
+<tr><td>Tab</td><td><code>TAB</code></td><td>Delete</td><td><code>DELETE</code>, <code>DEL</code></td></tr>
+<tr><td>Esc</td><td><code>ESC</code>, <code>ESCAPE</code></td><td>Backspace</td><td><code>BACKSPACE</code>, <code>BS</code>, <code>BKSP</code></td></tr>
+<tr><td>Arrow keys</td><td><code>UP</code>, <code>DOWN</code>, <code>LEFT</code>, <code>RIGHT</code></td><td>Caps Lock</td><td><code>CAPSLOCK</code></td></tr>
+<tr><td>Home, End</td><td><code>HOME</code>, <code>END</code></td><td>Num Lock</td><td><code>NUMLOCK</code></td></tr>
+<tr><td>Page Up, Page Down</td><td><code>PGUP</code>, <code>PGDN</code></td><td>Scroll Lock</td><td><code>SCROLLLOCK</code></td></tr>
+<tr><td>F1 to F16</td><td><code>F1</code> to <code>F16</code></td><td>Print Screen</td><td><code>PRTSC</code></td></tr>
+<tr><td>Break</td><td><code>BREAK</code></td><td>Clear, Help</td><td><code>CLEAR</code>, <code>HELP</code></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The keystrokes go to whichever window is active at that moment. Activate the intended window with <a href="../reference/appactivate.html">AppActivate</a> first. If the program was started immediately before, wait until its window has opened.</li>
+<li>Use <code>SendKeys</code> only if there is no better way to control the other program, such as command-line arguments, files or <a href="../objects/com.html">objects</a>.</li>
+<li>All keystrokes of a call are sent together. If <code>keys</code> contains an error, nothing is sent and <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised. Errors are an unknown key name, a missing <code>)</code> or <code>}</code>, the same modifier <code>+</code>, <code>^</code> or <code>%</code> twice for one key, parentheses nested more than three levels deep, and a count above 8175.</li>
+<li>Send all keystrokes in one call if possible. If a second <code>SendKeys</code> follows immediately, the other program may still be processing the first keystrokes, and uppercase letters can then arrive as lowercase letters. This is a known fault in UBE. If you need two calls, wait briefly between them.</li>
+<li>Notepad in Windows 11 can insert a line break in the wrong place if Enter is sent in the middle of other text. Check the result before you rely on it.</li>
+<li>Caps Lock is turned off while the keystrokes are sent, so that it does not affect uppercase and lowercase letters.</li>
+<li>Windows does not allow a program without administrator rights to send keystrokes to a program that runs as administrator.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program starts Notepad, waits five seconds for it to open, and types a line of text into it. Do not use the keyboard or the mouse during this time, because the keystrokes go to the active window. If Notepad needs more time to open on your computer, increase the pause.</p>
+<pre data-example="main" data-window><code>Option Explicit
+
+Sub Pause(ByVal Seconds As Double)
+    Dim Began As Double
+    Began = Timer
+    Do While Abs(Timer - Began) &lt; Seconds
+        DoEvents
+    Loop
+End Sub
+
+Sub Main()
+    Shell "notepad.exe", vbNormalFocus
+    Pause 5
+    SendKeys "Save 50{%} today {- 10}", True  ' types: Save 50% today ----------
+End Sub</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/appactivate.html">AppActivate</a><a href="../reference/shell.html">Shell</a><a href="../objects/com.html">Using COM objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/appactivate.html">&larr; AppActivate</a><a class="next" href="../reference/system-constants.html">Shell and IME constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A Boolean is a number: Left$(S, True) is a count of -1, error 5 (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

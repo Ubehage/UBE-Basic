@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/public.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Public - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/public.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Public</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares names that are available in all modules.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Public name [As [New] type] [, ...]
+Public name([[lower To] upper [, ...]]) As type
+Public Const | Type | Enum | Declare ...
+Public [Static] Sub | Function | Property ...</code></pre>
+<dl>
+<dt><code>name</code>, <code>type</code> and other parts</dt><dd>As described for <a href="../reference/dim.html">Dim</a>.</dd>
+</dl>
+<p>A name that is declared Public at the top of a <a href="../language/source-files.html">standard module</a> can be used in all modules of the program.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Public</code> is only allowed at module level, not inside a procedure.</li>
+<li>Procedures, Types and Enums of a standard module are Public by default. Variables and constants are not.</li>
+<li>If two modules declare the same Public name, qualify it with the name of the module: <code>Prices.Total</code>. See <a href="../language/qualified-names.html">Qualified names</a>.</li>
+<li>In a <a href="../objects/classes.html">class</a>, a Public variable is a property of each object: <code>Account.Balance</code>. Public procedures are its methods.</li>
+<li>A class cannot have a Public constant, array, Type or <a href="../reference/fixed-string.html">String * n</a>. Declare it Private and provide access through a <a href="../reference/property.html">Property</a>.</li>
+<li><code>Global</code> is a legacy synonym of <code>Public</code>. Use <code>Public</code> in new programs.</li>
+<li>Any procedure of the program can change a Public variable, which makes errors difficult to trace. Where possible, keep the variable <a href="../reference/private.html">Private</a> and let other modules access it through procedures.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, two modules share a constant and a variable.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Welcome to " &amp; ShopName
+    Buy 25
+    Buy 14.5
+    Console.WriteLine "In the till: " &amp; Till
+End Sub</code></pre>
+<p class="file-name">Shop.bas</p>
+<pre data-example="main" data-file="Shop.bas"><code>Option Explicit
+
+Public Const ShopName = "The Corner Shop"
+Public Till As Currency
+
+Public Sub Buy(ByVal Price As Currency)
+    Till = Till + Price
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Welcome to The Corner Shop
+In the till: 39.5</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/private.html">Private</a><a href="../reference/friend.html">Friend</a><a href="../language/scope.html">Scope and lifetime</a><a href="../language/qualified-names.html">Qualified names</a><a href="../learn/several-files.html">Lesson: Programs with several files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/dim.html">&larr; Dim</a><a class="next" href="../reference/private.html">Private &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

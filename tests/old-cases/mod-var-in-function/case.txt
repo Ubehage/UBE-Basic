@@ -1,0 +1,3 @@
+# Functions read and change module variables.
+compiler-exit = 0
+program-exit = 21

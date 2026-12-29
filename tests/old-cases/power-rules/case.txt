@@ -1,0 +1,10 @@
+# The rules of ^ (T19.5c), as measured in VB6 (2026-12-10): left to right (2 ^ 3 ^ 2 is 64); a sign before a
+# power takes the whole power (-3 ^ 2 is -9, 2 * -3 ^ 2 is -18), a sign after ^ the rest of the powers
+# (2 ^ -1 ^ 2 is 0.5); before * and Mod; always a Double (shown by * 0.1!, a Single, which a Double keeps);
+# 0 ^ 0 and 1E200 ^ 0 are 1; 2^3 without spaces is 2 ^ 3 (VB6 has no ^ type character). Errors: too large 6,
+# 0 to a negative power and a negative number to a power that is not whole 5, too small 0; a Double too large
+# for a Long is 6 when stored.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

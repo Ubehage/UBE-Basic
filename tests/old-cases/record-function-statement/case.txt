@@ -1,0 +1,7 @@
+# A Function that returns a record, called as a statement (MakeS 1000, Call MakeS(5), MakeR, an Optional
+# left out, one that fails, a record with a String and a Variant): it runs and its record is dropped (VB6's
+# output, measured 2026-12-18). Refused until 0.0.253 ("a record is no value").
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

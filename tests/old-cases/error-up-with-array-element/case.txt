@@ -1,0 +1,4 @@
+# An error inside a With block on an array's element, in a procedure with no handler, leaves the procedure; the array
+# is unlocked as the error leaves, so a ReDim afterwards works (VB6, 0.0.300; before: the procedure went on).
+compiler-exit = 0
+program-exit = 100

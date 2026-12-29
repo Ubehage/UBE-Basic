@@ -1,0 +1,3 @@
+# Dim B(1 To 5).
+compiler-exit = 0
+program-exit = 10

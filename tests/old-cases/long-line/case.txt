@@ -1,0 +1,5 @@
+# A line of 1 MB: spaces, then a comment.
+source-prefix = comment.txt
+source-prefix-repeat = 1024
+compiler-exit = 0
+program-exit = 42

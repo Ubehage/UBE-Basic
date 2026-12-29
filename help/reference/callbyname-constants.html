@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/callbyname-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CallByName constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/callbyname-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Late binding and COM</p>
+<header class="page-head"><h1>CallByName constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">The call types for CallByName.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are the members of the enumeration <code>VbCallType</code>. They are used as the third argument of <a href="../reference/callbyname.html">CallByName</a>.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>VbMethod</code></td><td>1</td><td>Calls a Sub or Function</td></tr>
+<tr><td><code>VbGet</code></td><td>2</td><td>Reads a property or Public variable</td></tr>
+<tr><td><code>VbLet</code></td><td>4</td><td>Assigns a value to a property or Public variable</td></tr>
+<tr><td><code>VbSet</code></td><td>8</td><td>Assigns an object to a property or Public variable</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>VbMethod + VbGet</code> calls a method or reads a property, depending on the member. All other combinations and all other values raise error 438.</li>
+<li>The values are the same as in VB6.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program uses all four constants with one object.</p>
+<p class="file-name">Desk.cls</p>
+<pre data-example="main" data-file="Desk.cls"><code>Option Explicit
+
+Public Owner As String
+Public Lamp As Object
+
+Public Function Drawers() As Long
+    Drawers = 3
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim D As New Desk
+
+    Console.Show
+    CallByName D, "Owner", VbLet, "Nora"        ' D.Owner = "Nora"
+    CallByName D, "Lamp", VbSet, New Collection ' Set D.Lamp = ...
+    Console.WriteLine CallByName(D, "Owner", VbGet)
+    Console.WriteLine CallByName(D, "Drawers", VbMethod)
+    Console.WriteLine TypeName(CallByName(D, "Lamp", VbGet))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Nora
+3
+Collection</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/callbyname.html">CallByName</a><a href="../objects/binding.html">Early and late binding</a><a href="../reference/property.html">Property procedures</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/callbyname.html">&larr; CallByName</a><a class="next" href="../objects/type-libraries.html">Type libraries &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

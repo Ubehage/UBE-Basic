@@ -1,0 +1,4 @@
+# 29 February of a year that is no leap year (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,7)
+message = does not exist

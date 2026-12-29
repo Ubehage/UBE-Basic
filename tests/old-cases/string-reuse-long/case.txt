@@ -1,0 +1,10 @@
+# Strings of 64 to 2047 characters given back are kept and used again (since 0.0.162, by steps of 64
+# characters, each block with room for its step's longest String): every String keeps its own characters while
+# others of 1 to 3200 characters are made, grown, shortened in place (Val) and freed around it; a String grown
+# a character at a time to 2000, 1000 times, takes under 0.2 s (about 0.1 s; 0.31 s before; VB6 0.14 s). VB6's
+# output (measured 2026-12-14). The time-limit of its own makes it run alone, with the speed tests.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

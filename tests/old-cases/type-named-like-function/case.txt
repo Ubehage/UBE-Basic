@@ -1,0 +1,3 @@
+# A Type may have the name of a function (T34 a7; owner, 2026-12-16: Types allowed, as in VB6).
+compiler-exit = 0
+program-exit = 7

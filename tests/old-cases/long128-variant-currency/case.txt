@@ -1,0 +1,4 @@
+# A Variant's Long128 with a Currency: the result is a Currency; one beyond a Currency is error 6. A Long128
+# compared with a Currency compares as Doubles.
+compiler-exit = 0
+program-exit = 15

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/data-binding.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data binding - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/data-binding.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>Data binding</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Connect controls to the fields of a database record.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>Controls cannot yet be bound to a database. The compiler rejects <code>DataSource</code>, <code>DataField</code> and the related members. To read a database, use the COM objects of Windows and assign the fields to the controls in your own code. <a href="../examples/com-dictionary.html">Using a COM object</a> shows the technique with a different object.</p></aside>
+<p>Data binding connects a control to a field of a database record. The control displays the field, and changes made by the user are saved when the program moves to another record.</p>
+<pre class="syntax"><code>Set control.DataSource = source
+control.DataField = fieldName</code></pre>
+<dl>
+<dt><code>source</code></dt><dd>The data source: a <a href="../forms/data.html">Data</a> control on the form, an ADO Recordset, or an object of a class that is a data source.</dd>
+<dt><code>fieldName</code></dt><dd>The name of the field that the control displays, as a string.</dd>
+</dl>
+</section>
+<section id="how"><h2>Data flow</h2>
+<ol>
+<li>The data source has a current record. Each bound control displays its field of this record.</li>
+<li>If the user changes the text in a bound text box, its <code>DataChanged</code> property becomes <code>True</code>. The record is not changed yet.</li>
+<li>When the program moves to another record, the changed values are written to the previous record. The controls then display the new record, and <code>DataChanged</code> is reset to <code>False</code>.</li>
+</ol>
+<p>Moving the focus out of the text box does not save the value; only moving to another record does. To discard a change, set <code>DataChanged</code> to <code>False</code> before the move.</p>
+<table>
+<thead><tr><th>Control</th><th>Bound property</th></tr></thead>
+<tbody><tr><td><a href="../forms/textbox.html">TextBox</a>, <a href="../forms/combobox.html">ComboBox</a>, <a href="../forms/listbox.html">ListBox</a></td><td><code>Text</code></td></tr>
+<tr><td><a href="../forms/label.html">Label</a></td><td><code>Caption</code></td></tr>
+<tr><td><a href="../forms/checkbox.html">CheckBox</a></td><td><code>Value</code></td></tr>
+<tr><td><a href="../forms/picturebox.html">PictureBox</a>, <a href="../forms/image.html">Image</a></td><td><code>Picture</code></td></tr>
+</tbody></table>
+</section>
+<section id="code"><h2>Binding in code</h2>
+<pre><code>Set txtName.DataSource = People         ' an ADO Recordset
+txtName.DataField = "Name"
+Set txtCity.DataSource = People
+txtCity.DataField = "City"
+People.MoveNext                         ' both boxes show the next person</code></pre>
+<p>ADO is a component of Windows and is not available on Linux. Only data sources written in UBE will work there.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-members.html">Data binding members</a> <a href="../forms/data.html">Data</a> <a href="../forms/databindings.html">DataBindings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/drag-and-drop.html">&larr; Drag and drop</a><a class="next" href="../forms/controls.html">Overview of controls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

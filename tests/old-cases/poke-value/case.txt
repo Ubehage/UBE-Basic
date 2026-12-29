@@ -1,0 +1,5 @@
+# PokeLong gives no value (VB6: Expected Function or variable).
+compiler-exit = 1
+message = {source}(3,10): error:
+message = PokeLong writes
+message = no value

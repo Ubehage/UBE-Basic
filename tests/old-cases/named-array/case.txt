@@ -1,0 +1,4 @@
+# A named index of an array (VB6: Named arguments not allowed).
+compiler-exit = 1
+message = {source}(8,25): error:
+message = A named argument (I:=)

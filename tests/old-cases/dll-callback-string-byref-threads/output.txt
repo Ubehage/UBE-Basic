@@ -1,0 +1,7 @@
+wait 0
+wait 0
+wait 0
+one after the other [abc]
+wait 0 0
+at once wrong 0 0 [bbbb] [dddd]
+end [abc]

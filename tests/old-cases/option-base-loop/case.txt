@@ -1,0 +1,3 @@
+# A loop from LBound to UBound with Option Base 1.
+compiler-exit = 0
+program-exit = 123

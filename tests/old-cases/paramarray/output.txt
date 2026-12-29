@@ -1,0 +1,16 @@
+none: 0 to -1 [ ]
+three: 0 to 2 [ Integer=1 String=two Double=3.5 ]
+kinds: 0 to 5 [ Boolean=True Null= Empty= Long=2147483647 Long=32768 Long=-32768 ]
+typed: 0 to 4 [ Byte=200 Currency=1.5 Double=0.25 Single=0.5 Integer=7 ]
+skip: 0 to 2 [ Integer=1 missing Integer=3 ]
+gaps: 0 to 2 [ missing missing Integer=4 ]
+vars: 0 to 5 [ String=x Long=41 String=s String=st Long=42 String=x ]
+after: x 41 s
+Total 6.5 0 0 Integer
+Count 0 1 10
+a1-1-z
+a2-2-zz
+a3-3-zzz
+Deep 12
+Takes: 1.5 22 x 9
+copy: 0 to 3 1.5

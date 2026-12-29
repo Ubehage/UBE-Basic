@@ -1,0 +1,3 @@
+# A(1) = A(1) + 1 reads before it writes.
+compiler-exit = 0
+program-exit = 42

@@ -1,0 +1,3 @@
+# StrPtr of a 64 MB String reaches its last character and the 0 after it; ten million StrPtr calls are fast.
+compiler-exit = 0
+program-exit = 1

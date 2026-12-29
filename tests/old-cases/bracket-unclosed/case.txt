@@ -1,0 +1,3 @@
+# A [ without its ] on the same line (VB6: Syntax error, measured 2026-12-17).
+compiler-exit = 1
+message = {source}(3,7): error: This name in brackets has no ] on its line (VB6: Syntax error).

@@ -1,0 +1,3 @@
+# Step 0 never ends by itself (VB6: 5 1 with Exit For).
+compiler-exit = 0
+program-exit = 51

@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/text-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>String constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/text-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>String constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Line breaks, control characters, and values for comparing and converting strings.</p>
+<!-- body -->
+<section id="overview"><h2>Line breaks and control characters</h2>
+<p>These constants are predefined and available in every program.</p>
+<table>
+<tr><th>Constant</th><th>Characters</th><th>Use</th></tr>
+<tr><td><code>vbCrLf</code></td><td>Chr$(13) & Chr$(10)</td><td>Line break, as used in text files</td></tr>
+<tr><td><code>vbNewLine</code></td><td>Chr$(13) & Chr$(10)</td><td>Same as <code>vbCrLf</code></td></tr>
+<tr><td><code>vbCr</code></td><td>Chr$(13)</td><td>Carriage return, the first character of a line break</td></tr>
+<tr><td><code>vbLf</code></td><td>Chr$(10)</td><td>Line feed, the second character of a line break; in many Linux files, the entire line break</td></tr>
+<tr><td><code>vbTab</code></td><td>Chr$(9)</td><td>Tab</td></tr>
+<tr><td><code>vbNullChar</code></td><td>Chr$(0)</td><td>Null character (code 0), which terminates strings passed to system functions</td></tr>
+<tr><td><code>vbNullString</code></td><td>none</td><td>Empty string with the address 0</td></tr>
+<tr><td><code>vbBack</code></td><td>Chr$(8)</td><td>Backspace</td></tr>
+<tr><td><code>vbFormFeed</code></td><td>Chr$(12)</td><td>Form feed, which starts a new page on a printer</td></tr>
+<tr><td><code>vbVerticalTab</code></td><td>Chr$(11)</td><td>Vertical tab</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>vbCrLf</code> and <code>vbNewLine</code> consist of two characters on Linux too, so strings are identical on both systems.</li>
+<li><code>vbNullString</code> is equal to "". Only functions in <a href="../about/glossary.html#shared-library">shared libraries</a> can distinguish the two: they receive the address 0 instead of the address of an empty string. See <a href="../system/passing-values.html">Passing arguments to a DLL</a>.</li>
+</ul>
+</section>
+<section id="compare"><h2>Comparison constants: VbCompareMethod</h2>
+<p>These constants are values for the <code>compare</code> argument of <a href="../reference/instr.html">InStr</a>, <a href="../reference/instrrev.html">InStrRev</a>, <a href="../reference/replace.html">Replace</a>, <a href="../reference/split.html">Split</a>, <a href="../reference/filter.html">Filter</a> and <a href="../reference/strcomp.html">StrComp</a>.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>vbBinaryCompare</code></td><td>0</td><td>Compares the character codes. "A" and "a" are different.</td></tr>
+<tr><td><code>vbTextCompare</code></td><td>1</td><td>Performs a case-insensitive comparison by the rules of the user's language. "A" and "a" are equal.</td></tr>
+<tr><td><code>vbDatabaseCompare</code></td><td>2</td><td>Intended for databases. The functions raise <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) if it is used.</td></tr>
+</table>
+</section>
+<section id="convert"><h2>Conversion constants: VbStrConv</h2>
+<p>These constants are values for the <code>conversion</code> argument of <a href="../reference/strconv.html">StrConv</a>, which describes them in detail.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Meaning</th></tr>
+<tr><td><code>vbUpperCase</code></td><td>1</td><td>Uppercase</td></tr>
+<tr><td><code>vbLowerCase</code></td><td>2</td><td>Lowercase</td></tr>
+<tr><td><code>vbProperCase</code></td><td>3</td><td>First letter of each word in uppercase</td></tr>
+<tr><td><code>vbWide</code></td><td>4</td><td>Full width</td></tr>
+<tr><td><code>vbNarrow</code></td><td>8</td><td>Half width</td></tr>
+<tr><td><code>vbKatakana</code></td><td>16</td><td>Hiragana to katakana</td></tr>
+<tr><td><code>vbHiragana</code></td><td>32</td><td>Katakana to hiragana</td></tr>
+<tr><td><code>vbUnicode</code></td><td>64</td><td>Bytes to Unicode string</td></tr>
+<tr><td><code>vbFromUnicode</code></td><td>128</td><td>Unicode string to bytes</td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program creates a string that contains several lines with tab-separated columns, and then splits it into its parts.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Table As String, Rows() As String
+
+    Console.Show
+    Table = "City" &amp; vbTab &amp; "Degrees" &amp; vbCrLf &amp; _
+            "Oslo" &amp; vbTab &amp; "-4" &amp; vbCrLf &amp; _
+            "Cairo" &amp; vbTab &amp; "21"
+    Console.WriteLine Table
+
+    Rows = Split(Table, vbCrLf)
+    Console.WriteLine "Lines: " &amp; UBound(Rows) + 1
+    Console.WriteLine "Second city: " &amp; Split(Rows(2), vbTab)(0)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>City	Degrees
+Oslo	-4
+Cairo	21
+Lines: 3
+Second city: Cairo</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/chr.html">Chr</a><a href="../language/text-literals.html">String literals</a><a href="../tables/constants.html">Constants by name</a><a href="../tables/character-codes.html">Character codes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/unicode.html">&larr; Characters and bytes</a><a class="next" href="../library/numbers.html">Numeric functions &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

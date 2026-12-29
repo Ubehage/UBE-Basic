@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/properties.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Properties - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/properties.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Properties</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Control access to the data of an object with property procedures.</p>
+<!-- body -->
+<section id="overview">
+<p>In the previous lesson, <code>Owner</code> was a <code>Public</code> variable, so any code could assign any value to it. Often a class needs more control: it must reject an invalid value, calculate a value when it is read, or allow other modules to read a value but not to change it. For this purpose, a class defines a <strong>property</strong>. The code that uses the object reads and assigns it like a variable, but within the class it is implemented by procedures.</p>
+</section>
+<section><h2 id="parts">Property Get and Property Let</h2>
+<p>A property usually consists of one or two procedures with the same name:</p>
+<dl>
+<dt><code>Property Get</code></dt><dd>Runs when the property is read. It returns a value in the same way as a Function.</dd>
+<dt><code>Property Let</code></dt><dd>Runs when a value is assigned to the property. It receives the new value as its parameter.</dd>
+</dl>
+<p>This class represents an oven. It stores a temperature in degrees Celsius, rejects values outside the permitted range, and also provides the temperature in degrees Fahrenheit.</p>
+<p class="file-name">Oven.cls</p>
+<pre data-example="main" data-file="Oven.cls"><code>Option Explicit
+
+Private mCelsius As Double              ' the stored value is private
+
+Public Property Get Celsius() As Double
+    Celsius = mCelsius
+End Property
+
+Public Property Let Celsius(ByVal NewValue As Double)
+    If NewValue &lt; 0 Or NewValue &gt; 300 Then
+        Console.WriteLine "  The oven refuses " &amp; NewValue
+        Exit Property
+    End If
+    mCelsius = NewValue
+End Property
+
+' Calculated from mCelsius, so the two values always match
+Public Property Get Fahrenheit() As Double
+    Fahrenheit = mCelsius * 9 / 5 + 32
+End Property
+
+Public Property Let Fahrenheit(ByVal NewValue As Double)
+    Celsius = (NewValue - 32) * 5 / 9   ' calls Property Let Celsius
+End Property
+
+' Without Property Let, the property is read-only
+Public Property Get IsHot() As Boolean
+    IsHot = (mCelsius &gt;= 60)
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Kitchen As Oven
+
+    Console.Show
+    Set Kitchen = New Oven
+    Kitchen.Celsius = 200               ' runs Property Let Celsius
+    Console.WriteLine Kitchen.Celsius   ' runs Property Get Celsius
+    Console.WriteLine Kitchen.Fahrenheit
+
+    Kitchen.Celsius = 900
+    Console.WriteLine "Still " &amp; Kitchen.Celsius
+
+    Kitchen.Fahrenheit = 122
+    Console.WriteLine Kitchen.Celsius &amp; " degrees, hot: " &amp; Kitchen.IsHot
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>200
+392
+  The oven refuses 900
+Still 200
+50 degrees, hot: False</code></pre>
+<p>The code that uses the oven contains <code>Kitchen.Celsius = 200</code>, as if <code>Celsius</code> were a variable. The class determines what the assignment does. <code>Exit Property</code> leaves a property procedure immediately, as <code>Exit Sub</code> leaves a Sub.</p>
+</section>
+<section><h2 id="change">Replacing a public variable with a property</h2>
+<p>A <code>Public</code> variable of a class is a property without code. You can begin with a variable and later replace it with a <code>Property Get</code> and a <code>Property Let</code> of the same name. The code that uses the class does not have to change.</p>
+</section>
+<section><h2 id="readonly">Read-only properties</h2>
+<p>If you omit <code>Property Let</code>, the property is read-only. For the statement <code>Kitchen.IsHot = True</code>, the compiler reports <code>Oven has no Property Let IsHot</code>.</p>
+</section>
+<section><h2 id="objects">Properties that refer to objects</h2>
+<p>If the value of a property is an object, write a <a href="../reference/property.html">Property Set</a> procedure instead of <code>Property Let</code>. It runs when a statement such as <code>Set Thing.Part = Other</code> is executed.</p>
+</section>
+<section><h2 id="refuse">Rejecting invalid values</h2>
+<p>The oven writes a message to keep the example short. A class should not normally decide what the program displays. It should raise an error instead, so that the code that assigned the invalid value can handle it:</p>
+<pre><code>If NewValue &lt; 0 Or NewValue &gt; 300 Then
+    Err.Raise 5, "Oven", "The temperature must be 0 to 300"
+End If</code></pre>
+<p>Error 5 (<code>Invalid procedure call or argument</code>) is the standard error for an invalid value. The second argument, <code>"Oven"</code>, identifies the source of the error. <a href="../learn/errors.html">Error handling</a> explains how a program handles errors.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a class <code>Rectangle</code> with the properties <code>Width</code> and <code>Height</code>, and a read-only property <code>Area</code>.</li>
+<li>Raise an error with <code>Err.Raise</code> in the oven, and handle it in <code>Sub Main</code>.</li>
+</ul>
+<p>Next: <a href="../learn/object-life.html">Lifetime of objects</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/first-class.html">&larr; Your first class</a><a class="next" href="../learn/object-life.html">Lifetime of objects &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

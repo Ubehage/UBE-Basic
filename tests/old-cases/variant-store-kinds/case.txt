@@ -1,0 +1,5 @@
+# A value of every kind stored into a Variant (0.0.95): VarType, TypeName, IsEmpty and IsNull as VB6 gives them
+# (measured 2026-12-11), a whole number beyond a Long a LongLong (UBE's 64 bits).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

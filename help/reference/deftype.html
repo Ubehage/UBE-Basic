@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/deftype.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Def statements - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/deftype.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Def statements</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Set the default data type of names by their first letter.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>DefType letters [, letters ...]</code></pre>
+<dl>
+<dt><code>DefType</code></dt><dd>One of the keywords in the table.</dd>
+<dt><code>letters</code></dt><dd>One letter, or a range such as <code>I-N</code>.</dd>
+</dl>
+<p>A Def statement sets the default type of all names that begin with the specified letters and are declared without a type. Def statements are found in legacy programs. In new programs, use <code>As</code> for every name.</p>
+<table>
+<tr><th>Keyword</th><th>Type</th><th>Keyword</th><th>Type</th></tr>
+<tr><td><code>DefBool</code></td><td><a href="../reference/boolean.html">Boolean</a></td><td><code>DefDbl</code></td><td><a href="../reference/double.html">Double</a></td></tr>
+<tr><td><code>DefByte</code></td><td><a href="../reference/byte.html">Byte</a></td><td><code>DefCur</code></td><td><a href="../reference/currency.html">Currency</a></td></tr>
+<tr><td><code>DefInt</code></td><td><a href="../reference/integer.html">Integer</a></td><td><code>DefDec</code></td><td><a href="../reference/decimal.html">Decimal</a></td></tr>
+<tr><td><code>DefLng</code></td><td><a href="../reference/long.html">Long</a></td><td><code>DefDate</code></td><td><a href="../reference/date-type.html">Date</a></td></tr>
+<tr><td><code>DefLngLng</code></td><td><a href="../reference/longlong.html">LongLong</a></td><td><code>DefStr</code></td><td><a href="../reference/string-type.html">String</a></td></tr>
+<tr><td><code>DefLngPtr</code></td><td><a href="../reference/longptr.html">LongPtr</a></td><td><code>DefObj</code></td><td><a href="../reference/object-type.html">Object</a></td></tr>
+<tr><td><code>DefSng</code></td><td><a href="../reference/single.html">Single</a></td><td><code>DefVar</code></td><td><a href="../reference/variant.html">Variant</a></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A Def statement must be placed at the top of the module, before the declarations, and applies only to that module.</li>
+<li>It applies to variables, parameters and return values of functions that have neither <code>As</code> nor a <a href="../tables/type-characters.html">type character</a>. A constant has the type of its value.</li>
+<li>Names whose first letter is not covered by a Def statement are Variants.</li>
+<li>Each letter can be assigned a type only once. <code>DefLng A-Z</code> together with <code>DefStr S</code> causes a compiler error.</li>
+<li>Without <a href="../reference/option-explicit.html">Option Explicit</a>, a Def statement also determines the type of undeclared names.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p><code>DefLngLng</code> and <code>DefLngPtr</code> do not exist in VB6. <code>DefDec</code> is supported.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program follows a legacy naming convention: names that begin with I to N are whole numbers, and names that begin with S are strings.</p>
+<pre data-example="main"><code>Option Console
+DefLng I-N
+DefStr S
+
+Sub Main()
+    Dim Items, Price As Currency, sText, Other
+
+    Console.Show
+    Items = 7 / 2                        ' a Long: the value is rounded
+    Price = 2.75
+    sText = "To pay: "
+    Console.WriteLine sText &amp; Items * Price
+    Console.WriteLine "Items is a " &amp; TypeName(Items)
+    Console.WriteLine "sText is a " &amp; TypeName(sText)
+    Console.WriteLine "Other is " &amp; TypeName(Other)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>To pay: 11
+Items is a Long
+sText is a String
+Other is Empty</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/variables.html">Variables and constants</a><a href="../tables/type-characters.html">Type characters</a><a href="../language/data-types.html">Data types</a><a href="../migrate/quickbasic.html">Differences from QuickBASIC</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/enum.html">&larr; Enum</a><a class="next" href="../tables/type-characters.html">Type characters &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

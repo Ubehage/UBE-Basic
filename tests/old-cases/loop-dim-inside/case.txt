@@ -1,0 +1,3 @@
+# A Dim inside a loop keeps its value from one round to the next (VB6: 3).
+compiler-exit = 0
+program-exit = 3

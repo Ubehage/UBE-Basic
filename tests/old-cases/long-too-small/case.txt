@@ -1,0 +1,4 @@
+# A negative number that does not fit in a Long.
+compiler-exit = 1
+message = {source}(2,10): error:
+message = does not fit in a Long

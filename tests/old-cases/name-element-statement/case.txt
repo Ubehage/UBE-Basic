@@ -1,0 +1,4 @@
+# Name(1) = 5: a statement that starts with Name( is VB6's file statement (Syntax error, measured 2026-12-16), although an array may be named Name (T34 a7).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = A statement cannot start with Name(

@@ -1,0 +1,12 @@
+# UBE's array block is a 64-bit SAFEARRAY (0.0.264; the owner's choice, 2026-12-18): Windows' own oleaut32 reads a
+# dynamic array (in a record, so the program can reach its block), a Variant's array (Array, with Option Base 1
+# too: ArrayFromOne), bytes made from a String and Split's array: its dimensions, element size, bounds and an
+# element's address. A lock oleaut32 puts on an array is UBE's lock: ReDim then gives error 10. Bounds that do not
+# fit 32 bits stay UBE's own (the owner's choice, 2026-12-19).
+# SafeArrayPtrOfIndex takes the first dimension's index first (measured 2026-12-19: the other order is DISP_E_BADINDEX).
+# Linux (no oleaut32): the program reads the SAFEARRAY part itself and adds the lock as SafeArrayLock does (ProgramLinux.bas).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

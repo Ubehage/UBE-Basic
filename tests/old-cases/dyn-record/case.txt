@@ -1,0 +1,3 @@
+# A dynamic array of records (T16.3b).
+compiler-exit = 0
+program-exit = 9

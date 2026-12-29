@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/colors.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Colors - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/colors.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../tables/index.html">Tables</a></p>
+<header class="page-head"><h1>Colors</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Color constants, system colors and QBColor numbers.</p>
+<!-- body -->
+<section id="overview">
+<p>A color is a number of type <a href="../reference/long.html">Long</a> that combines a red, a green and a blue component. It is used by forms and controls, drawing methods and <a href="../reference/console.html">Console.ColorRGB</a>. This page lists the constants for common colors. <a href="../reference/rgb.html">RGB</a> returns any other color, and <a href="../reference/qbcolor.html">QBColor</a> returns the sixteen colors of earlier BASIC versions.</p>
+</section>
+<section id="constants"><h2>Color constants</h2>
+<table>
+<tr><th></th><th>Constant</th><th>Value</th><th>Hexadecimal</th><th>Red, green, blue</th></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#000000"></span></td><td><code>vbBlack</code></td><td>0</td><td><code>&amp;H000000</code></td><td>0, 0, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#ff0000"></span></td><td><code>vbRed</code></td><td>255</td><td><code>&amp;H0000FF</code></td><td>255, 0, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#00ff00"></span></td><td><code>vbGreen</code></td><td>65280</td><td><code>&amp;H00FF00</code></td><td>0, 255, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#ffff00"></span></td><td><code>vbYellow</code></td><td>65535</td><td><code>&amp;H00FFFF</code></td><td>255, 255, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#0000ff"></span></td><td><code>vbBlue</code></td><td>16711680</td><td><code>&amp;HFF0000</code></td><td>0, 0, 255</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#ff00ff"></span></td><td><code>vbMagenta</code></td><td>16711935</td><td><code>&amp;HFF00FF</code></td><td>255, 0, 255</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#00ffff"></span></td><td><code>vbCyan</code></td><td>16776960</td><td><code>&amp;HFFFF00</code></td><td>0, 255, 255</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#ffffff"></span></td><td><code>vbWhite</code></td><td>16777215</td><td><code>&amp;HFFFFFF</code></td><td>255, 255, 255</td></tr>
+</table>
+</section>
+<section id="number"><h2>Structure of a color value</h2>
+<p>Each component has a value from 0 to 255. The color value is red + 256 × green + 65536 × blue. In hexadecimal the components are visible as pairs of digits, with blue first: <code>&amp;HBBGGRR</code>. HTML and CSS use the opposite order, so the web color <code>#FF8000</code> corresponds to <code>&amp;H0080FF</code>. The function call <code>RGB(255, 128, 0)</code> returns the same color and does not depend on the order.</p>
+</section>
+<section id="qbcolor"><h2>QBColor and console colors</h2>
+<p><a href="../reference/console.html">Console.Color</a> uses the color numbers 0 to 15. <a href="../reference/qbcolor.html">QBColor</a> converts such a number to a color value for forms. To get the bright version of a dark color (1 to 6), add 8. QuickBASIC displayed dark yellow as brown. The exact shades in a terminal can differ, because users can configure them.</p>
+<table>
+<tr><th></th><th>Number</th><th>Color</th><th>QBColor returns</th><th>Red, green, blue</th></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#000000"></span></td><td>0</td><td>Black</td><td><code>&amp;H000000</code></td><td>0, 0, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#000080"></span></td><td>1</td><td>Dark blue</td><td><code>&amp;H800000</code></td><td>0, 0, 128</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#008000"></span></td><td>2</td><td>Dark green</td><td><code>&amp;H008000</code></td><td>0, 128, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#008080"></span></td><td>3</td><td>Dark cyan</td><td><code>&amp;H808000</code></td><td>0, 128, 128</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#800000"></span></td><td>4</td><td>Dark red</td><td><code>&amp;H000080</code></td><td>128, 0, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#800080"></span></td><td>5</td><td>Dark magenta</td><td><code>&amp;H800080</code></td><td>128, 0, 128</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#808000"></span></td><td>6</td><td>Dark yellow</td><td><code>&amp;H008080</code></td><td>128, 128, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#c0c0c0"></span></td><td>7</td><td>Light gray</td><td><code>&amp;HC0C0C0</code></td><td>192, 192, 192</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#808080"></span></td><td>8</td><td>Dark gray</td><td><code>&amp;H808080</code></td><td>128, 128, 128</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#0000ff"></span></td><td>9</td><td>Blue</td><td><code>&amp;HFF0000</code></td><td>0, 0, 255</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#00ff00"></span></td><td>10</td><td>Green</td><td><code>&amp;H00FF00</code></td><td>0, 255, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#00ffff"></span></td><td>11</td><td>Cyan</td><td><code>&amp;HFFFF00</code></td><td>0, 255, 255</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#ff0000"></span></td><td>12</td><td>Red</td><td><code>&amp;H0000FF</code></td><td>255, 0, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#ff00ff"></span></td><td>13</td><td>Magenta</td><td><code>&amp;HFF00FF</code></td><td>255, 0, 255</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#ffff00"></span></td><td>14</td><td>Yellow</td><td><code>&amp;H00FFFF</code></td><td>255, 255, 0</td></tr>
+<tr><td><span style="display:inline-block;width:3em;height:1em;border:1px solid #888;background:#ffffff"></span></td><td>15</td><td>White</td><td><code>&amp;HFFFFFF</code></td><td>255, 255, 255</td></tr>
+</table>
+</section>
+<section id="system"><h2>System colors</h2>
+<p>Users can change the colors of windows in the Windows settings. A system color constant represents the color of a screen element, not a fixed color, so a form that uses these constants follows the user's settings. In these values the highest bit is set, and the remaining bits contain the number of the system color.</p>
+<table>
+<tr><th>Constant</th><th>Hexadecimal</th><th>Element</th></tr>
+<tr><td><code>vbScrollBars</code></td><td><code>&amp;H80000000</code></td><td>Scroll bars</td></tr>
+<tr><td><code>vbDesktop</code></td><td><code>&amp;H80000001</code></td><td>Desktop</td></tr>
+<tr><td><code>vbActiveTitleBar</code></td><td><code>&amp;H80000002</code></td><td>Title bar of the active window</td></tr>
+<tr><td><code>vbInactiveTitleBar</code></td><td><code>&amp;H80000003</code></td><td>Title bar of inactive windows</td></tr>
+<tr><td><code>vbMenuBar</code></td><td><code>&amp;H80000004</code></td><td>Background of menus</td></tr>
+<tr><td><code>vbWindowBackground</code></td><td><code>&amp;H80000005</code></td><td>Background of windows and text boxes</td></tr>
+<tr><td><code>vbWindowFrame</code></td><td><code>&amp;H80000006</code></td><td>Frame of a window</td></tr>
+<tr><td><code>vbMenuText</code></td><td><code>&amp;H80000007</code></td><td>Text in menus</td></tr>
+<tr><td><code>vbWindowText</code></td><td><code>&amp;H80000008</code></td><td>Text in windows</td></tr>
+<tr><td><code>vbTitleBarText</code></td><td><code>&amp;H80000009</code></td><td>Text in the active title bar, and the size box and arrows of scroll bars</td></tr>
+<tr><td><code>vbActiveBorder</code></td><td><code>&amp;H8000000A</code></td><td>Border of the active window</td></tr>
+<tr><td><code>vbInactiveBorder</code></td><td><code>&amp;H8000000B</code></td><td>Border of inactive windows</td></tr>
+<tr><td><code>vbApplicationWorkspace</code></td><td><code>&amp;H8000000C</code></td><td>Background of an MDI window</td></tr>
+<tr><td><code>vbHighlight</code></td><td><code>&amp;H8000000D</code></td><td>Background of selected items</td></tr>
+<tr><td><code>vbHighlightText</code></td><td><code>&amp;H8000000E</code></td><td>Text of selected items</td></tr>
+<tr><td><code>vbButtonFace</code></td><td><code>&amp;H8000000F</code></td><td>Face of buttons, and the background of forms</td></tr>
+<tr><td><code>vbButtonShadow</code></td><td><code>&amp;H80000010</code></td><td>Shadow at the edge of buttons</td></tr>
+<tr><td><code>vbGrayText</code></td><td><code>&amp;H80000011</code></td><td>Disabled text</td></tr>
+<tr><td><code>vbButtonText</code></td><td><code>&amp;H80000012</code></td><td>Text on buttons</td></tr>
+<tr><td><code>vbActiveTitleBarText</code></td><td><code>&amp;H80000009</code></td><td>The same as vbTitleBarText</td></tr>
+<tr><td><code>vbInactiveTitleBarText</code></td><td><code>&amp;H80000013</code></td><td>Text in the title bar of inactive windows</td></tr>
+<tr><td><code>vbInactiveCaptionText</code></td><td><code>&amp;H80000013</code></td><td>The same as vbInactiveTitleBarText</td></tr>
+<tr><td><code>vb3DHighlight</code></td><td><code>&amp;H80000014</code></td><td>Light edge of raised elements</td></tr>
+<tr><td><code>vb3DFace</code></td><td><code>&amp;H8000000F</code></td><td>The same as vbButtonFace</td></tr>
+<tr><td><code>vb3DShadow</code></td><td><code>&amp;H80000010</code></td><td>The same as vbButtonShadow</td></tr>
+<tr><td><code>vb3DDKShadow</code></td><td><code>&amp;H80000015</code></td><td>Darkest shadow</td></tr>
+<tr><td><code>vb3DLight</code></td><td><code>&amp;H80000016</code></td><td>Second lightest edge, next to vb3DHighlight</td></tr>
+<tr><td><code>vbInfoText</code></td><td><code>&amp;H80000017</code></td><td>Text of tooltips</td></tr>
+<tr><td><code>vbInfoBackground</code></td><td><code>&amp;H80000018</code></td><td>Background of tooltips</td></tr>
+</table>
+<p>Assign system colors to properties such as <a href="../forms/appearance.html">BackColor</a> and ForeColor. They do not contain red, green and blue components, so do not split them into components, and do not pass them to <code>Console.ColorRGB</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program splits a color into its components and calculates a lighter color from them.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Orange As Long, Red As Long, Green As Long, Blue As Long
+
+    Console.Show
+    Orange = RGB(255, 128, 0)
+    Red = Orange And 255
+    Green = (Orange \ 256) And 255
+    Blue = (Orange \ 65536) And 255
+    Console.WriteLine "Orange is " &amp; Orange &amp; ", or &amp;H" &amp; Hex$(Orange)
+    Console.WriteLine "Red " &amp; Red &amp; ", green " &amp; Green &amp; ", blue " &amp; Blue
+
+    ' The average of the color and white
+    Orange = RGB((Red + 255) \ 2, (Green + 255) \ 2, (Blue + 255) \ 2)
+    Console.WriteLine "Lighter:  &amp;H" &amp; Hex$(Orange)
+    Console.WriteLine "vbYellow is red and green: " &amp; _
+        (vbYellow = (vbRed Or vbGreen))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Orange is 33023, or &amp;H80FF
+Red 255, green 128, blue 0
+Lighter:  &amp;H7FBFFF
+vbYellow is red and green: True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/rgb.html">RGB</a><a href="../reference/qbcolor.html">QBColor</a><a href="../reference/console.html">Console object</a><a href="../forms/appearance.html">Colors and borders</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/key-codes.html">&larr; Key codes</a><a class="next" href="../tables/limits.html">Limits &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

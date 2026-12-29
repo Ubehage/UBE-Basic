@@ -1,0 +1,4 @@
+# Sgn gives -1, 0 and 1 (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

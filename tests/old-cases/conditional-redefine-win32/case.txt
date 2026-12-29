@@ -1,0 +1,5 @@
+# #Const Win32.
+# VB6 (measured 2026-12-23): builds; prints Win32 now 0
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

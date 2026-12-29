@@ -1,0 +1,6 @@
+# A library without its Strings module: a local record with Strings, whose Strings are freed as its
+# procedure ends, gets a message (it was an internal error from clang while building 0.0.43).
+compiler-exit = 1
+library = lib
+message = {source}(7,12): error:
+message = Strings

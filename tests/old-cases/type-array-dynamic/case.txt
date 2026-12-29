@@ -1,0 +1,3 @@
+# VB6 accepts a dynamic array in a Type; so does UBE (T16.4).
+compiler-exit = 0
+program-exit = 0

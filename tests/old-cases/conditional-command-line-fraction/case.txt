@@ -1,0 +1,4 @@
+# A -d value that is no whole number is refused (VB6 ignores a bad /d without a word; agents' decision: say so).
+arguments = {source} {output} -d A=1.5
+compiler-exit = 2
+message = In the constants after -d, "A=1.5", at character 3: the value of A must be a whole number written in digits

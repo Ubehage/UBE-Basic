@@ -1,0 +1,4 @@
+# A With entered by a jump from outside it is refused when compiling (since 0.0.231, the owner's choice; VB6
+# and UBE until then: error 91 at the member).
+compiler-exit = 1
+message = {source}(36,8): error: This GoTo jumps into a With block from outside it, where the With is not set; jump to the With line instead (VB6: error 91 when it runs).

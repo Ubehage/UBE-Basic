@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/if.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>If...Then...Else - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/if.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>If...Then...Else</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Executes statements depending on a condition.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>If condition Then statements [Else statements]
+
+If condition Then
+    [statements]
+[ElseIf condition Then
+    [statements]]
+...
+[Else
+    [statements]]
+End If</code></pre>
+<dl>
+<dt><code>condition</code></dt><dd>An expression that evaluates to <code>True</code> or <code>False</code>. A number is treated as <code>True</code> if it is not 0.</dd>
+<dt><code>statements</code></dt><dd>The statements to execute. In the single-line form, separate several statements with colons.</dd>
+<dt><code>ElseIf</code></dt><dd>Another condition, evaluated only if all conditions above it were <code>False</code>. There can be any number of <code>ElseIf</code> blocks.</dd>
+<dt><code>Else</code></dt><dd>The statements to execute if no condition was <code>True</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>At most one block is executed: the first one whose condition is <code>True</code>, or the <code>Else</code> block.</li>
+<li>If anything other than a comment follows <code>Then</code> on the same line, the <code>If</code> statement ends with that line. Otherwise it is a <a href="../about/glossary.html#block">block</a> and requires <code>End If</code>.</li>
+<li>All statements after <code>Then</code> on the same line depend on the condition: in <code>If a Then b: c</code>, both <code>b</code> and <code>c</code> are executed only if <code>a</code> is true.</li>
+<li><code>If</code> blocks can be nested. Indent the statements in each block to show which <code>End If</code> belongs to which <code>If</code>.</li>
+<li>A line number after <code>Then</code> or <code>Else</code> jumps to that line: <code>If x Then 100</code>.</li>
+<li>To compare one expression with many values, use <a href="../reference/select-case.html">Select Case</a>. To select a value within an expression, use <a href="../reference/iif.html">IIf</a>.</li>
+</ul>
+<h3>Values as conditions</h3>
+<table>
+<tr><th>Value</th><th>Treated as</th></tr>
+<tr><td><code>True</code>, or any number except 0</td><td><code>True</code> </td></tr>
+<tr><td><code>False</code>, 0, an empty <a href="../reference/variant.html">Variant</a>, <a href="../language/null.html">Null</a></td><td><code>False</code> </td></tr>
+<tr><td>A string that contains "True", "False" or a number</td><td>the value it represents; any other string raises error 13 (Type mismatch)</td></tr>
+</table>
+<h3>Errors in a condition</h3>
+<p>After <a href="../reference/on-error.html">On Error Resume Next</a>, a condition that raises an error is treated as <code>False</code>. Execution continues with the next <code>ElseIf</code>, or with <code>Else</code>.</p>
+<h3>Differences from VB6</h3>
+<p>In VB6, if a condition raises an error under <code>On Error Resume Next</code>, the <code>Then</code> block is executed. UBE never executes a block whose condition raised an error.</p>
+<h3>Not yet implemented</h3>
+<p>The VB6 editor also accepts <code>EndIf</code> as one word. UBE does not support it yet; write <code>End If</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints advice for several temperatures. The last statement in the loop uses the single-line form.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Degrees As Variant, Advice As String
+
+    Console.Show
+    For Each Degrees In Array(-3, 8, 21, 34)
+        If Degrees &lt; 0 Then
+            Advice = "Mind the ice."
+        ElseIf Degrees &lt; 15 Then
+            Advice = "Take a jacket."
+        ElseIf Degrees &lt; 30 Then
+            Advice = "A T-shirt will do."
+        Else
+            Advice = "Stay in the shade."
+        End If
+        Console.WriteText Degrees &amp; ": " &amp; Advice
+
+        If Degrees = 21 Then Console.WriteLine " Lovely!" _
+            Else Console.WriteLine
+    Next Degrees
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>-3: Mind the ice.
+8: Take a jacket.
+21: A T-shirt will do. Lovely!
+34: Stay in the shade.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/decisions.html">Lesson: Conditional statements</a><a href="../reference/select-case.html">Select Case</a><a href="../reference/iif.html">IIf</a><a href="../reference/comparison-operators.html">Comparison operators</a><a href="../reference/and.html">And</a><a href="../reference/conditional-if.html">#If...#End If</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/null.html">&larr; Null in expressions</a><a class="next" href="../reference/select-case.html">Select Case &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

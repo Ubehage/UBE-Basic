@@ -1,0 +1,18 @@
+1 0 Long 15
+2 0 Long 22
+3 0 Long 16
+4 0 Empty 
+abc 5 4
+5 0 Double 3.5
+6 1234 Empty 
+7 438 Empty 
+8 449 Empty 
+9 438 Empty 
+10 0 Long 2
+11 0 Long 4
+12 91
+13 424
+let go
+gone
+14 0 String done 30000000
+end

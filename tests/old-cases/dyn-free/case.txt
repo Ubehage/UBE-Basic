@@ -1,0 +1,5 @@
+# The memory of a local dynamic array goes back when its procedure ends (also by Err.Raise), and the old memory
+# when ReDim replaces it: 100000 rounds of 40 KB to 80 KB in 64 MB.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

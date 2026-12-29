@@ -1,0 +1,5 @@
+# A Currency \ 0 in a constant.
+# VB6 refuses it when compiling (2026-12-11): Division by zero.
+compiler-exit = 1
+message = {source}(2,
+message = Division by zero

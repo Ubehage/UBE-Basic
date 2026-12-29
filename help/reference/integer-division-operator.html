@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/integer-division-operator.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>\ - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/integer-division-operator.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>\</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Divides two numbers and returns the whole part of the result.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = number1 \ number2</code></pre>
+<dl>
+<dt><code>number1</code></dt><dd>The dividend: any numeric expression.</dd>
+<dt><code>number2</code></dt><dd>The divisor: any numeric expression except 0.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The result is a whole number. The fractional part is truncated, not rounded: <code>7 \ 2</code> is 3 and <code>-7 \ 2</code> is -3. <a href="../reference/mod.html">Mod</a> returns the remainder.</li>
+<li>Operands with a fractional part are rounded to whole numbers <strong>before</strong> the division, and a half is rounded to the nearest even number. <code>7.5 \ 2</code> is therefore evaluated as <code>8 \ 2</code>, which is 4.</li>
+<li>The result is a <a href="../reference/long.html">Long</a>, or a <a href="../reference/longlong.html">LongLong</a> if either operand is a LongLong or has a type with a fractional part. If either operand is a <a href="../reference/long128.html">Long128</a>, the result is a Long128.</li>
+<li>Division by zero raises error 11 (Division by zero).</li>
+<li><code>\</code> has lower precedence than <code>*</code> and <code>/</code>: <code>100 \ 3 * 2</code> is evaluated as <code>100 \ 6</code>. Use parentheses for a different order.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 converts both operands to Long, so <code>5E9 \ 2</code> raises error 6 (Overflow). In UBE the result is 2500000000.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates how many boxes of twelve can be filled with a number of eggs.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Eggs As Long, Full As Long
+
+    Console.Show
+    For Eggs = 10 To 40 Step 15
+        Full = Eggs \ 12                 ' only the full boxes
+        Console.WriteLine Eggs &amp; " eggs: " &amp; Full &amp; _
+            " full boxes, left over: " &amp; Eggs - Full * 12
+    Next Eggs
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>10 eggs: 0 full boxes, left over: 10
+25 eggs: 2 full boxes, left over: 1
+40 eggs: 3 full boxes, left over: 4</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/mod.html">Mod</a><a href="../reference/division-operator.html">/</a><a href="../reference/int.html">Int</a><a href="../reference/fix.html">Fix</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/division-operator.html">&larr; /</a><a class="next" href="../reference/mod.html">Mod &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

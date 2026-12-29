@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/xor.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Xor - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/xor.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Xor</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Logical exclusion; also combines numbers bit by bit.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = value1 Xor value2</code></pre>
+<table>
+<tr><th><code>value1</code></th><th><code>value2</code></th><th>Result </th></tr>
+<tr><td><code>True</code></td><td><code>True</code></td><td><code>False</code> </td></tr>
+<tr><td><code>True</code></td><td><code>False</code></td><td><code>True</code> </td></tr>
+<tr><td><code>False</code></td><td><code>True</code></td><td><code>True</code> </td></tr>
+<tr><td><code>False</code></td><td><code>False</code></td><td><code>False</code> </td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>For Boolean values, <code>Xor</code> is equivalent to <code>&lt;&gt;</code>: the result is <code>True</code> if the operands differ.</li>
+<li>With whole numbers, <code>Xor</code> is a <a href="../about/glossary.html#bitwise-operation">bitwise operation</a>: a bit of the result is 1 if it is 1 in exactly one operand. <code>12 Xor 10</code> is 6.</li>
+<li>Applying <code>Xor</code> twice with the same number restores the original value: <code>(n Xor k) Xor k</code> is <code>n</code>. <code>Xor</code> is therefore used to invert selected bits and to combine data with a key.</li>
+<li>If either operand is <a href="../language/null.html">Null</a>, the result is Null.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program first models a light with two switches, which is on when exactly one of the switches is on. It then obscures a string with a key and restores it. This demonstrates the operator; it does not protect data.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function Mix(ByVal Word As String, ByVal Key As Long) As String
+    Dim i As Long
+    For i = 1 To Len(Word)
+        Mix = Mix &amp; Chr(Asc(Mid(Word, i, 1)) Xor Key)
+    Next i
+End Function
+
+Sub Main()
+    Dim Door As Boolean, Stairs As Boolean, Hidden As String
+
+    Console.Show
+    Door = True
+    Console.WriteLine "Light on: " &amp; (Door Xor Stairs)
+    Stairs = True
+    Console.WriteLine "Light on: " &amp; (Door Xor Stairs)
+
+    Hidden = Mix("meet at six", 3)
+    Console.WriteLine Hidden
+    Console.WriteLine Mix(Hidden, 3)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Light on: True
+Light on: False
+nffw#bw#pj{
+meet at six</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/or.html">Or</a><a href="../reference/eqv.html">Eqv</a><a href="../reference/not.html">Not</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/or.html">&larr; Or</a><a class="next" href="../reference/eqv.html">Eqv &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

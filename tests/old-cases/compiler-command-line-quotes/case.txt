@@ -1,0 +1,8 @@
+# The compiler's command line is split by Windows' rules (CommandLineToArgvW's; since 0.0.302 by the host itself,
+# SplitCommandLine): in a row of quotes each third is a quote itself, so "" inside a quoted part gives one quote and
+# ends the part, and """ outside one gives a quote. The message names the argument after -target as the compiler got
+# it. A pin: 0.0.301 (CommandLineToArgvW itself) passed it too. Linux: the same argument given by the shell.
+arguments = {source} {output} -target "a""b"""c
+compiler-exit = 2
+message = Error: The system "a"b"c" after -target is not one UBE makes programs for
+linux-arguments = {source} {output} -target 'a"b"c'

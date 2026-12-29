@@ -1,0 +1,4 @@
+# An operator that is not supported yet in a condition.
+compiler-exit = 1
+message = {source}(2,8): error:
+message = not supported yet

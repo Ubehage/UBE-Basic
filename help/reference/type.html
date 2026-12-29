@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/type.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Type - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/type.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Type</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares a user-defined type (record) that consists of several fields.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>[Public | Private] Type name
+    fieldName [([[lower To] upper [, ...]])] As type
+    ...
+End Type</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of the new type.</dd>
+<dt><code>fieldName</code></dt><dd>The name of a field. A Type must have at least one field.</dd>
+<dt><code>type</code></dt><dd>Any <a href="../language/data-types.html">data type</a>, another Type or a class.</dd>
+</dl>
+<p>A Type combines related values in one <strong>record</strong>. Declare a variable of the type with <code>Dim Ann As Person</code>, and access its fields with a period: <code>Ann.Age</code>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Declaration</h3>
+<ul>
+<li>A Type is declared at the top of a module, not in a procedure. In a standard module it is Public by default. In a class it can only be Private.</li>
+<li>A Type can contain fields of other Types, but not of itself. It can contain arrays, including dynamic arrays: <code>Marks() As Long</code>.</li>
+<li>Any name is allowed for a field, including the names of functions and keywords.</li>
+</ul>
+<h3>Use</h3>
+<ul>
+<li><code>b = a</code> copies all fields, including strings and arrays. The two records are then independent of each other. Both variables must be of the same Type.</li>
+<li>Records cannot be compared with <code>=</code>. Compare their fields.</li>
+<li><a href="../reference/with.html">With</a> shortens code that accesses many fields of one record.</li>
+<li>An argument of a Type is always passed <a href="../reference/byval-byref.html">ByRef</a>, so the procedure can change the record of the caller. A Function can return a Type.</li>
+<li>An array of a Type stores a list of records: <code>Dim Staff(1 To 50) As Person</code>, then <code>Staff(3).Age</code>.</li>
+<li>Records can be stored in a <a href="../reference/collection.html">Collection</a> or a <a href="../reference/variant.html">Variant</a>. Copy the record to a variable of the Type before you access its fields.</li>
+<li><a href="../library/record-files.html">Get and Put</a> read and write whole records in files.</li>
+</ul>
+<h3>Size</h3>
+<ul>
+<li><a href="../reference/len.html">LenB</a> returns the size in memory. Fields are <a href="../about/glossary.html#alignment">aligned</a> according to their size, as in C, so there may be padding between them. Use <code>LenB</code> for system functions. <a href="../reference/len.html">Len</a> returns the size of the fields without padding, as in VB6, and is intended for the record length of files. See <a href="../system/memory.html">Memory layout</a>.</li>
+<li>The maximum size of a Type is 2 GB.</li>
+</ul>
+<aside class="callout"><strong>Type or class</strong><p>A Type only stores values. Use a <a href="../objects/classes.html">class</a> if the data needs its own procedures, or if several variables must refer to the same instance.</p></aside>
+<h3>Differences from VB6</h3>
+<p>Every Type can be stored in a Variant or a Collection. The maximum size in VB6 is 64 KB. Fields of 8 bytes are aligned to multiples of 8 in memory, not of 4.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program stores three cities in an array of records and finds the one with the largest population.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Type City
+    Title As String
+    People As Long
+    Founded As Integer
+End Type
+
+Sub Main()
+    Dim Cities(1 To 3) As City, Largest As City, i As Long
+
+    Console.Show
+    Fill Cities(1), "Aarhus", 290000, 770
+    Fill Cities(2), "Bergen", 291000, 1070
+    Fill Cities(3), "Turku", 200000, 1229
+
+    For i = 1 To 3
+        ' The whole record is copied
+        If Cities(i).People &gt; Largest.People Then Largest = Cities(i)
+    Next i
+    With Largest
+        Console.WriteLine .Title &amp; ", founded in " &amp; .Founded &amp; _
+                          ", has " &amp; .People &amp; " people."
+    End With
+End Sub
+
+Private Sub Fill(Place As City, ByVal Title As String, _
+                 ByVal People As Long, ByVal Founded As Integer)
+    Place.Title = Title                  ' changes the record of the caller
+    Place.People = People
+    Place.Founded = Founded
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Bergen, founded in 1070, has 291000 people.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/own-types.html">Lesson: User-defined types and enumerations</a><a href="../reference/with.html">With</a><a href="../reference/fixed-string.html">Fixed-length String</a><a href="../library/record-files.html">Record and binary files</a><a href="../reference/lset.html">LSet</a><a href="../objects/classes.html">Class modules</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/const.html">&larr; Const</a><a class="next" href="../reference/enum.html">Enum &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

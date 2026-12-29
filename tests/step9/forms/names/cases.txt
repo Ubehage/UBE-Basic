@@ -1,0 +1,52 @@
+left-function | Sub T()\n Dim s As String\n s = Left("abc", 2)\nEnd Sub
+left-dollar | Sub T()\n Dim s As String\n s = Left$("abc", 2)\nEnd Sub
+left-value | Sub T()\n Dim s As Single\n s = Left\nEnd Sub
+private-sub | Private Sub Caption()\nEnd Sub
+private-var | Private Caption As String
+public-var | Public Caption As String
+own-method | Private Sub Refresh()\nEnd Sub
+own-const | Private Const Width = 5
+local-var | Sub T()\n Dim Caption As String\n Caption = "x"\nEnd Sub
+parameter | Sub T(ByVal Width As Long)\n Width = 2\nEnd Sub
+own-type | Private Type Font\n a As Long\nEnd Type
+control-name-var | Private Command1 As String
+control-name-sub | Private Sub Command1()\nEnd Sub
+control-name-local | Sub T()\n Dim Command1 As Long\n Command1 = 2\nEnd Sub
+load-wrong | Private Sub Form_Load(x As Long)\n Beep\nEnd Sub
+load-function | Private Function Form_Load() As Long\n Beep\nEnd Function
+click-wrong | Private Sub Command1_Click(x As Long)\n Beep\nEnd Sub
+mouse-byval | Private Sub Command1_MouseDown(ByVal Button As Integer, Shift As Integer, X As Single, Y As Single)\n Beep\nEnd Sub
+no-event | Private Sub Combo1_MouseDown(x As String)\n Beep\nEnd Sub
+no-event-form | Private Sub Form_Foo(x As String)\n Beep\nEnd Sub
+set-control | Sub T()\n Set Command1 = Nothing\nEnd Sub
+new-control | Sub T()\n Dim c As New CommandButton\nEnd Sub
+new-form | Sub T()\n Dim c As Form\n Set c = New Form\nEnd Sub
+late-form | Sub T()\n Dim c As Form\n Set c = Me\n c.Foo = 5\nEnd Sub
+late-control | Sub T()\n Dim c As Control\n Set c = Command1\n c.Foo = 5\nEnd Sub
+no-member | Sub T()\n Command1.Text = "x"\nEnd Sub
+no-member-me | Sub T()\n Me.Text = "x"\nEnd Sub
+readonly | Sub T()\n Me.MaxButton = False\nEnd Sub
+name-let | Sub T()\n Command1.Name = "x"\nEnd Sub
+print-name | Sub T()\n Print "x"; 5\n Line (0, 0)-(5, 5), 0, BF\nEnd Sub
+withevents | Private WithEvents B As CommandButton\nPrivate Sub B_Click()\nEnd Sub\nSub T()\n Set B = Command1\nEnd Sub
+withevents-form | Private WithEvents F As Form\nPrivate Sub F_Load()\nEnd Sub
+withevents-control | Private WithEvents F As Control
+let-default | Sub T()\n Command1 = True\nEnd Sub
+initialize | Private Sub Class_Initialize()\n Beep\nEnd Sub
+implements-form | Implements Form
+mouse-right | Private Sub Command1_MouseDown(Button As Integer, Shift As Integer, X As Single, Y As Single)\n Beep\nEnd Sub
+form-mouse-byval | Private Sub Form_MouseDown(ByVal Button As Integer, ByVal Shift As Integer, X As Single, Y As Single)\n Beep\nEnd Sub
+empty-wrong | Private Sub Command1_Click(x As Long)\nEnd Sub
+empty-remark | Private Sub Command1_Click(x As Long)\n ' only a remark\nEnd Sub
+form1-load | Private Sub Form1_Load(x As Long)\n Beep\nEnd Sub
+public-handler | Public Sub Command1_Click()\n Beep\nEnd Sub
+index-handler | Private Sub Command1_Click(Index As Integer)\n Beep\nEnd Sub
+call-handler | Private Sub Command1_Click()\n Beep\nEnd Sub\nSub T()\n Command1_Click\n Form_Load\nEnd Sub\nPrivate Sub Form_Load()\n Beep\nEnd Sub
+withevents-hidden | Private WithEvents B As CommandButton\nPrivate Sub B_DblClick(x As Long)\n Beep\nEnd Sub
+me-caption-sub | Private Sub T(Optional ByVal Left As Long)\n Dim Top As Long\n Me.Left = Left\n Me.Top = Top\n Me.Width = Width\nEnd Sub
+control-local-call | Sub T()\n Command1.Left = Left\n Command1.Caption = Caption & Left$("abc", 1) & Left(Caption, 1)\nEnd Sub
+own-function-like-std | Private Function Mid(ByVal s As String) As String\n Mid = s\nEnd Function
+tag-type | Sub T()\n Tag = 5\n Tag = Null\nEnd Sub
+handler-from-module-name | Sub T()\n Form1.Caption = "x"\n Form1!Command1.Caption = "y"\n Me!Command1 = True\n Me("Command1").Caption = "z"\nEnd Sub
+end-with-print | Sub T()\n With Command1\n .Caption = "z"\n Print .Caption; Tab(5); "x"\n End With\nEnd Sub
+print-me | Sub T()\n Me.Print "x"; Tab(5); "x"; Spc(3); 5,\n Dim o As Object\n Set o = Me\n o.Print "x"\nEnd Sub

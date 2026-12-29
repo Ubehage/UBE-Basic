@@ -1,0 +1,4 @@
+# AddressOf (T42) of a Long128 ByVal is refused with a message.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = X cannot be called by the system: its parameter W is a Long128 passed ByVal (only ByRef, as its address).

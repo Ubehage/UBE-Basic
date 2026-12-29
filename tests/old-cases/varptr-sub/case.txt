@@ -1,0 +1,4 @@
+# VB6: Expected Function or variable.
+compiler-exit = 1
+message = {source}(4,17): error:
+message = S is a Sub

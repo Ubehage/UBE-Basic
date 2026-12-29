@@ -1,0 +1,4 @@
+# To without a value (VB6: syntax error).
+compiler-exit = 1
+message = {source}(4,14): error:
+message = missing

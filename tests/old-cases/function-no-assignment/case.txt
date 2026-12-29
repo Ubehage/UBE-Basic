@@ -1,0 +1,3 @@
+# A Function Main that is never given a value exits with 0.
+compiler-exit = 0
+program-exit = 0

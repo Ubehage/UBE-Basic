@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/shapes.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shapes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/shapes.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Classes</p>
+<header class="page-head"><h1>Shapes</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Classes for different shapes that implement one interface.</p>
+<!-- body -->
+<section id="overview">
+<p>This program calculates the total area of a plan that consists of circles, rectangles and triangles. Each shape calculates its area differently, but the code that adds up the areas is the same for all of them. This is possible with an <a href="../objects/interfaces.html">interface</a>, which defines the members that every shape has. Each class implements these members in its own way.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p class="file-name">Shape.cls</p>
+<pre data-example="main" data-file="Shape.cls"><code>Option Explicit
+
+' The interface: the members of every shape, without any code
+
+Public Property Get Title() As String
+End Property
+
+Public Property Get Area() As Double
+End Property
+
+' Scales the shape; a Factor of 2 doubles every length
+Public Sub Grow(ByVal Factor As Double)
+End Sub</code></pre>
+<p class="file-name">Circle.cls</p>
+<pre data-example="main" data-file="Circle.cls"><code>Option Explicit
+
+Implements Shape
+
+Private Const PI = 3.14159265358979
+Public Radius As Double
+
+Private Property Get Shape_Title() As String
+    Shape_Title = "Circle"
+End Property
+
+Private Property Get Shape_Area() As Double
+    Shape_Area = PI * Radius ^ 2
+End Property
+
+Private Sub Shape_Grow(ByVal Factor As Double)
+    Radius = Radius * Factor
+End Sub</code></pre>
+<p class="file-name">Rectangle.cls</p>
+<pre data-example="main" data-file="Rectangle.cls"><code>Option Explicit
+
+Implements Shape
+
+Public Wide As Double
+Public High As Double
+
+Private Property Get Shape_Title() As String
+    If Wide = High Then
+        Shape_Title = "Square"
+    Else
+        Shape_Title = "Rectangle"
+    End If
+End Property
+
+Private Property Get Shape_Area() As Double
+    Shape_Area = Wide * High
+End Property
+
+Private Sub Shape_Grow(ByVal Factor As Double)
+    Wide = Wide * Factor
+    High = High * Factor
+End Sub</code></pre>
+<p class="file-name">Triangle.cls</p>
+<pre data-example="main" data-file="Triangle.cls"><code>Option Explicit
+
+Implements Shape
+
+Private mA As Double, mB As Double, mC As Double
+
+' Three sides form a triangle only if the two shorter ones together
+' are longer than the longest one
+Public Sub SetSides(ByVal A As Double, ByVal B As Double, _
+                    ByVal C As Double)
+    If A + B &lt;= C Or B + C &lt;= A Or A + C &lt;= B Then
+        Err.Raise vbObjectError + 1, , "These sides do not meet."
+    End If
+    mA = A: mB = B: mC = C
+End Sub
+
+Private Property Get Shape_Title() As String
+    Shape_Title = "Triangle"
+End Property
+
+' Heron's formula: the area from the three sides
+Private Property Get Shape_Area() As Double
+    Dim Half As Double
+
+    Half = (mA + mB + mC) / 2
+    Shape_Area = Sqr(Half * (Half - mA) * (Half - mB) * (Half - mC))
+End Property
+
+Private Sub Shape_Grow(ByVal Factor As Double)
+    mA = mA * Factor: mB = mB * Factor: mC = mC * Factor
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Plan As New Collection, Item As Shape
+
+    Console.Show
+    Plan.Add NewCircle(2)
+    Plan.Add NewRectangle(4, 3)
+    Plan.Add NewTriangle(3, 4, 5)
+    Plan.Add NewRectangle(2.5, 2.5)
+
+    PrintPlan Plan
+    Console.WriteLine "Largest: " &amp; Largest(Plan).Title
+
+    Console.WriteLine
+    Console.WriteLine "Everything twice as long and wide:"
+    For Each Item In Plan
+        Item.Grow 2
+    Next Item
+    PrintPlan Plan
+End Sub
+
+' Works with every class that implements Shape, including classes
+' that are added later
+Sub PrintPlan(ByVal Plan As Collection)
+    Dim Item As Shape, Total As Double
+
+    For Each Item In Plan
+        Console.WriteLine Item.Title &amp; ": " &amp; Round(Item.Area, 2)
+        Total = Total + Item.Area
+    Next Item
+    Console.WriteLine "Total: " &amp; Round(Total, 2)
+End Sub
+
+Function Largest(ByVal Plan As Collection) As Shape
+    Dim Item As Shape
+
+    For Each Item In Plan
+        If Largest Is Nothing Then
+            Set Largest = Item
+        ElseIf Item.Area &gt; Largest.Area Then
+            Set Largest = Item
+        End If
+    Next Item
+End Function
+
+' Each of these functions creates a shape and sets its size
+Function NewCircle(ByVal Radius As Double) As Shape
+    Dim Made As New Circle
+
+    Made.Radius = Radius
+    Set NewCircle = Made
+End Function
+
+Function NewRectangle(ByVal Wide As Double, ByVal High As Double) As Shape
+    Dim Made As New Rectangle
+
+    Made.Wide = Wide
+    Made.High = High
+    Set NewRectangle = Made
+End Function
+
+Function NewTriangle(ByVal A As Double, ByVal B As Double, _
+                     ByVal C As Double) As Shape
+    Dim Made As New Triangle
+
+    Made.SetSides A, B, C
+    Set NewTriangle = Made
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Circle: 12.57
+Rectangle: 12
+Triangle: 6
+Square: 6.25
+Total: 36.82
+Largest: Circle
+
+Everything twice as long and wide:
+Circle: 50.27
+Rectangle: 48
+Triangle: 24
+Square: 25
+Total: 147.27</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Implementing the interface</h3>
+<p><code>Shape.cls</code> contains only the declarations of its members, without code between the first and the last line. A class with the statement <a href="../reference/implements.html">Implements Shape</a> must contain all of these members; otherwise the compiler reports an error. The name of each member starts with the name of the interface, as in <code>Shape_Area</code>.</p>
+<h3>Two views of one object</h3>
+<p>Through a variable declared <code>As Circle</code>, the program can access <code>Radius</code>, but not <code>Area</code>. Through a variable declared <code>As Shape</code>, it can access <code>Area</code>, but not <code>Radius</code>. Both variables can refer to the same object. For this reason, <code>NewCircle</code> first uses a <code>Circle</code> variable to set the radius, and then returns the object as a <code>Shape</code>.</p>
+<h3>Polymorphism</h3>
+<p><code>PrintPlan</code> calls <code>Item.Area</code> without knowing the class of the object, so it needs no <code>Select Case</code> for the kinds of shapes. To add an ellipse, write <code>Ellipse.cls</code> and add it to the project. <code>PrintPlan</code> and <code>Largest</code> work with it without any changes.</p>
+<h3>Protecting the state of an object</h3>
+<p>The three sides of a triangle depend on each other. They are therefore <a href="../reference/private.html">Private</a> and can only be set together. <code>SetSides</code> rejects invalid combinations such as 1, 1 and 5, so no other procedure has to check the sides. A <code>Radius</code> does not depend on another value, so a <a href="../reference/public.html">Public</a> variable is sufficient.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Add an <code>Ellipse</code> with two radii. Its area is pi multiplied by both radii.</li>
+<li>Add <code>Perimeter</code> to the interface. Which errors does the compiler report until all classes implement it?</li>
+<li>Sort the plan by area before you print it.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/interfaces.html">Lesson: Interfaces and polymorphism</a><a href="../objects/interfaces.html">Interfaces</a><a href="../reference/implements.html">Implements</a><a href="../reference/collection.html">Collection</a><a href="../examples/alarm-clock.html">Alarm clock</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/settings-file.html">&larr; Settings file</a><a class="next" href="../examples/alarm-clock.html">Alarm clock &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,6 @@
+Type=Exe
+Module=WithMain; WithMain.bas
+Class=Counter; Counter.cls
+Class=BadInit; BadInit.cls
+Name="With"
+Console=Yes

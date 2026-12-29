@@ -1,0 +1,11 @@
+# Variant + - * / and the six comparisons of Bytes, Integers, Longs and Doubles at the edges of their types give
+# VB6's results and types, and are fast (T41, 0.0.242: 3,000,000 rounds each of Integer +, Double arithmetic and
+# a comparison take under 0.4 s; 0.64 s in 0.0.241, where only two Longs had a fast path). VB6's output
+# (measured 2026-12-17 on a Danish PC) with two kinds of change: decimals with a point (UBE's rule), and a whole
+# result beyond a Long a LongLong (VarType 20) where VB6 gives a Double (5) (UBE's rule, Variants.bas and
+# LANGUAGE.md). The time-limit of its own makes it run alone, with the speed tests.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

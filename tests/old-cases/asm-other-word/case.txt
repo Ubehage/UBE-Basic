@@ -1,0 +1,4 @@
+# Asm (T44): only Uses or SaveAll may follow Asm on its line; another word is an error at it.
+compiler-exit = 1
+message = {source}(2,7): error:
+message = After Asm its line holds nothing, Uses

@@ -1,0 +1,5 @@
+# ReDim H(2).A(F()) where F changes H: the element is found after the bounds, as VB6 (0.0.186).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

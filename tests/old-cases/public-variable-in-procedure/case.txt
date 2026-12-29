@@ -1,0 +1,3 @@
+# Public X inside a procedure (VB6, measured 2026-12-16: Invalid attribute in Sub or Function).
+compiler-exit = 1
+message = {source}(2,3): error: Public cannot be used inside a procedure: what a procedure declares is its own (VB6: Invalid attribute in Sub or Function).

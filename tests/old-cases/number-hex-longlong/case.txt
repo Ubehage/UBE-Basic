@@ -1,0 +1,3 @@
+# Hex beyond 8 digits, or with &&, is a LongLong, read as 64 bits with a sign (UBE; VB6 refuses it).
+compiler-exit = 0
+program-exit = 100

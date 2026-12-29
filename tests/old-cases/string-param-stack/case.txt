@@ -1,0 +1,5 @@
+# A ByVal String parameter in each of 100000 and more calls, until the stack runs out: error 28 each time (not 7 from inside the library), and all the copies are freed; 20 times in 256 MB (the stack takes about 64 MB of it).
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 256

@@ -1,0 +1,5 @@
+# A library from before the console: a message naming what is missing, no crash.
+compiler-exit = 1
+library = lib
+message = {source}(2,3): error:
+message = There is no module called "Console".

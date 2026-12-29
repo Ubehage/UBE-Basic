@@ -1,0 +1,3 @@
+# Array as a statement (VB6, measured 2026-12-16: Syntax error, also with Call).
+compiler-exit = 1
+message = {source}(2,3): error: Array gives a value; it cannot be a statement (VB6: Syntax error). Use its value, as in X = Array(...).

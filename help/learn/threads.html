@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/threads.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Threads - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/threads.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Going further</p>
+<header class="page-head"><h1>Threads</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Start threads with CallNew, wait for them and share data safely.</p>
+<!-- body -->
+<section id="overview">
+<p>A <strong>thread</strong> is an independent sequence of execution within a program. A program starts with one thread, which runs <code>Main</code>, and that thread uses only one processor core at a time. If you divide the work between several threads, they can run on several cores at the same time. A search through four folders or a long calculation can then finish in about a quarter of the time.</p>
+</section>
+<section><h2 id="start">Starting a thread</h2>
+<p><a href="../reference/callnew.html">CallNew</a> calls a procedure in the same way as <code>Call</code>, but the procedure runs on a new thread, and the calling code continues immediately with the next statement. <code>CallNew</code> returns a <a href="../reference/thread.html">Thread object</a>, with which you wait for the thread to finish and read its result.</p>
+<p>This program counts the numbers up to 400,000 that are divisible by 7 or 11. Each of four threads processes a quarter of them.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Parts(1 To 4) As Thread, i As Long, Total As Long
+
+    Console.Show
+    For i = 1 To 4                      ' start all four threads
+        Set Parts(i) = CallNew CountPart((i - 1) * 100000 + 1, i * 100000)
+    Next i
+    For i = 1 To 4                      ' then wait for each one
+        Parts(i).Wait
+        Console.WriteLine "Part " &amp; i &amp; ": " &amp; Parts(i).Result
+        Total = Total + Parts(i).Result
+    Next i
+    Console.WriteLine "Together: " &amp; Total
+End Sub
+
+Function CountPart(ByVal First As Long, ByVal Last As Long) As Long
+    Dim n As Long
+    For n = First To Last
+        If n Mod 7 = 0 Or n Mod 11 = 0 Then CountPart = CountPart + 1
+    Next n
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Part 1: 22077
+Part 2: 22078
+Part 3: 22078
+Part 4: 22078
+Together: 88311</code></pre>
+<p><code>Wait</code> suspends the calling thread until the other thread has finished. <code>Result</code> is the return value of the Function. Two loops are needed: the first starts all the threads, and the second waits for them. If you called <code>Wait</code> in the first loop, each thread would have to finish before the next one started, and the program would not become faster.</p>
+<p>The order in which the threads finish can differ each time the program runs. The output is nevertheless always the same, because <code>Main</code> reads the results in a fixed order.</p>
+</section>
+<section><h2 id="copy">Arguments and variables of a thread</h2>
+<p>The arguments are copied for the new thread, even if the parameters are declared <a href="../reference/byval-byref.html">ByRef</a>. (For an object, only the reference is copied.) A thread therefore cannot return a value through its parameters. Use a Function and read <code>Result</code> instead.</p>
+<p>Every call of a procedure has its own local variables, so each thread has its own <code>n</code> in the example above. Module-level variables are shared: all threads use the same variable.</p>
+</section>
+<section><h2 id="danger">Shared data and SyncLock</h2>
+<p>If several threads change the same variable, the result can be wrong. The statement <code>Total = Total + 1</code> consists of three steps: read the value, add 1, and write the new value. If two threads both read 5 before either of them writes, both write 6, and one of the additions is lost. Such an error is called a <strong>race condition</strong>. It occurs rarely and unpredictably, so it is hard to find by testing.</p>
+<p>Protect shared data with a <a href="../reference/synclock.html">SyncLock</a> block. It acquires a <strong>lock</strong> on an object and releases it at the end of the block. Only one thread at a time can execute a block that locks the same object; the other threads wait until the lock is released.</p>
+<pre data-example="lock"><code>Option Console
+Option Explicit
+
+Private gGate As New Collection         ' the object to lock
+Private gSold As Long
+
+Sub Main()
+    Dim Desk1 As Thread, Desk2 As Thread
+
+    Console.Show
+    Set Desk1 = CallNew SellTickets(50000)
+    Set Desk2 = CallNew SellTickets(50000)
+    Desk1.Wait
+    Desk2.Wait
+    Console.WriteLine "Tickets sold: " &amp; gSold
+End Sub
+
+Sub SellTickets(ByVal Count As Long)
+    Dim i As Long
+    For i = 1 To Count
+        SyncLock gGate                  ' one thread at a time
+            gSold = gSold + 1
+        End SyncLock
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="lock"><code>Tickets sold: 100000</code></pre>
+<p>Without <code>SyncLock</code> and <code>End SyncLock</code>, the number can be too low. In a small program like this one, it may still be correct in most runs. A successful test therefore does not prove that code with threads is correct.</p>
+<p>You can lock any object, but all threads must lock the same one. Keep the block short, because other threads may be waiting for the lock.</p>
+</section>
+<section><h2 id="better">Avoiding shared data</h2>
+<p>The first program needs no lock: each thread counts in its own variable, and <code>Main</code> adds the four results. This is faster, and a race condition cannot occur. Before you use a lock, consider whether each thread can work on its own data instead.</p>
+</section>
+<section><h2 id="errors">Errors and program termination</h2>
+<ul>
+<li>If an unhandled error occurs in a thread, <code>Wait</code> raises the same error in the thread that calls it. You can handle it there with <a href="../reference/on-error.html">On Error</a>.</li>
+<li>A program does not terminate until all its threads have finished.</li>
+<li>Only the thread that runs <code>Main</code> may use forms and controls.</li>
+</ul>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Measure the run time of the first program with <a href="../reference/timer-function.html">Timer</a>, with one thread and with four. Increase the numbers until you see a difference.</li>
+<li>Raise an error in one of the threads, and handle it in <code>Main</code>.</li>
+</ul>
+<p>Next: <a href="../learn/system-calls.html">Calling system functions</a>. For more information, see <a href="../threads/starting.html">Starting threads and waiting for them</a> and <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/project-bank.html">&larr; Project: a small bank</a><a class="next" href="../learn/system-calls.html">Calling system functions &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

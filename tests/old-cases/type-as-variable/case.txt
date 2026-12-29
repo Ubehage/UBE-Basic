@@ -1,0 +1,4 @@
+# The name of a Type is no variable.
+compiler-exit = 1
+message = {source}(6,3): error:
+message = TA

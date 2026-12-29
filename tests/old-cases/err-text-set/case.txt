@@ -1,0 +1,4 @@
+# Err.Description = text: kept until the number changes; Err.Clear ends it; it never comes back.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

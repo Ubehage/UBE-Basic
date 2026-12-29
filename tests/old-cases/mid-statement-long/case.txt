@@ -1,0 +1,4 @@
+# The Mid$ statement on a Long is refused (VB6 would make it a String and back).
+compiler-exit = 1
+message = {source}(3,8): error:
+message = needs a String variable

@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/doevents.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DoEvents - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/doevents.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>DoEvents</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Processes pending events.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>DoEvents
+formCount = DoEvents</code></pre>
+<p>Processes all pending events, such as mouse clicks, keystrokes and repaint requests, yields the processor to other programs, and then returns. When used as a function, it returns the number of visible forms.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The windows of a program do not respond while a procedure is running. In a long operation, call <code>DoEvents</code> regularly, for example in every hundredth iteration of a loop.</li>
+<li><strong>Event procedures can run during DoEvents</strong>, including the one that started the operation. To prevent it from being started twice, disable its button first by setting <a href="../forms/visible-enabled.html">Enabled</a> to False.</li>
+<li>To let the user cancel the operation, set a variable in an event procedure and test it after <code>DoEvents</code>:</li>
+</ul>
+<pre class="plain"><code>For k = 1 To 100000
+    DoOnePart k
+    If k Mod 100 = 0 Then
+        DoEvents                  ' cmdCancel_Click may run here
+        If Cancelled Then Exit For
+    End If
+Next</code></pre>
+<ul>
+<li>In a program without forms, the return value is 0. <code>DoEvents</code> can still be used in a loop that waits, because it yields the processor to other programs. The loop nevertheless uses processor time.</li>
+<li>As an alternative, run a long operation in a separate <a href="../threads/index.html">thread</a>, so that the windows remain responsive.</li>
+<li><strong>Linux:</strong> forms are not yet implemented, so <code>DoEvents</code> only yields the processor.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program defines a procedure that waits for a given number of seconds. <code>Main</code> calls it five times and prints a dot after each call.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Pause(ByVal Seconds As Double)
+    Dim Began As Double
+    Began = Timer
+    Do While Abs(Timer - Began) &lt; Seconds
+        DoEvents                      ' let other programs run
+    Loop
+End Sub
+
+Sub Main()
+    Dim k As Long
+
+    Console.Show
+    Console.WriteText "Boiling the egg"
+    For k = 1 To 5
+        Pause 0.2
+        Console.WriteText "."
+    Next
+    Console.WriteLine " done"
+    Console.WriteLine "Visible forms: " &amp; DoEvents
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Boiling the egg..... done
+Visible forms: 0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/index.html">Threads</a><a href="../reference/timer-function.html">Timer function</a><a href="../forms/form-events.html">Form events</a><a href="../reference/shell.html">Shell</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/system-constants.html">&larr; Shell and IME constants</a><a class="next" href="../reference/imestatus.html">IMEStatus &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,8 @@
+# Every "" shares one empty text (T45 item 8, 0.0.287), so nothing done to one empty String may change what another
+# reads: a DLL that writes the terminator of an empty String given ByVal (memset of 2 bytes: msvcrt on Windows,
+# libc on Linux), a Mid statement on an empty String (error 5 and the String stays "", VB6 measured 2026-12-20,
+# scratchpad b287 m2), and adding to one passed ByRef. UBE has no LSet or RSet yet, so they are not tested here.
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

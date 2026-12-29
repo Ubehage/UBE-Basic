@@ -1,0 +1,9 @@
+# Date (T19.7a and b): literals (the IDE's form, ISO, 24-hour), storing between Date and numbers, + - with
+# numbers (a Date), Date - Date (a Double), the other operators, comparisons (as Doubles), parameters, ByRef,
+# Function values, arrays, records, module variables, error 6 beyond the limits (also from arithmetic), and text.
+# This program ran in real VB6 (2026-12-11, WriteLine printing to a file, da-DK); its output with dates written
+# as ISO (owner, 2026-12-11) and points for commas is the expected output, except LenB of the record: VB6 aligns
+# the Date to 4 (12), UBE lays records out as 64-bit Windows does (16), as for a Double.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

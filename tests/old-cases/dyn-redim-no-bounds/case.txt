@@ -1,0 +1,3 @@
+# ReDim needs bounds.
+compiler-exit = 1
+message = {source}(3,11): error:

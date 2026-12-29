@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/addressof.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AddressOf - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/addressof.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
+<header class="page-head"><h1>AddressOf</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the address of a procedure.</p>
+<!-- body -->
+<section id="overview">
+<p>Use <code>AddressOf</code> to pass a procedure to a system function that calls it. See <a href="../system/callbacks.html">Callbacks</a>.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>AddressOf [module.]procedure</code></pre>
+<dl>
+<dt><code>procedure</code></dt><dd>A Sub, Function or Property Get in a standard module of the program, without parentheses.</dd>
+<dt><code>module</code></dt><dd>The module that contains the procedure. Required only if several modules have a procedure with this name.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The return type is <a href="../reference/longptr.html">LongPtr</a>. A Long is too small and causes the compiler error "AddressOf gives a LongPtr, too big for Long".</li>
+<li>It can be used in any expression. The address can be stored in a variable, an array or a field of a <a href="../reference/type.html">user-defined type</a>, and compared with another address. The address of a procedure does not change while the program runs.</li>
+<li>It cannot be used with a procedure in a class, a function declared with <a href="../reference/declare.html">Declare</a>, or a function of the standard library.</li>
+<li>The address of a <code>Private</code> procedure is available only in its own module.</li>
+<li>The parameters of the procedure must be numbers, Booleans, or user-defined types without Strings, objects or dynamic arrays. The return type must be a number or a Boolean. Any other type causes a compiler error.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 allows <code>AddressOf</code> only as an argument in a call, and does not check the parameters of the procedure.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program sorts the same prices in ascending and descending order. The address of the comparison function is stored in a variable, so the function <code>Sorted</code> can use either order.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+#If Linux Then
+Private Declare Sub qsort Lib "libc.so.6" _
+    (First As Any, ByVal Count As LongPtr, ByVal Size As LongPtr, _
+    ByVal Compare As LongPtr)
+#Else
+Private Declare Sub qsort Lib "msvcrt" _
+    (First As Any, ByVal Count As LongPtr, ByVal Size As LongPtr, _
+    ByVal Compare As LongPtr)
+#End If
+
+Function Cheapest(A As Double, B As Double) As Long
+    Cheapest = Sgn(A - B)
+End Function
+
+Function Dearest(A As Double, B As Double) As Long
+    Dearest = Sgn(B - A)
+End Function
+
+Function Sorted(Prices() As Double, ByVal Order As LongPtr) As String
+    Dim i As Long
+
+    qsort Prices(1), UBound(Prices), LenB(Prices(1)), Order
+    For i = 1 To UBound(Prices)
+        Sorted = Sorted &amp; Prices(i) &amp; "  "
+    Next i
+End Function
+
+Sub Main()
+    Dim Prices(1 To 3) As Double, Order As LongPtr
+
+    Console.Show
+    Prices(1) = 9.5: Prices(2) = 2.25: Prices(3) = 14
+    Order = AddressOf Cheapest
+    Console.WriteLine "Cheapest first: " &amp; Sorted(Prices, Order)
+    Order = AddressOf Dearest
+    Console.WriteLine "Dearest first:  " &amp; Sorted(Prices, Order)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Cheapest first: 2.25  9.5  14
+Dearest first:  14  9.5  2.25</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../system/callbacks.html">Callbacks</a><a href="../reference/varptr.html">VarPtr, StrPtr and ObjPtr</a><a href="../reference/declare.html">Declare</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../system/callbacks.html">&larr; Callbacks</a><a class="next" href="../reference/varptr.html">VarPtr, StrPtr and ObjPtr &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

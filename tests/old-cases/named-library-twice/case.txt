@@ -1,0 +1,4 @@
+# Mid's String named twice (VB6: Named argument already specified, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(3,26): error:
+message = The argument for String of Mid is given twice (VB6: Named argument already specified).

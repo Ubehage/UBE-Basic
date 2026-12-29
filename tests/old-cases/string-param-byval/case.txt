@@ -1,0 +1,4 @@
+# A ByVal String parameter is a copy of its own: changing it leaves the caller's String as it was.
+compiler-exit = 0
+no-message = yes
+program-exit = 5

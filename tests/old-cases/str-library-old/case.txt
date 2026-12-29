@@ -1,0 +1,6 @@
+# A library with Str but without StringStrDouble (the library's Strings.bas without it): a message naming
+# what is missing, no crash.
+compiler-exit = 1
+library = lib
+message = {source}(4,25): error:
+message = Str of a Double needs StringStrDouble in the module Strings

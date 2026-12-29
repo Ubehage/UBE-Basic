@@ -1,0 +1,12 @@
+  init k1
+element k1 10 2
+  init k2
+erase k2 10 2
+  init k3
+field k3 0
+  end holder
+  end k3
+after True
+  end k1
+  end k2
+end of main

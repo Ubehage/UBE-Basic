@@ -1,0 +1,3 @@
+# A module array of records keeps its values.
+compiler-exit = 0
+program-exit = 8

@@ -1,0 +1,5 @@
+# An element of a Function's own array cannot be set: VB6 reads it as a call (measured 2026-12-13: Function call on
+# left-hand side of assignment must return Variant or Object).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = Numbers(...) = ... would call Numbers: the elements of a Function's array cannot be set one by one; fill an array of its own and store it with Numbers = <array> (VB6: Function call on left-hand side of assignment must return Variant or Object).

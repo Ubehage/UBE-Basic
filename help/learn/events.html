@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/events.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Events - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/events.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Events</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Raise events in one object and handle them in another.</p>
+<!-- body -->
+<section id="overview">
+<p>In the previous lessons, the program called methods of its objects. With an <strong>event</strong>, an object can notify other code that something has happened, for example that a button was clicked or a calculation has finished. The code that receives the notification decides what to do.</p>
+<p>A doorbell works in the same way: it signals that somebody has pressed it, but it does not determine who opens the door, or whether anyone does.</p>
+</section>
+<section><h2 id="three">Declaring, raising and handling events</h2>
+<dl>
+<dt><a href="../reference/event.html">Event</a></dt><dd>Declares an event in the class that raises it, called the <strong>event source</strong>.</dd>
+<dt><a href="../reference/raiseevent.html">RaiseEvent</a></dt><dd>Raises the event, in the same class.</dd>
+<dt><a href="../reference/withevents.html">WithEvents</a></dt><dd>Declares an object variable in the class that handles the events. The variable refers to the event source.</dd>
+</dl>
+</section>
+<section><h2 id="timer">Example: a kitchen timer</h2>
+<p class="file-name">KitchenTimer.cls</p>
+<pre data-example="main" data-file="KitchenTimer.cls"><code>Option Explicit
+
+Public Event Tick(ByVal MinutesLeft As Long)
+Public Event Ready()
+
+Public Sub Run(ByVal Minutes As Long)
+    Dim Rest As Long
+    For Rest = Minutes - 1 To 1 Step -1
+        RaiseEvent Tick(Rest)          ' notify all event handlers
+    Next Rest
+    RaiseEvent Ready
+End Sub</code></pre>
+<p class="file-name">Cook.cls</p>
+<pre data-example="main" data-file="Cook.cls"><code>Option Explicit
+
+Private WithEvents mTimer As KitchenTimer
+
+Public Sub Boil(ByVal What As String, ByVal Minutes As Long)
+    Console.WriteLine "Cooking " &amp; What
+    Set mTimer = New KitchenTimer       ' handle the events of this object
+    mTimer.Run Minutes
+End Sub
+
+' These run when the timer raises its events
+Private Sub mTimer_Tick(ByVal MinutesLeft As Long)
+    Console.WriteLine "  " &amp; MinutesLeft &amp; " min left"
+End Sub
+
+Private Sub mTimer_Ready()
+    Console.WriteLine "  Ding! Take it off the heat."
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Chef As Cook
+
+    Console.Show
+    Set Chef = New Cook
+    Chef.Boil "eggs", 4
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Cooking eggs
+  3 min left
+  2 min left
+  1 min left
+  Ding! Take it off the heat.</code></pre>
+<p>The timer in this lesson does not measure time; it only counts down.</p>
+</section>
+<section><h2 id="name">Event procedures</h2>
+<p>A procedure that handles an event is called an <strong>event procedure</strong>. Its name connects it to the event: the name of the <code>WithEvents</code> variable, an underscore, and the name of the event. <code>mTimer_Ready</code> therefore handles the event <code>Ready</code> of the object that <code>mTimer</code> refers to. The parameters must match those in the <code>Event</code> declaration; otherwise the program does not compile.</p>
+<p>Write event procedures only for the events you need. If you omit <code>mTimer_Tick</code>, the <code>Tick</code> events are ignored.</p>
+</section>
+<section><h2 id="why">Events or direct calls</h2>
+<p>The timer could write "Ding!" itself, but then it could be used for nothing else. Because it only raises events, the same class works without changes in a cook that writes text, in a window that displays a picture and in a test that counts the ticks. The timer does not depend on any of them. Buttons and other controls use events for the same reason: the button reports that it was clicked, and your program determines what the click means.</p>
+</section>
+<section><h2 id="order">Order of execution</h2>
+<p><code>RaiseEvent</code> works like a procedure call. The event procedures run immediately, one after another if several objects handle the event. Then execution continues at the statement after <code>RaiseEvent</code>. If no object handles the event, <code>RaiseEvent</code> has no effect.</p>
+</section>
+<section><h2 id="where">Where WithEvents is allowed</h2>
+<p><code>WithEvents</code> can be used only in class modules and forms, not in standard modules. If code in <code>Main</code> needs to handle events, write a small class for this purpose, such as <code>Cook</code> above.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Change the cook so that it writes "Almost there!" when one minute is left.</li>
+<li>Add an event <code>Started</code> with the number of minutes as its argument, and raise it at the beginning of <code>Run</code>.</li>
+<li>Write a second class that handles the events of the same timer and counts the ticks. How can both objects refer to the same timer?</li>
+</ul>
+<p>Next: <a href="../learn/interfaces.html">Interfaces and polymorphism</a>. For more information, see <a href="../objects/events.html">Events and event procedures</a> and <a href="../objects/event-patterns.html">Event patterns</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/object-life.html">&larr; Lifetime of objects</a><a class="next" href="../learn/interfaces.html">Interfaces and polymorphism &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,5 @@
+# 20,000,000 Mid$(S, I, 1) = ChrW$(C) take well under 0.5 s (about 0.1 s since 0.0.145, where no String is
+# made for the ChrW$; about 1.5 s before).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

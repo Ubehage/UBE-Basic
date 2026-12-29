@@ -1,0 +1,4 @@
+# VB6: Expected: string constant.
+compiler-exit = 1
+message = {source}(1,24): error:
+message = in quotes

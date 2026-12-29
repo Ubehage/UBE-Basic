@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/bits-hex.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bits and hexadecimal - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/bits-hex.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../tables/index.html">Tables</a></p>
+<header class="page-head"><h1>Bits and hexadecimal</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Powers of two, hexadecimal digits and bit masks.</p>
+<!-- body -->
+<section id="overview">
+<p>Computers store numbers as bits, which are binary digits with the value 0 or 1. Long binary numbers are hard to read, so programmers usually write them in hexadecimal, where one digit represents four bits. This page contains conversion tables and the common operations on single bits.</p>
+</section>
+<section id="digits"><h2>Hexadecimal digits</h2>
+<table>
+<tr><th>Decimal</th><th>Hex</th><th>Octal</th><th>Binary</th></tr>
+<tr><td>0</td><td>0</td><td>0</td><td>0000</td></tr>
+<tr><td>1</td><td>1</td><td>1</td><td>0001</td></tr>
+<tr><td>2</td><td>2</td><td>2</td><td>0010</td></tr>
+<tr><td>3</td><td>3</td><td>3</td><td>0011</td></tr>
+<tr><td>4</td><td>4</td><td>4</td><td>0100</td></tr>
+<tr><td>5</td><td>5</td><td>5</td><td>0101</td></tr>
+<tr><td>6</td><td>6</td><td>6</td><td>0110</td></tr>
+<tr><td>7</td><td>7</td><td>7</td><td>0111</td></tr>
+<tr><td>8</td><td>8</td><td>10</td><td>1000</td></tr>
+<tr><td>9</td><td>9</td><td>11</td><td>1001</td></tr>
+<tr><td>10</td><td>A</td><td>12</td><td>1010</td></tr>
+<tr><td>11</td><td>B</td><td>13</td><td>1011</td></tr>
+<tr><td>12</td><td>C</td><td>14</td><td>1100</td></tr>
+<tr><td>13</td><td>D</td><td>15</td><td>1101</td></tr>
+<tr><td>14</td><td>E</td><td>16</td><td>1110</td></tr>
+<tr><td>15</td><td>F</td><td>17</td><td>1111</td></tr>
+</table>
+<p>Two hexadecimal digits represent one byte: <code>&amp;H2F</code> is 2 × 16 + 15 = 47, or 0010 1111 in binary. In UBE, hexadecimal numbers have the prefix <code>&amp;H</code> and octal numbers the prefix <code>&amp;O</code>. There is no prefix for binary numbers. <a href="../reference/hex.html">Hex</a> and <a href="../reference/oct.html">Oct</a> convert a number to a hexadecimal or octal string.</p>
+</section>
+<section id="powers"><h2>Powers of two</h2>
+<p>The value of each bit is twice the value of the bit to its right. Bits are numbered from 0, starting at the right.</p>
+<table>
+<tr><th>Bit</th><th>Value</th><th>Hex</th><th>Bit</th><th>Value</th><th>Hex</th></tr>
+<tr><td>0</td><td>1</td><td><code>&amp;H1</code></td><td>16</td><td>65536</td><td><code>&amp;H10000</code></td></tr>
+<tr><td>1</td><td>2</td><td><code>&amp;H2</code></td><td>17</td><td>131072</td><td><code>&amp;H20000</code></td></tr>
+<tr><td>2</td><td>4</td><td><code>&amp;H4</code></td><td>18</td><td>262144</td><td><code>&amp;H40000</code></td></tr>
+<tr><td>3</td><td>8</td><td><code>&amp;H8</code></td><td>19</td><td>524288</td><td><code>&amp;H80000</code></td></tr>
+<tr><td>4</td><td>16</td><td><code>&amp;H10</code></td><td>20</td><td>1048576</td><td><code>&amp;H100000</code></td></tr>
+<tr><td>5</td><td>32</td><td><code>&amp;H20</code></td><td>21</td><td>2097152</td><td><code>&amp;H200000</code></td></tr>
+<tr><td>6</td><td>64</td><td><code>&amp;H40</code></td><td>22</td><td>4194304</td><td><code>&amp;H400000</code></td></tr>
+<tr><td>7</td><td>128</td><td><code>&amp;H80</code></td><td>23</td><td>8388608</td><td><code>&amp;H800000</code></td></tr>
+<tr><td>8</td><td>256</td><td><code>&amp;H100</code></td><td>24</td><td>16777216</td><td><code>&amp;H1000000</code></td></tr>
+<tr><td>9</td><td>512</td><td><code>&amp;H200</code></td><td>25</td><td>33554432</td><td><code>&amp;H2000000</code></td></tr>
+<tr><td>10</td><td>1024</td><td><code>&amp;H400</code></td><td>26</td><td>67108864</td><td><code>&amp;H4000000</code></td></tr>
+<tr><td>11</td><td>2048</td><td><code>&amp;H800</code></td><td>27</td><td>134217728</td><td><code>&amp;H8000000</code></td></tr>
+<tr><td>12</td><td>4096</td><td><code>&amp;H1000</code></td><td>28</td><td>268435456</td><td><code>&amp;H10000000</code></td></tr>
+<tr><td>13</td><td>8192</td><td><code>&amp;H2000</code></td><td>29</td><td>536870912</td><td><code>&amp;H20000000</code></td></tr>
+<tr><td>14</td><td>16384</td><td><code>&amp;H4000</code></td><td>30</td><td>1073741824</td><td><code>&amp;H40000000</code></td></tr>
+<tr><td>15</td><td>32768</td><td><code>&amp;H8000</code></td><td>31</td><td>2147483648</td><td><code>&amp;H80000000</code></td></tr>
+</table>
+<p>Bit 15 is the sign bit of an <a href="../reference/integer.html">Integer</a>: <code>&amp;H8000</code> is -32768, and <code>&amp;H8000&amp;</code>, a Long, is 32768. Bit 31 is the sign bit of a <a href="../reference/long.html">Long</a>, so <code>&amp;H80000000</code> is -2147483648. For 2147483648, write <code>&amp;H80000000^</code>, which is a <a href="../reference/longlong.html">LongLong</a>. The largest value of each whole number type is one less than a power of two:</p>
+<table>
+<tr><th>Bits</th><th>Type</th><th>Smallest</th><th>Largest</th></tr>
+<tr><td>8</td><td><a href="../reference/byte.html">Byte</a></td><td>0</td><td>255</td></tr>
+<tr><td>16</td><td><a href="../reference/integer.html">Integer</a></td><td>-32768</td><td>32767</td></tr>
+<tr><td>32</td><td><a href="../reference/long.html">Long</a></td><td>-2147483648</td><td>2147483647</td></tr>
+<tr><td>64</td><td><a href="../reference/longlong.html">LongLong</a></td><td>-9223372036854775808</td><td>9223372036854775807</td></tr>
+</table>
+</section>
+<section id="operations"><h2>Bit operations</h2>
+<p>A number can store several Boolean values, one in each bit. A value that selects one or more of these bits is called a <strong>bit mask</strong>. The attributes of a file and the options of <a href="../reference/msgbox.html">MsgBox</a>, for example, are stored in this way.</p>
+<table>
+<tr><th>Operation</th><th>Expression</th></tr>
+<tr><td>Set bits</td><td><code>x = x Or mask</code></td></tr>
+<tr><td>Clear bits</td><td><code>x = x And Not mask</code></td></tr>
+<tr><td>Invert bits</td><td><code>x = x Xor mask</code></td></tr>
+<tr><td>Test whether any of the bits is set</td><td><code>(x And mask) &lt;&gt; 0</code></td></tr>
+<tr><td>Test whether all of the bits are set</td><td><code>(x And mask) = mask</code></td></tr>
+<tr><td>Extract the lowest 8 bits</td><td><code>x And &amp;HFF</code></td></tr>
+<tr><td>Shift left by n bits</td><td><code>x * 2 ^ n</code></td></tr>
+<tr><td>Shift right by n bits, if x is not negative</td><td><code>x \ 2 ^ n</code></td></tr>
+</table>
+<p>UBE has no shift operators, but multiplication and division by a power of two have the same effect. If the result of a left shift is too large for the variable, <a href="../tables/error-numbers.html">error 6</a> (Overflow) occurs; the excess bits are not discarded. <code>2 ^ n</code> is a <a href="../reference/double.html">Double</a>, which represents whole numbers exactly up to 2 ^ 53. For larger numbers, multiply a <a href="../reference/longlong.html">LongLong</a> by 2 in a loop.</p>
+<aside class="callout"><strong>Negative hexadecimal numbers</strong><p><code>&amp;HFFFF</code> is the <a href="../reference/integer.html">Integer</a> -1, as in VB6, because a hexadecimal number of up to four digits is an Integer. For 65535, write <code>&amp;HFFFF&amp;</code>.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program stores the state of up to eight lamps in one byte. Each bit indicates whether a lamp is on.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const KITCHEN = 1       ' 0000 0001
+Const HALL = 2          ' 0000 0010
+Const GARDEN = 4        ' 0000 0100
+Const CELLAR = 128      ' 1000 0000
+
+Sub Main()
+    Dim Lamps As Byte
+
+    Console.Show
+    Lamps = KITCHEN Or GARDEN Or CELLAR
+    Report "Evening", Lamps
+    Lamps = Lamps And Not KITCHEN           ' switch one off
+    Report "Dinner is over", Lamps
+    Lamps = Lamps Xor (HALL Or CELLAR)      ' press two switches
+    Report "Somebody is walking", Lamps
+    If (Lamps And CELLAR) = 0 Then Console.WriteLine "The cellar is dark."
+End Sub
+
+Sub Report(ByVal Title As String, ByVal Lamps As Byte)
+    Console.WriteLine Bits(Lamps) &amp; "  &amp;H" &amp; Right$("0" &amp; Hex$(Lamps), 2) &amp; _
+        "  " &amp; Title
+End Sub
+
+' Returns the eight bits of a byte, starting with the highest
+Function Bits(ByVal Value As Byte) As String
+    Dim Mask As Long
+
+    Mask = 128
+    Do While Mask &gt; 0
+        Bits = Bits &amp; IIf((Value And Mask) &lt;&gt; 0, "1", "0")
+        Mask = Mask \ 2                     ' the next bit to the right
+    Loop
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>10000101  &amp;H85  Evening
+10000100  &amp;H84  Dinner is over
+00000110  &amp;H06  Somebody is walking
+The cellar is dark.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/and.html">And</a><a href="../reference/or.html">Or</a><a href="../reference/xor.html">Xor</a><a href="../reference/not.html">Not</a><a href="../reference/hex.html">Hex</a><a href="../examples/number-converter.html">Number converter</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/reserved-words.html">&larr; Reserved words</a><a class="next" href="../tables/constants.html">Constants by name &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A Function's array takes no number (VB6, measured 2026-12-13: Can't assign to array).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = Numbers gives an array; its value is given with ReDim Numbers(...) or a whole array, as in Numbers = A (VB6: Can't assign to array).

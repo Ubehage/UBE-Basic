@@ -1,0 +1,7 @@
+0.333333333333333 1.5E+300 1.5E-300 4.94065645841247E-324 0.1 0.1
+bit patterns: 162074 texts, checksum 94763181
+decimals: 464514 texts, checksum 159674053
+halves: 366264 texts, checksum 568039619
+powers of ten: 7211 texts, checksum 418561802
+next to 10^15: 4008 texts, checksum 629589723
+fast: 3300000

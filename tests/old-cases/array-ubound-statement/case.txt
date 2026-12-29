@@ -1,0 +1,4 @@
+# UBound gives a value.
+compiler-exit = 1
+message = {source}(3,3): error:
+message = UBound gives a value

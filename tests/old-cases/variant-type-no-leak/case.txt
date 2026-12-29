@@ -1,0 +1,6 @@
+# Records with Variant members free their Strings, 2 million times within 32 MB (0.0.104).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32
+# A console program (Console=Yes, since 0.0.130): it runs in a console of its own, or with no window at all.
+source = Program.UBE

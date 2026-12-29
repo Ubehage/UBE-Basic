@@ -1,0 +1,19 @@
+Ink1's hWnd is 0: True
+ok    50,60: round;
+ok    24,24: form;
+ok    70,90: form;
+ok    30,50: round;
+ok    31,45: label;
+ok    100,70: round;
+ok    140,31: ink 1;
+ok    140,80: picture;
+ok    225,150: picture;
+ok    226,25: asks;
+ok    270,30: ink 2;
+ok    270,50: asks;
+ok    312,25: form;
+ok    370,102: holder;
+ok    440,40: form;
+ok    420,75: form;
+ok    178,52: ink 1;
+ok    215,48: label;

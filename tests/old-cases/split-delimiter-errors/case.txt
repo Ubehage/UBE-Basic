@@ -1,0 +1,5 @@
+# Split passes the error of a Null delimiter (94, VB6) up to the statement, and the variable keeps its array
+# (T38, 0.0.222); before, Split gave the whole text as one part.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

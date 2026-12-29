@@ -1,0 +1,11 @@
+# A String as the start, end or step of a For is read as the counter's type where it stands (0.0.280; refused
+# until then): a whole number rounded half to even, a Single, Double or Currency (to the 1/10000), for a Date a
+# date's text or a number of days, as an operator with a Date reads it. VB6, measured 2026-12-20: For I = "2" To
+# S Step "5" with S = "12" gives 2, 7, 12; a Double "0,5" To "1,5" Step "0,5" 0.5, 1, 1.5; a Long "2,5" To "4,5"
+# 2, 3, 4; a Currency "0,00005" To "0,0002" Step "0,0001" 0, 0.0001, 0.0002; a Date "2000-01-01" To "2000-01-02"
+# two days and "1" To "2" the days 1 and 2; "abc" error 13. A loop whose values fail is left (UBE: the error
+# jumps past the loop; VB6 under Resume Next enters it). An end beyond the counter's type is error 6 (Byte To
+# "300"; VB6 instead overflows when the counter passes 255). UBE's text rules: a point, dates as ISO.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

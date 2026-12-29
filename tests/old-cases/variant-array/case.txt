@@ -1,0 +1,6 @@
+# Arrays in a Variant, as VB6 (measured 2026-12-14): Array(), a typed array stored whole (a copy of its type),
+# VarType 8192 + type, TypeName, IsArray, LBound/UBound, elements read, arrays in arrays, two dimensions, back
+# into a typed array (the same type, else error 13), errors 9 and 13, Erase, passing, a Function's value.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

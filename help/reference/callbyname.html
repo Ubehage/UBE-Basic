@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/callbyname.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CallByName - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/callbyname.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Late binding and COM</p>
+<header class="page-head"><h1>CallByName</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Calls a member whose name is specified in a string.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = CallByName(object, member, callType [, arguments])
+
+CallByName object, member, callType [, arguments]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>The object whose member is called.</dd>
+<dt><code>member</code></dt><dd>The name of the member, as a string. It is case-insensitive for objects of your program.</dd>
+<dt><code>callType</code></dt><dd>The type of call: <code>VbMethod</code>, <code>VbGet</code>, <code>VbLet</code> or <code>VbSet</code>. See <a href="../reference/callbyname-constants.html">CallByName constants</a>.</dd>
+<dt><code>arguments</code></dt><dd>The arguments of the member. For <code>VbLet</code> and <code>VbSet</code>, the last argument is the new value.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Only Public members can be called, as always with <a href="../objects/binding.html">late binding</a>.</li>
+<li>If <code>member</code> is an empty string, the <a href="../objects/default-members.html">default member</a> is called.</li>
+<li>A Public variable is treated as a property. Read it with <code>VbGet</code>, assign a value with <code>VbLet</code>, or assign an object with <code>VbSet</code>.</li>
+<li>If the result is an object, assign it with <a href="../reference/set.html">Set</a>.</li>
+<li>A program that uses <code>CallByName</code> contains the names of all members of its classes, which makes it slightly larger.</li>
+</ul>
+<h3>Errors</h3>
+<table>
+<tr><th>Error</th><th>Cause</th></tr>
+<tr><td>438</td><td>The member does not exist, or it cannot be called with the specified <code>callType</code></td></tr>
+<tr><td>449</td><td>An argument is missing, or the new value for <code>VbLet</code> or <code>VbSet</code></td></tr>
+<tr><td>450</td><td>There are too many arguments, or <code>VbGet</code> was used for a method</td></tr>
+<tr><td>5</td><td><code>object</code> is <code>Nothing</code></td></tr>
+</table>
+<p>An unhandled error in the called member is passed to the caller with its number, source and description.</p>
+<h3>Differences from VB6</h3>
+<p>In VB6, the description and source of an error in the called member are lost. UBE preserves them. A missing value for <code>VbLet</code> raises error 449, not 446.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program sets the properties of an object from strings of the form <code>name=value</code>. The property names are read from the strings at run time.</p>
+<p class="file-name">JarLabel.cls</p>
+<pre data-example="main" data-file="JarLabel.cls"><code>Option Explicit
+
+Public Content As String
+Public Grams As Long
+
+Public Function AsText(ByVal Border As String) As String
+    AsText = Border &amp; " " &amp; Content &amp; ", " &amp; Grams &amp; " g " &amp; Border
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim L As New JarLabel, Entry As Variant, Pair() As String
+
+    Console.Show
+    For Each Entry In Array("Content=Plum jam", "Grams=350", "Color=red")
+        Pair = Split(Entry, "=")
+        On Error Resume Next
+        CallByName L, Pair(0), VbLet, Pair(1)
+        If Err.Number = 438 Then Console.WriteLine "No property " &amp; Pair(0)
+        On Error GoTo 0
+    Next Entry
+
+    Console.WriteLine CallByName(L, "Grams", VbGet)
+    Console.WriteLine CallByName(L, "AsText", VbMethod, "*")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>No property Color
+350
+* Plum jam, 350 g *</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/callbyname-constants.html">CallByName constants</a><a href="../objects/binding.html">Early and late binding</a><a href="../reference/createobject.html">CreateObject</a><a href="../reference/object-type.html">Object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/getobject.html">&larr; GetObject</a><a class="next" href="../reference/callbyname-constants.html">CallByName constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

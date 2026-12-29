@@ -1,0 +1,3 @@
+# An invisible character in a string of a false block: the message says so, as for a compiled line.
+compiler-exit = 1
+message = {source}(6,18): error: The character U+200B is invisible or a special space; it is never allowed in UBE source, not even in a string.

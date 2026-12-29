@@ -1,0 +1,4 @@
+# Procedures of two modules calling each other.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

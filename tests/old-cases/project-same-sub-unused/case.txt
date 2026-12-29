@@ -1,0 +1,4 @@
+# One Sub name in two modules is allowed while no third module uses it (VB6: compiles).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

@@ -1,0 +1,4 @@
+# CLng of a String that is no number is error 13 (VB6: Type mismatch), "" too.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

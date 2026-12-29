@@ -1,0 +1,8 @@
+# Library code may read Err only after an On Error that every way to the read passes (0.0.302; see
+# library-rule-err-read): here a GoTo before the On Error can jump past it to the read, so the compile stops with an
+# internal error at the read. Any label or GoTo before the procedure's first On Error makes its reads refused (the rule
+# needs no flow analysis: nothing else can skip the On Error or jump back before it). An earlier build of 0.0.302 refused
+# the procedure with another text (its first statement is no On Error).
+compiler-exit = 2
+library = lib
+message = Calc.bas(8,13): error: Internal error in UBE: the library can read Err only after an On Error that every way to the read passes (a built-in keeps the program's Err).

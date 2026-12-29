@@ -1,0 +1,4 @@
+# AddressOf (T42) of an unknown name is refused with a message.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = There is no Sub or Function called "Nope".

@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/thread.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Thread object - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/thread.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
+<header class="page-head"><h1>Thread object</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Represents a thread: waits for it and returns its result.</p>
+<!-- body -->
+<section id="overview">
+<p><a href="../reference/callnew.html">CallNew</a> returns a Thread object for each thread it starts.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Dim thread As Thread
+Set thread = CallNew procedure[(arguments)]
+
+thread.Wait [milliseconds]
+ended = thread.Wait([milliseconds])
+thread.Running
+thread.Result
+thread.ID</code></pre>
+<table>
+<tr><th>Member</th><th>Type</th><th>Description</th></tr>
+<tr><td><code>Wait</code></td><td>Boolean</td><td>Waits until the thread has ended, or until the time in <code>milliseconds</code> has elapsed. Returns <code>True</code> if the thread has ended and <code>False</code> if the time has elapsed.</td></tr>
+<tr><td><code>Running</code></td><td>Boolean</td><td><code>True</code> while the thread is running. Read-only.</td></tr>
+<tr><td><code>Result</code></td><td>Variant</td><td>The return value of the Function that ran on the thread. Read-only.</td></tr>
+<tr><td><code>ID</code></td><td>Long</td><td>The thread ID assigned by the operating system. Read-only. In the thread itself, <a href="../reference/app.html">App.ThreadID</a> returns the same number.</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>milliseconds</code> is omitted or -1, <code>Wait</code> has no time limit. <code>Wait(0)</code> returns immediately. A value below -1 raises error 5 (Invalid procedure call or argument).</li>
+<li>If the thread ended because of an unhandled error, the first call to <code>Wait</code> after that raises the error, with the same <code>Number</code>, <code>Source</code> and <code>Description</code>. Later calls return <code>True</code>.</li>
+<li><code>Result</code> is <a href="../reference/empty-null-nothing.html">Empty</a> while the thread is running, if the procedure is a Sub, and if the thread ended because of an error. Call <code>Wait</code> before you read it.</li>
+<li><code>Result</code> can be read any number of times. If it is an object, assign it with <a href="../reference/set.html">Set</a>.</li>
+<li>A Thread object can be released while its thread is running. The thread then continues. An unhandled error in it terminates the program with an error message, because no Thread object is left to report the error.</li>
+<li>A Thread object cannot be created with <code>New</code>. The compiler reports "Thread cannot be made with New".</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program searches for the largest prime number below a limit on a second thread. Meanwhile, <code>Main</code> writes a dot every 50 milliseconds to show that the program is working.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function IsPrime(ByVal n As Long) As Boolean
+    Dim d As Long
+
+    For d = 2 To n - 1                  ' deliberately slow
+        If n Mod d = 0 Then Exit Function
+    Next d
+    IsPrime = True
+End Function
+
+Function LargestPrime(ByVal Below As Long) As Long
+    Dim n As Long
+
+    For n = 2 To Below - 1
+        If IsPrime(n) Then LargestPrime = n
+    Next n
+End Function
+
+Sub Main()
+    Dim Job As Thread
+
+    Console.Show
+    Set Job = CallNew LargestPrime(60000)
+    Do Until Job.Wait(50)               ' False: 50 milliseconds have elapsed
+        Console.WriteText "."
+    Loop
+    Console.WriteLine
+    Console.WriteLine "Found: " &amp; Job.Result
+    Console.WriteLine "Still running? " &amp; Job.Running
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>.........
+Found: 59999
+Still running? False</code></pre>
+<p>The number of dots depends on the speed of the computer.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/callnew.html">CallNew</a><a href="../threads/starting.html">Starting threads and waiting for them</a><a href="../threads/sharing.html">Sharing data between threads</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/callnew.html">&larr; CallNew</a><a class="next" href="../reference/synclock.html">SyncLock &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

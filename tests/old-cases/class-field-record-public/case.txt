@@ -1,0 +1,5 @@
+# A Public variable of a user-defined type in a class (VB6, measured 2026-12-12: Constants, fixed-length strings, arrays, user-defined types ... not allowed as Public members of object modules); a Public Variant is allowed (class-fields).
+source = Program.UBE
+compiler-exit = 1
+message = Box.cls(8,8): error:
+message = A variable of a user-defined type in a class must be Private

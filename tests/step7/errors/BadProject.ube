@@ -1,0 +1,5 @@
+Module=OptIn; OptIn.bas
+Startup="Form1"
+Console=Maybe
+MajorVer=x
+MinorVer=40000

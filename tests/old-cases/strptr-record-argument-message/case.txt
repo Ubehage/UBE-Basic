@@ -1,0 +1,5 @@
+# StrPtr of a record variable as a call's argument is refused: a record has no text (the same message as outside
+# a call's argument, strptr-record-message).
+compiler-exit = 1
+message = {source}(8,15): error:
+message = StrPtr needs a String: this is a record, which has no text.

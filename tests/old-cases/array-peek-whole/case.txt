@@ -1,0 +1,4 @@
+# An array is no address.
+compiler-exit = 1
+message = {source}(3,19): error:
+message = array

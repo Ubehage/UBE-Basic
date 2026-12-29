@@ -1,0 +1,8 @@
+# TypeOf <object> Is <class>: a class of the program or Object, for an object variable, As Object, an element,
+# a Variant (a number or Empty gives False), a Function's object (a temporary, ended after the statement) and Me;
+# Not, And, If and = with it; Nothing gives error 91, also in a Variant. The expected output is VB6's
+# (measured 2026-12-12).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

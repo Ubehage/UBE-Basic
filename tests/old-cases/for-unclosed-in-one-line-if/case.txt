@@ -1,0 +1,4 @@
+# A For in a one-line If must end on its line.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = Next

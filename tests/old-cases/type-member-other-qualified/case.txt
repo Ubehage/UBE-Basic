@@ -1,0 +1,5 @@
+# T22: Module3.TP picks one of two Public Types of that name (VB6: 2, measured).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/synclock.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SyncLock - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/synclock.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
+<header class="page-head"><h1>SyncLock</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Executes a block that only one thread at a time can enter.</p>
+<!-- body -->
+<section id="overview">
+<p>Use <code>SyncLock</code> to protect data that several <a href="../threads/index.html">threads</a> access.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>SyncLock object
+    [statements]
+End SyncLock</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>The object to lock: a <a href="../reference/collection.html">Collection</a>, an instance of a class, or a <a href="../reference/mutex.html">Mutex</a>. Usually this is the shared object itself.</dd>
+<dt><code>statements</code></dt><dd>The statements that only one thread at a time may execute.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If another thread holds the lock of the same object, execution waits at <code>SyncLock</code> until the lock is released.</li>
+<li>The lock belongs to the object, not to the variable. Two variables that refer to the same object use the same lock.</li>
+<li>The lock is always released when execution leaves the block: at <code>End SyncLock</code>, through <a href="../reference/exit.html">Exit</a> or <a href="../reference/goto.html">GoTo</a>, or because of an error.</li>
+<li>The thread that holds the lock can lock the same object again, for example in a procedure that it calls.</li>
+<li>The lock blocks only other <code>SyncLock</code> blocks and the <code>Enter</code> method of a Mutex. Code that uses the object without a lock is not blocked.</li>
+<li><code>GoTo</code> cannot jump into the block from outside.</li>
+<li>If <code>object</code> is <code>Nothing</code>, error 91 (Object variable or With block variable not set) is raised. A Variant that does not contain an object raises error 13 (Type mismatch). A numeric or string variable causes a compiler error.</li>
+<li>If <code>SyncLock</code> fails while <a href="../reference/on-error.html">On Error Resume Next</a> is active, the whole block is skipped. It is never executed without the lock.</li>
+</ul>
+<p>To protect variables that are not objects, such as a string or several numbers, create a <code>Mutex</code> for them and lock that.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>One thread makes deposits to an account while another makes withdrawals. The balance and the number of transactions must always match, so one lock protects both variables.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private mBalance As Currency
+Private mMovements As Long
+Private mAccount As New Mutex           ' the lock for the two variables
+
+Sub Move(ByVal Amount As Currency, ByVal Times As Long)
+    Dim i As Long
+
+    For i = 1 To Times
+        SyncLock mAccount
+            mBalance = mBalance + Amount
+            mMovements = mMovements + 1
+        End SyncLock
+    Next i
+End Sub
+
+Sub Main()
+    Dim PayIn As Thread, PayOut As Thread
+
+    Console.Show
+    Set PayIn = CallNew Move(10, 20000)
+    Set PayOut = CallNew Move(-4, 20000)
+    PayIn.Wait
+    PayOut.Wait
+    Console.WriteLine "Movements: " &amp; mMovements
+    Console.WriteLine "Balance:   " &amp; mBalance
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Movements: 40000
+Balance:   120000</code></pre>
+<p>Without the <code>SyncLock</code> and <code>End SyncLock</code> lines, the numbers can be wrong, and can differ from run to run.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/sharing.html">Sharing data between threads</a><a href="../reference/mutex.html">Mutex</a><a href="../reference/atomic.html">Atomic functions</a><a href="../reference/callnew.html">CallNew</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/thread.html">&larr; Thread object</a><a class="next" href="../reference/mutex.html">Mutex &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

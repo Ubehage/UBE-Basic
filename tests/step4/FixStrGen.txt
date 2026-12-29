@@ -1,0 +1,3 @@
+tests/step4/FixStrGen.bas(17): error: ByRef argument type mismatch: String * 4 given, Long expected
+tests/step4/FixStrGen.bas(25): error: a fixed-length String cannot be given to a Declare yet
+tests/step4/FixStrGen.bas(30): error: a Type that holds a fixed-length String cannot be given to a Declare yet

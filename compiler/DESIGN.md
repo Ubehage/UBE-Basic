@@ -1,0 +1,2053 @@
+# How the UBE compiler is built
+
+The language rules are in `../vb6-lang/`. This file is about the compiler program and the code it makes.
+
+## Why the order matters
+
+The previous attempt (2026-12) failed because its error handling was built wrongly and it was never made
+multithreaded, and four days of repairs could not change that afterwards (owner, 2026-12-26). So both are
+the foundation here, built and tested first, before any other feature:
+
+1. **Errors.** Every UBE procedure returns a status (`vb6-lang/00-foundations.md` "Error transport in
+   UBE"). The caller checks it after every call. On an error it either jumps to its own handler or frees
+   everything it owns and passes the status up. No SEH, no signals, no setjmp, no unwinding library.
+2. **Threads.** Every UBE procedure gets the thread block as a hidden first argument
+   (`00-foundations.md` "Per-thread and process-wide state"). Err lives there. No run-time state is in a
+   global variable.
+
+Tests of every feature run on several threads at once, as soon as `CallNew` exists (step 1).
+
+## The code the compiler makes
+
+- **Procedure:** `i32 @name(ptr %tb, <parameters>, ptr %result)`. The return value is the status:
+  0 = no error, 1 = an error is pending in the thread block, 2 = End is in progress. A Function writes its
+  value through `%result`, so the status is always the return value.
+- **After every call:** `if status <> 0`: with an active `On Error GoTo`, go to the procedure's
+  dispatch; with `On Error Resume Next`, go to the next statement; otherwise go to the procedure's
+  cleanup block, which frees the statement's temporaries and every local that owns memory, then returns
+  the status.
+- **Resume:** a procedure with `On Error` keeps the number of its current statement in a local; `Resume`
+  and `Resume Next` jump through a switch on it. A procedure with a handler and more than 200 statements is compiled without LLVM's
+  optimizer (`optnone`): 400 statements took it 50 seconds, now less than one, and the code gets no larger.
+- **Owned memory** (strings now; arrays, objects later): every local is set to null at entry and freed in
+  the one exit block that every path goes through, normal or error. Temporaries of a statement are
+  freed at the end of the statement and on its error edge.
+- **Stack probes:** a frame larger than a page is touched page by page from the top before it is used,
+  so that it cannot step over the guard page below a stack (a big UDT or fixed array local would
+  otherwise crash, found 2026-12-26 with an 800 KB local). On Windows LLVM calls `__chkstk`, which the
+  program has no C runtime to give it: the compiler writes one (a few instructions of `module asm`) next
+  to `UbeEntry`; it touches the pages and changes no register but the flags. On Linux the functions
+  probe inline (`"probe-stack"="inline-asm"`).
+
+## Out of stack space, and faults
+
+The rules are in `../vb6-lang/00-foundations.md` "Run-time faults" and "Stack size".
+
+- **The check** (`CodeGen.StackCheck`): a procedure of the program that calls anything besides Runtime and MathCore, and every
+  Class_Terminate, first compares the stack pointer with `TB_LIMIT` in the thread block: one `cmp` with memory and a jump that is not
+  taken. Below it `Runtime.StackOut` raises error 28 and the procedure leaves through its "fail" block, which frees the ByVal Strings,
+  objects and Variants it was given; for the caller the call has failed. So nothing has to be unwound and no guard page is touched.
+  Every endless recursion passes such a procedure: one without the check calls nothing that leads back to it. A check that LLVM
+  inlines into a procedure with one of its own disappears (the load is `!invariant.load`: the limit does not change while a procedure
+  runs; `$terminate`, which does change it, never has Class_Terminate inlined).
+- **Why not a fault handler:** a fault in the middle of a procedure cannot be made into an orderly return, as the registers hold
+  Strings and objects that nobody would free, and the library could be in the middle of a change under a lock.
+- **What is kept:** the limit is 384 KB above the end of the stack (`STACK_KEPT`), of a small stack half. std-lib does not check: it
+  and the system have that room, also in the handler of the innermost procedure. Storage of Types and `String * n` in a frame is 64 KB at
+  most (`AllocUdt`: the rest is on the heap), and a procedure with more than 4 KB is not inlined.
+- **RaiseEvent** checks that there is room for a handler (`Runtime.StackRoom`), so the error is one of the statement, which can be handled.
+- **Class_Terminate with little stack left:** while an error 28 is on its way objects are released near the limit. If less than 64 KB
+  are left, `$terminate` uses the lower limit `TB_LOWEST` (192 KB above the end) while Class_Terminate runs.
+- **Objects that hold objects:** `$destroy` begins with the same check, for 64 KB; with less left `Runtime.ObjLater` puts what is to be freed
+  in a list of the thread, and its first call frees all of that one after the other. What an object lets go comes before what
+  waited already, so Class_Terminate runs in the same order. Arrays of Variants, objects and Types wait there too, and a
+  Type in a Variant. Copying one of these gives error 28 at the limit. (An object that is held twice within the part that waits may end a little earlier than without the list.)
+- **The ends of the stack** (`SysStack`): Windows tells them, also for threads UBE did not start and for fibers. Linux: `pthread_getattr_np`,
+  and for the first thread the limit of the system, which is raised from the usual 8 MB to 16 MB as every other thread has
+  (`setrlimit`; programs that it starts inherit that).
+- **Faults** that nothing checks (a wild pointer): `SetUnhandledExceptionFilter`, on Linux handlers of SIGSEGV, SIGBUS, SIGFPE and SIGILL on a
+  stack of their own (`sigaltstack`, one for each thread of the program). The handler only writes the text into memory kept for it and
+  lets the thread go on in `Runtime.FaultEnd`, on a good stack: "Fatal error at address X (access to address Y)" as for an unhandled error,
+  then the process ends with exit code 1. When the stack is used up by code without a check (the system's) the text is error 28's.
+- Tested in `tests/step3/stack/`.
+
+## Objects
+
+The rules are in `../vb6-lang/00-foundations.md` "Objects and classes" and `02-mechanisms.md`. How the
+code does it:
+
+- **A class type** is `TY_CLASS + module index` of its class module. A type name the parser does not
+  know is kept as text on the node and resolved by `Compilation.ResolveTypes` after all modules are
+  read. Only class modules are looked at, the program's before std-lib's: a standard module named
+  Thread does not hide std-lib's class (`tests/step3/modthread`).
+- A program class named like a std-lib class (Thread) hides it; `VBA.Thread` still means std-lib's (see "Names of libraries").
+- **Calls:** a call on a variable of a class that nothing `Implements` goes straight to the method; else through the vtable
+  (`CodeGen.FindMember`). What nobody calls is not made (see "Only what is used").
+- **Predeclared objects** (`VB_PredeclaredId = True`; App and Console): a Public `As New` variable with the class's name and the
+  symbol `<class>.$self` (`Compilation.AddPredeclared`). A module, class or procedure of the program with that name wins.
+- **The object** (8-byte fields): +0 the pointer to the vtable of the class's own interface, +8 the
+  reference count (changed with atomic instructions), +16 and +24 the links of the live list, +32 flags
+  (1: Class_Terminate has run). Then one vtable pointer for each `Implements`, in order, then the
+  fields, 8 bytes each (a user-defined type, `String * n` or Variant its own size).
+- **A vtable** is a constant: `[-2]` the class info, `[-1]` how far this vtable's pointer is from the
+  start of the object, then seven slots for COM (`VT_FIRST`, see "COM"), then one slot per member of the interface. A variable of class type K holds a
+  pointer to the K-vtable pointer inside the object (the start, if the object's class is K). A call
+  through it reads the slot and the distance, and passes the object's start as `%me`:
+  `i32 @"Class.Member"(ptr %tb, ptr %me, parameters..., [ptr %result])`.
+- **The slots of a class** are its Public members in declaration order: Sub, Function, Property
+  Get/Let/Set, and Get with Let or Set for each Public variable (written by the compiler). Every call
+  through a variable goes through the slot, because the object may be of a class that implements K.
+  Friend members are called directly, after checking the object's class (error 97).
+- **A class that extends another** (std-lib only): see "Inheritance".
+- **The class info** holds +0 the name, +8 the size (-1 for `Object`), +16 the destroy and +24 the terminate function, +32 the
+  number of implemented interfaces, +40 and +48 the default member's hidden procedures (see "Variants", "ByRef Variants"), +56
+  the table of late binding, and from +64 the implemented interfaces, each with its class info and distance. `Runtime.ObjCast`
+  searches it for Set between types and TypeOf.
+- **Functions written for each class:** `$new` (allocate, set the vtables, count 1, put it on the live
+  list if it has Class_Terminate, run Class_Initialize; on an error the object is freed without
+  Terminate and the error goes on), `$terminate` (save Err, run Class_Terminate, report an unhandled
+  error or End as an event procedure does, put Err back), `$destroy` (terminate once, release the
+  fields, free; the object holds a count while Class_Terminate runs, and when Class_Terminate kept
+  `Me` somewhere the object lives on, terminated, until its last release).
+- **Owning values:** Strings and objects follow one rule. A value is borrowed (from a variable) or
+  owned (a temporary). Storing takes ownership: a temporary is moved, a borrowed String is copied, a
+  borrowed object gets AddRef. Every temporary slot knows its kind and is freed by it, at the end of
+  its statement and on the statement's error path. Locals are freed in declaration order at both exits.
+- **Borrowed values kept while more is worked out** (`CodeGen.Stabilize`): a String or object read
+  from a variable carries no count. When it must stay valid while a later part of the same statement
+  runs (the left operand of a binary operator, the object a member is called on), and that later part
+  could change the variable, the value is copied or AddRef'd first. A local can change only when its
+  name is passed somewhere in the later part (`s & Change(s)`, `t.Show Kill(t)`); a module variable, a
+  field or a ByRef parameter can change whenever the later part may run program code (a call, a
+  property, a default member, New).
+- **A ByRef object argument that is not a plain variable** (`ShowArea New Square`) is passed as a copy
+  in a temporary, holding the pointer of the parameter's class (the cast pointer).
+- **AddRef, Release and identity** are small functions written into every module that uses them
+  (`linkonce_odr`, so clang can inline them); Release calls the class's `$destroy` when the count
+  reaches 0. Release never fails: an error in Class_Terminate ends the program as in an event
+  procedure.
+- **The object a member is called on** is checked for Nothing (error 91). A borrowed value that the
+  call could release (a module variable, a field, a ByRef parameter, or a local whose name is used
+  anywhere in the arguments) gets an AddRef for the length of the statement, so the object cannot end while its own
+  member runs. Me and ordinary locals need none.
+- **As New:** a local is made when it is read and still Nothing. A module variable or a field can be
+  seen by other threads, so the new object is put in with a compare-exchange; when two threads make
+  one at once, both use the winner's and the other is released. The Get of a Public `As New` variable
+  of a class does the same, so `h.Child.V = 5` and `Me.Child` make the object on first use.
+- **Err around Class_Terminate:** `$terminate` moves Err (48 bytes of the thread block) to its own
+  stack, so Class_Terminate starts with no error, and puts it back afterwards (`Runtime.ErrSave`,
+  `Runtime.TerminateEnd`).
+- **End** frees nothing on its way out (the fail path of each procedure returns at once for status 2),
+  so no Class_Terminate runs after End, as in VB6.
+- **The end of the program:** after Main and the threads, `entry.ll` takes the newest object from the
+  live list again and again and runs its `$terminate` (holding a count meanwhile, so a Class_Terminate
+  that lets go of the program's last reference to its own object does not free it under itself),
+  until the list is empty. The list holds only
+  objects of classes that have Class_Terminate, and is guarded by one lock. std-lib's objects (Thread)
+  are on a list of their own and are ended only when no object of the program is left: a program's
+  Class_Terminate may still use a Thread it holds, though the Thread is newer (its Terminate gives
+  back the record the Thread reads, and reports an error nobody took). `tests/step3/threadend`. After End or an unhandled
+  error, none runs.
+- **Default members:** an object used where a plain value is needed (an operand, a condition, a
+  conversion, a String) is read through its default member's Get slot; `object = value` without Set
+  calls its Let. The object is held by a temporary for the call. A class without one gives a compile
+  error there.
+- **Default members with arguments:** `c(1)` and `c!name` mean `c.Item(1)` and `c.Item("name")` when `c` gives an
+  object: a variable, a With, an element, or a call that takes no arguments. The parser makes an ND_INDEX of both
+  (`!`: Flags 1); right before a statement is made, `AddDefaults` puts the ND_MEMBER of the class's default member
+  into its expressions, as the types of all names are known then. A default member that gives another object is
+  followed on, up to ten deep. `object.Member = value`, where the member only gives an object, stores into
+  that object's default member. The key of `!` is the name as written.
+  `tests/step7/DefMembers`; against VB6 in m122 (VB6 refuses a chain of default members of its own classes, and
+  arguments after a Public variable of an object; UBE takes both).
+- **Err** is `std-lib/ErrObject.cls`: it keeps nothing itself; each member reads or changes the error in
+  the calling thread's block (Number, Description, Source, LastDllError, HelpFile, HelpContext at +0
+  to +40). `Information.Err` returns one object for the whole program, made on first use. Raise's
+  optional arguments use "" and &H80000000 for "not given" until Variants let a missing argument be
+  told apart; then Raise takes Variants as in VB6.
+- **Tested** (`tests/step2`, Windows and the Mint VM): every feature above; 8 threads taking and
+  dropping counts on one object 200,000 times each (it ends exactly when the last count goes); 10
+  million rounds of objects with Strings, casts, errors and As New in flat memory.
+- **Later (with Variants):** the COM side. Slots 0..6 (IUnknown, IDispatch) will come in front of the
+  member slots, with wrappers that find the thread block through TLS. Programs do not change.
+
+## Arrays
+
+- **Types:** "array of T" is the type id `-T - 1` (`Compilation.ArrayOf`, `ElemType`, `IsArrayType`), so
+  no test for a number type or a class takes it by mistake. Arrays of arrays do not exist (VB6 has them
+  only through Variants).
+- **Variable:** an 8-byte slot holding the address of a descriptor, null when it has none. The
+  descriptor (std-lib `Runtime`, "arrays"): +0 dimensions, +8 flags (1 fixed size, 2 embedded), +16 locks,
+  +24 element size, +32 element kind (0 plain, 1 String, 2 object, 3 a UDT holding something to free),
+  +40 the elements' UDT type info (kind 3), +48 the data; then
+  per dimension, first first, the count and the lower bound (16 bytes each). The data is column-major (the
+  first index changes fastest, as VB6) and starts zeroed. Element sizes: Byte 1, Boolean and Integer 2,
+  Long 4, the rest 8. Loads and stores through a pointer that may point into an array (elements, ByRef
+  parameters) state the element's natural alignment, not 8.
+- **Fixed-size arrays** (`Dim a(5)`) are made at their first use, with the bounds known at compile time
+  (constant whole numbers with the upper bound not below the lower, else a compile error at the declaration, as VB6's "Range has no values"). A local's by a plain store; a module
+  variable's or a field's by a compare-exchange, so two threads that come first at once end up with the
+  same array (the loser's is freed with the statement's temporaries). A fixed array cannot be ReDim'd or
+  assigned to (compile errors), and through a ByRef parameter the runtime refuses it (error 10).
+- **Bounds:** a missing lower bound is the declaring module's `Option Base` (a ReDim: the module of the
+  ReDim). Bounds are LongLong and LBound/UBound give a LongLong (`vb6-lang/00-foundations.md` "Sizes
+  and positions are LongLong"). More elements or bytes than a LongLong can count is error 7, as a failed
+  allocation. `ReDim a(0 To -1)` gives an array with no elements (UBound -1), which VB6 refuses: it lets
+  code say "empty" without a special case (`01-language.md` "ReDim, Preserve"). An upper bound below
+  that is error 9.
+- **Elements:** the indices are worked out first, then the array is read (so an index that calls code
+  cannot free the array under us); no array, another number of indices or an index outside the bounds is
+  error 9 (a wrong number for a fixed array is a compile error). A store works out the value and makes
+  it ready (converted, a String owned) before it takes the element's address, because a conversion can
+  run program code (a default member) that changes the array (found by review, 2026-12-26). An
+  element read is borrowed like a variable's value (the "Objects" rules for borrowed values apply).
+  `F()(1)` and `Split(s)(0)` index the array a call gives.
+- **Locks:** an element passed ByRef (and the target of AtomicAdd and its kin) locks its array until the
+  statement ends (a temporary of kind SK_LOCK unlocks it, before the other temporaries are freed).
+  Meanwhile ReDim, Erase and assignment of that array give error 10, so the callee's pointer stays good.
+- **ReDim** frees the old array first; one that fails leaves the variable with no array (as VB6).
+  `Preserve` may change only the upper bound of the last dimension (else error 9, and the array stays
+  as it was); cut-off elements are freed. ReDim of a name declared nowhere declares a local dynamic
+  array (as VB6), of Variants when it has no `As`.
+  **Erase** frees a dynamic array and clears a fixed one (String and object slots one by one, each cleared
+  before its value goes, so a Class_Terminate that stores into a cleared element keeps its object). `a = b` copies deeply (Strings copied, objects
+  counted); a Function's array result is moved, not copied.
+- **Parameters:** `a() As T` is always ByRef (as VB6); the callee may ReDim a dynamic array. An array a
+  call gives is passed in a temporary. A Function may give `As T()`. CallNew gives the new thread its own
+  deep copy.
+- **As New arrays** (`Dim a(3) As New C`, `ReDim x(n) As New C`): an element that is Nothing is made when
+  it is read (with a compare-exchange for arrays other threads may see). The array is locked while the
+  object is made, so a Class_Initialize that ReDims or Erases it gets error 10 instead of a dangling
+  element (found by review, 2026-12-26).
+- **Tested** (`tests/step3/Arrays`, Windows and the Mint VM, the same output): every form above, error
+  9 and 10 cases, the release order of objects, 4 threads making one module array at once;
+  `tests/step3/ArrLeak` stays flat over 10 times the rounds (5980 KB / 5988 KB on Windows, 1252 kB on
+  both lengths on Linux).
+- **Later:** For Each over an array (VB6 needs a Variant loop variable), arrays in Variants. To check on VB6 (review, 2026-12-26): `F(1)` for a Function without parameters
+  that gives an array (UBE: "too many arguments"; `F()(1)` works); a use of a name before the ReDim
+  that declares it (UBE: unknown name; VB6 may treat the whole procedure as its scope).
+
+## User-defined types
+
+The rules are in `vb6-lang/00-foundations.md` "User-defined types" and `01-language.md` "Type". How
+the compiler does them:
+
+- **Type ids:** `TY_UDT` (2^24) + the UDT's index in `Compilation`; classes stay `TY_CLASS` + module
+  index, and every class test is `TY_CLASS <= Ty < TY_UDT` (`IsClassType`). An array of a UDT is
+  `-Ty - 1` as any array. A name in `As` is looked up as a class and as a Type; both, or a Type where a
+  class is needed (`New`, `Implements`, `TypeOf`), is a compile error.
+- **Layout:** members in order at their natural alignment (at most 8), the size rounded up to the
+  largest alignment: the C layout (VB6 packs at 4; 64-bit values want 8). Strings, objects and dynamic
+  arrays are 8-byte pointers; a fixed array member and a nested UDT are inline. Worked out in
+  `ResolveTypes` (`LayoutUdt`); a Type that contains itself and one over 2 GB are errors. Class fields
+  now have real offsets: a UDT field takes its size and alignment, other fields 8 bytes as before.
+- **Storage:** a UDT variable is its storage (a local `alloca [n x i8]` zeroed at entry, a module
+  `global` zeroinitializer, inline in an object, an array element), never a pointer to it. A UDT value
+  in an expression is an address: a variable's (borrowed) or a temporary's (kind `SK_UDT` + index: a
+  Function's result or a copy, freed and zeroed with the statement).
+- **Type info:** a constant per UDT, `udt.Module.Type` (linkonce_odr in a comdat, so every module that
+  needs it writes it and the linker keeps one): its size, the number of entries, and per member that
+  holds something to free or copy one entry (offset, kind 1 String / 2 object / 3 nested UDT / 4 dynamic
+  array, the count of a fixed array, the stride, the nested info). std-lib's `Runtime` reads it:
+  `UdtFree` frees and zeroes; `UdtAssign` makes the deep copy in scratch memory first (a failure changes
+  nothing), swaps it in and frees the old contents; `UdtMove` takes a temporary's contents. Both give
+  error 10 when the target holds an array that is locked (an element of it passed ByRef). A Type of
+  plain values has no entries: assignment is a memory copy.
+- **Members:** `a.b.c`, `arr(i).x` and `F().x` are address arithmetic on the storage (`MemberAddr`,
+  `PlaceAddr`). A store works out and makes ready the value first, then the member's address, as for
+  elements. A member of a value a call gives can be read but not assigned to (compile error). An
+  element of a fixed array member is reached inline with its constant bounds (error 9 outside them);
+  used as a whole array (`LBound`, `Erase`, passed as `a() As T`) it gets an embedded descriptor in a
+  temporary (`ArrEmbed`, flags 1 and 2: the data belongs to the UDT, freeing frees only the
+  descriptor). `ReDim a(i).Items(n)` and `Erase a(i).Items` parse as VB6 (a group in parentheses
+  followed by a dot is indices).
+- **Arrays of UDTs** have element kind 3 when the Type holds something to free: `ArrCopy`, `ReDim
+  Preserve`, `Erase` and freeing go through the type info per element; `Erase` of a fixed one resets every
+  element (error 10 first when one holds a locked array).
+- **Parameters and results:** a UDT parameter is ByRef only and cannot be Optional (compile errors, as
+  VB6). Storage is passed itself (the arrays of its chain locked until the statement ends); a value a
+  call gives is passed in its temporary; anything else as a copy. A Function may give a UDT: the
+  caller's zeroed temporary receives it (moved at the callee's exit). A Declare cannot give a UDT, nor
+  take one that holds Strings, objects or dynamic arrays. Public
+  UDT variables of classes are refused (as VB6 for private types).
+- **CallNew** gives the new thread a copy of a UDT argument (see "Threads").
+- **Tested** (`tests/step3/Udts`, Windows and the Mint VM, the same output): layout and offsets
+  through VarPtr, every kind of member, nested Types, fixed and dynamic array members, arrays of Types
+  (fixed, dynamic, ReDim Preserve, copies, Erase), deep copies and self-assignment, Function results
+  and their members, ByRef Types and members, AtomicAdd on a member, objects in Types (released at the
+  right moment), class fields, module variables of other modules, error 9 and 10 cases, three threads,
+  800 KB locals in three nested calls. `tests/step3/UdtLeak` stays flat over 10 times the rounds (5376 /
+  5372 KB on Windows, 1260 / 1260 kB on Linux).
+- **Review** (2026-12-26), fixed: `Erase a(i).Fix` now keeps `a` locked while the elements go (a
+  Class_Terminate that ReDim'd `a` wrote into freed memory); what a Type holds is worked out once, as answers grown
+  until they stop changing (a Type with `Kids() As Node` made the compiler recurse forever); a module
+  UDT variable used from another module is declared with its own alignment. Known differences, kept:
+  an element of a fixed array member passed ByRef does not lock that member (its data is inline, so
+  the callee's pointer stays good; `Erase` of it just clears it, no error 10); a Public procedure of a
+  class may take or give a UDT, which VB6 refuses (a rule of COM type libraries, to be checked when
+  the COM side comes; Public UDT variables of classes stay refused). Compile errors: `UdtDupErrors`, `UdtUnknown`,
+  `UdtDeclErrors` and `UdtErrors` (`.bas` with the expected `.txt`; one file per phase, because a phase
+  with errors stops the next).
+- **Len, LenB, LSet** (step 3.4, see "Strings"): `Len` of a Type is VB6's packed size (members
+  without gaps, a String, object or dynamic array counted as 4; `UdtLen`, worked out with the layout),
+  `LenB` its size in memory. `LSet a = b` between Types copies the bytes the smaller one has.
+- **Later:** UDTs in Variants, Public UDTs across COM.
+
+## Strings
+
+The rules are in `vb6-lang/10-strings.md` and, for text to numbers, `11-numbers.md`. How they are
+built:
+
+- **std-lib `Strings`** (`std-lib/Strings.bas`): Len, LenB, Left, Right, Mid, LTrim, RTrim, Trim,
+  Space, String, StrReverse, Chr, ChrW, Asc, AscW, InStr, InStrRev, Replace, Split, Join, UCase, LCase.
+  The `$` forms are the same functions (a String result; the plain forms become the Variant ones when
+  Variants come). String parameters are ByRef, so a call copies nothing; results are built with
+  `StrAlloc`/`MemCopy`/`StrTake`. Lengths and positions are LongLong. Comparison is binary.
+- **Forms the compiler works out itself** (`StringsForm`, only for std-lib's own procedures): `Len` and
+  `LenB` of a String read its length inline, of a number give its size, of a Type its `Len`/`LenB`
+  (above), without evaluating it; an array or object is a compile error. `InStr(a, b)` calls
+  `Runtime.StrInStr2`. `String(n, c)` calls `StrRepeatFirst` for a String `c` and `StrRepeatCode` for a
+  character code (Unicode, as `Chr`). These forms also serve a `Call` statement (`Call InStr(a, b)`).
+  The **Mid statement** `Mid(v, start[, length]) = text` calls
+  `StrMidAssign`, which writes over the variable's own buffer (the target is a String variable, element
+  or member). **LSet/RSet** on a String call `StrPadSet` (in place, the length kept); LSet between
+  Types is a `memmove` of the smaller size, refused for Types that hold Strings, objects or dynamic
+  arrays (`UdtHolds`).
+- **Case tables:** UCase and LCase map one unit to one unit by two 64 K-unit tables, made by the first
+  thread that needs them and published with `AtomicCompareExchange` (a thread that loses the race frees
+  its copy). They are written as runs (`R T, start, count, step, delta`) from a measurement of Windows
+  10.0.26300 (`vb6-lang/measure/m34-casetables`); the surrogate pairs Windows maps (Deseret) are done
+  apart. `tests/step3/CaseTable` checks every unit and code point against the measurement.
+- **Text to integers:** a String where a Byte, Integer, Long or LongLong is needed (an assignment, an
+  argument, `CLng("12")`) goes through `Runtime.StrToInteger` (16, 32 or 64 bits): OLE's grammar with
+  en-US data on every PC (blanks, signs before or after, parentheses, `$`, `,` between the digits before
+  the point, E/D exponents, `&H`/`&O`/`&`digits as the bit pattern of the size), half to even on the
+  decimal digits, error 13 for bad text and 6 for too large. The text ends at its first Chr(0), as OLE
+  reads it (`CLng("12" & Chr(0) & "x")` is 12). std-lib `Conversion` has CBool, CByte,
+  CInt, CLng, CLngLng, CLngPtr and CStr as functions whose parameter is the target type.
+- **Tested** (`tests/step3/StrTest`, Windows and the Mint VM, the same output): 231 checks of every
+  function above, their error numbers, the Mid statement on variables, elements and members, LSet/RSet,
+  text to integers (blanks, signs, parentheses, thousands, rounding, exponents, hex and octal of every
+  size, limits), CStr, and eight threads making the case tables at once. `tests/step3/CaseTable` gives
+  the measured 2026 mappings on both systems. `tests/step3/StrLeak` stays flat over 10 times the rounds,
+  error paths included (5700 / 5716 KB on Windows, 1572 / 1580 kB on Linux). Compile errors:
+  `tests/step3/StrErrors`.
+- **To measure in VB6:** `Len` of a typed expression that is not a variable (`Len(5)`, `Len(i + 1)`);
+  UBE gives the size of its type, as for a variable.
+- **Later:** full-width digits in number text.
+
+## Bytes, StrConv and code pages
+
+- **The byte functions** (`Strings.bas`) are their siblings with bytes for characters; an odd byte length is an ordinary String length.
+  `ChrA` and `AscA` read `lin-lib`'s table of page 1252 on Linux and Windows' own on Windows.
+- **StrConv** (`Strings.StrConv`, work in `TextForms.bas`): case from `CaseTables`, width and kana from short tables checked against
+  `LCMapStringEx` for every character and every pair of a kana with a mark. The compiler calls `StrConvUser` when LocaleID is missing
+  (`SearchTwin`), so a Linux program without a LocaleID does not hold the East Asian pages.
+- **Code pages** (`SysPages.bas` on each side): Windows converts itself; Linux has tables of the 14 ANSI pages in `CodePages.bas`,
+  generated from Windows by `tools/codepage-table/` with Windows' best fits. 3.3 million conversions compared, none different.
+- **Tested:** `tests/step7/Bytes` (also in VB6: `m126-bytes`), the same output on Windows and Linux.
+
+## Financial functions
+
+`Financial.bas`: VB6's checks, errors and step limits with better arithmetic (`vb6-lang/11-numbers.md` "Financial functions"). Powers of
+1 + Rate are kept as two Doubles; IPmt and PPmt are worked out from the growth itself; Rate and IRR go on with Newton steps after
+VB6's test is met. **Tested:** `tests/step7/FinUse`, 4342 results (also in VB6: `m127-financial`), 400 random cases against exact
+arithmetic; the same bits on Windows and Linux.
+
+## Declares in programs
+
+- **Loading:** a program's Declare is not linked; its library is loaded at the first call and kept
+  (`Runtime.DeclAddress`: LoadLibraryW and GetProcAddress, dlopen and dlsym). Each Declare has one
+  cache slot, `@"decl.Module.Name"` (linkonce_odr, so a module's copies in several object files are
+  one). The address is published with a compare-exchange, so threads making the first call at once
+  all get the same one. After each call `Runtime.DeclDone` keeps the system's last error for
+  `Err.LastDllError`.
+- **Errors** are VB6's and the same on both systems: no library 53 (also when its folder is missing:
+  Windows answers "module not found" then too), a library that exists but cannot be loaded 48, no
+  entry 453, an Alias `"#n"` that is not an ordinal 1..65535 452. Linux has no ordinals, so a good one
+  gives 453. On Linux a name without a folder and extension is tried as `name`, `name.so` and
+  `libname.so`.
+- **The call** (`GenDeclCall`): every argument is worked out first, in the order written (`GetDeclArg`); then what looks different on
+  the other side is converted (`HandOver`), the function is called, `DeclDone` keeps its error, a String result is taken over, and
+  `DeclBack` puts everything back in the order of the parameters. What was converted hangs in one list in a temporary slot
+  (`SK_DECL`), so it is freed also when something in between fails.
+- **ByVal Strings** (`Declares.DeclText`): the bytes, a zero byte after them and their length in the 4 bytes before, as a BSTR.
+  **ByRef Strings, Types with Strings, `String * n` or dynamic arrays, and whole arrays** (`DeclPlace`): a copy in the other side's
+  form, made after a constant the compiler writes (`NarrowDesc`; its layout is at the head of `Declares.bas`). Strings in it are BSTRs
+  on Windows, arrays SAFEARRAYs, so a callee may replace them; on Linux a second copy of the pointers tells what was replaced, and
+  arrays are a compile error. Other Types are passed themselves.
+- **Declare Unicode** (`PF_UNICODE`; `mWide` while the call is made): the same ways, with UTF-16. A String is copied, not lent: the callee
+  may write into it. `String * n` members lie as they do here, so only Strings and arrays need converting (kind 6 in `Declares.bas`).
+- **Unchanged text is not written back**: the bytes are compared with what the variable gives.
+- **Types by value** (`ByVal u` at the call, `HandOverType`): Windows takes 1, 2, 4 or 8 bytes in a register and the address of a copy
+  for any other size; System V takes up to 16 bytes in registers, 8 at a time, floating-point ones for pieces of only Singles and
+  Doubles, and anything larger, or that no longer fits in the registers, in memory.
+- **ParamArray** makes a C varargs call: whole numbers as 64 bits, Single, Double, Date, Currency and Decimal as Double, a String as
+  its bytes, a Type by value. A Variant there is a compile error that names CLng, CDbl and CStr.
+- **CallNew** (`WriteDeclThunk`): the thread converts the arguments itself; nothing goes back.
+- **`Lib "msvbvm60"`** (`GenVbRuntime`): the procedures for memory of VB6's runtime library (`GetMem4`, `PutMem8`, `VarPtr` ...) are made
+  in place, on both systems; those for Strings, objects and Variants are `Declares.DeclMemory`. Any other name gives error 453.
+- **`a() As Any`**: a whole array of any type, converted as `a() As T` is.
+- A Public Declare in a class is refused, as VB6.
+- std-lib's own Declares stay linked directly (system libraries only), so a program needs no library
+  to be found before `Main` runs.
+- **Tested** (`tests/step3/Declares.bas`): values, ByRef numbers and Types, an Alias, LastDllError, the
+  four errors, and eight threads making the first call at once. `tests/step7/DeclText`: Strings, Types, arrays, varargs, threads; memory
+  flat over 120,000 rounds, failed calls included. `tests/step7/byvalue`: 28 shapes of Types by value against functions a C compiler
+  made. The same output on Windows and Linux.
+
+## Threads: CallNew's value and the Thread object
+
+The rules are in `vb6-lang/03-threads.md`. How they are built:
+
+- **The block:** each argument is worked out into a Variant that owns it (`OwnedBox`, of the parameter's type), and these
+  Variants move into the block `Runtime.ThreadArgs` makes: +0 the thread record, +8 how many Variants, +16 the target's
+  address (a method's from the vtable, a Declare's; both found on the calling thread, so error 91, 53 or 453 comes at
+  the CallNew), from +32 the object of a method and the arguments. A ByRef parameter gets the address of the value in its Variant.
+  So copying, moving and freeing are those of Variants, for every type: objects are counted, `ThreadExit` frees what is
+  left in one loop, before a Wait returns, and `ThreadStart` does so when the thread cannot start.
+- **The entry function** (`WriteThunk`, one per CallNew) calls the target with these addresses and the place of the result.
+- **The result** is a Variant in the thread record. `ThreadStart` gives it its type (and the memory of a Type), the target
+  writes its value. `Thread.Result` copies it once the thread has ended; an error in the thread empties it.
+- **The thread record:** `Runtime.ThreadStart` makes a 56-byte record and a std-lib `Thread` object that
+  points at it, and puts the record's address in the first 8 bytes of CallNew's block. The thread
+  writes its id there first (`ThreadEnter`) and, when it ends (`ThreadExit`), the error that ended it
+  (Number, Source, Description). A state word counts the two owners: +1 when the thread has ended, +2
+  when the Thread object is released; whoever makes it 3 frees the record. If that moment comes with an
+  error no Wait has taken, the error is reported and ends the program (03 "Errors in threads"); so the
+  statement form, whose Thread object goes at once, behaves as before.
+- **Waiting** is `SysWaitWhile` on the state word, woken by `SysWakeAll`: WaitOnAddress and
+  WakeByAddressAll on Windows, a futex on Linux, with a deadline from a clock that only goes forward.
+  `Wait(-1)` (or no argument) has no limit; less than -1 is error 5.
+- **CallNew as a value** (`Set t = CallNew Work(5)`) gives that object; as a statement it is released
+  at the end of the statement.
+- **A method of an `Object` or a Variant** (`GenCallNewLate`): std-lib's `LateStart` makes the block (+16 the call's site record, +24
+  the names of the arguments; then the object, the arguments and how many of them have names) and `LateRun` makes the call on the
+  new thread, through `LateCall`.
+- **Shared variables** (`SharedAccess`): in a program with CallNew every load and store of a module variable or a field of the object is
+  a monotonic atomic one, the same instruction for the processor, but LLVM may not keep the value in a register while a loop
+  runs. Elements and members are so only in the test of a Do loop.
+- **Targets:** what `Call` takes. `MemberTarget` finds a member for calls and for CallNew. An `As Any` of a Declare takes
+  the argument's type.
+- **std-lib's classes:** a class with `Attribute VB_Creatable = False` cannot be made with New by a
+  program (`Thread cannot be made with New`), as VB6's PublicNotCreatable for other projects, and
+  std-lib's Friend members are std-lib's own (VB6: Friend is for the project). std-lib may use the
+  atomic functions on `MemLong(address)` and `MemLongLong(address)`.
+- **Tested** (`tests/step3/Threads`, `ThreadLost`, `ThreadLeak`, `ThreadErrors`, `ThreadFriend`,
+  Windows and the Mint VM, the same output): Wait with and without a time, Running, ID, an error
+  raised by the first Wait and only the first, sixteen threads, a Function target, an error nobody
+  waits for, 100 runs each without a difference, and memory flat over 100 000 threads. `tests/step6/ThreadVars`: results
+  and arguments of every type, ParamArray and Optional, methods and Declares as targets, when objects end, memory flat over
+  3000 rounds of about 70 threads; `ThreadVarErr`: what is refused. Checked on Linux Mint too.
+
+## SyncLock, Mutex and PerThread
+
+The rules are in `vb6-lang/03-threads.md`. How they are built:
+
+- **The lock of an object:** the Long at +36 of an object's header is the number of its lock record, 0 until it is locked the first
+  time. The records (64 bytes, one cache line, in std-lib's `ObjectLocks`) are in pieces that double in size and never move; a freed
+  one is used again. A record has the gate word, the owner and the count. `Mutex` uses the record of its own object, so
+  `SyncLock` on a Mutex and `Enter` are the same lock. A program without SyncLock and Mutex does not look at +36 when an object goes.
+- **The block:** `GenSyncLock` keeps the object in a slot of its own (kind Sync): the object and the lock are given back by whatever
+  leaves the block, as With's. `ParkSyncs` gives the locks back when an error goes to a handler outside the block, `RelockSyncs`
+  takes them again at a `Resume` into it.
+- **PerThread:** `Compilation.PlaceThreadVars` gives every such variable a place after the thread's own block (`TB_OWN`, equal to
+  Runtime's `TB_SIZE`), and `ModuleVarRef` its address there. `@ube.threadvars` frees them when a thread ends.
+- **Tested** in `tests/step7/locks` (`Locks`, `More`), on Linux Mint too.
+
+## Asm
+
+One block is one LLVM inline assembly statement in Intel's form (`GenAsm`). Every variable is a memory operand (`*m`), so LLVM writes
+its address; an address that is only known at run time takes one of the registers the block leaves free. The registers the block
+names go into the list of what it changes: LLVM saves those that must be kept, also without `Uses`. `# line` marks between the
+instructions give the assembler's messages the user's file and line. A procedure with Asm is not inlined and has no red zone.
+Tested in `tests/step7/asm`, on Linux Mint too.
+
+## Debug builds and undeclared variables
+
+- `-debug` sets `Compilation.DebugBuild`. Without it the parser still reads Debug.Print and Debug.Assert: of Print only the
+  arguments are worked out, of Assert nothing. Tested in `tests/step7/debugging`.
+- A name that is found nowhere is declared by `DefaultsIn` before the statement that uses it is made (when the module has no Option
+  Explicit), with a warning. Def statements are a table of 26 types in `SourceModule`. Tested in `tests/step7/language`.
+
+## The command line
+
+`Command$` is std-lib's `Interaction.Command` (00-foundations.md "Command$"). On Windows it is
+GetCommandLineW cut as VB6 cuts it. On Linux, `main` passes argc and argv to `Runtime.ProgramStart`,
+and the text is made again from argv: the arguments joined with single spaces, one that is empty or
+holds a space, tab or `"` quoted the Windows way, so splitting it gives the same pieces on both systems.
+Tested with quotes, tabs, backslashes, an empty argument and non-ASCII text (`tests/step3/CmdLine.bas`).
+
+## Enums and constant expressions
+
+An Enum is a table of names (Compilation's Enum list); its members are module constants of type Long
+with the flag DF_ENUM, each knowing its Enum (C) and the member before it (D). A member without a value
+is the one before + 1, counted back to the last member that has one, so a long Enum needs no deep
+recursion. `CheckEnums` works out every member when the declarations are collected: a value must be a
+constant number that, rounded, is in the Long range (as VB6, m92). `As Name` of an Enum is a Long. A Public Enum of a class is a
+name of the program, as VB6.
+
+Names: a member is found as any constant (own module, the program, std-lib), or as `Enum.Member` and
+`Module.Enum.Member`. A local, a field or Me hides an Enum's name. When an Enum and a class or Type
+share a name, the nearer one is meant (own module, then the program, then std-lib); at one level that is
+an error. An Enum may not have the name of a module of the same level (`Name.Member` would mean either);
+a program's Enum hides a std-lib module of its name. `As Module.Name` names a Type or an Enum of that
+module, for two of one name.
+
+Constant expressions (`Compilation.ConstValue`) work on whole numbers as decimal text
+(`DecimalText.bas`), since the VB6 seed has no LongLong: `+ - * \ Mod`, `And Or Xor Not Eqv Imp` on 64-bit
+two's complement, and the comparisons on numbers and on Strings (binary). Numbers with a fraction:
+see "Numbers with a fraction". `ConstCall` works out Len, LenB, Abs, Int, Fix, Sgn and the conversions of a constant (VB6 has them
+in array bounds, Enums and default values only, m156; here in every constant). `CheckDeclarations` works out every constant and
+default value before code is made, so one that is never used is checked too, as VB6. Tested in `tests/step4/enums/`
+(the constants against the same expressions worked out at run time) and the error files of `tests/step4/`.
+
+## With
+
+The lexer marks a dot that follows a space, a line's start or an operator as a leading dot (suffix
+"lead"); only a dot right after a name, `)` or `]` goes on a member chain. So `Console.WriteLine .Name`
+passes `.Name`. The parser keeps the open With blocks; a leading dot becomes an ND_WITHREF whose C names
+the innermost With.
+
+`GenWith` works out the With's value once and keeps it in slots of the procedure:
+- an object: an owned reference (a temporary's is moved in, a borrowed one gets AddRef);
+- a Type variable, member or element: its address, and an element's array stays locked (ReDim inside
+  gives error 10, as VB6);
+- a Type that is a value (a Function's result): moved into storage of the With's own.
+
+End With lets all of it go. A jump out (GoTo, Exit For, Exit Do, an error) leaves it held until the
+procedure ends, as VB6 measured; the With line first lets go what an earlier run of it still holds, so a
+With left by GoTo and run again leaks nothing. A With whose value failed (On Error Resume Next) is not
+set: its `.Name` gives error 91. The slots are zeroed at the procedure's entry, so a jump into a With that never ran gives error 91
+too, and into one that ran goes on with what it holds. The same holds for the slots of For and For Each: a loop has a slot that
+says it runs, and Next of one that does not is error 92. Tested in
+`tests/step4/with/` (also memory over a million With blocks on both systems) and the With error files.
+
+## Static
+
+A `Static` local, or every local of a `Static Sub`, `Function` or `Property`, is declared when the
+names are collected (CollectStatics) as a hidden variable, so a Static local exists once however the
+procedure is entered:
+- in a standard module, a module variable of its own, internal to the module, named
+  `Module.Proc.static.Name` (`.get`, `.let` or `.set` after the name of a Property, so a Property Get
+  and its Let each keep their own);
+- in a class, a hidden Private field of the object, so each object has its own (VB6 measured the
+  same).
+
+The hidden names cannot be written in a program, so a Static local never clashes with a module
+variable or field of the same name; inside its procedure the local hides them, as a Dim would. The
+Static line itself makes no code: the value is kept, and a Static `As New` is made on first use and
+then kept (one object for all calls, or one per object in a class). Static at module level, and
+`Static Const`, are errors. Module variables are shared by all threads, and so are the Static locals
+of standard modules; a program that uses them from several threads needs a Mutex as for any module
+variable.
+
+Assigning to a Property of a standard module, `Level = 4`, `Store.Level = 4`, `Set Held = o` or
+`Cell(3) = 20`, calls its Property Let or Set, as VB6. Before this only a class's own properties could
+be assigned that way. A Property Let or Set is reached only by assigning: reading a name looks only at
+Subs, Functions and Property Gets, so a module's Get and Let together are not two names. The same
+Property in two modules is ambiguous by its plain name and must be given with its module name. Tested
+in `tests/step4/static/`, `tests/step4/propamb/` and the Static error files.
+
+## GoSub
+
+Each GoSub statement of a procedure has a number. GoSub puts that number on the call's list of return
+points (`Runtime.GoSubPush`, a 16-byte point on the heap in front of the list, as VB6: no depth limit
+but memory, error 7 when it runs out) and jumps to the label. Return takes the newest number off the
+list (`Runtime.GoSubPop`, error 3 "Return without GoSub" when it is empty) and goes to the procedure's
+one `gosub.return` block, a switch to the end of that GoSub statement. The list is a slot of the
+procedure freed on every way out (Exit, the end, an error that leaves the procedure), so points left
+behind cost nothing. The label must be in the same procedure. An error inside a subroutine goes to the procedure's handler as any other
+statement, and Resume Next goes on inside the subroutine. Tested in `tests/step4/gosub/` (also memory
+over a million calls that leave points behind) and the GoSub error files.
+
+`On n GoTo a, b, c` converts n to an Integer as any conversion does (VB6's check takes a 16-bit value:
+error 6 when it does not fit, error 13 for text that is no number; a number with a fraction will be
+rounded half to even when step 5 brings them), gives error 5 below 0 or above 255, and then switches
+to the label of that number; 0 or a number past the last label goes on with the next statement. `On n
+GoSub` is one GoSub whichever label it takes: its Return comes back after the statement. Tested in
+`tests/step4/ongoto/` and the OnGoTo error files.
+
+## Named arguments
+
+The parser makes `Name:=value` an ND_NAMEDARG inside its ND_ARG; an argument by position after a
+named one is an error. `MatchArgs` gives every parameter its argument (by position, then by name, with
+unknown names, a name given twice and too many arguments refused) and the order to work them out in:
+the arguments as written, left to right (owner, 2026-12-10), then the defaults, then the value of a
+Property Let or Set, which cannot be named. GenCall and CallNew use it, so procedures of the program,
+methods, properties, Declares, std-lib procedures and CallNew all take names. Anywhere else (an array
+index, a built-in form) a named argument reaches Eval, which refuses it.
+
+Which built-in calls take names was measured in VB6 (`vb6-lang/measure/m86-namedargs`): the library
+functions take VB's documented names (`Mid(String:=s, Start:=2)`, `Replace(..., Replace:=...)`,
+`VarPtr(Ptr:=x)`), while VB6's built-in forms refuse them (Len, LenB, InStr, LBound, UBound, Abs, Int,
+StrComp, the C... conversions, the Mid statement). std-lib says so itself, with UBE attribute lines
+right after a procedure's first line: `Attribute Mid.UBE_ArgNames = "String Start Length"` names the
+parameters for calls (VB's names may be keywords, which a parameter cannot be), and `Attribute
+Len.UBE_NamedArgs = False` refuses names. The compiler itself refuses them only for its own forms
+(LBound, UBound, the Mid statement, the atomics). String with names keeps its inline form, worked out in
+the order written. The arguments of a procedure with a ParamArray cannot be named (as VB6). Tested in
+`tests/step4/named/` and the Named error files.
+
+## Like
+
+`text Like pattern` makes both sides Strings (a number is its text) and calls `Runtime.StrLike`. It
+reads the whole pattern into tokens first, so a bad pattern (a missing `]`, a range whose start is above
+its end) gives error 93 on every run, as 10-strings.md chose (VB6 only finds it when its matcher gets
+there). Every token matches one UTF-16 unit, except `*`; `[]` makes no token, so it matches nothing.
+Matching goes back over the last `*` only, so its time is at most the text's length times the
+pattern's (VB6's matcher can take exponential time). The special characters are also read in their
+full-width forms. Under `Option Compare Text` the matcher works on the lowercased texts ("Text without case").
+Tested in `tests/step4/like/` (with the cases measured in VB6) and LikeGen.
+
+## Numbers with a fraction
+
+Single and Double are IEEE binary32 and binary64, worked out with SSE2 (`float` and `double` in the IR).
+The rules are in `vb6-lang/00-foundations.md`, `01-language.md` and `11-numbers.md`.
+
+- **Constants without a Double.** The compiler never uses a Double of its own: the VB6 seed's x87 would
+  give other bits than the UBE builds. A constant is the text of its Double's 16 hex digits, and
+  `SoftFloat.bas` works with those in whole numbers. A Single is kept as the Double of its value, which
+  is also how LLVM reads a `float` constant. The parser gives an `ND_NUM` of a fraction its TypeId and its
+  bits; `Compilation.ConstValue` gives the bits as its Value.
+- **Result types:** `FractionResult` (Single only for a Single with a Single, Byte, Integer or Boolean) and
+  `CompareType` (Single with Double compares as Singles).
+- **Errors** (`FloatArith`): the operands and the result are tested, no processor flags. A number divided by
+  zero is error 11; numbers that give an infinity or a NaN are error 6. An infinity that came from outside
+  (a Declare) goes on as one.
+- **To a whole number** (`ConvertFloat`): half to even by adding and taking away 2^52, because LLVM's
+  `roundeven` is a library call on processors without SSE4.1, and UBE has no C runtime. Then the range check
+  (a NaN fails it: error 6).
+- **For loops** count in the counter's own type. When the step would take any counter, whole or not, past
+  its type the loop ends and the counter keeps its value (`ForAddStep`).
+- **Select Case** compares as `=` and `<` do in an expression, not as VB6 (`vb6-lang/01-language.md`).
+- **Constant expressions** have the types that `CodeGen` gives the same expression at run time
+  (`ConstValue`): the type of a whole number decides between Single and Double.
+- **Declares** pass Single and Double as C does, also a Double given to `ByVal As Any`. AddressOf takes
+  procedures with Single and Double parameters and results.
+- **`_fltused`:** every Windows object with floating-point code asks the linker for this name, which the C
+  runtime has; the program's entry module defines it.
+- **`#If` lines** know numbers with a fraction, `/` and `^`.
+- **As text** (`Runtime.StrFromDouble`): the value times a power of ten, both cut to 62 bits, gives the 15 (7)
+  digits and shows whether the rest is certainly below or above a half; only when it is not (fewer than 1
+  number in 300; exact halves need no more) the exact numbers are compared (`HalfOrMore`). The table
+  of powers is made at first use. Constants and `#If` use `SfToText`, which works from all the digits.
+  `Str` is worked out by the compiler (`GenStr`), because it depends on the number's type.
+- **From text** (`Runtime.NumScan` and what follows it): one reader for all number types. `StrToInteger`
+  rounds on the decimal digits; `DigitsToDouble` takes the first 18 digits times a power of ten, both cut to
+  62 bits, and compares exactly (`DecimalCompare`) only when the rest is too close to a half. `Val` has its
+  own reading rules (`StrVal`) and the same rounding. `Compilation.TextOperand` says which type a String
+  operand becomes; constants and `#If` use `SfFromText` and `SfWholeFromText`, a second implementation.
+- **Literals** are the nearest Double (`SfFromDecimal`), not VB6's 80-bit route.
+- **Tested:** `tests/step5/TextRead.bas` (m96; 9 lines of its 1071 differ) and `tests/step5/TextNums.bas` the same way (m95; 5 lines of its 1579 differ). `tests/step5/Fract.bas` is compiled by VB6 and by UBE and prints the bits of every result;
+  VB6's output is `vb6-lang/measure/m91-fractions/results.txt`. Five lines of its 331 differ, all known
+  (see that folder's README). `tests/step5/fractuse/` checks class members, threads, Declares, callbacks,
+  error numbers, the limits of LongLong and loops to a type's end; `FractErr` and `FractGen` the compile
+  errors.
+
+## Currency
+
+A Currency is a LongLong of ten-thousandths (`TY_CURRENCY`, `i64`). Its rules are in `vb6-lang/11-numbers.md` and
+`01-language.md`. Every result is the exact one, rounded once.
+
+- **Constants** are the decimal text of the units (`1.5@` is "15000"); the `Cy` functions of `SoftFloat.bas`
+  work with them, for `Compilation.ConstValue` and the `#If` lines (`CK_CURRENCY`).
+- **Result types:** `Compilation.FractionResult`, `CompareType` and `TextOperand` (a String with a Currency
+  becomes a Currency for `+`, `-` and comparing).
+- **`+`, `-`, times a whole number:** a 64-bit operation with an overflow test, written in place.
+- **Currency * Currency** (`Runtime.CurMul`): the 126-bit product in parts of 31 bits, divided by 10000.
+- **To Double and Single** (`CurToDouble`, `CurToSingle`), **Currency / Currency** (`CurDiv`) and **with a
+  Double** (`CurMulDouble`, `CurOverDouble`, `DoubleOverCur`): a whole number of at least 55 bits whose last bit
+  says that something was dropped, turned into a Double once (`FloatOf`). Making the Currency a Double first
+  would round twice: `0.3@ / 0.1@` would not be 3.
+- **From a Double** (`CurFromDouble`): D * 10000 is f * 625 * 2^n, and f * 625 fits 63 bits, so it is exact.
+- **Comparing** (`NumCompare`): with a whole number exactly, in 128 bits, so any LongLong can be compared; with a
+  Single or Double after rounding that to a Currency (as VB6: `0.1@ = 0.1`), and beyond the Currencies by its
+  sign (`CurCompare`).
+- **For loops** count in units; Step 0 counts as positive, as for every other type.
+- **The smallest Currency** can be written (`-922337203685477.5808@`): the parser allows its digits after a minus.
+- **Declares** pass a Currency as its 64 bits, also to `ByVal As Any`.
+- **Tested:** `tests/step5/Money.bas` is compiled by VB6 and by UBE (m99, whose README explains the 116 of 2124 lines
+  that differ); its random results were also checked with exact arithmetic. `MoneyUse` checks what VB6 does
+  not have, limits, `#If`, Declares and threads, `MoneyConst` 199 constants against the same at run time,
+  `MoneyErr` and `MoneyGen` the compile errors.
+
+## Math functions
+
+- **Abs, Sgn, Int, Fix, Round and Sqr** are worked out by the compiler (`CodeGen.GenNumberFn`), because the
+  type of the result follows the argument's. The library (`Math.bas`, `Conversion.bas`) declares them only for
+  their names and parameters; there each calls itself, which is the compiler's own code.
+- **Int, Fix and Round without decimals** of a Single or Double (`FloatWhole`, `FloatHalfEven`) add and take away
+  2^52: LLVM's `floor`, `trunc` and `roundeven` are library calls on processors without SSE4.1. Abs and Sqr
+  are one instruction each.
+- **Round with decimals** (`Runtime.RoundFloat`) rounds the digits that CStr shows (`DoubleDigits`) and reads the
+  result back as text is read, so it is the nearest value; `CurRound` does Currency in whole numbers.
+- **Exp, Log, `^`, Sin, Cos, Tan and Atn** (`std-lib/MathCore.bas`) use no floating-point arithmetic for the
+  result, only whole numbers, so every system gives the same bits. Each works in up to three steps:
+  1. in 62 bits, with a known largest error. When both ends of what is then possible round to the same Double,
+     that is the nearest one; this settles about 19 of 20 results;
+  2. in 124 bits (pairs of 62), which settles practically all others;
+  3. Exp, Log and `^` only: in big numbers of 270 bits, then 540 and so on until one Double is left. So they are
+     always the nearest. Sin, Cos, Tan and Atn stop at step 2: the result is the nearest Double unless the true
+     value is closer than about 2^-50 of a last bit to halfway, which no test has met.
+- **How:** tables cut the argument down to a small rest, for which a short series is enough. `ln x` = tables for
+  `M * P * Q` = 1 + z (z below 2^-11.9, exact); `e^x` = 2^k * e^(i/64) * e^(j/4096) * e^w; sin and cos of
+  i/64 + w; atn of i/64 and a quotient. The tables are made at first use from big numbers (less than a
+  millisecond), by any thread, and never change after that. Angles are reduced with 310 bits of 2/pi, so
+  those up to 2^63 are exact too.
+- **`^`** (`Power`): the rules and the exact cases first. A power that is a whole number of up to 62 bits times
+  a power of two is worked out exactly, after taking whole square roots for exponents such as 0.25: only
+  such powers can lie exactly halfway, and step 3 would never end for them. `x ^ 2` is `x * x`.
+- **`^` in constants and `#If` lines** (`SoftFloat.SfPower`) is a second implementation, in the compiler's own
+  numbers of 15-bit limbs. Both give the nearest Double, so the same bits.
+- **For MathCore the compiler has** `MulHigh`, `MulLow`, `ShiftLeft`, `ShiftRight` and `BitLength`
+  (`CodeGen.EvalBits`), and leaves out the overflow tests of `+ - *` in that module.
+- **Tested:** `tests/step5/NumFns.bas`, `Powers.bas` and `Circle.bas` are compiled by VB6 and by UBE (m100, m101 and
+  m102, whose READMEs explain the lines that differ). All 6967 numbers of the last two were also checked with exact
+  arithmetic, none was wrong. `tests/step5/powers/` holds over 4300 results known to the bit, among them powers exactly
+  halfway or very near it, and over 800 constants. `NumUse` checks what VB6 does not have and Round with decimals,
+  `MathThreads` eight threads that need the tables at the same moment, `NumErr`, `PowErr` and `PowGen` the
+  compile errors. The steps were compared with each other over 20 million random numbers.
+
+## Rnd, Randomize, Hex and Oct
+
+- **Rnd and Randomize** are VB6's generator, so its sequences are VB6's. The seed is in the thread block
+  (`TB_SEED`): each thread has its own sequence. For `Randomize` without a number the compiler calls
+  `Runtime.RndSeedTimer`, which uses the local time of day (`SysTimeOfDay` of the system's own library).
+- **Hex and Oct** are worked out by the compiler (`GenHex`), because the width follows the argument's type;
+  `Runtime.StrFromBits` makes the digits.
+- **Tested:** `tests/step5/Rnds.bas` (m103) and `HexOct.bas` (m104) are compiled by VB6 and by UBE: every line is the
+  same. `HexUse` checks what VB6 does not have, and the sequences of threads.
+
+## Variants
+
+- **Storage:** 24 bytes, laid out as the Windows x64 VARIANT: the type word at +0, the value at +8. A variable,
+  field, member or element holds them itself (`IsInline`), 8 bytes aligned. In an expression the value is the
+  storage's address. The Variant owns what it holds: its own copy of a String, a counted object, its own array.
+- **The rules are in std-lib** (`Variants.bas`): copy, free, `Let`, `Set`, and the value as each type. The compiler
+  only makes the calls: `HoldVariant` puts any value into a temporary, `LetVariant` does the same for `=` (an object
+  gives the value of its default member), `FromVariant` reads one as a typed value.
+- **Assignment** makes the new value first, moves it in (`VarMove`) and frees the old one last, so `v = v` and a
+  `Class_Terminate` that reads the variable are safe.
+- **Default members:** the class info holds the procedure that gives the default value (+40, or null). A member is
+  the default when the class file says `VB_UserMemId = 0`.
+- **Parameters:** a ByVal Variant is the caller's temporary; the callee owns what it holds and frees it. A missing
+  Optional Variant is the Error value &H80020004. A result is made in the caller's zeroed temporary.
+- **Set** needs an object: error 424 for a Variant that holds none, everywhere (VB6 gives 13 for a class's Public
+  variable, 424 for the rest). A `Property Let` with a Variant parameter gets the object itself, a Public Variant
+  variable the object's default value (both as VB6).
+- **TypeOf v Is Class** is False when v holds no object, error 91 for Nothing (as VB6).
+- **CInt, CLng, CStr ...** accept an Error value (`CInt(CVErr(5))` is 5); an assignment gives error 13 (as VB6).
+- **A String never set** gives error 13 as a Boolean, as "" does. (VB6: 5 and 13.)
+- **Operators** are in std-lib's `VariantOps.bas`; the compiler gives the addresses of both operands and of a
+  temporary for the result (`VariantBinary`), a typed operand put into a temporary Variant. Whole numbers are
+  calculated in 64 bits and stored in the operands' type or the next wider one that holds the result; past the
+  LongLongs a Double. An object as an operand is its default value (`ObjectOperator`).
+- **Comparisons** are told which operand is typed (`TypedMark`), which decides between number and text
+  (`vb6-lang/01-language.md`). Their value is a Boolean or Null. In a condition the comparisons joined by And and Or
+  only test (`MarkTests`, `VarTest`): Null counts as False there anyway, and no Variant is made.
+- **Select Case** compares as the operators do, so Null matches nothing (VB6: error 94 when the test value is typed).
+- **For** with a Variant counter counts in the common type of start, end and step (`VarForStart`, `VarForNext`). The
+  counter becomes wider when it must; beyond the LongLongs, the Currencies or the Doubles the loop ends.
+- **Freeing:** a temporary with a number is not given to `VarFree`; the test is made in place.
+- **Speed** (30 million rounds, VB6's native code = 1): whole numbers 0.36, Doubles 1.06, Variant For 0.37, text 0.61.
+- **Tested:** `tests/step6/VarStore.bas` (m105) is compiled by VB6 and by UBE: every line is the same but the two
+  differences named above. `VarUse` checks what VB6 does not have, when objects go, and that memory stays flat over
+  200,000 rounds; `VarErrors` the compile errors; `ErrKeep` that the library's own error handling keeps the
+  program's Err. For the operators `VarOps` (m106: every operator over every pair of 27 values) and `VarFlow` (m107) are
+  compiled by VB6 too; they differ only where UBE does so on purpose (the READMEs of m106 and m107), and `VarCalc` checks
+  LongLongs, Err and memory. Checked on Linux Mint too: the same output, and the Linux compiler reaches its fixed point.
+
+## Arrays in Variants
+
+- **Storage:** the type word is 8192 + the word of the elements, +8 holds the array's descriptor (0: no bounds yet), +16
+  the elements' type info (of a class or a Type). A Type is the word 36, with its own copy at +8 and its type info at
+  +16. The type info of a Type also holds its name, for `TypeName`.
+- **The rules are in std-lib's `VariantArrays.bas`.** `v(i)` calls `VarElem`, which gives the address of the element: the
+  Variant itself, or a view of a typed element that borrows it. `v(1)(2)` works out all indices from left to right,
+  then looks the elements up (`VariantHolder`).
+- **Storing** (`VarElemLet`, `VarElemSet`): the value is worked out first and converted to the type of the elements.
+- **`F(1)`**, where F takes no arguments and gives an array or a Variant, is an element of the result (`IndexesResult`);
+  so is `obj.Items(1)`. Storing into one would change only a copy, and is refused.
+- **`Array(...)`** is made by the compiler (`GenArrayFn`): each value goes straight into its element.
+- **Locks:** `VarMove`, `VarRedim` and `ArrErase` give error 10 while the array is locked, as for array variables.
+- **Byte arrays and text:** `b = s`, `s = b`, `CStr(b)`, and the same through a Variant (`BytesFromStr`, `StrFromBytes`).
+- **VarType, IsArray and their kin** take their argument ByRef and look at the caller's Variant (`VarSeen`), without a
+  copy; of an array or a Type that an expression gives they get only the type.
+- **Speed** (3 million elements, ms, VB6 / UBE): `n = v(k)` 78 / 80, `v(k) = k` 55 / 45, For Each 55 / 55 (Strings, 1
+  million: 31 / 70), a million `Array(k, 2, 3)` 391 / 115.
+- **An object in the Variant:** `v(1)` is then its default member (see "Late binding").
+- **Tested:** `VarArr.bas` (m109) is compiled by VB6 and by UBE and differs only on purpose (the README of m109).
+  `ArrUse` checks what VB6 does not have: Types in Variants, typed loop variables, every way out of a loop, when objects
+  go, and that memory stays flat over 400,000 rounds. Checked on Linux Mint too.
+
+## ByRef Variants
+
+- **A reference** is what a ByRef Variant parameter gets for a variable of another type: 24 bytes in the caller's frame
+  with the word 16384 + the variable's type word, the variable's address at +8 (an array variable's slot, a Type's
+  storage) and at +16 the type info of its class, Type or elements. A Variant variable is given itself. The rules are in
+  std-lib's `VariantRefs.bas`; the caller's part is `CodeGen.RefArg`.
+- **Where references are:** only in a ByRef Variant parameter and in the array of a `ParamArray`. The compiler knows
+  these names (`MayRef`): it reads them through `ViewOf` (one test of a bit; then `VarView`) and stores with `VarRefMove`
+  and `VarRefSet`. No other code meets one: `VarCopy` of a reference copies the value, `VarFree` leaves it alone. Passing
+  the parameter on passes the reference on, so there is never a reference to a reference.
+- **`ParamArray`** (`CodeGen.ParamValues`): an array of Variants made for the call. A variable is a reference (16384 + 12
+  for a Variant), anything else its value, moved in; a left-out argument is Missing.
+- **Loop variables** may be elements and members (m111); their address is worked out again at every Next (`LoopVariable`).
+- **For** with such a counter stores in the variable's type and ends as a typed For does (`VarRefForStart`,
+  `VarRefForNext`).
+- **`object = value` at run time** (`VarDefaultLet`): a class whose default member can be assigned to has a hidden
+  procedure `$defaultlet` (`Parser.AddDefaultLet`), whose address is in the class info at +48. `v(1) = x`, where the
+  element is an object, uses it too.
+- **The value of a Property Let or Set** is always a copy, converted (`ArgValue`, as VB6), also for a ByRef parameter.
+- **Events** may have Variant parameters; each handler gets its own copy of a ByVal one.
+- **Tested:** `VarRef.bas` (m110) is compiled by VB6 and by UBE and differs only on purpose (the README of m110).
+  `RefUse` checks default members through references, interfaces, events, threads and errors in the middle of a call, and
+  that memory stays flat over 800,000 rounds. Checked on Linux Mint too.
+
+## Types in Variants
+
+`v.A` where v is a Variant is known only when the program runs: v may hold an object or a Type. The compiler calls `Records.LateVar`
+with the address of the Variant; an object goes on to `LateCall`, a Type is dealt with in `Records.bas`.
+
+- **The field names** of a Type are in a table, `udtn.<module>.<type>`: its address is in the type info at +24 (null for std-lib's
+  Types; the info of its members starts at +32). `GenerateLate` writes the tables, and only the names that the program uses.
+- **The memory** of a Type in a Variant has a header of 16 bytes with a count of its users (`Runtime.RecAlloc`, `RecShare`, `RecFree`).
+- **In place:** `v.Inner.B = 5` and `v.List(2).S = x` change the Type that v holds. `CodeGen.LateInner` asks `LateVarRef` for a
+  reference to each part on the way (a ByRef Variant), and only the last step reads or stores. When the arguments can call code,
+  what v holds is kept until the statement ends (`VarHold`: a share of the Type, a lock on an array).
+- **With v** keeps the Type or the object that v holds when the With starts (`GenWith`), so `v = 5` inside does no harm.
+- **`LK_SAFE`** (`SafeVariant`): nothing can change v during the call, so the object need not be counted; a call through a Variant is as
+  fast as one through an `Object`.
+- **Tested:** `tests/reported/TypeInVariant` and `TypeLeak` (memory flat over 5000 rounds of half a megabyte).
+
+## Library functions with Variants
+
+- **The rule** (VB6's, m112): `Left(v, 2)` with a Variant gives a Variant, Null for Null; `Left$(v, 2)` gives a String,
+  error 94 for Null. With a typed argument both give a typed result, as before. Which arguments count is in
+  `CodeGen.VariantParams`.
+- **Functions of text** (Left, Right, Mid, the Trims, UCase, LCase, Len, LenB, InStr): there is no second version of them.
+  `TextForm` tests for Null and calls the ordinary function; the String in the Variant is given itself, anything else as
+  its text (`VarText`), so `Mid(v, i, 1)` never copies the whole text. Whether an argument is a Variant is told before
+  code is made (`GivesVariant`), because the call decides the result's type.
+- **Functions of numbers** (Abs, Int, Fix, Round, Sgn) and Str, Hex, Oct and String: `VariantFn`, with std-lib's
+  `VariantFns.bas`. An object counts as its default value everywhere (`VarPlain`).
+- **ByRef Strings of std-lib** are ByRef only to save a copy. So any value may be given to one (`Left$(n, 1)`); the String
+  a Variant holds is lent (`VarTextSlot`) unless an argument worked out later might change it (`ChangedLater`).
+- **A missing argument handed on** counts as left out for the Length of Mid and the Number of Rnd and Randomize (as VB6).
+- **The Mid statement, LSet and RSet** on a Variant make it a String first (m113). When it refers to a variable of another
+  type than String: error 13.
+- **IIf, Choose, Switch, Partition** are plain std-lib functions with ByRef Variants and ParamArrays.
+- **Join** takes a `String()` itself; any other array goes through `JoinAny`.
+- **Speed** (3 million calls, ms, VB6 / UBE, start included): Mid 260 / 490, Len 145 / 155, IsNull 110 / 97, IIf 260 / 148,
+  Abs 125 / 158, InStr 262 / 480, UCase 795 / 710, Str 620 / 860. The slower ones spend it on new Strings and in the search.
+- **Tested:** `VarFns.bas` (m112: 26 values through 66 calls) and `MidVar.bas` (m113) are compiled by VB6 and by UBE and
+  differ only on purpose (their READMEs). `FnUse` checks arguments that change, references handed on, missing arguments and
+  LongLongs, and that memory stays flat over 100,000 rounds. Checked on Linux Mint too.
+
+## For Each
+
+`GenForEach` works out the array once. A variable, or a Variant that holds an array, is read in place and locked for the
+loop; an array that is a value is kept in a slot of the procedure. As the array cannot change, the address of the next
+element and the number left are kept in two slots. The loop variable is a Variant (`VarEachLet`) or a variable of the
+elements' own type (`StoreEach`); after the last element it is Empty, or what a new variable of its type is.
+
+Every way out lets the array go: the end, `Exit For`, `Exit Do` and `GoTo` (`LeavePath`), `Resume label`
+(`GenResumeLabels`) and the end of the procedure. In a procedure with `GoSub`, `Resume label` does not: the loop may still
+be running, further up. There the array stays locked until the loop runs again or the procedure ends.
+
+For Each over a Collection (`GenEachItem`) holds an enumerator (`CollectionEnum`), which holds the Collection and its place
+in it: the item that comes next. So setting the variable to another Collection in the loop changes nothing for the loop (VB6
+then stops). For another object, an `Object` or a Variant that holds one, `Late.EachOver` asks the member with
+`VB_UserMemId = -4` for its enumerator (`StartItems`). Of a Variant the loop finds out at its start whether it goes over an
+array or an object. A typed object whose class has no such member is refused when compiled.
+
+## Collection
+
+`std-lib/Collection.cls` is thin; `Collections.bas` does the work, on a record. An item is a node: its Variant, its links to the
+item before and after it, and the sort key of its key. The addresses of the nodes are also in blocks of 512, with the number
+of items before each block, so `c(i)`, `Remove` and `Add` with Before or After cost nearly the same at any place and size; a
+shift that is not yet written out makes a queue (`Add`, `Remove 1`) cheap. Keys are in a hash table by their text sort key
+(`TextOrder.TextKey`), which is equal exactly when `StrComp(a, b, vbTextCompare)` is 0; the order of the
+first key's locale stays. Nodes come from chunks of their own, so a For Each runs through memory in order.
+Reading writes nothing, so threads may read one Collection together (the list of running loops has a lock).
+
+`tests/step7/Coll` against VB6 (m120): VB6's values and errors, with these differences: `Count` is a LongLong, `Set v = c(1)` of
+an item that is no object is error 424 (VB6 13), and the loop above. `CollMix` checks random changes against a plain list,
+and eight threads reading. Speed (VB6 / UBE, ms): 200,000 `Add` with a key 3431 / 150, `c(key)` 1172 / 135, `c(i)` in the middle,
+5,000 times, 1212 / 1, a queue of 2 million 400 / 407, For Each over 6 million 86 / 56. A program with a Collection is about
+150 KB.
+
+## Text without case
+
+`Option Compare Text`, the Compare arguments and Collection keys use two sets of rules, as VB6 (`10-strings.md`).
+
+- **Order** (`=`, `<`, Select Case, StrComp, keys): `TextOrder.bas`, on tables made from Windows' own sort keys. A sort key
+  has the letters, then the accents (from the end in French), then kana size, then hyphens and
+  apostrophes with their places. `TextCompareIn` compares letter by letter without making keys. `TextData.bas` has the default
+  order and what 43 other orders change in it; the Chinese, Japanese and Korean ones are asked of
+  Windows, and on Linux are in `lin-lib/TextAsia.bas` (about 200 KB, only in programs that compare without case).
+- **The tables** come from `tools/collation-table/` (on this PC, not in Git: `/tools/` is ignored), which finds each language's
+  joined letters by trying every pair and triple. `tests/step7/TextKeys` compares StrComp with Windows' keys in all
+  72 orders: 0 of 21.6 million random texts wrong. What stays different: private-use characters and archaic Korean letters
+  with signs, and on Linux the alternate orders of Chinese and its neighbours (by strokes, radicals, sounds), which are the usual one.
+- **Search** (InStr, InStrRev, Replace, Split, Filter, Like): `Searches.bas`, on the lowercased texts with VB6's ligature tables.
+  InStr, InStrRev and Like see the letters inside a ligature, Replace and Split only whole ones (measured in m118).
+- **Size:** the compiler calls the binary twins (`InStrBinary` ...) when no Compare can be other than 0, so the tables come only
+  into programs that use them: 38 KB with a binary search, 69 KB with a text search, 107 KB with a text comparison.
+- **Speed** (VB6 / UBE, seconds for a million): StrComp of different texts 0.10 / 0.06, equal ones 0.27 / 0.17, InStr 0.43 / 0.19,
+  Replace 1.0 / 0.4; binary InStr 0.05 / 0.08.
+
+`TextFind` and `TextVars` are compiled by VB6 too (m118, m119). Two results differ on purpose: `Filter` of an empty array
+gives an empty array (VB6: error 9), and a Boolean compares as True or False in English, whatever the locale.
+
+## Decimal
+
+- **Storage:** 16 bytes, aligned to 8, an `i128` in LLVM: a value like Currency, not an address. The bytes are those
+  a Variant holds (scale at +2, sign at +3, upper 32 bits at +4, lower 64 at +8) with a type word of 0; going into a
+  Variant only sets the 14. `As Decimal` is allowed wherever another number type is, also for a Const.
+- **Arithmetic** is in std-lib's `Decimals.bas`, in pieces of 31 bits, so that no step can overflow. The exact result
+  is made first and rounded once, half to even (`Fit`). Numbers that fit 63 bits take short ways; dividing by a
+  constant power of ten multiplies by its reciprocal.
+- **Constants** are text "N|S", N / 10^S; the `Dc` functions of `SoftFloat.bas` calculate them, since the VB6 seed must
+  give the same results as the compiler built from it.
+- **Mixed types:** Decimal with any number or text gives a Decimal for `+ - * /`. `^` is a Double; `\`, `Mod` and the
+  logical operators work in LongLong. Dividing by zero is always error 11. A comparison with a Double is made in
+  Doubles, with a Single in Singles, with anything else exactly.
+- **Declare:** a Decimal goes ByRef only; ByVal and as a result it is a compile error.
+- **Speed** (3 million rounds, VB6 = 1): small sums 1.1, large sums 3, products 0.75 to 1.3, quotients 1.9 to 2.6.
+- **Tested:** `VarDec.bas` (m108) is compiled by VB6 and by UBE and differs only on purpose (the README of m108). 6,000
+  random pairs were checked with exact arithmetic (`+ - * /`, comparison, to Double): none wrong. `DecUse` checks
+  `As Decimal` itself. Checked on Linux Mint too.
+
+## Long128
+
+- **Storage:** an `i128` in LLVM. A variable, a member of a Type and a field of a class are at a multiple of 16, as C's `__int128`;
+  but in a Variant the value is at +8, so every load and store says `align 8`.
+- **In the compiler:** `+ -`, the logical operators, comparisons and the way from and to the smaller whole numbers are written in place.
+  LLVM would call a library for products, quotients and floating point, which UBE programs do not have: those are std-lib's
+  `Long128s.bas`. In that module `+ - *` are not tested for overflow, and `ShiftLeft` and `ShiftRight` take a Long128.
+- **Quotients** use the processor's 128 by 64 bit division (Asm): one or two of them, or one with the divisor's upper 64 bits and a
+  correction by one.
+- **Constants** are decimal text as all others (`BitsOp` works on 128 bits when a value needs them).
+- **Tested** in `tests/step7/long128`: 4,000 random sums that another program worked out, typed and in Variants, and all
+  conversions, loops, files, arrays, threads and classes. Checked on Linux Mint too.
+
+## Late binding
+
+A member of an `Object`, or of an object in a Variant, is found by its name when the program runs. The rules are VB6's (m131,
+m132), in std-lib's `Late.bas`.
+
+- **`Object`** is a class of std-lib without members (`Object.cls`), so every rule for class types holds for it. A variable of it
+  holds the start of the object (`HeldObject`: `@ube.ident`); from it to a class goes through `ObjCast`. `IUnknown` is the same
+  type.
+- **The table of a class** (class info +56, layout at the top of `Late.bas`) has a record for each member that some place in the
+  program calls by name, sorted by the hash of the name. Every module's CodeGen notes the names it uses (`LateNames`); after all
+  modules `GenerateLate` writes `late.ll` with the tables, so nobody pays for members that are never called so. `CallByName`
+  puts in all members. Default members and enumerators are always there. When no name is used at all, `entry.ll` holds empty
+  tables.
+- **An adapter** for each such Sub, Function, Get, Let, Set or Public variable (`LateAdapter`) takes a list of addresses of
+  Variants (0: left out), gives the member the types it wants, and puts the result into a Variant. ByVal values are
+  converted as by an assignment, ByRef ones must have just the type (error 13, as VB6). A default of an Optional is worked out in
+  the adapter.
+- **A place that calls** (`GenLate`) has a record of its own: name, hash, and the member found last. `LateCall` compares the class
+  of that member with the object's and searches only when they differ. It is one address, so threads need no lock.
+- **Arguments:** a variable goes as a reference (see "ByRef Variants"), anything else as a temporary, which the adapter may
+  empty. `PlaceArgs` puts named and left-out ones in the parameters' order and makes the array of a ParamArray.
+- **`o.P(1)` where P takes no arguments** goes on to the result: an object's default member, or an array's element.
+  `o.P = x` without a Let goes to the default member of the object that P gives.
+- **`v(1)`** (`VarElem`) looks at what the Variant holds. Whole numbers are passed as LongLongs with a byte for the type
+  of each; other indices as a list of Variants (`VarElemAny`). What a default member gives is kept in a temporary. A store into an
+  array inside such a temporary would be lost, so it is error 451 (`mInCopy`).
+- **ByRef between `Object` and a class** (`CastSlot`): the callee gets a slot of its own, and `ObjBack` puts back what it left there.
+- **Differs from VB6 on purpose:** a ByRef parameter takes a Variant that holds a value of its type (VB6: error 13); a missing
+  argument beside named ones is error 449 (450); `o.F(1)` takes an element of an array that F gives (451); `v(2) = x` reaches the
+  item's default member (438); For Each over something without items is 13, 91 or 438 (always 92); CallByName keeps the
+  text and source of the error, and VbLet without a value is 449 (446).
+- **Not yet:** `CallNew` of a member found by name.
+- **Tested** in `tests/step8`: `LateCalls` and vb6-lang's m132 are compiled by VB6 and by UBE and differ only as named above.
+  `LateUse` checks objects that come and go, errors in the middle of the arguments, With, For Each, interfaces, objects in arrays in
+  Variants and threads that share a place that calls; `errors/` the compile errors.
+
+## Type libraries
+
+`TypeLibrary.cls` reads the file format ("MSFT") itself, so that a program with references builds on any system. The file:
+
+- **Header:** +8 place of the GUID, +0x10 language, +0x14 flags (low 4 bits: the system, 1 = 32 bits, 3 = 64; 0x100: one more number after
+  the types' offsets), +0x18 version, +0x1C flags, +0x20 how many types, +0x24 help string, +0x2C help context, +0x38 name, +0x3C help
+  file. From 0x54 the types' offsets, then 15 segments {offset, length, -1, 15}.
+- **A type** (100 bytes): +0 kind (low 4 bits), +4 its members, +0x18 functions and variables, +0x2C GUID, +0x30 flags, +0x34 name, +0x38
+  version, +0x4C interfaces and table size, +0x50 size, +0x54 base or first interface.
+- **A function:** a size word, result, flags, place in the table (lowest bit is a mark), a word of bits (kind 0-2, invoke 3-6, calling
+  convention 8-11, 0x1000 defaults follow, 0x2000 the entry is a number), parameters, how many optional; then what it has besides, the
+  defaults, and the parameters of 12 bytes at the record's end. After all records: the numbers, names and places of the members.
+- **Values:** a negative constant holds it (type in bits 26-30), else it is a place in the data segment. A type word below 0 is a simple
+  type, else a place in the table of descriptions. A reference with low bits set is to another library (by GUID or by index).
+- In a 32-bit library the places in the tables are half of what they are in 64 bits.
+
+`TypeLibWriter.cls` writes such files, byte for byte as Windows' CreateTypeLib2 does (`tests/step8/typelib/write.sh`). What it had to find out:
+
+- **Header:** +0x14 is 0x40 + system, +0x10 more with a help file; +0x30 how many names, +0x34 their letters together, +0x4C the reference
+  to IDispatch or -1, +0x50 how many imported types. Order in the file: types, GUID hash, GUIDs, references, imports, files, name hash,
+  names, texts, descriptions, arrays, values, then the parts. An empty segment has place -1. Padding is "W" up to 4 bytes; a text takes at
+  least 8.
+- **Name** (12 bytes + text): owner type, next in the chain, length, marks, hash. Owner: the first type that has it as type, constant,
+  field or function; -1 for the library and parameters. Marks: 0x20 usable without its type, 0x08 a type, 0x10 only one meaning (never for
+  a function, cleared by a second use). Hash: start 0x0DEADBEE; h = h * 37 + letter in 32 bits; the rest of h / 65599, low 16 bits; 128
+  chains by the low 7 bits, newest first. Letters folded: upper case, no accents, W = V, Y = U, "/" = 0. Names are the same when only case
+  differs.
+- **GUID** (24 bytes): the GUID, owner (a type's place, import + 1, file + 2, -2 the library), next. 32 chains: xor of its eight words, low 5 bits.
+- **Import:** number, 1 (by GUID), kind in the top byte; file; GUID. **File:** GUID, language, version, length * 4 + system, name.
+- **Type:** +0 = kind, 0x10 dual, 0x20, largest alignment allowed << 6 (4; our records 8), alignment << 11, number << 16. +0x54 and +0x58: a
+  dual interface IDispatch and 0x00070002, an interface on IUnknown 0x00030001, a dispatch interface -1 and 0, an alias its description and
+  size. +0x4C high: (inherited + own functions) * 8.
+- **Description:** the high word is a short form: the VT, 0x4000 pointer to, 0x2000 array of, both for *SA; 0x7FFF with a user type in it (an
+  Enum counts as Long), 0x7FFE for all else. INT 0x8003, UINT 0x8013, void 0x8000. Each different one once; arrays not shared.
+- **Function:** beside its place the size of a 32-bit FUNCDESC: 52 + 16 a parameter + 8 each pointer or SAFEARRAY + 12 + 8 a dimension each
+  fixed array + 24 each default. Bits: 0x4000 has a [retval]; the high word links the functions of one property in a ring. ParamArray:
+  optional count -1. A variable: 36 + the same, a constant 52.
+- **Values:** in the word itself: Byte, Integer, Boolean, Nothing, Long 0 to 0x3FFFFFF; negative Longs and all else in the data segment, once.
+- Names with letters outside code page 1252 become uXXXX (Windows refuses them); such letters in texts become "?".
+
+Checked with `tests/step8/typelib`: what Windows says of 553 registered libraries and what the reader says are the same 482,933 lines.
+
+## References
+
+`Reference=` lines of a project (`ComTypes.cls`). The compiler writes UBE source for what the program names, and compiles it like
+std-lib. `-keep` writes that source to `<output>.references.txt`; `-whole` makes it for everything in the libraries.
+
+- **Finding the library:** the registry by its GUID (same major version, the wanted or the newest minor one, the 64-bit file before the
+  32-bit one), the path of the line, the same file name beside the project. One that is not found is a warning.
+- **Modules** have names no program can write, `^Lib^Type`; messages show `Lib.Type`. They are the last level of every lookup, after
+  std-lib, in the order of the lines (`Compilation.Levels`); `Lib.Name` is only that library's.
+- **What is written:** enums and constants; records without texts; Declares for modules of functions; classes for interfaces and
+  coclasses, with the members whose names occur in the program. A name twice in a library: the first one counts, the later Enum gets a
+  module of its own.
+- **A class** has no table: `$ci` with size -2 holds the interface's and the class's GUID. A variable of it holds the COM pointer. A member
+  is a UBE procedure that calls the object's table with `ComCall`, or by number (`ComById`) for an interface that has no table. `ComArg` and
+  its kin turn texts, Variants and arrays; numbers, records and objects go as they are. `ComFail` raises what the object says went wrong.
+- **From one class to another:** same interface, same pointer; else `ObjAsk` (QueryInterface, error 13).
+- **Types:** unsigned numbers become the signed ones of the same size, pointers to pointers LongPtr, stdole's interfaces Object. A member
+  with something else (a union, a record with texts in it) is left out.
+- **Application objects** (flags 1 and 8 of a coclass): a `PerThread ... As New` variable with the class's name, and its members once more in
+  a standard module.
+- **Events:** the class gets `Event` lines from the default source interface, when that is called by number. A WithEvents variable has the
+  table `$ev` {how many, the interface's GUID, {number, record for Late}...}. `SysCom.ComSinkSet` makes a sink with it, a small COM object
+  that knows the handlers' object without holding it, and connects it (old one out first, as VB6). The sink's Invoke turns the arguments as
+  `ComInvoke` does and calls the handler through a late-binding adapter. An error no handler handles ends the program.
+- **Implements:** `WriteFace` writes two modules: `^Lib^IFoo!`, an ordinary class with the members, which the class is checked against as
+  always, and `^Lib^IFoo!@` with one function per place in COM's table, which turns the arguments and calls the member. `$ci` of the
+  first has size -3 and the finished table. `ComQuery` gives a small object with that table (`FaceNew`), which holds the real one; asked for
+  IUnknown it gives the real one, so the identity is right. `ObjCast` finds the program's object behind it (`SysComInner`). Calls by number
+  go through the registered library (DispInvoke).
+- **Linux:** everything compiles; New gives error 429.
+- **Not yet:** events of an interface that is called through its table; For Each over an object without IDispatch; `Lib.Module.Function`;
+  `Object=` lines.
+- **Tested:** `tests/step8/reference` (its README). All 415 libraries registered on the owner's PC compile with `-whole`.
+
+## COM
+
+Objects of other programs (Windows), called by name, and the program's objects as other programs see them. All of it is in
+win-lib's `SysCom.bas`; lin-lib has a module with the same procedures that gives VB6's errors. The rules are VB6's (m133).
+
+- **Telling them apart:** every vtable starts with the seven members of IUnknown and IDispatch, as COM wants. An object whose
+  vtable has another Release than UBE's is a foreign one (`ObjForeign`). `@ube.ident`, `@ube.addref` and `@ube.release` test
+  it, and so do the few places in std-lib that look into an object: `ObjCast` (a foreign object is only an `Object`), `Late`,
+  `VarDefault`, `VarTypeText`, SyncLock (error 13).
+- **What a program pays** (`Compilation.LookForCom`): `ComLevel` 0, when nothing in it can meet a foreign object: the slots are
+  null, the tests are not there, and the linker leaves `SysCom` out. 1, when a Declare has `As Any`: the tests. 2, with
+  CreateObject, GetObject, ObjPtr or a Declare with objects or Variants: also every member of its classes and of Collection is in the
+  tables of late binding, because other programs may ask for any.
+- **Calling out** (`SysComCall`): IDispatch from the object, GetIDsOfNames with the names as they are written (JScript tells `name` from
+  `Name`), Invoke with the kind of use VB6 gives. The result is asked for only when it is used. A Let the object does not
+  have, with arguments, goes to the default member of what it gives.
+- **Values:** a Variant and a VARIANT have the same layout and words. `Outward` and `Homeward` turn a String into a BSTR and back,
+  and an array into a SAFEARRAY and back (a copy). Types VB has no name for become the next wider one: SByte Integer, UShort Long,
+  UInteger LongLong, ULong LongLong or Decimal. A Type or Long128 is error 458.
+- **ByRef arguments:** a number variable is given itself; a String, Variant or array goes through a copy beside the argument, and the
+  variable is changed only when the callee changed that (`ArgOut`, `ArgBack`).
+- **Errors:** what the callee tells in EXCEPINFO, with its text, source and help; its number is kept unless it is one of VB's. Else VB's number for the
+  HRESULT (`NumberOf`), or the HRESULT itself with Windows' text.
+- **Being called** (`ComIds`, `ComInvoke`): a member's number is its place in the class's table + 1; 0 is the default member, -4 the
+  enumerator. The arguments become what a place that calls gives `Late` (`LateServe`), ByRef ones with a place beside them. An
+  error goes back as EXCEPINFO with &H800A0000 + its number. These functions are `AddressOf` thunks, so any thread may call them.
+- **For Each** both ways: a `CollectionEnum` holds the IEnumVARIANT of a foreign object; a Collection's enumerator gives COM an
+  IEnumVARIANT of its own (`NewEnum`). A class whose enumerator hands on another object's (`Set NewEnum = d.[_NewEnum]`) works too.
+- **CreateObject and GetObject:** first the program's own classes (`Project.Class`, on both systems: `@ube.classes`), then COM.
+- **Threads:** the first thread is a single-threaded apartment, as VB6's and as windows need; all others share the free one.
+  COM is made ready at the first CreateObject or GetObject, or before Main when the program declares something of a library that may need
+  it (`ComAtStart`). An object of another program should be used on the thread that made it: UBE does not marshal it. At the end of
+  the program the first thread leaves COM, so that a server that was started for it ends too.
+- **Differs from VB6 on purpose:** a script's `catch` gets the error of the program's object (in VB6 it goes past the script); the texts of
+  errors given to others are English.
+- **TypeName** of an object of another UBE program: `ComQuery` answers a question of UBE's own (IID_UBENAME) with the class's name. Others get a
+  description of a class only from a component (next).
+- **Tested** in `tests/step8`: `ComCalls` is compiled by VB6 and by UBE (m133). `ComUse` checks objects that come and go on both sides,
+  arrays of all types, VBScript and JScript as callers (`ScriptHost.bas` runs the engines), Declares with objects, WMI, threads; with `mem`
+  it repeats that 3000 times.
+
+## Components
+
+An ActiveX DLL (Type=OleDll): `Name.dll` on Windows, `Name.so` on Linux, with the same functions, the same tables and the same type library. Nearly all of what others need is UBE source that the compiler writes itself; the code generator has
+only small additions.
+
+- **Twice:** `Driver.ReadProgram` reads the program; `ComServer.Describe` makes a type library of its exposed classes, with their events,
+  Enums and Types, and writes modules in UBE; then `ReadProgram` runs again with these and with what `ComTypes` makes of that library, as of a
+  foreign one. (`-keep` writes all of it to `<output>.references.txt`.)
+- **Names:** `^=^Foo` is the program's own Foo, `^+^Foo` what the library calls Foo. Users of the DLL see `^+^Foo`; its interface is
+  implemented by `^=^Foo` itself through the thunks that Implements of a foreign interface has (`^+^Foo!@`). So a call from outside becomes an
+  ordinary call of the class.
+- **GUIDs** follow from names (MD5, version 3): they are the same at every build, on every PC. That of an interface comes from its members and
+  their types: it changes whenever a caller would have to be compiled again. `BinaryCompatibility` lines need nothing.
+- **What COM has no form for** (fixed-length strings, Long128, arrays of classes, Types with members of the component's own classes) is a
+  warning, and that member is left out.
+- **Types** with texts, Variants, objects or dynamic arrays (`RK_RICH`): the members have the same places on both sides, only what they hold
+  differs. `ComTypes.WriteTurners` writes two procedures for each, `^lib^@in_T` and `^lib^@out_T`, which take the members over one by one; a call
+  gets a buffer in COM's form. This works for the Types of other makers' libraries too.
+- **Descriptions:** VB_Description, VB_HelpID and VB_MemberFlags of a class and its members go into the library (`SourceModule.AddNote`). A class
+  lists the component's own classes that it implements.
+- **An object that goes out** is a small object with the interface's table (`FaceNew`), which holds the real one. Asked for IDispatch it gives
+  this one, with the library's numbers, never those of `ComInvoke`.
+- **An object that comes in** for a parameter As Foo may be anybody's. If it is not the component's own, a stand-in is made: `^+^Foo~`
+  implements `^=^Foo` and hands every call on. Only variables of a class ever hold a stand-in: a conversion to Object or Variant gives the real
+  object (`ObjPlain`), one from there makes one (`ObjAsk`, `ObjStand`), and `Is`, TypeName and a cast to a second interface look at the real
+  one (`ObjReal`). A stand-in is known by the "~" at the end of its class's name.
+- **Collection** has its own stand-in, in every program that deals with COM: a Collection without items whose calls go to the other one
+  (`CollStand.bas`).
+- **Events:** `^+^Foo*` has handlers for the events of a Foo and calls the sink. `SysServe` keeps the connections by the address of the source,
+  which is not held: when it ends (`EvFree`), they end (`ServeGone`).
+- **The DLL's functions** (`CodeGen.ComponentEntry`): the first call of any starts the library (`ServerStart`), others wait for it. Every
+  thread that calls gets a thread block, as in an AddressOf thunk. Sub Main runs before the first object is made. Module variables are
+  one for all threads. End is refused by the compiler.
+- **Leaving memory:** the component counts its objects (`@ube.objects`, in `$new` and `$destroy`). DllCanUnloadNow says yes with no object,
+  no factory, no thread, no form. It has a heap of its own, which goes as a whole (`SysHeapGone`), after the window classes and the
+  thread slot.
+- **Forms** in a component belong to one thread at a time; another may have them once none is loaded (`FormData.GuiStop`).
+- **Without registration:** `New` and `CreateObject` first look for the library's file (`ComFile`, or `Project.dll`) in the folder of the program. The
+  export `UbeClassId` shows that it was made by UBE, and gives the class's GUID. Otherwise the registry is asked. `regsvr32` registers for the
+  PC (administrator), `regsvr32 /n /i:user` for the user alone.
+- **An object that comes in for a class of a third library** stays the interface that came (`ComKeep`), even when it is the component's own: that is
+  the table the calls need.
+- **What differs per system** is in `OleAut.bas` (BSTR, VARIANT and SAFEARRAY, finding a component, registering, telling errors); `SysCom.bas` and
+  `SysServe.bas` are shared. A text of COM on Linux is `calloc`ed memory with 8 bytes in front, the length in the last 4 of them.
+- **The `.so`:** the type library is in the section `.ube.typelib`; a Reference line may name the `.dll` and find the `.so`, and the other way round.
+  Only the six functions are visible, so two components never see each other's std-lib. It stays in memory (`nodelete`); `UbeLeave` runs its end
+  with the program's.
+- **Windows of several modules on Linux** (`Partners.bas`): the program and each component have a connection to the X server and timers of their
+  own. Per thread they know each other's `XEvents.Turn`; whichever waits, waits for the descriptors and timers of all and lets the others do
+  what came. On Windows the thread's message queue does all that.
+- **Modal:** a modal form and a box hold the windows of all modules of the thread (`OthersAtModal`; on Windows by asking for the thread's windows).
+- **Not yet:** arrays of classes, taking over the GUIDs of an older component (CompatibleEXE32), which is a warning.
+- **Tested** in `tests/step8/component`: a DLL with clients in UBE, VBScript, JScript, PowerShell and C#, `Loader.cs`, which loads and
+  unloads it many times and uses it on eight threads, `Loader.c`, which does the latter on Linux, `more`, a second component that uses the first, and
+  `host`, a program whose forms and boxes are open together with the component's.
+
+## Inheritance
+
+VB6's forms and controls extend classes of its own. UBE's do the same, so the compiler knows inheritance. It is internal: a std-lib
+class says `Inherits Control`; a form extends `Form` because it is a form. Programs have no such statement.
+
+- **Finding the bases** (`Compilation.FindBases`, before the classes are built): each class gets its base; a circle is an error. An
+  unqualified name of an inherited member in the class's code becomes `Me.Name`, and so does an own member that a derived class
+  replaces; local names go first.
+- **The layout:** the object starts with the whole of the base (its fields, interfaces, event list), so a method of the base runs on it
+  unchanged. Then come the own interfaces, the own event list and the own fields.
+- **The vtable** starts with the base's slots. A std-lib member with the name, kind and parameters of the base's takes its slot. Friend
+  members of classes in a chain have slots too, so that a base can call what a derived class does (not listed for late binding).
+- **A program's class** may not have a member with an inherited name ("X is already a member of Y, which Z extends"), as in VB6 (m134).
+- **The class info** lists the bases among the interfaces with distance 0, so `Set`, `TypeOf` and `ObjCast` need nothing more.
+- **Life:** `$new` runs the base's Class_Initialize first; at the end the own Class_Terminate runs, then the base's; the own fields are
+  freed, then the base's.
+- **Events:** those of the base come first and keep their numbers. A handler table holds its length, so a class can be told of events its
+  table does not know (`Runtime.EvNext`). A WithEvents variable of an extended class takes derived objects.
+- **Not possible:** Public variables and `Implements` in a base; calling the base's own version of a replaced member (give it another name).
+- **Tested** in `tests/step9/inherit`.
+
+## Only what is used
+
+Std-lib is large, and most programs use little of it. Its code is made only when something needs it (`Compilation`: `Take`, `PendingModules`).
+
+- The program's modules are made first. Each reference to a std-lib procedure, class or module variable is noted, by all threads at
+  once. Then rounds follow: every module with something new asked of it makes that, until a round asks nothing.
+- **Methods:** a method called through a vtable is made when some class that has it is made and the slot is called on that class or one
+  it extends or implements (`SlotWanted`). Slots nobody calls are null, so `Console.WriteLine` alone does not bring the keys and colors.
+  Late binding by name keeps the members of the class's table.
+- A module nothing asked for makes no object file at all. The result does not depend on the number of threads: what is made is written in
+  the order of the source.
+- **`-whole`** makes all of std-lib, so that errors anywhere in it are shown. For work on std-lib.
+- An empty program takes 1.8 s to build instead of 6.1 s.
+
+## Forms
+
+Parts 1 to 3 of the order below are done; the rest is the plan.
+
+What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a form was measured in m134. This is how it is built.
+
+- **The classes** are UBE code in std-lib. `Visual` holds what forms and controls share (window, name, colors, font, mouse, keys, position).
+  `Form` extends it, and `Control`; `CommandButton`, `TextBox` and so on extend `Control`. Members that draw are handed to an object made
+  when first needed, so a program that draws nothing carries no drawing code.
+- **Each class has exactly VB6's members.** `Hides name name ...` in a std-lib class takes inherited members and events away from
+  programs, `Shows ...` gives them back to a class further down. A hidden member is unknown to the program: a compile error, error 438 when
+  late, and `Combo1_MouseDown` is an ordinary procedure.
+- **The `.frm` header** (`FormFile.cls` reads it, and `.frx`) becomes UBE source after the user's code, so line numbers stay right:
+  a `WithEvents` variable for each control, and hidden procedures that make the controls and set their properties.
+  No program carries a reader of form files. Properties that are read-only when the program runs have Friend Lets for this.
+- **Loading:** the variables of an unloaded form are Nothing. A reference to one, or a Public member of `Form`, loads the form first.
+  A control's variable cannot be `Set` ("Invalid use of property").
+- **The form's own events:** `Form_Load` and the others are the handlers of a table for the prefix `Form`, connected to the object itself
+  without a count. Form_Initialize and Form_Terminate take the place of Class_Initialize and Class_Terminate.
+- **Handlers** must have the event's parameters; an empty one is let through, as in VB6.
+- **Events beyond VB6's** (owner, 2026-12-28): "You may add more events that VB6 normally doesn't support. All system-events that exist on
+  Windows and Linux should ultimately be supported." So every message or signal the systems give a program gets an event with the same name,
+  arguments and order on both: on the form or control it concerns (mouse wheel, enter, leave, move, dropped files, touch), or on the program
+  (power, display, theme, settings, session, devices, clipboard). What only one system has is an event there and never comes on the
+  other. Old code stays as it is: a procedure with the name of such an event but other parameters is an ordinary procedure, where for
+  one of VB6's own events that is an error.
+- **Names:** an inherited property without parameters, written with arguments, is std-lib's function of that name when there is one:
+  `Left(s, 2)` in a form is the function, `Left` alone the form's place.
+- **`As Form` and `As Control`** know the common members; any other member is found by name when the program runs, as in VB6.
+- **Control arrays** are objects of std-lib (`ControlArray.cls`) with the elements' class known to the compiler: for each array the made
+  code has a property `Name@(Index)` of that class, and `Name(i)` is read as that. Every element raises its events itself; for a handler the
+  compiler makes a small procedure that finds the form and the Index of the element (`FormData.ElementForm`) and calls it with `Index` first.
+- **Controls.Add** makes its controls in `ControlKinds.bas`: a program that uses it has all of them. `ControlList.cls` is `Controls`.
+- **The layers:** the shared code is written once against a small part of the Windows API (windows, messages, GDI). In win-lib these are
+  Declares; in lin-lib a module of the same name has procedures with the same names that do the same over X11. So what happens, and in which
+  order, comes from the same code on both systems.
+- **The files:** `FormData.bas` has the window procedure, the messages, focus and the errors of forms; `VBGlobal.bas` Load, Unload and
+  Forms; `Visual.cls`, `Form.cls`, `Control.cls` and a class for each control; `Scales.cls`, `StdFont.cls`, `Screen.cls`, `ObjectList.cls`
+  (Controls and Forms); `win-lib/Win32.bas` the part of the Windows API.
+- **Life:** a form is not loaded, being made, loaded or being unloaded. Unload destroys the windows only: the objects of the controls
+  live as long as the form's object, and are given their first properties again at the next Load.
+- **Focus events** are queued when Windows moves the focus and raised from the message loop, as VB6 does: a handler then sees the focus where
+  it ended.
+- **Labels and Images** have no window (`Windowless.cls`). What they stand on draws them; a part drawn again only for a label raises no Paint.
+- **Containers:** `Board.cls` is what a form and a PictureBox have in common: the controls without a window on it, the mouse, painting, and
+  the messages of the windows on it. A control knows its container (`BoxOf`); the form's list has them all, in `.frm` order.
+- **Drawing:** `Line`, `Circle`, `PSet`, `Scale` and `Print` are statements of their own (`Parser`), which become calls of methods with VB6's
+  `Flags` first (m137), so late calls look the same as VB6's. The items of a Print are laid down as for Print # (`ItemTexts` in `Files.bas`).
+  `Canvas.cls` does the drawing: `Visual.Surface` makes one when a program first draws, prints, or sets a picture. It draws on the window, on
+  the context of WM_PAINT, or with AutoRedraw on a 32-bit bitmap in memory that WM_PAINT copies. Pens and brushes are made when needed and
+  kept until a property changes. Places are kept in whole twips (`Scales.cls`), as VB6 does.
+- **Pictures:** `StdPicture.cls` holds a bitmap (32 bits, color times alpha), an icon or a metafile, and the bytes of its file.
+  `Pictures.bas` tells the kind of a file and reads BMP and GIF, `PicPng.bas` PNG, `PicJpeg.bas` JPEG (also progressive and CMYK). JPEG is
+  calculated as the usual library does it (its exact integer transform and its smooth enlarging of the colors), so every pixel is VB6's.
+  The readers are UBE code, so Linux gets the same pixels.
+- **Data of a `.frx`:** each value becomes a constant of the program (its length, then its bytes), and the made code sets the property from
+  it (`Pictures.PictureData`, `TextData`). The bytes never go through the source text: `[@Data](n)` is the address of the n-th.
+- **The program's icon** is that of the form named by `IconForm`: `ResFile.bas` puts it among the program's resources (see "Resources").
+- **A graphical button** is an owner-drawn button of Windows; `CommandButton.DrawFace` draws it (sizes: `21`, "Style, pictures, MaskColor").
+- **Buttons:** `Button.cls` is what CommandButton, CheckBox and OptionButton share; `Frame.cls` is Windows' group box with a `Board`, as a
+  PictureBox. `Shape.cls` and `Line.cls` have no window (`StrokeData.cls` has their pens and brushes). `ScrollBar.cls` counts for Windows from 0.
+- **Lists:** `ListControl.cls` is what all have in common, `BoxList.cls` those that are Windows' list box, `DropList.cls` those that are its
+  combo box. Windows' control is the only place where the items are. `ListControl` speaks in messages of a list box (`Ask`), a `DropList`
+  turns them into those of a combo box. What the user does goes through `ListControl.Native`: Windows first, and when it is completely done
+  the events that came of it: Click, Change, Scroll. A combo box's text and list are windows of their own; their messages come to the
+  control through `PartProc` and `PartMessage`.
+- **The mouse wheel** goes to the control under the mouse, and when that has no use for it to what it stands on. `MouseWheel` comes before
+  anything scrolls; Delta 0 stops it.
+- **Menus:** `Menu.cls` is a control without a window; `MenuRow.cls` is one of Windows' menus with the items that stand in it, `MenuBar.cls` the
+  row of the form's titles with its shortcuts. A hidden item is not in Windows' menu at all; it comes back at its place, which follows from
+  the order in the form.
+- **MDI:** `MDIForm.cls` is a Form around Windows' MDICLIENT window. A `.frm` with `MDIChild = -1` extends the internal `ChildForm.cls`, whose
+  `[@mdi]` (the project's MDI form) the compiler writes. Both differ from a Form by hooks (Friend members they fill anew: `ShowWindowAs`,
+  `HideWindow`, `PutBar`, `Rest`, `RestArea` ...), so a program without MDI carries none of it. The menu bar belongs to the MDI form
+  (`ShowBars`): the active child's, else its own.
+- **OLE drag and drop** (std-lib `DataObject`, `DataObjectFiles`; win-lib `OleDrag`, `Transfers`): the first use of a member that has to do with it sets
+  `FormData.OleProc`, so other programs do not contain it. One IDropTarget serves every form window (registered with the form at the top) and finds the
+  control under the mouse itself, as VB drag and drop does. The COM objects are records whose vtables hold functions by AddressOf. `Transfers`
+  turns values into what the system passes on and back; the Clipboard uses it too. What the program drags to itself does not go through COM.
+- **The Clipboard:** `Clipboard.cls` over win-lib `SysClip.bas`. `Screen.Fonts` and `Printer.Fonts` come from `FontNames.bas`; the list is read again after
+  WM_FONTCHANGE.
+- **The printer:** `Printer.cls` is a `Visual` like a form, so it draws with the same `Canvas`; what is special to it goes through hooks of `Visual`
+  (`OpenContext`, `CloseContext`, `Inked`, `NextSheet`, `FontFor`, `FaceFor`). `Canvas` counts in the resolution of its device (`SetPaper`), which
+  for windows is the screen's. `PrintData.bas` keeps the open documents, and `Runtime.PrintAtEnd` prints them when the program ends.
+  `SysPrint.bas` holds what is the system's own; `win-lib` and `lin-lib` each have one, as they have a `SysClip.bas`.
+- **`Printer` can be set,** the only one of the predeclared objects (`CodeGen`). A Declare's library name keeps an ending it has (`winspool.drv`).
+- **Timers** are kept in `Timers.bas`; `Tips.bas` shows the tool tips.
+- **What only some programs use** (default button, access keys, labels) is a Friend member of `Control` with an empty body that the class
+  in question fills, so a form with a TextBox carries no CommandButton.
+- **The hooks** `FormLoop` and `FormMessage` in `Runtime.bas` are set by the first form: a program without forms carries none of this.
+- **Optimizing:** a procedure with a handler and more than 200 statements is compiled without LLVM's optimizer: a Sub
+  Main with 400 of them took 50 seconds, now less than one.
+- **Tested:** `FormUse` and `Looks` (`tests/step9/forms`) and m135 are compiled by VB6 and by UBE and run in the VM: events, order, errors
+  and looks differ only on purpose (their READMEs). `tests/step9/forms/names` has the compile errors.
+- **The message loop** runs after Main while a form is loaded; `DoEvents` gives the number of visible forms. Forms belong to the thread that
+  made them: another thread gets error 5.
+- **The order of the work:**
+  1. Inheritance in the compiler. Done (see "Inheritance"; also "Only what is used").
+  2. `.frm` files, the form's life, the message loop; CommandButton, Label, TextBox (Windows). Done.
+  3. Scales, drawing, Print, fonts, pictures, AutoRedraw, `.frx`; PictureBox, Image, graphical buttons. Done (`tests/step9/drawing`, m142 in
+     the VM). `StdPicture.SaveAsFile` and `SetHdc` wait for part 8 (streams).
+  4. Keyboard, mouse, focus, Timer; the other standard controls; control arrays. Done (m144 to m147; the Data and OLE controls come with
+     part 8).
+  5. Menus, MDI, drag and drop, OLE drag and drop, Screen.Fonts, Clipboard, Printer. Done (m149 to m155 in the VM; `tests/step9`: menus, mdi,
+     drag, oledrag, clipboard, printer).
+  6. Linux: X11, the rasterizer, text, the controls' engine.
+  7. The system's events beyond VB6's: first the full list of both systems with the event for each, then the events (mouse wheel, enter and
+     leave come with part 4).
+  8. Components (`23`), type libraries. UserControls inside a program with AsyncRead, PropertyBag, Hyperlink and Licenses are done (see
+     "UserControls"; `tests/step9/usercontrol`, m80 to m83 and m158 to m160), and so are using type libraries ("References") and the
+     ActiveX DLL on both systems ("Components"). Next: ActiveX EXE, making OCX, hosting OCX, property pages, user documents.
+
+### System events (SysInfo)
+
+`std-lib/SysInfo.cls` is the class and the control, `SysWatch.cls` what a thread's objects share, `SysInfos.bas` tells all objects of a thread
+(`Announce`); each system has a `SysEvents.bas`. On Windows a hidden window for each thread gets the messages. On Linux all descriptors of a thread
+(netlink, inotify, timerfd, the buses in `SysBus.cls` and `SysSession.bas`) are in one epoll descriptor, `SysProc.WatchFd`, which DoEvents and the
+waiting for messages look at too.
+
+- **Only what is used:** `If [@Handled]("SysInfo", "NetworkChanged") Then` in std-lib is decided by the compiler (`CodeGen.GenIf`,
+  `Compilation.EventHandled`): without a handler for that event anywhere in the program the part is not made, and what only it uses is not in the program.
+- **Handlers:** an event's LongPtr may be a Long in the handler, as VB6's control has it (`ClassGen.HandlerFits`, `WriteAdapter`).
+- **The end of the session:** SysInfo hears of it first (`SysLin.EndCatcher`), then the forms (`EndNext`, `XEvents.OnSignal`).
+- `Object=...SYSINFO.OCX` in a project needs nothing: the class is built in (`SysInfoLib.` before it is taken away).
+
+### Window events beyond VB6's
+
+The list and the state are in `vb6-lang/26-system-events.md`; the test is `tests/step9/events`.
+
+- **Names of old programs:** `ClassGen.IsNewEvent` names them. A procedure with such a name whose parameters don't fit is an ordinary procedure.
+- **Cost:** all are inside `If [@Handled](...)`, so a program without a handler has none of the code.
+- **WindowMessage** is raised at the start of `FormData.WindowProc`, before anything else looks at the message.
+- **ContextMenu and Help** go upward in `Board.MenuAsked` (what has no window), by Windows' own WM_CONTEXTMENU to the parent, and in `Helps.HelpAsked`.
+  The form is the last: from an MDI child Windows would go on to the frame.
+- **The "?" pointer:** Windows sends WM_HELP for a click on a window inside the form only. A click on the form itself is left in the queue;
+  `Form.ClickedForHelp` takes it and sends WM_HELP, which finds the Label under the mouse.
+- **Dragging on Linux** is done by the window manager. `XEvents` makes Windows' messages of its notices (`TellPull`, `PullTurn`); a changed rectangle is
+  set when the button is let go, as the window manager overrules it before.
+
+- **Two connections to the X server:** libX11's serves the forms. What it does not tell comes over `XWire.cls`, which speaks the X protocol over the
+  server's socket itself: for SysInfo `XNotices.bas` (looked at through `WatchFd`), for fingers `Fingers.bas` (looked at in `XEvents.ReadX` and
+  `WaitForX` through `TouchProc` and `TouchFd`). Both connections can ask about the same windows, after an XSync.
+- **Fingers:** `Touches.bas` (both systems) gets Windows' WM_POINTER... and WM_GESTURE. On Linux `Fingers.bas` makes them of XInput 2. Once a window asks
+  for its fingers the server makes no mouse of them, so what nobody deals with comes back through `WinProc.PlainProc`, and the XTEST extension
+  presses the mouse; that way menus, drags and the window manager see a real one. With Zoom or Rotate the press waits until the finger moves 10 pixels
+  or goes up. A pen's mouse events do come of themselves: each belongs to a stroke (`Entry.Stroke`) and is dropped if the program took that.
+- **Input methods:** `Compositions.bas` (both systems) gets WM_IME_...COMPOSITION. On Linux `InputMethods.bas` makes them of XIM's callbacks, which only note
+  what they are told, as they run inside libX11; `TellComposition` tells it after the event. The text and its end may come in either order.
+  `EditState.Compose` puts the text into the text box, others show it in a small window (`InputMethods.ShowBox`).
+
+### UserControls
+
+What they do is in `vb6-lang/23-components.md`; the tests are `tests/step9/usercontrol` and the measuring projects m80 to m83 and m158 to m160.
+
+- **Two classes for each `.ctl`:** `Mini` is the user's class and inherits `UserControl` (which inherits `Form`: a drawing area with controls on it). `Mini@`,
+  made by the compiler right after it, inherits `VBControlExtender` (which inherits `Control`) and is what the form has: `Dim x As Mini` and
+  `Form1.Mini1` are of this class. It makes the inner object (`[@inner]`) and holds it in `mInside`; the inner one knows it by `mOuter`.
+- **Members** are looked for in the extender, then in the inner class; `Default`, `Cancel` and `Align` first in the inner one (`CodeGen.MemberOwner`, `Late.Find`).
+  The class info of `Mini@` ends with that of `Mini` and where `mInside` is. Error texts leave the "@" out.
+- **Life:** the extender lives as long as the form object. Each load makes the inner object anew (`VBControlExtender.Build`): Initialize, Resize, ReadProperties or
+  InitProperties. Unload hides the form's window, then ends one control after the other: Hide, then it is released.
+- **Show** is a message that the control posts to itself (32770), so it comes after `Form1.Show` returned and before the focus events: after a message
+  `FormData.MessageTaken` tells focus moves only if it was a key or the mouse.
+- **Events** go to two lists: that of the extender (the form's handlers), then that of the inner object (`Runtime.EvNextOuter`).
+- **A form's code is not run while building:** ReadProperties gets what the `.frm` says.
+- **BackStyle 0** (`SeeThrough.cls`): the window has WS_EX_TRANSPARENT, so its container and what lies under it paint into its area too. The order must be from below
+  upward, which Windows does not promise among several such windows, so `Board.Paint` sees to it:
+  - before such a control is painted, `FormData.PaintUnder` paints what is under it and still waits;
+  - after anything is painted, `FormData.PaintOver` has the ones above it painted again, with the windows in them;
+  - its own change begins with what it stands on: `UserControl.Spoil` goes to the container.
+  The mouse is let through by HTTRANSPARENT (`UserControl.IsHit`). What was painted, for HitBehavior 2, is found by comparing the pixels before and after Paint;
+  it adds up until the control changes, as it may be painted over itself.
+- **AsyncRead:** `Downloads.bas` starts a thread for each transfer, which nobody waits for (`Thread.LetGo`). It fills a `Download`, which has a lock; the control is
+  told by a message (32771) and takes the news from there. `SysWeb.bas` of each system does the transfer. To stop one, its handle or
+  socket is closed under it.
+- **Messages between threads on Linux:** the tables of windows belong to a thread, so `PostMessage` to another thread's window goes through one inbox for the
+  program (`XEvents.PostAway`), and wakes the thread the window belongs to.
+- **AddressOf-like calls between modules** (`DownloadProc`, `ControlProc`) keep the code of what a program does not use out of it.
+
+### Forms on Linux
+
+The shared code of forms and controls speaks to the module `Win32`. On Linux that module (`std-lib/lin-lib/Win32.bas`) has procedures with the names,
+parameters and meaning of Windows' functions. Behind it stand these parts, each in files of its own in `std-lib/lin-lib/`:
+
+| Part | Files | What |
+|-----|-----|-----|
+| Windows | `Win32.bas`, `XWindows.bas`, `WinPos.bas`, `WinParts.bas`, `WinProc.bas`, `WinData.cls`, `WinKind.cls` | the tree of windows, messages, focus, places and sizes, painting, timers |
+| X11 | `XLib.bas`, `XServer.bas`, `XEvents.bas`, `XScreens.bas` | the connection, its events as Windows messages, monitors |
+| Boxes | `Boxes.bas`, `Desktop.bas`, `SysKeys.bas` | MsgBox, InputBox, the box of an unhandled error; AppActivate, SendKeys |
+| Drawing | `Gdi.bas` and what it needs | device contexts, pens, brushes, bitmaps, regions, lines and shapes, blits, icons, metafiles, with GDI's exact pixels |
+| Text | `GdiText.bas` and what it needs | fonts through fontconfig and FreeType, metrics, TextOut, DrawText, the list of fonts |
+| Controls | `EditBox.bas`, `ListBoxes.bas`, `ComboBoxes.bas`, `Buttons.bas`, `ScrollBars.bas`, `Frames.bas`, `MenuBars.bas`, `MdiClient.bas`, `ToolTips.bas` | Windows' own kinds of window |
+
+- **A control is a window procedure:** `Public Function EditProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr`,
+  used by AddressOf. It answers the messages, sends the notifications (WM_COMMAND, WM_CTLCOLOR..., WM_DRAWITEM) and has the styles of Windows' class
+  with the classic look (no themes), at any DPI. It uses nothing but `Win32.` functions (with Windows' meaning) and std-lib. So the same file
+  can be compiled for Windows, where it is compared with Windows' real control: same messages in, same answers, notifications and pixels out.
+- **A held scroll bar** of a window is followed in a loop of its own (`Frames.Follow`), as in Windows, until the button is up: the control's own code never hears
+  of that button. The caption, menus and drags do the same.
+- **Its state** is an object of a class of its own, whose address is kept with `SetWindowLongPtrW(hWnd, 0, ...)` (each class has 8 bytes of its own);
+  it is made at WM_NCCREATE and let go at WM_NCDESTROY.
+- **A needed Windows function that `Win32` does not have yet** is added to both modules under Windows' name.
+- **Handles** of windows are X11's ids: every window, also a control, is a real X window, so that other libraries can use it. But all drawing goes
+  into one picture in memory for each top window; what changed is put on the screen when the program waits for messages, or a moment later.
+- **Handles of GDI objects** are numbers from a table (`GdiHandles.bas`), always below 2^31, so an hDC also fits a Long. A number carries
+  a check, so a handle that was already deleted is refused quietly, as Windows does, instead of reaching freed memory.
+- **Threads:** a form belongs to the thread that made it, so each thread that has windows has its own X connection, windows, focus and
+  messages (`PerThread` variables). Only the list of top windows is shared, under a lock: a helper thread shows what was drawn while the
+  program is busy.
+- **Monitors:** libXrandr is loaded when it is there. The main monitor's corner is 0,0 as on Windows, so X's root coordinates are moved
+  by `OriginX` and `OriginY` on the way in and out.
+- **Activation** uses the X server's own time (`ServerTime`), else window managers refuse the focus to a window opened by a program.
+- **Signals:** SIGTERM and SIGHUP ask the forms to close (`QueryUnload` with vbAppWindows).
+- **Only what is used:** a program carries a control's code only when it has the control: the shared code asks `Win32.EditClass()` and so on for the
+  name of the class, which on Linux makes the class known on the way.
+- **Tests:** what is compared on Windows runs there with the control's or drawing's own test program (`tests/step9/linux/`); the forms' tests run on Linux in
+  the VM "UBE Build Mint".
+
+## Dates
+
+- **Storage:** a Double (`TY_DATE`, `double` in LLVM): days since 1899-12-30. `IsFloat` is true for it, so it takes the
+  ways of a Double everywhere; `Convert` to a Date checks the range (error 6), and every result that is a Date goes
+  through it. In a Variant the type word is 7.
+- **Rules:** `Compilation.FractionResult` and `TextOperand` for typed operands, `VariantOps` for Variants (m114).
+- **Literals and constants:** `Lexer.ReadDate` takes `#...#` when what is between looks like a date, else the `#` is the
+  one of a file number. `DateText.bas` reads literals and text and writes text with the `Sf` functions, so that the seed
+  gives the same bits. std-lib's `Dates.bas` does the same at run time; `DateUse` compares the two.
+- **Tested:** `DateOps.bas` (m114) is compiled by VB6 and by UBE and differs only on purpose (its README). `DateUse` checks
+  the text forms, literals, constants, places a Date is kept in, ranges, loops and threads; `DateErr` the compile errors.
+
+## Date functions
+
+- **Where:** `DateTime.bas` is VB6's module of that name. `Dates.bas` has the calendar and the weeks, `Clock.bas` the clock,
+  `Date$`, `Time$` and their statements; both are Internal. The system's part is `SysClock`, `SysSetClock`, `SysFirstDay`,
+  `SysFirstWeek` and `SysYearFirst` in SysWin and SysLin (on Linux from the locale table, see "Format").
+- **`Date$` and `Time$`** are other procedures than `Date` and `Time`: `CodeGen.NamedProc` gives `Clock.DateText` and
+  `TimeText` for the name with `$`, when read and when assigned to.
+- **Timer** is a Single by type, but in an expression a Double with whole milliseconds, as VB6 has it (`Clock.TimerValue`).
+  `HoldVariant` and `ToStringValue` make it a Single when Timer itself goes into a Variant or a text.
+- **The calendar** (`Calendar = vbCalHijri`) is kept in the thread's block (`TB_CALENDAR`). `CalNumber`, `CalSplit` and
+  `CalMonthDays` are `DayNumber`, `DaySplit` and `DaysInMonth` in the thread's calendar; whatever a program sees goes
+  through them. Literals and the compiler are always Gregorian.
+- **DateAdd** counts whole seconds when the date is one of a whole second, so `DateAdd("h", 1, #10:00#) = #11:00#`; other
+  dates keep their part of a second.
+- **Tested:** `DateFns.bas` (m115) is compiled by VB6 and by UBE and differs only on purpose (its README). `DateFnUse` checks
+  what UBE has beyond VB6: early years, large numbers, every day of both calendars, ISO weeks 1583 to 2400, threads with
+  their own calendar. `ClockSet` sets the clock and runs only in a virtual machine.
+
+## Format
+
+- **Where:** `Strings.bas` has the functions, `Formats.bas` (Internal) the engine. `Scan` cuts a format into tokens, kept on
+  the stack while they fit; `PutNumber`, `WriteDate` and `PutText` write the three kinds of format, `PutPicture` the
+  pictures Windows uses for dates and times, `FormatLayout` the layouts of FormatNumber and its kin.
+- **Digits** are always worked on as decimal text (`ValueDigits`, `TextDigits`, `RoundDigits`), so nothing is lost of
+  LongLongs, Decimals and numbers in texts.
+- **The user's settings** come from `SysLocale(What)`. `LocaleText` keeps the texts for the whole program until `SysLocaleAge`
+  changes; the exchange is atomic, so threads need no lock.
+- **Linux** has a table of Windows' values, `lin-lib/LocaleTable.bas`: one text per locale and one per set of names.
+  `tools/locale-table/` makes it on a Windows PC (how is said at the top of `make-table.pl`); it is only needed to renew the
+  table, never to build UBE. The table makes a Linux program that uses Format about 350 KB.
+- **For the table** the compiler reads long constants in linear time: `Lexer.ReadString` takes pieces instead of
+  characters, `ConstValue` counts only steps from one constant to another as depth, so any number of pieces may be joined,
+  and `StringConst` writes a text of `LONG_TEXT` characters or more once per module.
+- **`StrTake`** takes over the memory of a new string instead of copying it.
+- **Tested:** `FormatFns.bas` (m116) is compiled by VB6 and by UBE and differs only on purpose (its README). `FormatUse`
+  checks what UBE has beyond VB6 and that memory stays flat.
+
+## Files
+
+- **Where:** `Files.bas` has the file table, opening, buffers, positions, locks and text in and out; `FileRecords.bas` Get and
+  Put; `FileSystem.bas` the functions and statements for files and folders, with `Folders.bas` (Internal) below it. What
+  differs per system is `SysFiles.bas` in `win-lib/` and `lin-lib/`.
+- **Syntax:** `Parser.ParseFile` reads every file statement. Those that are plain calls become `ND_LIBPROC` nodes, a call of a
+  library procedure by name that a program's own names cannot hide. Print #, Write #, Input # and Get/Put have nodes
+  of their own (`ND_PRINT`, `ND_INPUT`, `ND_GETPUT`), as each item is handled by its type.
+- **Print # and Write #** collect the whole statement before the file gets it, so a failing item leaves no half line.
+- **Get and Put:** the compiler writes one constant per Type (`udtf.` and its name) that says where each member lies in memory
+  and what it is in a file. `FileRecords.bas` walks it; single values and arrays use the same words.
+- **The program's end** calls the hook `FilesAtEnd`, set by the first Open, so programs without files carry none of this.
+- **Linux:** share modes are locks on marker bytes far beyond the file's end, and every read and write of a record asks for
+  others' locks first. Names are looked up without case only when the exact name is not there.
+- **The Windows console** (`CON`) is written with WriteConsoleW and read with ReadConsoleW, so every character comes through.
+- **Tested:** `FileFns.bas` (m117) is compiled by VB6 and by UBE and differs only on purpose (its README). `FileUse` checks
+  what UBE has beyond VB6, the flush at the end of a program and that memory stays flat; `FileErr` and `FileSyntax` the
+  messages. Locks between two processes, and typing into a console read through `CON`, were checked by hand-made runs.
+
+## Interaction and Information
+
+The parts that do not depend on the system are in `Interaction.bas`, `Information.bas` and `Conversion.bas` (`Error`); what each
+system does its own way is in `SysProc.bas` of `win-lib` and `lin-lib`, two modules with the same procedures (the environment, starting
+a program, the settings, `Beep`, `DoEvents`, the input method).
+
+- **Erl** costs nothing while no statement fails. The compiler keeps the last line number written before each statement; the error
+  block of a statement in a procedure with a handler stores it in the thread block (`TB_ERL`, beside the rest of Err, so that
+  Class_Terminate leaves it alone too). A procedure without line numbers stores 0 in one place. When a called procedure failed, that is
+  the line of the call; VB6 gives 0 there.
+- **LastError** is an object like Err's: it keeps nothing itself, its members read three more fields of the thread block, which every
+  raise fills (`LastErrorSet`).
+- **Environ** gives what the program was started with. Windows makes the copy at the start (`SysStart`); on Linux the texts that the
+  system laid beside the arguments stay as they are, so only their place is kept.
+- **Settings** on Linux are a text file for each program. A save writes a new file that takes the old one's place, under a lock on the
+  folder, so neither threads nor programs lose each other's settings. Deleting a section also deletes those under it (`up\under`), as
+  the registry does. On Windows `DeleteSetting` refuses names that start or end with `\` or have `\\` in them: those would mean the
+  key above, with other programs' settings.
+- **Shell** on Linux splits the text as Windows does, also for a path with blanks and without quotes. Programs that have ended are asked
+  for by the next `Shell` or `DoEvents`, else they would stay in the system's list.
+- **MsgBox, InputBox, AppActivate and SendKeys** are in each system's `Desktop.bas` and `SysKeys.bas`, over the shared `DesktopData.bas`.
+  On Linux the boxes are windows of UBE's own (`Boxes.bas`, "Forms on Linux"). On Windows InputBox describes its box to the system in
+  memory, in units that follow the size of the letters. The Help button of a MsgBox gets a number, not an address: Windows cuts it
+  to 32 bits. SendKeys works out all keys first and sends them in one go, so a fault in the text sends nothing and keys typed
+  meanwhile do not come between; Caps Lock is off during it and the lock keys are afterwards as they were. AppActivate looks among the
+  windows that can be used first, then among the hidden ones.
+- `IMEStatus` follows VB6's code (`vb6-RE`) but has been run only with a Danish Windows, where it is 0; Chinese, Japanese and Korean are
+  not tested.
+- MsgBox and InputBox of a program made for unattended use come with App (step 7.6).
+
+Tests: `Inter` (the same source as VB6's run m123), `InterLin` (Linux), and `Dialogs` and `Keys`, which take the focus and so run only in a
+VM. `Dialogs` is VB6's measuring program m46 in 64 bits.
+
+## App
+`vb6-lang/24-app-and-globals.md`. `App.cls` is predeclared and cannot be made or Set; what the program can change is kept once in
+`AppData.bas`, behind a lock. What the project file says comes as constants that only std-lib sees (`ProjectTitleText`,
+`ProjectMajor`, `ProjectUnattended` ...: `CodeGen.ProjectValue`).
+
+- **PrevInstance:** a program that names it marks itself before Main (`AppData.AppStart`): on Windows a named mutex made of the
+  program's path, on Linux a lock on a file in `XDG_RUNTIME_DIR`: exclusive if possible, else shared, so a third start still sees
+  the second when the first has ended.
+- **Version resource:** `compiler/ResFile.bas` makes it when the project has version lines, as VB6 writes it (see "Resources"). `AutoIncrementVer` is left to the IDE: a compiler that changes the project it reads would build something else
+  every time.
+- **Unattended programs** show no box, an unhandled error's neither: the text goes to the system's log.
+- Tests: `tests/step7/AppUse`, `vb6-lang/measure/m124-app` (the same source in VB6 and UBE, in the VM: it writes to the event log).
+
+## Resources
+`vb6-lang/24-app-and-globals.md` "Resources". `ResourceList.cls` holds the resources of a program: it reads the `.res` file of `ResFile32=`, and
+`ResFile.bas` adds the program's icon (number 1, its images from 30001, as VB6) and the version.
+
+- **Windows:** all of them go to `lld-link` as one `.res` file. **Linux:** `TreeText` writes the same tree of types, names and languages as a
+  constant, `@ube.resources` in the section `.ube.rsrc`, and only when the program reads resources (when std-lib's `SysRes` is wanted).
+- **Reading:** std-lib `Resources.bas` walks the tree, on Windows the one in the program's memory; `SysRes.bas` (win-lib, lin-lib) says where it is
+  and what the user's language is. Pictures become the bytes of a bitmap, icon or cursor file, which `StdPicture` reads as from a disk.
+- **Names** are put in upper case by the compiler, as Windows looks them up.
+- **Two of the same** type, name and language are a compile error (VB6 only says that the build failed); so is a file that is missing or broken.
+- Tests: `tests/step7/resources`.
+
+## The Console object
+`vb6-lang/25-console.md`. `Console.cls` is predeclared and can also be made with New; each object only knows whether it is shown.
+`ConsoleData.bas` has what they share: the number of shown objects, the input that was read and not used, the colors.
+`SysConsole.bas` of win-lib and lin-lib have the rest.
+
+- **Input** is one buffer of UTF-8 bytes, also from a console, so ReadLine, AtEnd, InKey and ReadKey can take turns. One thread
+  reads at a time (`InGate`): the others sleep, and InKey gives "" at once. A line that ends with CR does not wait for the LF: it is
+  skipped when it comes.
+- **Windows:** the first Show of a windowed program without a standard output calls AllocConsole; standard handles that were given
+  stay, and no standard error is made, so an unhandled error shows its box and not a line in a window that closes. Keys come from
+  ReadConsoleInputW. The 16 colors are console attributes; RGB values are sequences, which the console takes only while there are
+  any (`ENABLE_VIRTUAL_TERMINAL_PROCESSING`).
+- **Linux:** the first InKey or ReadKey makes the terminal give keys at once without echo. ReadLine, AtEnd, the last Close and the
+  end of the program (`Runtime.ConsoleAtExit`) give its settings back, and so do handlers for HUP, INT, QUIT, TERM and TSTP, which
+  then let the signal do what it did before. A handler that does nothing for SIGPIPE keeps a program alive whose output nobody
+  reads; programs it starts do not inherit it, as they would SIG_IGN.
+- Tests: `tests/step7/ConsoleUse` (pipes), `ConsoleWindow` (a window of its own on Windows: types into its own console and looks at
+  the screen), `ConsoleTerm` and `ConsoleKeysEnd` with `console-terminal.py` (a Linux terminal).
+
+## Names of libraries
+`VBA.`, `VB.`, `VBRUN.`, `stdole.` and the project's own name before another name go away once all declarations are known
+(`Compilation.DropQualifiers`), so nothing after it knows them. All four mean std-lib as a whole. When the program has something
+of the same name, the library's name gets a mark (`STD_MARK`) that the lookups understand: `VBA.Left$` in a program with its own
+Left. `VBA.Array` counts from 0 whatever Option Base says. A program that has something named VBA itself keeps it.
+Tested with `tests/step7/qualifiers`, which VB6 compiles too (m125).
+
+std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a name means the same as `VBA.`.
+
+## Names and type characters
+
+- **Words of the language:** `Parser.ReadNewName` refuses them as names of variables, constants and parameters. A name in brackets
+  keeps a mark (`SourceModule.MarkBracket`), so that the parser does not take `[If]` for the word.
+- **Names of functions:** `Compilation.CheckNames` runs once at the end of `CollectDeclarations`. It hashes the names of all
+  functions a program sees (built in, std-lib's with its Property Gets, the program's own) and looks up every variable,
+  constant, parameter and Enum member of the program. The rule and what is free: `vb6-lang/01-language.md`, "Identifiers
+  and type characters". std-lib itself is not checked.
+- **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
+  type of what it names.
+- **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.
+
+## Fixed-length strings
+
+`String * n` is a type of places only: a variable (also Static, a module's, a class's Private field),
+a Type member, an array's elements. Its n UTF-16 units are stored inline (2n bytes, aligned to 2, no
+header), U+0000 at the start. Each length is one type, `TY_FIXSTR` + an index into Compilation's table
+of lengths. As in VB6 the length is a whole number or a constant's name (an expression, a sign or
+parentheses are syntax errors there), and it is not allowed for a parameter, a Function's or
+Property's result, a Const or a class's Public variable; these are reported and the line is read on as
+`As String`. The parser keeps the length's node (`TY_FIXPEND`); `Compilation.ResolveTypes` works the
+lengths out before any layout: the module's declarations and Types first, then each procedure in order,
+so a procedure's own `Const` counts and a local of the same name hides a module's constant. The length
+is 1 to 536,870,911 (1 GB of characters); VB6's cap of about 65,526 is lifted (00-foundations.md).
+
+Inside the code generator a fixed-length place is like a Type: its value is its storage's address. The
+only change at the boundary is in `Eval`: whatever reads a fixed place gets an ordinary String, a
+temporary (`Runtime.StrFromFixed`), so comparisons, `&`, Len (n), LenB (2n), Like, Select Case and
+every String parameter ByVal work unchanged. Writing goes through `Runtime.StrFixSet`, the LSet rule:
+an assignment (`f = 12` is "12  "), LSet and RSet pad with spaces or cut. Given ByRef to a String
+parameter, the callee gets a String with the value, and after the call returns without an error it is
+written back by the same rule (VB6 measured: `"longer text"` comes back as `"long"`; nothing is written
+back after an error; the same place given twice gets two copies, the last written back wins). The
+Mid statement works this way too. A Type holding one is copied as bytes (nothing to free). `ReDim`,
+`ReDim Preserve` and `Erase` give zeros. Every result was measured in VB6
+(`vb6-lang/measure/m87-fixstr`). Tested in `tests/step4/fixstr/` (FixStr, and FixLeak for memory) and
+the FixStr error files.
+
+Large locals: the storage of a Type or `String * n` larger than 64 KB (a local, a Function's result, a
+temporary, a thread's result) is kept on the heap, not the stack, which is about 1 MB on Windows (a
+`String * 1000000` local stopped the program with a stack overflow, no message). `AllocUdt` lists it;
+the procedure makes it zeroed in its entry block before anything else (when that fails, what was made
+is freed and the procedure returns error 7 to its caller) and frees it on both ways out. Tested in
+`tests/step4/fixstr/` BigLocal (40 calls deep with 2 MB each; flat memory over 5,000 rounds) and BigFail
+(error 7 under a memory limit, on Linux).
+
+## Events
+
+`Event`, `RaiseEvent` and `WithEvents` between UBE objects, as VB6 does them (measured in
+`vb6-lang/measure/m88-events`: `results.txt` for what happens at run time, `compile-checks.txt` for
+what VB6 refuses).
+
+The language:
+
+- `[Public] Event Name(parameters)` only in a class; always Public (`Private Event` is an error, as
+  VB6). No Optional, no ParamArray, no fixed-length String, no user-defined type (VB6 refuses these; a
+  COM sink receives an event through IDispatch, where a Type cannot go), no result. The name is not
+  Class_Initialize or Class_Terminate, and not given twice; a Sub may have the same name.
+- `RaiseEvent Name[(arguments)]` only in the class that declares the event, with the event's
+  arguments by position (no names, as VB6), passed like a call's: ByRef a variable itself, ByVal a
+  value. It may be written anywhere in the class: Class_Initialize (no sink can be there yet), a
+  Function, a Property.
+- `Private|Public|Dim WithEvents Name As Class` only as a variable of a class, outside procedures. No
+  array, no `As New`, and the class must have an event (VB6: "Object does not source automation
+  events").
+- A handler is the procedure `Variable_Event` of the class that has the variable (the letter case does
+  not matter). It must be a Sub with the event's parameters: as many, each with the same ByVal/ByRef
+  and type; their names may differ. It may be Private, Public, Friend or Static, and it can also be
+  called as an ordinary Sub. VB6's IDE reports a wrong one ("Procedure declaration does not match
+  description of event or procedure having the same name"); UBE does too. (VB6's /make drops an empty
+  handler without looking at it; UBE checks every handler, empty or not.) An event without a handler
+  is ignored.
+
+What happens (all measured):
+
+- The source calls every connected handler, in the order the variables were connected. `Set W = x`
+  first lets go of the old source (W's connection is removed), then connects to x at the end of x's
+  list; `Set W = W` therefore moves W to the end.
+- During an event the list can change: a handler that is removed before its turn is not called; a
+  variable connected during the event (also `Set W = W` in its own handler) is called in the same
+  event, at its new place. A handler may raise events again (the inner event runs to its end, then the
+  outer one goes on).
+- ByRef arguments are the same places for every handler: what one handler writes the next one sees,
+  and the raiser too. ByVal arguments are worked out once; each handler gets its own copy.
+- The source does not keep the handlers' objects alive: `Set c = Nothing` ends c (Class_Terminate)
+  even while c's variable is connected, and c is not called again. A WithEvents variable keeps its
+  source alive, as any object variable.
+- A WithEvents variable given to a ByRef parameter is passed as a copy: the callee's `Set` does not
+  change it (VB6 measured).
+- `Set W = x` where x's class only implements W's class gives error 459, "Object or class does not
+  support the set of events", and W keeps what it had (the events belong to the class, not to its
+  interface).
+- An error a handler does not handle ends the program as in an event procedure (00-foundations.md
+  "Unhandled errors and errors in event handlers"): the message, exit code 1. `End` in a handler ends
+  the program. The error does not reach the RaiseEvent's caller.
+- Events run on the thread that raises them.
+
+How the code does it:
+
+- **The source.** A class with events has one more hidden field, right after its interface pointers
+  (`Compilation.EventListOffset`): the address of its list of connections, 0 until the first one. The
+  list is made by `Runtime.EvAttach` (two threads at once: a compare-exchange, the loser's is freed)
+  and freed by `$destroy`. It holds a lock, the number of entries, the last serial number given, and
+  the entries in the order they were connected: (the handler's object, its handler table, its serial
+  number), 24 bytes each. Each new entry gets the next serial number; a removed one is taken out at
+  once (the entries after it move up), so the list is never longer than its live connections, also
+  while threads raise through it all the time.
+- **The sink.** A class with a WithEvents variable W has a constant table `Class.$ev.W`, one entry per
+  event of W's class in declaration order: the handler, or null. Its handlers are ordinary procedures:
+  `i32 @"Class.W_E"(ptr %tb, ptr %me, parameters...)`.
+- **Set of a WithEvents variable** always goes through `@"Class.set.W"` (also the Set slot of a Public
+  one): it checks the new object's class (459), removes W's entry from the old source's list
+  (`Runtime.EvDetach`, by object and table), stores, adds an entry at the end of the new source's
+  list (`Runtime.EvAttach`), and releases the old source.
+- **RaiseEvent** works out the arguments once, then (when the list exists) calls `Runtime.EvNext`
+  again and again, keeping the serial number of the last entry it called: under the list's lock
+  EvNext finds (by halving) the first entry after that number, then the first from there whose table
+  has a handler for this event, and takes a count on that object, but only if the object's count is
+  not 0 (a compare-exchange: an object being destroyed is skipped). The handler is called through the
+  table with the object as `%me`, the object released, and its status checked: not 0 goes to
+  `Runtime.EventEnd`, which reports and ends the program. The lock is never held while a handler runs.
+  An entry removed before its turn is not reached; one added during the event comes after every
+  number given before, so it is reached.
+- **The sink's end.** `$destroy` removes every connected WithEvents variable's entry before the fields
+  are released. In a class with Class_Terminate this happens right after Class_Terminate, before the
+  check whether Class_Terminate kept the object: until then another thread's EvNext may still take a
+  count (the object holds one while Class_Terminate runs), and then the object lives on until that
+  count is released. Without Class_Terminate the count is already 0, so EvNext cannot take one.
+- Tested in `tests/step4/events/`.
+
+## AddressOf
+
+`AddressOf Name` or `AddressOf Module.Name` gives the address of a procedure that code outside UBE
+can call with the system's C calling convention (Win64 on Windows, System V on Linux). What VB6
+refuses is measured in `vb6-lang/measure/m89-addressof/compile-checks.txt`.
+
+The language:
+
+- The name is a Sub, a Function or a Property Get of a standard module of the program, Private ones
+  only from their own module (as VB6). A class's procedure and a Declare are refused (as VB6); so is a
+  std-lib procedure. A name in two modules needs its module's name. No parentheses after the name.
+- The value is a LongPtr and may stand in any expression, not only as an argument (owner's decision
+  "Anywhere", `vb6-lang/old-vision.md`): it can be kept in a variable, an array or a Type, and
+  compared. Every `AddressOf` of one procedure gives the same address, from every module. A Long,
+  Integer, Byte or Boolean cannot hold it (an error at compile time: 64-bit, use LongPtr).
+- What a caller outside UBE can give and take (UBE checks it; VB6 checks nothing, and a wrong one
+  crashes there): parameters that are numbers or Booleans, ByVal or ByRef (ByRef is the
+  address), and ByRef Types that hold no String, object or dynamic array; a result that is a
+  number or a Boolean, or none (a Sub). A Boolean, Integer or Byte result reaches the caller widened to
+  32 bits (Boolean and Integer with their sign), as C callers may read the whole register.
+
+What happens:
+
+- A callback may come on any thread: the program's, one it started with `CallNew`, or one UBE did not
+  start (`CreateThread` or `pthread_create` with `AddressOf`, a library's own thread). VB6 crashes on
+  such a thread; in UBE it works, with its own `Err` (03-threads.md "Threads in VB6").
+- An error the callback does not handle ends the program as in an event procedure: the message, exit
+  code 1. `End` in it ends the program. Neither ever goes back into the code that called it.
+
+How the code does it:
+
+- **The thunk.** `AddressOf P` makes a function `P.$cb` (once per module; `linkonce_odr` in a comdat
+  for a Public P, so the linker keeps one and every module gets the same address; `internal` for a
+  Private one) with P's parameters as the C caller passes them. It calls `Runtime.CallbackBlock` for
+  the thread's block, calls P with it, and on a status not 0 calls `Runtime.EventEnd`; then it
+  returns P's result.
+- **The thread's slot.** Every thread's block is also in a slot of its own thread (Windows: a
+  fiber-local slot, `FlsAlloc`, as only that one has a destructor; Linux: `pthread_key_create`). The
+  entry makes the slot right after `ProgramStart` (`Runtime.TlsStart`) and puts the first thread's
+  block in it; `ThreadEnter` puts each new UBE thread's in, and `ThreadExit` empties it before the
+  block is freed.
+- **A thread UBE did not start.** `CallbackBlock` finds the slot empty, makes a block, marks it
+  foreign (`TB_FOREIGN`) and puts it in the slot. When that thread ends the system calls the slot's
+  destructor `@ube.threadgone` with the block, which calls `Runtime.ForeignEnd`: a foreign block is
+  freed (UBE's own threads have emptied their slot by then; the first thread's block lives until the
+  program ends). Measured: 64,000 foreign threads stay at 2.7 MB; without the free they reach 7.9 MB.
+- Tested in `tests/step4/addressof/`.
+
+## Stop
+
+As VB6 in a compiled program (measured in `vb6-lang/measure/m14-stop`): `Stop` shows "Stop statement
+encountered", then ends the program as `End` does: nothing after it runs, no Class_Terminate, exit
+code 0, on any thread (the whole program ends), also under an error handler.
+
+- The message goes where an unhandled error's goes (`SysShowError`): the console's error output in a
+  program with a console; otherwise VB6's box, with the project's name as title, an exclamation icon
+  and OK (seen side by side with VB6's). On Linux, the error output.
+- The parser makes an `ND_END` node with Flags 1; the code calls `Runtime.StopMessage`, then does what
+  End does (status 2).
+- In the debugger (later) Stop will break instead.
+- Tested in `tests/step4/stop/`: StopTest and StopThread by the test runs; StopGui (no console) by
+  hand, its box seen and OK pressed, exit code 0.
+
+## The standard library
+
+Everything above the building blocks is UBE code in `../std-lib/` (the project UBECore): string memory, concatenation,
+conversions, Err, the console, threads. The compiler knows only the names it calls (for example
+`StrConcat`, `ErrRaise`). A name used in std-lib is looked up in std-lib only, so a program's own procedure
+or variable never takes the place of one std-lib calls (program names still shadow std-lib's for the
+program). Module names follow the same rule: a program may have its own module or class named as one
+of std-lib's (`Strings`, `ErrObject`), as a VB6 project may have a module named as one of VBA's. The
+program's code then reaches its own, std-lib's code its own. Std-lib's symbols start with `std~` (a
+character no name can hold), so the two never meet when linking. Two modules of one name in the
+program are a compile error, as in VB6 (`tests/step3/shadow`). Code in `std-lib` may use a few low-level forms that user programs cannot (reading
+and writing memory at an address); they are refused outside `std-lib`. `win-lib` and `lin-lib` hold the
+system calls, through `Declare`.
+
+## The compiler program
+
+- Written in the VB6 subset UBE compiles: modules, classes, UDTs, arrays, Long, String, Boolean. No
+  Variant, no Collection, so UBE can compile it early.
+- **No global mutable state.** All state lives in objects passed along: one `Compilation` object per run,
+  and one parser, binder and code generator per module. That keeps it thread-safe, so the UBE build can
+  parse and generate modules on several threads (`#If UBE Then`); the VB6 seed runs them one after
+  the other (`UBE = 0` in the seed's `.vbp`).
+- **Stages:** read the project, lex and parse each module, bind names and types across modules, write
+  one LLVM IR text file per module, then `clang -c` each one (in parallel) and link with `lld-link`
+  (Windows) or `ld.lld` (Linux).
+- **Errors:** a procedure reports its first compile error only; the code after it is not made, so
+  what would follow could be an error of the compiler's own making. Other procedures and modules go on.
+- **Speed:** `&H` and `&O` literals were checked against 2^1000 written out in decimal, about 55 ms
+  each; with std-lib's case tables that made a build take 19 s. They are now checked against the size's
+  own power of two (1.8 s).
+- **Host:** the few services the compiler needs from the system (console, files, running a tool,
+  environment) are in one module, `Host`. The seed's copy uses VB6 and kernel32
+  (`../host/windows/HostSeed.bas`). The UBE builds use std-lib and Declares: `../host/windows/HostWin.bas`
+  (the Windows API; CreateProcessW runs the tools) and `../host/linux/HostLin.bas` (the C library;
+  `system` runs the tools through `/bin/sh`, so `Quote` gives a word in single quotes there). All three
+  read a source file the same way: a byte order mark is skipped, then the text is UTF-8 when it is valid
+  UTF-8, else the ANSI code page (Windows-1252 on Linux). They write UTF-8, and the console gets what
+  std-lib's Console gives (UTF-16 to a console, UTF-8 to a pipe). So the seed and the UBE builds make the
+  same program of the same source (`tests/step3/BomAnsi.bas`, `Utf8Src.bas`). A tool that cannot be
+  started is reported and gives -1.
+- **Target:** without `-target` a program is made for the system the compiler runs on. Each system
+  makes programs for both: `clang` is always given the target, and the Linux side needs only
+  LLVM's own tools.
+- **Same bytes every time:** `lld-link` gets `/Brepro` (no time stamp), so building the same program
+  twice gives the same file. That is what lets the fixed point below be checked with a byte compare.
+- **Temporary files** go to `%TEMP%`, `$TMPDIR` or `/tmp`, in `ube-<process id>`, removed after the
+  build with its `stub` folder (the Linux stand-ins); `-keep` keeps them.
+
+- **Object files kept** (`ObjectCache.bas`, not in the seed): clang takes most of the time of a small program, and nearly all of it goes into
+  std-lib's modules, whose LLVM text is often the same as the last time. So the object files are kept, on Windows in `%TEMP%\ube-objects`, on Linux in
+  `~/.cache/ube-objects`, under a name worked out from the LLVM text, clang's options, and clang's own size and date. There is a folder for each
+  day; a file used again moves to today's, and folders older than three days are deleted. Nothing depends on them: they may be deleted at any time,
+  and when anything goes wrong with them clang simply runs. The program made is the same, byte for byte.
+- **Names** of procedures and variables are found through lists by a number made from their letters (`Compilation.NameSlot`).
+- **Measured** (2026-12-28, busy PC): a program with a form 9 to 11 s before, 2.3 to 3.6 s now when it was made before; the compiler itself 48 s
+  before, 7 s now.
+- **Size:** clang makes everything with `-O2`. Tried for the forms' side: the mark `optsize` on each procedure makes a program 7% smaller, `minsize` 13%
+  (`-Os` alone does nothing for LLVM text), which is not worth the slower code. A Linux program with one MsgBox has 2 MB: windows, text and drawing.
+
+## Small blocks
+
+`std-lib/win-lib/SmallBlocks.bas` gives out memory of up to 512 bytes (strings, objects, small arrays); larger blocks come from Windows' heap. Each
+thread has lists of free blocks of its own for each of 32 sizes, so threads do not wait for each other at every string. Lists are passed on
+whole to a store shared by all threads and come back from it, so a thread that only frees what others made does not collect memory.
+The lists lie in front of the thread's own block, the store in the first page of the range: an array of a module or a PerThread one
+would need memory itself first. A call without a thread block (the first moments of a thread) goes to the store directly.
+On Linux the C library's own allocator works in this way already.
+
+The compiler on many threads spent about 40% of its time in Windows' heap; with this it is 5%.
+
+## Building UBE, with no scripts (owner, 2026-12-26)
+
+Anyone with VB6 and LLVM builds the final compiler from the source with these steps alone:
+
+1. Open `bootstrap\UBE.vbp` in VB6 and make it. That gives `builds\ube-seed.exe`, the 32-bit seed. Its
+   project file makes it a console program (`[VBCompiler]` `LinkSwitches=/SUBSYSTEM:CONSOLE`), so it
+   prints its messages where it is started.
+2. `builds\ube-seed.exe bootstrap\UBE64.ube builds\ube.com` makes the 64-bit Windows compiler for a terminal,
+   and `builds\ube-seed.exe bootstrap\UBE64NoConsole.ube builds\ube.exe` the same without a console window (for
+   an IDE that reads its messages through pipes).
+3. `builds\ube.com bootstrap\UBELinux.ube builds\ube -target linux` makes the Linux compiler.
+
+`builds\` holds only the latest stable build of these four. They find `std-lib\` one folder up.
+
+The four project files in `bootstrap\` (`UBE.vbp`, `UBE64.ube`, `UBE64NoConsole.ube`, `UBELinux.ube`)
+list the same compiler modules from `compiler\`; only the `Host` module differs (`host\windows\HostSeed.bas`
+for VB6, others for the UBE builds). A `.ube` file has the form of a `.vbp`, plus `Console=Yes` or `No`.
+
+Checked (2026-12-26): the 64-bit compiler made by the seed makes the same IR as the seed for every
+test (both targets) and the same program files byte for byte. Built by itself it gives the same file
+again: `ube.com` from the seed and `ube.com` from `ube.com` are identical (a fixed point), as is the
+one `ube.exe` (no console) makes. The Linux compiler on the Mint VM (LLVM 18) makes the same IR as
+`ube.com` for the tests and for the compiler itself, reaches its own fixed point, and makes Windows
+programs; a Windows compiler made on Linux builds `ube.com` byte for byte.
+
+The UBE builds do each stage's jobs (parse, generate, clang) on up to 16 threads, fewer when the PC has
+fewer processors (`Host.ProcessorCount`); the seed does them in order. Each job writes only its own
+results, which are taken in module order, so the seed and the threaded compiler make the same files
+and messages (checked: the same IR for every test, the fixed point holds, eight threaded self-builds
+alike). A self-build takes 7.3 s on this PC (13.3 s in order) and 12.7 s on the VM (4 cores). Most of
+it is clang on `CodeGen`'s module: 9.8 MB of IR from 214 KB of source takes 5.5 s alone. Smaller IR per
+statement is the next gain.
+
+Every compiler and the standard library are project files listing their modules. The compiler itself
+runs LLVM's tools: `clang -c` for each module, `llvm-lib /def:` for the import libraries of the
+system DLLs std-lib uses (written from std-lib's Declares, so no Windows SDK is needed), and
+`lld-link` or `ld.lld` to link. No script, batch file or post-build step is part of a build.
+
+## Programs for Linux
+
+`-target linux` works on any system that has LLVM; nothing from Linux is needed to build.
+
+- **System libraries:** for each library std-lib's Declares name (and `libc.so.6` always), the
+  compiler writes a stand-in: a small shared library with that name and an empty function for every name
+  used, made with `clang` and `ld.lld -shared`. The program is linked against the stand-ins; when it runs,
+  the system's real libraries are loaded. This does the same job as the `.def` files on Windows.
+- **Start:** a position-independent executable that starts at `_start`, written in `entry.ll`. It is the
+  same start code glibc's `crt1.o` has: it calls `__libc_start_main`, which sets up the C library and
+  then calls `main(argc, argv)`. `main` calls `Main` as on Windows.
+- **The system side** of std-lib is `std-lib/lin-lib/SysLin.bas`. It uses calloc and free, write
+  (UTF-16 text is converted to UTF-8 there), `_exit`, pthreads with a 16 MB stack as on Windows, and a
+  spin lock that gives up its turn while it waits. The console's line end is LF (`25-console.md`).
+- **The main thread's stack** is 16 MB on Windows (set when linking) and on Linux (see "Out of stack space, and faults").
+- **glibc 2.34 or newer** (2021) is needed: std-lib takes pthreads, dlopen and dlsym from `libc.so.6`,
+  where they are since 2.34 (before, they were in libpthread.so.0 and libdl.so.2). Older systems would
+  need those names as well; that waits for a system to test it on.
+- **Tested** on the "UBE Build Mint" VM (Linux Mint 22.2, glibc 2.39): every test in `tests/step1`
+  gives the same output and exit code as on Windows.
+- **The Linux compiler** made on Windows and the one it makes of itself on Linux are not the same bytes:
+  each system's `clang` (23 on Windows, 18 on Mint) turns the same IR into different machine code. They
+  are the same compiler: the one made on Windows builds a compiler on Linux that builds itself
+  byte-identical (2026-12-26, self-build 13 s on 4 CPUs).
+
+## Steps
+
+1. Procedures, Long/LongLong/Boolean/String, expressions with overflow and division checks, If/For/Do,
+   `On Error` in all forms, `Resume` in all forms, `Error n`, `Err` as a value, `Error$`, `Exit`,
+   `End`, the console, `CallNew` (statement form) and the end of the program waiting for threads. On
+   Windows, then Linux. Each test runs several threads.
+2. Classes and objects between UBE code: class modules, New, `As New`, Set, Nothing, Is, TypeOf, Me,
+   Property Get/Let/Set, Public variables of classes, Friend, Implements, Class_Initialize and
+   Class_Terminate, reference counting that is safe on threads, the end of the program terminating
+   every object still alive. `Err` becomes the real object. Done and tested on Windows and Linux,
+   including default members (`Attribute Name.VB_UserMemId = 0` after a procedure's first line or
+   after a variable) and `Err` as std-lib's `ErrObject` class, reached through `Information.Err`.
+3. Arrays and UDTs, then the rest of the subset the compiler uses, then UBE compiles itself. Found by
+   giving the compiler's own project to the seed (2026-12-26), in this order:
+   1. Select Case (all forms) and `#If`/`#Const` conditional compilation. Select Case is done and
+      tested (`tests/step3/SelectCase`, Windows and Linux): the test value is kept in a hidden slot
+      (a String owned like a local), each Case item is a statement of its own, so items are worked
+      out in order only until one matches and, under On Error Resume Next, a failing item counts as
+      not matching; a failing test value goes to Case Else. `Case < 5` is read as `Case Is < 5`.
+      Conditional compilation is done and tested (`tests/step3/CondComp`, Windows and Linux): the
+      Lexer works out the # lines itself and drops the tokens of branches not taken (they are still
+      split into tokens, and only an unclosed string there is an error). Constants live in
+      `CondTable`: the predefined ones of the target, the project's `CondComp=` and `-d` (program
+      modules only; std-lib sees just the predefined ones), and each module's `#Const`. Values are
+      whole numbers (Long), Booleans, Strings and Doubles (since step 5.1, `^` since 5.5).
+   2. Arrays: fixed and dynamic, ReDim and ReDim Preserve, Erase, UBound/LBound, arrays as
+      parameters and results, arrays of Strings and objects, As New arrays, thread-safe as everything
+      else. Done and tested on Windows and Linux (see "Arrays").
+   3. UDTs (`Type`): members of every type, nested, in arrays, as parameters and results, in classes
+      and threads. Done and tested on Windows and Linux (see "User-defined types"). It also brought
+      stack probes for big frames (see "The code the compiler makes").
+   4. The String functions the compiler calls: Mid$, Left$, Right$, LCase$, UCase$, Trim$, Len, InStr,
+      InStrRev, Replace, Split, Chr$, Asc, AscW, Space$, CStr; `Len`/`LenB` of a UDT and `LSet` for
+      Strings and UDTs. Done and tested on Windows and Linux, with the rest of the Strings module, the
+      Mid statement, RSet, text to integers and the conversion functions (see "Strings"). The
+      compiler's one `Format$` (the build time) became integer arithmetic, and its one text-compare
+      `InStr` a search in `LCase$` of the text.
+   5. The Host module for the UBE builds, then `bootstrap\UBE64.ube` and `UBELinux.ube`, and UBE
+      compiles itself. Found when the seed compiled the compiler's modules with a stand-in Host
+      (2026-12-26): everything else compiles already, so only the Host is missing. VB6 itself has no
+      way to run a program and wait for its exit code (Shell returns at once), so the Host needs the
+      system's API, as the seed's does. In this order:
+      1. `Declare` in programs, as `00-foundations.md` "Declare statements" fixes it: the library is
+         loaded at the first call (LoadLibraryW / GetProcAddress, dlopen / dlsym) and kept, with VB6's
+         error numbers, and `Err.LastDllError` is set after each call. Numbers, LongPtr, `As Any`,
+         Types without Strings, and elements ByRef first; String parameters and results (the narrow
+         copy-in/copy-back rules) come with the encodings. std-lib's own Declares stay linked
+         directly (system libraries only).
+         Done and tested on Windows and Linux (see "Declares in programs").
+      2. `Command$` in std-lib (00 "Command$"), used by both Hosts. Done and tested on Windows and
+         Linux (see "The command line").
+      3. `host/windows/HostWin.bas` and `host/linux/HostLin.bas`: the seed Host's procedures on the
+         system API through Declares; `bootstrap\UBE64.ube`, `UBE64NoConsole.ube`, `UBELinux.ube`.
+         Done.
+      4. Check: the 64-bit compiler makes the same IR as the seed for every test and for itself, and
+         builds itself again (a fixed point); the Linux compiler runs on the Mint VM. Done (see
+         "Building UBE"); it found that the Windows `clang` call did not name its target, that the
+         Linux stand-in folder was never removed, and that a compiler on Linux made Windows programs
+         by default.
+      5. The UBE builds parse and generate modules on several threads (`#If UBE Then`), as the owner
+         requires of the compiler UBE makes. Done, with CallNew's value and the Thread object it
+         needs (see "Threads" and "Building UBE"). Step 3.5 is done.
+4. The statements and declarations that need no new type (chosen 2026-12-26, after step 3: each later
+   step needs the one before it, and these need none): `Enum`, `With`, `Static` locals and procedures,
+   `GoSub`/`Return`, `On ... GoTo`/`On ... GoSub`, named arguments, `Like` (binary compare), fixed-length
+   strings, `Event`/`RaiseEvent`/`WithEvents` between UBE objects, `AddressOf`, `Stop`.
+   1. `Enum`, with `As Module.Name` and the rest of the constant operators. Done (see "Enums").
+   2. `With`. Done (see "With").
+   3. `Static` locals and procedures, and assigning to a standard module's Property. Done (see
+      "Static").
+   4. `GoSub`/`Return`. Done (see "GoSub").
+   5. `On ... GoTo`/`On ... GoSub`. Done (see "GoSub").
+   6. Named arguments. Done (see "Named arguments").
+   7. `Like` with binary compare. Done (see "Like").
+      Text compare: step 7.5 (see "Text without case").
+   8. Fixed-length strings, `String * n`, and large locals on the heap. Done (see "Fixed-length
+      strings"). Checked on Linux Mint with step 4.7: every program gives Windows' output (CondComp
+      differs by design), memory stays flat, BigFail gives error 7 under `ulimit -v`, and the Linux
+      compiler reaches its fixed point.
+   9. `Event`, `RaiseEvent` and `WithEvents` between UBE objects. Done (see "Events"). Checked on
+      Linux Mint too: every program gives Windows' output, EvThreads passes 100 runs in a row, its long
+      run (1.6 million listeners on 8 threads) stays at 1.9 MB, and the Linux compiler reaches its
+      fixed point.
+   10. `AddressOf`. Done (see "AddressOf"). Checked on Linux Mint too: every program gives Windows'
+      output, AddrOf passes 100 runs in a row, its long run (16,000 threads from `pthread_create`)
+      stays at 1.9 MB, and the Linux compiler reaches its fixed point.
+   11. `Stop`. Done (see "Stop"). Checked on Linux Mint too: Stop and End give Windows' output,
+      StopThread passes 100 runs in a row, and the Linux compiler reaches its fixed point.
+
+   Step 4 is done.
+5. Numbers with a fraction: Single, Double and Currency (literals, `/` and `^`, conversions and their
+   rounding, For loops), the math functions, `Rnd`/`Randomize`, and numbers as text both ways (`CStr`,
+   `Str`, `Val`, `Hex`, `Oct`; `11-numbers.md`). In this order (chosen 2026-12-27; each part needs the
+   ones before it, and tests print numbers only from part 2 on):
+   1. Single and Double values: literals, variables, arrays, Type members, parameters
+      and Declares, `+ - * /`, unary minus, comparisons, the conversions between all number types
+      (`CByte` to `CDbl`, half to even, error 6) and on assignment and arguments, For loops, constant
+      expressions with the same bits as at run time, errors 6 and 11. The compiler works these numbers
+      out without Double of its own (the VB6 seed's x87 would give other bits than UBE's code):
+      `SoftFloat.bas`, IEEE arithmetic in whole numbers.
+      Done (see "Numbers with a fraction"). Checked on
+      Linux Mint too: `Fract` gives Windows' bits, `FractUse` passes 20 runs in a row, and the Linux compiler
+      reaches its fixed point.
+   2. Numbers as text: `CStr`, `&` and `Str` of Single and Double, and printing them. Done (see "Numbers
+      with a fraction"). Checked on Linux Mint too: `TextNums` gives Windows' text, `FractUse` passes 20
+      runs in a row, and the Linux compiler reaches its fixed point.
+   3. Text as numbers: the conversions of Strings, `Val`, a String where a number is wanted. Done (see
+      "Numbers with a fraction"). Checked on Linux Mint too: `TextRead` gives Windows' output and the Linux
+      compiler reaches its fixed point.
+   4. Currency. Done (see "Currency"). Checked on Linux Mint too: `Money` gives Windows' output, `MoneyUse` passes 20
+      runs in a row, and the Linux compiler reaches its fixed point.
+   5. The math functions (see "Math functions"):
+      1. `Abs`, `Sgn`, `Fix`, `Int`, `Round`, `Sqr` (`\` and `Mod` with fractions came with 5.1).
+      2. `^`, `Exp`, `Log`, also `^` in constants and `#If` lines.
+      3. `Sin`, `Cos`, `Tan`, `Atn`.
+
+      Done. Checked on Linux Mint too: every test gives Windows' output, to the bit, and the Linux compiler
+      reaches its fixed point.
+   6. `Rnd` and `Randomize`. Done (see "Rnd, Randomize, Hex and Oct").
+   7. `Hex` and `Oct` of every type. Done. Both checked on Linux Mint too: every test gives Windows' output, and
+      the Linux compiler reaches its fixed point.
+
+   Step 5 is done.
+6. Variants (they hold every type above). A Variant is 24 bytes of storage, and its value in an expression is
+   the storage's address, as for a user-defined type (`TY_VARIANT`, a temporary kind of its own). The rules
+   of the operators and conversions are written once, in std-lib, and work on addresses; a typed operand
+   beside a Variant is put into a Variant on the stack first. In this order:
+   1. Variables, arrays, members, parameters and results `As Variant` or without `As`; Empty, Null, Error values
+      and objects in them; assignment, `Set`, conversions to and from every type; `VarType`, `TypeName`,
+      `IsEmpty`, `IsNull`, `IsNumeric`, `IsObject`, `IsError`, `CVar`, `CVErr`. Done (see "Variants").
+   2. The operators, conditions, `Select Case` and `For` with Variants, checked against VB6 over every pair of types. Done (see
+      "Variants").
+   3. Decimal: `CDec`, `As Decimal`, its arithmetic and text. Done (see "Decimal").
+   4. Arrays and Types in Variants: `v(i)`, `Array`, `IsArray`, `ReDim v(n)`, `For Each`. Done (see "Arrays in Variants" and
+      "For Each").
+   5. ByRef Variants (a typed variable given to a Variant parameter), `ParamArray`, Optional Variants and
+      `IsMissing`; `Err.Raise` takes Variants. Done (see "ByRef Variants").
+   6. The Variant forms of the library's functions beside the `$` forms, with their Null rules.
+   7. `Thread.Result`; Variants, objects and Types that hold them through `CallNew`, and methods and Declares as its targets. Done (see
+      "Threads").
+7. Dates and `Format` (`12-dates-format.md`), then files (`13-files.md`), then the rest of the library
+   (`14-interaction-info-errors.md`, `24-app-and-globals.md`, Collection, the Console object with Show), and
+   `VBA.` before the name of a library procedure or module (`VBA.Rnd`, `VBA.Math.Rnd`), which VB6 programs use.
+   In this order (chosen 2026-12-27):
+   1. The Date type: literals, constants, text, calculations, `CDate`, `CVDate`, `IsDate`. Done (see "Dates").
+      Checked on Linux Mint too: every test gives Windows' output, and the Linux compiler reaches its fixed point.
+   2. The clock (`Now`, `Date`, `Time`, `Timer` and the statements that set it) and the date functions (`DateSerial` to
+      `DatePart`, `DateValue`, `TimeValue`, `Calendar`). Done (see "Date functions"). Checked on Linux Mint too: every test gives
+      Windows' output, and the Linux compiler reaches its fixed point.
+   3. `Format` and its family, `MonthName`, `WeekdayName`. Done (see "Format"). Checked on Linux Mint too: every test
+      gives Windows' output in the same locale, and the Linux compiler reaches its fixed point.
+   4. Files. Done (see "Files"). Checked on Linux Mint too: every test gives Windows' output, apart from hidden files, which
+      Linux marks by name, and the Linux compiler reaches its fixed point.
+   5. `Collection`, `Filter`, comparing text without case (`Option Compare Text`, the Compare arguments), and the rest of
+      the Interaction and Information modules. Done (see "Text without case", "Collection", "Interaction and Information").
+      Checked on Linux Mint too: every test gives Windows' output apart from the orders of text that the table leaves to Windows,
+      and the Linux compiler reaches its fixed point. CreateObject, GetObject and CallByName: step 8.
+   6. App, the Console object, `VBA.` before a name. Done (see "App", "The Console object", "Names of libraries"). Checked on Linux
+      Mint too. Screen, Clipboard and Printer come with forms.
+   7. What is left of VBA's functions: the byte functions, StrConv, the financial functions; and Strings, Types with Strings, arrays,
+      Variants, varargs and ByVal at the call in the program's Declares. Done (see "Bytes, StrConv and code pages", "Financial
+      functions", "Declares in programs"). Checked on Linux Mint too: the same output.
+   8. What is left of the language: `DefBool` to `DefVar`, `Debug.Print` and `Debug.Assert`, PerThread, SyncLock, `Asm`, Long128, VBRUN's
+      constants. Done (see "SyncLock, Mutex and PerThread", "Asm", "Debug builds and undeclared variables", "Long128").
+      Checked on Linux Mint too.
+8. Objects whose class is not known, then forms and controls (`20`-`23`), then the IDE and the source-level debugger.
+   1. Late binding through `As Object` and Variants, CallByName, For Each over a program's own classes. Done (see "Late binding").
+   2. The COM side: IDispatch, CreateObject and GetObject, UBE objects handed to COM. Done (see "COM").
+   3. Type libraries (`Reference=`): COM classes and constants known by name, COM's events: done (see "References"). A description of the
+      program's own classes for others comes with part 8 of "Forms".
+9. Forms and controls, in the order given in "Forms". Parts 1 to 6 are done: everything on Windows, and forms on Linux.
+
+The order was chosen by the agents (owner, 2026-12-26: "You decide."). The COM side waits for Variants
+because late binding passes Variants; building its shape earlier would have meant parts that answer
+"not supported", which the rules forbid. Step 2's objects are made so the COM side can be added
+without changing programs (see "Objects" below).

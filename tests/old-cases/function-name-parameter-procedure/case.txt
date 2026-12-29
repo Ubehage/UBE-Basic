@@ -1,0 +1,4 @@
+# A parameter named like a Sub of the module (T34 a7; owner, 2026-12-16: only a Function or Sub may have a function's name; it was taken until 0.0.202, as VB6 takes it).
+compiler-exit = 1
+message = {source}(3,18): error:
+message = T is the name of the Sub on line 1; a parameter cannot have a function's name

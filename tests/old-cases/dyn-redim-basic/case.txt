@@ -1,0 +1,4 @@
+# A dynamic array: Dim A() As Long, ReDim A(3) gives 0 to 3, all 0; ReDim again with other bounds (VB6, measured
+# 2026-12-09).
+compiler-exit = 0
+program-exit = 51

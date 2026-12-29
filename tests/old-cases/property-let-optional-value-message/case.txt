@@ -1,0 +1,5 @@
+# The value of a Property Let (its last parameter) cannot be Optional (VB6: Argument not optional, measured
+# 2026-12-21); the parameters before it can (property-optional-before-value).
+compiler-exit = 1
+message = {source}(2,55): error:
+message = NewV takes the value the Property Let P is given, which is never left out, so it cannot be Optional; the parameters before it can (VB6: Argument not optional).

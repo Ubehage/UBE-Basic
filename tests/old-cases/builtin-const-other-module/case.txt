@@ -1,0 +1,4 @@
+# Two modules of a program both use vbCrLf.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 23

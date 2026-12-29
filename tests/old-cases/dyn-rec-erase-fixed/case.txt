@@ -1,0 +1,4 @@
+# Erase of a fixed array of records sets every member to 0 or "" and keeps the bounds, also through an
+# array parameter (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 302

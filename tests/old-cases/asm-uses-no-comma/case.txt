@@ -1,0 +1,4 @@
+# Asm Uses (T44): the registers are separated by commas; one missing is an error at the next register.
+compiler-exit = 1
+message = {source}(2,16): error:
+message = separated by commas

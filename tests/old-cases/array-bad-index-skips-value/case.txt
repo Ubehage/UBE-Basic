@@ -1,0 +1,3 @@
+# VB6 (measured): with a bad index the value is never worked out (error 9).
+compiler-exit = 0
+program-exit = 109

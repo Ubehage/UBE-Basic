@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/dataobject.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DataObject - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dataobject.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>DataObject</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Contains the data of a drag-and-drop operation.</p>
+<!-- body -->
+<section id="overview">
+<p>A DataObject contains the data of an OLE drag-and-drop operation, within a program or between programs. The <a href="../forms/ole-drag-members.html">OLE drag events</a> pass it as the argument <code>Data</code>. It cannot be created with <code>New</code>.</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>GetData(format)</code></td><td>Returns the data in this format: a <code>String</code> for text, a <a href="../forms/stdpicture.html">StdPicture</a> for a picture, and a <code>Byte</code> array for a format that another program has registered.</td></tr>
+<tr><td><code>GetFormat(format)</code></td><td>Boolean: returns True if the data is available in this format.</td></tr>
+<tr><td><code>SetData [value] [, format]</code></td><td>Adds data. If <code>format</code> is omitted, it is determined by the type of <code>value</code>. If <code>value</code> is omitted, <code>OLESetData</code> occurs when the data is requested. Available only in the source of the operation.</td></tr>
+<tr><td><code>Clear</code></td><td>Removes all data. Available only in the source of the operation.</td></tr>
+<tr><td><code>Files</code></td><td>The names of the dragged files.</td></tr>
+</tbody>
+</table>
+<h3>Files collection</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Files(index)</code></td><td>The full path of one file or folder. The index starts at 1.</td></tr>
+<tr><td><code>Files.Count</code></td><td>Long: the number of files.</td></tr>
+<tr><td><code>Files.Add name [, index]</code></td><td>Adds a file, at the end or before the file at <code>index</code>. The data is then available as <code>vbCFFiles</code>.</td></tr>
+<tr><td><code>Files.Remove index</code></td><td>Removes a file from the list. The file itself is not deleted.</td></tr>
+<tr><td><code>Files.Clear</code></td><td>Removes all files from the list.</td></tr>
+</tbody>
+</table>
+<p>The type of this collection is <code>DataObjectFiles</code>. The source can change it in <code>OLEStartDrag</code> and <code>OLESetData</code>. A target can use it only if <code>GetFormat(vbCFFiles)</code> returns True.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Accepting files from the file manager</h3>
+<ol>
+<li>Set <code>OLEDropMode</code> of the form or control to <code>vbOLEDropManual</code> (1).</li>
+<li>In <code>OLEDragDrop</code>, call <code>GetFormat(vbCFFiles)</code> to test whether files were dropped.</li>
+<li>Read the names with <code>For Each</code> or with an index from <code>Data.Files</code>. The <a href="#example">example</a> below shows this.</li>
+</ol>
+<h3>Providing data</h3>
+<p>Add the data in the event <code>OLEStartDrag</code>. If the data takes a long time to create, it can be provided on request:</p>
+<ol>
+<li>In <code>OLEStartDrag</code>, call <code>SetData</code> with only the format, for example <code>Data.SetData , vbCFText</code>.</li>
+<li>When the target requests the data, the event <code>OLESetData</code> occurs. In its event procedure, call <code>SetData</code> again with the value.</li>
+</ol>
+<h3>Rules</h3>
+<ul>
+<li>The object is valid only during the event. Do not store a reference to it; copy the data instead.</li>
+<li>The formats are the same as for the <a href="../forms/clipboard.html">Clipboard</a>; see <a href="../forms/printer-constants.html">Clipboard and printer constants</a>. All Unicode characters are preserved.</li>
+<li>Palettes (<code>vbCFPalette</code>) are not supported.</li>
+<li>Data can be exchanged with other programs on Windows. This will also be possible on Linux.</li>
+</ul>
+</section>
+<section id="errors"><h2>Errors</h2>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>5 (Invalid procedure call or argument)</td><td><code>GetData(vbCFFiles)</code>. Use <code>Files</code> instead.</td></tr>
+<tr><td>9 (Subscript out of range)</td><td><code>index</code> is less than 1 or greater than <code>Files.Count</code>.</td></tr>
+<tr><td>425 (Invalid object use)</td><td>The target tried to change the data, or the object was used after the event.</td></tr>
+<tr><td>460 (Invalid Clipboard format)</td><td>The format does not exist.</td></tr>
+<tr><td>461 (Specified format doesn't match format of data)</td><td>The data is not available in the format, or <code>value</code> does not match <code>format</code>.</td></tr>
+<tr><td>673 (Expected at least one argument.)</td><td><code>SetData</code> was called without arguments.</td></tr>
+<tr><td>675</td><td>Data for a registered format is not a <code>Byte</code> array.</td></tr>
+<tr><td>676</td><td>The source added the format without a value, but did not supply the data in <code>OLESetData</code>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the sizes of files that are dropped on its list. <code>OLEDragOver</code> rejects all other data, so the pointer shows a "not allowed" symbol when, for example, text is dragged over the list.</p>
+<p class="file-name">FSizes.frm</p>
+<pre data-example="main" data-file="FSizes.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FSizes
+   Caption         =   "File sizes"
+   ClientHeight    =   3300
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.ListBox lstFiles
+      Height          =   2400
+      Left            =   240
+      OLEDropMode     =   1  'Manual
+      TabIndex        =   0
+      Top             =   240
+      Width           =   4920
+   End
+   Begin VB.Label lblTotal
+      Caption         =   "Drop files from Windows Explorer on the list."
+      Height          =   255
+      Left            =   240
+      TabIndex        =   1
+      Top             =   2880
+      Width           =   4920
+   End
+End
+Attribute VB_Name = "FSizes"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub lstFiles_OLEDragOver(Data As DataObject, Effect As Long, _
+        Button As Integer, Shift As Integer, X As Single, Y As Single, _
+        State As Integer)
+    If Data.GetFormat(vbCFFiles) Then
+        Effect = vbDropEffectCopy
+    Else
+        Effect = vbDropEffectNone
+    End If
+End Sub
+
+Private Sub lstFiles_OLEDragDrop(Data As DataObject, Effect As Long, _
+        Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Dim Path As Variant
+    Dim ShortName As String
+    Dim Total As Double
+
+    lstFiles.Clear
+    For Each Path In Data.Files
+        ShortName = Mid$(Path, InStrRev(Path, "\") + 1)
+        If GetAttr(Path) And vbDirectory Then
+            lstFiles.AddItem ShortName &amp; "  (folder)"
+        Else
+            lstFiles.AddItem ShortName &amp; "  " &amp; _
+                Format$(FileLen(Path), "#,##0") &amp; " bytes"
+            Total = Total + FileLen(Path)
+        End If
+    Next Path
+    lblTotal.Caption = "Total: " &amp; Format$(Total, "#,##0") &amp; " bytes"
+    Effect = vbDropEffectCopy
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSizes.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Select some files in Windows Explorer and drag them to the list. The program displays the name and size of each file and, below the list, the total size.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/ole-drag-members.html">OLE drag members</a> <a href="../forms/drag-and-drop.html">Drag and drop</a> <a href="../forms/clipboard.html">Clipboard</a> <a href="../forms/printer-constants.html">Clipboard and printer constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/asyncread.html">&larr; AsyncRead</a><a class="next" href="../forms/databindings.html">DataBindings &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

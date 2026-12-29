@@ -1,0 +1,6 @@
+# Empty alone as the value of a typed constant (Long, String, Boolean, Double, Date, Currency, Byte, Integer), an
+# Enum's member and an array's bound is that type's empty value (0, "" or False); the next member counts on from it.
+# 0.0.289 before its review refused them ("a constant of type Variant"). output.txt is VB6's (measured 2026-12-21).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

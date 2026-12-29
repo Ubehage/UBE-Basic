@@ -1,0 +1,4 @@
+# Left$ and Right$ with a count below 0 are error 5 (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

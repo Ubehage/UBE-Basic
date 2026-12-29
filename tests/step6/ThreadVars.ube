@@ -1,0 +1,5 @@
+Name="ThreadVars"
+Startup="Sub Main"
+Module=ThreadVars; ThreadVars.bas
+Class=Worker; Worker.cls
+Class=Speaker; Speaker.cls

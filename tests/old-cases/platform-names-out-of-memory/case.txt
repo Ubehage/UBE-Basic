@@ -1,0 +1,10 @@
+# MonthName, WeekdayName and Weekday with the system's first day give their whole result or fail with error 7
+# and keep their target, with the memory nearly full (T38, 0.0.228). Before, on Linux, a locale first made with
+# the memory full was the "C" locale for the rest of the program: English names and Sunday as the first day.
+# On Windows, a first locale call with the memory full gave English month names for the rest of the program;
+# programs now ask for the locale once at the start (modTargetWindows, 2026-12-17).
+# The exit code is 100000 plus a bit for each check that does not hold.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64

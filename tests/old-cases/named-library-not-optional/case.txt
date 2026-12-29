@@ -1,0 +1,4 @@
+# A named call of Mid without its String (VB6: Argument not optional, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(3,11): error:
+message = Mid needs an argument for String, which is not Optional (VB6: Argument not optional).

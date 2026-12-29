@@ -1,0 +1,4 @@
+# An error inside the handler goes up to the caller, as in VB6 (0.0.300; before: its statement was skipped); out of Main it ends the program.
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt

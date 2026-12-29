@@ -1,0 +1,7 @@
+# Replace with a text comparison (0.0.296; refused until then): case ignored, the rest keeps its case, ligatures
+# spelled out, a match that starts or ends inside a ligature skipped, every Start and Count, left-out arguments and
+# Compare:=. Expected output: VB6's (measured 2026-12-22 on the owner's PC, Danish regional settings), unchanged.
+# Linux: the same output (UBE's own tables of lower case and ligatures, a Windows locale ID as Windows accepts it).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

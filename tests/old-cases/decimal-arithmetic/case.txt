@@ -1,0 +1,10 @@
+# + - * / and negation with a Decimal (0.0.272), as VB6 works them out (measured 2026-12-19; this PC's VB6 writes
+# a comma, UBE a point): every type on either side gives a Decimal (a Double by its 15 digits, a Single by 7), Null
+# gives Null, Empty is 0 (division by it error 11), text that is no number error 13; sums exact at the larger scale,
+# products at the sum of the scales up to 28, both rounded half to even only as far as 96 bits need; quotients with
+# the most places that fit, then without zeros at the end; division by 0 error 11, beyond 96 bits error 6. Where VB6
+# stops a digit short (d16: 79228162514264337593543950335 / 10 is ...034 in VB6), UBE keeps it: ...033.5 (owner,
+# 2026-12-17: math accurate).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

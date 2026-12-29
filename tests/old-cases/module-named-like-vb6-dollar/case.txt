@@ -1,0 +1,6 @@
+# A module named Mid hides VB6's Mid$ in the other modules too (T34 a8; VB6: Expected variable or procedure, not
+# module, measured 2026-12-16).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,21): error:
+message = The program's module Mid hides VB6's Mid$ here; give that module another name

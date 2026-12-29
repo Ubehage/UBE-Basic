@@ -1,0 +1,3 @@
+# Nothing after Then, condition True (VB6: 9).
+compiler-exit = 0
+program-exit = 9

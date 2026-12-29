@@ -1,0 +1,3 @@
+# Two dimensions of records.
+compiler-exit = 0
+program-exit = 54

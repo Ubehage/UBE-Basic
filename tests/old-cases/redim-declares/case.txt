@@ -1,0 +1,9 @@
+# ReDim of a name no variable has there declares a new local dynamic array, also with Option Explicit (VB6's
+# output, measured 2026-12-18): As <type>, else the type character (A%), else Variant; As a Type, a class and
+# As New; each call gets a new one, Static in a Static Sub; one inside an If that does not run still declares
+# it (UBound: error 9); a later ReDim keeps the type, Preserve works, a module array of the name is ReDim'd.
+# Refused until 0.0.257.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

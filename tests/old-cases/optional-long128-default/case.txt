@@ -1,0 +1,8 @@
+# Optional defaults of type Long128 keep all 128 bits (typed and Variant, the type's limits, Decimal-sized values,
+# LongLong's limits for comparison), in the procedure's own module, from another module and through a class, early
+# and late. UBE 0.0.288 kept only the low 64 bits of a Long128 default. VB6 has no Long128 or LongLong: output.txt
+# holds the values themselves (worked out by hand: MAX128 \ 2 + 1 is 2^126).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

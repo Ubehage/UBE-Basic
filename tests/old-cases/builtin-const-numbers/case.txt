@@ -1,0 +1,3 @@
+# vbBinaryCompare is 0 and vbTextCompare 1, Longs (VB6, measured 2026-12-10).
+compiler-exit = 0
+program-exit = 15

@@ -1,0 +1,5 @@
+# VB6 (measured): Option Base after an array is "Array already dimensioned".
+compiler-exit = 1
+message = {source}(2,1): error:
+message = X
+message = (VB6: Array already dimensioned)

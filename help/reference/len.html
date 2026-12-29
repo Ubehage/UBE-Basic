@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/len.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Len - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/len.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>Len</h1><div class="metadata"><span class="badge library">Function</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Returns the length of a string or the size of a variable.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Len(text)
+Len(variable)
+LenB(text)
+LenB(variable)</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>The string whose length is returned. The length of an empty string is 0.</dd>
+<dt><code>variable</code></dt><dd>A variable of another type, such as a numeric type or a <a href="../reference/type.html">user-defined type</a>. Its size in bytes is returned.</dd>
+</dl>
+<p>For strings, <code>Len</code> returns the number of characters and <code>LenB</code> the number of bytes.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The return value is a <a href="../reference/longlong.html">LongLong</a>.</li>
+<li>Each character uses two bytes, so <code>LenB(text)</code> is normally twice <code>Len(text)</code>.</li>
+<li>Some characters, such as most emoji, are stored as two characters and are counted as 2. See <a href="../language/unicode.html">Characters and bytes</a>.</li>
+<li>The length of a <a href="../reference/fixed-string.html">fixed-length string</a> is always its declared length, including trailing spaces.</li>
+<li>For a <a href="../reference/variant.html">Variant</a>, both functions convert the value to a string first: <code>Len(v)</code> is 5 if <code>v</code> contains 12345. If <code>v</code> contains Null, the result is Null.</li>
+<li>For a variable of a numeric type, the result does not depend on the value. <code>Len</code> returns 1 for a Byte, 2 for an Integer or Boolean, 4 for a Long or Single, and 8 for a Double, Currency, Date or LongLong.</li>
+<li>To determine the number of digits of a number, convert it to a string first: <code>Len(CStr(n))</code>.</li>
+<li>For a variable of a <code>Type</code>, <code>Len</code> returns the size of a record in a file and <code>LenB</code> the size in memory. <code>LenB</code> can be larger because of the unused bytes between the fields (<a href="../about/glossary.html#alignment">alignment</a>). A String field is counted as 4 bytes by <code>Len</code>, regardless of its contents.</li>
+</ul>
+<aside class="callout"><strong>Not yet implemented</strong><p><code>Len</code> and <code>LenB</code> do not yet support a Type that is stored in a Variant. They raise <a href="../tables/error-numbers.html">error 13</a> (Type mismatch). Use a variable declared as the Type instead.</p></aside>
+<h3>Differences from VB6</h3>
+<p>In VB6, the return value is a Long. <code>Len(i)</code> for a variable of a numeric type returns the size of the variable, as in VB6.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program checks whether passwords have at least 8 characters.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Words() As String, Index As Long, Count As Long
+
+    Console.Show
+    Words = Split("sesame,open sesame", ",")
+    For Index = 0 To UBound(Words)
+        Count = Len(Words(Index))          ' includes spaces
+        If Count &gt;= 8 Then
+            Console.WriteLine Words(Index) &amp; ": good, " &amp; Count &amp; " characters"
+        Else
+            Console.WriteLine Words(Index) &amp; ": " &amp; 8 - Count &amp; " too few"
+        End If
+    Next Index
+    ' The size of a variable, regardless of its value
+    Console.WriteLine "A Long takes " &amp; Len(Count) &amp; " bytes"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>sesame: 2 too few
+open sesame: good, 11 characters
+A Long takes 4 bytes</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/left.html">Left</a><a href="../reference/mid-function.html">Mid function</a><a href="../reference/trim.html">Trim, LTrim and RTrim</a><a href="../reference/lset.html">LSet</a><a href="../language/unicode.html">Characters and bytes</a><a href="../system/memory.html">Memory layout</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/text.html">&larr; String functions</a><a class="next" href="../reference/left.html">Left &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

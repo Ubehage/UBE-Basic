@@ -1,0 +1,4 @@
+# Parentheses nested deeper than the limit: a message, no crash.
+compiler-exit = 1
+message = {source}(2,210): error:
+message = nested

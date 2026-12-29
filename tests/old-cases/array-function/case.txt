@@ -1,0 +1,9 @@
+# Functions that return an array (T19.11 part 4), VB6 measured 2026-12-13 (scratchpad m/arrfn1, m/r1): As <type>()
+# of numbers, Strings, records, Variants and objects; inside, ReDim, ReDim Preserve, Erase, UBound and F = T on
+# its own value; the caller takes it with A = F() and A = F; never set, or set to an empty array, it has no
+# elements; left by Err.Raise, A keeps its old elements; a call as a statement; recursion; Exit Function.
+# The output is VB6's, but for 1.5 (UBE always writes a point; VB6 on this PC wrote 1,5).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

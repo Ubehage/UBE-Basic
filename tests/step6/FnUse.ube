@@ -1,0 +1,4 @@
+Name="FnUse"
+Startup="Sub Main"
+Module=FnUse; FnUse.bas
+Class=Holder; Holder.cls

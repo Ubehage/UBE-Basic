@@ -1,0 +1,3 @@
+# Function Main without As Long.
+compiler-exit = 1
+message = {source}(1,16): error:

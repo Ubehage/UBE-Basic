@@ -1,0 +1,225 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/menus-dialogs.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Menus and dialogs - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/menus-dialogs.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Windows and controls</p>
+<header class="page-head"><h1>Menus and dialogs</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Add a menu and a dialog box to a program.</p>
+<!-- body -->
+<section id="overview">
+<p>A <b>menu</b> lists the commands of a program. A <b>dialog box</b> is a window that asks for input before the program can continue, for example "Delete everything?" or "What is the name?" In this lesson, you use the predefined dialog box of the <code>MsgBox</code> function, add a menu to a form, and create a dialog box of your own.</p>
+<p>This lesson requires <a href="../learn/controls.html">Buttons, labels and text boxes</a>.</p>
+<aside class="callout"><strong>Windows only</strong><p>Forms and message boxes are not yet implemented on Linux.</p></aside>
+</section>
+<section id="msgbox"><h2>Message boxes</h2>
+<p><a href="../reference/msgbox.html">MsgBox</a> displays a message with one or more buttons, and returns a value that identifies the button the user clicked:</p>
+<pre><code>If MsgBox("Clear the whole list?", vbYesNo + vbQuestion) = vbYes Then
+    lstItems.Clear
+End If</code></pre>
+<p><code>vbYesNo</code> specifies the buttons and <code>vbQuestion</code> the icon; <code>+</code> combines the two values. The return value is <code>vbYes</code> or <code>vbNo</code>.</p>
+<p>A message box is sufficient for a yes/no question. If the user must enter text or select something, create a form for it.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p>This program manages a shopping list. It has a menu bar with the menus File, Edit and View. The command "Add..." opens a second form, in which the user enters an item. By convention, three dots at the end of a caption indicate that the command opens a dialog box. The items are stored in a <a href="../forms/listbox.html">ListBox</a>, a control that displays lines of text and lets the user select one.</p>
+<p class="file-name">FList.frm</p>
+<pre data-example="main" data-file="FList.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FList
+   Caption         =   "Shopping list"
+   ClientHeight    =   3600
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.ListBox lstItems
+      Height          =   3180
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3720
+   End
+   Begin VB.Menu mnuFile
+      Caption         =   "&amp;File"
+      Begin VB.Menu mnuNew
+         Caption         =   "&amp;New list"
+         Shortcut        =   ^N
+      End
+      Begin VB.Menu mnuFileLine
+         Caption         =   "-"
+      End
+      Begin VB.Menu mnuExit
+         Caption         =   "E&amp;xit"
+      End
+   End
+   Begin VB.Menu mnuEdit
+      Caption         =   "&amp;Edit"
+      Begin VB.Menu mnuAdd
+         Caption         =   "&amp;Add..."
+         Shortcut        =   ^A
+      End
+      Begin VB.Menu mnuRemove
+         Caption         =   "&amp;Remove"
+         Shortcut        =   {DEL}
+      End
+   End
+   Begin VB.Menu mnuView
+      Caption         =   "&amp;View"
+      Begin VB.Menu mnuLarge
+         Caption         =   "&amp;Large text"
+      End
+   End
+End
+Attribute VB_Name = "FList"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub mnuNew_Click()
+    If lstItems.ListCount = 0 Then Exit Sub
+    If MsgBox("Clear the whole list?", vbYesNo + vbQuestion) = vbYes Then
+        lstItems.Clear
+    End If
+End Sub
+
+Private Sub mnuExit_Click()
+    Unload Me
+End Sub
+
+' Runs before the Edit menu opens
+Private Sub mnuEdit_Click()
+    mnuRemove.Enabled = (lstItems.ListIndex &gt;= 0)   ' -1: no selection
+End Sub
+
+Private Sub mnuAdd_Click()
+    FItem.Accepted = False
+    FItem.Show vbModal, Me          ' returns when FItem is hidden or closed
+    If FItem.Accepted Then lstItems.AddItem FItem.txtItem.Text
+    Unload FItem                    ' discard it: starts empty next time
+End Sub
+
+Private Sub mnuRemove_Click()
+    If lstItems.ListIndex &gt;= 0 Then lstItems.RemoveItem lstItems.ListIndex
+End Sub
+
+Private Sub mnuLarge_Click()
+    mnuLarge.Checked = Not mnuLarge.Checked
+    If mnuLarge.Checked Then lstItems.FontSize = 14 Else lstItems.FontSize = 8
+End Sub
+
+' The right mouse button opens the Edit menu at the mouse pointer
+Private Sub lstItems_MouseUp(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button = vbRightButton Then PopupMenu mnuEdit
+End Sub</code></pre>
+<p class="file-name">FItem.frm</p>
+<pre data-example="main" data-file="FItem.frm"><code>VERSION 5.00
+Begin VB.Form FItem
+   BorderStyle     =   3  'Fixed Dialog
+   Caption         =   "Add to the list"
+   ClientHeight    =   1500
+   ClientWidth     =   4200
+   MaxButton       =   0   'False
+   MinButton       =   0   'False
+   ShowInTaskbar   =   0   'False
+   StartUpPosition =   1  'CenterOwner
+   Begin VB.Label lblItem
+      Caption         =   "&amp;What to buy:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1200
+   End
+   Begin VB.TextBox txtItem
+      Height          =   315
+      Left            =   1500
+      TabIndex        =   1
+      Top             =   240
+      Width           =   2460
+   End
+   Begin VB.CommandButton cmdOK
+      Caption         =   "OK"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   1260
+      TabIndex        =   2
+      Top             =   840
+      Width           =   1260
+   End
+   Begin VB.CommandButton cmdCancel
+      Cancel          =   -1  'True
+      Caption         =   "Cancel"
+      Height          =   435
+      Left            =   2700
+      TabIndex        =   3
+      Top             =   840
+      Width           =   1260
+   End
+End
+Attribute VB_Name = "FItem"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Public Accepted As Boolean
+
+Private Sub cmdOK_Click()
+    If Trim(txtItem.Text) = "" Then
+        txtItem.SetFocus                ' no input: keep the dialog box open
+        Exit Sub
+    End If
+    Accepted = True
+    Hide
+End Sub
+
+Private Sub cmdCancel_Click()
+    Hide
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FList.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Choose Add... in the Edit menu or press Ctrl+A, type <code>Milk</code> and press Enter: the dialog box closes and the list contains a new line. Press Ctrl+A again and then Esc: nothing is added. Select Milk and press Del: the item is removed.</p>
+</section>
+<section id="menus"><h2>Menus</h2>
+<p>A menu is defined in the form file, after the controls. Each menu, command and separator line is an object of type <code>Menu</code> with a name of its own; the prefix <code>mnu</code> is common.</p>
+<ul>
+<li>A <code>Menu</code> directly in the form is a title on the menu bar, such as <code>mnuFile</code>.</li>
+<li>The <code>Menu</code> objects between its <code>Begin</code> and <code>End</code> lines are the commands that appear when it is opened. If a command contains further <code>Menu</code> objects, it opens a submenu.</li>
+<li>The caption <code>-</code> creates a separator line.</li>
+<li>The <code>&amp;</code> in a caption defines the access key: Alt+E opens the Edit menu, and A then chooses Add.</li>
+<li><code>Shortcut</code> assigns a key combination that executes the command without opening the menu. <code>^A</code> means Ctrl+A, and <code>{DEL}</code> is the Del key. The menu displays the combination beside the command.</li>
+</ul>
+<p>When the user chooses a command, its <code>Click</code> event occurs, as for a button. The program uses three further features of menus:</p>
+<ul>
+<li><strong>Disabled commands.</strong> The <code>Click</code> event of a menu title occurs before the menu opens. <code>mnuEdit_Click</code> sets <code>Enabled</code> of the Remove command to <code>False</code> if no item is selected, so the command is displayed in gray and cannot be chosen.</li>
+<li><strong>Check marks.</strong> <code>Checked</code> displays a check mark beside a command. The statement <code>mnuLarge.Checked = Not mnuLarge.Checked</code> changes <code>True</code> to <code>False</code> and vice versa.</li>
+<li><strong>Pop-up menus.</strong> <code>PopupMenu</code> displays the commands of a menu at the mouse pointer. The program calls it when the right mouse button is released over the list.</li>
+</ul>
+<p><a href="../forms/menus.html">Menus on a form</a> contains more information.</p>
+</section>
+<section id="how"><h2>Modal forms</h2>
+<p>When the user chooses "Add...", the following happens:</p>
+<ol>
+<li><code>FItem.Show vbModal, Me</code> displays the second form as a <b>modal</b> window. Until it is hidden or closed, the first window does not accept input, and the calling procedure waits at this statement. The argument <code>Me</code> makes the first form the owner of the dialog box, so that the dialog box always stays in front of it.</li>
+<li>The OK button sets the variable <code>Accepted</code> to <code>True</code> and hides the form. The Cancel button only hides it.</li>
+<li>Execution continues in <code>FList</code>. The form is hidden but still loaded, so <code>FItem.txtItem.Text</code> can be read.</li>
+<li><code>Unload FItem</code> closes the form and discards its contents.</li>
+</ol>
+<p><code>Accepted</code> is declared <code>Public</code>, so that other modules can use it as <code>FItem.Accepted</code>. The program sets it to <code>False</code> before it shows the form. If the user closes the dialog box with the Close button in the title bar, neither event procedure runs, and <code>Accepted</code> remains <code>False</code>.</p>
+<p>The property <code>Default</code> assigns the Enter key to the OK button, and <code>Cancel</code> assigns the Esc key to the Cancel button. Users expect these keys to work in every dialog box.</p>
+<p><a href="../forms/dialogs.html">Dialog boxes</a> contains more information, and shows how to put all the code for a dialog box into one function.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Add a command "Count" to the View menu that displays the number of items in a message box. <code>lstItems.ListCount</code> returns this number.</li>
+<li>Set <code>Sorted = -1</code> for the list box in the form file, and add several items in any order.</li>
+<li>Add a text box "How many" to the dialog box, and add items such as <code>3 x Milk</code> to the list.</li>
+<li>If the list is not empty, ask for confirmation before the program is closed. Use the event <code>Form_QueryUnload</code>, which is described in <a href="../forms/form-events.html">Form events</a>.</li>
+</ul>
+<p>Next: <a href="../learn/drawing.html">Drawing on a form</a>, in which the program displays lines, circles and a bar chart.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/controls.html">&larr; Buttons, labels and text boxes</a><a class="next" href="../learn/drawing.html">Drawing on a form &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

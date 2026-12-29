@@ -1,0 +1,4 @@
+# A left-out index in the target of an assignment (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(3,6): error:
+message = can be left out only for an Optional parameter

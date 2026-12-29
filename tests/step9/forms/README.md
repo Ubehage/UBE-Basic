@@ -1,0 +1,13 @@
+# Forms (step 9.2)
+
+All of these show windows and take the focus: run them in the virtual machine "UBE Build W11", never on a desktop in use.
+
+- **FormUse.vbp**: collections, instances, `WithEvents` on controls, modal and owned forms, text boxes, labels, buttons, validation, the end of
+  the program. VB6 and UBE compile the same source; it writes `results.txt` next to itself. `vb6.txt` is VB6's output, `expected.txt` UBE's.
+  They differ on purpose in these lines: `FMain.Text1` alone does load a form in UBE; `FMain.Enabled` is the form's own setting while a
+  modal form is up; VB6 makes a text box anew when `Alignment` changes and fires stray Change events; `MultiLine = False` found by name is
+  error 451 (VB6 382); a label's `Width = 700` stays (VB6 720); the decimal point.
+- **Looks.vbp**: one form with the styles of the three controls. Compared by eye with VB6's (screenshots of both, enlarged). A label
+  with `AutoSize` has the size of its text from the start; VB6 leaves that to its designer.
+- **names/run.sh**: what names mean inside a form, compile errors included; runs anywhere. The same cases as `vb6-lang/measure/m134-form-names`.
+- `vb6-lang/measure/m135-form-life` compiled by UBE is the test of events, keys, mouse and focus; its README lists what differs.

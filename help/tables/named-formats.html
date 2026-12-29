@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/named-formats.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Named formats - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/named-formats.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>Named formats</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">The predefined formats of the Format function.</p>
+<!-- body -->
+<section id="overview">
+<p>Specify one of these names as the pattern of <a href="../reference/format.html">Format</a>: <code>Format(1234.5, "Standard")</code>. The names are case-insensitive, but must otherwise be written exactly as shown, including the spaces. The results below were produced with Danish <a href="../platforms/locale.html">regional settings</a>, in which the decimal separator is a comma.</p>
+<h3>Numbers</h3>
+<p>The formatted value is 1234567.891; for <code>Percent</code>, it is 0.256.</p>
+<table><thead><tr><th>Name</th><th>Result</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>General Number</code></td><td><code>1234567,891</code></td><td>The number without thousands separators</td></tr>
+<tr><td><code>Currency</code></td><td><code>1.234.567,89 kr.</code></td><td>Currency symbol, separators and number of decimal places from the regional settings</td></tr>
+<tr><td><code>Fixed</code></td><td><code>1234567,89</code></td><td>At least one digit before the decimal separator and two decimal places</td></tr>
+<tr><td><code>Standard</code></td><td><code>1.234.567,89</code></td><td>Thousands separators and two decimal places</td></tr>
+<tr><td><code>Percent</code></td><td><code>25,60%</code></td><td>The value multiplied by 100, with two decimal places and a percent sign</td></tr>
+<tr><td><code>Scientific</code></td><td><code>1,23E+06</code></td><td>Scientific notation (a number multiplied by a power of ten)</td></tr>
+</tbody></table>
+<h3>Boolean values</h3>
+<table><thead><tr><th>Name</th><th>Result for 0</th><th>Result for any other number</th></tr></thead><tbody>
+<tr><td><code>Yes/No</code></td><td><code>No</code></td><td><code>Yes</code></td></tr>
+<tr><td><code>True/False</code></td><td><code>False</code></td><td><code>True</code></td></tr>
+<tr><td><code>On/Off</code></td><td><code>Off</code></td><td><code>On</code></td></tr>
+</tbody></table>
+<p>The result is in English regardless of the regional settings.</p>
+<h3>Dates and times</h3>
+<p>The formatted value is 28 December 2026, 14:05:09.</p>
+<table><thead><tr><th>Name</th><th>Result</th><th>Description</th></tr></thead><tbody>
+<tr><td><code>General Date</code></td><td><code>28-12-2026 14:05:09</code></td><td>The short date and the long time. The date is omitted if the value has no date part, and the time is omitted if it is midnight.</td></tr>
+<tr><td><code>Long Date</code></td><td><code>28. december 2026</code></td><td>The long date format in the regional settings</td></tr>
+<tr><td><code>Medium Date</code></td><td><code>28-dec-26</code></td><td>Day, abbreviated month name and two-digit year; the order depends on the language</td></tr>
+<tr><td><code>Short Date</code></td><td><code>28-12-2026</code></td><td>The short date format in the regional settings</td></tr>
+<tr><td><code>Long Time</code></td><td><code>14:05:09</code></td><td>The time format in the regional settings, with seconds</td></tr>
+<tr><td><code>Medium Time</code></td><td><code>02:05 PM</code></td><td>Hours and minutes on the 12-hour clock, with the AM and PM designators in the regional settings. In many countries these are empty; with Danish settings the result is <code>02:05</code>.</td></tr>
+<tr><td><code>Short Time</code></td><td><code>14:05</code></td><td>Hours and minutes on the 24-hour clock</td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A misspelled name does not raise an error. It is interpreted as a <a href="../tables/date-formats.html">date pattern</a> or another pattern: <code>Format(5, "Fixed ")</code>, with a trailing space, returns <code>Fixe4 </code>, because <code>d</code> represents the day.</li>
+<li><a href="../reference/formatnumber.html">FormatNumber</a>, <a href="../reference/formatcurrency.html">FormatCurrency</a>, <a href="../reference/formatpercent.html">FormatPercent</a> and <a href="../reference/formatdatetime.html">FormatDateTime</a> produce similar results. The first three let you specify the number of decimal places.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 returns the words of <code>Yes/No</code>, <code>True/False</code> and <code>On/Off</code> in the language of the regional settings. UBE always returns them in English.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the report of a sensor with named formats. The output was produced with Danish regional settings.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Measured As Date
+
+    Console.Show
+    Measured = #2026-12-28 14:05:09#
+    Console.WriteLine "Date:     " &amp; Format(Measured, "Short Date")
+    Console.WriteLine "Time:     " &amp; Format(Measured, "Short Time")
+    Console.WriteLine "Pressure: " &amp; Format(101325, "Standard") &amp; " Pa"
+    Console.WriteLine "Humidity: " &amp; Format(0.46, "Percent")
+    Console.WriteLine "Heating:  " &amp; Format(True, "On/Off")
+    Console.WriteLine "Alarm:    " &amp; Format(0, "Yes/No")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Date:     28-12-2026
+Time:     14:05
+Pressure: 101.325,00 Pa
+Humidity: 46,00%
+Heating:  On
+Alarm:    No</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/format.html">Format</a><a href="../tables/number-formats.html">Number format characters</a><a href="../tables/date-formats.html">Date format characters</a><a href="../library/formatting.html">Formatting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/formatdatetime.html">&larr; FormatDateTime</a><a class="next" href="../tables/number-formats.html">Number format characters &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

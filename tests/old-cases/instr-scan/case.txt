@@ -1,0 +1,10 @@
+# InStr finds its first character 8 at a time (T41, 0.0.242: SSE2 in Asm) and gives VB6's results: every place
+# and start in Texts of 0 to 40 characters, a first character found often before the whole find, characters from
+# &H8000 up and surrogates, the ends; 2,000,000 finds over 200 characters take under 0.25 s (0.39 s in 0.0.241,
+# one character at a time). VB6's output (measured 2026-12-17). The time-limit of its own makes it run alone,
+# with the speed tests.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

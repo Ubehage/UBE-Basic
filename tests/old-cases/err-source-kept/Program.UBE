@@ -1,0 +1,5 @@
+Type=Exe
+Module=Program; Program.bas
+Startup="Sub Main"
+Name="MyProj"
+Console=Yes

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/string-type.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>String - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/string-type.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>String</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A sequence of characters of variable length.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As String
+Dim name$</code></pre>
+<table>
+<tr><td>Values</td><td>Text of any length</td></tr>
+<tr><td>Size</td><td>8 bytes, and 2 bytes for each character of the string</td></tr>
+<tr><td>Initial value</td><td>An empty string, <code>""</code></td></tr>
+<tr><td>Type character</td><td><code>$</code></td></tr>
+<tr><td>Conversion</td><td><a href="../reference/cstr.html">CStr</a></td></tr>
+</table>
+<p>A <a href="../language/text-literals.html">string literal</a> is enclosed in quotation marks: <code>"Hello"</code>. For strings with a constant number of characters, see <a href="../reference/fixed-string.html">Fixed-length String</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Strings are concatenated with <a href="../reference/concatenation-operator.html">&amp;</a>: <code>"Room " &amp; 12</code>. <a href="../library/text.html">String functions</a> lists the functions that extract, search and change strings.</li>
+<li>The first character has position 1. <a href="../reference/len.html">Len</a> returns the number of characters.</li>
+<li>Strings are stored as Unicode and can contain the characters of all writing systems. A few characters, such as emoji, count as two; see <a href="../language/unicode.html">Characters and bytes</a>.</li>
+<li><a href="../language/text-comparison.html">String comparisons</a> are case-sensitive, unless the module contains <a href="../reference/option-compare.html">Option Compare Text</a>.</li>
+<li>An assignment copies the string. After <code>b = a</code>, a change to <code>b</code> does not affect <code>a</code>.</li>
+<li>The length is limited only by the available memory. If there is not enough memory, error 7 (Out of memory) or 14 (Out of string space) occurs.</li>
+<li>A string that contains a number is converted when a number is required: <code>n = "12"</code>. Any other string raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch). See <a href="../language/conversions.html">Conversion rules</a>.</li>
+<li><a href="../reference/empty-null-nothing.html">Null</a> cannot be assigned to a String. The attempt raises error 94 (Invalid use of Null).</li>
+<li>Building a long string by repeated concatenation in a loop is slow, because the whole string is copied each time. <a href="../reference/join.html">Join</a> is faster; see <a href="../learn/speed.html">Optimizing a program</a>.</li>
+</ul>
+<h3>vbNullString</h3>
+<p><code>vbNullString</code> is an empty string for which no memory is allocated. In UBE code it is equal to <code>""</code>. Only system functions that are called through <a href="../reference/declare.html">Declare</a> can distinguish the two.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program derives a user name from a full name.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim FullName As String, UserName As String, Gap As Long
+
+    Console.Show
+    FullName = "Maria Lindström"
+    Gap = InStr(FullName, " ")                    ' position of the space
+    UserName = Left$(FullName, 1) &amp; Mid$(FullName, Gap + 1)
+    UserName = LCase$(UserName)
+    Console.WriteLine FullName &amp; " gets the name " &amp; UserName
+    Console.WriteLine "That is " &amp; Len(UserName) &amp; " characters."
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Maria Lindström gets the name mlindström
+That is 10 characters.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/text.html">Lesson: Working with strings</a><a href="../library/text.html">String functions</a><a href="../reference/fixed-string.html">Fixed-length String</a><a href="../language/text-literals.html">String literals</a><a href="../language/unicode.html">Characters and bytes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/date-type.html">&larr; Date</a><a class="next" href="../reference/fixed-string.html">Fixed-length String &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

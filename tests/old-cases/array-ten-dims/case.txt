@@ -1,0 +1,3 @@
+# Ten dimensions.
+compiler-exit = 0
+program-exit = 8

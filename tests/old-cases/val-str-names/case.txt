@@ -1,0 +1,6 @@
+# The program's own Str wins over the library's, Strings.Str is the library's; Val of a number or a Boolean
+# reads it as text, as VB6 does (12, and "True" is 0); Val skips spaces inside the number (-125).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

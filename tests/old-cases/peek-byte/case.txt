@@ -1,0 +1,3 @@
+# PeekByte reads one byte: the low byte comes first (&H1234: &H34, then &H12).
+compiler-exit = 0
+program-exit = 5218

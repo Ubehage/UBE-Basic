@@ -1,0 +1,734 @@
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 8 8 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 8 8 0
+t C2 1 x
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 13 13 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 13 13 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 9 9 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 9 9 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 9 9 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 13 13 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 9 9 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+t C2 1 xyz
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+t C2 1 xyz
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 65 65 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+t C2 1 
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+t C2 1 
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+m 303 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+t C2 1 x
+t C2 1 x
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+t C2 1 x
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+t C2 1 xyz
+k 8 8 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 8 8 0
+t C2 1 xyz
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+t C2 1 xyz
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+t C2 1 xyz
+k 46 0 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+t C2 1 xyz
+k 8 8 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 8 8 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 65 65 0
+k 13 13 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 13 13 0
+k 13 13 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 13 13 0
+k 8 8 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 13 13 0
+k 8 8 0
+k 8 8 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 9 9 0
+k 9 9 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 8 8 0
+k 8 8 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+k 46 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+k 46 0 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 8 8 0
+k 46 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+k 8 8 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+k 8 8 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 46 0 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+m B1 6 8
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+m B1 6 8
+k 46 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+m B1 40 40
+k 46 0 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+m B1 40 40
+k 46 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+m B1 40 40
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C0 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+m B1 40 40
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 8 8 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 8 8 0
+t C2 1 x
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 13 13 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 13 13 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 9 9 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 9 9 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 9 9 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 13 13 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 9 9 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+t C2 1 xyz
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+t C2 1 xyz
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 65 65 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+t C2 1 
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+t C2 1 
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+m 303 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+t C2 1 x
+t C2 1 x
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+t C2 1 x
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+t C2 1 xyz
+k 8 8 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 8 8 0
+t C2 1 xyz
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+t C2 1 xyz
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+t C2 1 xyz
+k 46 0 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+t C2 1 xyz
+k 8 8 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 8 8 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 65 65 0
+k 13 13 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 13 13 0
+k 13 13 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 13 13 0
+k 8 8 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 13 13 0
+k 8 8 0
+k 8 8 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 9 9 0
+k 9 9 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+k 8 8 0
+k 8 8 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+k 46 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+k 46 0 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 8 8 0
+k 46 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+k 8 8 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+k 8 8 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+m B1 6 8
+k 46 0 0
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+m B1 6 8
+t C2 1 xyz
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+m B1 6 8
+k 46 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+m B1 40 40
+k 46 0 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+m B1 40 40
+k 46 0 0
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 65 65 0
+m B1 40 40
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0
+make C4 0 300 90 1 hello world hello
+f 1
+m B1 6 6
+k 46 0 0
+m B1 40 40
+k 65 65 0
+m C7 0 0
+m C7 0 0
+m C7 0 0

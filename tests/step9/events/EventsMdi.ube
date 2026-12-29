@@ -1,0 +1,7 @@
+Type=Exe
+Module=Mdi1; Mdi.bas
+Module=Inputs; Inputs.bas
+Form=FFrame.frm
+Form=FKid.frm
+Startup="Sub Main"
+Name="EventsMdi"

@@ -1,0 +1,4 @@
+# An Enum on one line with colons, outside procedures: VB6 takes it (measured 2026-12-17, bracket-names); since 0.0.234.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

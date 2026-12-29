@@ -1,0 +1,5 @@
+# Writing and InKey do not change Err (error 6 from a failed store stays; kept without an error handler since
+# 0.0.225).
+compiler-exit = 0
+program-exit = 6
+program-output = expected.txt

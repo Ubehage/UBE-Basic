@@ -1,0 +1,74 @@
+== A: Case 10 / 9 To 11 / "10" / Is > 100 / "9" To "11" ==
+Str 10: 10 err=0
+Str abc: Is > 100 err=0
+Int 10: 10 err=0
+Dbl 10.4: 9 To 11 err=0
+Str 95: else err=0
+True: else err=0
+Str 1000: Is > 100 err=0
+== B: Case 5.4 / "5" / 5 / Is < "6" ==
+Lng 5: "5" err=0
+Str 5: "5" err=0
+Dbl 5.4: 5.4 err=0
+Sng 5.4: 5.4 err=0
+Cur 5.4: 5.4 err=0
+Int 3: Is < "6" err=0
+Str 55: Is < "6" err=0
+Str 4: Is < "6" err=0
+== C: Case Null / 0 / "" / Is < 10 / Is > 10 / 2 To 3 ==
+Null: else err=0
+Empty: 0 err=0
+Str empty: "" err=0
+Dbl 2.5: Is < 10 err=0
+Str x: Is > 10 err=0
+Date: Is > 10 err=0
+== D: Long L / Case V, Is < V, Is > V ==
+L 2, Dbl 2.4: V err=0
+L 2, Dbl 2.6: Is < V err=0
+L 10, Str 10: V err=0
+L 10, Str 9: Is > V err=0
+L 10, Str abc: else err=13
+L 3, Null: else err=94
+L 0, Empty: V err=0
+L 0, Str empty: else err=13
+== E: String S / Case V ==
+S 10, Int 10: V err=0
+S 10, Int 9: Is < V err=0
+S abc, Int 9: Is > V err=0
+S 10, Str 9: Is < V err=0
+S x, Null: else err=94
+S empty, Empty: V err=0
+== F: Variant W / Case Variant V ==
+Str 10, Int 10: Is > V err=0
+Str 10, Int 9: Is > V err=0
+Int 10, Str 99: Is < V err=0
+Int 10, Dbl 10: V err=0
+Null, Null: else err=0
+Empty, Str empty: V err=0
+== G: Double D / Case V ==
+D 2.4, Lng 2: Is > V err=0
+== H: Variant ranges ==
+5 in 1 To 9: Lo To Hi err=0
+5 in 1 To Null: else err=0
+5 in Null To 9: else err=0
+Str 5 in 1 To 9: else err=0
+Str 5 in Str 1 To Str 9: Lo To Hi err=0
+Str 5 in Str 10 To Str 9: Lo To Hi err=0
+5 in 9 To 1: else err=0
+== K: error in an item ==
+1: 1 err=13
+== once ==
+seven
+calls=1
+V + 1 is 2
+== Singles ==
+VS = VD: True VS < VD: False VS > VD: False
+VS = 5.4: True VS < 5.4: False
+VS = D: True VS < D: False
+VD = S: True VD > S: False
+VS = VC: True VS < VC: False
+VS0.1 = VD0.1: True < False > False
+VS 16777217 = VD: True < False
+VS max < VD 1E300: True = False
+VS5.4 > VL5: True
+== end ==

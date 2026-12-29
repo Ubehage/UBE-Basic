@@ -1,0 +1,3 @@
+# An element of a large array passed ByRef.
+compiler-exit = 0
+program-exit = 2

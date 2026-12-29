@@ -1,0 +1,3 @@
+# Resume Next after an error in a loop condition goes on after the loop.
+compiler-exit = 0
+program-exit = 107

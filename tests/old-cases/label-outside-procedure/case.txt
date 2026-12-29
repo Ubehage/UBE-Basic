@@ -1,0 +1,4 @@
+# VB6: Invalid outside procedure.
+compiler-exit = 1
+message = {source}(1,1): error:
+message = Invalid outside procedure

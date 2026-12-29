@@ -1,0 +1,4 @@
+# Option Base 0 and then 1.
+compiler-exit = 1
+message = {source}(2,1): error:
+message = (VB6: Duplicate Option statement)

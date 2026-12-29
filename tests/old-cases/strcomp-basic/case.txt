@@ -1,0 +1,4 @@
+# StrComp compares unit by unit (VB6's binary comparison): -1, 0 or 1, with or without vbBinaryCompare
+# (VB6, measured 2026-12-10). The results are counted in base 3.
+compiler-exit = 0
+program-exit = 19023

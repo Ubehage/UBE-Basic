@@ -1,0 +1,5 @@
+# A library whose Strings has no StringFromUnits (the library of str-library-old): a Declare that gives a String
+# says what is missing, no crash (0.0.261).
+compiler-exit = 1
+library = lib
+message = {source}(1,76): error: A Declare that gives a String needs StringFromUnits in the module Strings

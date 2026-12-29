@@ -1,0 +1,4 @@
+# Join of an array of numbers is refused when compiling (VB6: error 5 when it runs, measured 2026-12-12).
+compiler-exit = 1
+message = {source}(4,12): error:
+message = Join needs the name of an array of Strings or Variants as its first argument; A is an array of Long (VB6: Invalid procedure call or argument, error 5, when the program runs).

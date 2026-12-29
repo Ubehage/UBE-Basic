@@ -1,0 +1,4 @@
+# Width # (files) is not supported yet; Open, Close, Print # and Line Input # are (T33 part 1).
+compiler-exit = 1
+message = {source}(6,3): error:
+message = Width # (a statement for files) is not supported yet.

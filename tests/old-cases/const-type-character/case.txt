@@ -1,0 +1,6 @@
+# Type characters on a constant's name give its type, as in VB6: % Integer, & Long, ! Single, # Double, $ String
+# (0.0.80; refused before). VB6's output (scratchpad fnm/r21-typechar, 2026-12-10, its decimal comma made a point),
+# with the last two lines added: a list going on after a line continuation.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

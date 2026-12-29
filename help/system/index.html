@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="system/index.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>System calls and memory - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#system/index.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a></p>
+<header class="page-head"><h1>System calls and memory</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Call functions of the operating system and shared libraries, and access memory.</p>
+<!-- body -->
+<section id="overview">
+<p>Windows and Linux provide thousands of functions in <a href="../about/glossary.html#shared-library">shared libraries</a>: DLLs on Windows, <code>.so</code> files on Linux. The <a href="../library/index.html">standard library of UBE</a> covers what most programs need. For anything else, a program can call the functions of these libraries directly.</p>
+<!-- children -->
+<ul class="topic-list">
+<li><a href="../reference/declare.html">Declare</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span><small>Declares a function of a shared library (DLL).</small></li>
+<li><a href="../system/passing-values.html">Passing arguments to a DLL</a><small>The C equivalents of the UBE types, and how to pass strings, records and buffers.</small></li>
+<li><a href="../system/callbacks.html">Callbacks</a><small>Let a system function call a procedure of your program.</small></li>
+<li><a href="../reference/addressof.html">AddressOf</a><small>Returns the address of a procedure.</small></li>
+<li><a href="../reference/varptr.html">VarPtr, StrPtr and ObjPtr</a><small>Return the address of a variable, a string or an object.</small></li>
+<li><a href="../system/memory.html">Memory layout</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span><small>The size, alignment and memory layout of each type.</small></li>
+<li><a href="../system/assembly.html">Assembly in UBE</a><small>Use Asm with variables, on Windows and Linux.</small></li>
+</ul>
+<p class="legend"><i class="dot partial"></i><span>Partly implemented</span></p>
+<!-- /children -->
+</section>
+<section><h2 id="first">Calling a system function</h2>
+<p>A <a href="../reference/declare.html">Declare</a> statement specifies the name of a function, the library that contains it, and its parameters. The function can then be called like any function of the program. This program calls a Windows function that returns the number of milliseconds since Windows was started.</p>
+<pre data-example="main" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Declare Function GetTickCount64 Lib "kernel32" () As LongLong
+
+Sub Main()
+    Dim Minutes As LongLong
+
+    Console.Show
+    Minutes = GetTickCount64() \ 60000
+    Console.WriteLine "This PC has been on for " &amp; Minutes \ 60 &amp; _
+        " hours and " &amp; Minutes Mod 60 &amp; " minutes."
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>This PC has been on for 28 hours and 51 minutes.</code></pre>
+</section>
+<section><h2 id="care">Safety</h2>
+<p>UBE checks its own code and reports errors, but it cannot check a call to an external library, and the library often cannot check the arguments it receives. A wrong type, a buffer that is too small or an invalid address can crash the program without a message, or corrupt its data without any visible sign. Therefore:</p>
+<ul>
+<li>Follow the documentation of the function exactly when you declare the parameters. <a href="../system/passing-values.html">Passing arguments to a DLL</a> has a table of the types.</li>
+<li>Save your work before you test a new <code>Declare</code> for the first time.</li>
+<li>Put each call in a small procedure with ordinary parameters. The rest of the program then does not depend on the details of the call.</li>
+</ul>
+</section>
+<section><h2 id="path">Recommended reading order</h2>
+<ol>
+<li><a href="../learn/system-calls.html">Lesson: Calling system functions</a></li>
+<li><a href="../system/passing-values.html">Passing arguments to a DLL</a>, before you write your first <code>Declare</code></li>
+<li><a href="../system/callbacks.html">Callbacks</a>, for functions that require the address of a procedure</li>
+<li><a href="../system/memory.html">Memory layout</a> and <a href="../system/assembly.html">Assembly in UBE</a>, for direct access to memory and the processor</li>
+</ol>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../examples/system-information.html">Reading system information</a><a href="../platforms/portable-code.html">Writing for both systems</a><a href="../objects/com.html">Using COM objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/atomic.html">&larr; Atomic functions</a><a class="next" href="../reference/declare.html">Declare &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

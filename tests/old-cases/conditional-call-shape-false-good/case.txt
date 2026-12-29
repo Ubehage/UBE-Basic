@@ -1,0 +1,10 @@
+# A line in a block that is not compiled is read for its shape, an unknown function's arguments too: Foo(), Foo(1, 2),
+# Foo(, 1), Foo(1, , 2), Foo(1)(2), Foo()(), Foo(1)(, 2), Foo (1), -Foo(1), Foo(1) ^ 2, named arguments, members
+# (Foo.Bar(1), Foo.Bar, A.B.C, Foo(1).Bar) and Not Foo(Not 1) have the shape of an expression, so each line is a
+# directive and nothing in it is worked out (owner, 2026-12-23: "nothing inside a skipped condition should count"). VB6
+# reads these shapes as expressions too (measured 2026-12-24, scratchpad t301\fix2\vb6\c4-c40, after a taken branch:
+# Variable not defined or Invalid use of object, never a shape error); as a whole program it stops at Foo() with
+# Variable not defined (t301\fix2\vb6\k2), which UBE does not do, by that owner rule.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

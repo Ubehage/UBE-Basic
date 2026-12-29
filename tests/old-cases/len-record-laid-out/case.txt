@@ -1,0 +1,9 @@
+# Len of a record is its size as laid out on 64 bits, the same as LenB (owner, 2026-12-20; built in 0.0.283;
+# until then the members' sizes added without padding, a String, object or LongPtr as 8 (VB6 counts 4):
+# TA 5, TS 13, TD 5, TJ 9, TV 17, TP 9, TN 22, TR 16): a record variable, a member that is
+# a record, an element of a fixed and a dynamic array of records, a record parameter, a record in a class's field
+# and a Function's record; with a String, a dynamic array, an object, a Variant, a LongPtr and nested records.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

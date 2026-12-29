@@ -1,0 +1,3 @@
+# A whole dynamic array cannot be given a value (copying arrays comes later).
+compiler-exit = 1
+message = {source}(3,3): error:

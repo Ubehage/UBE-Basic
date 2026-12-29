@@ -1,0 +1,4 @@
+# A negated constant that does not fit where it is stored.
+compiler-exit = 1
+message = {source}(5,7): error:
+message = does not fit in a Byte

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/dir.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Dir - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/dir.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>Dir</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the names of files and folders that match a pattern.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Dir[$] [(path [, attributes])]</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The file name to search for, with or without a folder. The wildcard <code>*</code> matches any number of characters, <code>?</code> matches one character.</dd>
+<dt><code>attributes</code></dt><dd>The special files to include in addition to ordinary files; see the table. Combine several values with <code>+</code> or <code>Or</code>.</dd>
+</dl>
+<p>Returns the name of the first matching file, without its folder, or an empty string if no file matches. <code>Dir</code> without arguments returns the next match.</p>
+<table>
+<tr><th><code>attributes</code></th><th>Also returns</th></tr>
+<tr><td><code>vbNormal</code>, or omitted</td><td>Nothing else; only files that are neither hidden nor system files</td></tr>
+<tr><td><code>vbHidden</code></td><td>Hidden files</td></tr>
+<tr><td><code>vbSystem</code></td><td>System files</td></tr>
+<tr><td><code>vbDirectory</code></td><td>Folders</td></tr>
+<tr><td><code>vbVolume</code></td><td>Only the volume label of the disk, no files or folders</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>To test whether a file exists, use <code>If Dir("plan.txt") &lt;&gt; "" Then</code>. Add <code>vbHidden</code> to include hidden files.</li>
+<li>The names are sorted, case-insensitively. The search is performed completely when <code>Dir</code> is called with a path, so files that are created or deleted while you iterate through the results do not affect it.</li>
+<li>With <code>vbDirectory</code>, <code>Dir</code> returns files <strong>and</strong> folders. Except in the root folder of a drive, this includes <code>.</code> (the folder itself) and <code>..</code> (its parent folder). Use <a href="../reference/getattr.html">GetAttr</a> to distinguish folders from files.</li>
+<li>After <code>Dir</code> has returned an empty string, start a new search by calling it with a path. Calling <code>Dir</code> without arguments at that point, or before any search was started, raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>Only one search is active at a time. A new search inside the loop replaces the first one. To search subfolders, store the names in a <a href="../reference/collection.html">Collection</a> first, as <a href="../examples/find-files.html">Finding files</a> does. Each <a href="../reference/thread.html">thread</a> has its own search.</li>
+<li><code>*.*</code> matches every file, including files without an extension. <code>*.</code> matches only names without a dot.</li>
+<li>A path that ends with <code>\</code> matches all files in that folder. If the folder does not exist, <code>Dir</code> returns an empty string and does not raise an error.</li>
+<li><code>*</code> and <code>?</code> are allowed only in the last part of the path. In a folder name they raise <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number). Invalid <code>attributes</code> raise <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). If <code>path</code> is Null, <a href="../tables/error-numbers.html">error 13</a> (Type mismatch) is raised.</li>
+<li><strong>Linux:</strong> files whose names begin with <code>.</code> are treated as hidden, and <code>vbVolume</code> returns an empty string.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p><code>*.htm</code> does not match <code>page.html</code>. VB6 can match it through the short 8.3 file names of Windows. The names are returned in the same order on every disk.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the text files in a folder and then its subfolders.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Item As String
+
+    Console.Show
+    MkDir "house"
+    MkDir "house\garden"
+    MkDir "house\kitchen"
+    Open "house\rent.txt" For Output As #1: Close #1
+    Open "house\Keys.txt" For Output As #1: Close #1
+    Open "house\door.bmp" For Output As #1: Close #1
+
+    Item = Dir("house\*.txt")
+    Do While Item &lt;&gt; ""
+        Console.WriteLine Item
+        Item = Dir                    ' next match; "" after the last
+    Loop
+
+    Item = Dir("house\*", vbDirectory)
+    Do While Item &lt;&gt; ""
+        If Item &lt;&gt; "." And Item &lt;&gt; ".." Then
+            If GetAttr("house\" &amp; Item) And vbDirectory Then
+                Console.WriteLine "Folder: " &amp; Item
+            End If
+        End If
+        Item = Dir
+    Loop
+    If Dir("house\roof.txt") = "" Then Console.WriteLine "No roof.txt"
+
+    Kill "house\*.*"
+    RmDir "house\garden"
+    RmDir "house\kitchen"
+    RmDir "house"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Keys.txt
+rent.txt
+Folder: garden
+Folder: kitchen
+No roof.txt</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/folders.html">Files and folders on disk</a><a href="../reference/getattr.html">GetAttr</a><a href="../reference/file-constants.html">File attribute constants</a><a href="../reference/kill.html">Kill</a><a href="../examples/find-files.html">Finding files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/folders.html">&larr; Files and folders on disk</a><a class="next" href="../reference/filecopy.html">FileCopy &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

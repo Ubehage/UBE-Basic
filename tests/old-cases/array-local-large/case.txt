@@ -1,0 +1,3 @@
+# A local array of 400 KB.
+compiler-exit = 0
+program-exit = 7

@@ -1,0 +1,23 @@
+fixed True
+dynamic unallocated True
+dynamic True
+strings True
+element False False
+long False
+string False
+number False
+empty False
+null False
+variant number False
+variant string False
+nothing False
+paramarray True False
+split True
+function True 1
+named True
+type Boolean
+record member True True
+no parentheses True 2
+statements 3
+in an If
+not False False

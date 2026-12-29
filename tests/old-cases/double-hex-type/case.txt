@@ -1,0 +1,4 @@
+# A hex number is whole: # cannot follow it in UBE.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = A hex or octal number is a whole number; it can only end in

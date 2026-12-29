@@ -1,0 +1,6 @@
+# Optional parameters (T19.2), as measured with real VB6 (2026-12-10): defaults of every kind
+# (constants, Enum members, expressions, none: 0, "" and False), arguments left out at the end and in the
+# middle, with and without parentheses, Call, a Function without parentheses, ByRef defaults (a copy).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

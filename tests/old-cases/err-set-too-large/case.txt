@@ -1,0 +1,3 @@
+# A number that does not fit a Long cannot be set: that is error 6, which Err then holds.
+compiler-exit = 0
+program-exit = 6

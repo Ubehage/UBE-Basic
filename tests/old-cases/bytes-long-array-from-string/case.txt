@@ -1,0 +1,4 @@
+# Only a Byte array takes a String's bytes (VB6: Can't assign to array... or Type mismatch).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = L is an array; only its elements can be given a value

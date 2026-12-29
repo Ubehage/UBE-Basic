@@ -1,0 +1,4 @@
+# Reset, a procedure of VB6's library (FileSystem), is reported as part of VB6, not as unknown.
+compiler-exit = 1
+message = {source}(6,3): error:
+message = "Reset" is part of VB6 but not supported by UBE yet.

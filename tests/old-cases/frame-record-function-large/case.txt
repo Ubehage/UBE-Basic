@@ -1,0 +1,3 @@
+# A Function returns a 64 KB record, called in a loop.
+compiler-exit = 0
+program-exit = 50

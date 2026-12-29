@@ -1,0 +1,7 @@
+# Int, Fix and Round to 0, 1, 2 and 3 places of 612 Currencies (T19.6c): 600 random ones of every size, a third
+# of them with a half at one of the places, and the largest, the smallest and values next to them. The expected
+# values were worked out with BigInteger by a script with a fixed seed (2026-12-11; past the limits: error 6, the
+# variable keeps 7). The same program in real VB6 (On Error Resume Next in T) gave the same output, line for line.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

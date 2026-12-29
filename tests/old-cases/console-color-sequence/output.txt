@@ -1,0 +1,2 @@
+checked 676, wrong 0
+sample: [31;48;2;255;128;0m

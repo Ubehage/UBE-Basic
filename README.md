@@ -1,0 +1,154 @@
+<p align="center">
+  <img src="media/logo.png" alt="UBE: Ube's Basic Experiment. Visual Basic, but out of the Kindergarten." width="800">
+</p>
+
+**UBE** (Ube's Basic Experiment) is a 64-bit compiler for the language of Visual Basic 6. It turns VB6 code into small,
+fast, native programs for Windows and Linux. The compiler is written in its own language and builds itself.
+
+```vb
+Option Explicit
+Option Console
+
+Function CountPrimes(ByVal First As Long, ByVal Last As Long) As Long
+    Dim n As Long, d As Long, found As Long
+    For n = First To Last
+        For d = 2 To Sqr(n)
+            If n Mod d = 0 Then Exit For
+        Next
+        If d > Sqr(n) And n > 1 Then found = found + 1
+    Next
+    CountPrimes = found
+End Function
+
+Sub Main()
+    Dim a As Thread, b As Thread
+    Set a = CallNew CountPrimes(1, 1000000)            ' runs on a thread of its own
+    Set b = CallNew CountPrimes(1000001, 2000000)
+    a.Wait
+    b.Wait
+    Console.Show
+    Console.WriteLine a.Result + b.Result & " primes below two million"
+End Sub
+```
+
+```
+ube Primes.bas Primes.exe
+ube Primes.bas Primes -target linux
+```
+
+The result is a single file of about 160 KB on Windows and 200 KB on Linux. There is nothing to install with it.
+
+## Vision
+
+Visual Basic 6 made programming approachable: readable code, a form, a button, and a working program within minutes. But
+it stayed 32-bit, on one thread, on Windows.
+
+UBE asks how far that language can go when those limits are gone. It keeps what made VB6 pleasant to use, and adds
+what a modern program needs.
+
+## Goals
+
+- **The entire language and its functionality,** forms and controls included. Code written for VB6 should compile.
+- **Native 64-bit programs** for Windows and Linux, and later macOS, from the same source.
+- **No runtime to distribute.** A program needs only the libraries of the operating system. It runs from any folder,
+  without an installation.
+- **Threads** as part of the language.
+- **An IDE and a source-level debugger,** so that writing a program feels as it did in VB6.
+- **Anyone can build it.** With VB6 and LLVM you can go from the source code to the finished compiler, without scripts.
+
+UBE does not promise to behave exactly like VB6's runtime. The focus is on compatible syntax, computing power and
+logical behavior. Where VB6 is inaccurate or inconsistent, UBE does what makes sense.
+
+## Status
+
+*December 2026.* The compiler and most of the library work, and the compiler builds itself on every release. UBE is still
+under development: expect changes, and don't rely on it for important work yet.
+
+| Part | Status |
+|---|---|
+| The language: types, arrays, classes, events, error handling, files, conditional compilation | Works |
+| VB6's functions for text, numbers, dates, money, files and settings | Works |
+| Threads (`CallNew`, `SyncLock`, `PerThread`) and inline assembly (`Asm`) | Works |
+| Forms, menus, MDI, the standard controls, drawing, printing, clipboard, drag and drop | Works, except the Data and OLE controls |
+| UserControls inside a program | Works |
+| COM on Windows: `CreateObject`, references to type libraries, events | Works |
+| ActiveX DLLs, on Linux as `.so` libraries | Works |
+| ActiveX EXEs (Windows) | In progress |
+| ActiveX controls (OCX): making them, and using existing ones | Not yet |
+| Property pages and user documents | Not yet |
+| IDE and debugger | Not yet |
+| macOS | Not yet |
+
+Some things only exist on one system. Linux has no COM, so a program there can use components made with UBE, but not
+Windows' own.
+
+## Using UBE
+
+You need [LLVM](https://llvm.org) (clang and lld); UBE is developed with version 23. On Windows, install it in
+`C:\Program Files\LLVM` or have its `bin` folder in `PATH`. On Linux, `clang` and `ld.lld` must be in `PATH`.
+
+The latest compiler is in the `builds` folder, and works from there:
+
+| File | For |
+|---|---|
+| `ube.com` | Windows, in a terminal |
+| `ube.exe` | Windows, the same compiler without a console window, for programs that start it |
+| `ube` | Linux |
+
+```
+ube <project.ube | project.vbp | module.bas> [output] [options]
+```
+
+| Option | Meaning |
+|---|---|
+| `-target windows` or `-target linux` | The system to make the program for, whichever system you are on |
+| `-d A=1:B=2` | Constants for conditional compilation |
+| `-debug` | A debug build: `Debug.Print` and `Debug.Assert` take effect |
+| `-keep` | Keep the intermediate files |
+
+UBE reads VB6's `.vbp` projects. Its own `.ube` projects have the same format. The compiler needs the `std-lib` folder beside
+it or one folder up, so take that along if you move the compiler.
+
+A program always starts in `Sub Main` or `Function Main() As Long`. To start with a form, let `Sub Main` show it.
+
+The programs run on 64-bit Windows, and on 64-bit Linux (x86-64) with glibc 2.34 or newer. Linux programs with windows use X11,
+fontconfig and FreeType.
+
+The full documentation and language reference is in [`help`](help/index.html); open `index.html` in a browser.
+
+## Building UBE
+
+VB6 is needed only for the first step. Run the commands in the root folder of the project.
+
+1. Open `bootstrap\UBE.vbp` in VB6 and make it. This gives `builds\ube-seed.exe`, a first compiler.
+2. The seed compiles UBE:
+
+   ```
+   builds\ube-seed.exe bootstrap\UBE64.ube builds\ube.com
+   ```
+
+3. From then on UBE compiles itself, for each form it comes in:
+
+   ```
+   builds\ube.com bootstrap\UBE64NoConsole.ube builds\ube.exe
+   builds\ube.com bootstrap\UBELinux.ube builds\ube -target linux
+   ```
+
+| Folder | Contents |
+|---|---|
+| `bootstrap` | The projects that build the compiler |
+| `compiler` | The compiler; `DESIGN.md` explains how it works |
+| `host` | The small parts of the compiler that differ between systems |
+| `std-lib` | The standard library, written in UBE |
+| `tests` | The tests |
+| `help` | The documentation |
+
+## Who makes it
+
+UBE is a personal project by [Ubehage](https://github.com/Ubehage), who decides its direction and design. Most of the code, tests
+and documentation is written by AI agents under that direction. Behavior is measured against the real VB6 and tested on both
+systems.
+
+If you like the project, you can [sponsor it](https://github.com/sponsors/Ubehage).
+
+UBE is free software under the [MIT License](LICENSE).

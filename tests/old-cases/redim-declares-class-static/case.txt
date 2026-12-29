@@ -1,0 +1,6 @@
+# An array declared by ReDim in a Static Sub of a class is a field of each object; in a plain Sub it is new at
+# each call (VB6's output, measured 2026-12-18). Refused until 0.0.257.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

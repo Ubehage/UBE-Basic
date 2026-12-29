@@ -1,0 +1,4 @@
+# A bound that uses a constant of another module waits for its value; that module's arrays too.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 58

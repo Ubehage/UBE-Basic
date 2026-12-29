@@ -1,0 +1,65 @@
+empty True Nothing 9
+nothing call err 91
+nothing read err 91
+name a Kid
+  run a
+count 106
+count 109
+twice 42 Long
+twice text 8
+twice x err 13
+twice big err 6
+half 2.5
+greet hi 12
+bump 2
+bump parens 2
+bumpvariant 2
+bump string s err 13
+value 7
+item two
+partner partner partner
+make made Kid
+chain 10
+  end x
+thing 5
+thing obj partner
+upper a 2
+missing sub err 438
+missing read err 438
+missing write err 438
+private err 438
+too many err 450
+too few err 449
+too few noparens err 449
+function as sub err 0
+  run a
+sub as value err 0
+raised err 5
+  end 
+object into string err 13
+  end 
+set string err 451
+set long err 451
+let object property err 438
+kid from object a err 0
+other from object err 13
+  takekid a
+takekid err 0
+  takeobject 
+takeobject err 0
+other twice other 2
+object other other 2 Other
+setnew Other
+  end made
+makeobject made
+is True False
+variant a 6
+variant name vv
+  run vv
+variant number err 424
+variant nothing err 91
+variant empty err 424
+  end made
+end of main
+  end vv
+  end partner

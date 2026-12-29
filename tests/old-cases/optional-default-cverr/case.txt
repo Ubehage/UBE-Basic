@@ -1,0 +1,4 @@
+# VB6 lets a default call CVErr (measured 2026-12-18), but UBE has no CVErr yet.
+compiler-exit = 1
+message = {source}(1,31): error:
+message = not supported by UBE yet

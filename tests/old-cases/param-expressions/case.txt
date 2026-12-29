@@ -1,0 +1,3 @@
+# Expressions as arguments, also with parentheses and comparisons.
+compiler-exit = 0
+program-exit = 191

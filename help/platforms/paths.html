@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en" data-doc-path="platforms/paths.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Paths and files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#platforms/paths.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../platforms/index.html">Windows and Linux</a></p>
+<header class="page-head"><h1>Paths and files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Folders, drives, case sensitivity and hidden files on both systems.</p>
+<!-- body -->
+<section id="overview">
+<p>Windows identifies drives by letters and separates folders with a backslash, as in <code>C:\Data\list.txt</code>. Linux has a single folder tree and uses a slash, as in <code>/data/list.txt</code>. UBE accepts both forms on both systems, so a program written for Windows usually finds its files on Linux too.</p>
+<table>
+<tr><th></th><th>Windows</th><th>Linux</th></tr>
+<tr><td>Path separator</td><td><code>\</code> or <code>/</code></td><td><code>/</code> or <code>\</code></td></tr>
+<tr><td>Paths returned by <a href="../reference/curdir.html">CurDir</a> and <a href="../reference/app.html">App.Path</a></td><td><code>C:\Work</code></td><td><code>/home/ann/work</code></td></tr>
+<tr><td><code>C:</code> and other drive letters</td><td>A drive</td><td>The root folder, <code>/</code>, for every letter</td></tr>
+<tr><td><code>List.TXT</code> and <code>list.txt</code></td><td>The same file</td><td>Can be two files. UBE uses the exact name if it exists, otherwise a name that differs only in case.</td></tr>
+<tr><td><code>\\server\share</code></td><td>A shared folder on another computer</td><td>Raises error 76. Use the folder in which the share is mounted.</td></tr>
+<tr><td>Hidden file</td><td>Has the attribute Hidden</td><td>Its name begins with a dot</td></tr>
+<tr><td>Read-only file</td><td>Has the attribute ReadOnly</td><td>No user has write permission</td></tr>
+</table>
+</section>
+<section><h2 id="rules">Recommendations for portable paths</h2>
+<ul>
+<li>Build paths from <code>App.Path</code> or from a folder that the user specifies, not from a fixed folder such as <code>C:\Data</code>.</li>
+<li>Write each file name with the same uppercase and lowercase letters everywhere in the program.</li>
+<li>Use exactly one separator between the folder and the file name. Both <code>/</code> and <code>\</code> work.</li>
+<li>Do not use the characters <code>\ / : * ? " &lt; &gt; |</code> in file names. They are not allowed on Windows.</li>
+</ul>
+<p>This program combines a folder and a file name, and shows that both separators refer to the same file.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+' Joins a folder and a name, whether or not the folder ends with a separator
+Function PathOf(ByVal Folder As String, ByVal FileName As String) As String
+    Select Case Right$(Folder, 1)
+        Case "\", "/": PathOf = Folder &amp; FileName
+        Case Else: PathOf = Folder &amp; "/" &amp; FileName
+    End Select
+End Function
+
+Sub Main()
+    Console.Show
+    MkDir "notes"
+    Open PathOf("notes", "today.txt") For Output As #1
+    Print #1, "Buy apples"
+    Close #1
+
+    Console.WriteLine "notes/today.txt: " &amp; _
+        FileLen("notes/today.txt") &amp; " bytes"
+    Console.WriteLine "notes\today.txt: " &amp; _
+        FileLen("notes\today.txt") &amp; " bytes"
+
+    Kill "notes/today.txt"
+    RmDir "notes"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>notes/today.txt: 12 bytes
+notes\today.txt: 12 bytes</code></pre>
+</section>
+<section><h2 id="case">Case of file names on Linux</h2>
+<p>If a program opens <code>Data.TXT</code> and the folder contains only <code>data.txt</code>, UBE opens that file, as on Windows. The same applies to each folder in the path. If several names differ only in case, the exact name is used. A new file is created with the name exactly as you specify it.</p>
+</section>
+<section><h2 id="drives">Drives on Linux</h2>
+<p>Every drive letter refers to the root folder, so <code>C:\data\x.txt</code> is the same as <code>/data/x.txt</code>. <a href="../reference/chdrive.html">ChDrive</a> with a drive letter has no effect. USB drives and other disks appear as folders, for example under <code>/media</code>. <code>ChDrive "/media/stick"</code> makes such a folder the current folder.</p>
+</section>
+<section><h2 id="attributes">File attributes and permissions on Linux</h2>
+<ul>
+<li><a href="../reference/getattr.html">GetAttr</a> returns <code>vbHidden</code> for names that begin with a dot, <code>vbReadOnly</code> if the owner has no write permission, and <code>vbArchive</code> for every ordinary file. It never returns <code>vbSystem</code>.</li>
+<li><a href="../reference/setattr.html">SetAttr</a> removes the write permission if <code>vbReadOnly</code> is specified, and restores it otherwise. Other attributes are accepted but have no effect.</li>
+<li><a href="../reference/dir.html">Dir</a> omits names that begin with a dot, unless hidden files are requested.</li>
+</ul>
+</section>
+<section><h2 id="special">Device names</h2>
+<p><code>NUL</code> discards all output that is written to it, and <code>CON</code> is the console. Both are supported on both systems. Names of printers and ports, such as <code>PRN</code>, <code>LPT1</code> and <code>COM1</code>, raise error 68 on Linux, where ports have paths such as <code>/dev/ttyUSB0</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/folders.html">Files and folders on disk</a><a href="../library/files.html">Working with files</a><a href="../platforms/portable-code.html">Writing for both systems</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../platforms/linux.html">&larr; UBE on Linux</a><a class="next" href="../platforms/locale.html">Regional settings &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

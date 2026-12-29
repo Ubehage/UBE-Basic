@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/rnd.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Rnd - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/rnd.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Numbers</p>
+<header class="page-head"><h1>Rnd</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns a random number from 0 up to, but not including, 1.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Rnd[(number)]</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>Determines which random number is returned. It is usually omitted.</dd>
+</dl>
+<table>
+<tr><th><code>number</code></th><th>Result</th></tr>
+<tr><td>Omitted, or greater than 0</td><td>The next random number in the sequence</td></tr>
+<tr><td>0</td><td>The most recently generated random number</td></tr>
+<tr><td>Less than 0</td><td>Always the same random number for the same <code>number</code>. The sequence continues from a position that depends on <code>number</code>.</td></tr>
+</table>
+<p>The result is greater than or equal to 0 and less than 1.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Call <a href="../reference/randomize.html">Randomize</a> once at the start of the program. Otherwise the program generates the same sequence of numbers every time it runs.</li>
+<li><code>Int((high - low + 1) * Rnd + low)</code> returns a random whole number from <code>low</code> to <code>high</code>, each with the same probability.</li>
+<li>Returns a <a href="../reference/single.html">Single</a>, one of 16,777,216 different values. The sequence repeats after that many numbers.</li>
+<li>Each <a href="../threads/index.html">thread</a> has its own sequence, and all sequences start at the same position. Call <code>Randomize</code> in each thread with a different number, because threads that start at the same moment can read the same time of day.</li>
+<li>The numbers are predictable. Do not use them to generate passwords or cryptographic keys.</li>
+<li>Null raises <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null). A string that does not represent a number raises error 13 (Type mismatch).</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>The sequence of numbers is the same as in VB6, including after <code>Randomize</code> with a number.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program rolls two dice six times and counts the sums that are greater than seven. The output varies from run to run.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function Roll() As Long
+    ' Rnd is at least 0 and below 1, so this is a number from 1 to 6
+    Roll = Int(6 * Rnd) + 1
+End Function
+
+Sub Main()
+    Dim Turn As Long, DieA As Long, DieB As Long, High As Long
+
+    Console.Show
+    Randomize                              ' a new sequence in every run
+    For Turn = 1 To 6
+        DieA = Roll
+        DieB = Roll
+        Console.WriteLine DieA &amp; " + " &amp; DieB &amp; " = " &amp; DieA + DieB
+        If DieA + DieB &gt; 7 Then High = High + 1
+    Next Turn
+    Console.WriteLine "Above seven: " &amp; High
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>1 + 6 = 7
+4 + 3 = 7
+2 + 5 = 7
+1 + 6 = 7
+5 + 5 = 10
+6 + 5 = 11
+Above seven: 2</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/randomize.html">Randomize</a><a href="../reference/int.html">Int</a><a href="../learn/project-guessing-game.html">Lesson: Project: a guessing game</a><a href="../library/numbers.html">Numeric functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/derived-math.html">&larr; Derived math functions</a><a class="next" href="../reference/randomize.html">Randomize &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,6 @@
+Type=Exe
+Module=Program; Program.bas
+Class=Huge; Huge.cls
+Startup="Sub Main"
+Name="NoStack"
+Console=Yes

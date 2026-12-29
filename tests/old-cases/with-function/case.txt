@@ -1,0 +1,3 @@
+# VB6 (measured): With Make(5) calls Make once; its record can be changed (110, 9).
+compiler-exit = 0
+program-exit = 119

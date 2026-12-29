@@ -1,0 +1,8 @@
+make 1E9 200 97 32 4        (a)mmmmfive. World W iiifive.mmmm   
+t C 0    x-y\tWorld
+k 39 0 2
+k 8 8 0
+k 65 41 0
+k 36 0 2
+k 46 0 0
+t C2 1 five.   

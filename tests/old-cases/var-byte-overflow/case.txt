@@ -1,0 +1,3 @@
+# A Byte that would go past 255 keeps its value.
+compiler-exit = 0
+program-exit = 200

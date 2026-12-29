@@ -1,0 +1,6 @@
+# What a conversion function gives (CStr(V), CVar("7")) is a value, not a variable: it goes to a ByRef parameter as
+# a copy, read as the parameter's type (0.0.287, found building T45 item 8; until then refused as a Variant
+# variable would be, "write it in parentheses"). VB6 takes any value that is no variable (T45 item 7).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

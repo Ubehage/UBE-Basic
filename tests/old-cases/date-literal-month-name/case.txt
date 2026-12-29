@@ -1,0 +1,4 @@
+# A month name: VB6 reads it (by the language of the PC); UBE takes the forms the VB6 IDE writes, ISO and 24-hour times.
+compiler-exit = 1
+message = {source}(4,7)
+message = is written

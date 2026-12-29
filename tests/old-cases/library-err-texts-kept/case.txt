@@ -1,0 +1,9 @@
+# A library procedure that succeeds or recovers keeps the program's Err whole: number, source, description, help file
+# and help context (owner, 2026-12-20: "Keep Err, like VB6"; 0.0.302). Split and InStr
+# with a text comparison (procedures with a handler), a Double beyond a Decimal compared with a Decimal (DoubleDigits
+# recovers from a real error 6), CStr, Format$ and Join, each after the program's Err.Raise 1234 with all five. The
+# test library of library-err-in-handlers has no Strings, so the texts are checked here with UBE's library. The first
+# 0.0.302 build lost all of it in Split (0, ""); later builds passed it. Linux: the same program and output.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,4 @@
+# Only the last parameter of a Property Let or Set, its value, may follow Optional ones without being Optional.
+compiler-exit = 1
+message = {source}(2,40): error:
+message = every parameter after an Optional one must be Optional too (VB6: Expected: Optional). Only the last parameter of a Property Let or Set, its value, is not.

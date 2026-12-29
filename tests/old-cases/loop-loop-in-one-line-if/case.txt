@@ -1,0 +1,4 @@
+# Loop inside a one-line If (VB6: Loop without Do).
+compiler-exit = 1
+message = {source}(3,17): error:
+message = Loop

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/enum.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Enum - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/enum.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Enum</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares an enumeration: a set of named whole-number constants.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>[Public | Private] Enum name
+    memberName [= value]
+    ...
+End Enum</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name of the Enum. It can be used as a data type.</dd>
+<dt><code>memberName</code></dt><dd>The name of a constant in the Enum.</dd>
+<dt><code>value</code></dt><dd>A whole number or an expression of constants. If omitted, the value is one more than that of the previous member. The default of the first member is 0.</dd>
+</dl>
+<p>Use an Enum for data with a small set of possible values, such as colors, states or sizes. <code>State = Open</code> is easier to read than <code>State = 2</code>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>An Enum is declared at the top of a module, not in a procedure. It is Public by default.</li>
+<li>The members are constants of the type <a href="../reference/long.html">Long</a>. A value outside the range of Long causes a compiler error. A fractional value is rounded.</li>
+<li>A variable declared with an Enum type, such as <code>As Size</code>, is a Long and accepts <strong>any</strong> Long value, not only those of the members. Include a <code>Case Else</code> in a <a href="../reference/select-case.html">Select Case</a> statement.</li>
+<li>A member can be used alone, <code>Medium</code>, or qualified with the name of the Enum, <code>Size.Medium</code>. The qualified form is useful if Enums in different modules have members of the same name. Within one module the member names must be unique.</li>
+<li>A member cannot have the <a href="../language/names.html#taken">name of a function</a>, such as <code>Left</code>. Use a name such as <code>AlignLeft</code> instead.</li>
+<li>When a member is converted to a string, the result is its number. To display its name, write a function as in the example.</li>
+<li>For values that can be combined, assign powers of 2: 1, 2, 4, 8. Combine them with <a href="../reference/or.html">Or</a> and test them with <a href="../reference/and.html">And</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the available drink sizes. The function <code>SizeText</code> returns the name of each member.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Enum Size
+    Small = 1
+    Medium                               ' 2
+    Large                                ' 3
+End Enum
+
+Sub Main()
+    Dim Cup As Size
+
+    Console.Show
+    For Cup = Small To Large
+        Console.WriteLine Cup &amp; ": " &amp; SizeText(Cup) &amp; _
+                          ", " &amp; 0.2 * Cup &amp; " litres"
+    Next Cup
+    Console.WriteLine "9: " &amp; SizeText(9)
+End Sub
+
+Private Function SizeText(ByVal Which As Size) As String
+    Select Case Which
+        Case Small: SizeText = "small"
+        Case Medium: SizeText = "medium"
+        Case Large: SizeText = "large"
+        Case Else: SizeText = "unknown size"
+    End Select
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>1: small, 0.2 litres
+2: medium, 0.4 litres
+3: large, 0.6 litres
+9: unknown size</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/const.html">Const</a><a href="../reference/select-case.html">Select Case</a><a href="../reference/long.html">Long</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a><a href="../learn/own-types.html">Lesson: User-defined types and enumerations</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/type.html">&larr; Type</a><a class="next" href="../reference/deftype.html">Def statements &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# A whole For inside a one-line If (VB6: 3).
+compiler-exit = 0
+program-exit = 3

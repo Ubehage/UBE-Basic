@@ -1,0 +1,4 @@
+Name="VarFlow"
+Startup="Sub Main"
+Module=VarFlow; VarFlow.bas
+Class=Thing; Thing.cls

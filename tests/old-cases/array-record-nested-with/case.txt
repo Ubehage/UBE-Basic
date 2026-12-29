@@ -1,0 +1,3 @@
+# With on an element, and With on a member of it.
+compiler-exit = 0
+program-exit = 42

@@ -1,0 +1,6 @@
+# Too large for the memory is error 7 (VB6, measured 2026-12-09: 8 GB): ReDim leaves no elements, ReDim
+# Preserve keeps them; also when the element count does not fit 64 bits. A bound beyond a LongLong is error 6.
+# A million elements are fine.
+compiler-exit = 0
+program-exit = 11
+program-memory-limit = 256

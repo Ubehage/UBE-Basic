@@ -1,0 +1,3 @@
+# Other loops and Ifs inside a For.
+compiler-exit = 0
+program-exit = 12

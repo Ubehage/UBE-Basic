@@ -1,0 +1,9 @@
+# A Decimal held in every kind of place (0.0.271): its scale, sign and high 32 bits beside the VarType (as Windows'
+# DECIMAL) are kept by every copy. Overwritten, copied, in Variant arrays (ReDim Preserve, a copy, Erase, an array in a Variant), in records and
+# their copies, passed ByRef and ByVal, given by a Function, in a ParamArray and Array, in a module's Variant, and
+# made a String by the Mid statement; then 200000 rounds with Decimals at the edges (a sign, a
+# scale of 28, all 96 bits; decimal-held-no-leak checks their memory). VB6's output (measured 2026-12-19; it writes a
+# comma, UBE a point).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

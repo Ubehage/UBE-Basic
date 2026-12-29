@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/form-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Form constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for showing, positioning and closing forms.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for the values that forms use: how a form is displayed, its border style, its position and its window state. Use the names instead of the numbers to make the code readable, for example <code>WindowState = vbMaximized</code>.</p>
+<p>All of them are Long and can be used in every module without a declaration.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>FormShowConstants</h3>
+<p>For the method <code>Show</code>. See <a href="../forms/form.html">Form</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbModeless</code></td><td>0</td><td>The form is modeless: <code>Show</code> returns immediately.</td></tr>
+<tr><td><code>vbModal</code></td><td>1</td><td>The form is <a href="../about/glossary.html#modal">modal</a>: <code>Show</code> returns when the form is closed or hidden.</td></tr>
+</tbody>
+</table>
+<h3>FormWindowStateConstants</h3>
+<p>For the property <code>WindowState</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbNormal</code></td><td>0</td><td>The window has its normal size.</td></tr>
+<tr><td><code>vbMinimized</code></td><td>1</td><td>The window is reduced to its taskbar button.</td></tr>
+<tr><td><code>vbMaximized</code></td><td>2</td><td>The window fills the screen.</td></tr>
+</tbody>
+</table>
+<p><code>vbNormal</code> is also the name of a <a href="../reference/file-constants.html">file attribute</a>. Both constants have the value 0.</p>
+<h3>FormBorderStyleConstants</h3>
+<p>For the property <code>BorderStyle</code> of a form.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbBSNone</code></td><td>0</td><td>No border and no title bar.</td></tr>
+<tr><td><code>vbFixedSingle</code></td><td>1</td><td>Single border, not resizable.</td></tr>
+<tr><td><code>vbSizable</code></td><td>2</td><td>Resizable border.</td></tr>
+<tr><td><code>vbFixedDouble</code></td><td>3</td><td>Same as <code>vbFixedDialog</code>.</td></tr>
+<tr><td><code>vbFixedDialog</code></td><td>3</td><td>Dialog box border, not resizable.</td></tr>
+<tr><td><code>vbFixedToolWindow</code></td><td>4</td><td>Tool window with a small title bar, not resizable.</td></tr>
+<tr><td><code>vbSizableToolWindow</code></td><td>5</td><td>Tool window with a small title bar, resizable.</td></tr>
+</tbody>
+</table>
+<h3>StartUpPositionConstants</h3>
+<p>For the property <code>StartUpPosition</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbStartUpManual</code></td><td>0</td><td>At the position set by <code>Left</code> and <code>Top</code>.</td></tr>
+<tr><td><code>vbStartUpOwner</code></td><td>1</td><td>Centered on the owner form.</td></tr>
+<tr><td><code>vbStartUpScreen</code></td><td>2</td><td>Centered on the screen.</td></tr>
+<tr><td><code>vbStartUpWindowsDefault</code></td><td>3</td><td>At a position chosen by the system.</td></tr>
+</tbody>
+</table>
+<h3>QueryUnloadConstants</h3>
+<p>For the argument <code>UnloadMode</code> of <code>Form_QueryUnload</code>, which contains the reason for closing the form. See <a href="../forms/form-events.html">Form events</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbFormControlMenu</code></td><td>0</td><td>The user closed the window.</td></tr>
+<tr><td><code>vbFormCode</code></td><td>1</td><td>The code executed an <a href="../forms/unload.html">Unload</a> statement.</td></tr>
+<tr><td><code>vbAppWindows</code></td><td>2</td><td>The user is signing out, or the computer is shutting down.</td></tr>
+<tr><td><code>vbAppTaskManager</code></td><td>3</td><td>The Task Manager is closing the program.</td></tr>
+<tr><td><code>vbFormMDIForm</code></td><td>4</td><td>The <a href="../forms/mdiform.html">MDIForm</a> that contains the form is being closed.</td></tr>
+<tr><td><code>vbFormOwner</code></td><td>5</td><td>The owner form is being closed.</td></tr>
+</tbody>
+</table>
+<h3>ZOrderConstants</h3>
+<p>For the method <code>ZOrder</code>, which changes the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbBringToFront</code></td><td>0</td><td>In front of the other controls or windows.</td></tr>
+<tr><td><code>vbSendToBack</code></td><td>1</td><td>Behind the other controls or windows.</td></tr>
+</tbody>
+</table>
+<h3>AlignConstants</h3>
+<p>For the property <code>Align</code>, which docks a control to an edge of the form. Only a <a href="../forms/picturebox.html">PictureBox</a> has this property. See <a href="../forms/position.html">Position and size</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbAlignNone</code></td><td>0</td><td>Not docked.</td></tr>
+<tr><td><code>vbAlignTop</code></td><td>1</td><td>Docked to the top edge.</td></tr>
+<tr><td><code>vbAlignBottom</code></td><td>2</td><td>Docked to the bottom edge.</td></tr>
+<tr><td><code>vbAlignLeft</code></td><td>3</td><td>Docked to the left edge.</td></tr>
+<tr><td><code>vbAlignRight</code></td><td>4</td><td>Docked to the right edge.</td></tr>
+</tbody>
+</table>
+<h3>FormArrangeConstants</h3>
+<p>For the method <code>Arrange</code> of an <a href="../forms/mdiform.html">MDIForm</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbCascade</code></td><td>0</td><td>Overlaps the windows, each one offset from the previous one.</td></tr>
+<tr><td><code>vbTileHorizontal</code></td><td>1</td><td>Tiles the windows, one below the other.</td></tr>
+<tr><td><code>vbTileVertical</code></td><td>2</td><td>Tiles the windows side by side.</td></tr>
+<tr><td><code>vbArrangeIcons</code></td><td>3</td><td>Arranges the minimized windows in a row.</td></tr>
+</tbody>
+</table>
+<h3>PaletteModeConstants</h3>
+<p>For the property <code>PaletteMode</code>, which is stored but has no effect. In Visual Basic 6, it affected only legacy screens with 256 colors. A form accepts the values 0 to 2; other values raise error 380. The property <code>Palette</code> is not yet implemented.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbPaletteModeHalftone</code></td><td>0</td><td>The halftone palette, a general selection of colors.</td></tr>
+<tr><td><code>vbPaletteModeUseZOrder</code></td><td>1</td><td>The palette of the topmost control.</td></tr>
+<tr><td><code>vbPaletteModeCustom</code></td><td>2</td><td>The palette in the property <code>Palette</code>.</td></tr>
+<tr><td><code>vbPaletteModeContainer</code></td><td>3</td><td>The palette of the form that contains the control.</td></tr>
+<tr><td><code>vbPaletteModeNone</code></td><td>4</td><td>No palette.</td></tr>
+<tr><td><code>vbPaletteModeObject</code></td><td>5</td><td>The palette of the ActiveX control.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/form.html">Form</a><a href="../forms/form-events.html">Form events</a><a href="../forms/position.html">Position and size</a><a href="../forms/control-constants.html">Control constants</a><a href="../forms/mouse-constants.html">Mouse and drag constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/printing.html">&larr; Printing</a><a class="next" href="../forms/menu-constants.html">Menu constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

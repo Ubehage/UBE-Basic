@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/position.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Position and size - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/position.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Position and size</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Left, Top, Width, Height, Move and Align.</p>
+<!-- body -->
+<section id="overview">
+<p><code>Left</code>, <code>Top</code>, <code>Width</code> and <code>Height</code> set the position and size of a control or form. A change takes effect immediately.</p>
+<pre class="syntax"><code>object.Left [= number]
+object.Top [= number]
+object.Width [= number]
+object.Height [= number]
+object.Move left [, top] [, width] [, height]
+pictureBox.Align [= edge]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A control or a form.</dd>
+<dt><code>number</code></dt><dd>A <code>Single</code>. For a control, the value is in the unit of its container (the form, a <a href="../forms/frame.html">Frame</a> or a <a href="../forms/picturebox.html">PictureBox</a>), which is the <a href="../about/glossary.html#twip">twip</a> (1440 to an inch) unless its <a href="../forms/scale.html">ScaleMode</a> specifies another one.</dd>
+<dt><code>left</code>, <code>top</code></dt><dd>The upper left corner, relative to the upper left corner of the inner area of the container.</dd>
+<dt><code>width</code>, <code>height</code></dt><dd>The outer size. An argument of <code>Move</code> that is omitted leaves its property unchanged.</dd>
+<dt><code>edge</code></dt><dd>The edge of the form to which the control is attached. See <a href="#align">Align</a>.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Move</code> changes all four properties in one step. The control is redrawn only once, which looks smoother than four separate assignments.</li>
+<li>The inner area of the form is <code>ScaleWidth</code> wide and <code>ScaleHeight</code> high. Use these properties to calculate positions. <code>Width</code> and <code>Height</code> of the form include its borders.</li>
+<li>For a form, the values are always in twips and relative to the screen. See <a href="../forms/form.html">Form</a>.</li>
+<li>Positions are stored in whole twips: after <code>Left = 100.6</code>, <code>Left</code> returns 101. On the screen, positions are rounded to the nearest pixel.</li>
+<li>A <code>Frame</code> has no <code>ScaleMode</code>. The positions of the controls in it are always in twips.</li>
+<li>A position can be negative or beyond the edge of the form. The control is then partly or completely invisible.</li>
+<li>A negative width or height raises error 380 (Invalid property value).</li>
+<li>Changing <code>ScaleMode</code> of the form does not move any controls. Only the numeric values change.</li>
+<li>Some controls determine their own size: a <a href="../forms/label.html">Label</a> or <a href="../forms/picturebox.html">PictureBox</a> with <code>AutoSize</code>; a <a href="../forms/combobox.html">ComboBox</a>, whose <code>Height</code> is read-only (error 383); and a <a href="../forms/listbox.html">ListBox</a>, whose height is rounded to whole items unless <code>IntegralHeight</code> is <code>False</code>.</li>
+<li><a href="../forms/line-control.html">Line</a> is positioned with <code>X1</code>, <code>Y1</code>, <code>X2</code> and <code>Y2</code>. <a href="../forms/timer-control.html">Timer</a> and <a href="../forms/menu.html">Menu</a> have no position.</li>
+</ul>
+</section>
+<section id="resize"><h2>Resizing the window</h2>
+<p>Controls keep their position and size when the user resizes the window. To adjust them, set their positions in <code>Form_Resize</code>. This event also occurs when the form is shown for the first time, so the positions in the form file do not have to be exact.</p>
+<p>Handle two special cases in this procedure:</p>
+<ul>
+<li>A minimized form has no inner area. Exit the procedure if <code>WindowState</code> is <code>vbMinimized</code>.</li>
+<li>In a very small window, a calculated width or height can be negative. Check for this before you assign it.</li>
+</ul>
+</section>
+<section id="align"><h2>Align</h2>
+<p><code>Align</code> attaches a <a href="../forms/picturebox.html">PictureBox</a> to an edge of the form, for example as a toolbar or status bar. The control occupies the full width or height of the form and is adjusted when the window is resized. The controls <code>Data</code> and user controls, which are not yet implemented, will also have this property.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Position</th></tr></thead>
+<tbody>
+<tr><td><code>vbAlignNone</code></td><td>0</td><td>Determined by <code>Left</code>, <code>Top</code>, <code>Width</code> and <code>Height</code>. The default, except on an <a href="../forms/mdiform.html">MDIForm</a>.</td></tr>
+<tr><td><code>vbAlignTop</code></td><td>1</td><td>Along the upper edge. The default on an MDIForm.</td></tr>
+<tr><td><code>vbAlignBottom</code></td><td>2</td><td>Along the lower edge.</td></tr>
+<tr><td><code>vbAlignLeft</code></td><td>3</td><td>Along the left edge.</td></tr>
+<tr><td><code>vbAlignRight</code></td><td>4</td><td>Along the right edge.</td></tr>
+</tbody></table>
+<ul>
+<li>Only one dimension can be set: <code>Height</code> at the upper or lower edge, <code>Width</code> at the left or right edge. Assigning another position or size property raises error 387 ('x' property can't be set on this control). <code>Move</code> ignores the other values.</li>
+<li>If several controls are aligned, those at the upper and lower edges occupy the full width of the form, and those at the left and right edges occupy the height between them.</li>
+<li><code>ScaleWidth</code> and <code>ScaleHeight</code> of the form still return the size of the entire inner area. Subtract the size of the aligned controls when you calculate positions.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays a bar chart of the rainfall in six months. The bars are labels, and they are adjusted to the size of the window.</p>
+<p class="file-name">FRain.frm</p>
+<pre data-example="main" data-file="FRain.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FRain
+   Caption         =   "Rain in millimeters"
+   ClientHeight    =   3000
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblBar1
+      Alignment       =   2
+      BackColor       =   &amp;H00FFC080&amp;
+      Height          =   600
+      Left            =   0
+      TabIndex        =   0
+      Top             =   0
+      Width           =   600
+   End
+   Begin VB.Label lblBar2
+      Alignment       =   2
+      BackColor       =   &amp;H00FFC080&amp;
+      Height          =   600
+      Left            =   0
+      TabIndex        =   1
+      Top             =   0
+      Width           =   600
+   End
+   Begin VB.Label lblBar3
+      Alignment       =   2
+      BackColor       =   &amp;H00FFC080&amp;
+      Height          =   600
+      Left            =   0
+      TabIndex        =   2
+      Top             =   0
+      Width           =   600
+   End
+   Begin VB.Label lblBar4
+      Alignment       =   2
+      BackColor       =   &amp;H00FFC080&amp;
+      Height          =   600
+      Left            =   0
+      TabIndex        =   3
+      Top             =   0
+      Width           =   600
+   End
+   Begin VB.Label lblBar5
+      Alignment       =   2
+      BackColor       =   &amp;H00FFC080&amp;
+      Height          =   600
+      Left            =   0
+      TabIndex        =   4
+      Top             =   0
+      Width           =   600
+   End
+   Begin VB.Label lblBar6
+      Alignment       =   2
+      BackColor       =   &amp;H00FFC080&amp;
+      Height          =   600
+      Left            =   0
+      TabIndex        =   5
+      Top             =   0
+      Width           =   600
+   End
+End
+Attribute VB_Name = "FRain"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Resize()
+    Dim Rain As Variant, i As Long, Part As Single, High As Single
+    Dim Bar As Control
+
+    If WindowState = vbMinimized Or ScaleHeight &lt; 600 Then Exit Sub
+    Rain = Array(48, 30, 55, 72, 61, 39)
+    Part = ScaleWidth / 6                     ' width available for one bar
+    For i = 1 To 6
+        Set Bar = Controls("lblBar" &amp; i)
+        Bar.Caption = Rain(i - 1)
+        High = Rain(i - 1) / 80 * ScaleHeight   ' 80 mm is the full height
+        Bar.Move (i - 1) * Part + Part * 0.1, ScaleHeight - High, _
+            Part * 0.8, High
+    Next i
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FRain.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Six light blue bars extend upward from the lower edge, each with its value at the top. Drag a corner of the window: the bars are resized with it.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/coordinates.html">Coordinates</a> <a href="../forms/scale.html">Scale members</a> <a href="../forms/form-events.html">Form events</a> <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/identity.html">&larr; Name, Tag, Parent and Container</a><a class="next" href="../forms/visible-enabled.html">Visible and Enabled &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

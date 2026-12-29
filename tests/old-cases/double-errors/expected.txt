@@ -1,0 +1,25 @@
+1/0 11 5000
+0/0 6 5000
+z/z 6 5000
+-1/0 11 5000
+big* 6 5000
+big* var 6 5000
+big+ 6 5000
+big- 6 5000
+big/ 6 5000
+single over 6 5000
+single under 0 0
+single* 6 3000000
+long over 6 5
+long near 0 2147483646
+int over 6 5
+byte -0.5 0 0
+byte -0.6 6 5
+intdiv big 6 5
+intdiv 0 11 5
+intdiv 0.4 11 5
+mod 0.4 11 5
+whole 0 True
+whole too big 6 5000
+argument 6 0
+after 6

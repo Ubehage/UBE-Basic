@@ -1,0 +1,4 @@
+# CVErr(70000).
+# VB6 (measured 2026-12-23): Line 3 : Invalid procedure call or argument (the build fails)
+compiler-exit = 1
+message = {source}(5,18): error: CVErr takes an error number from 0 to 65535 (VB6: Invalid procedure call or argument).

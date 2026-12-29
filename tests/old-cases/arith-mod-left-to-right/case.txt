@@ -1,0 +1,3 @@
+# 20 Mod 7 Mod 4 (VB6: 2).
+compiler-exit = 0
+program-exit = 2

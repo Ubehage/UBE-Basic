@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/error-numbers.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Error numbers - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/error-numbers.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Errors</p>
+<header class="page-head"><h1>Error numbers</h1><div class="metadata"><span class="badge ">Table</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">All run-time errors with their messages and common causes.</p>
+<!-- body -->
+<section id="overview">
+<p>This page lists the numbers and messages of run-time errors, which are available in the <a href="../reference/err.html">Err</a> object. If a program does not handle an error, it writes, for example, <code>Run-time error 53: File not found</code> and terminates. See <a href="../language/errors.html">How errors work</a> for error handling. <a href="../reference/error-function.html">Error$</a> returns the message for a number.</p>
+<h2>Calculations, strings, arrays and procedures</h2>
+<table>
+<tr><th>Number</th><th>Message</th><th>Usual cause </th></tr>
+<tr><td>3</td><td>Return without GoSub</td><td><a href="../reference/gosub.html">Return</a> was executed without a <code>GoSub</code>. Often <code>Exit Sub</code> is missing before the label.</td></tr>
+<tr><td>5</td><td>Invalid procedure call or argument</td><td>An argument is not valid for the statement or function: <code>Left("abc", -1)</code>, <code>Sqr(-1)</code>, <code>Log(0)</code>, or an unknown key or index of a <a href="../reference/collection.html">Collection</a>.</td></tr>
+<tr><td>6</td><td>Overflow</td><td>A value is outside the range of the type, such as 40000 in an <a href="../reference/integer.html">Integer</a>. Also <code>0 / 0</code>.</td></tr>
+<tr><td>7</td><td>Out of memory</td><td>The operating system cannot allocate the requested memory. Often the size of an array was calculated incorrectly.</td></tr>
+<tr><td>9</td><td>Subscript out of range</td><td>An index is outside the bounds of the array, or the array has not been allocated. See <a href="../reference/lbound-ubound.html">LBound and UBound</a>.</td></tr>
+<tr><td>10</td><td>This array is fixed or temporarily locked</td><td><a href="../reference/redim.html">ReDim</a> or <a href="../reference/erase.html">Erase</a> was used on an array inside a <a href="../reference/for-each.html">For Each</a> or <a href="../reference/with.html">With</a> block that uses the array.</td></tr>
+<tr><td>11</td><td>Division by zero</td><td>The right operand of <code>/</code>, <code>\</code> or <code>Mod</code> is 0.</td></tr>
+<tr><td>13</td><td>Type mismatch</td><td>A string that does not contain a number is used where a number is required, or a value has an unsuitable type, such as an array in a calculation.</td></tr>
+<tr><td>14</td><td>Out of string space</td><td>The requested string is too long, as in <code>String(10000000000000^, "x")</code>.</td></tr>
+<tr><td>20</td><td>Resume without error</td><td><a href="../reference/resume.html">Resume</a> was executed when no error was being handled. Often <code>Exit Sub</code> is missing before the error handler.</td></tr>
+<tr><td>28</td><td>Out of stack space</td><td>The default member of an object returns the object itself, which leads to endless evaluation. Endless recursion terminates the program instead; see <a href="#rest">below</a>.</td></tr>
+<tr><td>91</td><td>Object variable or With block variable not set</td><td>An object variable is <a href="../reference/empty-null-nothing.html">Nothing</a>. Often <code>Set x = New ...</code> is missing. The <a href="../reference/console.html">Console</a> also raises this error if it is used before <code>Console.Show</code>.</td></tr>
+<tr><td>92</td><td>For loop not initialized</td><td><a href="../reference/for-each.html">For Each</a> was used on a dynamic array that has not been allocated.</td></tr>
+<tr><td>93</td><td>Invalid pattern string</td><td>A <a href="../reference/like.html">Like</a> pattern contains <code>[</code> without <code>]</code>, or a range in descending order.</td></tr>
+<tr><td>94</td><td>Invalid use of Null</td><td><a href="../language/null.html">Null</a> was assigned to a variable that is not a Variant.</td></tr>
+</table>
+</section>
+<section id="files"><h2>Files, folders and libraries</h2>
+<table>
+<tr><th>Number</th><th>Message</th><th>Usual cause </th></tr>
+<tr><td>52</td><td>Bad file name or number</td><td>The file number is not open, or the file name contains characters that are not allowed.</td></tr>
+<tr><td>53</td><td>File not found</td><td>The file does not exist in the specified folder. Also raised for a library named in a <a href="../reference/declare.html">Declare</a> statement and for a program started with <a href="../reference/shell.html">Shell</a>.</td></tr>
+<tr><td>54</td><td>Bad file mode</td><td>The file was opened in a mode that does not allow the operation, for example reading from a file opened <code>For Output</code>.</td></tr>
+<tr><td>55</td><td>File already open</td><td>The program has already opened the file or is using the file number. <a href="../reference/close.html">Close</a> it first, or use a number from <a href="../reference/freefile.html">FreeFile</a>.</td></tr>
+<tr><td>57</td><td>Device I/O error</td><td>The device reports that reading or writing failed. </td></tr>
+<tr><td>58</td><td>File already exists</td><td>The new name in a <a href="../reference/name-statement.html">Name</a> statement belongs to an existing file.</td></tr>
+<tr><td>59</td><td>Bad record length</td><td>A record is longer than the <code>Len</code> value in the <a href="../reference/open.html">Open</a> statement.</td></tr>
+<tr><td>61</td><td>Disk full</td><td>There is no free space on the disk.</td></tr>
+<tr><td>62</td><td>Input past end of file</td><td>The program tried to read past the end of the file or of standard input. Test <a href="../reference/eof.html">EOF</a> before reading.</td></tr>
+<tr><td>63</td><td>Bad record number</td><td>A record number or file position is 0 or negative.</td></tr>
+<tr><td>67</td><td>Too many files</td><td>The number of open files exceeds the limit of the operating system or of UBE.</td></tr>
+<tr><td>68</td><td>Device unavailable</td><td>The drive does not exist or cannot be reached. </td></tr>
+<tr><td>70</td><td>Permission denied</td><td>Another program is using the file or has <a href="../reference/lock-unlock.html">locked</a> a part of it.</td></tr>
+<tr><td>71</td><td>Disk not ready</td><td>The drive contains no disk or is not ready.</td></tr>
+<tr><td>74</td><td>Can't rename with different drive</td><td><a href="../reference/name-statement.html">Name</a> cannot move a folder to another drive.</td></tr>
+<tr><td>75</td><td>Path/File access error</td><td>The operating system denied access: missing permission, a read-only file, a folder where a file is expected, or a folder that already exists.</td></tr>
+<tr><td>76</td><td>Path not found</td><td>A folder in the path does not exist. </td></tr>
+</table>
+</section>
+<section id="objects"><h2>Objects and system functions</h2>
+<table>
+<tr><th>Number</th><th>Message</th><th>Usual cause </th></tr>
+<tr><td>48</td><td>Error in loading DLL</td><td>The library in a <a href="../reference/declare.html">Declare</a> statement was found but could not be loaded. Often it is a 32-bit library; UBE requires 64-bit libraries.</td></tr>
+<tr><td>97</td><td>Can not call friend function on object which is not an instance of defining class</td><td>A <a href="../reference/friend.html">Friend</a> member was called on an object of another class that implements the same interface. </td></tr>
+<tr><td>424</td><td>Object required</td><td>A <a href="../reference/variant.html">Variant</a> that contains a number or a string is used as an object.</td></tr>
+<tr><td>429</td><td>ActiveX component can't create object</td><td><a href="../reference/createobject.html">CreateObject</a> or <a href="../reference/getobject.html">GetObject</a> cannot find the class. On Linux, this applies to every class that is not defined in the program.</td></tr>
+<tr><td>430</td><td>Class does not support Automation or does not support expected interface</td><td>An object of another program does not support the requested interface.</td></tr>
+<tr><td>432</td><td>File name or class name not found during Automation operation</td><td><a href="../reference/getobject.html">GetObject</a> cannot find the file or object.</td></tr>
+<tr><td>438</td><td>Object doesn't support this property or method</td><td>The object has no member with this name. For a variable of type <a href="../reference/object-type.html">Object</a>, the compiler cannot check member names.</td></tr>
+<tr><td>445</td><td>Object doesn't support this action</td><td>An object of another program does not support the operation.</td></tr>
+<tr><td>446</td><td>Object doesn't support named arguments</td><td>The member does not accept <a href="../reference/named-arguments.html">named arguments</a>.</td></tr>
+<tr><td>447</td><td>Object doesn't support current locale setting</td><td>An object of another program does not support the current <a href="../about/glossary.html#regional-settings">regional settings</a>.</td></tr>
+<tr><td>448</td><td>Named argument not found</td><td>In a call through an <code>Object</code> variable, a <a href="../reference/named-arguments.html">named argument</a> does not match any parameter of the member.</td></tr>
+<tr><td>449</td><td>Argument not optional</td><td>In a call through an <code>Object</code> variable, a required argument was omitted.</td></tr>
+<tr><td>450</td><td>Wrong number of arguments or invalid property assignment</td><td>In a call through an <code>Object</code> variable, too many or too few arguments were passed.</td></tr>
+<tr><td>451</td><td>Property let procedure not defined and property get procedure did not return an object</td><td>Through an <code>Object</code> variable, a value was assigned to a read-only property, or arguments were passed to a property that does not accept them.</td></tr>
+<tr><td>452</td><td>Invalid ordinal</td><td>The alias in a <a href="../reference/declare.html">Declare</a> statement, such as <code>"#0"</code>, contains a number outside the range 1 to 65535.</td></tr>
+<tr><td>453</td><td>Specified DLL function not found</td><td>The library in a <a href="../reference/declare.html">Declare</a> statement does not contain a function with this name. The name is case-sensitive. The names of many Windows functions end with <code>A</code> or <code>W</code>.</td></tr>
+<tr><td>457</td><td>This key is already associated with an element of this collection</td><td>A <a href="../reference/collection.html">Collection</a> already has an item with this key. </td></tr>
+<tr><td>458</td><td>Variable uses an Automation type not supported in Visual Basic</td><td>A value received from another program or read from a file has a type that UBE does not support.</td></tr>
+<tr><td>459</td><td>Object or class does not support the set of events</td><td>An object that does not raise the events of the declared class was assigned to a <a href="../reference/withevents.html">WithEvents</a> variable.</td></tr>
+<tr><td>461</td><td>Method or data member not found</td><td>An object of another program does not have this member. The Clipboard and drag and drop also use this number; see <a href="#pictures">Pictures, Clipboard, drag and drop, and printing</a>.</td></tr>
+<tr><td>462</td><td>The remote server machine does not exist or is unavailable</td><td>The other program or computer does not respond. The program may have been closed.</td></tr>
+<tr><td>463</td><td>Class not registered on local machine</td><td>The class name passed to <a href="../reference/getobject.html">GetObject</a> is not registered on this computer.</td></tr>
+</table>
+</section>
+<section id="forms"><h2>Forms and controls</h2>
+<table>
+<tr><th>Number</th><th>Message</th><th>Usual cause </th></tr>
+<tr><td>340</td><td>Control array element 'index' doesn't exist</td><td>A <a href="../forms/control-arrays.html">control array</a> has no element with this index.</td></tr>
+<tr><td>341</td><td>Invalid control array index</td><td>A negative index was passed to <a href="../forms/load.html">Load</a> or <a href="../forms/unload.html">Unload</a>.</td></tr>
+<tr><td>343</td><td>Object not an array</td><td>The <a href="../forms/index-property.html">Index</a> property was read for a control that is not an element of a control array.</td></tr>
+<tr><td>360</td><td>Object already loaded</td><td><code>Load</code> was used with an element of a control array that already exists.</td></tr>
+<tr><td>361</td><td>Can't load or unload this object</td><td><a href="../forms/load.html">Load</a> or <a href="../forms/unload.html">Unload</a> was used with an object that is neither a form nor an element of a control array.</td></tr>
+<tr><td>362</td><td>Can't unload controls created at design time</td><td><code>Unload</code> was used with an element that is defined in the form file. Set <code>Visible</code> to <code>False</code> instead.</td></tr>
+<tr><td>364</td><td>Object was unloaded</td><td>A form was used while it was being unloaded. </td></tr>
+<tr><td>365</td><td>Unable to unload within this context</td><td><a href="../forms/unload.html">Unload</a> was executed in the Resize or Paint event procedure of the form.</td></tr>
+<tr><td>366</td><td>No MDI Form available to load</td><td>A form with <code>MDIChild</code> set to <code>True</code> was loaded, but the project contains no <a href="../forms/mdiform.html">MDI form</a>.</td></tr>
+<tr><td>380</td><td>Invalid property value</td><td>The value assigned to a property is not valid, or a size is negative.</td></tr>
+<tr><td>381</td><td>Invalid property array index</td><td>The index passed to a property such as <code>Selected</code> of a <a href="../forms/listbox.html">ListBox</a> does not match any item.</td></tr>
+<tr><td>383</td><td>'name' property is read-only</td><td>The property cannot be set for this control, for example the <code>Height</code> of a <a href="../forms/combobox.html">ComboBox</a>, or a <code>Text</code> that is not in the list of a ComboBox with <code>Style</code> 2.</td></tr>
+<tr><td>384</td><td>A form can't be moved or sized while minimized or maximized</td><td>The position or size of a form was changed while the form was minimized or maximized.</td></tr>
+<tr><td>387</td><td>'name' property can't be set on this control</td><td>For example, <code>Checked</code> was set for a title on the menu bar.</td></tr>
+<tr><td>395</td><td>Cannot use separator bar as menu name for this control</td><td>The caption <code>-</code> was assigned to a title on the menu bar or to a menu that contains items.</td></tr>
+<tr><td>400</td><td>Form already displayed; can't show modally</td><td><code>Show vbModal</code> was called for a form that is already visible.</td></tr>
+<tr><td>401</td><td>Can't show non-modal form when modal form is displayed</td><td>A modal form is open and must be closed first.</td></tr>
+<tr><td>403</td><td>MDI forms cannot be shown modally</td><td><code>Show vbModal</code> was called for an MDI form.</td></tr>
+<tr><td>404</td><td>MDI child forms cannot be shown modally</td><td><code>Show vbModal</code> was called for a form with <code>MDIChild</code> set to <code>True</code>.</td></tr>
+<tr><td>425</td><td>Invalid object use</td><td>An object that cannot contain controls was assigned to <code>Container</code>, or a <a href="../forms/dataobject.html">DataObject</a> was used after its event had ended.</td></tr>
+<tr><td>427</td><td>Invalid object type; Menu control required</td><td>An object that is not a menu was passed to <a href="../forms/menus.html">PopupMenu</a>.</td></tr>
+<tr><td>428</td><td>Popup menu must have at least one submenu</td><td>The menu passed to <code>PopupMenu</code> contains no items.</td></tr>
+<tr><td>711</td><td>Invalid class string. Looking for object with ProgID: name</td><td>The first argument of <a href="../forms/controls-collection.html">Controls.Add</a> is not the name of a known control type.</td></tr>
+<tr><td>720</td><td>'name' is not a valid control type</td><td>The type cannot be created with <code>Controls.Add</code>, for example <code>VB.Menu</code>.</td></tr>
+<tr><td>721</td><td>'name' is not a valid control container</td><td>The container passed to <code>Controls.Add</code> cannot contain controls.</td></tr>
+<tr><td>726</td><td>Control 'name' does not have the align property, so it cannot be placed directly on the MDI form</td><td>Place the control in a <a href="../forms/picturebox.html">PictureBox</a> on the MDI form.</td></tr>
+<tr><td>727</td><td>There is already a control with the name 'name'</td><td>The name passed to <code>Controls.Add</code> is in use.</td></tr>
+<tr><td>728</td><td>'name' is not a legal control name</td><td>The name passed to <code>Controls.Add</code> is empty.</td></tr>
+<tr><td>729</td><td>Controls.Remove can only remove controls added with Controls.Add</td><td>The control is defined in the form file.</td></tr>
+<tr><td>730</td><td>Control 'name' not found</td><td>The name passed to <a href="../forms/controls-collection.html">Controls</a> does not match any control.</td></tr>
+</table>
+<h2 id="pictures">Pictures, Clipboard, drag and drop, and printing</h2>
+<table>
+<tr><th>Number</th><th>Message</th><th>Usual cause </th></tr>
+<tr><td>396</td><td>'name' property cannot be set within a page</td><td>A setting of the <a href="../forms/printer.html">Printer</a>, such as <code>Orientation</code>, was changed after something had been printed on the page.</td></tr>
+<tr><td>460</td><td>Invalid Clipboard format</td><td>The format passed to a method of the <a href="../forms/clipboard.html">Clipboard</a> or a <a href="../forms/dataobject.html">DataObject</a> is not supported by this method.</td></tr>
+<tr><td>461</td><td>Specified format doesn't match format of data</td><td>The value passed to <code>SetData</code> does not have the specified format, or the DataObject contains no data in this format.</td></tr>
+<tr><td>480</td><td>Can't create AutoRedraw image</td><td>There is not enough memory for the drawing of a form or picture box with <a href="../forms/autoredraw.html">AutoRedraw</a>.</td></tr>
+<tr><td>481</td><td>Invalid picture</td><td>The file passed to <a href="../forms/loadpicture.html">LoadPicture</a> is not a picture in a supported format, or an empty picture was passed to <a href="../forms/paintpicture.html">PaintPicture</a>.</td></tr>
+<tr><td>482</td><td>Printer error</td><td>There is no printer, or the printer rejected the document or a setting.</td></tr>
+<tr><td>484</td><td>Problem getting printer information from the system. Make sure the printer is set up correctly.</td><td><code>Printer.DeviceName</code>, <code>DriverName</code> or <code>Port</code> was read, but there is no printer.</td></tr>
+<tr><td>521</td><td>Can't open Clipboard</td><td>Another program is using the Clipboard.</td></tr>
+<tr><td>673</td><td>Expected at least one argument.</td><td><code>SetData</code> of a DataObject was called without arguments.</td></tr>
+<tr><td>675</td><td>Non-intrinsic OLE drag and drop formats used with SetData require Byte array data. ...</td><td>Data in a format of your own must be passed to <code>SetData</code> as a Byte array.</td></tr>
+<tr><td>676</td><td>Requested data was not supplied to the DataObject during the OLESetData event.</td><td>The source of a drag operation offered a format, but its <code>OLESetData</code> procedure did not supply the data.</td></tr>
+</table>
+<h3>Messages from the Error$ function</h3>
+<p>When a form, a control or one of the objects above raises an error, <code>Err.Description</code> contains the message shown here. If you pass the number to <code>Error$</code> instead, it returns a shorter message for 380, 381, 383, 387, 460, 461, 481 and 482, and "Application-defined or object-defined error" for the other numbers in these two tables.</p>
+</section>
+<section id="others"><h2>Errors that UBE does not raise</h2>
+<p>These numbers have a message for the benefit of legacy programs and objects of other programs. Some belong to features that are not yet implemented, such as resource files.</p>
+<table>
+<tr><th>Number</th><th>Message </th></tr>
+<tr><td>16</td><td>Expression too complex </td></tr>
+<tr><td>17</td><td>Can't perform requested operation </td></tr>
+<tr><td>18</td><td>User interrupt occurred </td></tr>
+<tr><td>35</td><td>Sub or Function not defined </td></tr>
+<tr><td>47</td><td>Too many DLL application clients </td></tr>
+<tr><td>49</td><td>Bad DLL calling convention </td></tr>
+<tr><td>51</td><td>Internal error </td></tr>
+<tr><td>96</td><td>Unable to sink events of object because the object is already firing events to the maximum number of event receivers that it supports </td></tr>
+<tr><td>98</td><td>A property or method call cannot include a reference to a private object, either as an argument or as a return value </td></tr>
+<tr><td>321</td><td>Invalid file format </td></tr>
+<tr><td>322</td><td>Can't create necessary temporary file </td></tr>
+<tr><td>325</td><td>Invalid format in resource file </td></tr>
+<tr><td>382</td><td>Set not supported at runtime </td></tr>
+<tr><td>385</td><td>Need property array index </td></tr>
+<tr><td>393</td><td>Get not supported at runtime </td></tr>
+<tr><td>394</td><td>Get not supported (write-only property) </td></tr>
+<tr><td>422</td><td>Property not found </td></tr>
+<tr><td>423</td><td>Property or method not found </td></tr>
+<tr><td>440</td><td>Automation error </td></tr>
+<tr><td>442</td><td>Connection to type library or object library for remote process has been lost. Press OK for dialog to remove reference. </td></tr>
+<tr><td>443</td><td>Automation object does not have a default value </td></tr>
+<tr><td>454</td><td>Code resource not found </td></tr>
+<tr><td>455</td><td>Code resource lock error </td></tr>
+
+<tr><td>735</td><td>Can't save file to TEMP </td></tr>
+<tr><td>744</td><td>Search text not found </td></tr>
+<tr><td>746</td><td>Replacements too long </td></tr>
+</table>
+</section>
+<section id="rest"><h2>All other numbers</h2>
+<ul>
+<li>A number from 1 to 65535 that is not in these tables has the message "Application-defined or object-defined error". You can use such numbers for <a href="../reference/err.html">your own errors</a>.</li>
+<li>A negative number comes from an object of another program, or is an error of your own that is based on <code>vbObjectError</code>. Its message is the description supplied with the error, or "Automation error".</li>
+</ul>
+<h3>Errors that cannot be handled</h3>
+<p>Two faults terminate the program immediately, without a number or a message: exhausting the <a href="../about/glossary.html#stack">stack</a> through endless recursion, and accessing memory at an invalid address, for example because of an incorrect <a href="../reference/declare.html">Declare</a> statement. Endless recursion is intended to raise error 28 (Out of stack space); this is <strong>not yet implemented</strong>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program causes some common errors and prints the number and description of each.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Sub Tell(ByVal What As String)
+    Console.WriteLine What &amp; " -&gt; " &amp; Err.Number &amp; " " &amp; Err.Description
+    Err.Clear
+End Sub
+
+Sub Main()
+    Dim Marks(1 To 3) As Long, Small As Integer, i As Long
+    Dim Friends As Collection
+
+    Console.Show
+    On Error Resume Next
+    i = 4: Marks(i) = 10:      Tell "Fourth of three marks"
+    Small = 100000:            Tell "100000 in an Integer"
+    i = CLng("ten"):           Tell "ten as a number"
+    Friends.Add "Ida":         Tell "List that was not made"
+    Open "no-file.txt" For Input As #1
+    Tell "File that is not there"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Fourth of three marks -&gt; 9 Subscript out of range
+100000 in an Integer -&gt; 6 Overflow
+ten as a number -&gt; 13 Type mismatch
+List that was not made -&gt; 91 Object variable or With block variable not set
+File that is not there -&gt; 53 File not found</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/errors.html">How errors work</a><a href="../reference/on-error.html">On Error</a><a href="../reference/err.html">Err object</a><a href="../reference/error-function.html">Error function</a><a href="../tables/compiler-messages.html">Common compiler errors</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/iserror.html">&larr; IsError</a><a class="next" href="../reference/option-explicit.html">Option Explicit &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

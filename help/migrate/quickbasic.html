@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/quickbasic.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Differences from QuickBASIC - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/quickbasic.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from QuickBASIC</p>
+<header class="page-head"><h1>Differences from QuickBASIC</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The main differences between QuickBASIC and UBE.</p>
+<!-- body -->
+<section id="overview">
+<p>Most of the QuickBASIC and QBasic language is also part of UBE. <code>For</code>, <code>Do</code>, <code>If</code>, <code>Select Case</code>, <code>Sub</code>, <code>Function</code>, <code>Type</code>, <code>Mid$</code> and <code>Open</code> work in the same way. This page describes the differences, beginning with the most important ones. <a href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE equivalents</a> lists the individual keywords, and <a href="../migrate/quickbasic-program.html">Moving a QuickBASIC program</a> converts a program step by step.</p>
+</section>
+<section id="first"><h2>Main differences</h2>
+<h3 id="main">1. The main program is Sub Main</h3>
+<p>In QuickBASIC, execution started at the first line of the program. In UBE, it starts at <code>Sub Main</code>, and every executable statement must be inside a procedure. Only declarations are allowed outside procedures.</p>
+<h3 id="print">2. Console.WriteLine replaces PRINT</h3>
+<p><a href="../reference/print-file.html">Print #</a> still writes to files. For output on the screen, use the <a href="../reference/console.html">Console object</a>. Call <code>Console.Show</code> once before the first output. Use <code>&amp;</code> to combine several values in one line; semicolons and print zones are not supported.</p>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>PRINT "Total"; n</code></td><td><code>Console.WriteLine "Total " &amp; n</code></td></tr>
+<tr><td><code>PRINT "Name: ";</code></td><td><code>Console.WriteText "Name: "</code></td></tr>
+<tr><td><code>PRINT</code></td><td><code>Console.WriteLine</code></td></tr>
+<tr><td><code>INPUT "Age"; n</code></td><td><code>Console.WriteText "Age? "</code> and <code>n = Val(Console.ReadLine)</code></td></tr>
+<tr><td><code>LINE INPUT a$</code></td><td><code>a$ = Console.ReadLine</code></td></tr>
+</table>
+<h3 id="compile">3. Programs are compiled before they run</h3>
+<p>UBE has no built-in editor. Write the source code in any text editor and build the program with <code>ube Program.bas Program.exe</code>. See <a href="../learn/first-program.html">Your first program</a>.</p>
+<h3 id="shared">4. Module variables replace DIM SHARED</h3>
+<p>Replace <code>DIM SHARED Score</code> with <code>Private Score As Long</code>, and place the declaration above the first procedure. See <a href="../learn/scope.html">Scope and lifetime of variables</a>.</p>
+<h3 id="names">5. Each name identifies one variable</h3>
+<p>In QuickBASIC, <code>A$</code>, <code>A%</code> and <code>A</code> were three different variables. In UBE, <code>A</code> is one variable with one type. A variable also cannot have the name of a library function: <code>Dim Left</code> causes a compiler error.</p>
+<h3 id="declare">6. DECLARE is not needed for your own procedures</h3>
+<p>Delete the lines <code>DECLARE SUB</code> and <code>DECLARE FUNCTION</code>. Procedures can be called regardless of their order in the source code. In UBE, <a href="../reference/declare.html">Declare</a> has a different purpose: it declares a function in a shared library (DLL).</p>
+</section>
+<section id="types"><h2>Data types</h2>
+<table>
+<tr><th>Type</th><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><a href="../reference/integer.html">Integer</a></td><td>2 bytes</td><td>2 bytes</td></tr>
+<tr><td><a href="../reference/long.html">Long</a></td><td>4 bytes</td><td>4 bytes. Recommended for whole numbers.</td></tr>
+<tr><td>Variable without a type</td><td><a href="../reference/single.html">Single</a></td><td><a href="../reference/variant.html">Variant</a>, which can contain a value of any type</td></tr>
+<tr><td>Strings</td><td>At most 32767 characters</td><td>Limited only by memory</td></tr>
+<tr><td>Arrays</td><td>Usually at most 64 KB each</td><td>Limited only by memory</td></tr>
+</table>
+<p><code>DEFINT A-Z</code> is supported, but specifying the type in each declaration, for example with <code>As Long</code>, is recommended. Add <a href="../reference/option-explicit.html">Option Explicit</a> at the top of the file, so that the compiler reports every misspelled variable name.</p>
+<p><code>40000 * 2</code> no longer overflows. See <a href="../migrate/numbers.html">Numeric differences from VB6</a>.</p>
+</section>
+<section id="same"><h2>Unchanged features</h2>
+<ul>
+<li><strong>Jumps and error handling:</strong> <code>GOSUB</code>, <code>GOTO</code>, line numbers, <code>ON n GOTO</code>, <code>ON ERROR GOTO</code>, <code>RESUME</code>. The label must be in the same procedure.</li>
+<li><strong>Loops and decisions:</strong> <code>WHILE...WEND</code>, <code>DO...LOOP</code>, <code>SELECT CASE</code>, <code>EXIT FOR</code>, <code>IF x THEN 100</code>.</li>
+<li><strong>String functions:</strong> <code>LEFT$</code>, <code>MID$</code>, <code>INSTR</code>, <code>UCASE$</code>, <code>STRING$</code>, <code>HEX$</code>, <code>VAL</code>, <code>STR$</code> and all others. <code>STR$</code> still adds a leading space to a positive number; <code>&amp;</code> does not.</li>
+<li><strong>Files:</strong> <code>OPEN "f" FOR INPUT AS #1</code>, <code>LINE INPUT #1</code>, <code>INPUT #1</code>, <code>WRITE #1</code>, <code>GET</code>, <code>PUT</code>, <code>LOF</code>, <code>EOF</code>. The short form <code>OPEN "I", #1, "f"</code> is not supported.</li>
+<li><strong>User-defined types:</strong> <code>TYPE...END TYPE</code>. The fields can also be variable-length strings and arrays.</li>
+</ul>
+</section>
+<section id="gone"><h2>Features that are not supported</h2>
+<ul>
+<li><strong>Graphics modes:</strong> <code>SCREEN</code>, <code>PSET</code>, <code>LINE</code>, <code>CIRCLE</code>, <code>PAINT</code>, <code>DRAW</code>. In UBE, a program draws on a <a href="../learn/drawing.html">form</a> with methods such as <code>Line</code>, <code>Circle</code> and <code>PSet</code>, whose syntax is almost the same. See <a href="../migrate/quickbasic-words.html#graphics">Graphics</a> in the table of keywords.</li>
+<li><strong><code>LOCATE</code>:</strong> A console program writes its output line by line.</li>
+<li><strong><code>PLAY</code> and <code>SOUND</code>:</strong> Use <a href="../reference/beep.html">Beep</a>, or call the sound functions of Windows.</li>
+<li><strong><code>DATA</code>, <code>READ</code> and <code>RESTORE</code>:</strong> Use <a href="../reference/array.html">Array</a>, <a href="../reference/split.html">Split</a> or a file.</li>
+<li><strong><code>PEEK</code>, <code>POKE</code>, <code>INP</code>, <code>OUT</code>, <code>INTERRUPT</code>:</strong> Current operating systems do not allow programs to access the hardware directly. Call system functions with <a href="../reference/declare.html">Declare</a> instead.</li>
+</ul>
+</section>
+<section id="new"><h2>New features</h2>
+<ul>
+<li><a href="../learn/objects.html">Objects and classes</a> with properties and events.</li>
+<li><a href="../reference/variant.html">Variant</a>, <a href="../reference/date-type.html">Date</a>, <a href="../reference/currency.html">Currency</a>, <a href="../reference/boolean.html">Boolean</a> and other <a href="../language/data-types.html">data types</a>.</li>
+<li>Optional parameters, <a href="../reference/enum.html">Enum</a>, <a href="../reference/for-each.html">For Each...Next</a>, <a href="../reference/with.html">With</a> and <a href="../reference/collection.html">Collection</a>.</li>
+<li><code>ByVal</code> parameters, which a procedure can change without affecting the caller's variable. Without <code>ByVal</code>, arguments are passed by reference, as in QuickBASIC.</li>
+<li><a href="../learn/first-form.html">Windows with controls</a>, <a href="../learn/menus-dialogs.html">menus</a>, <a href="../learn/drawing.html">drawing</a>, and <a href="../learn/threads.html">threads</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program shows QuickBASIC features that still work in UBE: <code>GoSub</code>, a line number and names with type characters.</p>
+<pre data-example="main"><code>Option Console
+
+Sub Main()
+    Console.Show
+    For i% = 1 To 3
+        GoSub Star
+        Console.WriteLine a$
+    Next i%
+    If i% = 4 Then 100
+    Console.WriteLine "This line is skipped"
+100 Console.WriteLine "Done"
+    Exit Sub
+
+Star:
+    a$ = STRING$(i%, "*")
+    Return
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>*
+**
+***
+Done</code></pre>
+<p>The compiler displays two warnings, because <code>i%</code> and <code>a$</code> are not declared. In new code, a function such as <code>Stars(Count As Long) As String</code> is preferable to <code>GoSub</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE equivalents</a><a href="../migrate/quickbasic-program.html">Moving a QuickBASIC program</a><a href="../learn/index.html">Learn UBE</a><a href="../library/console.html">Console programs</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/new-features.html">&larr; New in UBE</a><a class="next" href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE equivalents &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

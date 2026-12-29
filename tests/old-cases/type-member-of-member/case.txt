@@ -1,0 +1,4 @@
+# A member that is a Long has no members.
+compiler-exit = 1
+message = {source}(8,11): error:
+message = not a record

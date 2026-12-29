@@ -1,0 +1,3 @@
+# A Boolean given 0 is False (VB6: 0).
+compiler-exit = 0
+program-exit = 0

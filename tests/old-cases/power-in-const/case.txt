@@ -1,0 +1,4 @@
+# ^ in a constant gives a Double, worked out exactly for a whole power (0.0.79).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

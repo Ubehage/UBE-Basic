@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/data.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/data.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>Data</h1><div class="metadata"><span class="badge library">Control</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Navigates through the records of a database.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>If a form file contains this control, the compiler reports the error <code>unknown type Data</code>. As an alternative, access a database through COM objects of Windows, such as ADO. See <a href="../reference/createobject.html">CreateObject</a> and <a href="../objects/com.html">Using COM objects</a>.</p></aside>
+<p>A Data control connects a form to a table in a database. It displays four buttons that move to the first, previous, next and last record. <a href="../forms/data-binding.html">Bound controls</a> on the same form display the fields of the current record and save the changes made by the user.</p>
+<h3>Connection properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>DatabaseName</code></td><td>String</td><td>The path of the database file. For some formats, such as text files, the path of the folder.</td></tr>
+<tr><td><code>Connect</code></td><td>String</td><td>The database format. Default: <code>Access 2000;</code>. Other formats are, for example, <code>dBASE IV;</code>, <code>Excel 5.0;</code>, <code>Text;</code> and <code>ODBC;DSN=...</code>.</td></tr>
+<tr><td><code>RecordSource</code></td><td>String</td><td>The name of a table or query, or an SQL statement.</td></tr>
+<tr><td><code>RecordsetType</code></td><td>Integer</td><td>0 table, 1 dynaset, 2 snapshot (a copy that cannot be changed). Default: 1.</td></tr>
+<tr><td><code>Exclusive</code></td><td>Boolean</td><td>True: the database is opened for exclusive use, so that no other user can open it.</td></tr>
+<tr><td><code>ReadOnly</code></td><td>Boolean</td><td>True: records can be read but not changed.</td></tr>
+<tr><td><code>Options</code></td><td>Integer</td><td>Additional options for opening the records: the sum of DAO constants.</td></tr>
+<tr><td><code>DefaultType</code>, <code>DefaultCursorType</code></td><td>Integer, Integer</td><td>Legacy settings for ODBCDirect, which is not available in 64-bit programs. Do not change them.</td></tr>
+</tbody>
+</table>
+<h3>Database and records</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Recordset</code></td><td>Object</td><td>The open records. The object has methods for navigating, searching and editing, for example <code>MoveNext</code>. You can also assign a Recordset of your own.</td></tr>
+<tr><td><code>Database</code></td><td>Object</td><td>The open database.</td></tr>
+<tr><td><code>EditMode</code></td><td>Integer</td><td>0: no editing is in progress. 1: the current record is being edited. 2: a new record is being added.</td></tr>
+</tbody>
+</table>
+<h3>Appearance and navigation</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Caption</code></td><td>String</td><td>The text between the buttons.</td></tr>
+<tr><td><code>Align</code></td><td>Integer</td><td>Aligns the control with an edge of the form. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>BOFAction</code></td><td>Integer</td><td>The action when the user moves before the first record: 0 stays on the first record, 1 moves to the empty position before it.</td></tr>
+<tr><td><code>EOFAction</code></td><td>Integer</td><td>The action when the user moves past the last record: 0 stays on the last record, 1 moves to the empty position after it, 2 adds a new record.</td></tr>
+</tbody>
+</table>
+<h3>Methods</h3>
+<table>
+<thead><tr><th>Method</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Refresh</code></td><td>Opens the database, or reads the records again with the current settings.</td></tr>
+<tr><td><code>UpdateRecord</code></td><td>Saves the contents of the bound controls to the current record immediately, without raising <code>Validate</code>.</td></tr>
+<tr><td><code>UpdateControls</code></td><td>Displays the current record in the bound controls again and discards the changes made by the user.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Validate(Action As Integer, Save As Integer)</code></td><td>A different record is about to become the current record, or the current record is about to be saved or deleted.</td></tr>
+<tr><td><code>Reposition()</code></td><td>A different record has become the current record. The event also occurs for the first record after the database is opened.</td></tr>
+<tr><td><code>Error(DataErr As Integer, Response As Integer)</code></td><td>An error occurs while no code of the program is running.</td></tr>
+<tr><td><code>Resize()</code></td><td>The size of the control changes.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors, a flat or 3D border, and right-to-left text. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDrag</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>ZOrder</code></td><td>Changes the position of the control in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>WhatsThisHelpID</code>, <code>ShowWhatsThis</code></td><td>Provide help on the control. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Requirements</h3>
+<p>The control uses DAO, a database engine for Windows. A 64-bit program requires the 64-bit version of the Access Database Engine, which is included in 64-bit Office and is also available separately from Microsoft. If it is not installed, opening the database raises <a href="../tables/error-numbers.html">error 429</a>, which is reported by the <code>Error</code> event like other errors.</p>
+<p>On Linux, the control is displayed and its properties can be set, but opening a database always raises error 429.</p>
+<h3>Opening the database</h3>
+<p>The control opens the database automatically, immediately after <code>Form_Load</code>. During <code>Form_Load</code>, its <code>Recordset</code> is still <a href="../about/glossary.html#nothing">Nothing</a>. Set <code>DatabaseName</code> in this procedure, for example to a file in the folder of the program:</p>
+<pre><code>datStock.DatabaseName = App.Path &amp; "\stock.mdb"</code></pre>
+<h3>Validating changes</h3>
+<p>In the <code>Validate</code> event, <code>Action</code> specifies the operation that raised the event, and <code>Save</code> is True if the contents of a bound control have changed.</p>
+<ul>
+<li>To cancel the operation and stay on the record, set <code>Action</code> to 0 (<code>vbDataActionCancel</code>).</li>
+<li>To discard the changes, set <code>Save</code> to False.</li>
+</ul>
+<p>The values of <code>Action</code> are listed in <a href="../forms/data-constants.html">Data and DDE constants</a>. The <a href="../forms/focus-members.html">Validate</a> event of other controls is a different event with a different parameter.</p>
+<h3>Handling errors</h3>
+<p>The <code>Error</code> event occurs only if no code of the program is running, for example when the user clicks a button of the control. <code>Response</code> is initially 1, which displays the error message; set it to 0 to suppress the message. An error caused by your own code, such as <code>datStock.Refresh</code>, is an ordinary run-time error. See <a href="../language/errors.html">How errors work</a>.</p>
+<h3>Order of events</h3>
+<p>Each move to another record raises <code>Validate</code>, then <code>Change</code> of the bound controls, and then <code>Reposition</code>. When the form is closed, <code>Validate</code> occurs before <code>Form_QueryUnload</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-binding.html">Data binding</a><a href="../forms/data-members.html">Data binding members</a><a href="../forms/databindings.html">DataBindings</a><a href="../forms/data-constants.html">Data and DDE constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/filelistbox.html">&larr; FileListBox</a><a class="next" href="../forms/ole.html">OLE &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

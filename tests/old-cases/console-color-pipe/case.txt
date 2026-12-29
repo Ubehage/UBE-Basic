@@ -1,0 +1,5 @@
+# To a pipe or a file colors write nothing; a wrong number is still error 5; ResetColor without Color does
+# nothing.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

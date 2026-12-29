@@ -1,0 +1,4 @@
+# A local Const or variable hides a member; with the Enum in front the member is found (VB6, measured).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

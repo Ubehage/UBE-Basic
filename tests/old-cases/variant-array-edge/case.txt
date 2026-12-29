@@ -1,0 +1,7 @@
+# Arrays in Variants at the edges, as VB6 (measured 2026-12-14): Erase of a ByRef Variant parameter erases the
+# caller's; L = V of an erased array leaves L without elements; Join takes a number as separator and an empty
+# array; V = V keeps the array.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

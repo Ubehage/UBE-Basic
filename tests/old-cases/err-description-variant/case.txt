@@ -1,0 +1,6 @@
+# A Variant as Err.Description or as Err.Raise's description becomes its text, as in VB6 (measured 2026-12-16;
+# its 12,5 is the regional comma, UBE writes "."): Empty is "", Null is error 94 (Invalid use of Null).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

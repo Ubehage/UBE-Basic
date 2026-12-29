@@ -1,0 +1,7 @@
+# ReDim of a Variant in other places (0.0.180): a ByRef parameter (Preserve reaches the caller's), a ByVal one
+# (the caller's is kept), one given a number first, a module Variant As an Enum (Long), whose Preserve from 1 To 4
+# to 0 To 5 moves the elements' indexes (old M(2) is M(1)), and a Static Variant grown by Preserve. VB6's output,
+# measured 2026-12-15.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

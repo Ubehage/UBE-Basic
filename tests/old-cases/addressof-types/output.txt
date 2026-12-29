@@ -1,0 +1,14 @@
+whole 42
+small 7
+flag -1 0
+byte 200
+big 3298534883333
+double 1875
+single 4500
+mixed 7250
+currency 30000
+date 3500
+byref 42 2500
+record 42 0
+long128 123456789012345678
+sub 2 err 0

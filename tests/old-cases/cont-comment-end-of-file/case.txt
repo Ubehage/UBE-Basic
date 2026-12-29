@@ -1,0 +1,3 @@
+# A comment that ends in _ at the very end of the source is fine.
+compiler-exit = 0
+program-exit = 7

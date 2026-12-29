@@ -1,0 +1,3 @@
+# Dim [X] in a module's declarations is refused, as in VB6 (Expected: identifier, measured 2026-12-17).
+compiler-exit = 1
+message = {source}(1,5): error: A name in brackets ([X]) cannot be the name of a variable; only an Enum, its members and line labels can be declared with one (VB6: Expected: identifier).

@@ -1,0 +1,7 @@
+Type=Exe
+Name="P"
+Console=Yes
+Module=I5; I5.bas
+Module=W; W.bas
+Module=OW; OW.bas
+Module=OG; OG.bas

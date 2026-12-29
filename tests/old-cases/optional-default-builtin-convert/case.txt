@@ -1,0 +1,5 @@
+# The conversions in a default: text read as a program reads it, Booleans (CByte(True) is 255), Currency and
+# Dates, and the type a result gets in a Variant (CByte(2) + 1 an Integer); as VB6 (measured 2026-12-18).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

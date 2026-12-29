@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/dateadd.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DateAdd - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/dateadd.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>DateAdd</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Adds an interval to a date.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>DateAdd(interval, number, date)</code></pre>
+<dl>
+<dt><code>interval</code></dt><dd>A string that specifies the interval to add, as listed in the table.</dd>
+<dt><code>number</code></dt><dd>The number of intervals to add. A negative number subtracts intervals.</dd>
+<dt><code>date</code></dt><dd>The date to which the intervals are added.</dd>
+</dl>
+<table><thead><tr><th>Interval</th><th>Adds</th></tr></thead><tbody>
+<tr><td><code>"yyyy"</code></td><td>Years</td></tr>
+<tr><td><code>"q"</code></td><td>Quarters (3 months)</td></tr>
+<tr><td><code>"m"</code></td><td>Months</td></tr>
+<tr><td><code>"ww"</code></td><td>Weeks</td></tr>
+<tr><td><code>"d"</code>, <code>"y"</code> or <code>"w"</code></td><td>Days</td></tr>
+<tr><td><code>"h"</code></td><td>Hours</td></tr>
+<tr><td><code>"n"</code></td><td>Minutes (<code>"m"</code> represents months)</td></tr>
+<tr><td><code>"s"</code></td><td>Seconds</td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the day does not exist in the resulting month, the result is the last day of that month: one month after 31 January 2026 is 28 February.</li>
+<li><code>interval</code> is case-insensitive. Any string that is not in the table raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>The fractional part of <code>number</code> is ignored: 1.9 adds 1. To add half a day, add 12 hours.</li>
+<li><code>"w"</code> adds days, not working days. The example of <a href="../reference/weekday.html">Weekday</a> shows how to calculate with working days.</li>
+<li>If the result is outside the years 1 to 9999, <code>DateAdd</code> raises error 5.</li>
+<li><code>date</code> can be a string that <a href="../library/dates.html#text">represents a date</a>. If it is Null, the result is Null.</li>
+<li>For days, <code>date + 7</code> is equivalent to <code>DateAdd("d", 7, date)</code>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p><code>number</code> can be outside the range of a <a href="../reference/long.html">Long</a>, for example three billion seconds.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the payment dates of a loan. It calculates each date from the first one. If it added one month to the previous payment date instead, the 31st would become the 28th in February and remain the 28th in all following months.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim First As Date, i As Long
+
+    Console.Show
+    First = #2027-01-31#
+    For i = 0 To 4
+        Console.WriteLine "Payment " &amp; i + 1 &amp; ": " &amp; DateAdd("m", i, First)
+    Next i
+    Console.WriteLine "Reminder: " &amp; DateAdd("ww", -2, First)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Payment 1: 2027-01-31
+Payment 2: 2027-02-28
+Payment 3: 2027-03-31
+Payment 4: 2027-04-30
+Payment 5: 2027-05-31
+Reminder: 2027-01-17</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/datediff.html">DateDiff</a><a href="../reference/dateserial.html">DateSerial</a><a href="../reference/datepart.html">DatePart</a><a href="../library/dates.html">Date functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/isdate.html">&larr; IsDate</a><a class="next" href="../reference/datediff.html">DateDiff &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

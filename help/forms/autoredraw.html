@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/autoredraw.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AutoRedraw and ClipControls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/autoredraw.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>AutoRedraw and ClipControls</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Keep a drawing when the window is covered or enlarged.</p>
+<!-- body -->
+<section id="overview">
+<p>These members determine whether a drawing is preserved when its window is covered, hidden or enlarged. They are members of forms and <a href="../forms/picturebox.html">PictureBox</a>. Controls such as <a href="../forms/label.html">labels</a> are always redrawn automatically and do not need them.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except that <code>ClipControls</code> has no effect yet. Forms are not yet implemented on Linux.</p></aside>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>AutoRedraw</code></td><td>Boolean</td><td>If True, a copy of the drawing is stored and redrawn automatically. The default is False.</td></tr>
+<tr><td><code>Image</code></td><td><a href="../forms/stdpicture.html">Picture</a></td><td>The stored drawing as a picture. Read-only.</td></tr>
+<tr><td><code>ClipControls</code></td><td>Boolean</td><td>Determines which area <code>Paint</code> redraws. The default is True. The value is stored, but has no effect yet: see <a href="#clipcontrols">ClipControls</a>.</td></tr>
+<tr><td><code>hDC</code></td><td>LongPtr</td><td>The Windows <a href="../about/glossary.html#handle">handle</a> of the drawing area (device context). Read-only.</td></tr>
+<tr><td><code>HasDC</code></td><td>Boolean</td><td>If True (default), the object keeps its own permanent <code>hDC</code>. It can be set only in the form file.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Drawing with AutoRedraw</h3>
+<ul>
+<li>All drawing is done on a picture in memory. The screen is updated when the running event procedure ends, or when <code>Refresh</code> or <a href="../reference/doevents.html">DoEvents</a> is called. To display intermediate steps in a long loop, call <code>Refresh</code>.</li>
+<li>The <a href="../forms/form-events.html">Paint</a> event does not occur.</li>
+<li>You can draw in <code>Form_Load</code>, before the form is visible.</li>
+<li>For a form, the picture is as large as the screen. Anything drawn outside the window is stored and becomes visible when the window is enlarged. The picture requires 4 bytes per pixel, which is about 8 MB on a screen of 1920 by 1080 pixels.</li>
+<li>For a picture box, the picture is as large as the area of the control. To store only a part of a form, draw on a picture box.</li>
+<li>If there is not enough memory, error 480 (Can't create AutoRedraw image) is raised.</li>
+</ul>
+<h3>Drawing without AutoRedraw</h3>
+<p>Draw in the <code>Paint</code> event, which occurs whenever a part of the form must be redrawn. To cause the event from code, call <code>Refresh</code>.</p>
+<h3>Changing AutoRedraw at run time</h3>
+<p>When you set <code>AutoRedraw</code> back to False, the stored drawing becomes the background. New drawing appears on top of it, and <a href="../forms/cls.html">Cls</a> clears only the new drawing. Use this for a background that takes a long time to draw. The example in <a href="../forms/cls.html#example">Cls</a> does this.</p>
+<h3>Saving a drawing</h3>
+<p><code>Image</code> returns the drawing as a picture that other parts of the program can use. <code>SavePicture Image, "chart.bmp"</code> saves it to a file. See <a href="../forms/savepicture.html">SavePicture</a>. <code>Image</code> contains only what was drawn while <code>AutoRedraw</code> was True, and the picture that is set with <code>Picture</code>. It does not contain controls. The image of a form has the size of the screen, so use a picture box for a drawing that is to be saved.</p>
+<h3 id="clipcontrols">ClipControls</h3>
+<p>In this version, <code>Paint</code> changes only the area that must be redrawn, for example the area that was uncovered or that was added when the window was enlarged. If the drawing depends on the size of the window, call <code>Refresh</code> in <code>Form_Resize</code> to redraw all of it.</p>
+<h3>hDC</h3>
+<p>Pass <code>hDC</code> to the drawing functions of the Windows API that you declare with <a href="../reference/declare.html">Declare</a>. These functions use pixels, and they draw with the properties of the object, such as <code>DrawWidth</code> and <code>FillColor</code>. If <code>AutoRedraw</code> is True, <code>hDC</code> refers to the picture in memory, so call <code>Refresh</code> after drawing. Do not store the value, because it can change. If <code>HasDC</code> is False, the value is valid for only one call.</p>
+<p>When forms are implemented on Linux, only UBE's own members will be able to use the value of <code>hDC</code>.</p>
+<h3>Differences from VB6</h3>
+<ul>
+<li><code>hDC</code> is a LongPtr, because handles are 64-bit values. Change the corresponding parameters in your <code>Declare</code> statements from Long to LongPtr.</li>
+<li>In VB6, <code>Paint</code> redraws the whole form if <code>ClipControls</code> is True.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program draws a random walk on a picture box: 2000 short lines, each in a random direction. The picture box has <code>AutoRedraw</code> set to True, so the drawing is preserved and can be copied.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="walk" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FWalk.Show
+End Sub</code></pre>
+<p class="file-name">FWalk.frm</p>
+<pre data-example="walk" data-file="FWalk.frm"><code>VERSION 5.00
+Begin VB.Form FWalk
+   BorderStyle     =   1  'Fixed Single
+   Caption         =   "Random walk"
+   ClientHeight    =   3600
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.PictureBox picWalk
+      AutoRedraw      =   -1  'True
+      BackColor       =   &amp;H00FFFFFF&amp;
+      Height          =   3360
+      Left            =   120
+      ScaleMode       =   3  'Pixel
+      TabIndex        =   2
+      Top             =   120
+      Width           =   3360
+   End
+   Begin VB.CommandButton cmdWalk
+      Caption         =   "&amp;Walk"
+      Height          =   375
+      Left            =   3720
+      TabIndex        =   0
+      Top             =   120
+      Width           =   1500
+   End
+   Begin VB.CommandButton cmdCopy
+      Caption         =   "&amp;Snapshot"
+      Height          =   375
+      Left            =   3720
+      TabIndex        =   1
+      Top             =   600
+      Width           =   1500
+   End
+   Begin VB.Image imgCopy
+      BorderStyle     =   1  'Fixed Single
+      Height          =   1500
+      Left            =   3720
+      Stretch         =   -1  'True
+      Top             =   1200
+      Width           =   1500
+   End
+End
+Attribute VB_Name = "FWalk"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Randomize
+    picWalk.CurrentX = picWalk.ScaleWidth / 2
+    picWalk.CurrentY = picWalk.ScaleHeight / 2
+End Sub
+
+Private Sub cmdWalk_Click()
+    Dim k As Long, Color As Long
+
+    Color = QBColor(Int(Rnd * 15))
+    For k = 1 To 2000
+        ' Up to 4 pixels from the current position in each direction
+        picWalk.Line -Step(Rnd * 8 - 4, Rnd * 8 - 4), Color
+        ' Show the intermediate steps
+        If k Mod 50 = 0 Then picWalk.Refresh
+    Next
+End Sub
+
+Private Sub cmdCopy_Click()
+    ' Image returns the stored drawing
+    Set imgCopy.Picture = picWalk.Image
+End Sub</code></pre>
+<p>Click Walk: a colored line moves through the white picture box. Each further click continues it in another color. Snapshot displays a reduced copy of the drawing below the buttons. The copy does not change when you click Walk again. The drawing is still complete after another window has covered it.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/form-events.html">Form events</a><a href="../forms/cls.html">Cls</a><a href="../forms/savepicture.html">SavePicture</a><a href="../forms/picturebox.html">PictureBox</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/pens-fills.html">&larr; Pen and fill properties</a><a class="next" href="../forms/loadpicture.html">LoadPicture &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

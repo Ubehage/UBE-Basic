@@ -1,0 +1,2 @@
+own Replace of [abc]
+StrReverse is 7, InStrRev 4

@@ -1,0 +1,4 @@
+# Call with a procedure of a Function's object and arguments without parentheses (Call Make().Name 5).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(9,20): error: After Call, the arguments are written in parentheses: Call Make(...).Name(...).

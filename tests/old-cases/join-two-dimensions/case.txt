@@ -1,0 +1,4 @@
+# Join of an array of two dimensions is error 5 (VB6, measured 2026-12-10); the statement is abandoned.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

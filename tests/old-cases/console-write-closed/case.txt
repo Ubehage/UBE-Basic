@@ -1,0 +1,4 @@
+# Output to a pipe nobody reads any more is dropped without an error or a crash.
+compiler-exit = 0
+program-exit = 7
+program-output-closed = yes

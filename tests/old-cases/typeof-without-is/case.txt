@@ -1,0 +1,4 @@
+# TypeOf K = Kid: Is is missing.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,30): error: Is and the name of a class were expected here, as in TypeOf X Is Class1.

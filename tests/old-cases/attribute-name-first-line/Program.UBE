@@ -1,0 +1,5 @@
+Type=Exe
+Module=Module1; Program.bas
+Module=Module2; Module2.bas
+Startup="Sub Main"
+Console=Yes

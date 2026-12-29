@@ -1,0 +1,4 @@
+# A variable in a member value (VB6: Constant expression required).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = is a variable

@@ -1,0 +1,3 @@
+# VB6 (measured): a ByVal parameter is a copy with an address of its own.
+compiler-exit = 0
+program-exit = 1

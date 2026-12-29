@@ -1,0 +1,47 @@
+parts D: 2026 12 11 14 30 5 6 err 0
+parts -1.25: 1899 12 29 6 0 0 6 err 0
+Day Hour -657434.5: 1 12 err 0
+rounding 0.99999: 59 0 0 31 err 0
+Day 46367.99999999: 12 err 0
+Second halves: 1 2 3 err 0
+last second: 59 31 err 0
+-1.99999999: 0 30 err 0
+Year of numbers: 2026 2026 1900 1899 1899 1899 err 0
+Year -657434.99: 100 err 0
+Year abc: - err 13
+Weekday: 5 7 6 7 6 err 0
+Weekday 8: - err 5
+Weekday -1: - err 5
+DateSerial: 46367 46388 45992 46022 err 0
+DateSerial over: 46082 46021 45962 45597 err 0
+DateSerial far: 47022 78789 13254 49035 err 0
+DateSerial limits: -657434 2958465 err 0
+DateSerial 100 1 0: - err 5
+DateSerial 9999 12 32: - err 5
+DateSerial 10000: - err 5
+DateSerial 32767: - err 5
+DateSerial day 40000: - err 6
+DateSerial 32768: - err 6
+DateSerial halves: 46023 46054 46113 46024 err 0
+DateSerial text: 46367 err 0
+TimeSerial: 0.604224537037037 1.04166666666667 1 -4.16666666666667E-02 err 0
+TimeSerial negative: -6.94444444444444E-04 -1.15740740740741E-05 -1.04166666666667 -1 err 0
+TimeSerial far: -1.97916666666667 0.0625 0.379247685185185 1365.29166666667 err 0
+TimeSerial mixed: 8.33333333333333E-02 2.31481481481481E-05 2.08333333333333E-02 -2.08333333333333E-02 err 0
+TimeSerial 86400: - err 6
+TimeSerial 32768: - err 6
+CDate: 46367.5 46367 0.604166666666667 -1 5 1 err 0
+CDate 3000000: - err 6
+CDate abc: - err 13
+CDate empty: - err 13
+DateValue: 46367 0 -1 46367 err 0
+DateValue number: - err 13
+DateValue abc: - err 13
+TimeValue: 0.604224537037037 0.604166666666667 0.25 0.604224537037037 err 0
+TimeValue number: - err 13
+TimeValue abc: - err 13
+IsDate: True False False True False False err 0
+number functions: 46367 -2 -1 1.25 1 -1 46368 46367.6 err 0
+Int -0.5 Double: -1 err 0
+conversions: 46367.604224537 46367.61 46368 46367.6042 8 err 0
+CInt D: - err 6

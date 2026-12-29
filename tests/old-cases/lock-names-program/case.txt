@@ -1,0 +1,5 @@
+# The library's LockEnter and LockLeave (T43) are not names of the program: its own Subs of those names are
+# called. Main returns 12.
+source = Program.bas
+compiler-exit = 0
+program-exit = 12

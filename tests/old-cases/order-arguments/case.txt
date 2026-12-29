@@ -1,0 +1,3 @@
+# Arguments left to right: X is passed before Bump changes it (VB6: 50001; UBE: 5001).
+compiler-exit = 0
+program-exit = 5001

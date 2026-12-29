@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/procedures.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Procedures and arguments - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/procedures.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Procedures</p>
+<header class="page-head"><h1>Procedures and arguments</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Declare and call procedures, and pass arguments.</p>
+<!-- body -->
+<section id="overview">
+<p>A procedure is a named block of code that can be called from other code. This page summarizes the rules; the lesson <a href="../learn/procedures.html">Procedures</a> is an introduction.</p>
+<h2>Kinds of procedures</h2>
+<table>
+<tr><th>Kind</th><th>Purpose</th><th>Example of a call</th></tr>
+<tr><td><a href="../reference/sub.html">Sub</a></td><td>executes statements</td><td><code>Greet "Ann"</code></td></tr>
+<tr><td><a href="../reference/function.html">Function</a></td><td>executes statements and returns a value</td><td><code>x = Half(10)</code></td></tr>
+<tr><td><a href="../reference/property.html">Property</a></td><td>is used like a variable, but executes code</td><td><code>Box.Width = 5</code></td></tr>
+</table>
+<p>All executable statements must be inside procedures. Procedures cannot be nested. Execution of a program starts at <a href="../language/program-start.html">Main</a>.</p>
+</section>
+<section id="calling"><h2>Calling a procedure</h2>
+<pre class="plain"><code>Greet "Ann", 3              ' a Sub: no parentheses
+Call Greet("Ann", 3)        ' the same, with Call
+x = Area(4, 5)              ' a Function: parentheses
+Area 4, 5                   ' the value is not used</code></pre>
+<aside class="callout"><strong>Parentheses around an argument</strong><p><code>Greet (Name)</code>, with a space, is not the same as <code>Greet Name</code>. The parentheses make the argument an expression, so a copy of the value is passed and the procedure cannot change your variable. With two arguments, <code>Greet ("Ann", 3)</code> is a compiler error.</p></aside>
+<p>If a call without arguments is followed by a colon at the start of a line, as in <code>Greet: Beep</code>, the name is interpreted as a <a href="../language/labels.html">label</a> and the Sub is not called. Write such a call on a separate line.</p>
+</section>
+<section id="arguments"><h2>Arguments</h2>
+<ul>
+<li><strong>By reference</strong> is the default: the procedure accesses the caller's variable and can change it. <strong>By value</strong> passes a copy. See <a href="../reference/byval-byref.html">ByVal and ByRef</a>.</li>
+<li>Arrays and values of a <a href="../reference/type.html">user-defined type</a> are always passed by reference.</li>
+<li><a href="../reference/optional.html">Optional</a> arguments can be omitted, and a <a href="../reference/paramarray.html">ParamArray</a> accepts any number of arguments.</li>
+<li><a href="../reference/named-arguments.html">Named arguments</a> specify the parameter by name: <code>Greet Times:=3, Who:="Ann"</code>.</li>
+<li>Arguments are evaluated from left to right, in the order in which they are written.</li>
+<li>A parameter declared without a type is a <a href="../reference/variant.html">Variant</a>.</li>
+</ul>
+</section>
+<section id="visible"><h2>Scope of a procedure</h2>
+<table>
+<tr><th>Keyword</th><th>The procedure can be called from</th></tr>
+<tr><td><a href="../reference/public.html">Public</a>, or no keyword</td><td>any module of the program</td></tr>
+<tr><td><a href="../reference/private.html">Private</a></td><td>the module that contains it</td></tr>
+<tr><td><a href="../reference/friend.html">Friend</a></td><td>any module of the program; allowed only in classes, and not available through an <code>Object</code> variable</td></tr>
+</table>
+<p>If a <code>Sub</code> or <code>Function</code> is declared with <a href="../reference/static.html">Static</a>, all its local variables keep their values between calls.</p>
+</section>
+<section id="recursion"><h2>Recursion</h2>
+<p>A procedure can call itself. Each call has its own local variables. The recursion must end at some point: a program that recurses without end exhausts its <a href="../about/glossary.html#stack">stack</a> and terminates without a message. A depth of 100,000 calls is possible. See <a href="../learn/recursion.html">Recursion</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates areas with a Function, adds them to a total that is passed by reference, and prints the results. The Sub <code>Report</code> is called with positional arguments, with named arguments, and without its optional argument.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function Area(ByVal Length As Double, _
+        ByVal Width1 As Double) As Double
+    Area = Length * Width1
+End Function
+
+Private Sub AddTo(ByRef Total As Double, ByVal Amount As Double)
+    Total = Total + Amount               ' changes the caller's variable
+End Sub
+
+Private Sub Report(ByVal Title As String, Optional ByVal Value As Double)
+    Console.WriteLine Title &amp; ": " &amp; Value &amp; " m2"
+End Sub
+
+Sub Main()
+    Dim All As Double
+
+    Console.Show
+    AddTo All, Area(4, 5)
+    AddTo All, Area(3, 2.5)
+    AddTo (All), 1000                    ' a copy: All does not change
+    Report "Whole flat", All
+    Report Value:=Area(2, 2), Title:="Bath"
+    Report "Garage"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Whole flat: 27.5 m2
+Bath: 4 m2
+Garage: 0 m2</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/procedures.html">Lesson: Procedures</a><a href="../learn/parameters.html">Lesson: Passing arguments</a><a href="../reference/call.html">Call</a><a href="../language/scope.html">Scope and lifetime</a><a href="../objects/members.html">Methods and properties</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/stop.html">&larr; Stop</a><a class="next" href="../language/program-start.html">How a program starts and ends &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

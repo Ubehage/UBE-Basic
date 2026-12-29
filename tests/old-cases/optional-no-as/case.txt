@@ -1,0 +1,5 @@
+# Optional without As is a Variant, as in VB6 (measured 2026-12-11): its default 5 is an Integer (0.0.103;
+# it was refused before).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,3 @@
+# Dim C(-3 To 3) As Integer.
+compiler-exit = 0
+program-exit = 7

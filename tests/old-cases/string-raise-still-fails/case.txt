@@ -1,0 +1,4 @@
+# Freeing a procedure's Strings does not lose its Err.Raise: the caller's statement still fails (Y stays 1, Err 9).
+compiler-exit = 0
+no-message = yes
+program-exit = 109

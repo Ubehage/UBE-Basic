@@ -1,0 +1,3 @@
+# Each procedure has its own variables.
+compiler-exit = 0
+program-exit = 45

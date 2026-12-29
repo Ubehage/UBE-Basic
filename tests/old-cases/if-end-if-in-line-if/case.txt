@@ -1,0 +1,4 @@
+# End If inside a one-line If (VB6: End If without block If).
+compiler-exit = 1
+message = {source}(2,17): error:
+message = End If

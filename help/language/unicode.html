@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/unicode.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Characters and bytes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/unicode.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>Characters and bytes</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">How strings are stored, and strings that contain bytes.</p>
+<!-- body -->
+<section id="overview">
+<p>A string in UBE can contain the characters of all languages, and symbols such as "€" and "→". Most programs do not depend on how strings are stored. This page is for programs that count characters exactly, process individual bytes or exchange text with other programs.</p>
+</section>
+<section id="stored"><h2>String storage</h2>
+<p>A <a href="../reference/string-type.html">String</a> is a sequence of 16-bit values. Each value is the code of a character in <a href="../about/glossary.html#unicode">Unicode</a>, the standard that assigns a number to the characters of all writing systems. This <a href="../about/glossary.html#encoding">encoding</a> is called UTF-16.</p>
+<table>
+<tr><th>Text</th><th>Codes</th><th><code>Len</code></th><th><code>LenB</code></th></tr>
+<tr><td>A</td><td>65</td><td>1</td><td>2</td></tr>
+<tr><td>é</td><td>233</td><td>1</td><td>2</td></tr>
+<tr><td>€</td><td>8364</td><td>1</td><td>2</td></tr>
+<tr><td>😀</td><td>55357 and 56832</td><td>2</td><td>4</td></tr>
+</table>
+<p><a href="../reference/len.html">Len</a> returns the number of 16-bit values and <code>LenB</code> the number of bytes. <a href="../reference/asc.html">Asc</a> returns the code of a character, and <a href="../reference/chr.html">Chr$</a> returns the character with a given code.</p>
+</section>
+<section id="pairs"><h2>Surrogate pairs and combining characters</h2>
+<p>Unicode has more characters than 16 bits can represent. Characters with codes above 65535, which include most emoji, are stored as two consecutive 16-bit values, called a surrogate pair. All string functions count such a character as two: <code>Len</code> returns 2, and <a href="../reference/left.html">Left$</a> or <a href="../reference/mid-function.html">Mid$</a> can separate the two halves.</p>
+<ul>
+<li><a href="../reference/chr.html">ChrW$</a> returns the pair for a character code: <code>ChrW$(128512)</code> is "😀".</li>
+<li>The code of the first half is always in the range 55296 to 56319, and that of the second half in the range 56320 to 57343. A program can identify the halves by these ranges.</li>
+</ul>
+<p>An accent can also be a separate character, called a combining character, which is displayed on top of the preceding letter. "é" is either the single character 233, or an "e" followed by the character 769. The two look identical, but they are different strings with different lengths.</p>
+</section>
+<section id="example"><h2>Example: Counting characters</h2>
+<p>This program counts the characters of a string and counts each surrogate pair as one.</p>
+<pre data-example="count"><code>Option Console
+Option Explicit
+
+Function CountCharacters(ByVal Text As String) As Long
+    Dim Index As Long, Code As Long
+
+    For Index = 1 To Len(Text)
+        Code = AscW(Mid$(Text, Index, 1))
+        ' The second half of a pair is not counted
+        If Code &lt; 56320 Or Code &gt; 57343 Then
+            CountCharacters = CountCharacters + 1
+        End If
+    Next Index
+End Function
+
+Sub Main()
+    Dim Text As String
+
+    Console.Show
+    Text = "Hi " &amp; ChrW$(128512) &amp; "!"
+    Console.WriteLine Text
+    Console.WriteLine "Len:        " &amp; Len(Text)
+    Console.WriteLine "Characters: " &amp; CountCharacters(Text)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="count"><code>Hi 😀!
+Len:        6
+Characters: 5</code></pre>
+</section>
+<section id="bytes"><h2>Strings and byte arrays</h2>
+<p>A string can be assigned to a dynamic array of <a href="../reference/byte.html">Byte</a>, and a Byte array to a string. The bytes are copied as they are stored in memory, two for each character, with the low-order byte first. No conversion takes place.</p>
+<pre><code>Dim bytes() As Byte, text As String
+bytes = "Hi"          ' 72, 0, 105, 0
+text = bytes          ' "Hi" again</code></pre>
+<p>The lower bound of the array is 0. An empty string results in an array without elements, whose <code>UBound</code> is -1.</p>
+<p>Files, devices and other programs often use one byte for each character instead. <a href="../reference/strconv.html">StrConv</a> converts between the two encodings:</p>
+<pre><code>bytes = StrConv("Hi", vbFromUnicode)     ' 72, 105
+text = StrConv(bytes, vbUnicode)         ' "Hi"</code></pre>
+<p>A <a href="../about/glossary.html#code-page">code page</a> defines which characters the 256 values of a byte represent. On Windows, <code>StrConv</code> uses the code page of the user's language; on Linux, it always uses Windows-1252 (Western European). To get the same result on every computer, pass the locale ID of a language as the third argument. Characters that do not exist in the code page are lost: they are replaced by a similar letter or by "?".</p>
+</section>
+<section id="codepages"><h2>The Windows-1252 code page</h2>
+<p>Before Unicode, programs were limited to the 256 characters of a code page. <a href="../reference/chr.html">ChrA$</a> and <a href="../reference/asc.html">AscA</a> use the Western code page, Windows-1252, on every computer: <code>AscA("€")</code> returns 128 and <code>ChrA$(128)</code> returns "€". Codes 0 to 127 represent the same characters in all code pages and in Unicode.</p>
+</section>
+<section id="bytefunctions"><h2>Byte functions</h2>
+<p><code>LenB</code>, <code>LeftB$</code>, <code>RightB$</code>, <code>MidB$</code>, <code>InStrB</code>, <code>ChrB$</code> and <code>AscB</code> operate on bytes instead of characters. They are intended for strings that contain binary data instead of text. Such a string can have an odd number of bytes; <code>Len</code> does not count the incomplete last character. In new programs, a <code>Byte</code> array is clearer.</p>
+</section>
+<section id="example-bytes"><h2>Example: Displaying the bytes of a string</h2>
+<p>This program displays the bytes of a word as it is stored in a String and in the Western code page.</p>
+<pre data-example="bytes"><code>Option Console
+Option Explicit
+
+Sub ShowBytes(ByVal Title As String, Bytes() As Byte)
+    Dim Index As Long
+
+    Console.WriteText Title
+    For Index = 0 To UBound(Bytes)
+        ' Two hexadecimal digits for each byte
+        Console.WriteText " " &amp; Right$("0" &amp; Hex$(Bytes(Index)), 2)
+    Next Index
+    Console.WriteLine
+End Sub
+
+Sub Main()
+    Dim Stored() As Byte, Western() As Byte
+
+    Console.Show
+    Stored = "Olé"
+    Western = StrConv("Olé", vbFromUnicode, 1033)
+    ShowBytes "In a String:", Stored
+    ShowBytes "Western:    ", Western
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="bytes"><code>In a String: 4F 00 6C 00 E9 00
+Western:     4F 6C E9</code></pre>
+</section>
+<section id="outside"><h2>Files, console and system functions</h2>
+<ul>
+<li>Text files and the console use UTF-8, in which a character occupies one to four bytes. UBE converts automatically. See <a href="../library/text-files.html">Text files</a>.</li>
+<li>Record and binary files are not converted in the same way. See <a href="../library/record-files.html">Record and binary files</a>.</li>
+<li>A function of the operating system may require either encoding. See <a href="../system/passing-values.html">Passing arguments to a DLL</a>.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<p>Change <code>CountCharacters</code> so that it does not count the combining accent 769 either. Test it with <code>"e" &amp; ChrW$(769)</code>: the function should return 1.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/string-type.html">String</a><a href="../reference/len.html">Len</a><a href="../reference/chr.html">Chr</a><a href="../reference/asc.html">Asc</a><a href="../reference/strconv.html">StrConv</a><a href="../tables/character-codes.html">Character codes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/chr.html">&larr; Chr</a><a class="next" href="../reference/text-constants.html">String constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/now.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Now - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/now.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Now</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the current date and time.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Now</code></pre>
+<p>Returns a <a href="../reference/date-type.html">Date</a> that contains the current date and time.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The time is the local time of the computer, in whole seconds. For fractions of a second, use the <a href="../reference/timer-function.html">Timer function</a>.</li>
+<li>To get only the date, use the <a href="../reference/date-function.html">Date function</a>; to get only the time, use the <a href="../reference/time-function.html">Time function</a>.</li>
+<li>If a program needs both the date and the time, call <code>Now</code> once and store the result in a variable. With separate calls of <code>Date</code> and <code>Time</code>, the date can change between the two calls.</li>
+<li><code>Now</code> depends on the system clock. The value jumps when the clock is set, and when daylight saving time begins or ends.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays a greeting that depends on the time of day. The output varies with the current time.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Moment As Date
+
+    Console.Show
+    Moment = Now            ' read the clock once
+    Select Case Hour(Moment)
+    Case 5 To 11: Console.WriteLine "Good morning."
+    Case 12 To 17: Console.WriteLine "Good afternoon."
+    Case Else: Console.WriteLine "Good evening."
+    End Select
+    Console.WriteLine "The program started at " &amp; Moment
+    Console.WriteLine "In 90 minutes it is " &amp; DateAdd("n", 90, Moment)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Good morning.
+The program started at 2026-12-28 06:13:28
+In 90 minutes it is 2026-12-28 07:43:28</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/date-function.html">Date function</a><a href="../reference/time-function.html">Time function</a><a href="../reference/timer-function.html">Timer function</a><a href="../reference/dateadd.html">DateAdd</a><a href="../library/dates.html">Date functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/dates.html">&larr; Date functions</a><a class="next" href="../reference/date-function.html">Date function &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

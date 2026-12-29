@@ -1,0 +1,10 @@
+# program-arguments, with {case}, reach a program that runs on a console of its own (program-console): until 0.0.302
+# run-tests.ps1 passed them only in a plain run, while run-tests.sh passed them in every way (the program got
+# none: exit 1). Linux: the terminal's CR LF.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-arguments = one "two words" {case}
+program-console = yes
+program-output = output.txt
+linux-program-output = output-linux.txt

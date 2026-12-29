@@ -1,0 +1,6 @@
+# Currency Optional parameters without a default (0), a named argument, Static, and speed: 10 million
+# additions, 100000 products rounded at each step, a million products and divisions (the same output as VB6,
+# measured 2026-12-11).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

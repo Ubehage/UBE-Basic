@@ -1,0 +1,4 @@
+# One #If with 4999 #ElseIf branches: the last one is taken.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

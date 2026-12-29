@@ -1,0 +1,7 @@
+Type=Exe
+Module=QualMain; QualMain.bas
+Module=QualOther; QualOther.bas
+Startup="Sub Main"
+Name="Qualifiers"
+Console=Yes
+CondComp="UBE = -1"

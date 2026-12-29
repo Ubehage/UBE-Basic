@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/year-month-day.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Year, Month and Day - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/year-month-day.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Year, Month and Day</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Return the year, month or day of a date.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Year(date)
+Month(date)
+Day(date)</code></pre>
+<dl>
+<dt><code>date</code></dt><dd>The date to evaluate.</dd>
+</dl>
+<p><code>Year</code> returns the year, <code>Month</code> a number from 1 to 12, and <code>Day</code> a number from 1 to 31.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>date</code> can be a string that <a href="../library/dates.html#text">represents a date</a>, or a number of days. Any other string raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch).</li>
+<li>The functions return an <a href="../reference/integer.html">Integer</a>. If <code>date</code> is Null, the result is Null.</li>
+<li>For a value without a date, such as a time, the functions return the parts of 30 December 1899, which is day 0.</li>
+<li>To create a date from a year, a month and a day, use <a href="../reference/dateserial.html">DateSerial</a>. For the quarter, the week and the day of the year, use <a href="../reference/datepart.html">DatePart</a>. For the name of a month, use <a href="../reference/monthname.html">MonthName</a>.</li>
+<li>If <a href="../reference/calendar.html">Calendar</a> is set to the Hijri calendar, the functions return the Hijri year, month and day.</li>
+<li><code>Year</code>, <code>Month</code> and <code>Day</code> cannot be used as names of variables. The compiler reports an error if a variable has the name of a built-in function.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the birthdays in a selected month of 2027, with the age that each person reaches. <code>Month</code> compares only the month, regardless of the year of birth.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim People As Variant, Born As Variant, i As Long, Wanted As Long
+
+    Console.Show
+    People = Array("Anna", "Bo", "Carla", "David")
+    Born = Array(#1990-05-04#, #1985-11-30#, #2001-05-27#, #1978-01-12#)
+    Wanted = 5
+    For i = 0 To 3
+        If Month(Born(i)) = Wanted Then
+            Console.WriteLine People(i) &amp; " is " &amp; 2027 - Year(Born(i)) &amp; _
+                " on day " &amp; Day(Born(i)) &amp; " of month " &amp; Wanted
+        End If
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Anna is 37 on day 4 of month 5
+Carla is 26 on day 27 of month 5</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/dateserial.html">DateSerial</a><a href="../reference/datepart.html">DatePart</a><a href="../reference/hour-minute-second.html">Hour, Minute and Second</a><a href="../reference/weekday.html">Weekday</a><a href="../reference/monthname.html">MonthName</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/datepart.html">&larr; DatePart</a><a class="next" href="../reference/hour-minute-second.html">Hour, Minute and Second &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

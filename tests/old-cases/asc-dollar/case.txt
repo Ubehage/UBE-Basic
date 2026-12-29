@@ -1,0 +1,4 @@
+# VB6 has no Asc$: the type character $ on it is refused. (0.0.136)
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,7): error: Asc gives no String, so it takes no $; write Asc without it. Of the built-in functions, these take $: Mid$, Left$, Right$, Chr$, ChrW$, ChrA$, String$, Hex$, Oct$, Str$, UCase$, LCase$, Trim$, LTrim$, RTrim$, Space$, StrReverse$, Replace$, Environ$, Command$, Format$, Error$, Date$ and Time$.

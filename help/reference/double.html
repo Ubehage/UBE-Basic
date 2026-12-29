@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/double.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Double - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/double.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Double</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A floating-point number of 64 bits, about 15 significant digits.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As Double
+Dim name#</code></pre>
+<table>
+<tr><td>Values</td><td><a href="../about/glossary.html#floating-point-number">Floating-point numbers</a> with about 15 significant digits</td></tr>
+<tr><td>Largest value</td><td>1.79769313486231E+308, positive or negative</td></tr>
+<tr><td>Smallest value above 0</td><td>4.94065645841247E-324</td></tr>
+<tr><td>Size</td><td>8 bytes</td></tr>
+<tr><td>Initial value</td><td>0</td></tr>
+<tr><td>Type character</td><td><code>#</code></td></tr>
+<tr><td>Conversion</td><td><a href="../reference/cdbl.html">CDbl</a></td></tr>
+</table>
+<p>Double is the standard type for measurements and calculations with fractions, such as lengths, averages, percentages and the results of <a href="../reference/sqr.html">Sqr</a> and <a href="../reference/sin.html">Sin</a>. A literal with a decimal point, such as <code>2.5</code>, is a Double.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Rounding errors: 0.1 + 0.2 is not 0.3</h3>
+<p>A Double stores numbers in binary. In the binary system 0.1 has infinitely many digits, as 1/3 has in the decimal system, so it is rounded to the nearest value that can be represented. The error is very small, but it affects comparisons and exact amounts:</p>
+<ul>
+<li>Do not compare calculated Double values with <code>=</code>. Test whether the difference is small: <code>If Abs(a - b) &lt; 0.000001 Then</code>.</li>
+<li>For monetary amounts use <a href="../reference/currency.html">Currency</a>, which stores decimal fractions exactly.</li>
+<li>Whole numbers are exact up to 9,007,199,254,740,992. Halves, quarters and eighths are also exact.</li>
+</ul>
+<h3>Limits and errors</h3>
+<ul>
+<li>A result that is too large raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). Dividing a number by 0 raises error 11 (Division by zero); dividing 0 by 0 raises error 6.</li>
+<li>A result too close to 0 becomes 0, without an error.</li>
+<li>When converted to a string, a Double has at most 15 digits. Very large and very small numbers are written with an <a href="../language/number-literals.html">exponent</a>: <code>1.5E+20</code>. Use <a href="../reference/format.html">Format</a> or <a href="../reference/round.html">Round</a> to control how numbers are displayed.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates an average and then demonstrates the problem of comparing floating-point numbers for equality.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Total As Double, Average As Double
+
+    Console.Show
+    Total = 12.5 + 14.2 + 13.1
+    Average = Total / 3
+    Console.WriteLine "Average: " &amp; Average
+    Console.WriteLine "Rounded: " &amp; Round(Average, 1)
+
+    Total = 0.1 + 0.2
+    Console.WriteLine "Total is " &amp; Total
+    Console.WriteLine "Total = 0.3 is " &amp; (Total = 0.3)
+    Console.WriteLine "Nearly equal is " &amp; (Abs(Total - 0.3) &lt; 0.000001)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Average: 13.2666666666667
+Rounded: 13.3
+Total is 0.3
+Total = 0.3 is False
+Nearly equal is True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/single.html">Single</a><a href="../reference/currency.html">Currency</a><a href="../reference/decimal.html">Decimal</a><a href="../reference/round.html">Round</a><a href="../language/arithmetic.html">Numeric calculations</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/single.html">&larr; Single</a><a class="next" href="../reference/currency.html">Currency &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

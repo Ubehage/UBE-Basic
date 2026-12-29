@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/console.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Console programs - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/console.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Console</p>
+<header class="page-head"><h1>Console programs</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Output, keyboard input and color in console programs.</p>
+<!-- body -->
+<section id="overview">
+<p>A console program communicates with the user as text in a <a href="../about/glossary.html#terminal">terminal</a>: it writes lines and reads keyboard input. This is the simplest kind of program to write, and well suited to tools that are run from the command line or from a script. All input and output uses the <a href="../reference/console.html">Console object</a>.</p>
+<table>
+<tr><th>Task</th><th>Member</th></tr>
+<tr><td>Initialize the console</td><td><code>Console.Show</code>, once, before any other member</td></tr>
+<tr><td>Write text</td><td><code>Console.WriteLine</code>, or <code>Console.WriteText</code> to write without a line break</td></tr>
+<tr><td>Read a line</td><td><code>Console.ReadLine</code></td></tr>
+<tr><td>Test for the end of the input</td><td><code>Console.AtEnd</code></td></tr>
+<tr><td>Read a single key</td><td><code>Console.ReadKey</code> waits for a key, <code>Console.InKey</code> does not</td></tr>
+<tr><td>Set colors</td><td><code>Console.Color</code>, <code>Console.ColorRGB</code>, <code>Console.ResetColor</code></td></tr>
+</table>
+</section>
+<section><h2 id="make">Creating a console program</h2>
+<p>In a program that consists of one source file, write <a href="../reference/option-console.html">Option Console</a> at the top. In a <a href="../compiler/project-files.html">project</a>, add the line <code>Console=Yes</code> to the project file. Otherwise the compiler builds a windowed program. See <a href="../compiler/program-kinds.html">Console and windowed programs</a>.</p>
+</section>
+<section><h2 id="text">Writing and reading text</h2>
+<p>This program prompts for a name and a temperature, and converts the temperature. <code>ReadLine</code> always returns a string, so <a href="../reference/val.html">Val</a> converts the second answer to a number.</p>
+<pre data-example="main" data-input="Ida&#10;25"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Visitor As String, Celsius As Double
+
+    Console.Show
+    Console.WriteLine "What is your name?"
+    Visitor = Console.ReadLine
+    Console.WriteLine "How many degrees Celsius is it?"
+    Celsius = Val(Console.ReadLine)
+    Console.WriteLine "Hello " &amp; Visitor &amp; ", that is " _
+        &amp; Celsius * 9 / 5 + 32 &amp; " Fahrenheit."
+End Sub</code></pre>
+<pre class="output" data-output="main"><code>What is your name?
+How many degrees Celsius is it?
+Hello Ida, that is 77 Fahrenheit.</code></pre>
+<p>The user entered <code>Ida</code> and <code>25</code>. In a terminal the input is also visible, because the terminal displays what is typed; it is not part of the output shown here.</p>
+</section>
+<section><h2 id="keys">Reading single keys</h2>
+<p><code>Console.ReadKey</code> returns a key as soon as it is pressed, without waiting for Enter. A key that types a character returns that character, and Enter returns <code>Chr$(13)</code>. Arrow keys and function keys return a string of two characters; see <a href="../tables/console-keys.html">Console key codes</a>. This program implements a small menu.</p>
+<pre data-example="keys" data-input="xbq"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Key As String
+
+    Console.Show
+    Console.WriteLine "A = add, B = browse, Q = quit"
+    Do
+        Key = UCase$(Console.ReadKey)
+        Select Case Key
+        Case "A": Console.WriteLine "Adding"
+        Case "B": Console.WriteLine "Browsing"
+        Case "Q": Console.WriteLine "Goodbye"
+        Case Else: Console.WriteLine "There is no choice " &amp; Key
+        End Select
+    Loop Until Key = "Q"
+End Sub</code></pre>
+<pre class="output" data-output="keys"><code>A = add, B = browse, Q = quit
+There is no choice X
+Browsing
+Goodbye</code></pre>
+<p>The user pressed X, B and Q.</p>
+</section>
+<section><h2 id="screen">Screen output</h2>
+<ul>
+<li>New text is written below the existing text, and the terminal scrolls. There is no method that moves the cursor to a given position or clears the screen. To scroll old text out of view, write empty lines.</li>
+<li><code>vbCr</code> alone moves to the start of the current line, so that the next text overwrites it: <code>Console.WriteText vbCr &amp; Percent &amp; "% done"</code>.</li>
+<li>Numbers are written with a decimal point and dates in the order year-month-day, regardless of the <a href="../about/glossary.html#regional-settings">regional settings</a>. Use <a href="../reference/format.html">Format</a> for other formats, and <a href="../reference/space.html">Space</a> to align columns: <code>Left$(Text &amp; Space$(20), 20)</code>.</li>
+<li>All Unicode characters can be written. Whether they are displayed correctly depends on the font of the terminal.</li>
+</ul>
+</section>
+<section><h2 id="pipes">Redirection and pipes</h2>
+<p>A terminal can redirect the output of a program to a file or to another program, and its input from a file:</p>
+<pre class="plain"><code>report &gt; result.txt
+sorter &lt; names.txt
+report | sorter</code></pre>
+<p>The program needs no special code for this. The text is then encoded as UTF-8, and colors are omitted. Test for the end of the input with <code>Console.AtEnd</code>, because a file, unlike a keyboard, has an end. This program numbers the lines of its input.</p>
+<pre data-example="pipe" data-input="Red&#10;Green&#10;Blue"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Num As Long
+
+    Console.Show
+    Do Until Console.AtEnd
+        Num = Num + 1
+        Console.WriteLine Num &amp; ": " &amp; Console.ReadLine
+    Loop
+End Sub</code></pre>
+<pre class="output" data-output="pipe"><code>1: Red
+2: Green
+3: Blue</code></pre>
+</section>
+<section><h2 id="windowed">Console output in a windowed program</h2>
+<p>A windowed program can also use the Console object, for example to display messages during development. On Windows, <code>Console.Show</code> opens a console window, even if the program was started from a terminal, and <code>Console.Close</code> closes it. If the output is redirected to a file or another program, no window opens and the text is written there. On Linux no window opens; the text is written to the terminal from which the program was started.</p>
+</section>
+<section><h2 id="errors">Unhandled errors and exit code</h2>
+<p>The message of an <a href="../about/glossary.html#unhandled-error">unhandled error</a> is written to standard error, and the program terminates with the <a href="../language/program-start.html#exit-code">exit code</a> 1. Scripts can test the exit code. To return a different one, set <a href="../reference/app.html">App.ExitCode</a>.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Change the first program so that it repeats the prompt if the answer is not a number. Use <a href="../reference/isnumeric.html">IsNumeric</a>.</li>
+<li>Display each menu item in a different color.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/console.html">Console object</a><a href="../tables/console-keys.html">Console key codes</a><a href="../reference/option-console.html">Option Console</a><a href="../learn/input.html">Lesson: Reading user input</a><a href="../reference/command.html">Command</a><a href="../reference/debug.html">Debug object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/file-constants.html">&larr; File attribute constants</a><a class="next" href="../reference/console.html">Console object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

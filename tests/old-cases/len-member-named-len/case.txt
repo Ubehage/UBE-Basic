@@ -1,0 +1,3 @@
+# Len may still be a member's name after a dot, as other keywords.
+compiler-exit = 0
+program-exit = 42

@@ -1,0 +1,3 @@
+# Ten million rounds: the loop is native code (measures nothing but must finish quickly).
+compiler-exit = 0
+program-exit = 10

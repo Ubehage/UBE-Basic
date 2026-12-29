@@ -1,0 +1,4 @@
+# A Type named Shared (T34 a7; VB6: Expected: identifier, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(1,6): error:
+message = "Shared" is a reserved word of the language; it cannot be the name of a Type (VB6: Expected: identifier).

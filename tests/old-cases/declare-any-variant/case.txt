@@ -1,0 +1,4 @@
+# A Variant passed ByVal As Any: ByVal takes a whole number, a Boolean or a String; ByRef passes the Variant's
+# address (0.0.260; refused in 0.0.259).
+compiler-exit = 1
+message = Program.bas(14,35): error: This is a Variant; P of lstrlenW is passed ByVal, which takes a whole number, a Boolean or a String.

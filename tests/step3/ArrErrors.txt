@@ -1,0 +1,14 @@
+tests/step3/ArrErrors.bas(5): error: the bounds of the fixed-size array ModBad must be constant whole numbers
+tests/step3/ArrErrors.bas(13): error: a fixed-size array cannot be assigned to
+tests/step3/ArrErrors.bas(18): error: the fixed-size array a cannot be ReDim'd
+tests/step3/ArrErrors.bas(23): error: wrong number of dimensions for a
+tests/step3/ArrErrors.bas(28): error: ReDim cannot change the type of d (a Long())
+tests/step3/ArrErrors.bas(33): error: the bounds of the fixed-size array a must be constant whole numbers
+tests/step3/ArrErrors.bas(38): error: x is not an array
+tests/step3/ArrErrors.bas(43): error: Erase needs an array variable
+tests/step3/ArrErrors.bas(52): error: type mismatch: a String() cannot be assigned to a Long()
+tests/step3/ArrErrors.bas(60): error: ByRef argument type mismatch: String() given, Long() expected
+tests/step3/ArrErrors.bas(65): error: the argument v must be an array (a Long is given)
+tests/step3/ArrErrors.bas(70): error: a whole array cannot be used with the operator + (an element can: a(i))
+tests/step3/ArrErrors.bas(78): error: ByRef argument type mismatch: String given, Long expected
+tests/step3/ArrErrors.bas(83): error: x is not an array

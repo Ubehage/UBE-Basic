@@ -1,0 +1,3 @@
+# WasError is True after a callee raised.
+compiler-exit = 0
+program-exit = 1

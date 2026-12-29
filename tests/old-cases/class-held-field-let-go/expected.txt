@@ -1,0 +1,11 @@
+init o1
+  dropping
+term a
+  91
+init o2
+  dropping
+term b
+init o3
+term md
+  91
+main end

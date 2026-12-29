@@ -1,0 +1,18 @@
+max vs 1: -#->-g -#<-l- err 0
+min vs 1: -#<-l- -#->-g err 0
+max vs max: -#->-g -#<-l- err 0
+min vs min: -#<-l- -#->-g err 0
+edge above: -#->-g -#<-l- err 0
+edge below: -#<-l- -#->-g err 0
+edge equal: =---lg =---lg err 0
+neg above: -#->-g -#<-l- err 0
+neg below: -#<-l- -#->-g err 0
+fraction: -#->-g -#<-l- err 0
+zero: -#->-g -#<-l- err 0
+variables: True err 0
+literal: True err 0
+constant: True err 0
+expressions: True err 0
+long: True True err 0
+if: greater
+constants: True True True True err 0

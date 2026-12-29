@@ -1,0 +1,10 @@
+# A line number label with 4194304 zeros in front of it is the label 7 (after the review of 0.0.295): until then each
+# zero was taken off with a copy of the rest, so the compile would take about half an hour (0.0.295 before the fix:
+# stopped after the time limit). GoTo 7 skips Main = 5. A time-limit of its own.
+source-head = Head.bas
+source-prefix = Zeros.txt
+source-prefix-repeat = 4096
+compiler-exit = 0
+no-message = yes
+program-exit = 3
+time-limit = 10000

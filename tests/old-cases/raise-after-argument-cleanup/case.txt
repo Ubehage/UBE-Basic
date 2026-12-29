@@ -1,0 +1,7 @@
+# A Function that leaves by Err.Raise fails the caller's statement also when the call has things to clean up
+# after it: a Variant made for an argument, a ByRef String given an expression, an element of a dynamic array
+# passed ByRef (locked), a re-raise from its handler. Before 0.0.147 the cleanup lost the raise: the statement
+# went on with 0 (found 2026-12-13 with IIf).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

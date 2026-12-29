@@ -1,0 +1,6 @@
+# Text read as a date in a constant's expression whose number is beyond a Double is no date (VB6: Type mismatch,
+# measured 2026-12-20: Const K = "1e400" = #1/2/2000#, as a program gives error 13 for "1e300" + D), not an
+# Overflow (until 0.0.280; review of 0.0.279).
+compiler-exit = 1
+message = {source}(1,11): error:
+message = the text "1e400" is no date: a number of days must be from 0100-01-01 to 9999-12-31 (VB6: Type mismatch).

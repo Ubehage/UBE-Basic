@@ -1,0 +1,5 @@
+# Built-in functions as statements, value thrown away, with and without Call, as VB6 (measured). (0.0.139)
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,4 @@
+# Empty in a default that is an expression is not built yet (Empty alone is: optional-null-empty-default).
+compiler-exit = 1
+message = {source}(1,33): error:
+message = Empty in an expression in a default value is not built yet (Empty alone is); write 0 instead.

@@ -1,0 +1,7 @@
+# Files on 8 threads at once (T43): each thread writes and reads back a file of its own under its own
+# number, while the others take and free theirs.
+source = Program.UBE
+linux-source = ProgramLinux.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

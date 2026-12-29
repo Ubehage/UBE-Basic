@@ -1,0 +1,8 @@
+# Err.Raise with named arguments (VB6's names Number, Source, Description, HelpFile, HelpContext; since 0.0.156):
+# VB6's output (measured 2026-12-13), the arguments worked out in the parameters' order as in VB6 ("ba"),
+# also the last line: the description is worked out too before the overflow (error 6) of the number ("ba";
+# UBE stopped at the number before 0.0.217).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

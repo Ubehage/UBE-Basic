@@ -1,0 +1,4 @@
+# Module String arrays, Public ones used from another module.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 3

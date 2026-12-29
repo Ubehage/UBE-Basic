@@ -1,0 +1,5 @@
+# A String stored in a whole-number variable is read as a number, the same on every PC (owner, 2026-12-09):
+# spaces, a sign, "." and an exponent rounded to even (VB6, measured 2026-12-09 on an English reading: 2.5 is
+# 2), &H and &O read as in a program (&HFFFF is -1).
+compiler-exit = 0
+program-exit = 51

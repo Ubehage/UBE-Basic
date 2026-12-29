@@ -1,0 +1,9 @@
+# The cycle collector never frees what the program can still reach: rings of objects held by a module variable,
+# a local, a Variant, a fixed array, a dynamic array, a record, a Variant field, a temporary whose method runs
+# (Me), and a With, while 120000 cycles that nothing reaches are made around them, so collections run. Main
+# returns 1 to 9 when a reachable ring lost an object (its Terminate ran); 10 when too few cycles ended while
+# the program ran, 11 when more ended than were let go of.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+time-limit = 20000

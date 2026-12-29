@@ -1,0 +1,5 @@
+# A constant cannot use Len, which a default may (VB6: Constant expression required, measured 2026-12-18).
+compiler-exit = 1
+message = {source}(1,11): error:
+message = A constant's value cannot use Len
+message = Constant expression required

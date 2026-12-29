@@ -1,0 +1,3 @@
+# Byte, Integer, Long and LongLong together.
+compiler-exit = 0
+program-exit = 1234

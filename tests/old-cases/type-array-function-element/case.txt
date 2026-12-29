@@ -1,0 +1,3 @@
+# An element of the record a Function returns.
+compiler-exit = 0
+program-exit = 12

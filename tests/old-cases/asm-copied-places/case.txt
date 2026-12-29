@@ -1,0 +1,6 @@
+# Asm (T40): places reached through an address (a ByRef parameter, a ByRef record's member, a large local record
+# whose memory comes from the system) are copied in before the block and back after it; a variable named twice
+# in a block is one place (R.B added to twice). The same variable passed for two ByRef parameters gives two
+# copies: either result is allowed (LANGUAGE.md).
+compiler-exit = 0
+program-exit = 42

@@ -1,0 +1,4 @@
+# VarPtr of a member, as of any constant (VB6 gives the address of a copy).
+compiler-exit = 1
+message = {source}(6,28): error:
+message = VarPtr

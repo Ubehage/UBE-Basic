@@ -1,0 +1,4 @@
+# A String declared inside a loop keeps its value between rounds (VB6, as for numbers).
+compiler-exit = 0
+no-message = yes
+program-exit = 4

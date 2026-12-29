@@ -1,0 +1,5 @@
+# Dynamic arrays at both ends of LongLong (0.0.167: their bounds are checked in 64 bits): the indexes inside
+# give their elements (7 + 1 + 2 + 4 + 8 = 22), the 11 outside give error 9, also those whose distance from
+# the first index wraps around 64 bits. VB6 has no LongLong, so this is UBE's rule.
+compiler-exit = 0
+program-exit = 2211

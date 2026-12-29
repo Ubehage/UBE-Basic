@@ -1,0 +1,3 @@
+# On one line; after the loop the counter is one step past the end (VB6: 3 4).
+compiler-exit = 0
+program-exit = 34

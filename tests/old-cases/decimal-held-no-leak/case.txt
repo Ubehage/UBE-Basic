@@ -1,0 +1,8 @@
+# Decimals stored, copied and replaced 200000 times leave no memory behind (0.0.271): in Variants, a Variant array,
+# its copy and ReDim Preserve, + - * / and negation (0.0.272), \ Mod ^ Format Round
+# Int Fix Abs Sgn (0.0.273), records and their copies, a Function's value and Array, CStr, CDbl, CLng, CDec of a
+# Currency and a comparison; with Decimals at the edges (a sign, a scale of 28, all 96 bits). Exit 7: the values
+# came back.
+compiler-exit = 0
+program-exit = 7
+program-memory-limit = 32

@@ -1,0 +1,4 @@
+# No spaces around the dot after a call.
+compiler-exit = 1
+message = {source}(9,14): error:
+message = spaces

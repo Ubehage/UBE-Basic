@@ -1,0 +1,6 @@
+# Numbers with thousands of digits (T19.5a): modFloat keeps 800 significant digits and a 1 for any others
+# that are not 0, so a digit far beyond them still tips a halfway number up (2^53 + 1 followed by 2000 zeros
+# and a 1 is 2^53 + 2), and a long number costs no more than a short one.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

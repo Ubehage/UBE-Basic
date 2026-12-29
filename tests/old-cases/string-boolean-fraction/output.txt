@@ -1,0 +1,6 @@
+B True
+B False
+B True
+KB True
+V True
+CBool True

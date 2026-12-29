@@ -1,0 +1,7 @@
+# A windowed program with no standard output (a null handle) and standard error to a file: an error that leaves Main
+# writes its line to the file and ends with exit code 1; no box opens (a box would stop the program after 10 s) (0.0.300).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt
+program-output-missing = yes
+program-subsystem = windows

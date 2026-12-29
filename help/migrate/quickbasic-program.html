@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/quickbasic-program.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moving a QuickBASIC program - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/quickbasic-program.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from QuickBASIC</p>
+<header class="page-head"><h1>Moving a QuickBASIC program</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Convert a QuickBASIC program step by step.</p>
+<!-- body -->
+<section id="overview">
+<p>This page converts a small QuickBASIC program to UBE in five steps. The program stores the scores of a dart club, adds points to a player and prints the sorted list. The same steps apply to larger programs.</p>
+</section>
+<section id="old"><h2>The QuickBASIC program</h2>
+<pre class="plain"><code>DECLARE SUB ShowList ()
+DEFINT A-Z
+CONST PLAYERS = 4
+DIM SHARED nam$(PLAYERS), pts(PLAYERS)
+
+CLS
+FOR i = 1 TO PLAYERS
+    READ nam$(i), pts(i)
+NEXT i
+
+COLOR 14
+PRINT "DART CLUB"
+COLOR 7
+INPUT "Who played"; who$
+INPUT "How many points"; p
+FOR i = 1 TO PLAYERS
+    IF UCASE$(nam$(i)) = UCASE$(who$) THEN pts(i) = pts(i) + p: GOTO 100
+NEXT i
+PRINT "Nobody has that name."
+
+100 ' sort: the best first
+DO
+    swapped = 0
+    FOR i = 1 TO PLAYERS - 1
+        IF pts(i) &lt; pts(i + 1) THEN
+            SWAP pts(i), pts(i + 1)
+            SWAP nam$(i), nam$(i + 1)
+            swapped = 1
+        END IF
+    NEXT i
+LOOP WHILE swapped
+ShowList
+END
+
+DATA Karen, 120, Leo, 95, Mia, 143, Olaf, 88
+
+SUB ShowList
+    FOR i = 1 TO PLAYERS
+        PRINT USING "\      \ ####"; nam$(i); pts(i)
+    NEXT i
+END SUB</code></pre>
+</section>
+<section id="frame"><h2>Step 1: Move the main program into Sub Main</h2>
+<p>In QuickBASIC, statements outside a procedure form the main program. In UBE, every executable statement must be inside a procedure, and execution starts at <a href="../language/program-start.html">Main</a>. Change the structure of the file as follows:</p>
+<ol>
+<li>Add <a href="../reference/option-console.html">Option Console</a> as the first line. It makes the program a console program.</li>
+<li>Delete the <code>DECLARE SUB</code> lines. UBE does not need declarations of the procedures in the program.</li>
+<li>Keep the declarations at the top of the file, above all procedures. <code>CONST</code> is unchanged. Replace <code>DIM SHARED</code> with <a href="../reference/private.html">Private</a>, which declares variables that all procedures of the module can use.</li>
+<li>Enclose the statements of the main program in <code>Sub Main()</code> and <code>End Sub</code>.</li>
+<li>Add <code>Console.Show</code> as the first statement of <code>Main</code>. A program must call it before it uses the <a href="../reference/console.html">console</a>.</li>
+<li>Delete the <code>END</code> statement at the end of the main program. The program terminates when <code>Main</code> returns.</li>
+</ol>
+<p>The file then has this structure:</p>
+<pre class="plain"><code>Option Console
+DefInt A-Z                  ' replaced in step 2
+
+Const PLAYERS = 4
+Private nam$(PLAYERS), pts(PLAYERS)
+
+Sub Main()
+    Console.Show
+    ' ... the statements of the main program ...
+End Sub
+
+Sub ShowList()
+    ' ...
+End Sub</code></pre>
+</section>
+<section id="types"><h2>Step 2: Declare the variables</h2>
+<ol>
+<li>Replace <code>DEFINT A-Z</code> with <a href="../reference/option-explicit.html">Option Explicit</a>. The compiler then reports every variable that is not declared.</li>
+<li>Declare each variable with <a href="../reference/dim.html">Dim</a> and a data type. Use <a href="../reference/long.html">Long</a> for variables that were Integer in QuickBASIC, and <a href="../reference/boolean.html">Boolean</a> for variables that only store true or false, such as <code>swapped</code>.</li>
+<li>Combine arrays that describe the same records. Here <code>nam$</code> and <code>pts</code> both describe the players, so they become one array of a <a href="../reference/type.html">user-defined type</a>.</li>
+</ol>
+</section>
+<section id="words"><h2>Step 3: Replace unsupported statements</h2>
+<p>UBE does not support some QuickBASIC statements. <a href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE equivalents</a> lists all of them with their replacements. This program uses the following:</p>
+<table>
+<tr><th>QuickBASIC</th><th>UBE</th></tr>
+<tr><td><code>CLS</code></td><td>Not needed; delete it</td></tr>
+<tr><td><code>READ</code>, <code>DATA</code></td><td><a href="../reference/split.html">Split</a>, with the data as a comma-separated string</td></tr>
+<tr><td><code>COLOR</code></td><td><code>Console.Color</code>; <code>Console.ResetColor</code> restores the default color</td></tr>
+<tr><td><code>PRINT</code></td><td><code>Console.WriteLine</code></td></tr>
+<tr><td><code>INPUT "Who played"; who$</code></td><td><code>Console.WriteText</code> and <code>Console.ReadLine</code></td></tr>
+<tr><td><code>SWAP</code></td><td>Three assignments with a temporary variable. With a user-defined type, one exchange moves the whole record.</td></tr>
+<tr><td><code>PRINT USING</code></td><td><a href="../reference/left.html">Left$</a> and <a href="../reference/right.html">Right$</a> to align the columns</td></tr>
+</table>
+</section>
+<section id="build"><h2>Step 4: Build and correct errors</h2>
+<p>Build the program after each change instead of once at the end. The compiler reports the line and the cause of each error. If it reports an undeclared variable, either the declaration is missing or the original program contains a misspelled name.</p>
+</section>
+<section id="tidy"><h2>Step 5: Divide the program into procedures</h2>
+<p>This step is optional, because the program already works. The main program performs three tasks: it adds points, sorts the list and prints it. With a separate procedure for each task, the <code>GOTO</code> statement is no longer needed and the program is easier to read.</p>
+</section>
+<section id="new"><h2>The UBE program</h2>
+<pre data-example="main" data-input="leo&#10;60&#10;"><code>Option Console
+Option Explicit
+
+Private Type Player
+    Title As String
+    Points As Long
+End Type
+
+Const PLAYERS = 4
+Private Club(1 To PLAYERS) As Player
+
+Sub Main()
+    Dim Who As String, Points As Long
+
+    Console.Show
+    FillClub
+    Console.Color 14
+    Console.WriteLine "DART CLUB"
+    Console.ResetColor
+
+    Console.WriteText "Who played? "
+    Who = Console.ReadLine
+    Console.WriteText "How many points? "
+    Points = Val(Console.ReadLine)
+    Console.WriteLine
+
+    If Not AddPoints(Who, Points) Then
+        Console.WriteLine "Nobody has that name."
+    End If
+    SortClub
+    ShowList
+End Sub
+
+' What was in the DATA line
+Sub FillClub()
+    Dim Parts() As String, i As Long
+
+    Parts = Split("Karen,120,Leo,95,Mia,143,Olaf,88", ",")
+    For i = 1 To PLAYERS
+        Club(i).Title = Parts(2 * i - 2)
+        Club(i).Points = Parts(2 * i - 1)
+    Next i
+End Sub
+
+' True when there is a player with this name
+Function AddPoints(ByVal Who As String, ByVal Points As Long) As Boolean
+    Dim i As Long
+
+    For i = 1 To PLAYERS
+        If UCase$(Club(i).Title) = UCase$(Who) Then
+            Club(i).Points = Club(i).Points + Points
+            AddPoints = True
+            Exit Function
+        End If
+    Next i
+End Function
+
+' The best first
+Sub SortClub()
+    Dim i As Long, Swapped As Boolean, Kept As Player
+
+    Do
+        Swapped = False
+        For i = 1 To PLAYERS - 1
+            If Club(i).Points &lt; Club(i + 1).Points Then
+                Kept = Club(i)              ' SWAP, with whole records
+                Club(i) = Club(i + 1)
+                Club(i + 1) = Kept
+                Swapped = True
+            End If
+        Next i
+    Loop While Swapped
+End Sub
+
+Sub ShowList()
+    Dim i As Long
+
+    For i = 1 To PLAYERS
+        Console.WriteLine Left$(Club(i).Title &amp; Space$(8), 8) &amp; _
+            Right$(Space$(5) &amp; Club(i).Points, 5)
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<p>The user entered <code>leo</code> and <code>60</code>. In a terminal the input is also visible; it is not part of the output shown here.</p>
+<pre class="output" data-output="main"><code>DART CLUB
+Who played? How many points?
+Leo       155
+Mia       143
+Karen     120
+Olaf       88</code></pre>
+</section>
+<section id="watch"><h2>Differences at run time</h2>
+<ul>
+<li><strong>Data files.</strong> MS-DOS programs stored characters above 127 in a different code page; é, for example, had the code 130. UBE reads these codes as other characters, so replace them after reading. Characters 0 to 127, which include the English letters, digits and punctuation, are identical.</li>
+<li><strong><code>INPUT #</code> and <code>WRITE #</code></strong> use the same format as in QuickBASIC.</li>
+<li><strong>Delay loops.</strong> Empty loops that QuickBASIC programs used as a delay finish almost immediately on a current computer. Replace them with the <code>Pause</code> procedure in <a href="../migrate/quickbasic-words.html#example">the example of the keyword table</a>.</li>
+<li><strong>Random numbers.</strong> <code>TIMER</code> and <code>RND</code> are supported, but <code>RANDOMIZE</code> with the same number starts a different sequence than in QuickBASIC.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Save the scores to a file and load them when the program starts. See <a href="../learn/files.html">Reading and writing files</a>.</li>
+<li>Repeat the prompts until the user enters an empty line.</li>
+<li>Convert one of your own QuickBASIC programs. Start with a short one.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../migrate/quickbasic.html">Differences from QuickBASIC</a><a href="../migrate/quickbasic-words.html">QuickBASIC keywords and their UBE equivalents</a><a href="../learn/procedures.html">Lesson: Procedures</a><a href="../learn/own-types.html">Lesson: User-defined types and enumerations</a><a href="../library/console.html">Console programs</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/quickbasic-words.html">&larr; QuickBASIC keywords and their UBE equivalents</a><a class="next" href="../platforms/index.html">Windows and Linux &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

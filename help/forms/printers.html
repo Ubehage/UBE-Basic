@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/printers.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Printers - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/printers.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Screen, clipboard and printer</p>
+<header class="page-head"><h1>Printers</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">All printers of the computer.</p>
+<!-- body -->
+<section id="overview">
+<p><code>Printers</code> is the collection of all installed printers. Use it to let the user select a printer or to print on several printers.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The <code>Printers</code> collection is not yet available on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>Printers(index)
+Printers.Count
+Set Printer = Printers(index)</code></pre>
+<dl>
+<dt><code>index</code></dt><dd>A Long from 0 to <code>Printers.Count - 1</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Each item is a complete <a href="../forms/printer.html">Printer</a> object. You can read its properties, such as <code>DeviceName</code>, <code>Port</code> and <code>ColorMode</code>, change its page setup, and print on it.</li>
+<li>To print on one of the printers, make it the current printer with <code>Set Printer =</code>, or assign it to a variable and print on that. The second way does not change <code>Printer</code>, and several printers can have an open document at the same time.</li>
+<li>Each use of <code>Printers(index)</code> returns a new object with its own settings and its own document. Therefore keep the object in a variable while you print on it.</li>
+<li>The collection does not indicate which printer is the default printer, and it is not necessarily the first item. When the program starts, <code>Printer</code> represents the default printer.</li>
+<li>If the user changes the default printer, <code>Printer</code> changes with it. <code>Set Printer = Printers(index)</code> sets <code>Printer.TrackDefault</code> to False, so a printer that the program selected does not change.</li>
+<li>If no printer is installed, <code>Count</code> is 0.</li>
+<li>An <code>index</code> outside the valid range raises error 9 (Subscript out of range).</li>
+</ul>
+<p>These statements print on the first printer of the collection without changing <code>Printer</code>:</p>
+<pre><code>Dim Archive As Printer
+
+Set Archive = Printers(0)
+Archive.Orientation = vbPRORLandscape
+Archive.Print "Copy for the archive"
+Archive.EndDoc</code></pre>
+<p>In the planned implementation for Linux, the collection contains the printers of the printing system CUPS.</p>
+<h3>Differences from VB6</h3>
+<p>In VB6, the items of the collection can only be read: setting a property raises error 383, and printing raises error 438.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the installed printers and displays information on the selected one. The selected printer becomes the current printer of the program. Nothing is printed.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="select" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FPrinters.Show
+End Sub</code></pre>
+<p class="file-name">FPrinters.frm</p>
+<pre data-example="select" data-file="FPrinters.frm"><code>VERSION 5.00
+Begin VB.Form FPrinters
+   Caption         =   "Printers"
+   ClientHeight    =   2700
+   ClientWidth     =   6600
+   StartUpPosition =   2
+   Begin VB.ListBox lstPrinters
+      Height          =   2205
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3120
+   End
+   Begin VB.Label lblDetails
+      Height          =   2205
+      Left            =   3600
+      TabIndex        =   1
+      Top             =   240
+      Width           =   2760
+   End
+End
+Attribute VB_Name = "FPrinters"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Dim One As Printer
+
+    If Printers.Count = 0 Then
+        lblDetails.Caption = "No printer is installed."
+        Exit Sub
+    End If
+    For Each One In Printers
+        lstPrinters.AddItem One.DeviceName
+        ' Select the printer that the program uses now
+        If One.DeviceName = Printer.DeviceName Then
+            lstPrinters.ListIndex = lstPrinters.NewIndex
+        End If
+    Next
+End Sub
+
+Private Sub lstPrinters_Click()
+    Dim Color As String
+
+    On Error GoTo Failed
+    Set Printer = Printers(lstPrinters.ListIndex)
+    Printer.ScaleMode = vbMillimeters
+    If Printer.ColorMode = vbPRCMColor Then Color = "yes" Else Color = "no"
+    lblDetails.Caption = "Port: " &amp; Printer.Port &amp; vbCrLf &amp; _
+        "Printable area: " &amp; Format$(Printer.ScaleWidth, "0") &amp; " x " &amp; _
+        Format$(Printer.ScaleHeight, "0") &amp; " mm" &amp; vbCrLf &amp; _
+        "Resolution: " &amp; 1440 / Printer.TwipsPerPixelX &amp; " dpi" &amp; vbCrLf &amp; _
+        "Color: " &amp; Color &amp; vbCrLf &amp; _
+        "Fonts: " &amp; Printer.FontCount
+    Exit Sub
+
+Failed:
+    lblDetails.Caption = Err.Description     ' the printer is not available
+End Sub</code></pre>
+<p>The list contains all printers, and the default printer is selected. The text on the right shows its port, the printable area, the resolution, whether it prints in color, and the number of its fonts. Select another printer to display its values.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/printer.html">Printer</a><a href="../forms/printing.html">Printing</a><a href="../forms/listbox.html">ListBox</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/printer.html">&larr; Printer</a><a class="next" href="../forms/printing.html">Printing &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

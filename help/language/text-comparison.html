@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/text-comparison.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comparing and sorting strings - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/text-comparison.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Comparing and sorting strings</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Case-sensitive and case-insensitive comparison, and the sort order.</p>
+<!-- body -->
+<section id="overview">
+<p>Strings can be compared in two ways: by the codes of their characters (binary comparison), or in alphabetical order without regard to case (text comparison). This page describes the differences and how to select a method.</p>
+<h2>Comparison methods</h2>
+<table>
+<tr><th></th><th>Binary</th><th>Text </th></tr>
+<tr><td>"abc" = "ABC"</td><td><code>False</code></td><td><code>True</code> </td></tr>
+<tr><td>Order</td><td>by character code: all uppercase letters, then all lowercase letters, then letters such as Æ and É</td><td>alphabetical, as in a dictionary</td></tr>
+<tr><td>"Zebra" &lt; "apple"</td><td><code>True</code></td><td><code>False</code> </td></tr>
+<tr><td>Speed</td><td>faster</td><td>slower </td></tr>
+</table>
+<p>Binary comparison is the default.</p>
+</section>
+<section id="choose"><h2>Selecting a method</h2>
+<ul>
+<li>For a whole module, write <a href="../reference/option-compare.html">Option Compare Text</a> at the top of the module. It applies to <code>=</code>, <code>&lt;</code> and the other <a href="../reference/comparison-operators.html">comparison operators</a>, to <a href="../reference/like.html">Like</a>, to <a href="../reference/select-case.html">Select Case</a>, and to the functions below if their comparison argument is omitted.</li>
+<li>For a single call, pass <code>vbBinaryCompare</code> or <code>vbTextCompare</code> as the last argument. <a href="../reference/strcomp.html">StrComp</a>, <a href="../reference/instr.html">InStr</a>, <a href="../reference/instrrev.html">InStrRev</a>, <a href="../reference/replace.html">Replace</a>, <a href="../reference/split.html">Split</a> and <a href="../reference/filter.html">Filter</a> accept this argument.</li>
+<li>To test only for equality, you can also convert both strings to lowercase: <code>LCase(A) = LCase(B)</code>.</li>
+</ul>
+</section>
+<section id="order"><h2>Sort order</h2>
+<ul>
+<li>Strings are compared from left to right until they differ. If one string is the beginning of the other, the shorter one comes first: "sun" before "sunny".</li>
+<li>Binary comparison uses the order of the <a href="../tables/character-codes.html">character codes</a>: digits, then A to Z, then a to z.</li>
+<li>Text comparison places symbols such as <code>_</code> first, then digits, then letters. An accented letter comes next to the corresponding letter without an accent, but is not equal to it: "e" and "é" differ in text comparison too.</li>
+<li>The position of some letters depends on the regional settings of the computer. Å comes last in the Danish alphabet, but next to A in English. See <a href="../platforms/locale.html">Regional settings</a>.</li>
+<li>Digits in a string are compared as characters, not as numbers: "10" comes before "9" with both methods. To sort by numeric value, convert the strings with <a href="../reference/val.html">Val</a>, or write the numbers with leading zeros, such as "09".</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program sorts the same words with both methods. The function <code>Sorted</code> inserts each word at its position among the words before it (insertion sort).</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function Sorted(ByVal Words As String, _
+        ByVal Way As VbCompareMethod) As String
+    Dim List() As String, Word As String, i As Long, k As Long
+
+    List = Split(Words, " ")
+    For i = 1 To UBound(List)
+        Word = List(i)
+        For k = i - 1 To 0 Step -1
+            If StrComp(List(k), Word, Way) &lt;= 0 Then Exit For
+            List(k + 1) = List(k)        ' make room
+        Next k
+        List(k + 1) = Word
+    Next i
+    Sorted = Join(List, " ")
+End Function
+
+Sub Main()
+    Dim Words As String
+
+    Console.Show
+    Words = "pear Plum apple 10 Orange 9"
+    Console.WriteLine "Binary: " &amp; Sorted(Words, vbBinaryCompare)
+    Console.WriteLine "Text:   " &amp; Sorted(Words, vbTextCompare)
+    Console.WriteLine "Equal:  " &amp; (StrComp("YES", "yes", vbTextCompare) = 0)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Binary: 10 9 Orange Plum apple pear
+Text:   10 9 apple Orange pear Plum
+Equal:  True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/option-compare.html">Option Compare</a><a href="../reference/strcomp.html">StrComp</a><a href="../reference/comparison-operators.html">Comparison operators</a><a href="../reference/lcase.html">LCase</a><a href="../examples/sorting.html">Sorting methods compared</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/arithmetic.html">&larr; Numeric calculations</a><a class="next" href="../language/null.html">Null in expressions &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

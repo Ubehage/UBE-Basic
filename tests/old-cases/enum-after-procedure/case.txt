@@ -1,0 +1,4 @@
+# An Enum after a procedure (VB6: only comments may come after them).
+compiler-exit = 1
+message = {source}(4,1): error:
+message = before the first Sub or Function

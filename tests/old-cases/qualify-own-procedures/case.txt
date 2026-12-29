@@ -1,0 +1,4 @@
+# The own module's Private Sub and Function with the module in front.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 9

@@ -1,0 +1,8 @@
+# LastError (T39, 0.0.220): the last run-time error that reached the program, number and description (the
+# owner's decisions, 2026-12-16; VB6 has none). On Error, Err.Clear, Err.Number =, Err.Description = and a
+# library call that succeeds leave it; an error the library deals with inside (IsNumeric's) never shows; a
+# handler's error and Class_Terminate's do; "" and 0 before the first error.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

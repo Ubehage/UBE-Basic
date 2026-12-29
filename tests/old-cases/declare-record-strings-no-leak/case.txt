@@ -1,0 +1,7 @@
+# A record with Strings in a Declare whose Strings the DLL points at new text (0.0.263): the old Strings are freed
+# and copies taken; 200000 calls with two 1000-character Strings in a program that may commit only 32 MB (800 MB
+# if kept). Without a handler a failed statement is silent, so the handler gives 100 + I \ 10000 then.
+compiler-exit = 0
+program-exit = 7
+program-memory-limit = 32
+linux-source = ProgramLinux.bas

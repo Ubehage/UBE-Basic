@@ -1,0 +1,5 @@
+# Rem after Then is no comment, as in VB6: an error that says where Rem can stand and that ' works after Then.
+# VB6 (measured 2026-12-24): If X = 1 Then Rem comment: Syntax error (the build fails; VB6 reports it at End Sub); with
+# End If after it: End If without block If, so it is no block If either.
+compiler-exit = 1
+message = {source}(5,17): error: Rem starts a comment only where a statement starts: at a line's start, after a line number, a label, a colon or Else; after Then, write ' for a comment (VB6: Syntax error).

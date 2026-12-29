@@ -1,0 +1,8 @@
+# LLVM tools that report success but make no program: the compiler checks that the program is there and says so,
+# instead of reporting success; an older program of that name stays as it was (T34 a9).
+llvm = no-program
+output = existing
+compiler-exit = 2
+message = lld-link.exe" reported success, but the program it was to make is not there
+# Linux: stand-ins for clang and ld.lld found through PATH.
+linux-message = ld.lld" reported success, but the program it was to make is not there

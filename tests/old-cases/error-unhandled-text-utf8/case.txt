@@ -1,0 +1,5 @@
+# A description beyond ASCII (u-umlaut, sharp s, the euro sign, a CJK character) reaches standard error as UTF-8 when
+# the error ends the program (0.0.300).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt

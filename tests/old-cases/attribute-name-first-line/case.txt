@@ -1,0 +1,4 @@
+# Two Attribute VB_Name lines: the first is not the module's name (VB6: Variable not defined; T34).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(6,3): error: There is no module called "Alpha".

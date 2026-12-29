@@ -1,0 +1,387 @@
+Attribute VB_Name = "SysServe"
+' A component (compiler/DESIGN.md "Components"): what the system and the programs that load the library ask of it. The module that the
+' compiler writes for the component (ComServer.WriteServer) has the DLL's functions, which call these, and three that these call:
+' Maker(i, out) makes an object of class number i (-1: runs Sub Main), Starter(i, source, sink, out) connects another program's sink to the
+' events of an object, Halter(i, sender, alive) ends that,
+' Stand(i, o, out) makes a stand-in of class number i for the object o of others (-1: gives the object that the stand-in o is for, not counted).
+Option Explicit
+
+Private Const E_NOINTERFACE As Long = &H80004002
+Private Const E_NOTIMPL As Long = &H80004001
+Private Const E_POINTER As Long = &H80004003
+Private Const CLASS_E_NOAGGREGATION As Long = &H80040110
+Private Const CLASS_E_CLASSNOTAVAILABLE As Long = &H80040111
+Private Const CONNECT_E_NOCONNECTION As Long = &H80040200
+Private Const CONNECT_E_CANNOTCONNECT As Long = &H80040202
+Private Const IID_TAIL As LongLong = &H46000000000000C0^
+Private Const CP_TAIL As LongLong = &H071D3400AA009CB6^      ' the second half of the GUIDs of IConnectionPoint and its kin
+Private Const IID_CONTAINER As LongLong = &H101ABAB4B196B284^
+Private Const IID_POINT As LongLong = &H101ABAB4B196B286^
+Private Const IID_POINTS As LongLong = &H101ABAB4B196B285^
+Private Const CI_TAIL As LongLong = &H51B84B00AA00E39D^
+
+Private Maker As LongLong
+Private Starter As LongLong
+Private Halter As LongLong
+Private LibName As String
+Private LibId(0 To 1) As LongLong
+Private LibText As String
+Private ClassName() As String              ' per class: its name,
+Private ClassText() As String              ' its GUID as text,
+Private ClassId() As LongLong              ' and as two halves (2 * i, 2 * i + 1),
+Private ClassMade() As Boolean             ' whether others may make objects of it,
+Private SourceId() As LongLong             ' and the GUID of the interface of its events, 0: it has none
+Private ClassCount As Long
+Private Held As LongLong                   ' class factories alive, and their locks
+Private MainState As LongLong              ' of Sub Main: 0 not run, 1 running, 2 done
+Private MainThread As Long
+
+' Table: "library|GUID|class|GUID|1 when it can be made|GUID of the events;class|...".
+Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt As LongPtr, ByVal Stand As LongPtr, ByVal Table As String)
+    Dim rows() As String, f() As String, k As Long, at As Long
+    Maker = Make: Starter = Start: Halter = Halt
+    at = InStr(Table, "|")
+    LibName = Left$(Table, at - 1)
+    LibText = "{" & Mid$(Table, at + 1, 36) & "}"
+    ReadGuid Mid$(Table, at + 1, 36), VarPtr(LibId(0))
+    rows = Split(Mid$(Table, at + 38), ";")
+    ClassCount = UBound(rows) + 1
+    ReDim ClassName(0 To ClassCount): ReDim ClassText(0 To ClassCount): ReDim ClassMade(0 To ClassCount)
+    ReDim ClassId(0 To 2 * ClassCount + 1): ReDim SourceId(0 To 2 * ClassCount + 1)
+    For k = 0 To ClassCount - 1
+        f = Split(rows(k), "|")
+        ClassName(k) = f(0)
+        ClassText(k) = f(1)
+        ReadGuid f(1), VarPtr(ClassId(2 * k))
+        ClassMade(k) = (f(2) = "1")
+        If f(3) <> "" Then ReadGuid f(3), VarPtr(SourceId(2 * k))
+    Next
+    ServeAsk = AddressOf AskMore
+    ServeStand = Stand
+    ServeGone = AddressOf SourceGone
+    OleReady
+End Sub
+
+' The GUID Text (without braces) to the 16 bytes at At: its first three numbers are stored with the lowest byte first.
+Private Sub ReadGuid(ByVal Text As String, ByVal At As LongLong)
+    Dim k As Long
+    Text = Replace(Text, "-", "")
+    For k = 0 To 15
+        MemByte(At + (Asc(Mid$("DCBAFEHGIJKLMNOP", k + 1, 1)) - 65)) = Val("&H" & Mid$(Text, 2 * k + 1, 2))
+    Next
+End Sub
+
+' ---------------------------------------------------------------- the library's functions
+
+Public Function ServeClass(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    Dim k As Long, f As LongLong
+    If Out = 0 Then ServeClass = E_POINTER: Exit Function
+    MemLongLong(Out) = 0
+    ServeClass = CLASS_E_CLASSNOTAVAILABLE
+    For k = 0 To ClassCount - 1
+        If ClassMade(k) Then
+            If ClassId(2 * k) = MemLongLong(Clsid) And ClassId(2 * k + 1) = MemLongLong(Clsid + 8) Then
+                FactoryTable(0) = AddressOf FactoryQuery: FactoryTable(1) = AddressOf EnumAddRef: FactoryTable(2) = AddressOf FactoryRelease
+                FactoryTable(3) = AddressOf FactoryCreate: FactoryTable(4) = AddressOf FactoryLock
+                f = MemAlloc(24)
+                MemLongLong(f) = VarPtr(FactoryTable(0))
+                MemLongLong(f + 8) = 1
+                MemLongLong(f + 16) = k
+                AtomicAdd Held, 1
+                ServeClass = FactoryQuery(f, Iid, Out)
+                FactoryRelease f
+                Exit Function
+            End If
+        End If
+    Next
+End Function
+
+' 0: nobody uses the DLL any more, it can be unloaded.
+Public Function ServeIdle() As Long
+    ServeIdle = 1
+    If AtomicAdd(MemLongLong(ServeObjects), 0) <> 0 Or AtomicAdd(Held, 0) <> 0 Or StrayObjects <> 0 Then Exit Function
+    If GuiAtEnd <> 0 Then If ComCall(GuiAtEnd, -1, 0, 0) <> 0 Then Exit Function
+    If ThreadsRunning() Then Exit Function
+    OleForget
+    ServeIdle = 0
+End Function
+
+' The system takes the library out of memory (Ending 0), or the whole process ends.
+Public Sub ServeLeave(ByVal Ending As LongLong)
+    If FilesAtEnd <> 0 Then ObjDefault FilesAtEnd, 0, 0
+    OleLeave Ending
+End Sub
+
+' "library.class" at Name: its GUID to Out. 0: done, 1: there is no such class to make.
+Public Function ServeName(ByVal Name As LongLong, ByVal Out As LongLong) As Long
+    Dim k As Long, s As String
+    ServeName = 1
+    s = LCase$(ComWide(Name))
+    For k = 0 To ClassCount - 1
+        If ClassMade(k) And s = LCase$(LibName & "." & ClassName(k)) Then
+            MemLongLong(Out) = ClassId(2 * k)
+            MemLongLong(Out + 8) = ClassId(2 * k + 1)
+            ServeName = 0
+            Exit Function
+        End If
+    Next
+End Function
+
+' regsvr32 /n /i:user: the same for the user alone, which needs no administrator.
+Public Function ServeInstall(ByVal Wanted As LongLong, ByVal How As LongLong) As Long
+    If How <> 0 Then If LCase$(ComWide(How)) = "user" Then ServeInstall = ServeRegister(Wanted And 1, 1)
+End Function
+
+' regsvr32: the classes and their library into the registry (Wanted 1) or out of it. OneUser 1: only for the user.
+Public Function ServeRegister(ByVal Wanted As Long, ByVal OneUser As Long) As Long
+    Dim k As Long
+    For k = 0 To ClassCount - 1
+        If ClassMade(k) Then
+            ServeRegister = OleRegisterClass(LibName & "." & ClassName(k), "{" & ClassText(k) & "}", LibText, Wanted, OneUser)
+            If ServeRegister <> 0 Then Exit Function
+        End If
+    Next
+    ServeRegister = OleRegisterLibrary(VarPtr(LibId(0)), Wanted, OneUser)
+End Function
+
+' ---------------------------------------------------------------- class factories
+' +0 the table, +8 its count, +16 the number of the class.
+
+Private FactoryTable(0 To 4) As LongLong
+
+Public Function FactoryQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    MemLongLong(Out) = 0
+    FactoryQuery = E_NOINTERFACE
+    If MemLongLong(Iid + 8) <> IID_TAIL Or (MemLongLong(Iid) <> 0 And MemLongLong(Iid) <> 1) Then Exit Function
+    MemLongLong(Out) = This
+    FactoryQuery = EnumAddRef(This) And 0
+End Function
+
+Public Function FactoryRelease(ByVal This As LongLong) As Long
+    FactoryRelease = AtomicAdd(MemLongLong(This + 8), -1)
+    If FactoryRelease > 0 Then Exit Function
+    MemFree This
+    AtomicAdd Held, -1
+End Function
+
+Public Function FactoryCreate(ByVal This As LongLong, ByVal Outer As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    Dim p As LongLong
+    If Out = 0 Then FactoryCreate = E_POINTER: Exit Function
+    MemLongLong(Out) = 0
+    If Outer <> 0 Then FactoryCreate = CLASS_E_NOAGGREGATION: Exit Function
+    FactoryCreate = RunMain()
+    If FactoryCreate < 0 Then Exit Function
+    FactoryCreate = ComCall(Maker, -1, MemLongLong(This + 16), VarPtr(p))
+    If FactoryCreate < 0 Then Exit Function
+    FactoryCreate = ComCall(p, 0, Iid, Out)
+    ObjRelease p
+End Function
+
+Public Function FactoryLock(ByVal This As LongLong, ByVal Wanted As Long) As Long
+    AtomicAdd Held, IIf(Wanted <> 0, 1, -1)
+End Function
+
+' Sub Main runs once, before the first object that others get. (It may itself ask for one.)
+Private Function RunMain() As Long
+    If AtomicAdd(MainState, 0) = 2 Then Exit Function
+    Do Until AtomicCompareExchange(MainState, 1, 0) = 0
+        If AtomicAdd(MainState, 0) = 2 Or MainThread = SysThreadId() Then Exit Function
+        SysPause
+    Loop
+    MainThread = SysThreadId()
+    RunMain = ComCall(Maker, -1, -1, 0)
+    MainThread = 0
+    AtomicExchange MainState, IIf(RunMain < 0, 0, 2)
+End Function
+
+' ---------------------------------------------------------------- more of what COM asks an object
+' SysCom.ComQuery asks this for what it does not know. At: the object, Info: what others see of its class (ClassGen.WriteFace).
+
+Public Function AskMore(ByVal At As LongLong, ByVal Info As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    AskMore = E_NOINTERFACE
+    If MemLongLong(Iid) = IID_CONTAINER And MemLongLong(Iid + 8) = CP_TAIL And MemLongLong(Info + 120) <> 0 Then
+        PlaceTable(0) = AddressOf SideQuery: PlaceTable(1) = AddressOf EnumAddRef: PlaceTable(2) = AddressOf EnumRelease
+        PlaceTable(3) = AddressOf PlacesList: PlaceTable(4) = AddressOf PlaceFind
+        MemLongLong(Out) = SideNew(VarPtr(PlaceTable(0)), At, Info)
+        AskMore = 0
+    ElseIf (MemLongLong(Iid) = &H101ABAB4B196B283^ And MemLongLong(Iid + 8) = CP_TAIL) Or _
+        (MemLongLong(Iid) = &H11CEDBAAA6BC3AC0^ And MemLongLong(Iid + 8) = CI_TAIL) Then
+        ' IProvideClassInfo, IProvideClassInfo2
+        TellTable(0) = AddressOf SideQuery: TellTable(1) = AddressOf EnumAddRef: TellTable(2) = AddressOf EnumRelease
+        TellTable(3) = AddressOf TellClass: TellTable(4) = AddressOf TellSource
+        MemLongLong(Out) = SideNew(VarPtr(TellTable(0)), At, Info)
+        AskMore = 0
+    End If
+End Function
+
+' Such an answer is a small object of its own. +0 its table, +8 its count, +16 the object, which it holds, +24 Info, +32 a place in a list.
+Private PlaceTable(0 To 4) As LongLong
+Private PointTable(0 To 7) As LongLong
+Private ListTable(0 To 6) As LongLong
+Private TellTable(0 To 4) As LongLong
+
+Private Function SideNew(ByVal Table As LongLong, ByVal At As LongLong, ByVal Info As LongLong) As LongLong
+    SideNew = MemAlloc(40)
+    MemLongLong(SideNew) = Table
+    MemLongLong(SideNew + 8) = 1
+    MemLongLong(SideNew + 16) = At
+    MemLongLong(SideNew + 24) = Info
+    ObjAddRef At
+End Function
+
+Public Function SideQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    SideQuery = ComQuery(MemLongLong(This + 16), Iid, Out)
+End Function
+
+' One that is no part of the object, but has an identity of its own.
+Public Function PointQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    Dim lo As LongLong, hi As LongLong
+    lo = MemLongLong(Iid): hi = MemLongLong(Iid + 8)
+    MemLongLong(Out) = 0
+    PointQuery = E_NOINTERFACE
+    If Not (lo = 0 And hi = IID_TAIL) Then
+        If hi <> CP_TAIL Then Exit Function
+        If lo <> IIf(MemLongLong(This) = VarPtr(PointTable(0)), IID_POINT, IID_POINTS) Then Exit Function
+    End If
+    MemLongLong(Out) = This
+    PointQuery = EnumAddRef(This) And 0
+End Function
+
+Public Function TellClass(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    MemLongLong(Out) = 0
+    TellClass = OleClassInfo(VarPtr(ClassId(2 * (MemLongLong(MemLongLong(This + 24) + 112) - 1))), Out)
+End Function
+
+Public Function TellSource(ByVal This As LongLong, ByVal Kind As Long, ByVal Out As LongLong) As Long
+    MemLongLong(Out) = 0: MemLongLong(Out + 8) = 0
+    If Kind <> 1 Then TellSource = &H80070057: Exit Function
+    MemCopy Out, MemLongLong(This + 24) + 120, 16
+End Function
+
+' ---------------------------------------------------------------- events that go to other programs
+
+Public Function PlaceFind(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    Dim info As LongLong
+    MemLongLong(Out) = 0
+    info = MemLongLong(This + 24)
+    PlaceFind = CONNECT_E_NOCONNECTION
+    If MemLongLong(Iid) <> MemLongLong(info + 120) Or MemLongLong(Iid + 8) <> MemLongLong(info + 128) Then Exit Function
+    MemLongLong(Out) = PointNew(This)
+    PlaceFind = 0
+End Function
+
+Private Function PointNew(ByVal This As LongLong) As LongLong
+    PointTable(0) = AddressOf PointQuery: PointTable(1) = AddressOf EnumAddRef: PointTable(2) = AddressOf EnumRelease
+    PointTable(3) = AddressOf PointFace: PointTable(4) = AddressOf PointPlaces: PointTable(5) = AddressOf PointAdvise
+    PointTable(6) = AddressOf PointUnadvise: PointTable(7) = AddressOf PointList
+    PointNew = SideNew(VarPtr(PointTable(0)), MemLongLong(This + 16), MemLongLong(This + 24))
+End Function
+
+Public Function PlacesList(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    ListTable(0) = AddressOf PointQuery: ListTable(1) = AddressOf EnumAddRef: ListTable(2) = AddressOf EnumRelease
+    ListTable(3) = AddressOf ListNext: ListTable(4) = AddressOf ListSkip: ListTable(5) = AddressOf ListReset: ListTable(6) = AddressOf ListClone
+    MemLongLong(Out) = SideNew(VarPtr(ListTable(0)), MemLongLong(This + 16), MemLongLong(This + 24))
+End Function
+
+' An object has one interface for events.
+Public Function ListNext(ByVal This As LongLong, ByVal Count As Long, ByVal Out As LongLong, ByVal Got As LongLong) As Long
+    Dim n As Long
+    If Count > 0 And MemLongLong(This + 32) = 0 Then
+        MemLongLong(Out) = PointNew(This)
+        MemLongLong(This + 32) = 1
+        n = 1
+    End If
+    If Got <> 0 Then MemLong(Got) = n
+    ListNext = IIf(n = Count, 0, 1)
+End Function
+
+Public Function ListSkip(ByVal This As LongLong, ByVal Count As Long) As Long
+    ListSkip = IIf(Count > 1 - MemLongLong(This + 32), 1, 0)
+    If Count > 0 Then MemLongLong(This + 32) = 1
+End Function
+
+Public Function ListReset(ByVal This As LongLong) As Long
+    MemLongLong(This + 32) = 0
+End Function
+
+Public Function ListClone(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    ListClone = PlacesList(This, Out)
+    MemLongLong(MemLongLong(Out) + 32) = MemLongLong(This + 32)
+End Function
+
+Public Function PointFace(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    MemCopy Out, MemLongLong(This + 24) + 120, 16
+End Function
+
+Public Function PointPlaces(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    Dim g As Guid
+    g.Lo = IID_CONTAINER: g.Hi = CP_TAIL
+    PointPlaces = ComQuery(MemLongLong(This + 16), VarPtr(g), Out)
+End Function
+
+Public Function PointList(ByVal This As LongLong, ByVal Out As LongLong) As Long
+    MemLongLong(Out) = 0
+    PointList = E_NOTIMPL
+End Function
+
+' The connections, by the address of the object with the events: +0 that, +8 its sender (ComServer's Class*), +16 the cookie, +24 the
+' next one, +32 the number of the class.
+Private Links(0 To 255) As LongLong
+Private LinkLock As LongLong
+Private LastCookie As Long
+
+Public Function PointAdvise(ByVal This As LongLong, ByVal Sink As LongLong, ByVal Cookie As LongLong) As Long
+    Dim p As LongLong, at As LongLong, n As LongLong, k As Long, s As LongLong, g As Guid
+    MemLong(Cookie) = 0
+    If Sink = 0 Then PointAdvise = E_POINTER: Exit Function
+    at = MemLongLong(This + 16)
+    If ComCall(Sink, 0, MemLongLong(This + 24) + 120, VarPtr(p)) < 0 Then
+        g.Lo = &H20400^: g.Hi = IID_TAIL
+        If ComCall(Sink, 0, VarPtr(g), VarPtr(p)) < 0 Then PointAdvise = CONNECT_E_CANNOTCONNECT: Exit Function
+    End If
+    k = MemLongLong(MemLongLong(This + 24) + 112) - 1
+    PointAdvise = ComCall(Starter, -1, k, at, p, VarPtr(s))
+    ObjRelease p
+    If PointAdvise < 0 Then Exit Function
+    n = MemAlloc(40)
+    MemLongLong(n) = at
+    MemLongLong(n + 8) = s
+    MemLongLong(n + 16) = AtomicAdd(LastCookie, 1)
+    MemLongLong(n + 32) = k
+    MemLong(Cookie) = MemLongLong(n + 16)
+    p = VarPtr(Links((at \ 16) And 255))
+    SysLockEnterAt VarPtr(LinkLock)
+    MemLongLong(n + 24) = MemLongLong(p)
+    MemLongLong(p) = n
+    SysLockLeaveAt VarPtr(LinkLock)
+End Function
+
+Public Function PointUnadvise(ByVal This As LongLong, ByVal Cookie As Long) As Long
+    If Not Unlinked(MemLongLong(This + 16), Cookie, 1) Then PointUnadvise = CONNECT_E_NOCONNECTION
+End Function
+
+' Ends the connection Cookie (0: any one) of the object at At. False: it has none such.
+Private Function Unlinked(ByVal At As LongLong, ByVal Cookie As Long, ByVal Alive As Long) As Boolean
+    Dim p As LongLong, n As LongLong, hr As Long
+    p = VarPtr(Links((At \ 16) And 255))
+    SysLockEnterAt VarPtr(LinkLock)
+    n = MemLongLong(p)
+    Do While n <> 0
+        If MemLongLong(n) = At And (Cookie = 0 Or MemLong(n + 16) = Cookie) Then
+            MemLongLong(p) = MemLongLong(n + 24)
+            Exit Do
+        End If
+        p = n + 24
+        n = MemLongLong(p)
+    Loop
+    SysLockLeaveAt VarPtr(LinkLock)
+    If n = 0 Then Exit Function
+    hr = ComCall(Halter, -1, MemLongLong(n + 32), MemLongLong(n + 8), Alive)
+    MemFree n
+    Unlinked = True
+End Function
+
+' The object at At is gone (Runtime.EvFree).
+Public Function SourceGone(ByVal At As LongLong) As Long
+    Do While Unlinked(At, 0, 0): Loop
+End Function

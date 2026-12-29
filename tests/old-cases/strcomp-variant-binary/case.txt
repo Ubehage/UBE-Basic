@@ -1,0 +1,4 @@
+# StrComp of a Variant takes vbBinaryCompare as its third argument (0.0.135; 0.0.134 refused it).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

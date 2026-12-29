@@ -1,0 +1,9 @@
+limits 0 0
+locale True
+descriptor True
+opened True
+block True
+errno True
+thread True 0
+waited 0 0
+signals 0 0

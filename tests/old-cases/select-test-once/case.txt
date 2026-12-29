@@ -1,0 +1,3 @@
+# The value after Select Case is worked out once.
+compiler-exit = 0
+program-exit = 1

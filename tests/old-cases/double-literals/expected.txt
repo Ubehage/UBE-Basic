@@ -1,0 +1,10 @@
+forms True True True True True True True True True True
+halfway True True True
+single halfway True True True
+tenth True True True False
+single tenth False True 100000001 100000001
+smallest True True True True True
+largest True True True
+single ends True True True
+long True True True
+exponent True True True True

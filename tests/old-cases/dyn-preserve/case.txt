@@ -1,0 +1,5 @@
+# ReDim Preserve keeps the elements: growing, shrinking, the last of several dimensions; another dimension, a
+# lower bound of the last, or another number of dimensions is error 9 and the array is kept (VB6, measured
+# 2026-12-09).
+compiler-exit = 0
+program-exit = 9

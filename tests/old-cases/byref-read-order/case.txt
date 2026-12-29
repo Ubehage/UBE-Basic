@@ -1,0 +1,3 @@
+# Left to right (LANGUAGE.md): X is read before Bump changes it (VB6 reads it after: 51; UBE: 6).
+compiler-exit = 0
+program-exit = 6

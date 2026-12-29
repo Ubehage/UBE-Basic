@@ -1,0 +1,780 @@
+Attribute VB_Name = "FormData"
+' What forms and controls share (compiler/DESIGN.md "Forms"): the windows and their messages, the message loop, the keys that move the
+' focus, and the events of focus and activation. Only std-lib sees these names.
+Option Explicit
+
+Private Const MARK As String = "UBE"      ' the property of a window that holds the address of its object
+Public Const FORM_CLASS As String = "UBE.Form"
+Public Const PLAIN_CLASS As String = "UBE.FormNoDC"     ' HasDC False
+Private Const MAIN_CLASS As String = "UBE.Main"
+
+Public GuiThread As Long                  ' the thread that has the forms, 0 before the first one
+Private mClosing As LongPtr               ' the one of a thread that no longer has the forms
+Public MainWindow As LongLong             ' the hidden window that owns every form without an owner
+Public Loaded As Collection               ' the loaded forms, in the order of loading
+Public ModalForm As LongLong              ' the newest form shown modally, or 0 (an address, as those below)
+Public FontTurn As Long                  ' counts the changes of the system's fonts
+Public ScreenPointer As Long              ' Screen.MousePointer
+Public ScreenIcon As StdPicture           ' and its MouseIcon
+Public PopupForm As LongLong              ' the form whose menu PopupMenu shows now
+Public Dragging As Boolean                ' a control is being dragged (Drags.bas)
+Public DragProc As LongLong               ' Drags.DragMessage, from the first DragMode or Drag on
+Public OleProc As LongLong                ' OleDrag.OleMessage, from the first use of OLE drag and drop on
+Public DragCount As Long                  ' how many times OLE drag and drop took the mouse
+Public MenuKeyOver As Boolean             ' Shift+F10 asked for a menu, and the program wants none: letting F10 go does not open the menu bar
+Public SeeThroughs As Boolean             ' there is a UserControl with BackStyle 0
+Public DownloadProc As LongLong           ' Downloads.DownloadsHere, from the first AsyncRead on
+Public ControlProc As LongLong            ' Components.ControlMessage, from the first UserControl on
+Public AccessNow As Long                  ' the letter of Control.AccessPressed
+Private mPath() As LongLong               ' the UserControls that mFocus is in (VBControlExtender), the outermost first
+Private mPathCount As Long
+Private mDpi As Long
+Private mActive As LongLong               ' the form that had Activate last: an MDI form for its children too
+Private mActiveChild As LongLong          ' the MDI child that had Activate last; it stays that while another window is active
+Private mFocus As LongLong                ' the form or control that had GotFocus last
+Private mMoves() As LongLong              ' windows that got the focus since, oldest first: their events are to come
+Private mMoveCount As Long
+Private mTakenKey As Long                 ' a key that went down for the form alone: its KeyUp is nobody's
+Private mHover As LongLong                ' MouseHover: the form or control that the mouse is on, or 0
+Private mHoverWaits As Boolean            ' its resting is still to come; else it rested at this place of the window
+Private mHoverX As Long
+Private mHoverY As Long
+
+' ---------------------------------------------------------------- the start
+
+' The first form is about to be made. Error 5 on another thread than the one that has the forms.
+Public Sub GuiStart()
+    Dim t As Long
+    t = Win32.GetCurrentThreadId()
+    If GuiThread = t Then Exit Sub
+    ' (a component can show its forms on another thread once none is loaded)
+    If GuiThread <> 0 Then If ServeObjects = 0 Then RaiseNumber 5 Else If GuiStop(0, 0) = 2 Then RaiseNumber 5
+    GuiThread = t
+    If Loaded Is Nothing Then Set Loaded = New Collection
+    ReDim mMoves(0 To 15): ReDim mPath(0 To 7)
+    MakeClass FORM_CLASS, 40, 32512       ' CS_DBLCLKS, CS_OWNDC
+    MakeClass PLAIN_CLASS, 8, 32512
+    MakeClass MAIN_CLASS, 0, 32512
+    MainWindow = Win32.CreateWindowExW(0, StrPtr(MAIN_CLASS), StrPtr(AppTitle()), &H80000000, 0, 0, 0, 0, 0, 0, SysInstance(), 0)
+    FormLoop = AddressOf FormsRun
+    GuiAtEnd = AddressOf GuiStop
+    FormMessage = AddressOf MessageTaken
+End Sub
+
+' The forms' hidden window goes, unless one is loaded (2). 1: it belongs to another thread, which was told.
+Public Function GuiStop(ByVal A As LongLong, ByVal B As LongLong) As Long
+    If mClosing <> 0 Then If Win32.IsWindow(mClosing) = 0 Then mClosing = 0
+    If mClosing <> 0 Then GuiStop = 1
+    If GuiThread = 0 Then Exit Function
+    If Loaded.Count > 0 Then GuiStop = 2: Exit Function
+    If Win32.IsWindow(MainWindow) <> 0 Then
+        If GuiThread = Win32.GetCurrentThreadId() Then
+            Win32.DestroyWindow MainWindow
+        Else
+            mClosing = MainWindow
+            GuiStop = 1
+            Win32.PostMessageW MainWindow, 16, 0, 0           ' WM_CLOSE
+        End If
+    End If
+    TipGone
+    MainWindow = 0
+    GuiThread = 0
+End Function
+
+Private Sub MakeClass(ByVal Name As String, ByVal Style As Long, ByVal Cursor As LongLong)
+    Dim wc(0 To 9) As LongLong            ' WNDCLASSEXW
+    MemLong(VarPtr(wc(0))) = 80
+    MemLong(VarPtr(wc(0)) + 4) = Style
+    wc(1) = AddressOf WindowProc
+    wc(3) = SysInstance()
+    wc(4) = Win32.LoadIconW(0, 32512)
+    wc(5) = Win32.LoadCursorW(0, Cursor)
+    wc(8) = StrPtr(Name)
+    Win32.RegisterClassExW VarPtr(wc(0))
+End Sub
+
+Public Function ScreenDpi() As Long
+    Dim dc As LongLong
+    If mDpi = 0 Then
+        Win32.SetProcessDPIAware
+        dc = Win32.GetDC(0)
+        mDpi = Win32.GetDeviceCaps(dc, 88)          ' LOGPIXELSX
+        Win32.ReleaseDC 0, dc
+        If mDpi = 0 Then mDpi = 96
+    End If
+    ScreenDpi = mDpi
+End Function
+
+' The primary screen's width (0) or height (1) in twips.
+Public Function ScreenSize(ByVal Which As Long) As Double
+    Dim dpi As Long
+    dpi = ScreenDpi()                     ' (first: it makes Windows tell the true size)
+    ScreenSize = Win32.GetSystemMetrics(Which) * 1440# / dpi
+End Function
+
+' The form that had Activate last, if it is still loaded.
+Public Function FormWithFocus() As Form
+    If mActiveChild <> 0 Then
+        Set FormWithFocus = FormObject(mActiveChild)
+        If ObjPtr(FormWithFocus.TopForm) = mActive Then Exit Function
+    End If
+    Set FormWithFocus = FormObject(mActive)
+End Function
+
+' Twips to the nearest pixel, and back.
+Public Function ToPixels(ByVal Twips As Double) As Long
+    Dim p As Double
+    p = Int(Twips * ScreenDpi() / 1440 + 0.5)
+    If p > 32767 Then p = 32767
+    If p < -32768 Then p = -32768
+    ToPixels = p
+End Function
+
+Public Function ToTwips(ByVal Pixels As Long) As Double
+    ToTwips = Pixels * 1440# / ScreenDpi()
+End Function
+
+' A color as a property takes it: 380 for one that is none.
+Public Sub CheckColor(ByVal Color As Long)
+    Dim top As Long
+    top = (Color And &HFF000000^) \ &H1000000
+    If top = 0 Or top = 1 Or top = 2 Then Exit Sub
+    If top = 128 And (Color And &HFFFFFF) <= 24 Then Exit Sub
+    RaiseNumber 380
+End Sub
+
+' The same as red, green and blue.
+Public Function RealColor(ByVal Color As Long) As Long
+    If (Color And &HFF000000) = &H80000000 Then RealColor = Win32.GetSysColor(Color And 255) Else RealColor = Color And &HFFFFFF
+End Function
+
+' What is given for an icon: an empty picture for Nothing, error 380 for another kind.
+Public Function IconOrNone(ByVal Icon As StdPicture) As StdPicture
+    If Icon Is Nothing Then Set IconOrNone = NoPicture(): Exit Function
+    If Icon.Type > 0 And Icon.Type <> vbPicTypeIcon Then RaiseNumber 380
+    Set IconOrNone = Icon
+End Function
+
+' The errors that only forms and controls give, with their texts.
+Public Sub FormError(ByVal Number As Long, Optional ByVal Name As String)
+    Dim s As String
+    Select Case Number
+    Case 398: s = "Client Site not available"
+    Case 340: s = "Control array element '" & Name & "' doesn't exist"
+    Case 341: s = "Invalid control array index"
+    Case 343: s = "Object not an array"
+    Case 360: s = "Object already loaded"
+    Case 362: s = "Can't unload controls created at design time"
+    Case 721: s = "'" & Name & "' is not a valid control container"
+    Case 720: s = "'" & Name & "' is not a valid control type"
+    Case 726: s = "Control '" & Name & "' does not have the align property, so it cannot be placed directly on the MDI form"
+    Case 727: s = "There is already a control with the name '" & Name & "'"
+    Case 728: s = "'" & Name & "' is not a legal control name"
+    Case 729: s = "Controls.Remove can only remove controls added with Controls.Add"
+    Case 361: s = "Can't load or unload this object"
+    Case 364: s = "Object was unloaded"
+    Case 365: s = "Unable to unload within this context"
+    Case 366: s = "No MDI Form available to load"
+    Case 383: s = "'" & Name & "' property is read-only"
+    Case 384: s = "A form can't be moved or sized while minimized or maximized"
+    Case 400: s = "Form already displayed; can't show modally"
+    Case 401: s = "Can't show non-modal form when modal form is displayed"
+    Case 387: s = "'" & Name & "' property can't be set on this control"
+    Case 395: s = "Cannot use separator bar as menu name for this control"
+    Case 403: s = "MDI forms cannot be shown modally"
+    Case 404: s = "MDI child forms cannot be shown modally"
+    Case 425: s = "Invalid object use"
+    Case 427: s = "Invalid object type; Menu control required"
+    Case 428: s = "Popup menu must have at least one submenu"
+    Case 460: s = "Invalid Clipboard format"
+    Case 461: s = "Specified format doesn't match format of data"
+    Case 396: s = "'" & Name & "' property cannot be set within a page"
+    Case 482: s = "Printer error"
+    Case 484: s = "Problem getting printer information from the system. Make sure the printer is set up correctly."
+    Case 521: s = "Can't open Clipboard"
+    Case 673: s = "Expected at least one argument."
+    Case 675: s = "Non-intrinsic OLE drag and drop formats used with SetData require Byte array data.  GetData may return more bytes than were given to SetData."
+    Case 676: s = "Requested data was not supplied to the DataObject during the OLESetData event."
+    Case 480: s = "Can't create AutoRedraw image"
+    Case 481: s = "Invalid picture"
+    Case 730: s = "Control '" & Name & "' not found"
+    End Select
+    Err.Raise Number, , s
+End Sub
+
+' ---------------------------------------------------------------- objects and their windows
+
+Public Sub MarkWindow(ByVal hWnd As LongLong, ByVal Address As LongLong)
+    Win32.SetPropW hWnd, StrPtr(MARK), Address
+End Sub
+
+Public Function VisualOf(ByVal hWnd As LongLong) As Visual
+    Set VisualOf = VisualAt(Win32.GetPropW(hWnd, StrPtr(MARK)))
+End Function
+
+' The form or control at an address, or Nothing for 0.
+Public Function VisualAt(ByVal Address As LongLong) As Visual
+    Dim v As Visual
+    If Address = 0 Then Exit Function
+    MemLongLong(VarPtr(v)) = Address      ' borrowed
+    Set VisualAt = v
+    MemLongLong(VarPtr(v)) = 0
+End Function
+
+Public Function FormObject(ByVal Address As LongLong) As Form
+    Dim f As Form
+    If Address = 0 Then Exit Function
+    MemLongLong(VarPtr(f)) = Address
+    Set FormObject = f
+    MemLongLong(VarPtr(f)) = 0
+End Function
+
+Public Function ControlAt(ByVal Address As LongLong) As Control
+    Dim c As Control
+    If Address = 0 Then Exit Function
+    MemLongLong(VarPtr(c)) = Address
+    Set ControlAt = c
+    MemLongLong(VarPtr(c)) = 0
+End Function
+
+' Before V, a UserControl with BackStyle 0, is painted: what lies under it.
+Public Sub PaintUnder(ByVal V As Visual)
+    Dim h As LongLong, r(0 To 3) As Long, q(0 To 3) As Long
+    Win32.GetWindowRect V.Handle, VarPtr(r(0))
+    h = V.Handle
+    Do
+        h = Win32.GetWindow(h, 2)                                 ' GW_HWNDNEXT
+        If h = 0 Then Exit Do
+        If Win32.IsWindowVisible(h) <> 0 Then
+            Win32.GetWindowRect h, VarPtr(q(0))
+            If q(0) < r(2) And q(2) > r(0) And q(1) < r(3) And q(3) > r(1) Then
+                ' (Windows' UpdateWindow does nothing for such a window while there are others to paint)
+                If (Win32.GetWindowLongPtrW(h, -20) And 32) = 0 Then
+                    Win32.UpdateWindow h
+                ElseIf Win32.GetUpdateRect(h, 0, 0) <> 0 Then
+                    Win32.SendMessageW h, 15, 0, 0                ' WM_PAINT
+                End If
+            End If
+        End If
+    Loop
+End Sub
+
+' The window Upper is in the window Lower, or in front of it where both are in the same one.
+Private Function IsOver(ByVal Upper As LongLong, ByVal Lower As LongLong) As Boolean
+    Dim a As LongLong, x As LongLong, up As LongLong
+    If Upper = Lower Or Win32.IsChild(Upper, Lower) <> 0 Then Exit Function
+    a = Lower
+    Do While a <> 0
+        If Win32.IsChild(a, Upper) <> 0 Then
+            If a = Lower Then IsOver = True: Exit Function
+            Exit Do
+        End If
+        x = a                                                     ' (what holds Lower, in the window that holds both)
+        a = Win32.GetParent(a)
+    Loop
+    up = x
+    Do
+        up = Win32.GetWindow(up, 3)                               ' GW_HWNDPREV
+        If up = 0 Then Exit Function
+        If up = Upper Then IsOver = True: Exit Function
+        If Win32.IsChild(up, Upper) <> 0 Then IsOver = True: Exit Function
+    Loop
+End Function
+
+' The area R of V was painted: the UserControls that it shows through and that lie over it come after it.
+Public Sub PaintOver(ByVal V As Visual, R() As Long)
+    Dim f As Form, c As Control
+    If V.Handle = 0 Then Exit Sub
+    Set f = V.FormOf()
+    Do Until f Is Nothing                                         ' (from a UserControl on to what it stands on)
+        PaintThose f, V.Ground, R
+        Set c = f.Host()
+        If c Is Nothing Then Exit Do
+        Set f = FormObject(c.FormAddress)
+    Loop
+End Sub
+
+Private Sub PaintThose(ByVal F As Form, ByVal H As LongLong, R() As Long)
+    Dim c As Control, p(0 To 3) As Long, q(0 To 3) As Long, k As Long
+    For Each c In F.Items
+        If c.SeesThrough And c.Handle <> 0 And c.Handle <> h Then
+            If Win32.IsWindowVisible(c.Handle) = 0 Then
+            ElseIf IsOver(c.Handle, h) Then
+                For k = 0 To 3: p(k) = R(k): Next
+                For k = 0 To 2 Step 2
+                    Win32.ClientToScreen h, VarPtr(p(k))
+                    Win32.ScreenToClient c.Handle, VarPtr(p(k))
+                Next
+                Win32.GetClientRect c.Handle, VarPtr(q(0))
+                If p(0) < 0 Then p(0) = 0
+                If p(1) < 0 Then p(1) = 0
+                If p(2) > q(2) Then p(2) = q(2)
+                If p(3) > q(3) Then p(3) = q(3)
+                If p(0) < p(2) And p(1) < p(3) Then Win32.RedrawWindow c.Handle, VarPtr(p(0)), 0, 133      ' (with the windows in it)
+            End If
+        End If
+    Next
+End Sub
+
+' ---------------------------------------------------------------- control arrays
+
+' The control array Name of a form: Table and Offset are where its events go (compiler/ClassGen.cls).
+Public Function NewArray(ByVal Owner As Form, ByVal Name As String, ByVal Table As LongLong, ByVal Offset As LongLong) As ControlArray
+    Dim a As ControlArray
+    Set a = New ControlArray
+    a.Start ObjPtr(Owner), Name, Table, Offset
+    Owner.AddArray a
+    Set NewArray = a
+End Function
+
+' The form of an element and its Index, for a handler of its events (called by code that ClassGen writes); Nothing when the form is gone.
+Public Function ElementForm(ByVal Element As LongLong, ByRef Index As Integer) As Form
+    Dim c As Control
+    Set c = ControlAt(Element)
+    Index = c.ElementIndex
+    Set ElementForm = FormObject(c.FormAddress)
+End Function
+
+' Load Items(Index), where only the running program knows whether Items is a control array.
+Public Sub LoadElement(ByRef Items As Variant, ByVal Index As Variant)
+    Dim a As ControlArray, o As Object
+    If IsArray(Items) Then
+        Set o = Items(Index)
+    Else
+        Set o = Items
+        If TypeOf o Is ControlArray Then
+            Set a = o
+            a.[@Load] Index
+            Exit Sub
+        End If
+        Set o = o(Index)
+    End If
+    Load o
+End Sub
+
+' Load Of.Name(Index), where only the running program knows what Of has.
+Public Sub LoadMember(ByVal Of As Object, ByVal Name As String, ByVal Index As Variant)
+    Dim a As ControlArray, f As Form, o As Object
+    If TypeOf Of Is Form Then
+        Set f = Of
+        f.Ready
+        Set a = f.ArrayNamed(Name)
+        If Not a Is Nothing Then a.[@Load] Index: Exit Sub
+    End If
+    Set o = CallByName(Of, Name, VbMethod Or VbGet, Index)
+    Load o
+End Sub
+
+' ---------------------------------------------------------------- their windows
+
+' Every window of a form and of a control, and the hidden one.
+Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
+    Dim v As Visual, native As LongLong, r As LongLong
+    If [@Handled]("Visual", "WindowMessage") Then
+        If MessageTold(hWnd, Msg, W, L, r) Then WindowProc = r: Exit Function
+    End If
+    If Msg = 32769 Then FocusMoves: Exit Function            ' WM_APP + 1: see FocusCame
+    If DragProc <> 0 Then
+        If hWnd = MainWindow Or Msg = 513 Or Msg = 515 Then If Win32.CallWindowProcW(DragProc, hWnd, Msg, W, L) <> 0 Then Exit Function
+    End If
+    If OleProc <> 0 Then
+        If Msg = 513 Or Msg = 2 Then If Win32.CallWindowProcW(OleProc, hWnd, Msg, W, L) <> 0 Then Exit Function      ' (2: WM_DESTROY)
+    End If
+    Set v = VisualOf(hWnd)
+    If v Is Nothing Then
+        If hWnd = MainWindow And MainWindow <> 0 Then
+            If Msg = 17 Then                                  ' WM_QUERYENDSESSION
+                If EndSession() Then WindowProc = 1
+                Exit Function
+            ElseIf Msg = 22 And W <> 0 Then                   ' WM_ENDSESSION: it ends now
+                UnloadAll
+                Exit Function
+            End If
+        End If
+        WindowProc = Win32.DefWindowProcW(hWnd, Msg, W, L)
+        Exit Function
+    End If
+    If hWnd <> v.Handle Then native = v.PartProc(hWnd)
+    If native <> 0 Then
+        If v.PartMessage(hWnd, Msg, W, L, r) Then WindowProc = r: Exit Function
+    Else
+        native = v.NativeProc
+        If v.OnMessage(Msg, W, L, r) Then WindowProc = r: Exit Function
+    End If
+    If native = 0 Then
+        WindowProc = v.Rest(hWnd, Msg, W, L)
+    Else
+        WindowProc = Win32.CallWindowProcW(native, hWnd, Msg, W, L)
+    End If
+    If Msg = 130 Then r = Win32.RemovePropW(hWnd, StrPtr(MARK))          ' WM_NCDESTROY
+End Function
+
+' WindowMessage: True when the program dealt with it. (While a form is being made there is none: nothing on it can be used yet.)
+Private Function MessageTold(ByVal hWnd As LongLong, ByRef Msg As Long, ByRef W As LongPtr, ByRef L As LongPtr, ByRef Result As LongPtr) As Boolean
+    Dim v As Visual, f As Form
+    Set v = VisualOf(hWnd)
+    If v Is Nothing Then Exit Function
+    If v.Handle <> hWnd Then Exit Function
+    Set f = v.FormOf()
+    If f Is Nothing Then Exit Function
+    If Not f.IsMaking Then MessageTold = v.RaiseMessage(Msg, W, L, Result)
+End Function
+
+' Windows wants to end the session: True when every form lets itself be unloaded.
+Private Function EndSession() As Boolean
+    Dim f As Form
+    EndSession = True
+    For Each f In Loaded
+        If Not f.AskUnload(vbAppWindows) Then EndSession = False: Exit Function
+    Next
+End Function
+
+' True when no form is loaded: nothing else asks the program or ends it when the session does.
+Public Function NoForms() As Boolean
+    NoForms = True
+    If Not Loaded Is Nothing Then NoForms = (Loaded.Count = 0)
+End Function
+
+Private Sub UnloadAll()
+    Dim f As Form, done As Boolean
+    For Each f In Loaded
+        done = f.UnloadAsked()
+    Next
+End Sub
+
+' ---------------------------------------------------------------- messages
+
+' After Main, while a form is loaded (Runtime.FormLoop).
+Public Function FormsRun(ByVal A As LongLong, ByVal B As LongLong) As Long
+    If GuiThread <> Win32.GetCurrentThreadId() Then Exit Function
+    Do While Loaded.Count > 0
+        NextMessage
+    Loop
+End Function
+
+' Waits for a message and does what it says.
+Public Sub NextMessage()
+    Dim msg(0 To 5) As LongLong           ' MSG: window at 0, message at 8, wParam at 16, lParam at 24
+    If Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) = 0 Then
+        Win32.WaitMessage
+    Else
+        MessageTaken 0, VarPtr(msg(0))
+    End If
+End Sub
+
+' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first).
+Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
+    If GuiThread = Win32.GetCurrentThreadId() Then
+        If Not KeyTaken(Msg, MemLongLong(Msg), MemLong(Msg + 8), MemLongLong(Msg + 16)) Then
+            Win32.TranslateMessage Msg
+            Win32.DispatchMessageW Msg
+        End If
+        ' (after keys and the mouse at once; else when its message comes: Show of a UserControl is before it)
+        Select Case MemLong(Msg + 8)
+        Case 256 To 265, 512 To 526, 577 To 590: FocusMoves
+        End Select
+    Else
+        Win32.TranslateMessage Msg
+        Win32.DispatchMessageW Msg
+    End If
+End Function
+
+' The keys that a form uses itself: Tab, the arrows on a button, Enter and Esc for a default and a cancel button, Alt with an
+' underlined letter. The control with the focus never hears of them.
+Private Function KeyTaken(ByVal Place As LongLong, ByVal hWnd As LongLong, ByVal Msg As Long, ByVal Key As LongLong) As Boolean
+    Dim v As Visual, f As Form, r As Form, isAlt As Boolean, isCtrl As Boolean, k As Long
+    If Dragging And Msg >= 256 And Msg <= 262 Then KeyTaken = True: Exit Function
+    If Msg = 257 And mTakenKey <> 0 Then            ' WM_KEYUP
+        If Key = mTakenKey Then mTakenKey = 0: KeyTaken = True
+        Exit Function
+    End If
+    If Msg <> 256 And Msg <> 260 And Msg <> 258 Then Exit Function ' WM_KEYDOWN, WM_SYSKEYDOWN, WM_CHAR
+    If Msg <> 258 Then mTakenKey = 0: MenuKeyOver = False
+    Set v = VisualOf(hWnd)
+    If v Is Nothing Then Exit Function
+    Set f = v.FormOf()
+    If f Is Nothing Then Exit Function
+    isAlt = (Msg = 260)
+    isCtrl = Win32.GetKeyState(17) < 0
+    Set r = f.RealForm()
+    If r.HasMenus Then
+        k = MenuKeys(Msg, Key)
+        If k <> 0 Then If r.Shortcut(k) Then KeyTaken = True: Exit Function
+        If v.FormOf() Is Nothing Then KeyTaken = True: Exit Function
+    End If
+    If Msg = 258 Then Exit Function
+    If isAlt Then
+        If Key > 18 And Not isCtrl Then KeyTaken = r.AccessKey(Win32.MapVirtualKeyW(Key, 2))
+    ElseIf isCtrl Then
+        KeyTaken = r.FrameKey(Place)
+        If KeyTaken Then mTakenKey = Key
+    Else
+        If v.KeepsKey(Key) Then Exit Function
+        Select Case Key
+        Case 9: KeyTaken = f.MoveFocus(v, Win32.GetKeyState(16) < 0)
+        Case 37, 38: If v.ArrowsMove Then KeyTaken = f.MoveByArrow(ControlAt(ObjPtr(v)), True)
+        Case 39, 40: If v.ArrowsMove Then KeyTaken = f.MoveByArrow(ControlAt(ObjPtr(v)), False)
+        Case 13: KeyTaken = f.EnterKey(v)
+        Case 27: KeyTaken = f.EscKey()
+        End Select
+        If KeyTaken Then mTakenKey = Key
+    End If
+End Function
+
+' The shortcut of a menu that a key means now (MenuAccelConstants), 0 for none. Ctrl with a letter counts when it becomes a character,
+' after its KeyDown; the other keys before (as VB6).
+Private Function MenuKeys(ByVal Msg As Long, ByVal Key As LongLong) As Long
+    Dim held As Long
+    held = ShiftNow()
+    If Msg = 258 Then
+        If held = 2 And Key >= 1 And Key <= 26 Then MenuKeys = Key
+        Exit Function
+    End If
+    Select Case Key
+    Case 112 To 123                                 ' F1 to F12, but not F10
+        If Key = 121 Or held > 3 Then Exit Function
+        MenuKeys = Key - 85 + (Key > 121) + Choose(held + 1, 0, 22, 11, 33)
+    Case 45                                         ' Ins
+        If held = 2 Then MenuKeys = 71
+        If held = 1 Then MenuKeys = 72
+    Case 46                                         ' Del
+        If held < 2 Then MenuKeys = 73 + held
+    Case 8
+        If held = 4 Then MenuKeys = 75
+    End Select
+End Function
+
+' Shift 1, Ctrl 2, Alt 4: what is held now.
+Public Function ShiftNow() As Integer
+    If Win32.GetKeyState(16) < 0 Then ShiftNow = 1
+    If Win32.GetKeyState(17) < 0 Then ShiftNow = ShiftNow Or 2
+    If Win32.GetKeyState(18) < 0 Then ShiftNow = ShiftNow Or 4
+End Function
+
+' ---------------------------------------------------------------- focus and activation
+
+' A window got the focus. Its events come from the message loop, not from inside the statement that moved the focus (as VB6).
+Public Sub FocusCame(ByVal hWnd As LongLong)
+    Dim k As Long
+    If mMoveCount > UBound(mMoves) Then ReDim Preserve mMoves(0 To mMoveCount * 2)
+    mMoves(mMoveCount) = hWnd
+    mMoveCount = mMoveCount + 1
+    If mMoveCount = 1 Then k = Win32.PostMessageW(MainWindow, 32769, 0, 0)
+End Sub
+
+Public Sub FocusMoves()
+    Dim hWnd As LongLong, i As Long
+    Do While mMoveCount > 0
+        hWnd = mMoves(0)
+        For i = 1 To mMoveCount - 1: mMoves(i - 1) = mMoves(i): Next
+        mMoveCount = mMoveCount - 1
+        FocusEvents hWnd
+    Loop
+End Sub
+
+' The UserControls around F (itself one of them), the outermost first; returns how many.
+Private Function PathTo(ByVal F As Form, Path() As LongLong) As Long
+    Dim c As Control, n As Long, i As Long, x As LongLong
+    ReDim Path(0 To 7)
+    Do
+        Set c = F.Host()
+        If c Is Nothing Then Exit Do
+        If n > UBound(Path) Then ReDim Preserve Path(0 To n * 2)
+        Path(n) = ObjPtr(c)
+        n = n + 1
+        Set F = c.FormOf()
+    Loop Until F Is Nothing
+    For i = 0 To n \ 2 - 1
+        x = Path(i): Path(i) = Path(n - 1 - i): Path(n - 1 - i) = x
+    Next
+    PathTo = n
+End Function
+
+' LostFocus, Deactivate, Activate, GotFocus: those that the new focus means. (Into and out of UserControls: vb6-lang/23-components.md "Focus".)
+Private Sub FocusEvents(ByVal hWnd As LongLong)
+    Dim v As Visual, f As Form, old As Visual, was As Form, top As Form, path() As LongLong, n As Long, k As Long, i As Long, c As Control
+    Set v = VisualOf(hWnd)
+    If v Is Nothing Then Exit Sub
+    If ObjPtr(v) = mFocus Then Exit Sub
+    Set f = v.FormOf()
+    If f Is Nothing Then Exit Sub
+    n = PathTo(f, path)
+    Do While k < n And k < mPathCount
+        If path(k) <> mPath(k) Then Exit Do
+        k = k + 1
+    Loop
+    For i = k To n - 1
+        ControlAt(path(i)).RaiseEnter
+        If v.Handle <> hWnd Then Exit Sub
+    Next
+    Set old = VisualAt(mFocus)
+    mFocus = 0
+    If Not old Is Nothing Then old.RaiseLostFocus
+    Do While mPathCount > k
+        mPathCount = mPathCount - 1
+        Set c = ControlAt(mPath(mPathCount))
+        If Not c Is Nothing Then c.RaiseExit: c.RaiseLostFocus
+    Loop
+    If v.Handle <> hWnd Then Exit Sub
+    Set f = f.RealForm()
+    Set top = f.TopForm
+    If ObjPtr(top) <> mActive Then
+        Set was = FormObject(mActive)
+        mActive = 0
+        If Not was Is Nothing Then was.RaiseDeactivate
+        If v.Handle <> hWnd Then Exit Sub
+        mActive = ObjPtr(top)
+        top.RaiseActivate
+        If v.Handle <> hWnd Then Exit Sub
+    End If
+    If Not top Is f And ObjPtr(f) <> mActiveChild Then
+        Set was = FormObject(mActiveChild)
+        mActiveChild = 0
+        If Not was Is Nothing Then was.RaiseDeactivate
+        If v.Handle <> hWnd Then Exit Sub
+        mActiveChild = ObjPtr(f)
+        f.RaiseActivate
+    End If
+    For i = k To n - 1
+        If v.Handle <> hWnd Then Exit Sub
+        If i > UBound(mPath) Then ReDim Preserve mPath(0 To i * 2)
+        mPath(i) = path(i)
+        mPathCount = i + 1
+        ControlAt(path(i)).RaiseGotFocus
+    Next
+    ' (a handler may have unloaded the form, and loaded it again)
+    If v.Handle <> hWnd Then Exit Sub
+    mFocus = ObjPtr(v)
+    v.RaiseGotFocus
+    If v.Handle = hWnd Then v.FocusSettled
+End Sub
+
+' The object goes, or loses its window: it gets no more events of focus.
+Public Sub ForgetFocus(ByVal Address As LongLong)
+    Dim i As Long
+    If mFocus = Address Then mFocus = 0
+    If mActive = Address Then mActive = 0
+    If mActiveChild = Address Then mActiveChild = 0
+    For i = 0 To mPathCount - 1
+        If mPath(i) = Address Then mPath(i) = 0
+    Next
+End Sub
+
+' Windows' own pointer for a MousePointer 1 to 15.
+Public Function CursorOf(ByVal Pointer As Long) As LongLong
+    CursorOf = Win32.LoadCursorW(0, 32500 + Choose(Pointer, 12, 15, 13, 12, 146, 143, 145, 142, 144, 16, 14, 148, 150, 151, 146))
+End Function
+
+' Screen.MousePointer changed: at once when the mouse is over a window of the program.
+Public Sub ShowPointer()
+    Dim p As LongLong, h As LongLong
+    Win32.GetCursorPos VarPtr(p)
+    h = Win32.WindowFromPoint(p)
+    If Not VisualOf(h) Is Nothing Then Win32.SendMessageW h, 32, h, 33554433        ' WM_SETCURSOR: HTCLIENT, WM_MOUSEMOVE
+End Sub
+
+' ---------------------------------------------------------------- the mouse
+
+' The messages that a form, a PictureBox and a Frame give to their Board: WM_SETCURSOR, WM_DRAWITEM, WM_COMMAND, WM_HSCROLL, WM_VSCROLL,
+' WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSCROLLBAR, WM_CTLCOLORSTATIC, WM_CONTEXTMENU, the mouse.
+Public Function ForBoard(ByVal Msg As Long) As Boolean
+    Select Case Msg
+    Case 32, 43, 123, 273, 276, 277, 307, 308, 311, 312, 512 To 526, 533, 673, 675: ForBoard = True
+    End Select
+End Function
+
+' Windows will say when the mouse leaves the window (WM_MOUSELEAVE).
+Public Sub AskLeave(ByVal hWnd As LongLong)
+    Dim t(0 To 2) As LongLong                      ' TRACKMOUSEEVENT
+    t(0) = 24 + 2 * 4294967296^: t(1) = hWnd       ' TME_LEAVE
+    Win32.TrackMouseEvent VarPtr(t(0))
+End Sub
+
+' The mouse is on Target now, at a place of that window: Windows is to say when it rests (WM_MOUSEHOVER). It does so once each time it rests.
+Public Sub HoverMove(ByVal hWnd As LongLong, ByVal Target As LongLong, ByVal X As Long, ByVal Y As Long)
+    Dim t(0 To 2) As LongLong                      ' TRACKMOUSEEVENT
+    If Target = mHover Then If mHoverWaits Or (Abs(X - mHoverX) <= 4 And Abs(Y - mHoverY) <= 4) Then Exit Sub
+    mHover = Target
+    mHoverWaits = True
+    t(0) = 24 + 3 * 4294967296^: t(1) = hWnd: t(2) = &HFFFFFFFF^                 ' TME_HOVER, TME_LEAVE; HOVER_DEFAULT
+    Win32.TrackMouseEvent VarPtr(t(0))
+End Sub
+
+' It rests.
+Public Sub HoverDone(ByVal X As Long, ByVal Y As Long)
+    mHoverWaits = False
+    mHoverX = X: mHoverY = Y
+End Sub
+
+' It has left.
+Public Sub HoverGone()
+    mHover = 0
+    mHoverWaits = False
+End Sub
+
+' The wheel's message: its place in the window in pixels, its notches, and W for another number of them.
+Public Sub WheelPlace(ByVal hWnd As LongLong, ByVal L As LongLong, ByRef X As Long, ByRef Y As Long)
+    Dim p(0 To 1) As Long
+    p(0) = PlaceIn(L, 0): p(1) = PlaceIn(L, 16)
+    Win32.ScreenToClient hWnd, VarPtr(p(0))
+    X = p(0): Y = p(1)
+End Sub
+
+Public Function Turned(ByVal W As LongLong) As Single
+    Turned = PlaceIn(W, 16) / 120
+End Function
+
+Public Function TurnedBy(ByVal W As LongLong, ByVal Delta As Single) As LongLong
+    If Delta > 270 Then Delta = 270
+    If Delta < -270 Then Delta = -270
+    TurnedBy = (W And 65535) Or (CLngLng(Delta * 120) And 65535) * 65536
+End Function
+
+' One of the two places in lParam: Bits 0 across, 16 down.
+Public Function PlaceIn(ByVal L As LongLong, ByVal Bits As Long) As Long
+    If Bits = 16 Then L = L \ 65536
+    PlaceIn = L And 65535
+    If PlaceIn > 32767 Then PlaceIn = PlaceIn - 65536
+End Function
+
+' The button of a message, as vbLeftButton and the others.
+Public Function ButtonOf(ByVal Msg As Long) As Integer
+    Select Case Msg
+    Case 513 To 515: ButtonOf = 1
+    Case 516 To 518: ButtonOf = 2
+    Case 519 To 521: ButtonOf = 4
+    End Select
+End Function
+
+' A side button, from wParam: vbXButton1 or vbXButton2.
+Public Function SideOf(ByVal W As LongLong) As Integer
+    SideOf = IIf((W And &H20000) <> 0, 16, 8)
+End Function
+
+' One of the buttons Which is still down.
+Public Function StillDown(ByVal Which As Long) As Boolean
+    If (Which And 1) <> 0 Then StillDown = Win32.GetKeyState(1) < 0
+    If (Which And 2) <> 0 Then If Win32.GetKeyState(2) < 0 Then StillDown = True
+    If (Which And 4) <> 0 Then If Win32.GetKeyState(4) < 0 Then StillDown = True
+End Function
+
+' All that are held, from wParam.
+Public Function HeldButtons(ByVal W As LongLong) As Integer
+    HeldButtons = W And 3
+    If (W And 16) <> 0 Then HeldButtons = HeldButtons Or 4
+    If (W And 32) <> 0 Then HeldButtons = HeldButtons Or 8
+    If (W And 64) <> 0 Then HeldButtons = HeldButtons Or 16
+End Function
+
+' The letter after the first single & in a caption, in capitals: 0 when there is none.
+Public Function AccessLetter(ByVal Text As String) As Long
+    Dim i As Long
+    i = 1
+    Do
+        i = InStr(i, Text, "&")
+        If i = 0 Or i >= Len(Text) Then Exit Function
+        If Mid$(Text, i + 1, 1) <> "&" Then Exit Do
+        i = i + 2
+    Loop
+    AccessLetter = AscW(UCase$(Mid$(Text, i + 1, 1)))
+End Function

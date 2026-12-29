@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/version-info.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Version information - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/version-info.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Version information</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Add a version number, company name and description to a program.</p>
+<!-- body -->
+<section id="overview">
+<p>A version number identifies each release of a program. Specify it in the <a href="../compiler/project-files.html">project file</a>, together with the company name, the description and the copyright notice. The program can read these values, and Windows displays them in the file properties.</p>
+<pre class="plain"><code>MajorVer=2
+MinorVer=5
+RevisionVer=17
+VersionCompanyName="Green Garden"
+VersionProductName="My shop"
+VersionFileDescription="Prices orders"
+VersionLegalCopyright="(c) 2026 Green Garden"</code></pre>
+<p>Two more lines are available: <code>VersionComments=</code> and <code>VersionLegalTrademarks=</code>. All lines are optional. A program that consists of one <code>.bas</code> file has no project file, so its version is always 1.0.0.</p>
+</section>
+<section><h2 id="program">Reading the version in the program</h2>
+<p>The <a href="../reference/app.html">App object</a> has a property for each line. A version number is usually displayed like this:</p>
+<pre class="plain"><code>Console.WriteLine App.Title &amp; " " &amp; _
+    App.Major &amp; "." &amp; App.Minor &amp; "." &amp; App.Revision
+Console.WriteLine App.LegalCopyright</code></pre>
+<p>With the lines above and <code>Title="My shop"</code>, the program writes:</p>
+<pre class="output"><code>My shop 2.5.17
+(c) 2026 Green Garden</code></pre>
+<p>These properties work in the same way on Windows and Linux.</p>
+</section>
+<section><h2 id="explorer">File properties in Windows</h2>
+<p>If the project file contains a version line, the compiler also stores the information in the program file. To view it, right-click the program in Windows Explorer, choose Properties and open the Details tab:</p>
+<table>
+<tr><th>Property</th><th>Value</th></tr>
+<tr><td>File description</td><td>Prices orders</td></tr>
+<tr><td>File version</td><td>2.5.0.17</td></tr>
+<tr><td>Product name</td><td>My shop</td></tr>
+<tr><td>Product version</td><td>2.05.0017</td></tr>
+<tr><td>Copyright</td><td>(c) 2026 Green Garden</td></tr>
+<tr><td>Original filename</td><td>Shop.exe</td></tr>
+</table>
+<p>A Windows file version has four parts. As in VB6, <code>RevisionVer</code> becomes the fourth part and the third part is 0.</p>
+</section>
+<section><h2 id="numbers">Choosing version numbers</h2>
+<p>The following scheme is common:</p>
+<ul>
+<li>Increase <strong>Major</strong> for a major release, and set the other numbers to 0.</li>
+<li>Increase <strong>Minor</strong> when you add features.</li>
+<li>Increase <strong>Revision</strong> for each release that only corrects errors.</li>
+</ul>
+<p>Each number must be from 0 to 32767. For other values the build fails with the message "a number of the version is 0 to 32767".</p>
+<aside class="callout"><strong>AutoIncrementVer</strong><p>In VB6, this line increases the revision number with every build. UBE accepts the line but does not modify the project file, so you must increase the number yourself.</p></aside>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/project-lines.html">Project file lines</a><a href="../reference/app.html">App object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/troubleshooting.html">&larr; Troubleshooting builds</a><a class="next" href="../compiler/what-is-included.html">Contents of a program file &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/partition.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Partition - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/partition.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Selecting and testing values</p>
+<header class="page-head"><h1>Partition</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the range that contains a number, as a string.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Partition(number, start, stop, interval)</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>The whole number for which to find the range.</dd>
+<dt><code>start</code></dt><dd>The lower limit of the first range. It must be 0 or greater.</dd>
+<dt><code>stop</code></dt><dd>The upper limit of the last range. It must be greater than <code>start</code>.</dd>
+<dt><code>interval</code></dt><dd>The number of whole numbers in each range. It must be 1 or greater.</dd>
+</dl>
+<p>Returns a string with the lower and upper limit of the range that contains <code>number</code>, such as <code>20:29</code>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<table><thead><tr><th>Expression</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>Partition(25, 0, 99, 10)</code></td><td><code> 20: 29</code></td></tr>
+<tr><td><code>Partition(95, 0, 98, 10)</code></td><td><code>90:98</code>. The last range ends at <code>stop</code>.</td></tr>
+<tr><td><code>Partition(-5, 0, 99, 10)</code></td><td><code>   : -1</code>. The range contains all numbers less than <code>start</code>.</td></tr>
+<tr><td><code>Partition(100, 0, 99, 10)</code></td><td><code>100:   </code>. The range contains all numbers greater than <code>stop</code>.</td></tr>
+</tbody></table>
+<ul>
+<li>Both limits are padded with leading spaces, so that all results for the same <code>start</code> and <code>stop</code> have the same width. Sorted as strings, they are in numerical order.</li>
+<li>If <code>number</code> has a fractional part, it is first rounded to a whole number.</li>
+<li>A <code>start</code>, <code>stop</code> or <code>interval</code> outside the limits above raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). If any argument is Null, the result is Null.</li>
+<li>The arguments can have any value in the range of a <a href="../reference/longlong.html">LongLong</a>. In VB6 they are limited to the range of a Long.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program counts the visitors of a museum by age group, with 20 years in each group.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Ages As Variant, Age As Variant, Lower As Long, Count As Long
+    Dim Group As String
+
+    Console.Show
+    Ages = Array(4, 35, 67, 12, 41, 38, 71, 9, 22, 58, 63, 36)
+    For Lower = 0 To 60 Step 20
+        Group = Partition(Lower, 0, 79, 20)
+        Count = 0
+        For Each Age In Ages
+            If Partition(Age, 0, 79, 20) = Group Then Count = Count + 1
+        Next Age
+        Console.WriteLine Group &amp; "  " &amp; String$(Count, "*") &amp; " " &amp; Count
+    Next Lower
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code> 0:19  *** 3
+20:39  **** 4
+40:59  ** 2
+60:79  *** 3</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/select-case.html">Select Case</a><a href="../reference/integer-division-operator.html">\</a><a href="../reference/mod.html">Mod</a><a href="../reference/format.html">Format</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/switch.html">&larr; Switch</a><a class="next" href="../reference/typename.html">TypeName &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

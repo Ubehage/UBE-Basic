@@ -1,0 +1,4 @@
+# The compiler refuses a number that cannot fit a Long.
+compiler-exit = 1
+message = {source}(2,13): error:
+message = Long

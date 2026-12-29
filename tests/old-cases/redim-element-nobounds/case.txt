@@ -1,0 +1,5 @@
+# T23: ReDim of an element's array member without bounds (VB6, measured 2026-12-13: Syntax error).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(11,
+message = ReDim needs the array's new bounds in parentheses

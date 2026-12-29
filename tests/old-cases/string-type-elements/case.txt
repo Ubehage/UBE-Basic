@@ -1,0 +1,4 @@
+# Elements of an array of records with Strings: copied, given themselves, in Select Case (VB6, measured
+# 2026-12-09).
+compiler-exit = 0
+program-exit = 7

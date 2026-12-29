@@ -1,0 +1,7 @@
+fixed, in place: 4 [abc] [Xefg] [hi]
+callback assigns: 2 [a] [new] [ccc]
+pointed: [new] [dll] [dddd]
+record: 5 2 [Xp] [qqqqq] 7
+redim in callback: 10 3 [dddd]
+empty element: True True 0 []
+ByVal element: 4 [dll] [Xddd]

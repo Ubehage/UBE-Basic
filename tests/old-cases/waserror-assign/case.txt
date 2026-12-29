@@ -1,0 +1,4 @@
+# WasError can only be read.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = WasError

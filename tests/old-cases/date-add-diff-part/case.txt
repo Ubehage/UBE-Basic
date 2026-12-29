@@ -1,0 +1,8 @@
+# DateAdd, DateDiff and DatePart at their edges: every interval, numbers with fractions, months at a month's
+# end, dates before 1899-12-30, the limits of the dates, bad intervals and week settings. This program's lines
+# ran in real VB6 (2026-12-11, da-DK); its output is the expected output. Left out, as UBE differs on purpose
+# (date-add-diff-part-differences): counts beyond a Long, DateDiff("n", -0.5, 0.5), DatePart's ISO week of
+# 2003-12-29 and 2007-12-31; and what depends on the PC (week settings 0) or is refused (a String for Number).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

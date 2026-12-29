@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/first-class.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Your first class - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/first-class.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Your first class</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Define a class and create instances of it.</p>
+<!-- body -->
+<section id="overview">
+<p>A Collection can store any values, but it has no knowledge of what they represent. If your program works with dogs, books or bank accounts, you want objects that represent dogs, books and bank accounts. To define such objects, you write a class.</p>
+<p>Each class has its own file, a <strong>class module</strong>, with the extension <code>.cls</code>. A program with a class therefore consists of at least two files, and needs a <a href="../learn/several-files.html">project file</a> that lists them.</p>
+</section>
+<section><h2 id="write">1. Write the class</h2>
+<p>This class represents a step counter that is worn on the wrist. Each counter stores the name of its owner and the number of steps it has counted.</p>
+<p class="file-name">StepCounter.cls</p>
+<pre data-example="main" data-file="StepCounter.cls"><code>Option Explicit
+
+Public Owner As String          ' can be read and set from other modules
+Private mSteps As Long          ' accessible only within this class
+
+' A method that performs an action
+Public Sub Walk(ByVal Steps As Long)
+    mSteps = mSteps + Steps
+End Sub
+
+' A method that returns a value
+Public Function Kilometers() As Double
+    Kilometers = mSteps * 0.7 / 1000
+End Function
+
+Public Function Report() As String
+    Report = Owner &amp; " walked " &amp; mSteps &amp; " steps, " &amp; Kilometers &amp; " km"
+End Function</code></pre>
+<p>The class contains no <code>Sub Main</code>. A class is not executed itself; it defines the data and the procedures that every counter has.</p>
+</section>
+<section><h2 id="use">2. Create objects of the class</h2>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Mine As StepCounter, Yours As StepCounter
+
+    Console.Show
+    Set Mine = New StepCounter
+    Set Yours = New StepCounter
+    Mine.Owner = "Ida"
+    Yours.Owner = "Omar"
+
+    Mine.Walk 3000
+    Yours.Walk 5000
+    Mine.Walk 1500
+
+    Console.WriteLine Mine.Report
+    Console.WriteLine Yours.Report
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Ida walked 4500 steps, 3.15 km
+Omar walked 5000 steps, 3.5 km</code></pre>
+<p>There is one class, but there are two objects. Each object has its own <code>Owner</code> and its own <code>mSteps</code>, so <code>Mine.Walk</code> does not change the steps of <code>Yours</code>.</p>
+</section>
+<section><h2 id="project">3. The project file</h2>
+<p>The project file lists the files of the program. Create a text file with the name <code>Steps.ube</code>:</p>
+<pre class="plain"><code>Type=Exe
+Class=StepCounter; StepCounter.cls
+Module=Main; Main.bas
+Startup="Sub Main"
+Name="Steps"
+Console=Yes</code></pre>
+<p>A <code>Class=</code> line adds a class module, in the same way as a <code>Module=</code> line adds a standard module. Build the program with <code>ube Steps.ube Steps.exe</code> and run it with <code>.\Steps</code>.</p>
+<p>The class file needs only the lines shown above. A class file that was saved by VB6 begins with a header of additional lines, such as <code>VERSION 1.0 CLASS</code> and <code>Attribute VB_Name = "StepCounter"</code>. UBE also reads these; <a href="../objects/classes.html">Class modules</a> explains them.</p>
+</section>
+<section><h2 id="inside">Public and private members</h2>
+<dl>
+<dt><code>Public</code></dt><dd>The member can be used from every module, through a reference to an object: <code>Mine.Owner</code>.</dd>
+<dt><code>Private</code></dt><dd>The member can be used only by the code of the class. If <code>Main.bas</code> contains <code>Mine.mSteps</code>, the compiler reports <code>StepCounter has no member mSteps</code>.</dd>
+</dl>
+<p>Because <code>mSteps</code> is private, <code>Walk</code> is the only way to change it. If the number is ever wrong, the error must be in the class and not in the rest of the program. This is called <strong>encapsulation</strong>: keep the data of a class private, and make public only what other modules need.</p>
+<p>The prefix <code>m</code> in <code>mSteps</code> is a naming convention for module-level variables, also used in <a href="../learn/scope.html#module">Scope and lifetime of variables</a>. It has no meaning to the compiler.</p>
+</section>
+<section><h2 id="me">The Me keyword</h2>
+<p>The code of <code>Walk</code> exists once, but it runs for both counters. Within the class, <code>mSteps</code> always means the variable of the object whose method was called. <a href="../reference/me.html">Me</a> is a reference to that object. Use it when the code of a class needs to refer to the object itself, for example to pass it as an argument.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Add a method <code>Reset</code> that sets the number of steps to 0.</li>
+<li>Change <code>Walk</code> so that it ignores negative numbers.</li>
+<li>Add several counters to a Collection, and write the report of each one in a <code>For Each</code> loop.</li>
+</ul>
+<p>Next: <a href="../learn/properties.html">Properties</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/objects.html">&larr; Objects</a><a class="next" href="../learn/properties.html">Properties &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

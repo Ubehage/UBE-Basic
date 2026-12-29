@@ -1,0 +1,8 @@
+# Oct and Oct$ (T19.11), VB6 measured 2026-12-13 (scratchpad m/oct1): as Hex in base 8; a negative variable gives
+# its type's digits; Null gives Null (stored into a String: error 94), Oct$ of Null error 94. VB6's output but for
+# UBE's rules for Hex (owner, 2026-12-10): a calculated value is a LongLong (Oct$(-D) 22 digits, VB6 a Long), and a
+# Double or Variant beyond a Long is a LongLong (VB6: error 6 for 3e9).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

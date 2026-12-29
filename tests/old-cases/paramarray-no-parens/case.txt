@@ -1,0 +1,4 @@
+# VB6: ParamArray must be declared as an array of Variant (measured 2026-12-12).
+compiler-exit = 1
+message = {source}(1,18): error:
+message = A ParamArray is an array of Variant: write A() As Variant, or A() (VB6: ParamArray must be declared as an array of Variant).

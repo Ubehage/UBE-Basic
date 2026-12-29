@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/own-collection.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Writing a collection class - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/own-collection.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Writing a collection class</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Write a class that contains objects and supports For Each.</p>
+<!-- body -->
+<section id="overview">
+<p>A <a href="../reference/collection.html">Collection</a> accepts values of any type. If you add a string to a collection of books by mistake, no error occurs until the program later uses the item as a book. In this lesson, you write a collection class that accepts only books, has additional methods for them, and supports <code>For Each</code> like a Collection.</p>
+</section>
+<section><h2 id="wrap">Wrapping a Collection in a class</h2>
+<p>You do not have to implement the list yourself. The class contains a private Collection and provides only the members that other code should use. Such a class is called a <strong>wrapper</strong>.</p>
+<p class="file-name">Book.cls</p>
+<pre data-example="main" data-file="Book.cls"><code>Option Explicit
+
+Public Title As String
+Public Author As String
+Public Pages As Long</code></pre>
+<p class="file-name">Shelf.cls</p>
+<pre data-example="main" data-file="Shelf.cls"><code>Option Explicit
+
+Private mBooks As Collection
+
+Private Sub Class_Initialize()
+    Set mBooks = New Collection
+End Sub
+
+' Creates a book, adds it to the shelf and returns it
+Public Function Add(ByVal Title As String, ByVal Author As String, _
+        ByVal Pages As Long) As Book
+    Dim B As Book
+    Set B = New Book
+    B.Title = Title
+    B.Author = Author
+    B.Pages = Pages
+    mBooks.Add B, Title                 ' the title is the key
+    Set Add = B
+End Function
+
+Public Property Get Count() As Long
+    Count = mBooks.Count
+End Property
+
+' Default member: called for MyShelf(1) and MyShelf("Emma")
+Public Property Get Item(ByVal Which As Variant) As Book
+Attribute Item.VB_UserMemId = 0
+    Set Item = mBooks(Which)
+End Property
+
+' Called by For Each
+Public Property Get NewEnum() As IUnknown
+Attribute NewEnum.VB_UserMemId = -4
+    Set NewEnum = mBooks.[_NewEnum]
+End Property
+
+' A member that a Collection does not have
+Public Function TotalPages() As Long
+    Dim B As Book
+    For Each B In mBooks
+        TotalPages = TotalPages + B.Pages
+    Next B
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Mine As Shelf, B As Book
+
+    Console.Show
+    Set Mine = New Shelf
+    Mine.Add "Emma", "Austen", 474
+    Mine.Add "Dracula", "Stoker", 418
+    Mine.Add "Kim", "Kipling", 288
+
+    Console.WriteLine "Second: " &amp; Mine(2).Title
+    Console.WriteLine "Emma is by " &amp; Mine("Emma").Author
+    For Each B In Mine
+        Console.WriteLine B.Title &amp; ", " &amp; B.Pages &amp; " pages"
+    Next B
+    Console.WriteLine Mine.Count &amp; " books, " &amp; Mine.TotalPages &amp; " pages"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Second: Dracula
+Emma is by Austen
+Emma, 474 pages
+Dracula, 418 pages
+Kim, 288 pages
+3 books, 1180 pages</code></pre>
+</section>
+<section><h2 id="lines">The Attribute lines</h2>
+<p>Two lines in the class begin with <a href="../reference/attribute.html">Attribute</a>. An attribute gives the compiler additional information about a procedure, and is written directly after the first line of that procedure:</p>
+<dl>
+<dt><code>Attribute Item.VB_UserMemId = 0</code></dt><dd>Makes <code>Item</code> the default member, so that <code>Mine(2)</code> is short for <code>Mine.Item(2)</code>.</dd>
+<dt><code>Attribute NewEnum.VB_UserMemId = -4</code></dt><dd>Makes <code>NewEnum</code> the member that <code>For Each</code> calls. It returns an <strong>enumerator</strong>, an object that returns the items one at a time. Its type, <code>IUnknown</code>, can refer to an object of any class.</dd>
+</dl>
+<p>You do not have to write an enumerator. The private Collection already provides one through its member <code>[_NewEnum]</code>, and <code>NewEnum</code> returns it. The square brackets are required because the name begins with an underscore. You can use the same two procedures in any other collection class; only the name of the private Collection and the type of <code>Item</code> differ.</p>
+<p>Note also that <code>Add</code> returns an object. The return value of such a function must be assigned with <code>Set</code>.</p>
+</section>
+<section><h2 id="gain">Advantages of a collection class</h2>
+<ul>
+<li>The collection can contain only books, because <code>Add</code> creates them itself.</li>
+<li><code>Mine(2)</code> returns a <code>Book</code>, so the compiler checks the names of the members you use with it.</li>
+<li>The class can have methods of its own, for example to add up the pages, to find the thickest book or to save the list in a file.</li>
+<li>Other modules do not depend on how the books are stored, so you can change this later.</li>
+</ul>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Add a method <code>Remove</code>.</li>
+<li>Add a function <code>Thickest</code> that returns the book with the most pages.</li>
+<li>Add the same title twice. Handle error 457 in <code>Add</code>, and raise an error with a more helpful description.</li>
+</ul>
+<p>Next: <a href="../learn/late-binding.html">Late binding</a>. For more information, see <a href="../objects/enumeration.html">Supporting For Each</a> and <a href="../objects/default-members.html">Default members</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/interfaces.html">&larr; Interfaces and polymorphism</a><a class="next" href="../learn/late-binding.html">Late binding &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

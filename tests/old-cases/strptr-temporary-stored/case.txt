@@ -1,0 +1,6 @@
+# StrPtr of a number stored is refused (0.0.285): its text would be a new String, gone before the address is used;
+# only as a call's argument does it get a copy that lives until the call returns.
+compiler-exit = 1
+message = {source}(3,14): error:
+message = StrPtr needs a String variable: this is a Long
+message = only as an argument of a call

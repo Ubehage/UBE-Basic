@@ -1,0 +1,4 @@
+# Asm Uses (T44): a word that is no register is an error at it, shown as written.
+compiler-exit = 1
+message = {source}(2,17): error:
+message = Count is not a register

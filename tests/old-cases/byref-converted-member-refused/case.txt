@@ -1,0 +1,4 @@
+# A member of another kind passed itself for a ByRef parameter stays refused (VB6: ByRef argument type mismatch,
+# measured 2026-12-20 for a Long member and a ByRef Integer); in parentheses it goes as a converted copy (0.0.286).
+compiler-exit = 1
+message = {source}(10,10): error: ByRef argument type mismatch: Name is String, but N of SLng is a ByRef Long

@@ -1,0 +1,4 @@
+# @ after a hex number is refused (VB6: Syntax error; measured 2026-12-11).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = A hex or octal number is a whole number

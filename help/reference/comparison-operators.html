@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/comparison-operators.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Comparison operators - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/comparison-operators.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Comparison operators</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Compare numbers, strings and dates.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>result = value1 operator value2</code></pre>
+<table>
+<tr><th>Operator</th><th><code>True</code> if</th></tr>
+<tr><td><code>=</code></td><td><code>value1</code> is equal to <code>value2</code></td></tr>
+<tr><td><code>&lt;&gt;</code></td><td><code>value1</code> is not equal to <code>value2</code></td></tr>
+<tr><td><code>&lt;</code></td><td><code>value1</code> is less than <code>value2</code></td></tr>
+<tr><td><code>&gt;</code></td><td><code>value1</code> is greater than <code>value2</code></td></tr>
+<tr><td><code>&lt;=</code></td><td><code>value1</code> is less than or equal to <code>value2</code></td></tr>
+<tr><td><code>&gt;=</code></td><td><code>value1</code> is greater than or equal to <code>value2</code></td></tr>
+</table>
+<dl>
+<dt><code>result</code></dt><dd>A <a href="../reference/boolean.html">Boolean</a>: <code>True</code> or <code>False</code>. If either operand is <a href="../language/null.html">Null</a>, the result is Null.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><strong>Numbers</strong> are compared by value, regardless of their types.</li>
+<li><strong>Strings</strong> are compared character by character. A string that comes first in this order is the smaller one: "10" is less than "9", because "1" comes before "9". The comparison is case-sensitive unless the module contains <a href="../reference/option-compare.html">Option Compare Text</a>. See <a href="../language/text-comparison.html">Comparing and sorting strings</a>.</li>
+<li><strong>Dates:</strong> the earlier date is the smaller value.</li>
+<li><strong>A string and a number:</strong> the string is converted to a number. If it does not contain a number, error 13 (Type mismatch) occurs.</li>
+<li><strong>Objects</strong> are compared with <a href="../reference/is.html">Is</a>, not with <code>=</code>.</li>
+<li>To test whether a value is within a range, use two comparisons: <code>x &gt;= 1 And x &lt;= 10</code>. The compiler accepts <code>1 &lt;= x &lt;= 10</code>, but this expression compares <code>True</code> or <code>False</code> with 10.</li>
+</ul>
+<h3>Floating-point numbers</h3>
+<p>A Double cannot represent 0.1 exactly, so <code>0.1 + 0.2 = 0.3</code> is <code>False</code>. Test whether the difference is small, or use <a href="../reference/currency.html">Currency</a> or <a href="../reference/decimal.html">Decimal</a>, which store such numbers exactly: <code>0.1@ + 0.2@ = 0.3@</code> is <code>True</code>.</p>
+<p>A <a href="../reference/single.html">Single</a> and a Double are compared as Single. A Currency and a Double are compared as Currency.</p>
+<h3>Variants</h3>
+<ul>
+<li>If two <a href="../reference/variant.html">Variants</a> are compared and one contains a number and the other a string, they are never equal, not even 5 and "5". The number is always the smaller value.</li>
+<li>If a Variant that contains a string is compared with a numeric variable, the string is converted to a number. A string that is not a number is treated as greater than every number, without an error.</li>
+<li>A Variant that is Empty is equal to both 0 and "".</li>
+</ul>
+<h3>Not yet implemented</h3>
+<p>The alternative spellings <code>&gt;&lt;</code>, <code>=&lt;</code> and <code>=&gt;</code> of earlier versions of BASIC are not yet implemented. Write <code>&lt;&gt;</code>, <code>&lt;=</code> and <code>&gt;=</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program compares order amounts with a limit. It then shows the difference between comparing numbers and strings, and the effect of rounding errors.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Amount As Variant, Total As Double
+
+    Console.Show
+    For Each Amount In Array(40, 100, 250)
+        If Amount &gt;= 100 Then
+            Console.WriteLine Amount &amp; ": free delivery"
+        Else
+            Console.WriteLine Amount &amp; ": delivery costs 5"
+        End If
+    Next Amount
+
+    Console.WriteLine "Numbers: " &amp; (10 &gt; 9)
+    Console.WriteLine "Texts:   " &amp; ("10" &gt; "9")
+
+    Total = 0.1 + 0.2
+    Console.WriteLine "Equal:   " &amp; (Total = 0.3)
+    Console.WriteLine "Nearly:  " &amp; (Abs(Total - 0.3) &lt; 0.000001)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>40: delivery costs 5
+100: free delivery
+250: free delivery
+Numbers: True
+Texts:   False
+Equal:   False
+Nearly:  True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/if.html">If...Then...Else</a><a href="../reference/select-case.html">Select Case</a><a href="../reference/strcomp.html">StrComp</a><a href="../reference/like.html">Like</a><a href="../language/text-comparison.html">Comparing and sorting strings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/concatenation-operator.html">&larr; &amp;</a><a class="next" href="../reference/like.html">Like &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

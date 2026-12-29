@@ -1,0 +1,5 @@
+# A Long128 in a Variant keeps its low 64 bits where the number goes and its high 64 bits where text goes;
+# reading it back joins them. Values whose halves have every sign: -1, 2^64 - 1, 2^64, 2^63, -2^63 - 1,
+# -2^63 and the smallest Long128 + 1 come back the same, as text, as a Double and through arithmetic.
+compiler-exit = 0
+program-exit = 127

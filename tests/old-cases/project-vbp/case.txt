@@ -1,0 +1,4 @@
+# A VB6 project file (.vbp) is read the same way.
+source = Program.vbp
+compiler-exit = 0
+program-exit = 1

@@ -1,0 +1,4 @@
+# An array of records of another Type (VB6: Type mismatch: array or user-defined type expected).
+compiler-exit = 1
+message = {source}(11,5): error:
+message = Type mismatch

@@ -1,0 +1,4 @@
+# A member called with () (VB6: Expected array).
+compiler-exit = 1
+message = {source}(6,21): error:
+message = constant

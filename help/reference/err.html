@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/err.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Err object - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/err.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Errors</p>
+<header class="page-head"><h1>Err object</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Contains information about the last run-time error, and raises errors.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Err.property
+Err.Raise number [, source] [, description] [, helpFile] [, helpContext]
+Err.Clear</code></pre>
+<table>
+<tr><th>Member</th><th>Description</th></tr>
+<tr><td><code>Number</code></td><td>The number of the error, or 0 if there is none. <code>Number</code> is the default member, so <code>Err</code> alone means <code>Err.Number</code>.</td></tr>
+<tr><td><code>Description</code></td><td>The error message.</td></tr>
+<tr><td><code>Source</code></td><td>The origin of the error. The default is the name of the project.</td></tr>
+<tr><td><code>HelpFile</code>, <code>HelpContext</code></td><td>A help file and the ID of a topic in it. Empty and 0 unless the program sets them.</td></tr>
+<tr><td><code>LastDllError</code></td><td>The system error code after the last call of a procedure declared with <a href="../reference/declare.html">Declare</a>. Read-only.</td></tr>
+<tr><td><code>Raise</code></td><td>Raises an error.</td></tr>
+<tr><td><code>Clear</code></td><td>Clears all properties of <code>Err</code>.</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Err</code> describes one error. It is cleared by <code>Err.Clear</code>, by every <a href="../reference/on-error.html">On Error</a> statement, by <a href="../reference/resume.html">Resume</a>, and when a procedure returns from inside its error handler. A statement that succeeds does not clear it.</li>
+<li>Assigning a new value to <code>Number</code> also sets <code>Description</code> to the message for that number.</li>
+<li>Each <a href="../threads/index.html">thread</a> has its own <code>Err</code> object.</li>
+</ul>
+<h3>Err.Raise</h3>
+<dl>
+<dt><code>number</code></dt><dd>A number from 1 to 65535, or a negative number. 0 and numbers above 65535 raise error 5 instead.</dd>
+<dt><code>source</code></dt><dd>A name that identifies the origin of the error, such as <code>"Shop.Order"</code>.</dd>
+<dt><code>description</code></dt><dd>The error message. The default is the message that belongs to the number. A positive number without a message has the default "Application-defined or object-defined error", and a negative number has "Automation error". Always specify a description for errors based on <code>vbObjectError</code>.</dd>
+</dl>
+<ul>
+<li>For your own errors, add a number from 513 to 65535 to <code>vbObjectError</code>, which is -2147221504. Such numbers never conflict with those of UBE. <code>Err.Number - vbObjectError</code> returns your original number.</li>
+<li>Use <a href="../reference/named-arguments.html">named arguments</a> to omit some of the arguments: <code>Err.Raise Number:=513, Description:="Too late"</code>.</li>
+<li>In an error handler, <code>Err.Raise Err.Number, , Err.Description</code> passes the same error to the caller.</li>
+</ul>
+<h3>Err.LastDllError</h3>
+<p>A system function that fails does not raise an error in UBE. Its return value indicates the failure, and <code>LastDllError</code> contains the error code: the value of <code>GetLastError</code> on Windows, and of <code>errno</code> on Linux. Read it immediately after the call. Only <code>Err.Clear</code> and the next call of a declared procedure change it.</p>
+<h3>Differences from VB6</h3>
+<p><code>Description</code> always matches the number; in VB6, it can retain the message of an earlier error. The default of <code>HelpContext</code> is 0, because UBE has no equivalent of the VB6 help file.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program validates orders. An invalid order raises an error with a number, a source and a description.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Const ERR_STOCK As Long = vbObjectError + 513
+
+Private Sub Order(ByVal Item As String, ByVal Count As Long)
+    If Count &lt;= 0 Then Err.Raise 5, "Order"
+    If Count &gt; 10 Then
+        Err.Raise ERR_STOCK, "Order", "Only 10 of " &amp; Item &amp; " left"
+    End If
+    Console.WriteLine "Ordered " &amp; Count &amp; " " &amp; Item
+End Sub
+
+Private Sub Try1(ByVal Item As String, ByVal Count As Long)
+    On Error Resume Next
+    Order Item, Count
+    If Err.Number = 0 Then Exit Sub
+    If Err.Number = ERR_STOCK Then
+        Console.WriteLine "Error of our own: " &amp; Err.Description
+    Else
+        Console.WriteLine Err.Number &amp; " in " &amp; Err.Source &amp; ": " _
+            &amp; Err.Description
+    End If
+    Err.Clear
+End Sub
+
+Sub Main()
+    Console.Show
+    Try1 "lamps", 2
+    Try1 "lamps", 25
+    Try1 "lamps", 0
+    Console.WriteLine "Err is now " &amp; Err.Number
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Ordered 2 lamps
+Error of our own: Only 10 of lamps left
+5 in Order: Invalid procedure call or argument
+Err is now 0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/errors.html">How errors work</a><a href="../reference/on-error.html">On Error</a><a href="../reference/lasterror.html">LastError object</a><a href="../tables/error-numbers.html">Error numbers</a><a href="../objects/errors.html">Errors in objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/resume.html">&larr; Resume</a><a class="next" href="../reference/lasterror.html">LastError object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

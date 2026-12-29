@@ -1,0 +1,13 @@
+never Object() 8201
+redim Object() 8201
+filled Object()
+fixed Object()
+object Object()
+function Object()
+redimas Object()
+byref Object() 8201
+fixedref Object() 8201
+direct Object() Object() Object()
+copy Object()
+erased Object()
+array Variant() Thing

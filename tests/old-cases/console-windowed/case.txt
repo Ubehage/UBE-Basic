@@ -1,0 +1,8 @@
+# A single source file makes a windowed program (owner, 2026-12-13: only Console=Yes makes a console one). Its
+# standard output and input given to it (pipes here) are used by Console.Show: no console window opens.
+source = Program.bas
+compiler-exit = 0
+program-exit = 0
+program-input = input.txt
+program-output = expected.txt
+program-subsystem = windows

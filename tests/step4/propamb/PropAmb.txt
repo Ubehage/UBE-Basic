@@ -1,0 +1,2 @@
+tests/step4/propamb\PropMain.bas(8): error: the name Twin is in more than one module; give the module name
+tests/step4/propamb\PropMain.bas(12): error: the name Twin is in more than one module; give the module name

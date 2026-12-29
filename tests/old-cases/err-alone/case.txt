@@ -1,0 +1,4 @@
+# Err alone is no statement.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = Err

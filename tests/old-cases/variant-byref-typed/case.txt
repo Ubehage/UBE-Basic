@@ -1,0 +1,17 @@
+# A typed variable passed to a ByRef Variant parameter is passed itself (VB6): the Variant has the variable's
+# type, a store into it changes the variable at once, converted (7 from "7", 2 from 2.5) or failing with
+# VB6's error (13, 6, 94; Set or Mid on a Long 13, a value into an object 438) that leaves it unchanged;
+# passed on to another Variant parameter it is still the variable. Every type, elements (also of a dynamic
+# array), a record's members, a module variable, Call, a Function, Optional, a class's method. A field of
+# an object, a variable in parentheses and a Property Let's value go as copies. An object variable gets
+# the new object when the procedure returns (VB6: its old one ends then). A variable the procedure changes by
+# its own name is read through the parameter at once (Alias: "[99]"; measured in VB6 in a program of its own).
+# VB6 output, measured 2026-12-12 (with a Console module that writes a file), with two corrections:
+# - the object of a failed Set V = New Kid (V a Long passed itself) ends at once ("  end " before
+#   "  set object"); VB6 keeps it until the program ends;
+# - the store that fails without a handler (StoreNoTrap) only skips its statement, by UBE's silent rule
+#   (LANGUAGE.md: "  not here", then "after 1 13"); VB6 ends the program there.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,3 @@
+# On Error Resume Next and GoTo 0 in Sub Main, many times.
+compiler-exit = 0
+program-exit = 0

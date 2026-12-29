@@ -1,0 +1,4 @@
+# AddressOf (T42) of parentheses after the name is refused with a message.
+compiler-exit = 1
+message = {source}(3,18): error:
+message = AddressOf takes the name of a Sub or Function alone, without parentheses or arguments.

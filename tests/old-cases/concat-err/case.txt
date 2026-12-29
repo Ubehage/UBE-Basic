@@ -1,0 +1,4 @@
+# Err in & (VB6: e13).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

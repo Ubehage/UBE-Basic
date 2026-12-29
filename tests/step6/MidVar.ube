@@ -1,0 +1,5 @@
+Name="MidVar"
+Startup="Sub Main"
+Module=MidVar; MidVar.bas
+Class=Thing; Thing.cls
+Class=AnyThing; AnyThing.cls

@@ -1,0 +1,5 @@
+# A dynamic array of records with Strings: ReDim gives empty records, Preserve keeps them (the new ones after
+# shrinking and growing are empty), whole records copied in and out, two dimensions, With on an element
+# (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 130034397

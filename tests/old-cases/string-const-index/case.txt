@@ -1,0 +1,5 @@
+# A String constant as an index is read as a whole number when the program runs (0.0.280, VB6; refused until
+# then).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

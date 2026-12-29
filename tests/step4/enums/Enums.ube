@@ -1,0 +1,6 @@
+Type=Exe
+Module=EnumMain; EnumMain.bas
+Module=EnumMod; EnumMod.bas
+Class=EnumCls; EnumCls.cls
+Name="Enums"
+Console=Yes

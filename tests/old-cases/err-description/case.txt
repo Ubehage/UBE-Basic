@@ -1,0 +1,5 @@
+# Err.Description gives a String (T17.5); as a condition it is read as a Boolean (0.0.280, VB6; refused until
+# then).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

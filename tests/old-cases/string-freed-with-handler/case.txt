@@ -1,0 +1,5 @@
+# A procedure with a handler frees its Strings too: 2 million calls in 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

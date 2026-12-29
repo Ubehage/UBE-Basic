@@ -1,0 +1,3 @@
+# Hex up to 4 digits is an Integer, read as 16 bits with a sign (VB6: &HFFFF = -1, &H8000 = -32768).
+compiler-exit = 0
+program-exit = 100

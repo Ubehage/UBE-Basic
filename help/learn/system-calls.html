@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/system-calls.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Calling system functions - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/system-calls.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Going further</p>
+<header class="page-head"><h1>Calling system functions</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Call functions of Windows or Linux with Declare.</p>
+<!-- body -->
+<section id="overview">
+<p>Windows and Linux provide thousands of functions that every program can call, for example to pause execution, to determine the amount of memory or to read the name of the user. The functions of an operating system are called its <strong>API</strong> (application programming interface). If UBE has no function for a task, the operating system probably has one. You declare it with a <a href="../reference/declare.html">Declare</a> statement and then call it like a procedure of your own.</p>
+</section>
+<section><h2 id="first">Declaring and calling a function</h2>
+<p>This program pauses for half a second. UBE has no statement for this, but both operating systems have a function.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+#If Win32 Then
+Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
+#Else
+Private Declare Function usleep Lib "libc.so.6" (ByVal Micro As Long) As Long
+#End If
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Wait for it ..."
+    Pause 500
+    Console.WriteLine "Now!"
+End Sub
+
+Sub Pause(ByVal Milliseconds As Long)
+#If Win32 Then
+    Sleep Milliseconds
+#Else
+    usleep Milliseconds * 1000
+#End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Wait for it ...
+Now!</code></pre>
+<p>The parts of the <code>Declare</code> statement are:</p>
+<dl>
+<dt><code>Sleep</code></dt><dd>The name of the function. It must be written exactly as in the documentation of the operating system, because these names are case-sensitive.</dd>
+<dt><code>Lib "kernel32"</code></dt><dd>The <a href="../about/glossary.html#shared-library">shared library</a> that contains the function: a DLL on Windows, an <code>.so</code> file on Linux.</dd>
+<dt><code>(ByVal Milliseconds As Long)</code></dt><dd>The parameters of the function. They are described in the documentation of the operating system.</dd>
+</dl>
+<p><a href="../reference/conditional-if.html">#If</a> selects the code that is compiled for each operating system. If your program is intended only for Windows, omit the Linux part.</p>
+</section>
+<section><h2 id="text">Functions that return a string</h2>
+<p>A system function cannot return a String in the way that a function of your own does. Instead, you pass a string that is long enough, called a <strong>buffer</strong>, and the function writes its result into it. This program retrieves the path of the Windows folder:</p>
+<pre data-example="text" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Declare Function GetWindowsDirectoryA Lib "kernel32" _
+    (ByVal Buffer As String, ByVal Size As Long) As Long
+
+Sub Main()
+    Dim Room As String, Used As Long
+
+    Console.Show
+    Room = Space$(260)                  ' a buffer of 260 characters
+    Used = GetWindowsDirectoryA(Room, Len(Room))
+    Console.WriteLine "Windows is in " &amp; Left$(Room, Used)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="text" data-varies><code>Windows is in C:\WINDOWS</code></pre>
+<p>The path can be different on your computer. The function returns the number of characters that it has written, and <a href="../reference/left.html">Left$</a> extracts them from the buffer. If you forget to create the buffer, the function writes to memory that does not belong to the string, and the program may crash.</p>
+</section>
+<section><h2 id="types">Functions that return several values</h2>
+<p>Some functions store their results in a <a href="../reference/type.html">user-defined type</a> that you pass by reference. This function returns information about the memory of the computer:</p>
+<pre data-example="memory" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Type MEMORYSTATUSEX
+    Length As Long
+    Load As Long
+    TotalPhys As LongLong
+    AvailPhys As LongLong
+    TotalPage As LongLong
+    AvailPage As LongLong
+    TotalVirtual As LongLong
+    AvailVirtual As LongLong
+    AvailExtended As LongLong
+End Type
+
+Private Declare Function GlobalMemoryStatusEx Lib "kernel32" _
+    (ByRef Info As MEMORYSTATUSEX) As Long
+
+Sub Main()
+    Dim Info As MEMORYSTATUSEX
+
+    Console.Show
+    Info.Length = LenB(Info)            ' the function requires the size
+    If GlobalMemoryStatusEx(Info) = 0 Then
+        Console.WriteLine "It failed, with error " &amp; Err.LastDllError
+    Else
+        Console.WriteLine "Memory: " &amp; Info.TotalPhys \ 1048576 &amp; " MB"
+        Console.WriteLine "In use: " &amp; Info.Load &amp; " percent"
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="memory" data-varies><code>Memory: 32680 MB
+In use: 33 percent</code></pre>
+<p>The numbers depend on the computer and on the programs that are running.</p>
+</section>
+<section><h2 id="errors">Error handling</h2>
+<p>System functions do not raise run-time errors. A function indicates in its return value that it has failed, and <a href="../reference/err.html">Err.LastDllError</a> then contains the error code of the operating system. Read it immediately after the call. UBE itself raises an error only if it cannot find the library (error 53) or the function in the library (error 453).</p>
+</section>
+<section><h2 id="care">Avoiding crashes</h2>
+<p>The compiler checks the types in calls of your own procedures. For a system function it can only rely on your <code>Declare</code> statement. If the statement is wrong, the program may crash without an error message, and <a href="../reference/on-error.html">On Error</a> cannot handle this. Therefore:</p>
+<ul>
+<li>Save your work before you run the program.</li>
+<li>Use <a href="../reference/longptr.html">LongPtr</a> for every memory address and every <strong>handle</strong> (a number with which the operating system identifies a window, file or other system object). In a 64-bit program, a <code>Long</code> is too small for them.</li>
+<li>Check <code>ByVal</code> and <code>ByRef</code> carefully. Errors in these are the most common cause of crashes.</li>
+<li>Collect the system calls in one module, and write a small procedure for each, such as <code>Pause</code> above. The rest of the program then does not depend on them.</li>
+</ul>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a program that counts down from 5, one number per second.</li>
+<li>Declare the function <code>GetTickCount64</code> in <code>kernel32</code>. It has no parameters and returns a <code>LongLong</code>: the number of milliseconds since the computer was started. How many hours is that?</li>
+</ul>
+<p>Next: <a href="../learn/speed.html">Optimizing a program</a>. For the rules about parameters, see <a href="../system/passing-values.html">Passing arguments to a DLL</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/threads.html">&larr; Threads</a><a class="next" href="../learn/speed.html">Optimizing a program &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

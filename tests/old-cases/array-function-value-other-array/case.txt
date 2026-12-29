@@ -1,0 +1,4 @@
+# A Function's array of Longs takes no array of Integers (VB6, measured 2026-12-13: Can't assign to array).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = Numbers is an array of Long; only an array of Long can be stored in it; T is an array of Integer (VB6: Can't assign to array).

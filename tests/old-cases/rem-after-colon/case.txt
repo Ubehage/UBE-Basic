@@ -1,0 +1,4 @@
+# Rem after a colon starts a comment, as at the start of a line (0.0.110; VB6 measured 2026-12-12).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

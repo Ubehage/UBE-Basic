@@ -1,0 +1,6 @@
+# -d gives constants of conditional compilation on the command line, as VB6's /d does (agents' decision: written
+# -d Name=number:Name=number; whole numbers in the LongLong range, where VB6 takes Integers). The names ignore case.
+arguments = {source} {output} -d debug=1:LEVEL=-2:Big=9223372036854775807
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

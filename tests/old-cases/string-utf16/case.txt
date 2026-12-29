@@ -1,0 +1,4 @@
+# Characters are UTF-16 (LANGUAGE.md): A, e acute, the euro sign and an emoji (two halves): Len 5.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,3 @@
+# A number that does not fit a ByRef Byte is a run-time error: the call is not made (VB6: compiles).
+compiler-exit = 0
+program-exit = 0

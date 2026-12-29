@@ -1,0 +1,3 @@
+# A run-time error inside a Sub skips only that statement (LANGUAGE.md; VB6 would leave the Sub: 1).
+compiler-exit = 0
+program-exit = 3

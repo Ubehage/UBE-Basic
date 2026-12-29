@@ -1,0 +1,3 @@
+# Resume after an error in a Case item tries the item again.
+compiler-exit = 0
+program-exit = 101

@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/usercontrol.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UserControl - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/usercontrol.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>UserControl</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">The drawing area, properties and events of a user control.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read <code>.ctl</code> files yet.</p></aside>
+<p>A UserControl is the object on which a user control is designed. It is similar to a form without a border: it contains controls, receives events and supports the drawing methods. The guide <a href="../forms/own-controls.html">User controls</a> explains how to create one. In the code of the control, the name <code>UserControl</code> refers to this object. The form or other object on which the control is placed is its container.</p>
+<h3>Lifetime events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Initialize()</code></td><td>The control has been created. Its container is not yet accessible.</td></tr>
+<tr><td><code>InitProperties()</code></td><td>The control is new and has no saved property values. Set the default values here.</td></tr>
+<tr><td><code>ReadProperties(PropBag As PropertyBag)</code></td><td>The control has saved property values. Read them here.</td></tr>
+<tr><td><code>Resize()</code></td><td>The size of the control was set or changed.</td></tr>
+<tr><td><code>Show()</code></td><td>The control becomes visible.</td></tr>
+<tr><td><code>Hide()</code></td><td>The control is hidden, or its form is being closed.</td></tr>
+<tr><td><code>WriteProperties(PropBag As PropertyBag)</code></td><td>The property values must be saved. This event occurs when a form is designed or built, never in the finished program.</td></tr>
+<tr><td><code>Terminate()</code></td><td>The control is destroyed.</td></tr>
+</tbody>
+</table>
+<p>When a form is loaded, the events occur in the order <code>Initialize</code>, <code>Resize</code>, <code>ReadProperties</code>, <code>Resize</code>, then <code>Form_Load</code>. <code>Show</code> occurs when the form is displayed.</p>
+<h3>Other events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>AmbientChanged(PropertyName As String)</code></td><td>A color, the font or the unit of the container has changed. See <a href="../forms/ambientproperties.html">AmbientProperties</a>.</td></tr>
+<tr><td><code>EnterFocus()</code>, <code>ExitFocus()</code></td><td>The control or one of its constituent controls has received the <a href="../about/glossary.html#focus">focus</a>, or the focus has left all of them.</td></tr>
+<tr><td><code>GotFocus()</code>, <code>LostFocus()</code></td><td>The UserControl itself has received or lost the focus. These events occur only if it has no constituent controls that can receive the focus.</td></tr>
+<tr><td><code>AccessKeyPress(KeyAscii As Integer)</code></td><td>The user pressed an access key, or Enter or Esc if the control is the default or cancel button.</td></tr>
+<tr><td><code>HitTest(X As Single, Y As Single, HitResult As Integer)</code></td><td>The container checks whether a point belongs to a windowless control.</td></tr>
+<tr><td><code>Paint()</code></td><td>The control must be redrawn.</td></tr>
+<tr><td><code>AsyncReadComplete</code>, <code>AsyncReadProgress</code></td><td>See <a href="../forms/asyncread.html">AsyncRead</a>.</td></tr>
+<tr><td><code>GetDataMember(DataMember As String, Data As Object)</code></td><td>The records of a data source are requested. See <a href="../forms/databindings.html">DataBindings</a>.</td></tr>
+</tbody>
+</table>
+<h3>Container</h3>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Ambient</code></td><td>The colors, the font and other properties of the container. See <a href="../forms/ambientproperties.html">AmbientProperties</a>.</td></tr>
+<tr><td><code>Extender</code></td><td>The control with the members that the container adds: <code>Name</code>, <code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Visible</code>, <code>TabIndex</code>, <code>Tag</code>, <code>ToolTipText</code> and others.</td></tr>
+<tr><td><code>Parent</code></td><td>The form that contains the control.</td></tr>
+<tr><td><code>ContainedControls</code>, <code>ParentControls</code></td><td>The controls that are placed on the control, and the controls of its container. See <a href="../forms/contained-controls.html">ContainedControls and ParentControls</a>.</td></tr>
+<tr><td><code>ContainerHwnd</code></td><td>LongPtr: the <a href="../about/glossary.html#handle">handle</a> of the container window.</td></tr>
+<tr><td><code>EventsFrozen</code></td><td>Boolean: True if the container currently ignores the events of the control, for example at design time.</td></tr>
+<tr><td><code>Hyperlink</code></td><td>Opens web addresses. See <a href="../forms/hyperlink.html">Hyperlink</a>.</td></tr>
+</tbody>
+</table>
+<h3>Methods</h3>
+<table>
+<thead><tr><th>Method</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Size width, height</code></td><td>Sets the size of the control, in twips.</td></tr>
+<tr><td><code>PropertyChanged name</code></td><td>Reports that a property has a new value that must be saved.</td></tr>
+<tr><td><code>CanPropertyChange(name)</code></td><td>Boolean: returns whether a property that is bound to a database field can be changed now.</td></tr>
+<tr><td><code>AsyncRead</code>, <code>CancelAsyncRead</code></td><td>Start and cancel reading data asynchronously. See <a href="../forms/asyncread.html">AsyncRead</a>.</td></tr>
+<tr><td><code>DataMemberChanged name</code></td><td>Reports that a data source has new records.</td></tr>
+<tr><td><code>SetFocus</code>, <code>Refresh</code>, <code>OLEDrag</code></td><td>As for other controls.</td></tr>
+</tbody>
+</table>
+<h3>Properties that can be set at run time</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>BackStyle</code></td><td>Integer</td><td>0: transparent; the container is visible where nothing is drawn. 1 (default): opaque; the background is filled with <code>BackColor</code>.</td></tr>
+<tr><td><code>BorderStyle</code></td><td>Integer</td><td>0 no border, 1 single border.</td></tr>
+<tr><td><code>AccessKeys</code></td><td>String</td><td>The characters that move the focus to the control when they are pressed with Alt.</td></tr>
+<tr><td><code>MaskPicture</code>, <code>MaskColor</code></td><td>Picture, Long</td><td>If <code>BackStyle</code> is 0: the picture that defines the shape of the control, and the color in the picture that marks the transparent area.</td></tr>
+<tr><td><code>ClipBehavior</code></td><td>Integer</td><td>The clipping of a windowless control. 0: no clipping. 1 (default): drawing is clipped to the shape of the control.</td></tr>
+<tr><td><code>HitBehavior</code></td><td>Integer</td><td>The area that responds to the mouse. 0: only the points that the event <code>HitTest</code> accepts. 1 (default): the shape of the control. 2: all painted areas.</td></tr>
+<tr><td><code>PropertyPages(index)</code></td><td>String</td><td>The names of the <a href="../forms/propertypage.html">property pages</a> of the control.</td></tr>
+</tbody>
+</table>
+<h3>Design-time settings</h3>
+<p>These settings are stored in the <code>.ctl</code> file and cannot be changed at run time.</p>
+<table>
+<thead><tr><th>Setting</th><th>Effect of True</th></tr></thead>
+<tbody>
+<tr><td><code>Alignable</code></td><td>The control has the property <code>Align</code>, which docks it to an edge of the form.</td></tr>
+<tr><td><code>CanGetFocus</code></td><td>The control can receive the focus (default True).</td></tr>
+<tr><td><code>ControlContainer</code></td><td>Other controls can be placed on the control.</td></tr>
+<tr><td><code>DefaultCancel</code></td><td>The control can be the default button or the cancel button of a form.</td></tr>
+<tr><td><code>EditAtDesignTime</code></td><td>The control can be operated in the designer as in a running program.</td></tr>
+<tr><td><code>ForwardFocus</code></td><td>An access key moves the focus to the next control, as with a label.</td></tr>
+<tr><td><code>InvisibleAtRuntime</code></td><td>The control is visible only at design time, like a <a href="../forms/timer-control.html">Timer control</a>.</td></tr>
+<tr><td><code>Windowless</code></td><td>The control has no window of its own and uses fewer resources. Its <code>hWnd</code> is 0, and all its constituent controls must be windowless.</td></tr>
+</tbody>
+</table>
+<p><code>ToolboxBitmap</code> is the picture for the toolbox of a designer, and <code>Public</code> specifies whether other programs can use the control.</p>
+<h3>Members in common with forms</h3>
+<table>
+<thead><tr><th>Members</th><th>Page</th></tr></thead>
+<tbody>
+<tr><td><code>Line</code>, <code>Circle</code>, <code>Print</code>, <code>Cls</code>, <code>AutoRedraw</code> and other drawing members</td><td><a href="../forms/drawing.html">Drawing on forms</a></td></tr>
+<tr><td><code>ScaleMode</code>, <code>ScaleWidth</code>, <code>CurrentX</code> and other scale members</td><td><a href="../forms/scale.html">Scale members</a></td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Font</code></td><td><a href="../forms/appearance.html">Colors and borders</a>, <a href="../forms/font-properties.html">Font properties</a></td></tr>
+<tr><td><code>KeyDown</code>, <code>MouseDown</code>, <code>Click</code> and other input events</td><td><a href="../forms/keyboard-events.html">Keyboard events</a>, <a href="../forms/mouse-events.html">Mouse events and pointer</a></td></tr>
+<tr><td><code>Controls</code>, <code>ActiveControl</code>, <code>KeyPreview</code></td><td><a href="../forms/controls-collection.html">Controls collection</a>, <a href="../forms/form.html">Form</a></td></tr>
+<tr><td><code>OLEDropMode</code> and the OLE drag events</td><td><a href="../forms/ole-drag-members.html">OLE drag members</a></td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Do not use <code>Ambient</code>, <code>Extender</code> or <code>Parent</code> in <code>Initialize</code>. This raises error 398, because the control has not yet been placed on its container.</li>
+<li>In a control created with <code>Controls.Add</code>, the event <code>InitProperties</code> occurs. The control is invisible until you set <code>Visible = True</code>.</li>
+<li>If the control has a property with the same name as a member that the form adds, such as <code>Tag</code>, the member of the form takes precedence. The property of the control is accessible through <code>Object</code>: <code>boxTown.Object.Tag</code>.</li>
+<li>The property <code>Enabled</code> is not added automatically. Declare it in the control, and read and set <code>UserControl.Enabled</code> in its procedures.</li>
+<li>Sizes are rounded to whole pixels. <code>Size</code> causes a <code>Resize</code> event, so do not call it unconditionally in the <code>Resize</code> procedure. That would result in endless <a href="../about/glossary.html#recursion">recursion</a>.</li>
+<li>The border is drawn inside the control. <code>ScaleWidth</code> and <code>ScaleHeight</code> return the size of the remaining area.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>380</td><td><code>BorderStyle</code> was set to a value other than 0 or 1.</td></tr>
+<tr><td>398</td><td><code>Ambient</code>, <code>Extender</code> or <code>Parent</code> was used in <code>Initialize</code>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/own-controls.html">User controls</a><a href="../forms/propertybag.html">PropertyBag</a><a href="../forms/ambientproperties.html">AmbientProperties</a><a href="../forms/contained-controls.html">ContainedControls and ParentControls</a><a href="../forms/component-constants.html">Component constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/own-controls.html">&larr; User controls</a><a class="next" href="../forms/ambientproperties.html">AmbientProperties &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

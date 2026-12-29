@@ -1,0 +1,12 @@
+# Int, Fix, Abs, Sgn, Round, CInt, CSng and CDbl beyond the VB6 measurement (T19.5c; expected values worked out
+# by hand from VB6's rules): a String argument is read as a Double (Abs("-2.5") is 2.5); Round with places of
+# what rounds away entirely (0), of 9.995 (10), at 22 places, of 0.1 + 0.2 as shown (0.3); Round without places
+# halves to even (Round(-1.5) is -2); a Single keeps its type (Round(1.005!, 2) is 1.01); whole numbers stay
+# themselves; the errors: a String that is no number (13), places above 22 (5), CInt outside an Integer (6),
+# CSng of a String too large for a Single (6). Checked in VB6 (2026-12-10): CSng("0.1") / 3 is 3.333334E-02;
+# VB6 gives 9.99 for Round(9.995, 2), 0 for Round(5E-23, 22) and 1 for Round(1.005!, 2), where UBE rounds the
+# number as shown, halves away from zero (owner, 2026-12-10).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

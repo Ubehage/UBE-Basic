@@ -1,0 +1,25 @@
+make 1001C6 0 149 85 4 abc \t 1\r\n\r\n\r\na\r\n
+k 46 0 0
+k 13 13 0
+k 37 0 0
+k 39 0 3
+make 1001C4 0 149 85 4 \r\nbc \t 1\r\n\r\n\r\na\r\n
+k 39 0 3
+make 1001C4 0 149 85 4 \r\n\tbc \t 1\r\n\r\n\r\na\r\n
+k 39 0 2
+make 1001C4 0 149 85 4 \r\n \r\n\t 1\r\n\r\n\r\na\r\n
+k 39 0 2
+k 39 0 2
+make 1001C4 0 149 85 4 \r\n \t1\r\n\r\n\r\na\r\n
+k 39 0 2
+k 39 0 2
+k 39 0 2
+make 1001C4 0 149 85 4 \r\n    \t1\r\n\r\n\r\na\r\n
+k 39 0 2
+k 39 0 2
+k 39 0 2
+make 800144 0 88 96 1 \r\n   iii abcdefghijklmnopqrst \r\n1,234
+k 39 0 2
+k 40 0 1
+k 65 87 0
+k 90 26 2

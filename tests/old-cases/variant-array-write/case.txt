@@ -1,0 +1,9 @@
+# Storing into an element of the array a Variant holds (0.0.176), as VB6 (measured 2026-12-14; VB6's output
+# but lines 15 and 27, where this PC's VB6 writes and reads 2,5 for 2.5): converted to the element's type (13, 6,
+# 94, banker's rounding, True into a Byte 255), two dimensions, String(), Variant() keeps the value's type, an
+# array in an element, nested V(1)(2) = 99 in place (a copy W = V is separate), Set into Object() and
+# Variant(), errors 9, 13, 91; indexes before the value, the bounds check after it.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

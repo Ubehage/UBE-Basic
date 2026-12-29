@@ -1,0 +1,4 @@
+# A project file as VB6 writes it, with modules in other folders (..\), references and sections.
+source = bootstrap\Program.UBE
+compiler-exit = 0
+program-exit = 42

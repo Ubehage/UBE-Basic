@@ -1,0 +1,10 @@
+# Currency against exact arithmetic (T19.6a; made 2026-12-11 by a script with a fixed seed, the expected values
+# worked out with BigInteger): 2017 Doubles stored in a Currency (800 random ones from 1E-8 to 1E+16; 400
+# exactly halfway between two Currencies, each with the Doubles just above and below it; the limits, 1E-320,
+# 1E+300; 47 too large: error 6), 600 products of two Currencies (67 too large), 300 Currencies rounded into a
+# LongLong (100 of them at a half). The same program in VB6 (On Error Resume Next) gave the same output but for
+# two large products, where VB6 is 0.0001 off the exactly rounded value: -9231.9127@ * 23023246613.0454@ (VB6
+# -212548602802205.814, here ...205.8139) and 1762118184.6024@ * -90095.5537@ (VB6 ...592.0424, here ...0423).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

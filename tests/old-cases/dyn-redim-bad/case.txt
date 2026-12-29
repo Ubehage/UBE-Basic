@@ -1,0 +1,4 @@
+# An upper bound below the lower one is error 9: ReDim leaves the array without elements, ReDim Preserve keeps it
+# (VB6, measured 2026-12-09). A bound that fails (division by 0) abandons the statement before anything changes.
+compiler-exit = 0
+program-exit = 5

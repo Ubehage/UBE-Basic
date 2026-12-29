@@ -1,0 +1,3 @@
+# Block If with 0 skips its statements.
+compiler-exit = 0
+program-exit = 0

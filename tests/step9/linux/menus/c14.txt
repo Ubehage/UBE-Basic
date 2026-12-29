@@ -1,0 +1,48 @@
+t3|keys|f10 mv:bar.0 ld mv:A.0 mv:bar.1 mv:bar.2 mv:B.0 lu
+t4|keys|f10 mv:bar.0 ld lu mv:bar.1 mv:B.3 mv:3,3 lu ld
+t5|keys|f10 mv:bar.3 ld lu
+t6|keys|f10 mv:bar.2 ld lu ld lu
+t7|keys|f10 mv:bar.0 ld lu mv:bar.0 ld lu
+t8|keys|f10 mv:bar.0 ld lu mv:A.1 ld lu mv:A.3 ld lu mv:A.4 ld lu w:600 mv:A.0 w:600 mv:A2.1 lu
+t9|keys|f10 mv:bar.1 mv:bar.0 mv:300,140 ld lu
+t10|keys|f10 mv:bar.0 ld lu mv:A.4 w:600 mv:A2.0 mv:A.5 w:600 mv:A2.0 mv:A.0 w:200 mv:A2.0 w:600
+t11|keys|f10 mv:bar.0 ld mv:bar.3 lu
+p1|track 150,150,256 A|mv:A.0 mv:A.1 mv:A.2 mv:A.4 w:600 mv:A2.1 mv:A.6
+p2|keys|f10 rt dn dn
+k1|keys|f10 rt rt rt lf lf lf lf dn esc esc
+k2|keys|alt dn dn up up up end home pgdn pgup 'o 'o 'z 's
+k2a|keys|alt dn 'm esc esc esc
+k3|keys|alt 'e ent
+k4|keys|alt 'z 'g 'r
+k4a|keys|alt 'g rt lf
+k4b|keys|alt 'r
+k5|keys|alt alt
+k6|keys|f10 f10
+k7|keys|f10 esc
+k8|keys|alt ent f1 tab lf lf ent
+k9|keys|alt 'e dn rt rt rt rt
+
+k11|keys|alt 'f 'm rt rt
+k12|keys|alt 'f 'm lf lf lf
+k13|keys|alt 'f up ent rt
+k14|track 150,150,256 A|rt lf esc
+k15|track 150,150,256 A|dn dn dn dn rt dn esc rt lf esc
+k16|track 150,150,256 A|dn dn dn dn ent ent
+k17|track 150,150,256 A|dn dn ent
+k18|track 150,150,256 A|ent
+k19|track 150,150,256 A|up ent dn rt
+k20|track 150,150,256 A|mv:A.4 rt lf mv:A.2 dn mv:A.4 ld mv:A.1 dn
+m1|track 150,150,256 A|ld lu mv:A.0 ld lu
+m2|track 150,150,256 A|lu
+m3|track 150,150,256 A|mv:A.0 rd ru
+m4|track 150,150,258 A|mv:A.0 rd ru
+m5|track 150,150,256 A|mv:A.0 mv:3,3 ld
+m6|track 150,150,256 A|mv:A.0 mv:3,3 lu
+m7|track 150,150,256 A|mv:A.0 ld mv:3,3 lu
+m8|track 150,150,256 A|mv:A.4 w:500 mv:A2.0 mv:A.5 mv:A2.1 w:500 mv:3,3 w:500
+m9|track 150,150,256 A|mv:A.4 ld mv:A2.0 mv:A.5 mv:A.4 w:500 mv:A.3 w:500
+m10|track 150,150,256 A|mv:A.4 ldd lu mv:A.4 ld lu mv:A2.1 ld lu mv:A2.0 ldd lu
+m11|keys|f10 mv:bar.0 ld lu mv:380,140 mv:bar.1 mv:B.2 mv:380,140 ld lu
+m12|keys|f10 mv:bar.0 rd ru rd ru
+m13|keys|alt mv:bar.1 dn rt mv:bar.0 dn
+

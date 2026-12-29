@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/isempty.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IsEmpty - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/isempty.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Selecting and testing values</p>
+<header class="page-head"><h1>IsEmpty</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns True if a Variant is uninitialized.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>IsEmpty(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>Any expression, usually a <a href="../reference/variant.html">Variant</a> variable or an element of a Variant array.</dd>
+</dl>
+<p>Returns <code>True</code> if no value has been assigned to the Variant, or if it was set to <a href="../reference/empty-null-nothing.html">Empty</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Only a Variant can be Empty. For a variable of any other type, the result is always <code>False</code>, because such a variable has an initial value: <code>""</code> for a String and 0 for a Long.</li>
+<li>For an Empty Variant, the comparisons <code>v = ""</code> and <code>v = 0</code> are both <code>True</code>. Only <code>IsEmpty</code> distinguishes Empty from an empty string or 0.</li>
+<li>To reset a Variant to Empty, use <code>v = Empty</code>.</li>
+<li>Null is not Empty; see <a href="../reference/isnull.html">IsNull</a>. To test whether an <a href="../reference/optional.html">Optional</a> argument was omitted, use <a href="../reference/ismissing.html">IsMissing</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program finds the days for which no temperature was recorded. The temperature on day 4 was 0 degrees, which is a value and not Empty.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Degrees(1 To 5) As Variant, i As Long
+
+    Console.Show
+    Degrees(1) = 3: Degrees(2) = 2: Degrees(4) = 0
+    For i = 1 To 5
+        If IsEmpty(Degrees(i)) Then
+            Console.WriteLine "Day " &amp; i &amp; ": not measured"
+        Else
+            Console.WriteLine "Day " &amp; i &amp; ": " &amp; Degrees(i) &amp; " degrees"
+        End If
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Day 1: 3 degrees
+Day 2: 2 degrees
+Day 3: not measured
+Day 4: 0 degrees
+Day 5: not measured</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/empty-null-nothing.html">Empty, Null, Nothing and Missing</a><a href="../reference/isnull.html">IsNull</a><a href="../reference/ismissing.html">IsMissing</a><a href="../reference/vartype.html">VarType</a><a href="../reference/variant.html">Variant</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/vartype-constants.html">&larr; VarType constants</a><a class="next" href="../reference/isnull.html">IsNull &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

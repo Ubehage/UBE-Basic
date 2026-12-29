@@ -1,0 +1,3 @@
+# Records of the module and of a procedure copy both ways.
+compiler-exit = 0
+program-exit = 11

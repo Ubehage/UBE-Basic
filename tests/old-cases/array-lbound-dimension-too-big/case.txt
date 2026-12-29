@@ -1,0 +1,4 @@
+# A dimension the array does not have.
+compiler-exit = 1
+message = {source}(3,20): error:
+message = A has 1 dimension

@@ -1,0 +1,5 @@
+# A string in quotes + a number is read as a number (0.0.279, owner 2026-12-20: "Work like VB6"; until then
+# refused, pointing to &): "1" + 5 is 6.
+compiler-exit = 0
+no-message = yes
+program-exit = 6

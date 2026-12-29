@@ -1,0 +1,4 @@
+# An array parameter is always ByRef (VB6: Array argument must be ByRef).
+compiler-exit = 1
+message = {source}(1,7): error:
+message = always ByRef

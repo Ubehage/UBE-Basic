@@ -1,0 +1,6 @@
+# A file in the code page (Windows-1252): VB6 takes every character beyond ASCII in a name, at its start and
+# inside it, symbols, curly quotes and superscript digits included (output measured with VB6 2026-12-16). UBE
+# 0.0.207 refused characters that are not letters.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

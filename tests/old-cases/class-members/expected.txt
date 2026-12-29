@@ -1,0 +1,24 @@
+== fields
+first 5
+count 16
+== methods
+first count 27 secret 100 twice 54
+twice 42
+== object fields
+other first-other
+other kept by y: first-other
+term first-other
+== byref field
+after bump 27
+== method lets go of its own object
+dropped, still o3
+term o3
+after drop
+== error 91
+term first
+err 91
+err 91
+err 91
+term o4
+err 91 made 4
+end of Main

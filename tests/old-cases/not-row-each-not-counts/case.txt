@@ -1,0 +1,11 @@
+# Each Not counts, as in VB6 (measured 2026-12-24, scratchpad t301\fix2\vb6\n1, the same program with two more lines):
+# Not Not "5" is the Long 5, Not Not 2.5 the Long 2, Not Not Empty the Integer 0, Not Not Null Null, a Byte stays a
+# Byte, in code, in a Const and in #If. From three Nots on only the last one or two are made (Not is its own inverse
+# once the value is whole, Boolean or Null), so an odd row is one Not, an even row two. Not as VB6: Not Not of the
+# Currency 922337203685477 and of the Double 3E+9 give a LongLong (VB6 error 6), as UBE works whole numbers in 64
+# bits. Left out: Not Not "2.5" (VB6 reads it by the PC's comma, 25) and Not of a typed Byte (UBE gives the Integer
+# -6, VB6 the Byte 250; reported, not part of this fix). 0.0.301 fix round 1 cancelled Nots in pairs (Not Not "5" a
+# String).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

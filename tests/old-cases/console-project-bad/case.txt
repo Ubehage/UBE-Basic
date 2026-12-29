@@ -1,0 +1,5 @@
+# Console= takes Yes or No.
+source = Program.UBE
+compiler-exit = 1
+message = {source}(2,9): error:
+message = Console takes Yes (a console program) or No (a windowed one), not Maybe.

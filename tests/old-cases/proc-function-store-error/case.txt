@@ -1,0 +1,3 @@
+# A value that does not fit the Function's type is a run-time error that skips the statement.
+compiler-exit = 0
+program-exit = 7

@@ -1,0 +1,4 @@
+# An error after the element is passed but before the call (a later argument, a value too large for its
+# parameter) ends the lock too, also through an error handler (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 110306005

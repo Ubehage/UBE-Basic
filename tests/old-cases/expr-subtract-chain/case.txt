@@ -1,0 +1,3 @@
+# Subtraction is worked out left to right.
+compiler-exit = 0
+program-exit = 5

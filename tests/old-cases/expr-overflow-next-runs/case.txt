@@ -1,0 +1,3 @@
+# After an abandoned statement the next one runs.
+compiler-exit = 0
+program-exit = 9

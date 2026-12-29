@@ -1,0 +1,12 @@
+A + 1 is exact
+A is exact
+M is the smallest LongLong
+A * 10 is exact
+A \ 3 and A Mod 7 are exact
+-A, Abs, Sgn and Fix are exact
+the largest Long128 is exact
+B + 1 is a Double
+L + 1 is a Double
+Or and Not are exact
+A + 0.5 is a Double
+A compares with a Currency

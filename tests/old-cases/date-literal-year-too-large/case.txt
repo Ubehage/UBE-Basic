@@ -1,0 +1,4 @@
+# A year beyond 9999 (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,7)
+message = from year 100 to 9999

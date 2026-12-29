@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-doc-path="about/index.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>About UBE - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#about/index.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a></p>
+<header class="page-head"><h1>About UBE</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">What UBE is, who it is for and where to begin.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE is a <a href="../about/glossary.html#compiler">compiler</a> for the language of Visual Basic 6. It translates source code into small, fast, native programs for 64-bit Windows and Linux.</p>
+<p>The name is short for <strong>Ube's Basic Experiment</strong>. The language is known for its readable syntax, which consists largely of English words. UBE makes it available on 64-bit computers and on Linux, and adds <a href="../threads/index.html">threads</a> for processors with several cores.</p>
+<!-- children -->
+<ul class="topic-list">
+<li><a href="../about/status.html">Implementation status</a><small>The implementation status of each part of UBE on Windows and Linux.</small></li>
+<li><a href="../about/help.html">How to use this help</a><small>How to search, read a reference page and run its example.</small></li>
+<li><a href="../about/notation.html">Syntax notation</a><small>The meaning of brackets, bars and ellipses in syntax descriptions.</small></li>
+<li><a href="../about/glossary.html">Glossary</a><small>Definitions of the terms used in this help.</small></li>
+</ul>
+<!-- /children -->
+</section>
+<section><h2 id="look">Example program</h2>
+<p>This program prints a conversion table from Celsius to Fahrenheit:</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Celsius As Long
+
+    Console.Show
+    For Celsius = 0 To 30 Step 10
+        Console.WriteLine Celsius &amp; " C is " &amp; Celsius * 9 / 5 + 32 &amp; " F"
+    Next Celsius
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>0 C is 32 F
+10 C is 50 F
+20 C is 68 F
+30 C is 86 F</code></pre>
+</section>
+<section><h2 id="begin">Where to begin</h2>
+<table>
+<tr><th>Your experience</th><th>Begin with</th></tr>
+<tr><td>New to programming</td><td><a href="../learn/install.html">Install UBE</a>, then <a href="../learn/first-program.html">Your first program</a>. The <a href="../learn/index.html">course</a> continues from there and requires no previous knowledge.</td></tr>
+<tr><td>Another programming language</td><td>The same two pages, then the <a href="../examples/index.html">examples</a> and <a href="../language/index.html">Language</a></td></tr>
+<tr><td>Visual Basic 6</td><td><a href="../migrate/vb6-differences.html">Differences from VB6</a> and <a href="../migrate/vb6-project.html">Moving a VB6 project</a></td></tr>
+<tr><td>QuickBASIC</td><td><a href="../migrate/quickbasic.html">Differences from QuickBASIC</a></td></tr>
+<tr><td>Looking for a specific keyword</td><td>The search box, or the <a href="../reference/index.html">alphabetical index</a></td></tr>
+</table>
+</section>
+<section><h2 id="who">Who it is for</h2>
+<p>UBE is intended for programmers of every level:</p>
+<ul>
+<li><strong>Beginners</strong> can write useful programs without first learning about memory management, pointers or build systems.</li>
+<li><strong>Experienced programmers</strong> have access to <a href="../threads/index.html">threads</a>, <a href="../system/index.html">system calls</a>, memory addresses and <a href="../system/assembly.html">assembly</a>. Programs that do not need these features are not affected by them.</li>
+<li><strong>Owners of VB6 programs</strong> can move their source code to 64 bits.</li>
+</ul>
+</section>
+<section><h2 id="special">Characteristics</h2>
+<ul>
+<li><strong>One file.</strong> A program is a single file that runs from any folder. It needs no installation and no DLL of UBE.</li>
+<li><strong>Small.</strong> The smallest programs are about 30 KB. A program contains <a href="../compiler/what-is-included.html">only the parts of the library that it uses</a>.</li>
+<li><strong>Fast.</strong> UBE generates machine code with <a href="../learn/install.html">LLVM</a>, which is the only other software that you have to install.</li>
+<li><strong>Two operating systems.</strong> The same source code can be built for <a href="../platforms/index.html">Windows and Linux</a>. MacOS is planned.</li>
+<li><strong>Written in its own language.</strong> The compiler and its library are written in UBE. You can read, change and <a href="../compiler/building-ube.html">build them yourself</a>.</li>
+</ul>
+</section>
+<section><h2 id="vb6">Compatibility with VB6</h2>
+<p>The goal is to support the entire language, including forms and controls, and later to provide a development environment with a debugger. The syntax is that of VB6. Where VB6 is inaccurate or inconsistent, UBE chooses the logical behavior and the better performance. The page of each keyword describes such differences.</p>
+<aside class="callout"><strong>UBE is under development</strong><p>The language itself is nearly complete. Forms are implemented only on Windows, and there is no development environment yet, so you write source code in a text editor of your choice. See <a href="../about/status.html">Implementation status</a>.</p></aside>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a class="next" href="../about/status.html">Implementation status &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

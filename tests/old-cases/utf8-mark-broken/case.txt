@@ -1,0 +1,5 @@
+# A file with the UTF-8 mark that is not valid UTF-8.
+compiler-exit = 1
+message = {source}(2,1): error:
+message = UTF-8
+message = (byte 10 of the file)

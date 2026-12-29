@@ -1,0 +1,4 @@
+# A program's own class named Collection is used, not VB6's (which is not supported yet).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 7

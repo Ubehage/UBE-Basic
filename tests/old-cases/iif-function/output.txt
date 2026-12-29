@@ -1,0 +1,24 @@
+types 1 2 5 3
+both 10 ctf
+fails 7 11 F
+true yes
+false no
+five yes
+zero no
+half yes
+strtrue yes
+strfalse no
+strnum yes
+strbad err 13
+empty no
+null no
+minus yes
+nullpart True
+emptypart True
+stores text 42
+badstore 3 13
+iifbad 3 13
+object second
+object2 first
+nested b
+concat less!

@@ -1,0 +1,6 @@
+# T22: an Enum of Module2 in Module1's Type, Module2's Type holding Module1's (VB6 refuses the ring, see
+# type-member-other-back).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

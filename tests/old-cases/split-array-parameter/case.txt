@@ -1,0 +1,5 @@
+# Split passed straight to an array parameter: VB6 refuses it (Type mismatch: array or user-defined type
+# expected, measured 2026-12-13), because its Split gives a Variant.
+compiler-exit = 1
+message = {source}(8,8): error:
+message = Split cannot be passed to an array parameter (VB6: Type mismatch: array or user-defined type expected)

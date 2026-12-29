@@ -1,0 +1,4 @@
+# Format's text section writes characters from U+8000 up: in the format (plain, after \, in quotes) and in the
+# text (VB6: "a" & ChrW(&HAC00) & "b" for Format("ab", "@" & ChrW(&HAC00) & "@")). Until 0.0.300 they were error 6.
+compiler-exit = 0
+program-exit = 15

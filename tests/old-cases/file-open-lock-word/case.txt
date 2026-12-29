@@ -1,0 +1,4 @@
+# Lock must be followed by Read, Write or Read Write (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(4,31): error:
+message = Read, Write or Read Write was expected after Lock.

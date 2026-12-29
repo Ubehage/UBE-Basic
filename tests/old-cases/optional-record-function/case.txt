@@ -1,0 +1,5 @@
+# A Function that gives a record, with an Optional parameter: its member after () and
+# with an argument.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

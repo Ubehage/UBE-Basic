@@ -1,0 +1,3 @@
+# A Byte has no sign: PeekByte of -1's bytes is 255.
+compiler-exit = 0
+program-exit = 255

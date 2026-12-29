@@ -1,0 +1,4 @@
+# Reading a Variant into each typed variable, with errors 6, 13 and 94, & and conditions (0.0.96).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

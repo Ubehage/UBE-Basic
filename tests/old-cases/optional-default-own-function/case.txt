@@ -1,0 +1,5 @@
+# A default cannot call a Function of the program (VB6: Constant expression required).
+compiler-exit = 1
+message = {source}(4,31): error:
+message = A default value cannot call Twice
+message = Constant expression required

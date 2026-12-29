@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/project-address-book.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project: an address book - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/project-address-book.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Project: an address book</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">A complete program with a menu, a list and a data file.</p>
+<!-- body -->
+<section id="overview">
+<p>This project is a complete, usable program: an address book with a menu, a list that grows as contacts are added, and a file that stores them. It consists of two modules with about 150 lines in total. It uses only parts of the language that the previous lessons have explained; what is new is how they are combined.</p>
+</section>
+<section><h2 id="plan">1. Plan the program</h2>
+<p>Before you write any code, answer three questions:</p>
+<ul>
+<li><strong>What can the user do?</strong> List all contacts, add a contact, search, delete a contact, and quit.</li>
+<li><strong>Which data does the program store?</strong> A name, a telephone number and a town for each contact. These become the fields of a <a href="../learn/own-types.html">user-defined type</a>, and the list is an <a href="../learn/arrays.html">array</a> of that type.</li>
+<li><strong>How is the program divided?</strong> The module <code>Contacts</code> manages the list and the file. The module <code>Main</code> handles input and output. <code>Contacts</code> never writes to the console, and <code>Main</code> never accesses the array directly. If you later replace the console with windows, only <code>Main</code> has to change.</li>
+</ul>
+</section>
+<section><h2 id="contacts">2. The Contacts module</h2>
+<p class="file-name">Contacts.bas</p>
+<pre data-example="book" data-file="Contacts.bas" data-input="a&#10;Karen Holm&#10;0045 1234&#10;Aarhus&#10;a&#10;Bo Lind&#10;0046 555&#10;Lund&#10;l&#10;s&#10;AARHUS&#10;d&#10;7&#10;d&#10;1&#10;l&#10;q"><code>Option Explicit
+
+Public Type Contact
+    FullName As String
+    Phone As String
+    Town As String
+End Type
+
+Private Const BOOK_FILE = "contacts.txt"
+
+Private mList() As Contact
+Private mCount As Long
+
+Public Function ContactCount() As Long
+    ContactCount = mCount
+End Function
+
+Public Function ContactAt(ByVal Index As Long) As Contact
+    ContactAt = mList(Index)
+End Function
+
+' Inserts a contact at its sorted position, so that the list stays sorted.
+Public Sub AddContact(ByRef Item As Contact)
+    Dim I As Long
+
+    mCount = mCount + 1
+    ReDim Preserve mList(1 To mCount)
+    I = mCount
+    Do While I &gt; 1
+        If LCase$(mList(I - 1).FullName) &lt;= LCase$(Item.FullName) Then Exit Do
+        mList(I) = mList(I - 1)         ' make room
+        I = I - 1
+    Loop
+    mList(I) = Item
+End Sub
+
+Public Sub DeleteContact(ByVal Index As Long)
+    Dim I As Long
+
+    For I = Index To mCount - 1
+        mList(I) = mList(I + 1)         ' close the gap
+    Next I
+    mCount = mCount - 1
+End Sub
+
+' Returns True if the contact contains Text. The search is case-insensitive.
+Public Function IsMatch(ByRef Item As Contact, ByVal Text As String) As Boolean
+    Dim All As String
+
+    All = Item.FullName &amp; "|" &amp; Item.Phone &amp; "|" &amp; Item.Town
+    IsMatch = InStr(LCase$(All), LCase$(Text)) &gt; 0
+End Function
+
+Public Sub SaveContacts()
+    Dim F As Integer, I As Long
+
+    F = FreeFile
+    Open BOOK_FILE For Output As #F
+    For I = 1 To mCount
+        Write #F, mList(I).FullName, mList(I).Phone, mList(I).Town
+    Next I
+    Close #F
+End Sub
+
+Public Sub LoadContacts()
+    Dim F As Integer, Item As Contact
+
+    If Dir$(BOOK_FILE) = "" Then Exit Sub       ' no file on the first run
+    F = FreeFile
+    Open BOOK_FILE For Input As #F
+    Do Until EOF(F)
+        Input #F, Item.FullName, Item.Phone, Item.Town
+        AddContact Item
+    Loop
+    Close #F
+End Sub</code></pre>
+<p>Read the module one procedure at a time:</p>
+<ul>
+<li><code>AddContact</code> searches from the end of the list for the position of the new name. Each contact that sorts after it is moved to the next higher index. The sort in <a href="../learn/arrays.html">Arrays</a> uses the same technique.</li>
+<li><code>DeleteContact</code> moves the contacts after the deleted one to the next lower index and decreases <code>mCount</code> by 1. The last element of the array still exists but is no longer used; the next call of <code>AddContact</code> reuses it.</li>
+<li><code>LoadContacts</code> returns immediately if the file does not exist. That is not an error: there is no file when the program runs for the first time.</li>
+<li><code>Phone</code> is a String, because a telephone number is not used in calculations, and a numeric type would lose its leading zeros.</li>
+</ul>
+</section>
+<section><h2 id="main">3. The Main module</h2>
+<p class="file-name">Main.bas</p>
+<pre data-example="book" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Choice As String
+
+    Console.Show
+    On Error GoTo Failed
+    LoadContacts
+    Console.WriteLine "ADDRESS BOOK with " &amp; ContactCount &amp; " contacts"
+    Do
+        Console.WriteLine
+        Console.WriteLine "l = list, a = add, s = search, d = delete, q = quit"
+        Choice = LCase$(Trim$(Console.ReadLine))
+        Select Case Choice
+            Case "l": ShowMatches ""
+            Case "a": AskNew
+            Case "s": ShowMatches Ask("Search for")
+            Case "d": AskDelete
+            Case "q": Console.WriteLine "Goodbye"
+            Case Else: Console.WriteLine "Please type l, a, s, d or q."
+        End Select
+    Loop Until Choice = "q"
+    Exit Sub
+
+Failed:
+    Console.WriteLine "Sorry, that failed: " &amp; Err.Description
+    Close                               ' closes all open files
+    If Choice &lt;&gt; "" Then Resume Next
+End Sub
+
+Private Function Ask(ByVal Question As String) As String
+    Console.WriteLine Question &amp; "?"
+    Ask = Trim$(Console.ReadLine)
+End Function
+
+' Lists every contact that contains Text. An empty string matches them all.
+Private Sub ShowMatches(ByVal Text As String)
+    Dim I As Long, Found As Long, Item As Contact
+
+    For I = 1 To ContactCount
+        Item = ContactAt(I)
+        If IsMatch(Item, Text) Then
+            Console.WriteLine I &amp; ". " &amp; Item.FullName &amp; ", " &amp; _
+                Item.Phone &amp; ", " &amp; Item.Town
+            Found = Found + 1
+        End If
+    Next I
+    If Found = 0 Then Console.WriteLine "Nobody found."
+End Sub
+
+Private Sub AskNew()
+    Dim Item As Contact
+
+    Item.FullName = Ask("Name")
+    If Item.FullName = "" Then Exit Sub         ' no name: cancel
+    Item.Phone = Ask("Telephone")
+    Item.Town = Ask("Town")
+    AddContact Item
+    SaveContacts
+    Console.WriteLine Item.FullName &amp; " is in the book."
+End Sub
+
+Private Sub AskDelete()
+    Dim Number As Double, Item As Contact
+
+    Number = Int(Val(Ask("Number of the contact to delete")))
+    If Number &lt; 1 Or Number &gt; ContactCount Then
+        Console.WriteLine "There is no contact with that number."
+        Exit Sub
+    End If
+    Item = ContactAt(Number)
+    DeleteContact Number
+    SaveContacts
+    Console.WriteLine Item.FullName &amp; " is deleted."
+End Sub</code></pre>
+<p>Note the following:</p>
+<ul>
+<li><code>Main</code> is short. It displays the menu, reads the choice of the user and calls the procedure for it, so the <code>Select Case</code> block shows at a glance what the program can do.</li>
+<li><code>Ask</code> is a separate function because the program needs to write a prompt and read the answer in five places.</li>
+<li><code>ShowMatches</code> both lists and searches. Every string contains the empty string, so <code>ShowMatches ""</code> lists all contacts.</li>
+<li>The list is saved after every change, so that no data is lost if the program is interrupted.</li>
+<li><code>Main</code> contains the only <a href="../learn/errors.html">error handler</a>. If the disk is full, for example, the handler displays the error message, <code>Close</code> closes a file that is still open, and <code>Resume Next</code> continues with the menu. If the error occurs in <code>LoadContacts</code>, <code>Choice</code> is still empty and the program terminates. If it continued, the next save would overwrite the file that could not be read.</li>
+</ul>
+</section>
+<section><h2 id="project">4. The project file</h2>
+<p>Save the following as <code>AddressBook.ube</code> in the same folder as the two modules, and build the program with <code>ube AddressBook.ube</code>:</p>
+<pre class="plain"><code>Type=Exe
+Module=Main; Main.bas
+Module=Contacts; Contacts.bas
+Startup="Sub Main"
+Name="AddressBook"
+ExeName32="AddressBook.exe"
+Console=Yes</code></pre>
+</section>
+<section><h2 id="run">5. Run the program</h2>
+<p>In this run, the user adds Karen and Bo, lists the contacts, searches for "AARHUS", enters an invalid number for the contact to delete, and then deletes Bo. Only the output of the program is shown, not the input:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="book"><code>ADDRESS BOOK with 0 contacts
+
+l = list, a = add, s = search, d = delete, q = quit
+Name?
+Telephone?
+Town?
+Karen Holm is in the book.
+
+l = list, a = add, s = search, d = delete, q = quit
+Name?
+Telephone?
+Town?
+Bo Lind is in the book.
+
+l = list, a = add, s = search, d = delete, q = quit
+1. Bo Lind, 0046 555, Lund
+2. Karen Holm, 0045 1234, Aarhus
+
+l = list, a = add, s = search, d = delete, q = quit
+Search for?
+2. Karen Holm, 0045 1234, Aarhus
+
+l = list, a = add, s = search, d = delete, q = quit
+Number of the contact to delete?
+There is no contact with that number.
+
+l = list, a = add, s = search, d = delete, q = quit
+Number of the contact to delete?
+Bo Lind is deleted.
+
+l = list, a = add, s = search, d = delete, q = quit
+1. Karen Holm, 0045 1234, Aarhus
+
+l = list, a = add, s = search, d = delete, q = quit
+Goodbye</code></pre>
+<p>Start the program again: Karen is still in the list. Open <code>contacts.txt</code> in a text editor to see how the contacts are stored.</p>
+</section>
+<section><h2 id="test">6. Test with unexpected input</h2>
+<p>Do not test only the input that the program expects. Press Enter at every prompt. Type <code>x</code> in the menu. Try to delete number 0, number 99 and number "two". Add a name that contains a comma and quotation marks, quit, and start the program again. A program is finished only when it also handles input that its author did not have in mind.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Ask "Are you sure?" before a contact is deleted.</li>
+<li>Add a date of birth to each contact, and a menu command that lists the contacts who have a birthday this month. See <a href="../learn/dates.html">Dates and times</a>.</li>
+<li>Add a menu command that changes a telephone number.</li>
+<li>Export all contacts to a file that a spreadsheet program can open, with the column names in the first line.</li>
+</ul>
+<details><summary>A hint for the third exercise</summary>
+<p><code>Contacts</code> needs a new Public Sub, for example <code>ChangePhone(ByVal Index As Long, ByVal Phone As String)</code>, which only sets <code>mList(Index).Phone</code>. <code>Main</code> asks for the number of the contact and the new telephone number, calls <code>ChangePhone</code> and then <code>SaveContacts</code>. An existing <code>contacts.txt</code> can still be read, because the file format is unchanged. A date of birth does change the format: existing files lack that value in every line. How would you solve this?</p>
+</details>
+<p>You can now write programs of considerable size. The next part of the course introduces another way to divide a program, in which data such as a contact is combined with the code that works on it: <a href="../learn/objects.html">objects</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/several-files.html">&larr; Programs with several files</a><a class="next" href="../learn/objects.html">Objects &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

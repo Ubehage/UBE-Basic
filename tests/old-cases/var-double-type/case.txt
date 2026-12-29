@@ -1,0 +1,4 @@
+# A Double can be declared (since 0.0.70; before, Double was not supported yet).
+compiler-exit = 0
+no-message = yes
+program-exit = 0

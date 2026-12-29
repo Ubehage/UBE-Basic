@@ -1,0 +1,5 @@
+# Text that is neither a date nor a number, compared with a Date in a constant, is refused when compiling with
+# a message saying both (VB6: Type mismatch; independent review of 0.0.279).
+compiler-exit = 1
+message = {source}(1,11): error:
+message = the text "x" is no date or number (VB6: Type mismatch).

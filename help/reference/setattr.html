@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/setattr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SetAttr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/setattr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>SetAttr</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Sets the attributes of a file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>SetAttr path, attributes</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The name of a file or folder.</dd>
+<dt><code>attributes</code></dt><dd>The new attributes: <code>vbNormal</code>, or the sum of one or more of <code>vbReadOnly</code>, <code>vbHidden</code>, <code>vbSystem</code> and <code>vbArchive</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>SetAttr</code> replaces all four attributes. To change one and keep the others, start with the return value of <a href="../reference/getattr.html">GetAttr</a>: add an attribute with <code>Or</code>, or remove it with <code>And Not</code>.</li>
+<li>Other values, such as <code>vbDirectory</code>, raise <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). Remove them from the return value of <code>GetAttr</code> with <code>And 39</code>, which keeps only the four attributes that can be set.</li>
+<li>Errors: <a href="../tables/error-numbers.html">error 53</a> (File not found), also for an empty name; <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) for a name that contains <code>*</code> or <code>?</code>; <a href="../tables/error-numbers.html">error 55</a> (File already open) if your program has the file open for writing; and <a href="../tables/error-numbers.html">error 75</a> (Path/File access error) if you do not have permission.</li>
+<li><strong>Linux:</strong> only <code>vbReadOnly</code> has an effect. To hide a file, give it a name that begins with a dot.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program makes a file read-only, shows that it cannot be deleted, removes the attribute and then deletes the file.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Const Plain As Long = 39          ' the attributes that can be set
+
+    Console.Show
+    Open "contract.txt" For Output As #1
+    Close #1
+
+    SetAttr "contract.txt", _
+        (GetAttr("contract.txt") And Plain) Or vbReadOnly
+    On Error Resume Next
+    Kill "contract.txt"
+    Console.WriteLine "Protected: error " &amp; Err.Number
+    On Error GoTo 0
+
+    SetAttr "contract.txt", _
+        (GetAttr("contract.txt") And Plain) And Not vbReadOnly
+    Kill "contract.txt"
+    Console.WriteLine "Not protected: deleted"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Protected: error 75
+Not protected: deleted</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/getattr.html">GetAttr</a><a href="../reference/file-constants.html">File attribute constants</a><a href="../reference/kill.html">Kill</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/getattr.html">&larr; GetAttr</a><a class="next" href="../reference/mkdir.html">MkDir &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

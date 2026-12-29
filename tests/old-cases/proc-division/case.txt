@@ -1,0 +1,3 @@
+# Division in several procedures.
+compiler-exit = 0
+program-exit = 9

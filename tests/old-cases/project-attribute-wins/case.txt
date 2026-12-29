@@ -1,0 +1,4 @@
+# The file's Attribute VB_Name wins over the project's name: same project names, different attributes (VB6: the attribute is used).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

@@ -1,0 +1,3 @@
+# LongPtr is 64 bits on 64-bit Windows: it holds the largest and smallest LongLong.
+compiler-exit = 0
+program-exit = 3

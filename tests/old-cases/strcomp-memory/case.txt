@@ -1,0 +1,4 @@
+# StrComp gives back the new Strings it was given: a million rounds in 64 MB.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

@@ -1,0 +1,6 @@
+# Functions that return arrays give back their Strings and records: kept, discarded (a call as a statement),
+# grown with ReDim Preserve, and left by Err.Raise after their value was set; 300000 rounds in 32 MB. The total
+# is VB6's (measured 2026-12-13, the same program with Sub Main).
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

@@ -1,0 +1,17 @@
+DateAdd s 3e9 (VB6 error 6): 81089.8264467593 err 0
+DateAdd s 1e10 (VB6 error 6): 162108.344965278 err 0
+DateAdd d 1e10 (VB6 error 6): - err 5
+DateAdd s 1e19: - err 6
+DateAdd s -1e19: - err 6
+DateDiff n -0.5 0.5 (VB6 1): 0 err 0
+DateDiff h across 0: 12 err 0
+DateDiff s negative time: -2 err 0
+DateDiff h across 0 back: -12 err 0
+DateDiff week rule 4: - err 5
+DatePart ww 2003-12-29 (VB6 53): 1 err 0
+DatePart ww 2007-12-31 (VB6 53): 1 err 0
+DatePart ww 2003-12-28: 52 err 0
+DatePart ww 2027-01-01: 53 err 0
+DatePart ww 9999-12-31: 52 err 0
+DatePart ww 0100-01-01: 53 err 0
+DatePart ww 0100-01-01 full: 52 err 0

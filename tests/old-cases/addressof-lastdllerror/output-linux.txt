@@ -1,0 +1,2 @@
+main thread: inside, at the start 4711, after the failing call 9 and after setting errno 555, then 4712, 9 and 556; the caller read 555 and 556
+a thread of its own: inside, at the start 4711, after the failing call 9 and after setting errno 555, then 4712, 9 and 556; the caller read 555 and 556

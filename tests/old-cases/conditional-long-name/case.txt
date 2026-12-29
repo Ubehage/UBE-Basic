@@ -1,0 +1,4 @@
+# A #Const name of 2001 characters.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

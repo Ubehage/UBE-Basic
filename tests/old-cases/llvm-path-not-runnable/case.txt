@@ -1,0 +1,8 @@
+# The compiler finds LLVM as a shell finds a program (0.0.291): a clang and ld.lld it may not run (no x right) in
+# the first folder PATH names are passed over, and the next folder's are used (0.0.291 first form: "Internal error
+# ... Permission denied (13)", exit 3). On Windows the compiler finds LLVM in its own place, not through PATH: the
+# case makes its program there with the PC's LLVM.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-llvm = not-runnable

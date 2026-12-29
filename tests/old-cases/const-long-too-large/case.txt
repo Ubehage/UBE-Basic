@@ -1,0 +1,4 @@
+# A value too large for a Long constant (VB6: Overflow).
+compiler-exit = 1
+message = {source}(1,7): error:
+message = does not fit in a Long

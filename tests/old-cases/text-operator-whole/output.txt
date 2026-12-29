@@ -1,0 +1,39 @@
+S \ I Long 4
+L \ S Long 0
+S Mod I Long 0
+I Mod S Long 3
+S And I Long 0
+S Or L Long 15
+S Xor I Long 15
+I Xor S Long 15
+S Eqv I Long -16
+I Eqv S Long -16
+S Imp I Long -13
+I Imp S Long -4
+Not S Long -13
+Not "0" Long -1
+S \ D Long 6
+S Mod D Long 0
+S \ C Long 4
+S Mod C Long 0
+S And C Long 0
+S And T Long 12
+T Or S Long -1
+"5" Or True Long -1
+S Mod T Long 0
+S \ Dt Long 0
+S Mod Dt Long 12
+S And Dt Long 12
+Dt \ S Long 3043
+Dt And S Long 12
+S \ LL LongLong 4
+S \ W Long128 4
+P \ I Long 0
+"3.5" \ 1 Long 4
+"2.5" And 7 Long 2
+Not P Long -3
+"30000000000" \ 3 LongLong 10000000000
+"30000000000" And -1 LongLong 30000000000
+"1e30" \ 3 error 6
+Not "True" error 13
+"12" \ "0" error 11

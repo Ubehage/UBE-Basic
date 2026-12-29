@@ -1,0 +1,4 @@
+Type=Exe
+Module=Module1; Module1.bas
+Class=Box; Box.cls
+Startup="Sub Main"

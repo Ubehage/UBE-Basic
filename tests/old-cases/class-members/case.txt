@@ -1,0 +1,9 @@
+# Classes, step 1b (T19.12): members through an object, as VB6 does them (measured 2026-12-12, this program
+# with a Console module that writes a file): fields read and given values, Subs and Functions called, Me.<name>
+# for Public members, object fields with Set; a field passed ByRef goes as a copy; an object stays while its
+# own procedure runs, even when that procedure lets go of it; a member of Nothing is error 91, and Set
+# X.Other = New Class1 on Nothing makes the object first and ends it again.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

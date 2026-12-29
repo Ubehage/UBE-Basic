@@ -1,0 +1,4 @@
+# Randomize without a number starts from Timer: the numbers stay 0 or more and below 1, and Rnd(-1) then
+# gives the same number as always.
+compiler-exit = 0
+program-exit = 1

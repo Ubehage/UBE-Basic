@@ -1,0 +1,3 @@
+# A For counter changed through ByRef counts on from the new value (VB6: 5 rounds, I = 11).
+compiler-exit = 0
+program-exit = 511

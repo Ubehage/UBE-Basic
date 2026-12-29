@@ -1,0 +1,5 @@
+# Option Console in a module of the library is refused, as in a project's module (T32: untested until 0.0.215).
+compiler-exit = 2
+library = lib
+message = Calc.bas(3,1): error: Option Console works only in a program of a single .bas file
+message = (in UBE's library)

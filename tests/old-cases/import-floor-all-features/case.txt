@@ -1,0 +1,18 @@
+# The made program's real imports are on the oldest systems made programs run on. A windowed program that pulls in as
+# much of the library and the start-up code as one program can (the program of tests/windows7/all.bas with output that
+# is the same in every language, and an error that leaves Main, the way to the error box): every function it imports
+# must be in Windows 7's export list of its DLL (import-floor-exists/windows7-*.txt), so it loads on Windows 7 (only an
+# import can stop a program loading: 0xC0000139). On 2026-12-25 it imported 19 functions of kernel32, all of
+# KERNEL32_FLOOR. The cases addressof-thread-stack-imports, addressof-thread-stack-fallback and addressof-lastdllerror
+# check their programs' imports the same way. Linux: ProgramLinux.bas, the same with qsort and pthread_create, and the
+# same output apart from line ends (output-linux.txt: LF, and the file it writes 18 bytes, not 20); it may
+# need only libc.so.6, and every name it takes must be in glibc 2.34's libc.so.6 (default versions of glibc 2.39's
+# list, import-floor-exists/glibc-2.39-libc.txt).
+compiler-exit = 0
+program-exit = 1
+program-output = output.txt
+program-error = error.txt
+program-imports-known = import-floor-exists/windows7-{dll}.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt
+linux-program-imports-known = import-floor-exists/glibc-2.39-libc.txt libc.so.6 2.34

@@ -1,0 +1,5 @@
+# Two Attribute VB_Name lines: the last names the module (VB6, T34).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

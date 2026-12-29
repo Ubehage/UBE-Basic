@@ -1,0 +1,4 @@
+# Endless recursion stops at the stack limit; every level ran (error 28 for the last call).
+compiler-exit = 0
+program-exit = 1
+time-limit = 20000

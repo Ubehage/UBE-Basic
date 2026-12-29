@@ -1,0 +1,4 @@
+# Procedures but no Main.
+compiler-exit = 1
+message = {source}: error:
+message = Main

@@ -1,0 +1,7 @@
+is true
+typeof true
+not isnumeric true
+or call true
+vartype is 11 11
+vartype typeof 11
+err 0

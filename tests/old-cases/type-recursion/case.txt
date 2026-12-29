@@ -1,0 +1,3 @@
+# Each call of a procedure has records of its own.
+compiler-exit = 0
+program-exit = 15

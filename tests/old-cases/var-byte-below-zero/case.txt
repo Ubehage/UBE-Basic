@@ -1,0 +1,3 @@
+# A Byte that would go below 0 keeps its value.
+compiler-exit = 0
+program-exit = 5

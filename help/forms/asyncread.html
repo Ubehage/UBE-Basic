@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/asyncread.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AsyncRead - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/asyncread.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>AsyncRead</h1><div class="metadata"><span class="badge library">Method</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Reads a file or URL asynchronously.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>User controls are not yet supported. To read a file, use <a href="../reference/open.html">Open</a>.</p></aside>
+<p><code>AsyncRead</code> reads a file or a web address asynchronously: the program continues while the data is being read, and an event occurs when the operation is complete. It is a method of a <a href="../forms/usercontrol.html">UserControl</a> and a <a href="../forms/userdocument.html">UserDocument</a>.</p>
+<h3>Syntax</h3>
+<pre class="syntax"><code>AsyncRead target, asyncType[, [propertyName][, options]]
+CancelAsyncRead [propertyName]</code></pre>
+<dl>
+<dt><code>target</code></dt><dd>A String: the web address or the path of the file.</dd>
+<dt><code>asyncType</code></dt><dd>The form in which the data is returned: <code>vbAsyncTypePicture</code> (0), <code>vbAsyncTypeFile</code> (1) or <code>vbAsyncTypeByteArray</code> (2).</dd>
+<dt><code>propertyName</code></dt><dd>A name of your choice that identifies the operation. It distinguishes several concurrent operations and is used to cancel one of them.</dd>
+<dt><code>options</code></dt><dd>The sum of one or more values from <code>AsyncReadConstants</code>. See <a href="../forms/component-constants.html">Component constants</a>.</dd>
+</dl>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>AsyncReadProgress(AsyncProp As AsyncProperty)</code></td><td>The state of the operation has changed, for example because more data has been received.</td></tr>
+<tr><td><code>AsyncReadComplete(AsyncProp As AsyncProperty)</code></td><td>All data has been read, or the operation has failed.</td></tr>
+</tbody>
+</table>
+<h3>AsyncProperty object</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Value</code></td><td>Variant</td><td>The data, as a picture, a file name or a Byte array. This is the default member.</td></tr>
+<tr><td><code>PropertyName</code></td><td>String</td><td>The name passed to <code>AsyncRead</code>.</td></tr>
+<tr><td><code>AsyncType</code></td><td>Integer</td><td>The requested form of the data.</td></tr>
+<tr><td><code>Target</code></td><td>String</td><td>The address or path passed to <code>AsyncRead</code>.</td></tr>
+<tr><td><code>BytesRead</code></td><td>LongLong</td><td>The number of bytes received so far.</td></tr>
+<tr><td><code>BytesMax</code></td><td>LongLong</td><td>The total number of bytes, or 0 if it is not known.</td></tr>
+<tr><td><code>StatusCode</code></td><td>Integer</td><td>The state of the operation, a value from <code>AsyncStatusCodeConstants</code>.</td></tr>
+<tr><td><code>Status</code></td><td>String</td><td>Additional information about the state, for example the type of the data.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<pre><code>Private Sub UserControl_AsyncReadComplete(AsyncProp As AsyncProperty)
+    On Error GoTo Failed
+    If AsyncProp.PropertyName = "Map" Then
+        Set picMap.Picture = AsyncProp.Value
+    End If
+    Exit Sub
+Failed:
+    lblState.Caption = "The map could not be read."
+End Sub</code></pre>
+<ul>
+<li><strong>Errors are raised when <code>Value</code> is read.</strong> Always use an error handler there.</li>
+<li><strong>Local files are read synchronously.</strong> All events occur before <code>AsyncRead</code> returns, so initialize the variables that they use before the call.</li>
+<li><code>vbAsyncTypeFile</code> returns the name of a new file in the folder for temporary files. Delete it with <a href="../reference/kill.html">Kill</a> when it is no longer needed.</li>
+<li>The events are processed in sequence with the other events, on the thread of the form. See <a href="../forms/startup.html">Showing the first form</a>.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>53</td><td>The file was not found. This error is raised by <code>AsyncRead</code>.</td></tr>
+<tr><td>481</td><td>The data is not a valid picture. This error is raised when <code>Value</code> is read.</td></tr>
+</tbody>
+</table>
+<h3>Differences from VB6</h3>
+<p><code>BytesRead</code> and <code>BytesMax</code> are LongLong, so the values are also correct for files larger than 2 GB.</p>
+<p><code>AsyncProperty_VB5</code> is a legacy version of the object with only the properties <code>Value</code>, <code>AsyncType</code> and <code>PropertyName</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/loadpicture.html">LoadPicture</a><a href="../forms/component-constants.html">Component constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/hyperlink.html">&larr; Hyperlink</a><a class="next" href="../forms/dataobject.html">DataObject &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# On 64-bit Windows LongPtr is LongLong, so either may be passed ByRef to the other.
+compiler-exit = 0
+program-exit = 17

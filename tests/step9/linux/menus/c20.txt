@@ -1,0 +1,18 @@
+a|track 150,150,256 A|dn dn up up dn up dn
+b|track 150,150,256 B|dn dn up up dn up dn
+c|track 150,150,256 A|up up dn
+d|track 150,150,256 A|dn lf rt end
+e|keys|f10 dn up dn up up lf
+f|keys|f10 rt dn up dn up up rt
+g|track 150,150,256 C|'s 's 's
+h|track 150,150,256 C|'l 'l 'l
+i|track 150,150,256 C|'z
+j|track 150,150,256 C|'g
+k|keys|f10 'a
+l|keys|f10 'c
+m|keys|f10 'z
+n|track 150,150,256 A|mv:A.0 up rt
+o|track 150,150,256 C|'z
+p|track 150,150,256 A|ld lu 'o
+q|keys|f10 dn 'z
+r|track 150,150,256 D|'s 's 's 'c 'c

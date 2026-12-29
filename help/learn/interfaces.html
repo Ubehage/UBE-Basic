@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/interfaces.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Interfaces and polymorphism - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/interfaces.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Interfaces and polymorphism</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Use objects of different classes through one interface with Implements.</p>
+<!-- body -->
+<section id="overview">
+<p>A parcel service sends parcels by bike, van and plane, and calculates the price differently for each. You could write an <code>If</code> or <code>Select Case</code> statement in every place that needs the price. A better solution is to write one class for each method of transport and to specify which members all these classes must have. Such a specification is called an <strong>interface</strong>. The ability to use objects of different classes through the same interface is called <strong>polymorphism</strong>.</p>
+</section>
+<section><h2 id="agree">1. Define the interface</h2>
+<p>An interface is a class whose procedures are empty. It specifies the members, their parameters and their return types, but not how they work.</p>
+<p class="file-name">Carrier.cls</p>
+<pre data-example="main" data-file="Carrier.cls"><code>Option Explicit
+
+' The members that every carrier must implement
+Public Function Price(ByVal Kilos As Double) As Currency
+End Function
+
+Public Property Get Title() As String
+End Property</code></pre>
+</section>
+<section><h2 id="keep">2. Implement the interface</h2>
+<p>The <a href="../reference/implements.html">Implements</a> statement declares that a class implements an interface. The class must then contain a procedure for each member of the interface. The name of the procedure consists of the name of the interface, an underscore and the name of the member.</p>
+<p class="file-name">Bike.cls</p>
+<pre data-example="main" data-file="Bike.cls"><code>Option Explicit
+Implements Carrier
+
+Private Function Carrier_Price(ByVal Kilos As Double) As Currency
+    Carrier_Price = 4                   ' the same for every parcel
+End Function
+
+Private Property Get Carrier_Title() As String
+    Carrier_Title = "bike"
+End Property</code></pre>
+<p class="file-name">Plane.cls</p>
+<pre data-example="main" data-file="Plane.cls"><code>Option Explicit
+Implements Carrier
+
+Private Function Carrier_Price(ByVal Kilos As Double) As Currency
+    Carrier_Price = 20 + 6.5 * Kilos
+End Function
+
+Private Property Get Carrier_Title() As String
+    Carrier_Title = "plane"
+End Property</code></pre>
+</section>
+<section><h2 id="use">3. Use the objects through the interface</h2>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Ways(1 To 2) As Carrier, i As Long
+
+    Console.Show
+    Set Ways(1) = New Bike              ' objects of different classes,
+    Set Ways(2) = New Plane
+    For i = 1 To 2
+        ShowPrice Ways(i), 3            ' used in the same way
+    Next i
+End Sub
+
+' Works with any class that implements Carrier
+Sub ShowPrice(ByVal Way As Carrier, ByVal Kilos As Double)
+    Console.WriteLine "By " &amp; Way.Title &amp; ": " &amp; Way.Price(Kilos)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>By bike: 4
+By plane: 39.5</code></pre>
+<p>A variable declared <code>As Carrier</code> can refer to any object whose class implements <code>Carrier</code>. <code>ShowPrice</code> therefore accepts both a bike and a plane. When it calls <code>Way.Price</code>, the procedure of the class of the object runs.</p>
+<p>If a van is added later, you write one new class and add an object of it to the array. <code>ShowPrice</code>, and all other code that uses carriers, remains unchanged.</p>
+</section>
+<section><h2 id="forget">Missing members</h2>
+<p>If a class does not implement every member of the interface, the program does not compile. The compiler reports, for example, <code>Plane must have a Sub or Function Carrier_Price to implement Carrier</code>. If you later add a member to the interface, the compiler therefore finds every class that does not have it yet.</p>
+</section>
+<section><h2 id="which">Testing the class of an object</h2>
+<p>The <a href="../reference/typeof.html">TypeOf</a> operator tests whether an object is of a specific class:</p>
+<pre><code>If TypeOf Way Is Plane Then Console.WriteLine "Needs a customs form"</code></pre>
+<p>If you need this test in several places, the information probably belongs in the interface as a member of its own, for example <code>Way.NeedsCustoms</code>.</p>
+</section>
+<section><h2 id="private">Private implementation</h2>
+<p><code>Carrier_Price</code> is <code>Private</code>, because other modules do not call it by that name. They call it as <code>Price</code> through a variable declared <code>As Carrier</code>. A variable declared <code>As Bike</code> provides only the public members of <code>Bike</code> itself; in this example there are none.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Add the class <code>Van</code>. The price is 9 for up to 10 kilograms and 15 for heavier parcels.</li>
+<li>Write a function that takes an array of carriers and a weight, and returns the cheapest carrier.</li>
+</ul>
+<p>Next: <a href="../learn/own-collection.html">Writing a collection class</a>. For the complete rules, see <a href="../objects/interfaces.html">Interfaces</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/events.html">&larr; Events</a><a class="next" href="../learn/own-collection.html">Writing a collection class &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

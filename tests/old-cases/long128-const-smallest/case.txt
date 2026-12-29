@@ -1,0 +1,5 @@
+# The smallest Long128 written with a minus sign (also around parentheses) as a constant's value, as a program takes it
+# (X = -<the number>); before 0.0.299 fix 3 the constant was refused as going beyond 128 bits.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,91 @@
+events of loading:  -> Empty
+shape.wmf: Type Width Height Handle -> String "2 1588 1058 True" (len 16)
+shape.wmf.hPal -> LongLong 0
+shape.emf: Type Width Height Handle -> String "4 1632 1080 True" (len 16)
+shape.emf.hPal -> LongLong 0
+icons.ico: Type Width Height Handle -> String "3 847 847 True" (len 14)
+icons.ico.hPal -> LongLong 0
+rgb24.bmp: Type Width Height Handle -> String "1 979 609 True" (len 14)
+rgb24.bmp.hPal -> LongLong 0
+Icon = a bitmap -> error 380 (Invalid property value)
+Icon = an empty picture -> Empty
+its type then -> Integer 0
+Icon = an icon -> Empty
+the same object -> Boolean True
+Icon = Nothing -> Empty
+its type then -> Integer 0
+MouseIcon Is Nothing -> Boolean False
+MouseIcon.Type -> Integer 0
+MouseIcon = a bitmap -> error 380 (Invalid property value)
+MouseIcon = an icon -> Empty
+MouseIcon = LoadPicture() -> Integer 0
+SavePicture of an empty one -> error 380 (Invalid property value)
+SavePicture Nothing -> error 380 (Invalid property value)
+SavePicture into no folder -> error 76 (Path not found: '...\m139-boxes\..\m138-pictures\nofolder\saved.tmp')
+form Appearance BackColor ForeColor -> String "1 8000000F 80000012" (len 19)
+form Appearance = 0 -> String "0 80000005 80000008" (len 19)
+form Appearance = 1 -> String "1 8000000F 80000012" (len 19)
+form green, Appearance = 0 -> String "0 80000005 80000008" (len 19)
+P1 Appearance BackColor ForeColor -> String "1 8000000F 80000012" (len 19)
+P1 Appearance = 0 -> String "0 80000005 80000008" (len 19)
+P1 Appearance = 1 -> String "1 8000000F 80000012" (len 19)
+Label1 Appearance BackColor ForeColor -> String "1 8000000F 80000012" (len 19)
+Label1 Appearance = 0 -> String "0 80000005 80000008" (len 19)
+Label1 Appearance = 1 -> String "1 8000000F 80000012" (len 19)
+Image1 Appearance BackColor ForeColor -> error 438 (Object doesn't support this property or method)
+Image1 Appearance = 0 -> error 438 (Object doesn't support this property or method)
+Image1 Appearance = 1 -> error 438 (Object doesn't support this property or method)
+Label2 Appearance BackColor ForeColor -> String "1 8000000F 80000012" (len 19)
+Label2 Appearance = 0 -> String "0 80000005 80000008" (len 19)
+Label2 Appearance = 1 -> String "1 8000000F 80000012" (len 19)
+events:  P1.Resize P1.Resize -> Empty
+P1 -> String "8 8 400 200 / 0: 10 20 200 100" (len 30)
+P2 -> String "10.6734 21.02041 2.020202 1.020408 / 1: 0 0 60 30" (len 49)
+Label1 -> String "120 120 855 255" (len 15)
+Command1 -> String "120 480 600 300" (len 15)
+Image1 -> String "13.367 21.36054 1.010101 0.6802721" (len 34)
+containers -> String "FBox P1 P2 FBox" (len 15)
+Controls -> String "P1 P2 Label1 Command1 Image1 Label2" (len 35)
+P1.Width = 300: P1.Resize -> String "8 8 300 200 / 0: 10 20 149.4949 100" (len 35)
+P2 then -> String "10.6734 21.02041 2.020202 1.020408 / 1: 0 0 60 30" (len 49)
+P1.BorderStyle = 0: P1.Resize -> String "8 8 300 200 / 0: 10 20 151.5152 102.0408" (len 40)
+P1 flat with border: P1.Resize -> String "8 8 300 200 / 0: 10 20 150.5051 101.0204" (len 40)
+P1.ScaleMode = 3 -> String "1.333333 2 4 2 / 3: 0 0 298 198" (len 31)
+Image1 -> String "6.666667 2.666667 2 1.333333" (len 28)
+Command1 into P1 -> String "P1 8 32 40 20" (len 13)
+Command1 onto the form -> String "FBox 8 32 40 20" (len 15)
+Label1 into P1 -> String "P1 8 8 57 17" (len 12)
+Label1 into a button -> error 425 (Invalid object use)
+P1 into its own P2 -> error 425 (Invalid object use)
+P1 into itself -> error 425 (Invalid object use)
+Label1 into Nothing -> error 425 (Invalid object use)
+P2 size -> String "4 2" (len 3)
+P2 filled -> String "8 red 0 blue" (len 12)
+P2 60 x 50: P2.Resize -> String "8 red 0 blue" (len 12)
+P2 70 x 70: P2.Resize -> String "8 red 0 blue" (len 12)
+P2 blue, small and large: P2.Resize P2.Resize -> String "0 red 4900 blue" (len 15)
+small and large without AutoRedraw: P2.Resize P2.Resize -> String "0 red 3600 blue" (len 15)
+P2 = LoadPicture(...): P2.Change -> String "1 979" (len 5)
+Image1 = LoadPicture(...) -> String "1 7 3 37 23" (len 11)
+X = P2 -> Long 20
+P2.Picture = Image1.Picture -> Boolean True
+P1.Picture = P2.Image -> Boolean False
+Image1 with border -> String "7 3 41 27" (len 9)
+Image1 flat -> String "7 3 41 27" (len 9)
+Image1 flat, picture again -> String "7 3 39 25" (len 9)
+Image1.ToolTipText -> String "" (len 0)
+P1.Align = 1: P1.Resize -> String "0 0 600 200" (len 11)
+P1.Align = 2: -> String "0 200 600 200" (len 13)
+P1.Align = 3: P1.Resize -> String "0 0 600 400" (len 11)
+P1.Align = 4: -> String "0 0 600 400" (len 11)
+P1.Align = 0: -> String "0 0 600 400" (len 11)
+P1.Align = 5 -> error 380 (Invalid property value)
+P2.Align = 1 inside P1: -> String "10 10 60 60" (len 11)
+P1 at the bottom, Height = 50: P1.Resize -> String "0 350 600 50" (len 12)
+form wider: Form.Resize P1.Resize -> String "0 350 517 50" (len 12)
+hidden, form narrower: Form.Resize P1.Resize -> String "0 350 451 50" (len 12)
+visible again: -> String "0 350 451 50" (len 12)
+P1.Left = 40: -> error 387 ('Left' property can't be set on this control)
+P2 after Print -> String "0 390" (len 5)
+P2 after Cls -> String "0 0" (len 3)
+P2.TextWidth -> String "270 195" (len 7)

@@ -1,0 +1,3 @@
+# An element of Integer refuses 40000 (error 6).
+compiler-exit = 0
+program-exit = 60

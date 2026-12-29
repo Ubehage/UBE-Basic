@@ -1,0 +1,6 @@
+Type=Exe
+Module=Program; ProgramLinux.bas
+Class=Big; Big.cls
+Startup="Sub Main"
+Name="ThreadEndError"
+Console=Yes

@@ -1,0 +1,4 @@
+# A constant As Variant (0.0.95): not supported yet.
+compiler-exit = 1
+message = {source}(2,12): error:
+message = A constant As Variant is not supported yet

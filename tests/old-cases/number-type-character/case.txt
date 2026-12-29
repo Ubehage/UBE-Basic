@@ -1,0 +1,3 @@
+# A number with the type character & (Long).
+compiler-exit = 0
+program-exit = 42

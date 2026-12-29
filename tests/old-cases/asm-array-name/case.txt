@@ -1,0 +1,4 @@
+# Asm (T40): a whole array has no single place: an error.
+compiler-exit = 1
+message = {source}(4,14): error:
+message = In Asm, A is a whole array

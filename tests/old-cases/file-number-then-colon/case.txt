@@ -1,0 +1,5 @@
+# A # file number with a colon after it on the line (Open ... As #9: Close #9): the # starts no date, since
+# "#9: Close #" is none (VB6 takes these lines, measured 2026-12-19). Failed with 0.0.273: "A date is written as ...".
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

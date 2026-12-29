@@ -1,0 +1,7 @@
+# Names in brackets, as VB6 takes them (measured 2026-12-17): Enum members and an Enum's name ([_First], [Big Pear],
+# keywords such as [If]), a one-line Enum with colons, and a bracketed name wherever a name is used: in values
+# ([X], [Twice](4), [Len]("abc"), Kinds.[Big Pear]), as a target ([X] = 4, For [X], R.[Size], .[Size]), after Call
+# and As ([Long], [Pair]). The text inside is the name, case ignored ([big pear]). The expected output is VB6's.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

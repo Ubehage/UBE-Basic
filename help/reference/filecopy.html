@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/filecopy.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FileCopy - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/filecopy.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>FileCopy</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Copies a file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>FileCopy source, target</code></pre>
+<dl>
+<dt><code>source</code></dt><dd>The file to copy.</dd>
+<dt><code>target</code></dt><dd>The file name of the copy, with or without a folder. A folder without a file name is not valid.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If a file named <code>target</code> already exists, it is <strong>overwritten without confirmation</strong>. Use <a href="../reference/dir.html">Dir</a> to test for an existing file first.</li>
+<li>The copy has the same modification date as the original, but its attributes, such as read-only, are not copied.</li>
+<li>The wildcards <code>*</code> and <code>?</code> are not allowed. To copy several files, call <code>FileCopy</code> in a loop with <a href="../reference/dir.html">Dir</a>.</li>
+<li>To copy a file to another folder under the same name, include the name in both arguments: <code>FileCopy "a.txt", "Old\a.txt"</code>.</li>
+</ul>
+<table>
+<tr><th>Error</th><th>Message</th><th>Cause</th></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 52</a></td><td>Bad file name or number</td><td>One of the names contains <code>*</code> or <code>?</code></td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 53</a></td><td>File not found</td><td><code>source</code> does not exist</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 55</a></td><td>File already open</td><td>Your program has one of the files open. Copying a source file that is open <code>For Input</code> is allowed</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 61</a></td><td>Disk full</td><td>The target disk is full. An incomplete copy may remain</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 70</a></td><td>Permission denied</td><td>Another program is using one of the files, or both names refer to the same file</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 75</a></td><td>Path/File access error</td><td><code>target</code> is a folder or a read-only file</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 76</a></td><td>Path not found</td><td>The folder does not exist</td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program makes a backup of a file before it changes the file, and then displays both versions.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function FirstLine(ByVal Path As String) As String
+    Open Path For Input As #1
+    Line Input #1, FirstLine
+    Close #1
+End Function
+
+Sub Main()
+    Console.Show
+    Open "plan.txt" For Output As #1
+    Print #1, "Paint the house blue"
+    Close #1
+
+    FileCopy "plan.txt", "plan.bak"
+    Open "plan.txt" For Output As #1
+    Print #1, "Paint the house green"
+    Close #1
+
+    Console.WriteLine "Now:    " &amp; FirstLine("plan.txt")
+    Console.WriteLine "Before: " &amp; FirstLine("plan.bak")
+    Kill "plan.txt"
+    Kill "plan.bak"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Now:    Paint the house green
+Before: Paint the house blue</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/name-statement.html">Name</a><a href="../reference/kill.html">Kill</a><a href="../reference/dir.html">Dir</a><a href="../reference/filedatetime.html">FileDateTime</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/dir.html">&larr; Dir</a><a class="next" href="../reference/name-statement.html">Name &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

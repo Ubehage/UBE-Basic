@@ -1,0 +1,3 @@
+# ByRef parameters of every whole-number type.
+compiler-exit = 0
+program-exit = 1

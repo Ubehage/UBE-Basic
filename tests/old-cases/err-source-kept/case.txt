@@ -1,0 +1,7 @@
+# How long Err.Source, Err.HelpFile and Err.HelpContext stay, as in VB6 (measured 2026-12-18): a source the
+# program gives stays for later Err.Raise without one, also an empty one; Err.Clear, On Error and Resume clear
+# them; a run-time error gives the project's name, "" and 0 (VB6: 1000000 + the number, owner 2026-12-18).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,6 @@
+# Err.Description is the standard text of the current Err.Number (owner, 2026-12-10; VB6's texts, measured
+# 2026-12-10): "" with no error; after Err.Number = 9 too (VB6 leaves it "" then); negative numbers are
+# "Automation error", numbers without a text "Application-defined or object-defined error".
+compiler-exit = 0
+no-message = yes
+program-exit = 1

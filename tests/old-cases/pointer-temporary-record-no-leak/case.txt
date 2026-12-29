@@ -1,0 +1,5 @@
+# VarPtr of a record function's result as a call's argument (0.0.285, T45 item 5): the record copy, with its
+# String, is freed after the call: 300000 rounds in 32 MB, in a loop and in a function. Exit 1 when every read matched.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

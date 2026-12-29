@@ -1,0 +1,24 @@
+numbers
+  read lo
+  read hi
+  read lo2
+  read hi2
+  read e
+list match
+text
+  read lo
+  read hi
+  read a
+  read b
+list match
+strings
+  read lo
+  read hi
+else
+  read n1
+  read n2
+number list match
+variant
+  read lo
+  read hi
+else

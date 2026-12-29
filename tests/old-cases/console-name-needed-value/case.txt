@@ -1,0 +1,4 @@
+# AtEnd alone (used as a value) is unknown: without Console it is no name the compiler knows, so it gets the
+# message of any unknown value.
+compiler-exit = 1
+message = {source}(3,6): error: "AtEnd" is not declared. Declare it with Dim before it is used.

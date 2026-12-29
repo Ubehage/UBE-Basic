@@ -1,0 +1,38 @@
+item 1
+handler 5
+item 3
+done
+item 1
+item 3
+done
+item 1
+item 3
+item 1
+item 3
+2
+5
+v1
+fixed
+v3
+i1
+fixed2
+i3
+a
+1: 92 For loop not initialized
+b
+2: 92 For loop not initialized
+3: 91 Object variable or With block variable not set
+e
+4: 92 For loop not initialized
+f
+5: 92 For loop not initialized
+a
+a
+b
+1
+e
+e
+f
+f
+b
+7: 92 For loop not initialized

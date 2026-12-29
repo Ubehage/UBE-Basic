@@ -1,0 +1,42 @@
+== an argument's Variant ends on an error exit
+init o1
+  11
+term a
+== and after the call
+init o2
+  two Class1 2
+term b
+init o3
+  tworef Class1 3
+term b2
+  next
+== a Function's Variant in a loop
+init o4
+  Class1
+term l1
+init o5
+  Class1
+term l2
+init o6
+  Class1
+term l3
+== another class kept out
+init o7
+init o8
+  13 c
+  13
+term o7
+  424
+  424
+== the same object again
+  True True
+  Nothing True 9
+term c
+== a ParamArray and a Variant in parentheses
+init o9
+  11
+  many 3 Class1 Nothing
+  takeref p
+  Class1
+term p
+main end

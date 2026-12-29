@@ -1,0 +1,7 @@
+# InKey on a pipe that stays open gives what was written, key by key (a character of two or three UTF-8 bytes
+# is one key), then "" at once; Err stays 0. ReadKey waits for the first key, so the bytes are there.
+compiler-exit = 0
+program-exit = 0
+program-input = input.txt
+program-input-open = yes
+program-output = expected.txt

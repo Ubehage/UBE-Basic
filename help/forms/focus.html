@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/focus.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Focus and tab order - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/focus.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>Focus and tab order</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Which control receives keyboard input, and the order of the Tab key.</p>
+<!-- body -->
+<section id="overview">
+<p>Keyboard input is received by one control at a time, the control that has the <b>focus</b>. A text box with the focus shows the text cursor, and a button shows a dotted frame. The user moves the focus with the mouse, the Tab key or an access key (Alt and a letter). Code moves it with <code>SetFocus</code>.</p>
+<p>A form that can be operated entirely with the keyboard is faster to use, and accessible to people who cannot use a mouse. The properties <code>TabIndex</code>, <code>TabStop</code>, <code>Default</code> and <code>Cancel</code> and the access keys make this possible.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="which"><h2>Controls that can have the focus</h2>
+<table>
+<thead><tr><th>Focus</th><th>Controls</th></tr></thead>
+<tbody><tr><td>Can have the focus</td><td>CheckBox, ComboBox, CommandButton, DirListBox, DriveListBox, FileListBox, HScrollBar, ListBox, OptionButton, PictureBox, TextBox, VScrollBar</td></tr>
+<tr><td>Cannot have the focus</td><td>Frame, Image, Label, Line, Shape, Timer, menu items</td></tr></tbody></table>
+<p>A <a href="../forms/picturebox.html">PictureBox</a> also receives the focus if it only displays a picture. Set its <code>TabStop</code> property to <code>False</code> to remove it from the tab order, or use an <a href="../forms/image.html">Image</a>. The controls inside a Frame or PictureBox are part of the tab order of the form.</p>
+</section>
+<section id="tab"><h2>Tab order</h2>
+<p>Tab moves the focus to the next control and Shift+Tab to the previous one. The order is determined by the <code>TabIndex</code> property: 0, 1, 2 and so on. After the last control, the focus moves to the first.</p>
+<ul>
+<li>Number the controls in the order in which the user fills them in, usually from top to bottom.</li>
+<li><code>TabStop = 0</code> in the form file, or <code>False</code> in code, removes a control from the tab order. The user can still select it with the mouse.</li>
+<li>Controls that are hidden or disabled are skipped.</li>
+<li>If code changes the <code>TabIndex</code> of a control, the other controls are renumbered so that each number is used once.</li>
+<li>If a CommandButton or CheckBox has the focus, the arrow keys also move the focus.</li>
+<li>In a group of <a href="../forms/optionbutton.html">option buttons</a>, Tab stops only at the selected one, and the arrow keys select the next or previous one. If none is selected, Tab skips the group. Therefore, set <code>Value = -1</code> for one option button in the form file.</li>
+<li>When the form is shown, the control with the lowest <code>TabIndex</code> that can have the focus receives it.</li>
+</ul>
+<p>In a multiline text box, Tab also moves the focus to the next control and does not insert a tab character.</p>
+</section>
+<section id="alt"><h2>Access keys</h2>
+<p><code>&amp;</code> in the caption of a control makes the next letter the access key of the control. The letter is underlined. Alt and this letter click a CommandButton or CheckBox and select an OptionButton. A label cannot have the focus, so its access key moves the focus to the next control in the tab order. The access key of a Frame moves the focus to the first control in the frame at which Tab stops. To give a text box an access key, place a label with <code>&amp;</code> directly before it in the tab order.</p>
+<pre><code>   Begin VB.Label lblCity
+      Caption         =   "&amp;City:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   6
+      Top             =   300
+      Width           =   1200
+   End
+   Begin VB.TextBox txtCity
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   7
+      Top             =   240
+      Width           =   2700
+   End</code></pre>
+<ul>
+<li><code>&amp;&amp;</code> displays one <code>&amp;</code> and defines no access key.</li>
+<li>Several controls can have the same access key. Each time it is pressed, the focus moves to the next of these controls.</li>
+<li><code>UseMnemonic = 0</code> makes a label display every <code>&amp;</code> unchanged. Use it for text that was entered by the user.</li>
+</ul>
+</section>
+<section id="enter"><h2>Enter and Esc keys</h2>
+<p>Enter clicks the button with <code>Default = -1</code>, unless another button has the focus; in that case, Enter clicks the button that has the focus. Esc clicks the button with <code>Cancel = -1</code>. A form can have one button of each kind.</p>
+<p>The control that has the focus does not receive these keys, and no <code>KeyDown</code> event occurs. In a multiline text box on a form with a default button, Enter therefore clicks the button and does not insert a new line. Do not use <code>Default</code> on a form on which the user enters longer text.</p>
+</section>
+<section id="code"><h2>Setting the focus in code</h2>
+<p><code>txtName.SetFocus</code> moves the focus to <code>txtName</code>. The control must be visible and enabled, and its form must be visible; otherwise error 5 (Invalid procedure call or argument) is raised. <code>SetFocus</code> therefore cannot be used in <code>Form_Load</code>. Use it in <code>Form_Activate</code> instead.</p>
+<p>The <code>ActiveControl</code> property of the form returns the control that has the focus. In the <code>Click</code> event of a button, this is the button.</p>
+<p>Do not move the focus in <code>LostFocus</code>. To keep the focus in a control until its contents are valid, use the <a href="../forms/validation.html">Validate</a> event.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program adds names to a list and can be operated entirely with the keyboard. Enter adds a name and moves the focus back to the first text box for the next name.</p>
+<p class="file-name">FGuests.frm</p>
+<pre data-example="main" data-file="FGuests.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FGuests
+   Caption         =   "Guests"
+   ClientHeight    =   3300
+   ClientWidth     =   4800
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblFirst
+      Caption         =   "&amp;First name:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1200
+   End
+   Begin VB.TextBox txtFirst
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   1
+      Top             =   240
+      Width           =   3000
+   End
+   Begin VB.Label lblLast
+      Caption         =   "&amp;Last name:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   720
+      Width           =   1200
+   End
+   Begin VB.TextBox txtLast
+      Height          =   315
+      Left            =   1560
+      TabIndex        =   3
+      Top             =   660
+      Width           =   3000
+   End
+   Begin VB.CommandButton cmdAdd
+      Caption         =   "&amp;Add"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   1560
+      TabIndex        =   4
+      Top             =   1140
+      Width           =   1380
+   End
+   Begin VB.CommandButton cmdClose
+      Cancel          =   -1  'True
+      Caption         =   "Close"
+      Height          =   435
+      Left            =   3180
+      TabIndex        =   5
+      Top             =   1140
+      Width           =   1380
+   End
+   Begin VB.TextBox txtList
+      Height          =   1260
+      Left            =   240
+      Locked          =   -1  'True
+      MultiLine       =   -1  'True
+      ScrollBars      =   2
+      TabIndex        =   6
+      TabStop         =   0   'False
+      Top             =   1800
+      Width           =   4320
+   End
+End
+Attribute VB_Name = "FGuests"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdAdd_Click()
+    If txtFirst.Text = "" Then
+        txtFirst.SetFocus               ' move to the empty text box
+    ElseIf txtLast.Text = "" Then
+        txtLast.SetFocus
+    Else
+        txtList.Text = txtLast.Text &amp; ", " &amp; txtFirst.Text &amp; vbCrLf &amp; _
+            txtList.Text
+        txtFirst.Text = ""
+        txtLast.Text = ""
+        txtFirst.SetFocus               ' ready for the next name
+    End If
+End Sub
+
+Private Sub cmdClose_Click()
+    Unload Me
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FGuests.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Type a first name and press Enter. The focus moves to the box for the last name, because it is empty. Type the last name and press Enter again. The name is added at the top of the list, and both boxes are cleared. Tab skips the list, because its <code>TabStop</code> is <code>False</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/focus-members.html">Focus members</a> <a href="../forms/validation.html">Validating input</a> <a href="../forms/keyboard-events.html">Keyboard events</a> <a href="../forms/commandbutton.html">CommandButton</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/event-procedures.html">&larr; Event procedures of controls</a><a class="next" href="../forms/validation.html">Validating input &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

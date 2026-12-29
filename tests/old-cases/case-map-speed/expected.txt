@@ -1,0 +1,3 @@
+the quick brown fox jumps over 13 lazy dogs {at} [noon] ~ zz_
+THE QUICK BROWN FOX JUMPS OVER 13 LAZY DOGS {AT} [NOON] ~ ZZ_
+fast 32746610

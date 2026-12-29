@@ -1,0 +1,9 @@
+# A Decimal read as another type (0.0.271), as VB6 does (measured 2026-12-19; this PC's VB6 writes a comma and
+# dd-mm-yyyy, UBE a point and yyyy-mm-dd): whole numbers and Currency rounded half to even, then error 6 when it does
+# not fit (the statement is skipped); comparisons with every type (a Double first made a Decimal by its 15 digits, as
+# VB6); If, Select Case, & and Hex. Where VB6 goes through a Double, UBE is exact (owner, 2026-12-17: math accurate):
+# CLng of 2.5000000000000000000000000001 is 3 (VB6: 2). As a Double in a Variant does in UBE: Hex of a Decimal beyond
+# a Long has its 64-bit digits (VB6: error 6), and one beyond the dates is error 6 as a Date (VB6: 13).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

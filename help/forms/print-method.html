@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/print-method.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Print method - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/print-method.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>Print method</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Prints text on a form, a picture box or the printer.</p>
+<!-- body -->
+<section id="overview">
+<p>Prints text on a form, a picture box or the printer, starting at the current position.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>[object.]Print [items]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form, <a href="../forms/picturebox.html">PictureBox</a> or the <a href="../forms/printer.html">Printer</a>. If omitted, the form that contains the code.</dd>
+<dt><code>items</code></dt><dd>The values to print, separated by <code>;</code> or <code>,</code>. If omitted, an empty line is printed.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Position</h3>
+<p>The upper left corner of the first character is at <code>CurrentX</code>, <code>CurrentY</code>. To choose the position, set these properties first:</p>
+<pre><code>CurrentX = 200
+CurrentY = 100
+Print "Price list"</code></pre>
+<p>After the text, <code>Print</code> moves to the start of the next line: <code>CurrentX</code> is 0, and <code>CurrentY</code> moves down by the height of the line. If the statement ends with <code>;</code> or <code>,</code>, the current position stays on the same line.</p>
+<p>A line break in the text, such as <code>vbCrLf</code>, also continues at the horizontal coordinate 0, not at the position where the text started. If <code>ScaleLeft</code> is not 0, the coordinate 0 is not the left edge and can be outside the object. Set <code>CurrentX</code> before each line in this case.</p>
+<h3>Separators</h3>
+<table>
+<thead><tr><th>Element</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>;</code></td><td>The next value follows immediately.</td></tr>
+<tr><td><code>,</code></td><td>The next value starts at the next print zone. A zone is 14 columns wide.</td></tr>
+<tr><td><code>Spc(n)</code></td><td>Leaves n columns empty.</td></tr>
+<tr><td><code>Tab(n)</code></td><td>Moves to column n. The first column is 1. If the current position is already beyond column n, <code>Tab</code> moves to column n of the next line.</td></tr>
+</tbody>
+</table>
+<p>A column has the average character width of the font. In most fonts the characters have different widths, so align columns with <code>,</code> and <code>Tab</code>, not with spaces. A tab character (<code>vbTab</code>) in the text moves to the next multiple of 8 columns.</p>
+<h3>Format</h3>
+<ul>
+<li>The text is printed in the font of the object and in the color <code>ForeColor</code>. Changing the font or <code>ForeColor</code> affects only the text that is printed afterwards.</li>
+<li>If <code>FontTransparent</code> is True (default), the background remains visible between the characters. If it is False, the area behind the text is filled with <code>BackColor</code>.</li>
+<li>Numbers are printed as by <a href="../reference/print-file.html">Print #</a>: a positive number has a leading space, and every number has a trailing space.</li>
+<li>Text is not wrapped, and text that does not fit is clipped. To measure it first, use <a href="../forms/textwidth-textheight.html">TextWidth and TextHeight</a>.</li>
+<li>Text that is printed in <code>Form_Load</code> is visible only if <a href="../forms/autoredraw.html">AutoRedraw</a> is True. Otherwise, print in the <code>Paint</code> event.</li>
+</ul>
+<h3>Centering and right alignment</h3>
+<pre><code>CurrentX = (ScaleWidth - TextWidth(Title)) / 2
+Print Title</code></pre>
+<p>To align text with the right edge, set <code>CurrentX</code> to <code>ScaleWidth - TextWidth(Title)</code>.</p>
+<p>To print to the console, use <a href="../reference/console.html">Console.WriteLine</a>; to print to the debugger, use <a href="../reference/debug.html">Debug.Print</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a price list on a form. <code>Tab</code> aligns the names with the left margin, and <code>TextWidth</code> is used to align the prices on the right.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="prices" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FPrices.Show
+End Sub</code></pre>
+<p class="file-name">FPrices.frm</p>
+<pre data-example="prices" data-file="FPrices.frm"><code>VERSION 5.00
+Begin VB.Form FPrices
+   AutoRedraw      =   -1  'True
+   BackColor       =   &amp;H00FFFFFF&amp;
+   BorderStyle     =   1  'Fixed Single
+   Caption         =   "Bakery"
+   ClientHeight    =   2700
+   ClientWidth     =   4500
+   StartUpPosition =   2  'CenterScreen
+   BeginProperty Font
+      Name            =   "Arial"
+      Size            =   11
+   EndProperty
+End
+Attribute VB_Name = "FPrices"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    ' Form_Load can print, because AutoRedraw is True
+    FontBold = True
+    ForeColor = vbBlue
+    CurrentY = 120
+    Print Tab(3); "Price list"
+    FontBold = False
+    ForeColor = vbBlack
+    Print
+    PrintPrice "Rye bread", 3.4
+    PrintPrice "Cinnamon roll", 1.25
+    PrintPrice "Birthday cake", 24
+    Print
+    Print Tab(3); "Open from 7 to 17"
+End Sub
+
+Private Sub PrintPrice(ByVal Item As String, ByVal Price As Currency)
+    Dim Amount As String
+
+    Amount = Format$(Price, "0.00")
+    ' The semicolon keeps the position on the same line
+    Print Tab(3); Item;
+    ' Right-align the amount 300 twips from the edge
+    CurrentX = ScaleWidth - 300 - TextWidth(Amount)
+    Print Amount
+End Sub</code></pre>
+<p>The window displays a blue heading in bold type and three lines, each with a name on the left and a price on the right. The last digits of the prices are aligned. The decimal separator depends on the <a href="../about/glossary.html#regional-settings">regional settings</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/textwidth-textheight.html">TextWidth and TextHeight</a><a href="../forms/font-properties.html">Font properties</a><a href="../forms/scale.html">Scale members</a><a href="../reference/tab-spc.html">Tab and Spc</a><a href="../forms/printer.html">Printer</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/cls.html">&larr; Cls</a><a class="next" href="../forms/textwidth-textheight.html">TextWidth and TextHeight &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

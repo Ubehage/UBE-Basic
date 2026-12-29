@@ -1,0 +1,4 @@
+# PeekLong without its address.
+compiler-exit = 1
+message = {source}(2,10): error:
+message = PeekLong takes 1 argument

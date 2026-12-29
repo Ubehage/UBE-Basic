@@ -1,0 +1,4 @@
+# End Sub cannot end a Function (VB6: Expected End Function).
+compiler-exit = 1
+message = {source}(2,1): error:
+message = End Function

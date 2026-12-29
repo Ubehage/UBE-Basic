@@ -1,0 +1,5 @@
+# Replacing a String frees the old value: 2 million values of 2 KB in a program limited to 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

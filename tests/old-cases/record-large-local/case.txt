@@ -1,0 +1,7 @@
+# T26: a record of about 100 KB (over 64 KB, VB6's limit) as a local: from the system at each call, all 0,
+# freed with its String at the end; copied, passed ByRef; 40 calls deep, 4000 calls (record-large-leak: in 64 MB). VB6
+# measured 2026-12-13 with 250 elements instead of 25000: the output follows the same formulas.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

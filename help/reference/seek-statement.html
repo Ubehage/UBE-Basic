@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/seek-statement.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Seek statement - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/seek-statement.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Seek statement</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Sets the position of the next read or write operation.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Seek [#]fileNumber, position</code></pre>
+<dl>
+<dt><code>fileNumber</code></dt><dd>The number of an open file.</dd>
+<dt><code>position</code></dt><dd>The position of the next read or write operation: a record number for a file open <code>For Random</code>, a byte number for all other files. The first position is 1.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A <code>position</code> less than 1 raises <a href="../tables/error-numbers.html">error 63</a> (Bad record number). If the file is not open, <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) is raised.</li>
+<li>The position can be after the end of the file. If data is written there, the gap is filled with zeros.</li>
+<li>For a file open <code>For Random</code> or <code>For Binary</code>, Seek resets <a href="../reference/eof.html">EOF</a> to False.</li>
+<li><a href="../reference/get-file.html">Get #</a> and <a href="../reference/put-file.html">Put #</a> with a position do not need Seek. Seek is most useful with text files, to return to the start: <code>Seek #1, 1</code>.</li>
+<li>In a text file, use only the position 1, a position returned by the <a href="../reference/seek-function.html">Seek function</a>, or <code>LOF(1) + 1</code>. Any other position can be in the middle of a line or of a character.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program reads a list twice without closing the file: first to calculate the total, and then to calculate the percentage of each entry.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Party As String, Votes As Long, Total As Long
+
+    Console.Show
+    Open "votes.txt" For Output As #1
+    Write #1, "Red", 150
+    Write #1, "Green", 250
+    Write #1, "Blue", 100
+    Close #1
+
+    Open "votes.txt" For Input As #1
+    Do Until EOF(1)
+        Input #1, Party, Votes
+        Total = Total + Votes
+    Loop
+    Seek #1, 1                            ' return to the start
+    Do Until EOF(1)
+        Input #1, Party, Votes
+        Console.WriteLine Party &amp; ": " &amp; 100 * Votes / Total &amp; "%"
+    Loop
+    Close #1
+    Kill "votes.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Red: 30%
+Green: 50%
+Blue: 20%</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/seek-function.html">Seek function</a><a href="../reference/loc.html">Loc</a><a href="../reference/get-file.html">Get #</a><a href="../reference/put-file.html">Put #</a><a href="../reference/eof.html">EOF</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/put-file.html">&larr; Put #</a><a class="next" href="../reference/seek-function.html">Seek function &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

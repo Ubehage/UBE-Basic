@@ -1,0 +1,3 @@
+# Address -1 (the last byte there is) cannot be read: error 5.
+compiler-exit = 0
+program-exit = 5

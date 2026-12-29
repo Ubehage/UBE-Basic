@@ -1,0 +1,4 @@
+# Next names another counter (VB6: Invalid Next control variable reference).
+compiler-exit = 1
+message = {source}(4,8): error:
+message = J

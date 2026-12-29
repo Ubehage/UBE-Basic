@@ -1,0 +1,3 @@
+# A whole array passed to a VB6 function UBE does not have yet: the function is named, not the array.
+compiler-exit = 1
+message = {source}(3,7): error: "Filter" is part of VB6 but not supported by UBE yet.

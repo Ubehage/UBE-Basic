@@ -1,0 +1,3 @@
+# Call PokeLong(address, value) is the same.
+compiler-exit = 0
+program-exit = 4

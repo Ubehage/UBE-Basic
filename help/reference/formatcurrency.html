@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/formatcurrency.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FormatCurrency - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/formatcurrency.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>FormatCurrency</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Formats an amount with the currency symbol of the regional settings.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>FormatCurrency(value [, decimals [, leadingDigit [, parentheses [, groupDigits]]]])</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>The amount to format.</dd>
+<dt><code>decimals</code></dt><dd>The number of decimal places. If omitted or -1, the number for currency amounts in the regional settings is used.</dd>
+<dt><code>leadingDigit</code></dt><dd>Whether a zero is displayed before the decimal separator of amounts such as 0.5: <code>vbTrue</code>, <code>vbFalse</code> or <code>vbUseDefault</code>.</dd>
+<dt><code>parentheses</code></dt><dd>Whether negative amounts are enclosed in parentheses instead of having a minus sign.</dd>
+<dt><code>groupDigits</code></dt><dd>Whether the thousands separator is used.</dd>
+</dl>
+<p>The last three arguments are <a href="../reference/format-constants.html">Format constants</a>. If they are omitted or <code>vbUseDefault</code>, the <a href="../platforms/locale.html">regional settings</a> apply. Returns a <a href="../reference/string-type.html">String</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<aside class="callout"><strong>Currencies are not converted</strong><p>The currency symbol is taken from the regional settings. The amount 100 is formatted as <code>$100.00</code> with US settings and as <code>100,00 kr.</code> with Danish settings, although these are different amounts of money. If the amount is in a specific currency, add its symbol or code yourself: <code>FormatNumber(price, 2) &amp; " EUR"</code>.</p></aside>
+<ul>
+<li>The position of the currency symbol and the format of negative amounts follow the regional settings.</li>
+<li>The amount is rounded, with halves rounded away from zero.</li>
+<li>If <code>value</code> is Null or Empty, the result is an empty string. A string that does not represent a number raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch).</li>
+<li>Use <a href="../reference/currency.html">Currency</a> or <a href="../reference/decimal.html">Decimal</a> values for calculations, and format only the results that are displayed.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the balance of an account before and after a payment. The output was produced with Danish regional settings.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Balance As Currency
+
+    Console.Show
+    Balance = 1250
+    Console.WriteLine "Balance:     " &amp; FormatCurrency(Balance)
+    Balance = Balance - 1399.95
+    Console.WriteLine "After rent:  " &amp; FormatCurrency(Balance)
+    Console.WriteLine "In accounts: " &amp; FormatCurrency(Balance, , , vbTrue)
+    Console.WriteLine "Rounded:     " &amp; FormatCurrency(Balance, 0)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Balance:     1.250,00 kr.
+After rent:  -149,95 kr.
+In accounts: (149,95 kr.)
+Rounded:     -150 kr.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/formatnumber.html">FormatNumber</a><a href="../reference/currency.html">Currency</a><a href="../reference/format.html">Format</a><a href="../reference/format-constants.html">Format constants</a><a href="../library/financial.html">Financial functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/formatnumber.html">&larr; FormatNumber</a><a class="next" href="../reference/formatpercent.html">FormatPercent &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

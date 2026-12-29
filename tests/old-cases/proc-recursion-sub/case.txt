@@ -1,0 +1,4 @@
+# A Sub that calls itself without end stops when the stack is used up.
+compiler-exit = 0
+program-exit = 3
+time-limit = 20000

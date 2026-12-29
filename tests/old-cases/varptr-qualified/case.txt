@@ -1,0 +1,4 @@
+# VarPtr belongs to no module of the program.
+compiler-exit = 1
+message = {source}(4,18): error:
+message = VarPtr

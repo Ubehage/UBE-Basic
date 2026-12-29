@@ -1,0 +1,4 @@
+# The module's own Private Sub wins over a Public one of another module (VB6: seen = 1, other = 0).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 10

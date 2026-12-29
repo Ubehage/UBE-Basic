@@ -1,0 +1,7 @@
+# IIf (T19.11), VB6 measured 2026-12-13 (scratchpad m/iif1): both parts are worked out first (an error in either
+# abandons the statement); the value keeps its part's type; the condition is read as a Boolean is stored (Null and
+# Empty False, "abc" error 13); objects with Set; nested. The output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

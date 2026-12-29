@@ -1,0 +1,4 @@
+# Records with Strings of the modules, a Public Type used by another module.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 3

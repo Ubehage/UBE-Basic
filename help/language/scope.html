@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/scope.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scope and lifetime - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/scope.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Scope and lifetime</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Where a name can be used, and how long a variable exists.</p>
+<!-- body -->
+<section id="overview">
+<p>The <strong>scope</strong> of a name is the part of the program in which it can be used. The <strong>lifetime</strong> of a variable is the time during which it exists and keeps its value.</p>
+<table>
+<tr><th>Declaration</th><th>Scope</th><th>Lifetime</th></tr>
+<tr><td><code>Dim</code> in a procedure, and parameters</td><td>The procedure</td><td>One call of the procedure</td></tr>
+<tr><td><code>Static</code> in a procedure</td><td>The procedure</td><td>Until the program terminates</td></tr>
+<tr><td><code>Dim</code> or <code>Private</code> at the top of a module</td><td>All procedures of the module</td><td>Until the program terminates</td></tr>
+<tr><td><code>Public</code> at the top of a standard module</td><td>The whole program</td><td>Until the program terminates</td></tr>
+<tr><td>At the top of a <a href="../objects/classes.html">class</a></td><td>As above; each object has its own variables</td><td>The lifetime of the object</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Choosing a scope</h3>
+<p>Use the smallest scope that is sufficient. A local variable can only be changed in its own procedure, so there is little code to check when its value is wrong. Reserve Public variables for data that concerns the whole program, and pass values to procedures as <a href="../reference/byval-byref.html">arguments</a>.</p>
+<h3>Local variables</h3>
+<ul>
+<li>The scope of a local variable is the whole procedure, not the <code>If</code> block or loop that contains its <a href="../reference/dim.html">Dim</a>. A <code>Dim</code> in a loop does not reset the variable in each iteration.</li>
+<li>Every call has its own local variables, including <a href="../learn/recursion.html">recursive</a> calls.</li>
+</ul>
+<h3>Shadowing</h3>
+<ul>
+<li>If a procedure declares a name that is also declared at module or program level, the name refers to the local declaration within the procedure. The other declaration is hidden. This is called <strong>shadowing</strong>. It is allowed, but can make code difficult to understand.</li>
+<li>To access the hidden name, qualify it with the name of the module: <code>Prices.Total</code>. See <a href="../language/qualified-names.html">Qualified names</a>.</li>
+<li>Place the <code>Dim</code> at the start of the procedure. Statements above it still refer to the module variable and statements below it to the local variable, so one name has two meanings in the same procedure. If there is no such module variable, using the name above its <code>Dim</code> causes a compiler error.</li>
+<li>A Private name in one module does not conflict with the same name in another module.</li>
+</ul>
+<h3>Default scope of declarations</h3>
+<table>
+<tr><th>Declaration</th><th>Scope without Public or Private</th></tr>
+<tr><td>Sub, Function, Property</td><td>Public</td></tr>
+<tr><td>Variable at the top of a module (<code>Dim</code>)</td><td>Private</td></tr>
+<tr><td>Const at the top of a module</td><td>Private</td></tr>
+<tr><td>Type, Enum</td><td>Public; a Type in a class can only be Private</td></tr>
+<tr><td><a href="../language/labels.html">Label</a></td><td>Always its own procedure</td></tr>
+</table>
+<h3>Program termination and threads</h3>
+<p>Objects that module variables refer to are <a href="../objects/lifetime.html">destroyed</a> when the program terminates. All <a href="../threads/index.html">threads</a> of a program share the module variables and the Static variables; see <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program declares three variables named <code>Points</code> and shows which one each procedure uses.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Points As Long                   ' module variable
+
+Sub Main()
+    Console.Show
+    Points = 100
+    ShowOwn
+    Console.WriteLine "In Main: " &amp; Points
+    AddTen Points
+    Console.WriteLine "After AddTen: " &amp; Points
+End Sub
+
+Sub ShowOwn()
+    Dim Points As Long                   ' hides the module variable
+
+    Points = 5
+    Console.WriteLine "In ShowOwn: " &amp; Points
+End Sub
+
+Sub AddTen(ByVal Points As Long)         ' a copy that also hides it
+    Points = Points + 10
+    Console.WriteLine "In AddTen: " &amp; Points
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>In ShowOwn: 5
+In Main: 100
+In AddTen: 110
+After AddTen: 100</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/scope.html">Lesson: Scope and lifetime of variables</a><a href="../reference/dim.html">Dim</a><a href="../reference/static.html">Static</a><a href="../reference/public.html">Public</a><a href="../reference/private.html">Private</a><a href="../language/qualified-names.html">Qualified names</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/variables.html">&larr; Variables and constants</a><a class="next" href="../reference/dim.html">Dim &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

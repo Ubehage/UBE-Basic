@@ -1,0 +1,8 @@
+copy True abc
+new other other True
+own Other other
+zero [] 0
+from empty other
+element other member other
+expression other
+empty True

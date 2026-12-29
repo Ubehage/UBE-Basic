@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/savesetting.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SaveSetting - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/savesetting.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Settings</p>
+<header class="page-head"><h1>SaveSetting</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Saves a setting of the program.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>SaveSetting appName, section, key, setting</code></pre>
+<dl>
+<dt><code>appName</code></dt><dd>The name of the program.</dd>
+<dt><code>section</code></dt><dd>The section to which the setting belongs.</dd>
+<dt><code>key</code></dt><dd>The name of the setting.</dd>
+<dt><code>setting</code></dt><dd>The value to save. It is stored as a string.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If the setting already exists, its value is replaced. The names are case-insensitive.</li>
+<li>The program name and the section are created automatically if they do not exist.</li>
+<li>The setting is available immediately, also to other programs.</li>
+<li>An empty <code>appName</code>, <code>section</code> or <code>key</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). The same error is raised if the setting cannot be saved for any other reason. <code>setting</code> can be an empty string.</li>
+<li>For the storage location, see <a href="../library/settings.html">Program settings</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program saves two settings, changes one of them, and reads both.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const PROGRAM_NAME As String = "UbeHelpExample"
+
+Sub Main()
+    Console.Show
+    SaveSetting PROGRAM_NAME, "Sound", "Volume", 80
+    SaveSetting PROGRAM_NAME, "Sound", "Music", True
+    SaveSetting PROGRAM_NAME, "sound", "volume", 35    ' the same setting
+
+    Console.WriteLine GetSetting(PROGRAM_NAME, "Sound", "Volume")
+    Console.WriteLine GetSetting(PROGRAM_NAME, "Sound", "Music")
+    DeleteSetting PROGRAM_NAME                         ' clean up
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>35
+True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/getsetting.html">GetSetting</a><a href="../reference/getallsettings.html">GetAllSettings</a><a href="../reference/deletesetting.html">DeleteSetting</a><a href="../library/settings.html">Program settings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/settings.html">&larr; Program settings</a><a class="next" href="../reference/getsetting.html">GetSetting &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

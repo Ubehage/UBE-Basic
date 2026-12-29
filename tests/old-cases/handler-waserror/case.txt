@@ -1,0 +1,3 @@
+# WasError is True in the handler.
+compiler-exit = 0
+program-exit = 1

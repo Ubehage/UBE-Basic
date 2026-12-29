@@ -1,0 +1,9 @@
+# Short Strings given back are kept and used again (since 0.0.159): every String keeps its own characters
+# while others of every length up to 90 are made, freed and shortened in place (Val) around it (VB6's output,
+# measured 2026-12-14); three million short joins take under 0.4 s (about 0.25 s; 0.55 s before the reuse;
+# VB6 prints "slow" here). The time-limit of its own makes it run alone, with the speed tests.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

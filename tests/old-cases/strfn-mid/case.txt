@@ -1,0 +1,4 @@
+# Mid$ and Mid: a part from Start, all the rest without a length; past the end gives "" (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

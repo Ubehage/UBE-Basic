@@ -1,0 +1,4 @@
+# VB6 (5): records and Functions of another module, passed both ways.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 16

@@ -1,0 +1,4 @@
+# Arrays of records that hold dynamic arrays: ReDim Preserve of the outer array keeps the inner ones (VB6,
+# measured 2026-12-09), new records have none (error 9), copies are their own, Erase gives them back.
+compiler-exit = 0
+program-exit = 69391

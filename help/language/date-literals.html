@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/date-literals.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Date literals - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/date-literals.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Source code</p>
+<header class="page-head"><h1>Date literals</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Dates and times in source code, between number signs.</p>
+<!-- body -->
+<section id="overview">
+<p>A date literal is a date, a time or both, enclosed in number signs (<code>#</code>). Its type is <a href="../reference/date-type.html">Date</a>.</p>
+<pre class="syntax"><code>#yyyy-mm-dd#
+#yyyy-mm-dd hh:mm:ss#
+#month/day/year#
+#month name day, year#
+#hh:mm[:ss] [AM | PM]#</code></pre>
+<table>
+<tr><th>Literal</th><th>Value</th></tr>
+<tr><td><code>#2026-12-24#</code></td><td>24 December 2026</td></tr>
+<tr><td><code>#12/24/2026#</code></td><td>The same date in the order month, day, year</td></tr>
+<tr><td><code>#December 24, 2026#</code>, <code>#24 Dec 2026#</code></td><td>The same date with an English month name</td></tr>
+<tr><td><code>#2026-12-24 18:30#</code>, <code>#12/24/2026 6:30 PM#</code></td><td>The same date at 18:30 (6:30 PM)</td></tr>
+<tr><td><code>#18:30#</code>, <code>#6:30:00 PM#</code></td><td>A time without a date</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The form with the year first is recommended, because month and day cannot be confused.</li>
+<li>In the form with slashes, the <strong>month comes first</strong>, independent of the regional settings: <code>#2/1/2026#</code> is 1 February. If the first number is greater than 12, it is interpreted as the day: <code>#24/12/2026#</code> is 24 December. Do not rely on this exception.</li>
+<li>Write the year with four digits. Two-digit years are interpreted as 1950 to 2049: <code>49</code> is 2049 and <code>50</code> is 1950.</li>
+<li>The year is required. <code>#12/24#</code> causes a compiler error.</li>
+<li>A date that does not exist, such as <code>#2/30/2026#</code>, causes a compiler error.</li>
+<li>Periods are not allowed as separators: <code>#24.12.2026#</code> causes a compiler error.</li>
+<li>The year can be 1 to 9999.</li>
+<li>To create a date from variables, use <a href="../reference/dateserial.html">DateSerial</a>. To convert a date that the user has entered, use <a href="../reference/cdate.html">CDate</a>, which requires the year first or the month as a name.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the number of days until New Year and the arrival time of a night train.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const NewYear = #2027-01-01#
+
+Sub Main()
+    Dim Departure As Date
+
+    Console.Show
+    Console.WriteLine "From 24 December to New Year: " &amp; _
+                      NewYear - #2026-12-24# &amp; " days"
+    Departure = #12/24/2026 10:45:00 PM#
+    Console.WriteLine "Departure: " &amp; Departure
+    ' Add a time to a date
+    Console.WriteLine "Arrival:   " &amp; Departure + #7:30:00 AM#
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>From 24 December to New Year: 8 days
+Departure: 2026-12-24 22:45:00
+Arrival:   2026-12-25 06:15:00</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/date-type.html">Date</a><a href="../reference/dateserial.html">DateSerial</a><a href="../reference/cdate.html">CDate</a><a href="../library/dates.html">Date functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/text-literals.html">&larr; String literals</a><a class="next" href="../language/data-types.html">Data types &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

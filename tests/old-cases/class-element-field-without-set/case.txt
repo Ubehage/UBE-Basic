@@ -1,0 +1,4 @@
+# An object field after an element given a value without Set.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,3): error: Other is an object field: it is given an object with Set (Set <target> = <object>), as in VB6.

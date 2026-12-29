@@ -1,0 +1,32 @@
+ends.txt (26 bytes)
+  1: 61
+  2: 62
+  3: 63
+  4: 64
+  5:
+  6:
+  7: 65 0 66
+  8: 1A 67
+  9: 6C 61 73 74
+utf8.txt (18 bytes)
+  1: E6 20AC D83D DE00
+  2: 70 6C 61 69 6E
+mark.txt (10 bytes)
+  1: 78
+  2: E6
+ansi.txt (4 bytes)
+  1: E6 20AC
+broken.txt (5 bytes)
+  1: 61 C3 62
+overlong.txt (18 bytes)
+  1: 6F 6B
+  2: E0 20AC 20AC 7C ED A0 20AC 7C F4 90 20AC 20AC
+cut.txt (9 bytes)
+  1: C3 A6
+  2: 65 6E 64 E2 201A
+markbad.txt (17 bytes)
+  1: 61 FFFD 62 FFFD 63 FFFD FFFD FFFD
+  2: FFFD FFFD
+halfmark.txt (2 bytes)
+  1: EF BB
+empty.txt (0 bytes)

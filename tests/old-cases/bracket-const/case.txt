@@ -1,0 +1,3 @@
+# Const [K] is refused, as in VB6 (Syntax error, measured 2026-12-17).
+compiler-exit = 1
+message = {source}(2,9): error: A name in brackets ([K]) cannot be the name of a constant; only an Enum, its members and line labels can be declared with one (VB6: Syntax error).

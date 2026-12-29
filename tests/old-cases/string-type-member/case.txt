@@ -1,0 +1,4 @@
+# A String member of a Type: empty at first, stored, read, Len, Mid$; a copied record has Strings of its own
+# (VB6, measured 2026-12-09: Y = X, then X.S changed, Y.S kept).
+compiler-exit = 0
+program-exit = 31

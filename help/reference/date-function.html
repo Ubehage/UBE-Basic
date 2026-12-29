@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/date-function.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Date function - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/date-function.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Date function</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the current date.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Date
+Date$</code></pre>
+<dl>
+<dt><code>Date</code></dt><dd>Returns the current date as a <a href="../reference/date-type.html">Date</a> without a time.</dd>
+<dt><code>Date$</code></dt><dd>Returns the current date as a string of ten characters in the order month, day, year, for example <code>12-28-2026</code>.</dd>
+</dl>
+<p>To set the system date, use the <a href="../reference/date-statement.html">Date statement</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Date</code> returns the value of <code>Now</code> without the time, which is midnight at the start of the current day.</li>
+<li><code>Date$</code> does not follow the regional settings, with one exception: if the user's language is Chinese, Japanese or Korean, the year comes first: <code>2026-12-28</code>.</li>
+<li>To display the current date to the user, use <code>Format(Date, "Long Date")</code> or another <a href="../reference/format.html">format</a> instead of <code>Date$</code>.</li>
+<li><code>Date</code> is also the name of a <a href="../reference/date-type.html">data type</a>: <code>Dim Birthday As Date</code>.</li>
+<li>If <a href="../reference/calendar.html">Calendar</a> is set to the Hijri calendar, <code>Date$</code> returns the Hijri month, day and year.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the number of days until the next New Year's Day. The output varies with the current date.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim NewYear As Date
+
+    Console.Show
+    NewYear = DateSerial(Year(Date) + 1, 1, 1)
+    Console.WriteLine "Today:   " &amp; Date
+    Console.WriteLine "Date$:   " &amp; Date$
+    Console.WriteLine "New Year is in " &amp; (NewYear - Date) &amp; " days."
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Today:   2026-12-28
+Date$:   12-28-2026
+New Year is in 4 days.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/now.html">Now</a><a href="../reference/time-function.html">Time function</a><a href="../reference/date-statement.html">Date statement</a><a href="../reference/format.html">Format</a><a href="../library/dates.html">Date functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/now.html">&larr; Now</a><a class="next" href="../reference/date-statement.html">Date statement &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# VB6: Err.Clear sets Err to 0.
+compiler-exit = 0
+program-exit = 100

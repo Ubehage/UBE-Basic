@@ -1,0 +1,4 @@
+# Len and LenB of a joined string.
+compiler-exit = 0
+no-message = yes
+program-exit = 36

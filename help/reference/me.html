@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/me.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Me - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/me.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>Me</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Refers to the object whose code is running.</p>
+<!-- body -->
+<section id="overview">
+<p>In a class or form, <code>Me</code> refers to the object whose code is currently running.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Me
+Me.member</code></pre>
+<dl>
+<dt><code>member</code></dt><dd>A member of the class. Inside the class, <code>Me.Total</code> and <code>Total</code> refer to the same member.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Use <code>Me</code> to pass a reference to the current object, or to store one: <code>Parent.Register Me</code>, <code>Set Copy.Original = Me</code>.</li>
+<li><code>Me.</code> also accesses a member that is hidden by a local variable or parameter with the same name.</li>
+<li>Only Public and Friend members are available through <code>Me</code>. Access Private members by name alone.</li>
+<li><code>Me</code> can be used only in classes and forms. It cannot be assigned to.</li>
+<li>In <a href="../reference/class-terminate.html">Class_Terminate</a>, <code>Me</code> can be used, but do not store it: the object is about to be destroyed.</li>
+<li>If a class implements an interface, <code>Me</code> can be assigned to a variable of the interface: <code>Set Someone = Me</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, the method <code>EnterTeam</code> adds the current object to a collection. Its parameter has the same name as the member <code>Nick</code>, so the member is accessed as <code>Me.Nick</code>.</p>
+<p class="file-name">Player.cls</p>
+<pre data-example="main" data-file="Player.cls"><code>Option Explicit
+
+Public Nick As String
+
+Public Sub EnterTeam(ByVal Team As Collection, ByVal Nick As String)
+    Me.Nick = Nick                      ' member = parameter
+    Team.Add Me                         ' the current object
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Team As New Collection, Anna As New Player, Bo As New Player
+    Dim P As Player
+
+    Console.Show
+    Anna.EnterTeam Team, "Rook"
+    Bo.EnterTeam Team, "Pixel"
+    For Each P In Team
+        Console.WriteLine P.Nick &amp; IIf(P Is Anna, " (captain)", "")
+    Next P
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Rook (captain)
+Pixel</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/first-class.html">Lesson: Your first class</a><a href="../objects/classes.html">Class modules</a><a href="../reference/is.html">Is</a><a href="../reference/set.html">Set</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/new.html">&larr; New</a><a class="next" href="../reference/friend.html">Friend &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# Err.Raise inside the handler leaves the procedure (the handler is busy); the caller sees the number.
+compiler-exit = 0
+program-exit = 1112

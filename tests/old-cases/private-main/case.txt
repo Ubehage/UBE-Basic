@@ -1,0 +1,3 @@
+# A Private Main cannot start a program.
+compiler-exit = 1
+message = {source}(1,1): error:

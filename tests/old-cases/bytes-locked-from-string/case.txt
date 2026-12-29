@@ -1,0 +1,4 @@
+# While an element is passed ByRef the array is locked: storing a String into it is error 10, as ReDim (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

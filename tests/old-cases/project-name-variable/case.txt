@@ -1,0 +1,5 @@
+# A variable with the project's name: RF.Program.Total then means a member of it (VB6: Invalid qualifier,
+# measured 2026-12-18), and the name is not dropped anywhere.
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(20,28): error: RF is a variable here, not a module or a record

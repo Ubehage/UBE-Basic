@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/imestatus.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IMEStatus - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/imestatus.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>IMEStatus</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the state of the input method editor (IME).</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>IMEStatus</code></pre>
+<p>Returns the state of the input method editor (IME) for the window that has the focus. An IME converts sequences of keystrokes into characters. It is used for Chinese, Japanese and Korean, which have more characters than a keyboard has keys.</p>
+<table>
+<tr><th>Language of Windows</th><th>Return value</th></tr>
+<tr><td>Japanese</td><td>2 to 8: off, or the type of characters that is entered</td></tr>
+<tr><td>Korean</td><td>7 to 10: Latin letters or hangul, full-width or half-width</td></tr>
+<tr><td>Chinese</td><td>1 (on) or 2 (off)</td></tr>
+<tr><td>Other languages</td><td>0</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The constants for these values are listed in <a href="../reference/system-constants.html">Shell and IME constants</a>.</li>
+<li>If Windows cannot determine the state, the return value is -1.</li>
+<li>On Linux the return value is always 0, because there is no common interface to query the state.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the state of the IME. The output shown is typical for computers outside East Asia.</p>
+<pre data-example="main" data-varies><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Select Case IMEStatus
+    Case vbIMENoOp: Console.WriteLine "No input method"
+    Case vbIMEOff: Console.WriteLine "The input method is off"
+    Case Else: Console.WriteLine "State " &amp; IMEStatus
+    End Select
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>No input method</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/system-constants.html">Shell and IME constants</a><a href="../language/unicode.html">Characters and bytes</a><a href="../reference/strconv.html">StrConv</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/doevents.html">&larr; DoEvents</a><a class="next" href="../reference/macscript.html">MacScript &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

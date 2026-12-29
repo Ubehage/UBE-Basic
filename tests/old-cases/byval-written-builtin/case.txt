@@ -1,0 +1,4 @@
+# ByVal written before an argument of a built-in function (VB6: Syntax error, measured 2026-12-18): a built-in's arguments
+# are read by its own rules, which take no ByVal.
+compiler-exit = 1
+message = Program.bas(4,25): error: A value was expected here, not the keyword "ByVal".

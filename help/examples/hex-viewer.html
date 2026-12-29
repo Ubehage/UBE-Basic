@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/hex-viewer.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hex viewer - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/hex-viewer.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Files and data</p>
+<header class="page-head"><h1>Hex viewer</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Displays the bytes of a file.</p>
+<!-- body -->
+<section id="overview">
+<p>Every file is a sequence of bytes, whether it contains text, a picture or a program. A hex viewer displays each byte, a number from 0 to 255, in <a href="../tables/bits-hex.html">hexadecimal</a> and as a character. Programmers use it to examine the exact content of a file. This program displays sixteen bytes per line.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p>The program expects a file name as its command-line argument. Without an argument, it creates a small file and displays that.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const ROW_SIZE = 16             ' bytes on each line
+Const MAX_ROWS = 20             ' maximum number of lines
+
+Sub Main()
+    Dim FileName As String
+
+    Console.Show
+    FileName = Replace(Command$, """", "")
+    If Len(FileName) &gt; 0 Then
+        ShowFile FileName
+    Else
+        WriteExample "example.bin"
+        ShowFile "example.bin"
+        Kill "example.bin"
+    End If
+End Sub
+
+Sub ShowFile(ByVal FileName As String)
+    Dim FileNo As Integer, Bytes() As Byte, Place As LongLong
+    Dim Size As LongLong, Rows As Long
+
+    ' Opening a missing file For Binary would create an empty one
+    If Len(Dir(FileName)) = 0 Then
+        Console.WriteLine "There is no file " &amp; FileName
+        Exit Sub
+    End If
+    FileNo = FreeFile
+    Open FileName For Binary Access Read As #FileNo
+    Size = LOF(FileNo)
+    Console.WriteLine FileName &amp; ", " &amp; Size &amp; " bytes"
+    Do While Place &lt; Size And Rows &lt; MAX_ROWS
+        If Size - Place &lt; ROW_SIZE Then     ' the last line can be shorter
+            ReDim Bytes(0 To Size - Place - 1)
+        Else
+            ReDim Bytes(0 To ROW_SIZE - 1)
+        End If
+        Get #FileNo, Place + 1, Bytes       ' fills the whole array
+        Console.WriteLine RowText(Place, Bytes)
+        Place = Place + ROW_SIZE
+        Rows = Rows + 1
+    Loop
+    If Place &lt; Size Then Console.WriteLine "..."
+    Close #FileNo
+End Sub
+
+' Returns one line: the offset, the bytes and the characters
+Function RowText(ByVal Place As LongLong, ByRef Bytes() As Byte) As String
+    Dim i As Long, Numbers As String, Letters As String
+
+    For i = 0 To UBound(Bytes)
+        If i = ROW_SIZE \ 2 Then Numbers = Numbers &amp; " "
+        Numbers = Numbers &amp; HexWide(Bytes(i), 2) &amp; " "
+        Letters = Letters &amp; Printable(Bytes(i))
+    Next i
+    Numbers = Left$(Numbers &amp; Space$(ROW_SIZE * 3 + 1), ROW_SIZE * 3 + 1)
+    RowText = HexWide(Place, 8) &amp; "  " &amp; Numbers &amp; " " &amp; Letters
+End Function
+
+' Returns a number in hexadecimal with leading zeros
+Function HexWide(ByVal Number As LongLong, ByVal Digits As Long) As String
+    HexWide = Right$(String$(Digits, "0") &amp; Hex$(Number), Digits)
+End Function
+
+' Returns the character of a byte, or a period if it is not printable
+Function Printable(ByVal Code As Byte) As String
+    If Code &gt;= 32 And Code &lt; 127 Then
+        Printable = Chr$(Code)
+    Else
+        Printable = "."
+    End If
+End Function
+
+' Creates a file with text, two non-ASCII characters and two numbers
+Sub WriteExample(ByVal FileName As String)
+    Dim FileNo As Integer, Number As Long, Price As Double
+
+    Number = 1000
+    Price = 2.5
+    FileNo = FreeFile
+    Open FileName For Output As #FileNo
+    Print #FileNo, "Hello, bytes!"
+    Print #FileNo, "caf" &amp; ChrW$(233) &amp; " " &amp; ChrW$(8364);
+    Close #FileNo
+    Open FileName For Binary As #FileNo
+    Put #FileNo, LOF(FileNo) + 1, Number
+    Put #FileNo, , Price
+    Close #FileNo
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>example.bin, 36 bytes
+00000000  48 65 6C 6C 6F 2C 20 62  79 74 65 73 21 0D 0A 63  Hello, bytes!..c
+00000010  61 66 C3 A9 20 E2 82 AC  E8 03 00 00 00 00 00 00  af.. ...........
+00000020  00 00 04 40                                       ...@</code></pre>
+<p>The output is the same on Linux, because <code>Print #</code> writes the same line ending on both systems.</p>
+</section>
+<section id="read"><h2>Reading the output</h2>
+<ul>
+<li>The first column is the offset of the first byte in the line, counted from 0 and written in hexadecimal.</li>
+<li><code>48 65 6C 6C 6F</code> are the codes of the letters <code>Hello</code>. They are listed in <a href="../tables/character-codes.html">Character codes</a>.</li>
+<li><code>0D 0A</code>, after the <code>21</code> of the exclamation mark, is a line ending. In files created by Linux programs, it is only <code>0A</code>.</li>
+<li><code>C3 A9</code> is the letter é, and <code>E2 82 AC</code> is the euro sign (€). Text files use the encoding <a href="../language/unicode.html">UTF-8</a>, in which English letters take one byte and other characters two to four.</li>
+<li><code>E8 03 00 00</code> is the number 1000 as a <a href="../reference/long.html">Long</a>. In hexadecimal, 1000 is 3E8. The bytes are stored in reverse order, with the least significant byte first (little-endian), as in the memory of the computer.</li>
+<li>The last eight bytes are 2.5 as a <a href="../reference/double.html">Double</a>.</li>
+</ul>
+</section>
+<section id="how"><h2>How it works</h2>
+<ul>
+<li><strong><a href="../reference/open.html">Open ... For Binary</a></strong> reads the bytes of the file without interpreting them as lines or text. <code>Access Read</code> opens the file for reading only.</li>
+<li><strong><a href="../reference/get-file.html">Get #</a></strong> reads as many bytes as the array has elements. The number before the array is the position in the file at which reading starts. Positions are counted from 1, hence <code>Place + 1</code>.</li>
+<li><strong>The last line</strong> usually has fewer than sixteen bytes. The program sizes the array to the number of remaining bytes. Otherwise the unused elements would be displayed as zeros that are not in the file.</li>
+<li><strong><code>HexWide</code></strong> adds leading zeros, because a byte is always written with two hexadecimal digits: 10 is <code>0A</code>, not <code>A</code>.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Display a picture file and a program file. Which characters do they start with?</li>
+<li>Add an argument for the position at which the output starts.</li>
+<li>Display 32 bytes per line. Which numbers must you change?</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/record-files.html">Record and binary files</a><a href="../reference/get-file.html">Get #</a><a href="../reference/hex.html">Hex</a><a href="../tables/character-codes.html">Character codes</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/find-files.html">&larr; Finding files</a><a class="next" href="../examples/stock-records.html">Inventory with record files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

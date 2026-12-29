@@ -1,0 +1,6 @@
+# A constant cannot call a built-in function, not even those a default may call (VB6: Constant expression
+# required, measured 2026-12-18).
+compiler-exit = 1
+message = {source}(1,11): error:
+message = A constant's value cannot call CLng
+message = Constant expression required

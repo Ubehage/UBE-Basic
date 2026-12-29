@@ -1,0 +1,5 @@
+# A library without its Strings module: copying module records with Strings gets a message.
+compiler-exit = 1
+library = lib
+message = {source}(10,3): error:
+message = Strings

@@ -1,0 +1,4 @@
+# Arrays of Long128: fixed and dynamic, ReDim Preserve, a new element is 0, an element passed ByRef, an
+# array parameter, Erase (then error 9), and a record holding a fixed array of them, copied.
+compiler-exit = 0
+program-exit = 31

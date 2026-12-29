@@ -1,0 +1,3 @@
+# + of a String and a number in a constant is refused (VB6: Type mismatch).
+compiler-exit = 1
+message = {source}(1,11): error:

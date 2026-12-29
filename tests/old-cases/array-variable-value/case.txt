@@ -1,0 +1,4 @@
+# A variable that is no array has no elements.
+compiler-exit = 1
+message = {source}(3,10): error:
+message = L is no array

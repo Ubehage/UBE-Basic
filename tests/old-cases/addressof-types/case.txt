@@ -1,0 +1,7 @@
+# AddressOf (T42): every parameter and result type the system can pass (Byte, Integer, Long, LongLong, LongPtr,
+# Boolean, Single, Double, Currency, Date ByVal; Long, Double, a record and a Long128 ByRef; a Sub without
+# parameters), called through Asm as Windows x64 and System V both call (one source for both). The bits above a
+# narrow parameter are ignored; a narrow result is widened to 32 bits (True is -1 in eax, a Byte has no sign).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

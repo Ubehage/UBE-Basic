@@ -1,0 +1,3 @@
+# Exit Loop leaves every loop at once.
+compiler-exit = 0
+program-exit = 14

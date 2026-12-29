@@ -1,0 +1,4 @@
+# An operator not supported yet in a Case.
+compiler-exit = 1
+message = {source}(4,12): error:
+message = not supported yet

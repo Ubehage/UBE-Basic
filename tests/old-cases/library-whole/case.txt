@@ -1,0 +1,8 @@
+# -whole-library (0.0.276): every procedure of UBE's library is read, checked and written into the program, and
+# clang compiles them, on every test run; a fault in one no program calls yet fails here. In place of
+# library-every-procedure, whose list of calls was written by hand at 0.0.76 and reached 251 of 554 procedures.
+arguments = {source} {output} -whole-library
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+no-message = yes

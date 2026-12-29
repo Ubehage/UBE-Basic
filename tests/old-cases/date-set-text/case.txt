@@ -1,0 +1,3 @@
+# Date, Time, Date$ and Time$ set from text and from Dates (VB6). Only compiled, never run on the test PC.
+compiler-exit = 0
+no-message = yes

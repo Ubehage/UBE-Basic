@@ -1,0 +1,4 @@
+# AddressOf (T42) of a procedure of UBE's library is refused with a message.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = Sqr is part of UBE's library; AddressOf takes a Sub or Function of the program's own.

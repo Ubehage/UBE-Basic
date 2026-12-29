@@ -1,0 +1,9 @@
+# Late binding: a member that calls itself through late binding without end runs out of stack, for a Double,
+# a ByRef, a Variant and four parameters: error 28 (VB6: Out of stack space) reaches the caller every time,
+# also when the stack runs out in the hidden procedure that passes the arguments (it lost the error there
+# before 0.0.164: its handler's Err.Description needed stack); never a crash. VB6 itself crashes here (a real
+# stack overflow, measured 2026-12-14), so the expected output is UBE's rule, as in late-binding-deep.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

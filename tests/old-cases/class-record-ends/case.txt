@@ -1,0 +1,10 @@
+# Objects in records, where UBE's rules are its own (UBE-defined, LANGUAGE.md): at a procedure's end its object
+# variables and records end in the order declared, a record's members in order (VB6 ends records by their size
+# first, then object variables); a procedure left by Err.Raise ends its records' objects and the caller gets
+# the error; a Function's record left by Err.Raise stays in its call's place until the procedure ends (as VB6's
+# temporaries do); a Static record's object lives to the program's end; a field of an object in a record whose
+# value lets go of that object is error 91 (VB6 writes into the ended object and the program ends).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,4 @@
+# VarPtr of another module's variable, with the module's name in front and without.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 33

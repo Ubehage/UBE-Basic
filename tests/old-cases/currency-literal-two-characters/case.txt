@@ -1,0 +1,4 @@
+# Only one type character after a number.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = A number can have only one type character

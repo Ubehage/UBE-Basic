@@ -1,0 +1,3 @@
+# A statement after a block Else on its line (VB6: 2).
+compiler-exit = 0
+program-exit = 2

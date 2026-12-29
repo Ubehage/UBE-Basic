@@ -1,0 +1,4 @@
+# Arithmetic with Variants: + - * / \ Mod ^ and negation of every type, as VB6 (0.0.97).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

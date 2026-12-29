@@ -1,0 +1,8 @@
+# A Class_Initialize that stores Me (in a module variable, an array element, another object's field, its own
+# field) and then fails (T19.12): New gives error 5 and Nothing, the object lives on where it was stored, and its
+# Class_Terminate never runs, not when it is let go and not at the end (VB6's output, measured 2026-12-13). UBE
+# freed it while it was still held until 0.0.133.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

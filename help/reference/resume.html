@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/resume.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Resume - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/resume.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Errors</p>
+<header class="page-head"><h1>Resume</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Continues execution after an error has been handled.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Resume
+Resume Next
+Resume label</code></pre>
+<dl>
+<dt><code>Resume</code></dt><dd>Executes the statement that failed again. Correct the cause of the error first.</dd>
+<dt><code>Resume Next</code></dt><dd>Continues with the statement after the one that failed.</dd>
+<dt><code>Resume label</code></dt><dd>Continues at a <a href="../language/labels.html">label</a> or line number in the same procedure.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Use <code>Resume</code> only in an error handler, the code that <a href="../reference/on-error.html">On Error GoTo</a> specifies. Elsewhere it raises error 20 (Resume without error).</li>
+<li><code>Resume</code> clears <a href="../reference/err.html">Err</a> and ends the handling of the error, so that the handler can handle the next one.</li>
+<li>If the error occurred in a called procedure that did not handle it, <code>Resume</code> calls the procedure again, and <code>Resume Next</code> continues after the call.</li>
+<li>If the error occurred in the condition of an <a href="../reference/if.html">If</a> statement or a loop, <code>Resume Next</code> continues as if the condition were <code>False</code>: at <code>Else</code>, or after the loop.</li>
+<li>If the cause is not corrected, <code>Resume</code> raises the same error repeatedly. Limit the number of attempts.</li>
+<li>Leaving a handler with <a href="../reference/goto.html">GoTo</a> does not end the handling of the error, so the next error would not be handled. Use <code>Resume label</code> instead.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program simulates a file that is locked during the first two attempts to read it. The error handler tries again, up to five times.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Sub Fetch(ByVal Attempt As Long)
+    If Attempt &lt; 3 Then Err.Raise 70     ' Permission denied
+    Console.WriteLine "Read on attempt " &amp; Attempt
+End Sub
+
+Sub Main()
+    Dim Attempt As Long
+
+    Console.Show
+    On Error GoTo Failed
+    Attempt = 1
+    Fetch Attempt
+    Console.WriteLine "Ready."
+    Exit Sub
+
+Failed:
+    Console.WriteLine "Attempt " &amp; Attempt &amp; ": " &amp; Err.Description
+    Attempt = Attempt + 1
+    If Attempt &lt;= 5 Then Resume          ' call Fetch again
+    Resume Next                          ' give up
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Attempt 1: Permission denied
+Attempt 2: Permission denied
+Read on attempt 3
+Ready.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/on-error.html">On Error</a><a href="../language/errors.html">How errors work</a><a href="../reference/err.html">Err object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/on-error.html">&larr; On Error</a><a class="next" href="../reference/err.html">Err object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

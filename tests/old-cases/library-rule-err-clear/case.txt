@@ -1,0 +1,5 @@
+# A built-in keeps the program's Err (0.0.302): a library procedure with On Error saves only Err's flags,
+# and Err.Clear would also clear the caller's description and LastDllError: the library may not use it.
+compiler-exit = 2
+library = lib
+message = Calc.bas(5,7): error: Internal error in UBE: the library cannot use Err.Clear (a built-in keeps the program's Err).

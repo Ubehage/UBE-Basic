@@ -1,0 +1,5 @@
+# T22: three modules in a ring of Types that do not hold each other (VB6 refuses, see type-member-other-back).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

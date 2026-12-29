@@ -1,0 +1,3 @@
+# Err is 0 when nothing failed.
+compiler-exit = 0
+program-exit = 0

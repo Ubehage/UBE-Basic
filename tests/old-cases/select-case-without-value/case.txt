@@ -1,0 +1,4 @@
+# Case without a value (VB6: syntax error).
+compiler-exit = 1
+message = {source}(4,9): error:
+message = missing

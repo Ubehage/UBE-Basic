@@ -1,0 +1,4 @@
+# A Function of another module with its module in front, with and without () (VB6: Module2.F = 7).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 20

@@ -1,0 +1,3 @@
+# A name with letters beyond ASCII (UTF-8).
+compiler-exit = 0
+program-exit = 5

@@ -1,0 +1,4 @@
+# The old elements and their Strings are given back: a million copies in 64 MB.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

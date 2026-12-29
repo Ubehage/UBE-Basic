@@ -1,0 +1,4 @@
+# A name that is not the program's in front of a module's name (VB6: Invalid qualifier).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,3): error: Other is not this program's name

@@ -1,0 +1,11 @@
+# Int, Fix, Abs, Sgn and Round of Singles and Doubles, CInt, CSng, CDbl and CLng of them (T19.5c): a port of a
+# VB6 measurement (2026-12-10), with VB6's output as the expected text (UBE writes a point, VB6 wrote the Danish
+# comma) except where UBE differs on purpose: Round with places rounds the number as CStr shows it, halves away
+# from zero (owner, 2026-12-10), so Round(1.005, 2) is 1.01, Round(0.125, 2) 0.13, Round(1.25, 1) 1.3,
+# Round(1.45, 1) 1.5, Round(0.285, 2) 0.29, Round(10.345, 2) 10.35, Round(4.45, 1) 4.5, Round(0.045, 2) 0.05 and
+# of the Single 0.125 the Single 0.13 (VB6: 1, 0.12, 1.2, 1.4, 0.28, 10.34, 4.4, 0.04, 0.12); CDbl("2.5") is
+# 2.5 (VB6 read the Danish way: 25); Abs of the smallest Long is a LongLong, no error (LANGUAGE.md).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

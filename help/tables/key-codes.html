@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/key-codes.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Key codes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/key-codes.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../tables/index.html">Tables</a></p>
+<header class="page-head"><h1>Key codes</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">The vbKey constants, and the constants for Shift, Ctrl and Alt.</p>
+<!-- body -->
+<section id="overview">
+<p>The events <a href="../forms/keyboard-events.html">KeyDown and KeyUp</a> of forms and controls pass the code of the pressed key as a number. This page lists the constants for these codes. A key code identifies a key, not a character: the A key is <code>vbKeyA</code> for both a and A.</p>
+<p>In a console program, keys are returned as strings. See <a href="../tables/console-keys.html">Console key codes</a>.</p>
+</section>
+<section id="named"><h2>Control and navigation keys</h2>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Key</th></tr>
+<tr><td><code>vbKeyCancel</code></td><td>3</td><td>Ctrl+Break</td></tr>
+<tr><td><code>vbKeyBack</code></td><td>8</td><td>Backspace</td></tr>
+<tr><td><code>vbKeyTab</code></td><td>9</td><td>Tab</td></tr>
+<tr><td><code>vbKeyClear</code></td><td>12</td><td>5 on the numeric keypad, with Num Lock off</td></tr>
+<tr><td><code>vbKeyReturn</code></td><td>13</td><td>Enter</td></tr>
+<tr><td><code>vbKeyShift</code></td><td>16</td><td>Shift</td></tr>
+<tr><td><code>vbKeyControl</code></td><td>17</td><td>Ctrl</td></tr>
+<tr><td><code>vbKeyMenu</code></td><td>18</td><td>Alt</td></tr>
+<tr><td><code>vbKeyPause</code></td><td>19</td><td>Pause</td></tr>
+<tr><td><code>vbKeyCapital</code></td><td>20</td><td>Caps Lock</td></tr>
+<tr><td><code>vbKeyEscape</code></td><td>27</td><td>Esc</td></tr>
+<tr><td><code>vbKeySpace</code></td><td>32</td><td>Space</td></tr>
+<tr><td><code>vbKeyPageUp</code></td><td>33</td><td>Page Up</td></tr>
+<tr><td><code>vbKeyPageDown</code></td><td>34</td><td>Page Down</td></tr>
+<tr><td><code>vbKeyEnd</code></td><td>35</td><td>End</td></tr>
+<tr><td><code>vbKeyHome</code></td><td>36</td><td>Home</td></tr>
+<tr><td><code>vbKeyLeft</code></td><td>37</td><td>Left arrow</td></tr>
+<tr><td><code>vbKeyUp</code></td><td>38</td><td>Up arrow</td></tr>
+<tr><td><code>vbKeyRight</code></td><td>39</td><td>Right arrow</td></tr>
+<tr><td><code>vbKeyDown</code></td><td>40</td><td>Down arrow</td></tr>
+<tr><td><code>vbKeySelect</code></td><td>41</td><td>Select; not on usual keyboards</td></tr>
+<tr><td><code>vbKeyPrint</code></td><td>42</td><td>Print; not on standard keyboards</td></tr>
+<tr><td><code>vbKeyExecute</code></td><td>43</td><td>Execute; not on standard keyboards</td></tr>
+<tr><td><code>vbKeySnapshot</code></td><td>44</td><td>Print Screen</td></tr>
+<tr><td><code>vbKeyInsert</code></td><td>45</td><td>Insert</td></tr>
+<tr><td><code>vbKeyDelete</code></td><td>46</td><td>Delete</td></tr>
+<tr><td><code>vbKeyHelp</code></td><td>47</td><td>Help</td></tr>
+<tr><td><code>vbKeyNumlock</code></td><td>144</td><td>Num Lock</td></tr>
+<tr><td><code>vbKeyScrollLock</code></td><td>145</td><td>Scroll Lock</td></tr>
+</table>
+</section>
+<section id="letters"><h2>Letters and digits</h2>
+<p>The key code is the <a href="../tables/character-codes.html">character code</a> of the uppercase letter or the digit.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Key</th><th>Constant</th><th>Value</th><th>Key</th><th>Constant</th><th>Value</th><th>Key</th></tr>
+<tr><td><code>vbKey0</code></td><td>48</td><td>0</td><td><code>vbKeyC</code></td><td>67</td><td>C</td><td><code>vbKeyO</code></td><td>79</td><td>O</td></tr>
+<tr><td><code>vbKey1</code></td><td>49</td><td>1</td><td><code>vbKeyD</code></td><td>68</td><td>D</td><td><code>vbKeyP</code></td><td>80</td><td>P</td></tr>
+<tr><td><code>vbKey2</code></td><td>50</td><td>2</td><td><code>vbKeyE</code></td><td>69</td><td>E</td><td><code>vbKeyQ</code></td><td>81</td><td>Q</td></tr>
+<tr><td><code>vbKey3</code></td><td>51</td><td>3</td><td><code>vbKeyF</code></td><td>70</td><td>F</td><td><code>vbKeyR</code></td><td>82</td><td>R</td></tr>
+<tr><td><code>vbKey4</code></td><td>52</td><td>4</td><td><code>vbKeyG</code></td><td>71</td><td>G</td><td><code>vbKeyS</code></td><td>83</td><td>S</td></tr>
+<tr><td><code>vbKey5</code></td><td>53</td><td>5</td><td><code>vbKeyH</code></td><td>72</td><td>H</td><td><code>vbKeyT</code></td><td>84</td><td>T</td></tr>
+<tr><td><code>vbKey6</code></td><td>54</td><td>6</td><td><code>vbKeyI</code></td><td>73</td><td>I</td><td><code>vbKeyU</code></td><td>85</td><td>U</td></tr>
+<tr><td><code>vbKey7</code></td><td>55</td><td>7</td><td><code>vbKeyJ</code></td><td>74</td><td>J</td><td><code>vbKeyV</code></td><td>86</td><td>V</td></tr>
+<tr><td><code>vbKey8</code></td><td>56</td><td>8</td><td><code>vbKeyK</code></td><td>75</td><td>K</td><td><code>vbKeyW</code></td><td>87</td><td>W</td></tr>
+<tr><td><code>vbKey9</code></td><td>57</td><td>9</td><td><code>vbKeyL</code></td><td>76</td><td>L</td><td><code>vbKeyX</code></td><td>88</td><td>X</td></tr>
+<tr><td><code>vbKeyA</code></td><td>65</td><td>A</td><td><code>vbKeyM</code></td><td>77</td><td>M</td><td><code>vbKeyY</code></td><td>89</td><td>Y</td></tr>
+<tr><td><code>vbKeyB</code></td><td>66</td><td>B</td><td><code>vbKeyN</code></td><td>78</td><td>N</td><td><code>vbKeyZ</code></td><td>90</td><td>Z</td></tr>
+</table>
+</section>
+<section id="function"><h2>Function keys</h2>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Key</th><th>Constant</th><th>Value</th><th>Key</th><th>Constant</th><th>Value</th><th>Key</th></tr>
+<tr><td><code>vbKeyF1</code></td><td>112</td><td>F1</td><td><code>vbKeyF7</code></td><td>118</td><td>F7</td><td><code>vbKeyF13</code></td><td>124</td><td>F13</td></tr>
+<tr><td><code>vbKeyF2</code></td><td>113</td><td>F2</td><td><code>vbKeyF8</code></td><td>119</td><td>F8</td><td><code>vbKeyF14</code></td><td>125</td><td>F14</td></tr>
+<tr><td><code>vbKeyF3</code></td><td>114</td><td>F3</td><td><code>vbKeyF9</code></td><td>120</td><td>F9</td><td><code>vbKeyF15</code></td><td>126</td><td>F15</td></tr>
+<tr><td><code>vbKeyF4</code></td><td>115</td><td>F4</td><td><code>vbKeyF10</code></td><td>121</td><td>F10</td><td><code>vbKeyF16</code></td><td>127</td><td>F16</td></tr>
+<tr><td><code>vbKeyF5</code></td><td>116</td><td>F5</td><td><code>vbKeyF11</code></td><td>122</td><td>F11</td><td></td><td></td><td></td></tr>
+<tr><td><code>vbKeyF6</code></td><td>117</td><td>F6</td><td><code>vbKeyF12</code></td><td>123</td><td>F12</td><td></td><td></td><td></td></tr>
+</table>
+</section>
+<section id="numpad"><h2>Numeric keypad</h2>
+<p>The digit keys and the decimal key have these codes only if Num Lock is on. If it is off, they have the codes of the arrow keys, <code>vbKeyHome</code> and so on.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Key</th></tr>
+<tr><td><code>vbKeyNumpad0</code></td><td>96</td><td>0 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad1</code></td><td>97</td><td>1 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad2</code></td><td>98</td><td>2 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad3</code></td><td>99</td><td>3 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad4</code></td><td>100</td><td>4 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad5</code></td><td>101</td><td>5 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad6</code></td><td>102</td><td>6 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad7</code></td><td>103</td><td>7 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad8</code></td><td>104</td><td>8 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyNumpad9</code></td><td>105</td><td>9 on the numeric keypad</td></tr>
+<tr><td><code>vbKeyMultiply</code></td><td>106</td><td>* on the numeric keypad</td></tr>
+<tr><td><code>vbKeyAdd</code></td><td>107</td><td>+ on the numeric keypad</td></tr>
+<tr><td><code>vbKeySeparator</code></td><td>108</td><td>Separator; not on standard keyboards</td></tr>
+<tr><td><code>vbKeySubtract</code></td><td>109</td><td>- on the numeric keypad</td></tr>
+<tr><td><code>vbKeyDecimal</code></td><td>110</td><td>Decimal separator on the numeric keypad</td></tr>
+<tr><td><code>vbKeyDivide</code></td><td>111</td><td>/ on the numeric keypad</td></tr>
+</table>
+</section>
+<section id="mouse"><h2>Mouse buttons</h2>
+<p>These codes do not occur in keyboard events. They are used with Windows functions such as <code>GetAsyncKeyState</code>. For the buttons in mouse events, see <a href="../forms/mouse-constants.html">Mouse and drag constants</a>.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Key</th></tr>
+<tr><td><code>vbKeyLButton</code></td><td>1</td><td>Left mouse button</td></tr>
+<tr><td><code>vbKeyRButton</code></td><td>2</td><td>Right mouse button</td></tr>
+<tr><td><code>vbKeyMButton</code></td><td>4</td><td>Middle mouse button</td></tr>
+</table>
+</section>
+<section id="shift"><h2>Shift, Ctrl and Alt</h2>
+<p>The argument <code>Shift</code> of the keyboard and mouse events indicates which of these keys are held down. Its value is the sum of their constants: 3 means Shift and Ctrl.</p>
+<table>
+<tr><th>ShiftConstants</th><th>Value</th><th>Key</th></tr>
+<tr><td><code>vbShiftMask</code></td><td>1</td><td>Shift</td></tr>
+<tr><td><code>vbCtrlMask</code></td><td>2</td><td>Ctrl</td></tr>
+<tr><td><code>vbAltMask</code></td><td>4</td><td>Alt</td></tr>
+</table>
+<p>Test one of them with <a href="../reference/and.html">And</a>: <code>If (Shift And vbCtrlMask) &lt;&gt; 0 Then</code>. This condition is true regardless of the other two keys. To test for Ctrl alone, use <code>If Shift = vbCtrlMask Then</code>. <a href="../tables/bits-hex.html">Bits and hexadecimal</a> explains how such values work.</p>
+<aside class="callout"><strong>Keys without a constant</strong><p>Other keys also have codes, for example in the range 186 to 222 for punctuation keys such as ; and [. The characters on these keys depend on the keyboard layout. To get the character instead of the key, use the event KeyPress.</p></aside>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/keyboard-events.html">Keyboard events</a><a href="../tables/console-keys.html">Console key codes</a><a href="../tables/character-codes.html">Character codes</a><a href="../reference/sendkeys.html">SendKeys</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/character-codes.html">&larr; Character codes</a><a class="next" href="../tables/colors.html">Colors &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

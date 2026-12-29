@@ -1,0 +1,3 @@
+# PokeByte -1 is error 6: a Byte has no sign.
+compiler-exit = 0
+program-exit = 60

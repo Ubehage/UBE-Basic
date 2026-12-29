@@ -1,0 +1,4 @@
+# The type character ! makes a Single (since 0.0.70; before, it was not supported yet): stored in a Long, 5.
+compiler-exit = 0
+no-message = yes
+program-exit = 5

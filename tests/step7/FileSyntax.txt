@@ -1,0 +1,14 @@
+tests/step7/FileSyntax.bas(6): error: this Access does not go with the mode (as VB6), found 'As'
+tests/step7/FileSyntax.bas(9): error: expected As and the number of the file, found 'Read'
+tests/step7/FileSyntax.bas(12): error: expected the end of the statement, found ','
+tests/step7/FileSyntax.bas(15): error: expected Input, Output, Append, Binary or Random after For, found 'Both'
+tests/step7/FileSyntax.bas(18): error: expected a name, found '5'
+tests/step7/FileSyntax.bas(21): error: Input needs a # before the number of the file, found 'Input'
+tests/step7/FileSyntax.bas(24): error: expected a comma, found the end of the line
+tests/step7/FileSyntax.bas(27): error: Line Input needs a # before the number of the file, found '1'
+tests/step7/FileSyntax.bas(30): error: expected a comma (as in Get #1, , variable), found the end of the line
+tests/step7/FileSyntax.bas(33): error: expected a comma (as in Put #1, record, variable; the record may be left out), found the end of the line
+tests/step7/FileSyntax.bas(36): error: expected a comma after the number of the file (also when nothing follows), found the end of the line
+tests/step7/FileSyntax.bas(42): error: expected a comma, found the end of the line
+tests/step7/FileSyntax.bas(45): error: expected a comma, found the end of the line
+tests/step7/FileSyntax.bas(48): error: expected a value, found the end of the line

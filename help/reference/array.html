@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/array.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Array - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/array.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Arrays</p>
+<header class="page-head"><h1>Array</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns a Variant that contains an array of the arguments.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Array([value [, value ...]])</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>Any value. The values can be of different types.</dd>
+</dl>
+<p>Returns an array of <a href="../reference/variant.html">Variants</a> that contains the arguments. Assign it to a Variant, or iterate over it with <a href="../reference/for-each.html">For Each</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The lower bound is 0, or 1 in a module with <a href="../reference/option-base.html">Option Base 1</a>. The lower bound of <code>VBA.Array</code> is always 0.</li>
+<li><code>Array()</code> without arguments returns an array without elements. Its <code>UBound</code> is -1 (0 with Option Base 1).</li>
+<li>The result can also be assigned to a dynamic array of Variants, <code>Dim a() As Variant</code>. Assigning it to an array of another type raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch).</li>
+<li>An element can itself be an array: <code>Array(Array(1, 2), Array(3, 4))(1)(0)</code> is 3.</li>
+<li>Values are copied into the array. For an object, only the reference is copied; the array refers to the same object.</li>
+<li>For a list of strings, <a href="../reference/split.html">Split</a> is often shorter: <code>Split("Mon Tue Wed")</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program stores a table of planets as an array of arrays, one for each row.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Planets As Variant, Planet As Variant
+
+    Console.Show
+    Planets = Array(Array("Mercury", 0, 0.24), _
+                    Array("Earth", 1, 1), _
+                    Array("Mars", 2, 1.88))
+
+    For Each Planet In Planets           ' Planet is a row
+        Console.WriteLine Planet(0) &amp; ": " &amp; Planet(1) &amp; _
+                          " moons, a year is " &amp; Planet(2) &amp; " Earth years"
+    Next Planet
+    Console.WriteLine "Rows: " &amp; UBound(Planets) - LBound(Planets) + 1
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Mercury: 0 moons, a year is 0.24 Earth years
+Earth: 1 moons, a year is 1 Earth years
+Mars: 2 moons, a year is 1.88 Earth years
+Rows: 3</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/arrays.html">Arrays</a><a href="../reference/split.html">Split</a><a href="../reference/for-each.html">For Each...Next</a><a href="../reference/lbound-ubound.html">LBound and UBound</a><a href="../reference/variant.html">Variant</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/erase.html">&larr; Erase</a><a class="next" href="../reference/lbound-ubound.html">LBound and UBound &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

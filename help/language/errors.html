@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/errors.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>How errors work - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/errors.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Errors</p>
+<header class="page-head"><h1>How errors work</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">How run-time errors are raised, handled and passed to the caller.</p>
+<!-- body -->
+<section id="overview">
+<p>When a statement cannot be executed at run time, a <a href="../about/glossary.html#run-time-error">run-time error</a> occurs. Some errors cannot be prevented by the program: a file is missing, a disk is full, or the user enters letters where a number is expected. This page describes how errors propagate and how a program handles them. The lesson <a href="../learn/errors.html">Error handling</a> is an introduction.</p>
+<h2>When an error occurs</h2>
+<ul>
+<li>Execution of the statement ends, and the number and description of the error are stored in the <a href="../reference/err.html">Err</a> object.</li>
+<li>If an <a href="../reference/on-error.html">On Error</a> statement is in effect in the procedure, it determines where execution continues.</li>
+<li>Otherwise the procedure is terminated and the error is passed to its caller, then to the caller of that procedure, and so on up to <code>Main</code>.</li>
+<li>If no procedure handles the error, the program reports it, for example <code>Run-time error 53: File not found</code>, and terminates with exit code 1. A windowed program displays the message in a message box.</li>
+</ul>
+<p>Compiler errors, such as a misspelled name, are different: the compiler reports them, and the program is not built. See <a href="../compiler/messages.html">Compiler errors and warnings</a>.</p>
+</section>
+<section id="handler"><h2>Error handlers</h2>
+<p>An error handler is the code at the label specified in <code>On Error GoTo</code>:</p>
+<pre class="plain"><code>Private Sub ReadAll(ByVal FileName As String)
+    On Error GoTo Failed         ' in effect from here
+    Open FileName For Input As #1
+    ' ...
+    Close #1
+    Exit Sub                     ' no error occurred
+
+Failed:
+    Console.WriteLine "Cannot read: " &amp; Err.Description
+End Sub</code></pre>
+<ul>
+<li><a href="../reference/exit.html">Exit Sub</a> before the label prevents execution from continuing into the handler when no error has occurred.</li>
+<li><a href="../reference/resume.html">Resume</a> in the handler continues execution at the statement that failed, at the next statement, or at a label.</li>
+<li>An error that occurs in the handler itself is not handled there, but passed to the caller. If the handler can fail, call a procedure that has its own error handler.</li>
+</ul>
+</section>
+<section id="inline"><h2>Testing for errors after each statement</h2>
+<p>After <code>On Error Resume Next</code>, execution continues with the next statement when an error occurs. Test <code>Err.Number</code> after each statement that can fail:</p>
+<pre class="plain"><code>On Error Resume Next
+Kill "old.txt"
+If Err.Number &lt;&gt; 0 Then Console.WriteLine "Not deleted"
+On Error GoTo 0                  ' errors are no longer ignored</code></pre>
+<p>Keep such sections short, because every error in them is ignored unless you test for it, including errors caused by faults in the program. If the condition of an <a href="../reference/if.html">If</a> statement or a loop raises an error, it is treated as <code>False</code>.</p>
+</section>
+<section id="own"><h2>Raising errors</h2>
+<p>A procedure that cannot complete its task should raise an error instead of returning an incorrect result. Call <code>Err.Raise</code> with a number and a description. For your own errors, use numbers from <code>vbObjectError + 513</code> to <code>vbObjectError + 65535</code>, or positive numbers that are not in the <a href="../tables/error-numbers.html">list of errors</a>.</p>
+</section>
+<section id="prevent"><h2>Preventing errors</h2>
+<p>Test conditions in advance where possible: use <a href="../reference/dir.html">Dir</a> to check that a file exists, <a href="../reference/isnumeric.html">IsNumeric</a> to validate user input, and <code>Is Nothing</code> to test an object variable. Use error handlers for conditions that cannot be tested in advance.</p>
+</section>
+<section id="clean"><h2>When Err is cleared</h2>
+<p><code>Err</code> is reset to 0 by every <code>On Error</code> statement, by <code>Resume</code>, by <code>Err.Clear</code>, and when a procedure returns from inside its error handler. It is <strong>not</strong> cleared by a statement that succeeds. <a href="../reference/lasterror.html">LastError</a> retains the last error even after <code>Err</code> is cleared.</p>
+<h3>Comparison with other languages</h3>
+<p><code>On Error GoTo</code> corresponds to <code>try</code> and <code>catch</code>, applied to the rest of the procedure. There is no equivalent of <code>finally</code>. Instead, place the cleanup code at a label that is reached both with and without an error, as in the example.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program divides three amounts among a number of people. The function raises its own error for a negative amount, and the caller handles this error and all others in one place. The statements at <code>Done</code> are executed in every case.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Const ERR_NEGATIVE As Long = vbObjectError + 513
+
+Private Function Share(ByVal Amount As Double, ByVal People As Long) _
+        As Double
+    If Amount &lt; 0 Then Err.Raise ERR_NEGATIVE, , "Amount below zero"
+    Share = Amount / People
+End Function
+
+Private Sub Report(ByVal Amount As Double, ByVal People As Long)
+    On Error GoTo Failed
+    Console.WriteLine "Each gets " &amp; Share(Amount, People)
+
+Done:
+    Console.WriteLine "--"
+    Exit Sub
+
+Failed:
+    Select Case Err.Number
+    Case 11: Console.WriteLine "There is nobody to share with."
+    Case ERR_NEGATIVE: Console.WriteLine "Wrong: " &amp; Err.Description
+    Case Else: Console.WriteLine "Error " &amp; Err.Number
+    End Select
+    Resume Done
+End Sub
+
+Sub Main()
+    Console.Show
+    Report 100, 4
+    Report 100, 0
+    Report -5, 2
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Each gets 25
+--
+There is nobody to share with.
+--
+Wrong: Amount below zero
+--</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/errors.html">Lesson: Error handling</a><a href="../reference/on-error.html">On Error</a><a href="../reference/resume.html">Resume</a><a href="../reference/err.html">Err object</a><a href="../tables/error-numbers.html">Error numbers</a><a href="../objects/errors.html">Errors in objects</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/property.html">&larr; Property procedures</a><a class="next" href="../reference/on-error.html">On Error &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

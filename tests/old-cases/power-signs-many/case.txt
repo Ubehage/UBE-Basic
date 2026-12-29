@@ -1,0 +1,6 @@
+# 150 signs after ^ inside each other: compiles, and gives 2 ^ -(2 ^ -(...)), near 0.641185744504986 where
+# x = 2 ^ -x.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

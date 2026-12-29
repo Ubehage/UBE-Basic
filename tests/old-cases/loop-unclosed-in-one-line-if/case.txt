@@ -1,0 +1,4 @@
+# A loop in a one-line If must end on its line.
+compiler-exit = 1
+message = {source}(2,17): error:
+message = Loop

@@ -1,0 +1,3 @@
+# PokeLong writes a Long at an address.
+compiler-exit = 0
+program-exit = 77

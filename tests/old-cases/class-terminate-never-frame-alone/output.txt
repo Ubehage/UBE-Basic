@@ -1,0 +1,2 @@
+waited at the release: no
+Class_Terminate ran, counted after the thread: 1

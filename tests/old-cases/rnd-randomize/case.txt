@@ -1,0 +1,7 @@
+# Rnd and Randomize (T19.11), VB6 measured 2026-12-13 (scratchpad m/rnd1): the same numbers in the same order
+# (each shown as its 24 bits): from the start, Rnd(0), Rnd of negative numbers, Randomize of several numbers,
+# the types, Null and text. The output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

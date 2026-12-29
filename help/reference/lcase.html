@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/lcase.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LCase - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/lcase.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>LCase</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Converts a string to lowercase.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>LCase$(text)
+LCase(text)</code></pre>
+<dl>
+<dt><code>text</code></dt><dd>The string to convert. It is not changed; the function returns a new string.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Letters of all alphabets that distinguish uppercase and lowercase are converted: "É" becomes "é". Digits, spaces and punctuation are not changed.</li>
+<li>Each character is converted to exactly one character, so the length of the string never changes.</li>
+<li>The result does not depend on the regional settings of the computer.</li>
+<li>To capitalize the first letter of a word, use <code>UCase$(Left$(s, 1)) &amp; LCase$(Mid$(s, 2))</code>. To capitalize every word of a string, use <a href="../reference/strconv.html">StrConv</a> with <code>vbProperCase</code>.</li>
+<li><code>LCase$</code> returns a <a href="../reference/string-type.html">String</a>. <code>LCase</code> returns a <a href="../reference/variant.html">Variant</a> if <code>text</code> is a Variant, and Null if <code>text</code> is Null. <code>LCase$</code> raises <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null) if <code>text</code> is Null.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program counts the vowels in a sentence. Because each character is converted to lowercase first, only the lowercase vowels have to be tested.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Sentence As String, Index As Long, Count As Long
+
+    Console.Show
+    Sentence = "An Apple and an Orange"
+    For Index = 1 To Len(Sentence)
+        Select Case LCase$(Mid$(Sentence, Index, 1))
+            Case "a", "e", "i", "o", "u"
+                Count = Count + 1
+        End Select
+    Next Index
+    Console.WriteLine LCase$(Sentence)
+    Console.WriteLine "Vowels: " &amp; Count
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>an apple and an orange
+Vowels: 8</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/ucase.html">UCase</a><a href="../reference/strconv.html">StrConv</a><a href="../reference/strcomp.html">StrComp</a><a href="../reference/select-case.html">Select Case</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/ucase.html">&larr; UCase</a><a class="next" href="../reference/trim.html">Trim, LTrim and RTrim &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

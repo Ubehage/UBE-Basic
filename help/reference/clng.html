@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/clng.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CLng - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/clng.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Conversion</p>
+<header class="page-head"><h1>CLng</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Converts a value to Long, with rounding.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>CLng(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>A number from -2,147,483,648 to 2,147,483,647, or a string that represents such a number.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The value is rounded to the nearest whole number. A value exactly halfway between two whole numbers is rounded to the even one: <code>CLng(2.5)</code> returns 2 and <code>CLng(3.5)</code> returns 4. To round down, use <a href="../reference/int.html">Int</a>; to remove the fractional part, use <a href="../reference/fix.html">Fix</a>.</li>
+<li>A result outside the range raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). <a href="../reference/clnglng.html">CLngLng</a> has a larger range.</li>
+<li>A string that does not represent a number, including an empty string, raises error 13 (Type mismatch). <a href="../library/conversion.html#text">Numeric strings</a> lists the accepted forms.</li>
+<li>A hexadecimal string must have the prefix <code>&amp;H</code>: <code>CLng("&amp;H" &amp; digits)</code>. It is interpreted as the 32 bits of a <a href="../reference/long.html">Long</a>, so <code>CLng("&amp;HFFFFFFFF")</code> returns -1.</li>
+<li>For a <a href="../reference/date-type.html">Date</a>, <code>CLng</code> returns the number of days since 30 December 1899. Because the value is rounded, a time in the afternoon results in the number of the next day.</li>
+<li>Null raises error 94 (Invalid use of Null). <code>CLng(True)</code> returns -1.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program splits a web color, which consists of six hexadecimal digits, into its red, green and blue components.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim WebColor As String, Red As Long, Green As Long, Blue As Long
+
+    Console.Show
+    WebColor = "FF8C1A"
+    Red = CLng("&amp;H" &amp; Mid$(WebColor, 1, 2))
+    Green = CLng("&amp;H" &amp; Mid$(WebColor, 3, 2))
+    Blue = CLng("&amp;H" &amp; Mid$(WebColor, 5, 2))
+    Console.WriteLine "Red " &amp; Red &amp; ", green " &amp; Green &amp; ", blue " &amp; Blue
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Red 255, green 140, blue 26</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/long.html">Long</a><a href="../reference/clnglng.html">CLngLng and CLngPtr</a><a href="../reference/cint.html">CInt</a><a href="../reference/hex.html">Hex</a><a href="../reference/int.html">Int</a><a href="../library/conversion.html">Converting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/cint.html">&larr; CInt</a><a class="next" href="../reference/clnglng.html">CLngLng and CLngPtr &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

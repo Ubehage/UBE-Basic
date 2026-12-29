@@ -1,0 +1,4 @@
+# VB6 (measured): Invalid qualifier.
+compiler-exit = 1
+message = {source}(20,8): error:
+message = not of records

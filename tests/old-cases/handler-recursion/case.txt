@@ -1,0 +1,3 @@
+# Each call has its own handler state.
+compiler-exit = 0
+program-exit = 15

@@ -1,0 +1,27 @@
+a|track 150,150,256 A|mv:400,400 ld lu
+b|track 150,150,256 A|mv:400,400 rd ru
+c|track 150,150,258 A|mv:400,400 rd ru
+d|track 150,150,256 A|mv:400,400 rdd ru
+e|track 150,150,256 A|mv:400,400 ldd lu
+f|track 150,150,256 A|mv:400,400 md mu
+g|track 150,150,256 A|mv:A.0 md mu dn
+h|keys|f10 dn mv:300,280 ld lu
+i|keys|f10 dn mv:300,280 rd ru
+j|keys|f10 dn mv:bar.1 rd ru
+k|keys|f10 dn mv:bar.0 rd ru dn
+l|keys|f10 dn mv:300,280 md mu
+m|keys|f10 dn mv:300,140 ld lu
+n|keys|f10 dn mv:300,140 rd ru
+o|keys|f10 mv:300,140 rd ru
+p|keys|f10 mv:bar.0 rd ru
+q|keys|f10 dn mv:300,280 ldd lu
+r|track 150,250,256 A|mv:bar.0 ld lu
+s|track 150,250,256 A|mv:bar.0 rd ru
+t|track 150,150,256 A|mv:A.1 rd ru dn
+u|track 150,150,256 A|mv:A.1 rd mv:400,400 ru
+v|keys|f10 dn mv:A.1 rd ru dn
+w|keys|f10 dn mv:A.1 mv:bar.0 rd ru dn
+x|keys|f10 dn mv:A.1 mv:300,140 ru dn
+y|keys|f10 dn mv:A.1 mv:400,400 ru dn
+z|keys|f10 dn mv:A.1 mv:400,400 lu dn
+2A|track 150,250,258 T|mv:T.4 rd ru rdd ru

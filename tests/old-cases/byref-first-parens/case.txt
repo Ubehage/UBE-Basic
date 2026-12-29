@@ -1,0 +1,3 @@
+# Only the argument in parentheses is a copy (VB6: Two (X), Y: X = 1, Y = 11).
+compiler-exit = 0
+program-exit = 111

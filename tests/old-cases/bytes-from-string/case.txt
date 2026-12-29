@@ -1,0 +1,5 @@
+# A String stored into a dynamic Byte array: its characters' bytes (UTF-16, low byte first) become the
+# elements, from 0, whatever bounds the array had (VB6, measured 2026-12-10).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

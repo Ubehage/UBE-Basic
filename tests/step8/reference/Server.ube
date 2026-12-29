@@ -1,0 +1,7 @@
+Type=Exe
+Console=Yes
+Reference=*\G{6A1D3C10-52B7-4E0B-9B57-3B7A0C5E0001}#1.0#0#UbeServer.tlb#UbeServer
+Module=Server; Server.bas
+Class=Handler; Handler.cls
+Startup="Sub Main"
+Name="ServerTest"

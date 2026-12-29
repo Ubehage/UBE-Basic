@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en" data-doc-path="threads/starting.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Starting threads and waiting for them - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#threads/starting.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
+<header class="page-head"><h1>Starting threads and waiting for them</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Start threads, retrieve their results and handle their errors.</p>
+<!-- body -->
+<section id="overview">
+<p><a href="../reference/callnew.html">CallNew</a> calls a procedure on a new thread and returns a <a href="../reference/thread.html">Thread object</a>. Use this object to wait for the thread and to retrieve its result.</p>
+<table>
+<tr><th>Task</th><th>Code</th></tr>
+<tr><td>Start a thread without keeping its Thread object</td><td><code>CallNew SaveCopy(Path)</code></td></tr>
+<tr><td>Start a thread and keep its Thread object</td><td><code>Set Job = CallNew SaveCopy(Path)</code></td></tr>
+<tr><td>Wait until the thread has ended</td><td><code>Job.Wait</code></td></tr>
+<tr><td>Wait at most two seconds</td><td><code>If Job.Wait(2000) Then ...</code></td></tr>
+<tr><td>Test whether the thread is still running</td><td><code>If Job.Running Then ...</code></td></tr>
+<tr><td>Retrieve the return value of a Function</td><td><code>Total = Job.Result</code></td></tr>
+</table>
+</section>
+<section><h2 id="arguments">Arguments are copied</h2>
+<p>The arguments are evaluated before the thread starts, and the thread receives copies of them. If the thread changes a parameter, the variable of the caller does not change, even if the parameter is declared <a href="../reference/byval-byref.html">ByRef</a>. Strings, arrays and values of <a href="../reference/type.html">user-defined types</a> are copied completely.</p>
+<p>Objects are the exception. The thread receives a <a href="../about/glossary.html#reference">reference</a> to the same object, not a copy, so both threads can read and change it. An object is therefore suitable for returning results, but access to it needs a <a href="../threads/sharing.html">lock</a>.</p>
+</section>
+<section><h2 id="many">Several threads in an array</h2>
+<p>To run several threads at the same time, store the Thread objects in an array. Start all threads in one loop and wait for them in a second loop. If you wait in the first loop, the threads run one after another.</p>
+<p>This program counts a letter in three strings concurrently.</p>
+<pre data-example="many"><code>Option Console
+Option Explicit
+
+Function CountLetter(ByVal Text As String, ByVal Letter As String) As Long
+    Dim i As Long
+
+    For i = 1 To Len(Text)
+        If Mid$(Text, i, 1) = Letter Then CountLetter = CountLetter + 1
+    Next i
+End Function
+
+Sub Main()
+    Dim Lines As Variant, Jobs(0 To 2) As Thread, i As Long
+
+    Console.Show
+    Lines = Array("a cat sat on a mat", "bananas and apples", "no such thing")
+    For i = 0 To 2                          ' start them all
+        Set Jobs(i) = CallNew CountLetter(Lines(i), "a")
+    Next i
+    For i = 0 To 2                          ' then retrieve the results
+        Jobs(i).Wait
+        Console.WriteLine Lines(i) &amp; ": " &amp; Jobs(i).Result
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="many"><code>a cat sat on a mat: 5
+bananas and apples: 5
+no such thing: 0</code></pre>
+<p>The threads can end in any order. The results are displayed in the original order because the second loop retrieves them in that order.</p>
+</section>
+<section><h2 id="pool">Thread pool</h2>
+<p>A thousand small jobs do not require a thousand threads. Start about as many threads as the computer has processors (<a href="../reference/app.html">App.ProcessorCount</a>), and let each thread process the next job until none is left. This arrangement is called a thread pool. Here <a href="../reference/atomic.html">AtomicAdd</a> assigns the job numbers, so that two threads never get the same one.</p>
+<pre data-example="pool"><code>Option Console
+Option Explicit
+
+Private Const JOBS As Long = 1000
+Private mNext As Long                   ' the last job number assigned
+Private mSquares(1 To JOBS) As Long     ' each job writes its own element
+
+Sub Worker()
+    Dim n As Long
+
+    Do
+        n = AtomicAdd(mNext, 1)         ' get the next job number
+        If n &gt; JOBS Then Exit Do        ' none left
+        mSquares(n) = n * n
+    Loop
+End Sub
+
+Sub Main()
+    Dim Workers() As Thread, i As Long, Sum As Long
+
+    Console.Show
+    ReDim Workers(1 To App.ProcessorCount)
+    For i = 1 To UBound(Workers)
+        Set Workers(i) = CallNew Worker()
+    Next i
+    For i = 1 To UBound(Workers)
+        Workers(i).Wait
+    Next i
+    For i = 1 To JOBS
+        Sum = Sum + mSquares(i)
+    Next i
+    Console.WriteLine "Sum of the squares: " &amp; Sum
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="pool"><code>Sum of the squares: 333833500</code></pre>
+<p>The array needs no lock, because no two threads write to the same element and <code>Main</code> reads the array only after all threads have ended.</p>
+</section>
+<section><h2 id="errors">Errors in a thread</h2>
+<p>A thread can handle its own errors with <a href="../reference/on-error.html">On Error</a>, like any other code. An unhandled error ends only the thread in which it occurs. The error is stored in the Thread object, and the first call to <code>Wait</code> raises it in the waiting thread, where you can handle it.</p>
+<pre data-example="errors"><code>Option Console
+Option Explicit
+
+Function PricePerPiece(ByVal Price As Double, ByVal Pieces As Long) As Double
+    PricePerPiece = Price / Pieces
+End Function
+
+Sub Main()
+    Dim Job As Thread
+
+    Console.Show
+    Set Job = CallNew PricePerPiece(12, 0)
+    On Error GoTo Failed
+    Job.Wait                            ' raises the error of the thread
+    Console.WriteLine Job.Result
+    Exit Sub
+Failed:
+    Console.WriteLine "The thread failed: " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="errors"><code>The thread failed: Division by zero</code></pre>
+<aside class="callout"><strong>Errors are always reported</strong><p>If no <code>Wait</code> can raise the error, because you did not keep the Thread object or released it before waiting, the program terminates with the error message, as for any <a href="../language/errors.html">unhandled error</a>.</p></aside>
+</section>
+<section><h2 id="end">Ending threads and the program</h2>
+<ul>
+<li>When <code>Main</code> returns, the program waits until all threads have ended. Running threads are not interrupted.</li>
+<li>An <a href="../reference/end.html">End</a> statement in any thread terminates the whole program immediately.</li>
+<li>A thread cannot be terminated from another thread. Signal it to end itself, as in the following program.</li>
+</ul>
+<p>In this program, a thread counts until <code>Main</code> signals it to stop. The thread reads the shared variable with <code>AtomicAdd(mStop, 0)</code>, which adds nothing but always returns the current value.</p>
+<pre data-example="stop"><code>Option Console
+Option Explicit
+
+Private mStop As Long                   ' 1: stop counting
+
+Function CountOn() As LongLong
+    Do While AtomicAdd(mStop, 0) = 0    ' read the current value
+        CountOn = CountOn + 1
+    Loop
+End Function
+
+Sub Main()
+    Dim Job As Thread
+
+    Console.Show
+    Set Job = CallNew CountOn()
+    If Not Job.Wait(200) Then           ' let it count for 200 ms
+        AtomicExchange mStop, 1         ' then signal it to stop
+    End If
+    Job.Wait
+    Console.WriteLine "Counted far enough: " &amp; (Job.Result &gt; 1000)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="stop"><code>Counted far enough: True</code></pre>
+<aside class="callout"><strong>Do not wait in a loop for an ordinary variable</strong><p>To optimize a loop, the compiler can read a variable once and keep its value. A loop such as <code>Do Until mStop: Loop</code> may therefore never detect that another thread has changed <code>mStop</code>. Read the variable with an <a href="../reference/atomic.html">atomic function</a> or inside a <a href="../reference/synclock.html">SyncLock</a> block.</p></aside>
+</section>
+<section><h2 id="own">Data that belongs to each thread</h2>
+<ul>
+<li>Its local variables.</li>
+<li>Its own <a href="../reference/err.html">Err</a> object and error handling.</li>
+<li>Its own sequence of <a href="../reference/rnd.html">Rnd</a> numbers. The sequence starts at the same point in every thread, so all threads get the same numbers unless each of them calls <a href="../reference/randomize.html">Randomize</a>.</li>
+<li>Its own <a href="../reference/dir.html">Dir</a> search.</li>
+<li>Its own copy of each variable declared <a href="../reference/perthread.html">PerThread</a>.</li>
+</ul>
+<p>Forms and controls belong to the thread that showed the first form, normally the thread that runs <code>Main</code>. If another thread creates a form, error 5 is raised. Perform the calculations in other threads and display the results in the main thread.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>In the example with <code>CountLetter</code>, move <code>Jobs(i).Wait</code> into the first loop. The results are the same. What is the disadvantage?</li>
+<li>In the example with <code>PricePerPiece</code>, delete the line <code>On Error GoTo Failed</code> and read the error message.</li>
+</ul>
+<p>Next: <a href="../threads/sharing.html">Sharing data between threads</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../threads/index.html">&larr; Threads</a><a class="next" href="../threads/sharing.html">Sharing data between threads &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

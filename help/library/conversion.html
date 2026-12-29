@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/conversion.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Converting values - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/conversion.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Conversion</p>
+<header class="page-head"><h1>Converting values</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The conversion functions, and how to choose one.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE performs many conversions automatically: <code>price = "2.5"</code> stores the number 2.5 in a <a href="../reference/double.html">Double</a>. The conversion functions make a conversion explicit, determine the resulting type, and offer a choice in how fractional parts and invalid strings are treated. For the automatic conversions, see <a href="../language/conversions.html">Conversion rules</a>.</p>
+<table>
+<tr><th>From</th><th>To</th><th>Use</th></tr>
+<tr><td>Any value</td><td>A specific type</td><td><a href="../reference/cint.html">CInt</a>, <a href="../reference/clng.html">CLng</a>, <a href="../reference/cdbl.html">CDbl</a>, <a href="../reference/ccur.html">CCur</a> and the other functions listed below</td></tr>
+<tr><td>Text entered by the user</td><td>A number, or 0 if the text does not start with a number</td><td><a href="../reference/val.html">Val</a></td></tr>
+<tr><td>Text entered by the user</td><td>A number, with validation</td><td><a href="../reference/isnumeric.html">IsNumeric</a>, then <code>CDbl</code></td></tr>
+<tr><td>A number</td><td>A whole number, rounded down or toward zero</td><td><a href="../reference/int.html">Int</a>, <a href="../reference/fix.html">Fix</a></td></tr>
+<tr><td>A number</td><td>A string for files and further processing</td><td><a href="../reference/cstr.html">CStr</a></td></tr>
+<tr><td>A number</td><td>A formatted string for display</td><td><a href="../reference/format.html">Format$</a>, <a href="../reference/formatnumber.html">FormatNumber</a></td></tr>
+<tr><td>A number</td><td>A string with a leading space for the sign</td><td><a href="../reference/str.html">Str$</a></td></tr>
+<tr><td>A number</td><td>A hexadecimal or octal string</td><td><a href="../reference/hex.html">Hex$</a>, <a href="../reference/oct.html">Oct$</a></td></tr>
+<tr><td>A hexadecimal string</td><td>A number</td><td><code>CLng("&amp;H" &amp; text)</code>, see <a href="../reference/clng.html">CLng</a></td></tr>
+<tr><td>A string</td><td>A date</td><td><a href="../reference/cdate.html">CDate</a></td></tr>
+<tr><td>A character</td><td>Its character code, or the reverse</td><td><a href="../reference/asc.html">Asc</a>, <a href="../reference/chr.html">Chr$</a></td></tr>
+</table>
+</section>
+<section id="types"><h2>Conversion functions by type</h2>
+<table>
+<tr><th>Function</th><th>Returns</th><th>Range or precision</th></tr>
+<tr><td><a href="../reference/cbool.html">CBool</a></td><td>Boolean</td><td>True or False</td></tr>
+<tr><td><a href="../reference/cbyte.html">CByte</a></td><td>Byte</td><td>0 to 255</td></tr>
+<tr><td><a href="../reference/cint.html">CInt</a></td><td>Integer</td><td>-32,768 to 32,767</td></tr>
+<tr><td><a href="../reference/clng.html">CLng</a></td><td>Long</td><td>-2,147,483,648 to 2,147,483,647</td></tr>
+<tr><td><a href="../reference/clnglng.html">CLngLng, CLngPtr</a></td><td>LongLong</td><td>About -9.2E+18 to 9.2E+18</td></tr>
+<tr><td><a href="../reference/clng128.html">CLng128</a></td><td>Long128</td><td>About -1.7E+38 to 1.7E+38</td></tr>
+<tr><td><a href="../reference/csng.html">CSng</a></td><td>Single</td><td>About 7 significant digits</td></tr>
+<tr><td><a href="../reference/cdbl.html">CDbl</a></td><td>Double</td><td>About 15 significant digits</td></tr>
+<tr><td><a href="../reference/ccur.html">CCur</a></td><td>Currency</td><td>4 decimal places, exact</td></tr>
+<tr><td><a href="../reference/cdec.html">CDec</a></td><td>Decimal</td><td>Up to 28 decimal places, exact</td></tr>
+<tr><td><a href="../reference/cdate.html">CDate</a></td><td>Date</td><td>The years 1 to 9999</td></tr>
+<tr><td><a href="../reference/cstr.html">CStr</a></td><td>String</td><td>Any length</td></tr>
+<tr><td><a href="../reference/cvar.html">CVar</a></td><td>Variant</td><td>Any value</td></tr>
+</table>
+</section>
+<section id="rounding"><h2>Rounding</h2>
+<p>The functions that return a whole number type round to the nearest whole number. A value exactly halfway between two whole numbers is rounded to the even one (banker's rounding): <code>CInt(2.5)</code> returns 2 and <code>CInt(3.5)</code> returns 4. <code>Int</code> rounds down, and <code>Fix</code> removes the fractional part. The table in <a href="../library/numbers.html#rounding">Numeric functions</a> compares them.</p>
+</section>
+<section id="text"><h2>Numeric strings</h2>
+<p>The conversion functions evaluate the whole string, which must represent a number. The following elements are accepted:</p>
+<ul>
+<li>Leading and trailing spaces, a sign before or after the number, or parentheses for a negative number: <code>CInt("(5)")</code> returns -5.</li>
+<li>Commas between the digits, which are ignored: <code>CDbl("1,234.5")</code> returns 1234.5.</li>
+<li>A dollar sign: <code>CCur("$5")</code> returns 5.</li>
+<li>An exponent: <code>CDbl("1.5E3")</code> returns 1500.</li>
+<li>Hexadecimal digits after <code>&amp;H</code> and octal digits after <code>&amp;O</code>: <code>CLng("&amp;HFF")</code> returns 255.</li>
+</ul>
+<p>Any other string, including an empty string, raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch). A number outside the range of the type raises error 6 (Overflow).</p>
+<p><a href="../reference/val.html">Val</a> is less strict. It reads a number from the start of a string, ignores the rest, and returns 0 if there is no number. It stops at a comma, so <code>Val("1,234")</code> returns 1.</p>
+<aside class="callout"><strong>The decimal separator is always a period</strong><p><code>CStr</code>, <code>CDbl</code>, <code>Val</code> and the other conversion functions use "." as the decimal separator on every computer, regardless of the <a href="../about/glossary.html#regional-settings">regional settings</a>. <code>CDbl("2,5")</code> therefore returns 25. Only <code>Format</code> and the related formatting functions follow the regional settings.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program compares the results of <code>Val</code> and <code>CDbl</code> for the same strings.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function AsDouble(ByVal Text As String) As String
+    On Error GoTo Wrong
+    AsDouble = CDbl(Text)
+    Exit Function
+Wrong:
+    AsDouble = "error " &amp; Err.Number
+End Function
+
+Sub Main()
+    Dim Item As Variant
+
+    Console.Show
+    Console.WriteLine "Text        Val         CDbl"
+    For Each Item In Array("12.5", "1,250", "7 days", "", "&amp;H1F", "abc")
+        Console.WriteText Left$("'" &amp; Item &amp; "'" &amp; Space$(12), 12)
+        Console.WriteText Left$(Val(Item) &amp; Space$(12), 12)
+        Console.WriteLine AsDouble(Item)
+    Next Item
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Text        Val         CDbl
+'12.5'      12.5        12.5
+'1,250'     1           1250
+'7 days'    7           error 13
+''          0           error 13
+'&amp;H1F'      31          31
+'abc'       0           error 13</code></pre>
+</section>
+<section id="null"><h2>Null, Empty and Boolean values</h2>
+<ul>
+<li><a href="../language/null.html">Null</a> raises error 94 (Invalid use of Null) in all conversion functions except <code>CVar</code> and <code>CVDate</code>, which return Null.</li>
+<li>An Empty Variant is converted to 0, False or an empty string.</li>
+<li>True is converted to the number -1, except by <code>CByte</code>, which returns 255. <code>CStr(True)</code> returns "True".</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/conversions.html">Conversion rules</a><a href="../language/values-as-text.html">Conversion to strings</a><a href="../reference/isnumeric.html">IsNumeric</a><a href="../library/formatting.html">Formatting values</a><a href="../migrate/text-dates.html">String and date differences from VB6</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/randomize.html">&larr; Randomize</a><a class="next" href="../reference/cbool.html">CBool &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

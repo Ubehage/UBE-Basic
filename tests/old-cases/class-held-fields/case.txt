@@ -1,0 +1,8 @@
+# Fields through an element and through a call's object (T19.12 step 2a): Make("e").Name read, A(1).Name set
+# and read, a field passed ByRef goes as a copy, a field after an element that is Nothing is error 91 after the
+# value was worked out (its object made and ended), Erase ends the element and then its field's object (VB6,
+# measured 2026-12-12, this program with a Console module that writes a file).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

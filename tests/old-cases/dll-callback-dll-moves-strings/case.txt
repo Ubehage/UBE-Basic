@@ -1,0 +1,9 @@
+# A DLL moves the Strings it got between its slots: swaps two ByRef Strings, gives one's text to the other and points
+# the first at text of its own, swaps two records' Strings, rotates and reverses a String array's elements (as a
+# sort does). Every place gets the text the DLL left in its slot; the call's copies are freed only after every slot
+# was taken, so no text is read after it was freed (0.0.288; 0.0.287 freed a text before the slot that then held
+# it was taken: a rotated array gave "c1ccc" twice; review rev288c, fault 2). 2000 rounds, then the heap.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

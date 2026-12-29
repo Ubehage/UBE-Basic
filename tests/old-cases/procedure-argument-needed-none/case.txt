@@ -1,0 +1,3 @@
+# A call that gives none of the arguments of a procedure marked UBE_ArgumentNeeded is refused, also with Call.
+compiler-exit = 1
+message = {source}(8,8): error: Paint needs at least one of its arguments (Fore, Back)

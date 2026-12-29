@@ -1,0 +1,3 @@
+# CBool without an argument: it takes 1. (0.0.138)
+compiler-exit = 1
+message = Program.bas(8,7): error: CBool takes 1 argument; 0 are given here.

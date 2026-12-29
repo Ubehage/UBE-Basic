@@ -1,0 +1,4 @@
+# Inside a String Function its name is its value: read, joined, passed ByRef and kept by Exit Function.
+compiler-exit = 0
+no-message = yes
+program-exit = 7

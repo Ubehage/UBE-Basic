@@ -1,0 +1,5 @@
+# A Sub named like a module hides it (VB6: Expected Function or variable).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,3): error:
+message = not a module

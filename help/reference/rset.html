@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/rset.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>RSet - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/rset.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Assignment</p>
+<header class="page-head"><h1>RSet</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Right-aligns a string within a string variable.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>RSet textVariable = text</code></pre>
+<dl>
+<dt><code>textVariable</code></dt><dd>A <a href="../reference/string-type.html">String</a> variable. Its length does not change.</dd>
+<dt><code>text</code></dt><dd>The string to be right-aligned.</dd>
+</dl>
+<p>Use <code>RSet</code> to align columns of numbers on the right.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The variable is padded with leading spaces.</li>
+<li>The current length of the variable, or the fixed length of a <a href="../reference/fixed-string.html">String * n</a>, determines the number of characters stored. If the variable is an empty string, nothing is stored in it. Set its length first with <a href="../reference/space.html">Space</a>.</li>
+<li>If the string is too long, its <strong>first</strong> characters are kept and the rest is truncated. A number that does not fit is therefore displayed incorrectly without an error, so make the column wide enough.</li>
+<li>A number is <a href="../language/values-as-text.html">converted</a> to a string implicitly. Use <a href="../reference/format.html">Format</a> to display all numbers with the same number of decimal places.</li>
+<li><code>RSet</code> cannot be used with records.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a bill with right-aligned amounts.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    WriteRow "Paint", 249
+    WriteRow "Brush", 35
+    WriteRow "Ladder", 1200
+    WriteRow "Together", 249 + 35 + 1200
+End Sub
+
+Sub WriteRow(ByVal What As String, ByVal Amount As Long)
+    Dim LeftSide As String * 10, RightSide As String * 6
+
+    LeftSide = What                      ' padded with trailing spaces
+    RSet RightSide = Amount              ' padded with leading spaces
+    Console.WriteLine LeftSide &amp; RightSide
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Paint        249
+Brush         35
+Ladder      1200
+Together    1484</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/lset.html">LSet</a><a href="../reference/fixed-string.html">Fixed-length String</a><a href="../reference/format.html">Format</a><a href="../reference/space.html">Space</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/lset.html">&larr; LSet</a><a class="next" href="../language/operators.html">Expressions and operators &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

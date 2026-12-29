@@ -1,0 +1,4 @@
+# A call of a procedure that does not exist (VB6: Sub or Function not defined).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = Foo

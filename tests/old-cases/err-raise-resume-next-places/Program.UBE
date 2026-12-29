@@ -1,0 +1,5 @@
+Type=Exe
+Module=Program; Program.bas
+Class=C1; C1.cls
+Startup="Sub Main"
+Console=Yes

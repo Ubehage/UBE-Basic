@@ -1,0 +1,2 @@
+# A Dim without As is a Variant, as in VB6 (0.0.95; refused before).
+compiler-exit = 0

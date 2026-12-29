@@ -1,0 +1,4 @@
+# A Function that returns a record with Strings: stored, its member read, With on it (VB6, measured
+# 2026-12-09).
+compiler-exit = 0
+program-exit = 15

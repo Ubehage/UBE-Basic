@@ -1,0 +1,4 @@
+# A #Const is not seen by code.
+# VB6 (measured 2026-12-23): Line 4 : Variable not defined (the build fails)
+compiler-exit = 1
+message = {source}(6,26): error: "A" is not declared. Declare it with Dim before it is used.

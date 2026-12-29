@@ -1,0 +1,4 @@
+# No spaces around the dot between a record and its member.
+compiler-exit = 1
+message = {source}(7,5): error:
+message = spaces

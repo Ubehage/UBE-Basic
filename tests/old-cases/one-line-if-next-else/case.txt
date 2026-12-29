@@ -1,0 +1,4 @@
+# Else right after a bare Next is refused, as VB6 refuses it (Syntax error, measured 2026-12-17; the owner
+# chose to refuse it like VB6). Next: Else and Next N Else are accepted.
+compiler-exit = 1
+message = {source}(4,34): error: Else cannot come right after Next; write Next: Else, or name the counter (Next N Else) (VB6: Syntax error).

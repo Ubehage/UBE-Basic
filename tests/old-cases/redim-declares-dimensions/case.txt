@@ -1,0 +1,6 @@
+# The ReDim that declares an array fixes its number of dimensions (VB6: Wrong number of dimensions, measured
+# 2026-12-18; after Dim Q() another number may follow).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(4,9): error: Q was declared by its ReDim on line 3 with 1 dimension
+message = (VB6: Wrong number of dimensions).

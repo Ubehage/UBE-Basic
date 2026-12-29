@@ -1,0 +1,9 @@
+# Every way an error is raised (Err.Raise, also in a handler and in a Function in an expression, a
+# missing DLL, a Class_Initialize that raises, a late call of a missing member) under a layer that raises
+# nothing itself, and straight into a handler: the error goes up through every layer without a handler to the
+# Resume Next in Main, as in VB6 (0.0.300; before: the layer's statement failed and it went on), and the check
+# after a call of a procedure that never leaves an error raised is left out (0.0.168).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

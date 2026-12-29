@@ -1,0 +1,4 @@
+# Len of a Variant is the length of its value as text (0.0.96).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

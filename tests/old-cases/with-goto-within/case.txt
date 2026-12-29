@@ -1,0 +1,6 @@
+# GoTo inside a With block to its own labels and out of it, also out of an inner With (VB6, measured
+# 2026-12-17). Only a jump into a With from outside it is refused (with-goto-into).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

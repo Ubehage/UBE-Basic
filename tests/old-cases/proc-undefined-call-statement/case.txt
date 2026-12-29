@@ -1,0 +1,4 @@
+# Call of a procedure that does not exist.
+compiler-exit = 1
+message = {source}(2,8): error:
+message = Foo

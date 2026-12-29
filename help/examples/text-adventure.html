@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/text-adventure.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Text adventure - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/text-adventure.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Classes</p>
+<header class="page-head"><h1>Text adventure</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">A small game with rooms, items and a player as objects.</p>
+<!-- body -->
+<section id="overview">
+<p>This program is a small game in the style of the first text adventures. The player moves through rooms, picks up items and searches for a way to open a chest. Every room and every item is an object. The program is long, but consists of short procedures.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p class="file-name">Thing.cls</p>
+<pre data-example="main" data-file="Thing.cls" data-input="look&#10;take lamp&#10;east&#10;open chest&#10;west&#10;down&#10;take key&#10;up&#10;inventory&#10;east&#10;open chest&#10;"><code>Option Explicit
+
+' An item that the player can carry
+Public Title As String
+Public Description As String</code></pre>
+<p class="file-name">Room.cls</p>
+<pre data-example="main" data-file="Room.cls"><code>Option Explicit
+
+' A room, with its exits and the items in it
+Public Title As String
+Public Description As String
+Public IsDark As Boolean
+Public Things As Collection
+
+Private mWays As Collection         ' direction -&gt; room
+
+Private Sub Class_Initialize()
+    Set Things = New Collection
+    Set mWays = New Collection
+End Sub
+
+Public Sub AddWay(ByVal Direction As String, ByVal Target As Room)
+    mWays.Add Target, Direction
+End Sub
+
+' Returns the room in a direction, or Nothing if there is no exit
+Public Function WayTo(ByVal Direction As String) As Room
+    On Error Resume Next
+    Set WayTo = mWays(Direction)
+End Function
+
+' Releases the references between rooms (see Class_Terminate in Game)
+Public Sub Forget()
+    Set mWays = Nothing
+End Sub</code></pre>
+<p class="file-name">Game.cls</p>
+<pre data-example="main" data-file="Game.cls"><code>Option Explicit
+
+Private mRooms As New Collection
+Private mHere As Room               ' the current room
+Private mBag As New Collection      ' the items the player carries
+Private mMoves As Long
+Public Over As Boolean
+
+Private Sub Class_Initialize()
+    Dim Hall As Room, Tower As Room, Cellar As Room
+
+    Set Hall = NewRoom("Hall", "Dust everywhere. A door leads east, " &amp; _
+        "and stairs go down.")
+    Set Tower = NewRoom("Tower room", "The wind sings. In the corner " &amp; _
+        "stands a chest. The door is in the west.")
+    Set Cellar = NewRoom("Cellar", "It smells of old apples. " &amp; _
+        "Stairs go up.")
+    Cellar.IsDark = True
+
+    Hall.AddWay "east", Tower
+    Tower.AddWay "west", Hall
+    Hall.AddWay "down", Cellar
+    Cellar.AddWay "up", Hall
+
+    AddThing Hall, "lamp", "a brass lamp, still burning"
+    AddThing Cellar, "key", "a small rusty key"
+    Set mHere = Hall
+End Sub
+
+Private Sub Class_Terminate()
+    Dim Item As Room
+
+    For Each Item In mRooms
+        Item.Forget
+    Next Item
+End Sub
+
+Private Function NewRoom(ByVal Title As String, _
+                         ByVal Description As String) As Room
+    Set NewRoom = New Room
+    NewRoom.Title = Title
+    NewRoom.Description = Description
+    mRooms.Add NewRoom
+End Function
+
+Private Sub AddThing(ByVal Where As Room, ByVal Title As String, _
+                     ByVal Description As String)
+    Dim Made As New Thing
+
+    Made.Title = Title
+    Made.Description = Description
+    Where.Things.Add Made, Title
+End Sub
+
+' Executes one command of the player
+Public Sub Carry(ByVal Order As String)
+    Dim Verb As String, Noun As String, Place As Long
+
+    Order = LCase$(Trim$(Order))
+    Place = InStr(Order &amp; " ", " ")
+    Verb = Left$(Order, Place - 1)
+    Noun = Trim$(Mid$(Order, Place + 1))
+    mMoves = mMoves + 1
+
+    Select Case Verb
+        Case "look":                       Look
+        Case "north", "south", "east", _
+             "west", "up", "down":         Walk Verb
+        Case "take", "get":                Take Noun
+        Case "drop":                       Drop Noun
+        Case "inventory", "i":             ShowBag
+        Case "open":                       OpenThing Noun
+        Case "quit":                       Over = True
+        Case Else
+            Say "Words I know: look, north, south, east, west, up, " &amp; _
+                "down, take, drop, inventory, open, quit."
+    End Select
+End Sub
+
+Public Sub Look()
+    Dim Item As Thing
+
+    Say "** " &amp; mHere.Title &amp; " **"
+    If TooDark() Then
+        Say "It is too dark to see anything. The stairs go up."
+        Exit Sub
+    End If
+    Say mHere.Description
+    For Each Item In mHere.Things
+        Say "Here lies " &amp; Item.Description &amp; "."
+    Next Item
+End Sub
+
+Private Sub Walk(ByVal Direction As String)
+    Dim Target As Room
+
+    Set Target = mHere.WayTo(Direction)
+    If Target Is Nothing Then
+        Say "You cannot go that way."
+    Else
+        Set mHere = Target
+        Look
+    End If
+End Sub
+
+Private Sub Take(ByVal Title As String)
+    If TooDark() Then
+        Say "You feel around, and find nothing."
+    ElseIf MoveThing(Title, mHere.Things, mBag) Then
+        Say "You take the " &amp; Title &amp; "."
+    Else
+        Say "There is no " &amp; Title &amp; " here."
+    End If
+End Sub
+
+Private Sub Drop(ByVal Title As String)
+    If MoveThing(Title, mBag, mHere.Things) Then
+        Say "You put down the " &amp; Title &amp; "."
+    Else
+        Say "You do not have that."
+    End If
+End Sub
+
+Private Sub ShowBag()
+    Dim Item As Thing
+
+    If mBag.Count = 0 Then Say "Your hands are empty."
+    For Each Item In mBag
+        Say "You carry " &amp; Item.Description &amp; "."
+    Next Item
+End Sub
+
+Private Sub OpenThing(ByVal Title As String)
+    If Title &lt;&gt; "chest" Or mHere.Title &lt;&gt; "Tower room" Then
+        Say "You cannot open that."
+    ElseIf Find(mBag, "key") Is Nothing Then
+        Say "The chest is locked."
+    Else
+        Say "The key turns. The chest is full of old BASIC books!"
+        Say "You have won in " &amp; mMoves &amp; " moves."
+        Over = True
+    End If
+End Sub
+
+' A dark room is lit if the lamp is in it or in the bag
+Private Function TooDark() As Boolean
+    If mHere.IsDark Then
+        TooDark = Find(mBag, "lamp") Is Nothing And _
+                  Find(mHere.Things, "lamp") Is Nothing
+    End If
+End Function
+
+' Moves an item from one collection to another
+Private Function MoveThing(ByVal Title As String, _
+        ByVal Source As Collection, ByVal Target As Collection) As Boolean
+    Dim Item As Thing
+
+    Set Item = Find(Source, Title)
+    If Item Is Nothing Then Exit Function
+    Source.Remove Title
+    Target.Add Item, Title
+    MoveThing = True
+End Function
+
+Private Function Find(ByVal Source As Collection, _
+                      ByVal Title As String) As Thing
+    On Error Resume Next            ' an unknown key returns Nothing
+    Set Find = Source(Title)
+End Function
+
+Private Sub Say(ByVal Text As String)
+    Console.WriteLine Text
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Adventure As New Game
+
+    Console.Show
+    Adventure.Look
+    Do Until Adventure.Over Or Console.AtEnd
+        Console.WriteText "&gt; "
+        Adventure.Carry Console.ReadLine
+        Console.WriteLine
+    Loop
+End Sub</code></pre>
+<h3>Output</h3>
+<p>The player entered <code>look</code>, <code>take lamp</code>, <code>east</code>, <code>open chest</code>, <code>west</code>, <code>down</code>, <code>take key</code>, <code>up</code>, <code>inventory</code>, <code>east</code> and <code>open chest</code>. In a terminal the input is also visible; it is not part of the output shown here.</p>
+<pre class="output" data-output="main"><code>** Hall **
+Dust everywhere. A door leads east, and stairs go down.
+Here lies a brass lamp, still burning.
+&gt; ** Hall **
+Dust everywhere. A door leads east, and stairs go down.
+Here lies a brass lamp, still burning.
+
+&gt; You take the lamp.
+
+&gt; ** Tower room **
+The wind sings. In the corner stands a chest. The door is in the west.
+
+&gt; The chest is locked.
+
+&gt; ** Hall **
+Dust everywhere. A door leads east, and stairs go down.
+
+&gt; ** Cellar **
+It smells of old apples. Stairs go up.
+Here lies a small rusty key.
+
+&gt; You take the key.
+
+&gt; ** Hall **
+Dust everywhere. A door leads east, and stairs go down.
+
+&gt; You carry a brass lamp, still burning.
+You carry a small rusty key.
+
+&gt; ** Tower room **
+The wind sings. In the corner stands a chest. The door is in the west.
+
+&gt; The key turns. The chest is full of old BASIC books!
+You have won in 11 moves.</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Responsibilities of the classes</h3>
+<table>
+<tr><th>Module</th><th>Contains</th></tr>
+<tr><td><code>Thing</code></td><td>The title and description of an item. It has no methods.</td></tr>
+<tr><td><code>Room</code></td><td>The description of a room, the items in it and its exits</td></tr>
+<tr><td><code>Game</code></td><td>The rules, the current room, the player's bag and the commands</td></tr>
+<tr><td><code>Main</code></td><td>The loop that passes each input line to the game until the game is over</td></tr>
+</table>
+<h3>The map</h3>
+<p>An exit consists of a direction and a room. <code>Hall.AddWay "east", Tower</code> stores a reference to the tower room under the key "east". To move the player, <code>Walk</code> requests the room in the given direction and assigns it to <code>mHere</code>. The rooms therefore need no numbers.</p>
+<h3>Taking and dropping items</h3>
+<p>An item is always in exactly one collection: the bag or a room. Taking or dropping it moves it from one collection to the other. <code>MoveThing</code> works in both directions, so <code>Take</code> and <code>Drop</code> differ only in their arguments and messages.</p>
+<h3>Processing commands</h3>
+<p><code>Carry</code> splits the line at the first space into a verb and a noun. It appends a space to the text before the search, so that <a href="../reference/instr.html">InStr</a> always finds one. A <a href="../reference/select-case.html">Select Case</a> statement then calls a separate procedure for most verbs.</p>
+<h3>Circular references</h3>
+<p>The hall refers to the tower room, and the tower room refers to the hall. An object is released when no reference to it remains, so these two objects would never be released. <code>Game</code> removes the circular references in its <a href="../reference/class-terminate.html">Class_Terminate</a> procedure. This matters little if the program terminates anyway, but in a program that starts many games, the memory in use would grow with each game. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Add a kitchen north of the hall, with bread in it, and a verb <code>eat</code>.</li>
+<li>Drop the lamp in the hall and go down. Can you still take the key?</li>
+<li>Store the map in a file and read it when the program starts, as the <a href="../examples/quiz.html">quiz</a> does with its questions. You can then create new games without changing the program.</li>
+<li>Add commands that save and load a game. Which data must the file contain?</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/objects.html">Lesson: Objects</a><a href="../objects/lifetime.html">The lifetime of an object</a><a href="../reference/collection.html">Collection</a><a href="../reference/select-case.html">Select Case</a><a href="../examples/shapes.html">Shapes</a><a href="../learn/project-guessing-game.html">Lesson: Project: a guessing game</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/linked-list.html">&larr; Linked list and stack</a><a class="next" href="../examples/sorting.html">Sorting methods compared &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

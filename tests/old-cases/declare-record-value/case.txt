@@ -1,0 +1,3 @@
+# A Declare that gives a record is not supported.
+compiler-exit = 1
+message = {source}(5,52): error: A Declare that gives a record is not supported.

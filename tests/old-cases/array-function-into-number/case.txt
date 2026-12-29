@@ -1,0 +1,4 @@
+# A Function's array is no number (VB6, measured 2026-12-13: Type mismatch).
+compiler-exit = 1
+message = {source}(5,7): error:
+message = Numbers gives an array of Long; it can be stored only in a dynamic array of Long or a Variant, as in A = Numbers() (VB6: Type mismatch).

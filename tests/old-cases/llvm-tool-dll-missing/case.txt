@@ -1,0 +1,12 @@
+# A tool Windows' loader ends with STATUS_DLL_NOT_FOUND (0xC0000135: a DLL it needs is nowhere) could not be started:
+# exit code 2 and the status in plain words, no claim of memory (fix round 6 of 0.0.298; 0.0.297 said "failed with exit
+# code -1073741515", exit 3). The stand-ins (llvm-dlltool is started first) import a function of ube-missing.dll.
+# Linux: stand-ins that need a library that is nowhere, which the loader ends with 127 and "error while loading shared
+# libraries": its own words, exit 2.
+llvm = dll-missing
+output = existing
+compiler-exit = 2
+message = Error: "
+message = .exe" could not be started: a DLL it needs was not found (status 0xC0000135).
+linux-message = clang" could not be started: 
+linux-message = error while loading shared libraries: libube-missing.so: cannot open shared object file

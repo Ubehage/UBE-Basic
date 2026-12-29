@@ -1,0 +1,3 @@
+# A With on a ByRef record parameter and on a record of the module.
+compiler-exit = 0
+program-exit = 42

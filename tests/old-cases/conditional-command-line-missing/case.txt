@@ -1,0 +1,4 @@
+# A -d with nothing after it is refused with exit 2, as every option without its value is.
+arguments = {source} {output} -d
+compiler-exit = 2
+message = -d needs the constants of conditional compilation after it: Name=number, separated by : (-d DEBUG=1:LEVEL=2).

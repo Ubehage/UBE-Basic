@@ -1,0 +1,6 @@
+# Join(F, "-"): a Function that returns an array, named without parentheses, is the array Join takes (VB6,
+# measured 2026-12-13; the output is VB6's).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

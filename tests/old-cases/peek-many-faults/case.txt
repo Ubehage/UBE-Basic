@@ -1,0 +1,3 @@
+# A thousand bad addresses in a loop, each caught.
+compiler-exit = 0
+program-exit = 1000

@@ -1,0 +1,4 @@
+# StrPtr of a number: VB6 would make a String of it first; UBE refuses it.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = StrPtr needs a String variable: this is a Long

@@ -1,0 +1,6 @@
+# A typed overflow in #If.
+# VB6 (measured 2026-12-23): Line 3 : Overflow (the build fails)
+# UBE: a whole number that does not fit its type is taken in a wider one, as UBE's Const does (agents' decision).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

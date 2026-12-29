@@ -1,0 +1,24 @@
+w1|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:3 next
+w2|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:3 prev
+w3|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:3 sw:2:3
+w4|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:3 act:2
+w5|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 size:600,500 sw:1:3 act:2
+w6|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 pos:1:20,20,200,200 sw:1:3 act:2
+w7|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:3 size:600,500 act:2
+w8|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:2:3 sw:1:6 act:1 act:2
+w9|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:2:3 sw:1:6 act:1 sw:2:3
+w10|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:3 sw:1:3 act:2
+w11|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:3:6 sw:3:3 act:2
+w12|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:2:6 sw:3:6 sw:1:3 act:2
+w13|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:5 sw:1:3 act:2
+w14|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:3 sw:1:6 sw:1:9 act:2
+w15|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 tile:0 sw:1:3 act:2
+w16|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 arr sw:1:3 act:2
+w17|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 new:00CF0000:d sw:1:3 act:2
+w18|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:3 new:10CF0000:d
+w19|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:9 sw:1:3 act:2
+w20|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:2:3 sw:1:6 act:1 new:10CF0000:d
+w21|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:2:3 act:1 act:3 act:2
+w22|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:2:3 sw:1:6 size:600,500 act:1 act:3
+w23|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c sw:1:6 sw:1:3 sw:2:6 act:2
+w24|500,400,sae|new:10CF0000:a new:10CF0000:b new:10CF0000:c new:00CA0000:d sw:1:6 sw:1:3 sw:4:3

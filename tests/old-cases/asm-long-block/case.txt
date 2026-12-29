@@ -1,0 +1,7 @@
+# Asm (T40): a block of 20000 instructions compiles in reasonable time (before 0.0.240 its text was copied again for each line: 10 s for 20000 lines, 60 s for 40000) and runs.
+source-head = head.txt
+source-prefix = line.txt
+source-prefix-repeat = 20000
+compiler-exit = 0
+program-exit = 42
+time-limit = 5000

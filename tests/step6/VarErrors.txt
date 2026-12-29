@@ -1,0 +1,5 @@
+tests/step6/VarErrors.bas(8): error: Set needs an object (a Long is given)
+tests/step6/VarErrors.bas(13): error: Set needs an object variable
+tests/step6/VarErrors.bas(18): error: ByRef argument type mismatch: Variant given, Long expected
+tests/step6/VarErrors.bas(23): error: Nothing cannot be used as a value
+tests/step6/VarErrors.bas(28): error: SetNumber is a Sub and gives no value

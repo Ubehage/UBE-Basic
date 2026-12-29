@@ -1,0 +1,13 @@
+# One procedure of 2000 If blocks, each with a String made by Left$ (head.txt, then line.txt 2000 times, then
+# Program.bas): it must stay fast. Each String's temporary slot was emptied in the procedure's entry block,
+# and LLVM's mem2reg (in SROA) then cost time in proportion to the whole procedure for each slot: 35.4 s in all
+# with 0.0.200, 12.2 s once each slot is emptied where its statement starts (0.0.201, T34 b3). Most of what is
+# left is LLVM's JumpThreading on the 2000 equal tests of X (5.6 s); blocks with different tests take 7 s.
+# The cause (T34 b5): X Mod 7 and X Mod 10 were calls of @ube.divide; divided in place since 0.0.202 (about 6 s).
+source-head = head.txt
+source-prefix = line.txt
+source-prefix-repeat = 2000
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+time-limit = 22000

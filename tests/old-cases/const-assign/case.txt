@@ -1,0 +1,4 @@
+# A constant cannot be given a value (VB6: Assignment to constant not permitted).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = constant

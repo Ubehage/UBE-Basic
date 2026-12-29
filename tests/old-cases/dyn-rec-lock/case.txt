@@ -1,0 +1,5 @@
+# A dynamic array of records is locked while With is on one of its elements and while an element or a member
+# of one is passed ByRef: ReDim and Erase are error 10 (VB6, measured 2026-12-09). End With and the end of the
+# procedure (Exit Sub inside With) unlock it; a With entered 100000 times leaves no lock behind.
+compiler-exit = 0
+program-exit = 74999820

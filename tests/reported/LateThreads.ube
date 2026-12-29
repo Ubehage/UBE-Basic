@@ -1,0 +1,5 @@
+Type=Exe
+Module=LateThreads; LateThreads.bas
+Class=CnWork; CnWork.cls
+Name="LateThreadsTest"
+Console=Yes

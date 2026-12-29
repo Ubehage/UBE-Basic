@@ -1,0 +1,5 @@
+# Copying a record over another frees the Strings it had: a million rounds of 6 KB copies in 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

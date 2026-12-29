@@ -1,0 +1,5 @@
+# A Public String of another module, set in one, measured in the other, and written with its module in front.
+source = Program.UBE
+compiler-exit = 0
+no-message = yes
+program-exit = 44

@@ -1,0 +1,5 @@
+# A Class line names the class and its file (VB6: Class=Class1; Class1.cls).
+source = Program.UBE
+compiler-exit = 1
+message = Program.UBE(3,7)
+message = A class line is Class=<name>; <file>, the class's name and its file.

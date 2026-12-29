@@ -1,0 +1,4 @@
+# A String Function with an error handler that resumes: its value is returned.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

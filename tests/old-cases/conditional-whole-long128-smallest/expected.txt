@@ -1,0 +1,4 @@
+M and P are the smallest Long128
+M + 1 is exact
+M - 1 is a Double
+after ^ and before * too

@@ -1,0 +1,4 @@
+# A Sub, a Function and a ByRef parameter of another module (VB6: Public by default).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 5031

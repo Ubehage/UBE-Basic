@@ -1,0 +1,6 @@
+# Asm Uses (T44): a block may change the registers the system keeps (rbx, rsi, rdi, r12 to r15, xmm6 to xmm15 on
+# Windows) when it names them after Uses: the values its procedure keeps around it, and its callers' around the
+# call (Spoil), stay right. cpuid with Uses rbx (written in any case, a comment after it); a volatile register
+# and one named twice are allowed.
+compiler-exit = 0
+program-exit = 42

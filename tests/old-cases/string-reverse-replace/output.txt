@@ -1,0 +1,68 @@
+rev abc: [cba]
+rev empty: []
+rev pair: [56832 55357]
+irev 1: [4]
+irev start 3: [2]
+irev start 4: [4]
+irev start 5: [0]
+irev start 0: error 5
+irev start -1: [4]
+irev start -2: error 5
+irev find empty: [4]
+irev find empty 2: [2]
+irev find empty 9: [0]
+irev in empty: [0]
+irev both empty: [0]
+irev bc: [4]
+irev bc 4: [2]
+irev aa: [2]
+irev none: [0]
+irev binary: [2]
+rep 1: [aXYcaXYc]
+rep remove: [acac]
+rep find empty: [abcabc]
+rep empty: []
+rep start 3: [cXbc]
+rep start 7: []
+rep start 8: []
+rep start 0: error 5
+rep count 1: [Xbcabc]
+rep count 0: [abcabc]
+rep count -1: [XbcXbc]
+rep count -2: error 5
+rep aa: [aa]
+rep grow: [aaaaaa]
+rep binary: [axcABC]
+rep start count: [.b.c]
+rev null: error 94
+irev null: error 94
+irev null 2: error 94
+rep null: error 94
+rep null find: error 94
+rep null with: error 94
+irev type: [3]
+rep type: [8]
+rev type: [8]
+rev variant: [zyx]
+irev variant start: [2]
+irev empty start 0: error 5
+irev find empty start 0: error 5
+irev find empty start 3: [3]
+irev find empty start 4: [0]
+irev longer: [0]
+rep empty start 0: error 5
+rep empty count -2: error 5
+rep find empty start 3: [cabc]
+rep find empty start 0: error 5
+rep count 0 start 3: [cabc]
+rep longer: [abc]
+rep start 7 count -2: error 5
+rep dollar: [axc]
+rev dollar: [cba]
+rep variant number: [1x3x1]
+rep variant start: [xabc]
+big len: [2000000]
+big remove: [1000000]
+big irev: [2000000]
+big irev a: [1999999]
+big rev: [bab 2000000]

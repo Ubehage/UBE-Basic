@@ -1,0 +1,3 @@
+# Expressions in Case (VB6: 1).
+compiler-exit = 0
+program-exit = 1

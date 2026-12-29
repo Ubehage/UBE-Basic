@@ -1,0 +1,7 @@
+# A procedure of the program's own can need at least one argument, as Console.Color does: Attribute
+# <name>.UBE_ArgumentNeeded = True right after its first line (where VB6 writes a procedure's attributes;
+# VB6 ignores an attribute it does not know, measured 2026-12-16). VB6's own procedure attributes are accepted
+# there and change nothing.
+compiler-exit = 0
+program-exit = 1
+program-output = expected.txt

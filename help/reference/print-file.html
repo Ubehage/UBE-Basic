@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/print-file.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Print # - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/print-file.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Print #</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Writes formatted text to a file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Print #fileNumber, [items]</code></pre>
+<dl>
+<dt><code>fileNumber</code></dt><dd>The number of a file that is open <code>For Output</code> or <code>For Append</code>.</dd>
+<dt><code>items</code></dt><dd>The expressions to write, separated by <code>;</code> or <code>,</code>. If omitted, an empty line is written.</dd>
+</dl>
+<table>
+<tr><th>Separator</th><th>Effect</th></tr>
+<tr><td><code>;</code></td><td>The next item follows immediately</td></tr>
+<tr><td><code>,</code></td><td>The next item starts in the next print zone. Zones are 14 characters wide.</td></tr>
+<tr><td><code>Spc(n)</code>, <code>Tab(n)</code></td><td>Inserts spaces, or moves to a column. See <a href="../reference/tab-spc.html">Tab and Spc</a>.</td></tr>
+<tr><td><code>;</code> or <code>,</code> at the end</td><td>The next Print # statement continues on the same line</td></tr>
+</table>
+<p>Print # formats values for people to read. To write values that a program will read back, use <a href="../reference/write-file.html">Write #</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The comma after <code>fileNumber</code> is required, even for an empty line: <code>Print #1,</code>.</li>
+<li>Two items without a separator are written as if they were separated by <code>;</code>.</li>
+<li>A number that is not negative is written with a leading space, and every number with a trailing space. To write a number without spaces, convert it to a string with <code>&amp;</code>, <a href="../reference/cstr.html">CStr</a> or <a href="../reference/format.html">Format</a>.</li>
+</ul>
+<table>
+<tr><th>Value</th><th>Output</th></tr>
+<tr><td><code>5</code>, <code>-5</code>, <code>0.5</code></td><td>With spaces: <code> 5 </code>, <code>-5 </code>, <code> .5 </code>. The decimal separator is always a period.</td></tr>
+<tr><td>A date</td><td><code>2026-12-28 </code> or <code>2026-12-28 13:05:00 </code>, regardless of the regional settings. A time without a date: <code>13:05:00 </code></td></tr>
+<tr><td><code>True</code>, <code>False</code>, <code>Null</code></td><td>These words, always in English</td></tr>
+<tr><td><a href="../reference/empty-null-nothing.html">Empty</a></td><td>Nothing</td></tr>
+<tr><td>An error value</td><td><code>Error</code> followed by the error number</td></tr>
+<tr><td>An object</td><td>The value of its default member</td></tr>
+</table>
+<ul>
+<li>Text is written as UTF-8, and lines end with CR LF on every system. See <a href="../library/text-files.html">Text files</a>.</li>
+<li>An array or a variable of a user-defined <a href="../reference/type.html">Type</a> cannot be written as a whole. Write its elements or fields individually.</li>
+<li>If an error occurs while an item is evaluated, the statement writes nothing.</li>
+<li>Print # raises <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) if the file is not open, <a href="../tables/error-numbers.html">error 54</a> (Bad file mode) if it is open in another mode, and <a href="../tables/error-numbers.html">error 61</a> (Disk full) if there is no space left on the disk.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 writes decimal separators and dates according to the regional settings, and text in the ANSI code page of the computer. UBE writes the same file on every computer.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program writes a price list in columns and then prints the contents of the file.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Text As String
+
+    Console.Show
+    Open "prices.txt" For Output As #1
+    Print #1, "Item", "Price"             ' zones: columns 1 and 15
+    Print #1, "Tea", 3.5
+    Print #1, "Coffee", 4.25
+    Print #1,                             ' an empty line
+    Print #1, "Total: ";                  ' ; continues the line
+    Print #1, Format$(7.75, "0.00")
+    Print #1, "No spaces: " &amp; 5 &amp; ", with spaces:"; 5; "end"
+    Close #1
+
+    Open "prices.txt" For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Text
+        Console.WriteLine Text
+    Loop
+    Close #1
+    Kill "prices.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Item          Price
+Tea            3.5
+Coffee         4.25
+
+Total: 7,75
+No spaces: 5, with spaces: 5 end</code></pre>
+<p><a href="../reference/format.html">Format</a> uses the regional settings, so the decimal separator in the total depends on the computer. Print # itself always writes a point.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/write-file.html">Write #</a><a href="../reference/tab-spc.html">Tab and Spc</a><a href="../forms/print-method.html">Print method</a><a href="../reference/width-file.html">Width #</a><a href="../reference/open.html">Open</a><a href="../library/text-files.html">Text files</a><a href="../reference/format.html">Format</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/freefile.html">&larr; FreeFile</a><a class="next" href="../reference/write-file.html">Write # &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,5 @@
+Name="VarFns"
+Startup="Sub Main"
+Module=VarFns; VarFns.bas
+Class=Thing; Thing.cls
+Class=AnyThing; AnyThing.cls

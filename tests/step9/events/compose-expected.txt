@@ -1,0 +1,51 @@
+Text1 begins
+Text1 is [314E] 0
+Text1 changes: [61 62 63 314E] 4 0
+Text1 is [D558] 0
+Text1 changes: [61 62 63 D558] 4 0
+Text1 is [D55C] 0
+Text1 changes: [61 62 63 D55C] 4 0
+Text1 ends [D55C]
+Text1 changes: [61 62 63] 3 0
+Text1 key 3F
+Text1 changes: [61 62 63 D55C] 4 0
+Text1 begins
+Text1 is [3131] 0
+Text1 changes: [61 62 63 D55C 3131] 5 0
+Text1 is [ADF8] 0
+Text1 changes: [61 62 63 D55C ADF8] 5 0
+Text1 is [AE00] 0
+Text1 changes: [61 62 63 D55C AE00] 5 0
+Text1 ends [AE00]
+Text1 changes: [61 62 63 D55C] 4 0
+Text1 key 3F
+Text1 changes: [61 62 63 D55C AE00] 5 0
+Text1 key 20
+Text1 changes: [61 62 63 D55C AE00 20] 6 0
+Combo1 begins
+Combo1 is [314E] 0
+Combo1 is [D558] 0
+Combo1 is [D55C] 0
+Combo1 ends [D55C]
+Combo1 key 3F
+Combo1 changes: [D55C]
+Picture1 begins
+Picture1 is [314E] 0
+Picture1 is [D558] 0
+Picture1 is [D55C] 0
+Picture1 ends [D55C]
+Picture1 key 3F
+Picture1 begins
+Picture1 is [3131] 0
+Picture1 is [ADF8] 0
+Picture1 is [AE00] 0
+Picture1 ends [AE00]
+Picture1 key 3F
+Picture1 key 20
+Picture2 begins
+Picture2 is [314E] 0
+Picture2 is [D558] 0
+Picture2 is [D55C] 0
+Picture2 ends [D55C]
+Picture2 key 3F
+Picture2 key 20

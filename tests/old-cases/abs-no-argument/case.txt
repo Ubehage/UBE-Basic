@@ -1,0 +1,3 @@
+# Abs without an argument is refused.
+compiler-exit = 1
+message = {source}(2,10): error:

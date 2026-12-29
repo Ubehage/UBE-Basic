@@ -1,0 +1,3 @@
+# 5000 one-line Ifs in a row.
+compiler-exit = 0
+program-exit = 100

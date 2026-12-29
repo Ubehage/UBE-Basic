@@ -1,0 +1,3 @@
+# A million errors in a loop: Err and WasError each time, fast.
+compiler-exit = 0
+program-exit = 7

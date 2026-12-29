@@ -1,0 +1,4 @@
+# A named index after F() (VB6: Named arguments not allowed, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(8,25): error:
+message = An element of the array Numbers gives has indexes, not named arguments (VB6: Named arguments not allowed).

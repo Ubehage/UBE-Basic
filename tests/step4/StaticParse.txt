@@ -1,0 +1,2 @@
+tests/step4/StaticParse.bas(5): error: Static is allowed only in a procedure, or before Sub, Function or Property, found 'Static'
+tests/step4/StaticParse.bas(8): error: a Const cannot be Static (it never changes), found 'Const'

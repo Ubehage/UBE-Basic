@@ -1,0 +1,4 @@
+# VB6: Statement invalid outside Type block.
+compiler-exit = 1
+message = {source}(1,1): error:
+message = End Type

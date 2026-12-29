@@ -1,0 +1,3 @@
+# CStr of whole numbers: their digits, with - when negative (VB6, measured 2026-12-10).
+compiler-exit = 0
+program-exit = 1922

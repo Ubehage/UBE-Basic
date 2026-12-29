@@ -1,0 +1,7 @@
+# Environ, Environ$ and Command give back what they make: 100,000 rounds of each (by name, by number, into a
+# String and a Variant) in 64 MB. A leak would need more: PATH's text (over 400 characters here) or the
+# 200-character argument, 100,000 times.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64
+program-arguments = xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx

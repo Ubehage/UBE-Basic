@@ -1,0 +1,12 @@
+ANSI form: one
+number after reading: 0
+both: one | {\rtf1 x} | one
+new text: two | {\rtf1 x} | two
+a picture too: two | 979 979 two
+named: three | 979 three
+416 20AC 2603  0 
+held for a moment: held, error 0, waited True
+held for long: , error 521 Can't open Clipboard, waited True
+SetText: 521, there is text: True
+after: held 0
+metafiles: 2 4 1632 1632 0

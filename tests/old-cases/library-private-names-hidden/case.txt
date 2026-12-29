@@ -1,0 +1,4 @@
+# The library's Private names cannot be used by the program (the library test module has a Private Helper).
+compiler-exit = 1
+library = lib
+message = {source}(2,10): error:

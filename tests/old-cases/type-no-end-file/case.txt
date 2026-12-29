@@ -1,0 +1,4 @@
+# A Type that the file ends in.
+compiler-exit = 1
+message = {source}(1,1): error:
+message = End Type

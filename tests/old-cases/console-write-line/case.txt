@@ -1,0 +1,5 @@
+# Console.WriteLine and Console.WriteText (owner, 2026-12-09, "Console module"): with and without the prefix,
+# numbers and Booleans as digits and True/False (T10.5); a line ends in CR LF on Windows.
+compiler-exit = 0
+program-exit = 3
+program-output = expected.txt

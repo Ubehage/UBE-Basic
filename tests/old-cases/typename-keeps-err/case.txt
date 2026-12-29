@@ -1,0 +1,7 @@
+# TypeName of a Variant keeps the program's Err, as VB6 does (measured 2026-12-12): TypeName has no error
+# handler since 0.0.227 and reads an object's class name without one. From 0.0.219 to 0.0.226 it cleared Err (it
+# read the name through TextAt, which has a handler), and before 0.0.122 too.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

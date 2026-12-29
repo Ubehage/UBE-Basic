@@ -1,0 +1,371 @@
+# VB6 measuring run 2026-12-28 13:10:24, LCID 1030, M147Seen
+## ## buttons
+order -> String " P1 B1 CA(0) CA(1) K0" (len 21)
+order after Load CA(2) -> String " P1 B1 CA(0) CA(1) K0 CA(2)" (len 27)
+## shot 1, shown | C0_GotFocus() C0_LostFocus() T1_GotFocus()
+## shot 2, C0 has the focus | T1_LostFocus() C0_GotFocus()
+## shot 3, G1 has the focus | C0_LostFocus() G1_GotFocus()
+## shot 4, Q0 has the focus | G1_LostFocus() Q0_GotFocus()
+## shot 5, B1 has the focus | Q0_LostFocus() B1_GotFocus()
+## H1.SetFocus |
+## T1.SetFocus |
+## O1.SetFocus |
+## after it | B1_LostFocus() H1_GotFocus() H1_LostFocus() T1_GotFocus() T1_LostFocus() O1_GotFocus() O1_Click()=True
+## shot 6, O1 has the focus |
+## O1.Value = False |
+## T1.SetFocus | O1_LostFocus() T1_GotFocus()
+## O1.SetFocus | T1_LostFocus() O1_GotFocus() O1_Click()=True
+## O0.Value = True with the focus on O1 | O0_Click()=True
+## shot 7, that |
+## T1.SetFocus |
+## click on the box of C0 | O1_LostFocus() T1_GotFocus() T1_Validate() C0_MouseDown(1) T1_LostFocus() C0_GotFocus() [up] C0_Click()=1 C0_MouseUp(1)
+## click on the text of C0 | C0_MouseDown(1) [up] C0_Click()=0 C0_MouseUp(1)
+## click right of the text of C0 | C0_MouseDown(1) [up] C0_Click()=1 C0_MouseUp(1)
+## click on C2 (gray) | C0_Validate()=1 C2_MouseDown(1) C0_LostFocus() C2_GotFocus() [up] C2_Click()=0 C2_MouseUp(1)
+## click on C2 | C2_MouseDown(1) [up] C2_Click()=1 C2_MouseUp(1)
+## double click on C2 | C2_MouseDown(1) [up] C2_Click()=0 C2_MouseUp(1) C2_MouseDown(1) [up] C2_Click()=1 C2_MouseUp(1)
+## shot 8, C1 is held down | C1_MouseDown(1) C2_LostFocus() C1_GotFocus()
+## and let go | C1_Click()=0 C1_MouseUp(1)
+## C1 pressed, let go outside | C1_MouseDown(1) C1_MouseUp(1)
+## click on O1 | O1_MouseDown(1) C1_LostFocus() O1_GotFocus() [up] O1_Click()=True O1_MouseUp(1)
+## click on O1 again | O1_MouseDown(1) [up] O1_MouseUp(1)
+## double click on O0 | O1_Validate()=True O0_MouseDown(1) O1_LostFocus() O0_GotFocus() [up] O0_Click()=True O0_MouseUp(1) O0_MouseDown(1) O0_DblClick()=True [up] O0_MouseUp(1)
+## double click on O0 again | O0_MouseDown(1) [up] O0_MouseUp(1) O0_MouseDown(1) O0_DblClick()=True [up] O0_MouseUp(1)
+## right click on O1 | O0_Validate()=True O1_MouseDown(2) [up] O1_MouseUp(2)
+## click on G0 | O0_Validate()=True G0_MouseDown(1) O0_LostFocus() G0_GotFocus() [up] G0_Click()=1 G0_MouseUp(1)
+## double click on G0 | G0_MouseDown(1) [up] G0_Click()=0 G0_MouseUp(1) G0_MouseDown(1) [up] G0_Click()=1 G0_MouseUp(1)
+## shot 9, G1 is held down | G1_MouseDown(1) G0_LostFocus() G1_GotFocus()
+## and let go | G1_Click()=0 G1_MouseUp(1)
+## click on Q1 | Q1_MouseDown(1) G1_LostFocus() Q1_GotFocus() [up] Q1_Click()=True Q1_MouseUp(1)
+## double click on Q0 | Q0_MouseDown(1) Q1_LostFocus() Q0_GotFocus() [up] Q0_Click()=True Q0_MouseUp(1) Q0_MouseDown(1) Q0_DblClick()=True [up] Q0_MouseUp(1)
+## click on F1 | F1_MouseDown(1) [up] F1_MouseUp(1) F1_Click()
+## double click on F1 | F1_MouseDown(1) [up] F1_MouseUp(1) F1_Click() F1_DblClick() [up] F1_MouseUp(1)
+## right click on F1 | F1_MouseDown(2) [up] F1_MouseUp(2) F1_Click()
+## click on B4 in the disabled F4 | [up]
+## click on P1 | P1_MouseDown(1) Q0_LostFocus() P1_GotFocus() [up] P1_MouseUp(1) P1_Click()
+## double click on P1 | P1_MouseDown(1) [up] P1_MouseUp(1) P1_Click() P1_DblClick() [up] P1_MouseUp(1)
+## click on N2 | N2_MouseDown(1) [up] N2_MouseUp(1) N2_Click()
+## double click on N2 | N2_MouseDown(1) [up] N2_MouseUp(1) N2_Click() N2_DblClick() [up] N2_MouseUp(1)
+## click on I1 | I1_MouseDown(1) [up] I1_MouseUp(1) I1_Click()
+## double click on I1 | I1_MouseDown(1) [up] I1_MouseUp(1) I1_Click() I1_DblClick() [up] I1_MouseUp(1)
+## T1.SetFocus |
+## click on C0, Validate cancels | P1_LostFocus() T1_GotFocus() T1_Validate() [up]
+## click on H1, Validate cancels | T1_Validate() [up]
+## T1.SetFocus |
+## Alt+Z | T1_Validate() C0_Click()=0 T1_LostFocus() C0_GotFocus() [up] C0_KeyUp(90) C0_KeyUp(18)
+## Alt+X | C0_KeyDown(18) C0_Validate()=0 C0_LostFocus() O0_GotFocus() [up] O0_KeyUp(88) O0_KeyUp(18)
+## Alt+O | O0_KeyDown(18) O0_Validate()=True O0_LostFocus() O3_GotFocus() [up] O3_KeyUp(79) O3_KeyUp(18)
+## Alt+1 | O3_KeyDown(18) B1_Click() O3_LostFocus() B1_GotFocus() [up] B1_KeyUp(49) B1_KeyUp(18)
+## C1.SetFocus |
+## Space on C1 | B1_LostFocus() C1_GotFocus() C1_KeyDown(32) C1_KeyPress(32) [up] C1_KeyUp(32) C1_Click()=1
+## Enter on C1 | B2_Click() [up]
+## Down on C1 | C1_LostFocus() C2_GotFocus() [up]
+## Up | C2_LostFocus() C1_GotFocus() [up]
+## + | C1_KeyDown(187) C1_KeyPress(43) [up] C1_KeyUp(187)
+## - | C1_KeyDown(189) C1_KeyPress(45) [up] C1_KeyUp(189)
+## O0.SetFocus |
+## Down on O0 | C1_LostFocus() O0_GotFocus() O0_Validate()=True O0_LostFocus() O1_GotFocus() O1_Click()=True [up]
+## Right | O1_Validate()=True O1_LostFocus() O2_GotFocus() O2_Click()=True [up]
+## Down at the last one | O2_LostFocus() G0_GotFocus() [up]
+## Up from there | G0_LostFocus() O2_GotFocus() [up]
+## O1.SetFocus |
+## Left | O2_LostFocus() O1_GotFocus() O1_Click()=True O1_Validate()=True O1_LostFocus() O0_GotFocus() O0_Click()=True [up]
+## Up at the first one | O0_Validate()=True O0_LostFocus() [up]
+## O1.SetFocus |
+## Space | O1_GotFocus() O1_Click()=True O1_KeyDown(32) O1_KeyPress(32) [up] O1_KeyUp(32)
+## Enter | B2_Click() [up]
+## Tab | O1_Validate()=True O1_LostFocus() O3_GotFocus() [up]
+## Shift+Tab | O3_KeyDown(16) O3_LostFocus() O1_GotFocus() [up] O1_KeyUp(16)
+## none of O is on, C2.SetFocus |
+## Tab | O1_LostFocus() C2_GotFocus() C2_LostFocus() [up]
+## G0.SetFocus |
+## Space | G0_GotFocus() G0_KeyDown(32) G0_KeyPress(32) [up] G0_KeyUp(32) G0_Click()=0
+## shot 10, G0 on |
+## P1.SetFocus |
+## Tab | G0_LostFocus() P1_GotFocus() P1_LostFocus() Q0_GotFocus() [up]
+## T1.SetFocus |
+## H1's right arrow | Q0_LostFocus() T1_GotFocus() T1_Validate() H1_Change()=1 T1_LostFocus() H1_GotFocus() [up] [up]
+## H1's track | H1_Change()=11 [up] [up]
+## right arrow held 700 ms | [632 18] H1_Change()=12 H1_Change()=13 H1_Change()=14 H1_Change()=15 H1_Change()=16 H1_Change()=17 H1_Change()=18 H1_Change()=19 H1_Change()=20 [up]
+## track held | [600 18] H1_Change()=30 H1_Change()=40 H1_Change()=50 H1_Change()=60 H1_Change()=70 H1_Change()=80 H1_Change()=90 [up]
+## H1.Value = 0 | H1_Change()=0
+## thumb dragged | [465 18] [500 18] H1_Scroll()=23 [520 18] H1_Scroll()=36 [540 18] H1_Scroll()=50 [up] H1_Change()=50
+## H1.Value = 0 | H1_Change()=0
+## thumb dragged and back | [465 18] [500 18] H1_Scroll()=23 [540 18] H1_Scroll()=50 [465 18] H1_Scroll()=0 [up]
+## thumb dragged, then away | [465 18] [500 18] H1_Scroll()=23 [540 300] H1_Scroll()=0 [up]
+## Right | H1_KeyDown(39) H1_Change()=1 [up] H1_KeyUp(39)
+## PageDown | H1_KeyDown(34) H1_Change()=11 [up] H1_KeyUp(34)
+## End | H1_KeyDown(35) H1_Change()=100 [up] H1_KeyUp(35)
+## Right at the end | H1_KeyDown(39) [up] H1_KeyUp(39)
+## Home | H1_KeyDown(36) H1_Change()=0 [up] H1_KeyUp(36)
+## Down | H1_KeyDown(40) H1_Change()=1 [up] H1_KeyUp(40)
+## V1's lower arrow | H1_Validate()=1 V1_Change()=31 H1_LostFocus() V1_GotFocus() [up] [up]
+## Up | V1_Change()=30 [up]
+## Right | V1_Change()=31 [up]
+## Tab | V1_LostFocus() [up]
+## V2's lower arrow | V2_Change()=-1 [up] [up]
+## wheel |
+## V1's lower arrow | V1_Change()=32 V1_GotFocus() [up] [up]
+## wheel on V1 |
+## shot 11, at the end | V1_LostFocus() T1_GotFocus()
+## shot 12, over C0 for a while |
+## ## shapes
+## shot 13, shapes |
+## shot 14, on white |
+## ## lists
+## loaded | L1_Click()=1 L4_ItemCheck(1)=1/1 L4_Click()=1/1 L4_ItemCheck(3)=3/2 L4_Click()=3/2 L3_Click()=2/1 L2_Click()=1/1 L2_Click()=2/2 K2_Click()=3d item 3 R1_Change()=-1C:\ubetest\tree\sub X1_PathChange()=-1
+## shot 15, shown | L1_GotFocus() L1_LostFocus() T1_GotFocus()
+## shot 16, L1 has the focus | T1_LostFocus() L1_GotFocus()
+## shot 17, L2 | L1_LostFocus() L2_GotFocus()
+## shot 18, L3 | L2_LostFocus() L3_GotFocus()
+## shot 19, L4 | L3_LostFocus() L4_GotFocus()
+## shot 20, K0 | L4_LostFocus() K0_GotFocus()
+## shot 21, K2 | K0_LostFocus() K2_GotFocus()
+## shot 22, R1 | K2_LostFocus() R1_GotFocus()
+## shot 23, X1 | R1_LostFocus() X1_GotFocus()
+## shot 24, D1 | X1_LostFocus() D1_GotFocus()
+## T1.SetFocus |
+## L1: click | D1_LostFocus() T1_GotFocus() L1_MouseDown(1) T1_LostFocus() L1_GotFocus() [up] L1_Click()=2 L1_MouseUp(1)
+## the same again | L1_MouseDown(1) [up] L1_Click()=2 L1_MouseUp(1)
+## double click | L1_MouseDown(1) [up] L1_Click()=3 L1_MouseUp(1) L1_DblClick()=3 [up] L1_MouseUp(1)
+## dragged | L1_MouseDown(1) [move] [up] L1_Click()=4 L1_MouseUp(1)
+## dragged out below | L1_MouseDown(1) [move] L1_Scroll()=8 [up] L1_Click()=8 L1_MouseUp(1)
+## right click | L1_MouseDown(2) [up] L1_MouseUp(2)
+## its scroll bar's arrow | L1_Scroll()=8 [up] [up]
+## the track | L1_Scroll()=8 L1_Scroll()=8 [up] [up]
+## wheel |
+## wheel back | L1_Scroll()=8
+## Down | L1_KeyDown(40) L1_Click()=9 L1_Scroll()=9 [up] L1_KeyUp(40)
+## End | L1_KeyDown(35) L1_Click()=19 L1_Scroll()=19 [up] L1_KeyUp(35)
+## Down at the end | L1_KeyDown(40) [up] L1_KeyUp(40)
+## Home | L1_KeyDown(36) L1_Click()=0 L1_Scroll()=0 [up] L1_KeyUp(36)
+## PageDown | L1_KeyDown(34) L1_Click()=6 [up] L1_KeyUp(34)
+## D | L1_KeyDown(68) L1_KeyPress(100) L1_Click()=3 [up] L1_KeyUp(68)
+## D | L1_KeyDown(68) L1_KeyPress(100) L1_Click()=3 [up] L1_KeyUp(68)
+## Space | L1_KeyDown(32) L1_KeyPress(32) [up] L1_KeyUp(32)
+## Enter | B2_Click() [up]
+## Right | L1_KeyDown(39) L1_Click()=4 [up] L1_KeyUp(39)
+## L8: click on nothing | L1_Validate()=4 L8_MouseDown(1) L1_LostFocus() L8_GotFocus() [up] L8_MouseUp(1)
+## double click on nothing | L8_MouseDown(1) [up] L8_MouseUp(1) L8_MouseDown(1) [up] L8_MouseUp(1)
+## click on an item | L8_MouseDown(1) [up] L8_Click()=0 L8_MouseUp(1)
+## L2: click | L2_MouseDown(1) L8_LostFocus() L2_GotFocus() [up] L2_Click()=2/1 L2_MouseUp(1)
+## again | L2_MouseDown(1) [up] L2_Click()=2/2 L2_MouseUp(1)
+## double click | L2_MouseDown(1) [up] L2_Click()=3/3 L2_MouseUp(1) L2_DblClick()=3/3 [up] L2_MouseUp(1)
+## dragged | L2_MouseDown(1) [move] [up] L2_Click()=4/4 L2_MouseUp(1)
+## Down | L2_KeyDown(40) L2_Click()=5/4 [up] L2_KeyUp(40)
+## Space | L2_KeyDown(32) L2_Click()=5/5 L2_KeyPress(32) [up] L2_KeyUp(32)
+## Shift+Down | L2_KeyDown(16) L2_KeyDown(40) L2_Click()=6/5 [up] L2_KeyUp(40) L2_KeyUp(16)
+## F | L2_KeyDown(70) L2_KeyPress(102) L2_Click()=5/5 [up] L2_KeyUp(70)
+## shot 25, L2 |
+## L3: click | L3_MouseDown(1) L2_LostFocus() L3_GotFocus() [up] L3_Click()=2/1 L3_MouseUp(1)
+## Ctrl+click | L3_KeyDown(17) L3_MouseDown(1) [up] L3_Click()=4/2 L3_MouseUp(1) L3_KeyUp(17)
+## Shift+click | L3_KeyDown(16) L3_MouseDown(1) [up] L3_Click()=6/3 L3_MouseUp(1) L3_KeyUp(16)
+## double click | L3_MouseDown(1) [up] L3_Click()=3/1 L3_MouseUp(1) L3_DblClick()=3/1 [up] L3_MouseUp(1)
+## dragged | L3_MouseDown(1) [move] [up] L3_Click()=4/5 L3_MouseUp(1)
+## Down | L3_KeyDown(40) L3_Click()=5/1 [up] L3_KeyUp(40)
+## Shift+Down | L3_KeyDown(16) L3_KeyDown(40) L3_Click()=6/2 [up] L3_KeyUp(40) L3_KeyUp(16)
+## Ctrl+Space | L3_KeyDown(17) L3_KeyDown(32) L3_Click()=6/1 L3_KeyPress(32) [up] L3_KeyUp(32) L3_KeyUp(17)
+## Ctrl+Down | L3_KeyDown(17) L3_KeyDown(40) L3_Click()=7/1 L3_Scroll()=7/1 [up] L3_KeyUp(40) L3_KeyUp(17)
+## Ctrl+Space | L3_KeyDown(17) L3_KeyDown(32) L3_Click()=7/1 L3_KeyPress(32) [up] L3_KeyUp(32) L3_KeyUp(17)
+## shot 26, L3 |
+## L4: click on a text | L4_MouseDown(1) L4_ItemCheck(3)=3/1 L3_LostFocus() L4_GotFocus() [up] L4_Click()=3/1 L4_MouseUp(1)
+## again | L4_MouseDown(1) L4_ItemCheck(3)=3/2 [up] L4_Click()=3/2 L4_MouseUp(1)
+## again | L4_MouseDown(1) L4_ItemCheck(3)=3/1 [up] L4_Click()=3/1 L4_MouseUp(1)
+## click on the box of another | L4_MouseDown(1) L4_ItemCheck(1)=1/0 [up] L4_Click()=1/0 L4_MouseUp(1)
+## again | L4_MouseDown(1) L4_ItemCheck(1)=1/1 [up] L4_Click()=1/1 L4_MouseUp(1)
+## at 15 pixels | L4_MouseDown(1) [up] L4_Click()=2/1 L4_MouseUp(1)
+## double click on a text | L4_MouseDown(1) [up] L4_Click()=4/1 L4_MouseUp(1) L4_DblClick()=4/1 L4_ItemCheck(4)=4/2 [up] L4_MouseUp(1)
+## double click on a box | L4_MouseDown(1) L4_ItemCheck(4)=4/1 [up] L4_Click()=4/1 L4_MouseUp(1) L4_DblClick()=4/1 [up] L4_MouseUp(1)
+## dragged over boxes | L4_MouseDown(1) L4_ItemCheck(0)=0/2 [move] [up] L4_Click()=4/2 L4_MouseUp(1)
+## dragged over texts | L4_MouseDown(1) [move] [up] L4_Click()=4/2 L4_MouseUp(1)
+## Down | L4_KeyDown(40) L4_Click()=5/2 [up] L4_KeyUp(40)
+## Space | L4_KeyDown(32) L4_ItemCheck(5)=5/3 L4_Click()=5/3 L4_KeyPress(32) [up] L4_KeyUp(32)
+## Space | L4_KeyDown(32) L4_ItemCheck(5)=5/2 L4_Click()=5/2 L4_KeyPress(32) [up] L4_KeyUp(32)
+## Shift+Down | L4_KeyDown(16) L4_KeyDown(40) L4_Click()=6/2 L4_Scroll()=6/2 [up] L4_KeyUp(40) L4_KeyUp(16)
+## End | L4_KeyDown(35) L4_Click()=19/2 L4_Scroll()=19/2 [up] L4_KeyUp(35)
+## C | L4_KeyDown(67) L4_KeyPress(99) L4_Click()=2/2 L4_Scroll()=2/2 [up] L4_KeyUp(67)
+## Enter | B2_Click() [up]
+## ListIndex = 1 | L4_Click()=1/2
+## shot 27, L4 |
+## - | L4_ItemCheck(0)=1/1 L4_Click()=1/1
+## at -4 | [up]
+## - |
+## at -2 | [up]
+## - |
+## at 0 | [up]
+## - |
+## at 2 | L4_MouseDown(1) L4_ItemCheck(1)=1/0 [up] L4_Click()=1/0 L4_MouseUp(1)
+## - |
+## at 4 | L4_MouseDown(1) L4_ItemCheck(1)=1/1 [up] L4_Click()=1/1 L4_MouseUp(1)
+## - |
+## at 6 | L4_MouseDown(1) L4_ItemCheck(1)=1/0 [up] L4_Click()=1/0 L4_MouseUp(1)
+## - |
+## at 8 | L4_MouseDown(1) L4_ItemCheck(1)=1/1 [up] L4_Click()=1/1 L4_MouseUp(1)
+## - |
+## at 10 | L4_MouseDown(1) L4_ItemCheck(1)=1/0 [up] L4_Click()=1/0 L4_MouseUp(1)
+## - |
+## at 12 | L4_MouseDown(1) L4_ItemCheck(1)=1/1 [up] L4_Click()=1/1 L4_MouseUp(1)
+## - |
+## at 14 | L4_MouseDown(1) L4_ItemCheck(1)=1/0 [up] L4_Click()=1/0 L4_MouseUp(1)
+## - |
+## at 16 | L4_MouseDown(1) L4_ItemCheck(1)=1/1 [up] L4_Click()=1/1 L4_MouseUp(1)
+## - |
+## at 18 | L4_MouseDown(1) L4_ItemCheck(1)=1/0 [up] L4_Click()=1/0 L4_MouseUp(1)
+## - |
+## at 20 | L4_MouseDown(1) L4_ItemCheck(1)=1/1 [up] L4_Click()=1/1 L4_MouseUp(1)
+## L5: click | L4_LostFocus() L5_GotFocus() [up] L5_Click()=2
+## Right | L5_KeyDown(39) L5_Click()=7 [up] L5_KeyUp(39)
+## Right | L5_KeyDown(39) L5_Click()=12 L5_Scroll()=12 [up] L5_KeyUp(39)
+## Right | L5_KeyDown(39) L5_Click()=17 L5_Scroll()=17 [up] L5_KeyUp(39)
+## Down | L5_KeyDown(40) L5_Click()=18 [up] L5_KeyUp(40)
+## shot 28, L5 |
+## ## combos
+## T1.SetFocus |
+## K0: its arrow | L5_LostFocus() T1_GotFocus() K0_DropDown()=-1zero T1_LostFocus() K0_GotFocus() [up]
+## shot 29, K0 open |
+## an item | [up] K0_Click()=2c item 2
+## shot 30, K0 after it |
+## its arrow | K0_DropDown()=2c item 2 [up]
+## again | [up]
+## its text | [up]
+## double click on its text | [up] [up]
+## Down | K0_KeyDown(40) K0_Click()=3d item 3 [up] K0_KeyUp(40)
+## Up | K0_KeyDown(38) K0_Click()=2c item 2 [up] K0_KeyUp(38)
+## PageDown | K0_KeyDown(34) K0_Click()=9j item 9 [up] K0_KeyUp(34)
+## C | K0_KeyDown(67) K0_KeyPress(99) K0_Change()=-1c [up] K0_KeyUp(67)
+## C | K0_KeyDown(67) K0_KeyPress(99) K0_Change()=-1cc K0_Scroll()=-1cc [up] K0_KeyUp(67)
+## F4 | K0_KeyDown(115) K0_DropDown()=-1cc [up] K0_KeyUp(115)
+## Down, open | K0_KeyDown(40) K0_Click()=0a item 0 [up] K0_KeyUp(40)
+## PageDown, open | K0_KeyDown(34) K0_Click()=7h item 7 [up] K0_KeyUp(34)
+## Esc | K0_KeyDown(27) K0_KeyPress(27) [up] K0_KeyUp(27)
+## Alt+Down | K0_KeyDown(18) K0_KeyDown(40) K0_DropDown()=7h item 7 [up] K0_KeyUp(40) K0_KeyUp(18)
+## Down | K0_KeyDown(40) K0_Click()=8i item 8 [up] K0_KeyUp(40)
+## Enter | K0_KeyDown(13) K0_KeyPress(13) [up] K0_KeyUp(13)
+## Alt+Down | K0_KeyDown(18) K0_KeyDown(40) K0_DropDown()=8i item 8 [up] K0_KeyUp(40) K0_KeyUp(18)
+## Tab when open | K0_Validate()=8i item 8 K0_LostFocus() K1_GotFocus() [up]
+## SetFocus |
+## wheel | K1_LostFocus() K0_GotFocus() K0_Click()=9j item 9
+## Alt+Down | K0_KeyDown(18) K0_KeyDown(40) K0_DropDown()=9j item 9 [up] K0_KeyUp(40) K0_KeyUp(18)
+## wheel when open |
+## the list's scroll arrow | [up] [up]
+## click on the form | [up]
+## Enter, closed | B2_Click() [up]
+## Esc, closed | B3_Click() [up]
+## K2: its arrow | K0_Validate()=9j item 9 K2_DropDown()=3d item 3 K0_LostFocus() K2_GotFocus() [up]
+## shot 31, K2 open |
+## an item | [up] K2_Click()=5f item 5
+## shot 32, K2 after it |
+## its arrow | K2_DropDown()=5f item 5 [up]
+## again | [up]
+## its text | K2_DropDown()=5f item 5 [up]
+## double click on its text | [up] K2_DropDown()=5f item 5 [up]
+## Down | K2_KeyDown(40) K2_Click()=6g item 6 [up] K2_KeyUp(40)
+## Up | K2_KeyDown(38) K2_Click()=5f item 5 [up] K2_KeyUp(38)
+## PageDown | K2_KeyDown(34) K2_Click()=11l item 11 [up] K2_KeyUp(34)
+## C | K2_KeyDown(67) K2_KeyPress(99) K2_Click()=2c item 2 K2_Scroll()=2c item 2 [up] K2_KeyUp(67)
+## C | K2_KeyDown(67) K2_KeyPress(99) K2_Click()=2c item 2 [up] K2_KeyUp(67)
+## F4 | K2_KeyDown(115) [up] K2_KeyUp(115)
+## Down, open | K2_KeyDown(40) K2_Click()=3d item 3 [up] K2_KeyUp(40)
+## PageDown, open | K2_KeyDown(34) K2_Click()=10k item 10 K2_Scroll()=10k item 10 [up] K2_KeyUp(34)
+## Esc | B3_Click() [up]
+## Alt+Down | K2_KeyDown(18) K2_KeyDown(40) K2_DropDown()=10k item 10 [up] K2_KeyUp(40) K2_KeyUp(18)
+## Down | K2_KeyDown(40) K2_Click()=11l item 11 [up] K2_KeyUp(40)
+## Enter | K2_KeyDown(13) K2_KeyPress(13) [up] K2_KeyUp(13)
+## Alt+Down | K2_KeyDown(18) K2_KeyDown(40) K2_DropDown()=11l item 11 [up] K2_KeyUp(40) K2_KeyUp(18)
+## Tab when open | K2_LostFocus() K5_GotFocus() [up]
+## SetFocus |
+## wheel | K5_LostFocus() K2_GotFocus()
+## Alt+Down | K2_KeyDown(18) K2_KeyDown(40) K2_DropDown()=11l item 11 [up] K2_KeyUp(40) K2_KeyUp(18)
+## wheel when open |
+## the list's scroll arrow | [up] [up]
+## click on the form | [up]
+## Enter, closed | B2_Click() [up]
+## Esc, closed | B3_Click() [up]
+## K5: its arrow | K5_DropDown()=-1locked K2_LostFocus() K5_GotFocus() [up]
+## shot 33, K5 open |
+## an item | [up]
+## shot 34, K5 after it |
+## its arrow | K5_DropDown()=-1locked [up]
+## again | [up]
+## its text | [up]
+## double click on its text | [up] [up]
+## Down | K5_KeyDown(40) [up] K5_KeyUp(40)
+## Up | K5_KeyDown(38) [up] K5_KeyUp(38)
+## PageDown | K5_KeyDown(34) [up] K5_KeyUp(34)
+## C | K5_KeyDown(67) K5_KeyPress(99) [up] K5_KeyUp(67)
+## C | K5_KeyDown(67) K5_KeyPress(99) [up] K5_KeyUp(67)
+## F4 | K5_KeyDown(115) K5_DropDown()=-1locked [up] K5_KeyUp(115)
+## Down, open | K5_KeyDown(40) [up] K5_KeyUp(40)
+## PageDown, open | K5_KeyDown(34) [up] K5_KeyUp(34)
+## Esc | K5_KeyDown(27) K5_KeyPress(27) [up] K5_KeyUp(27)
+## Alt+Down | K5_KeyDown(18) K5_KeyDown(40) K5_DropDown()=-1locked [up] K5_KeyUp(40) K5_KeyUp(18)
+## Down | K5_KeyDown(40) [up] K5_KeyUp(40)
+## Enter | K5_KeyDown(13) K5_KeyPress(13) [up] K5_KeyUp(13)
+## Alt+Down | K5_KeyDown(18) K5_KeyDown(40) K5_DropDown()=-1locked [up] K5_KeyUp(40) K5_KeyUp(18)
+## Tab when open | K5_LostFocus() K6_GotFocus() [up]
+## SetFocus |
+## wheel | K6_LostFocus() K5_GotFocus()
+## Alt+Down | K5_KeyDown(18) K5_KeyDown(40) K5_DropDown()=-1locked [up] K5_KeyUp(40) K5_KeyUp(18)
+## wheel when open |
+## the list's scroll arrow | [up] [up]
+## click on the form | [up]
+## Enter, closed | B2_Click() [up]
+## Esc, closed | B3_Click() [up]
+## K6: its arrow | K6_DropDown()=-1 K5_LostFocus() K6_GotFocus() [up]
+## shot 35, K6 open |
+## an item | [up]
+## shot 36, K6 after it |
+## its arrow | K6_DropDown()=-1 [up]
+## again | [up]
+## its text | K6_DropDown()=-1 [up]
+## double click on its text | [up] K6_DropDown()=-1 [up]
+## Down | K6_KeyDown(40) [up] K6_KeyUp(40)
+## Up | K6_KeyDown(38) [up] K6_KeyUp(38)
+## PageDown | K6_KeyDown(34) [up] K6_KeyUp(34)
+## C | K6_KeyDown(67) K6_KeyPress(99) [up] K6_KeyUp(67)
+## C | K6_KeyDown(67) K6_KeyPress(99) [up] K6_KeyUp(67)
+## F4 | K6_KeyDown(115) [up] K6_KeyUp(115)
+## Down, open | K6_KeyDown(40) [up] K6_KeyUp(40)
+## PageDown, open | K6_KeyDown(34) [up] K6_KeyUp(34)
+## Esc | B3_Click() [up]
+## Alt+Down | K6_KeyDown(18) K6_KeyDown(40) K6_DropDown()=-1 [up] K6_KeyUp(40) K6_KeyUp(18)
+## Down | K6_KeyDown(40) [up] K6_KeyUp(40)
+## Enter | K6_KeyDown(13) K6_KeyPress(13) [up] K6_KeyUp(13)
+## Alt+Down | K6_KeyDown(18) K6_KeyDown(40) K6_DropDown()=-1 [up] K6_KeyUp(40) K6_KeyUp(18)
+## Tab when open | K6_LostFocus() [up]
+## SetFocus |
+## wheel | K6_GotFocus()
+## Alt+Down | K6_KeyDown(18) K6_KeyDown(40) K6_DropDown()=-1 [up] K6_KeyUp(40) K6_KeyUp(18)
+## wheel when open |
+## the list's scroll arrow | [up] [up]
+## click on the form | [up]
+## Enter, closed | B2_Click() [up]
+## Esc, closed | B3_Click() [up]
+## K1: an item | K6_LostFocus() K1_GotFocus() [up] K1_Click()=1b item 1
+## double click | [up] K1_Click()=1b item 1 K1_DblClick()=1b item 1 [up]
+## its text | [up]
+## Down | K1_KeyDown(40) K1_Click()=2c item 2 [up] K1_KeyUp(40)
+## PageDown | K1_KeyDown(34) K1_Click()=6g item 6 K1_Scroll()=6g item 6 [up] K1_KeyUp(34)
+## C | K1_KeyDown(67) K1_KeyPress(99) K1_Change()=-1c [up] K1_KeyUp(67)
+## shot 37, K1 |
+## its scroll arrow | [up]
+## wheel |
+## D1's arrow | K1_LostFocus() D1_GotFocus() [up]
+## shot 38, D1 open |
+## Esc | D1_KeyDown(27) D1_KeyPress(27) [up] D1_KeyUp(27)
+## Down | D1_KeyDown(40) D1_Change()=e: [up] D1_KeyUp(40)
+## Up | D1_KeyDown(38) D1_Change()=c: [up] D1_KeyUp(38)
+## R1: the first | R1_MouseDown(1) D1_LostFocus() R1_GotFocus() [up] R1_Click()=-4C:\ubetest\tree\sub R1_MouseUp(1)
+## the second | R1_MouseDown(1) [up] R1_Click()=-3C:\ubetest\tree\sub R1_MouseUp(1)
+## shot 39, R1 |
+## double click | R1_MouseDown(1) [up] R1_Click()=-3C:\ubetest\tree\sub R1_MouseUp(1) R1_MouseDown(1) R1_Change()=-1C:\ubetest [up] R1_MouseUp(1)
+## shot 40, R1 after it |
+## Down | R1_KeyDown(40) R1_Click()=0C:\ubetest [up] R1_KeyUp(40)
+## Enter | B2_Click() [up]
+## Space | R1_KeyDown(32) R1_KeyPress(32) [up] R1_KeyUp(32)
+## X1: a file | X1_MouseDown(1) R1_LostFocus() X1_GotFocus() [up] X1_Click()=0file1.txt X1_MouseUp(1)
+## double click | X1_MouseDown(1) [up] X1_Click()=0file1.txt X1_MouseUp(1) X1_DblClick()=0file1.txt [up] X1_MouseUp(1)
+## Down | X1_KeyDown(40) X1_Click()=1file10.txt [up] X1_KeyUp(40)
+## Enter | B2_Click() [up]
+## shot 41, over L4 for a while |
+# end

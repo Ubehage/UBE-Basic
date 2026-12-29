@@ -1,0 +1,3 @@
+# Something after End If on its line.
+compiler-exit = 1
+message = {source}(4,10): error:

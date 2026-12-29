@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/index.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Example programs - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/index.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a></p>
+<header class="page-head"><h1>Example programs</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Complete programs to study, run and modify.</p>
+<!-- body -->
+<section id="overview">
+<p>The examples are complete programs with comments in the source code and an explanation of how they work. Each page ends with suggestions for changes, because modifying a working program is one of the best ways to learn.</p>
+<p>To run an example that consists of one file:</p>
+<ol>
+<li>Copy the source code into a text file, for example <code>Quiz.bas</code>.</li>
+<li>Build the program: <code>ube Quiz.bas Quiz.exe</code>.</li>
+<li>Start <code>Quiz.exe</code> in the terminal.</li>
+</ol>
+<p>An example that consists of several files also needs a project file, as described in <a href="../learn/several-files.html">Programs with several files</a>. This is the project file for the example <a href="../examples/linked-list.html">Linked list and stack</a>:</p>
+<pre class="plain"><code>Type=Exe
+Class=Link; Link.cls
+Class=Stack; Stack.cls
+Class=Queue; Queue.cls
+Module=Main; Main.bas
+Startup="Sub Main"
+Console=Yes</code></pre>
+<p>If you are new to programming, start with the small programs. The advanced examples use threads, system functions and recursion.</p>
+<!-- children -->
+<dl class="topic-rows">
+<div><dt>Small programs</dt><dd><ul>
+<li><a href="../examples/temperature-table.html" title="Prints an aligned table with For and Format.">Temperature table</a></li>
+<li><a href="../examples/word-counter.html" title="Counts the words in a string and lists the most frequent ones.">Word counter</a></li>
+<li><a href="../examples/loan-plan.html" title="Prints every payment of a loan until it is paid off.">Loan amortization</a></li>
+<li><a href="../examples/calendar.html" title="Prints the calendar of a month with week numbers.">Month calendar</a></li>
+<li><a href="../examples/number-converter.html" title="Displays a number in decimal, hexadecimal, octal and binary form.">Number converter</a></li>
+<li><a href="../examples/quiz.html" title="Reads questions from a file and counts the correct answers.">Quiz</a></li>
+</ul></dd></div>
+<div><dt>Files and data</dt><dd><ul>
+<li><a href="../examples/sales-report.html" title="Reads a CSV file and calculates the sales of each region.">Sales report</a></li>
+<li><a href="../examples/find-files.html" title="Searches a folder and its subfolders for files.">Finding files</a></li>
+<li><a href="../examples/hex-viewer.html" title="Displays the bytes of a file.">Hex viewer</a></li>
+<li><a href="../examples/stock-records.html" title="Maintains a small inventory in a file of records.">Inventory with record files</a></li>
+<li><a href="../examples/settings-file.html" title="Reads and writes a file of names and values.">Settings file</a></li>
+</ul></dd></div>
+<div><dt>Classes</dt><dd><ul>
+<li><a href="../examples/shapes.html" title="Classes for different shapes that implement one interface.">Shapes</a></li>
+<li><a href="../examples/alarm-clock.html" title="An object that raises an event at a given time.">Alarm clock</a></li>
+<li><a href="../examples/linked-list.html" title="Data structures that consist of linked objects.">Linked list and stack</a></li>
+<li><a href="../examples/text-adventure.html" title="A small game with rooms, items and a player as objects.">Text adventure</a></li>
+</ul></dd></div>
+<div><dt>Advanced</dt><dd><ul>
+<li><a href="../examples/sorting.html" title="Three sorting algorithms and their run times.">Sorting methods compared</a></li>
+<li><a href="../examples/parallel-primes.html" title="Divides a long calculation among several threads.">Prime numbers with threads</a></li>
+<li><a href="../examples/game-of-life.html" title="A cellular automaton, displayed in the console with color.">Game of Life</a></li>
+<li><a href="../examples/system-information.html" title="Calls Windows functions that use records and buffers.">Reading system information</a></li>
+<li><a href="../examples/com-dictionary.html" title="Uses the Dictionary object of Windows through late binding.">Using a COM object</a></li>
+<li><a href="../examples/formula-calculator.html" title="Parses and evaluates a formula with recursion.">Formula calculator</a></li>
+</ul></dd></div>
+<div><dt>Windows</dt><dd><ul>
+<li><a href="../examples/temperature-converter.html" title="A form that converts between Celsius and Fahrenheit.">Temperature converter</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+</dl>
+<p class="legend"><i class="dot partial"></i><span>Partly implemented</span></p>
+<!-- /children -->
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../platforms/portable-code.html">&larr; Writing for both systems</a><a class="next" href="../examples/temperature-table.html">Temperature table &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

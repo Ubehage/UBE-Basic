@@ -1,0 +1,6 @@
+# A Sub Main whose own frame (1100 arrays of 64 KB, 70 MB) does not fit the 64 MB stack: the program ends at once with
+# error 28's message and exit code 1, before Main runs (0.0.300 fix round 3; until then exit code 28 and no message).
+compiler-exit = 0
+program-exit = 1
+program-output = output.txt
+program-error = error.txt

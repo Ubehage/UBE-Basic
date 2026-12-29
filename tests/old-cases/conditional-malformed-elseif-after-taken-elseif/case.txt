@@ -1,0 +1,5 @@
+# A malformed #ElseIf right after the lines of a taken #ElseIf (they are compiled) is an error, as in VB6: VB6
+# (measured 2026-12-24, scratchpad t301\fix1\vb6\ce5): Syntax error at that line. After a branch that is not taken it
+# is passed over (conditional-malformed-after-untaken-branch).
+compiler-exit = 1
+message = {source}(8,16): error: #ElseIf needs Then at the end of its line (#If Win64 Then).

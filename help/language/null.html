@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/null.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Null in expressions - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/null.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Null in expressions</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">How Null propagates through calculations and comparisons.</p>
+<!-- body -->
+<section id="overview">
+<p>Null is a value that means "unknown". Only a <a href="../reference/variant.html">Variant</a> can contain it. Null typically comes from an empty database field, but a program can also assign it. In most expressions, an operand that is Null makes the result Null.</p>
+<h2>Null in expressions</h2>
+<table>
+<tr><th>Use</th><th>Result</th></tr>
+<tr><td>Arithmetic: <code>Null + 1</code>, <code>Null * 0</code></td><td>Null</td></tr>
+<tr><td>Concatenation: <code>Null &amp; "x"</code></td><td>"x"; Null is treated as an empty string</td></tr>
+<tr><td><code>Null &amp; Null</code></td><td>Null </td></tr>
+<tr><td>Comparison: <code>v = 5</code>, <code>v &lt;&gt; 5</code>, <code>v = Null</code></td><td>Null, even if both operands are Null</td></tr>
+<tr><td>Condition: <code>If Null Then</code>, <code>Do While Null</code></td><td>treated as <code>False</code></td></tr>
+<tr><td>Assignment to a variable of any type except Variant</td><td>error 94 (Invalid use of Null)</td></tr>
+<tr><td><a href="../reference/like.html">Like</a> with Null as either operand</td><td>Null</td></tr>
+</table>
+</section>
+<section id="test"><h2>Testing for Null</h2>
+<p>The result of <code>v = Null</code> is never <code>True</code>. Use <a href="../reference/isnull.html">IsNull</a> instead:</p>
+<pre class="plain"><code>If IsNull(v) Then ...</code></pre>
+<p>If <code>v</code> is Null, both <code>If v &lt;&gt; 5</code> and <code>If v = 5</code> execute the <code>Else</code> block. <code>If Not (v = 5)</code> does so too, because <code>Not Null</code> is Null.</p>
+</section>
+<section id="logic"><h2>Logical operators</h2>
+<p>A logical operator returns <code>True</code> or <code>False</code> if the operand that is Null cannot affect the result; otherwise it returns Null:</p>
+<table>
+<tr><th>Expression</th><th>Result</th><th>Reason</th></tr>
+<tr><td><code>False And Null</code></td><td><code>False</code></td><td>both operands must be <code>True</code>, and one is not</td></tr>
+<tr><td><code>True And Null</code></td><td>Null</td><td>the result depends on the unknown operand</td></tr>
+<tr><td><code>True Or Null</code></td><td><code>True</code></td><td>one operand that is <code>True</code> is sufficient</td></tr>
+<tr><td><code>False Or Null</code></td><td>Null</td><td>the result depends on the unknown operand</td></tr>
+<tr><td><code>Not Null</code></td><td>Null</td><td>the opposite of an unknown value is unknown</td></tr>
+<tr><td><code>Xor</code> or <code>Eqv</code> with Null</td><td>Null</td><td>the result depends on the unknown operand</td></tr>
+<tr><td><code>False Imp Null</code></td><td><code>True</code></td><td>the result is <code>True</code> for either value of the second operand</td></tr>
+</table>
+</section>
+<section id="functions"><h2>Functions</h2>
+<p>Most functions that accept a Variant and return a Variant return Null if the argument is Null, for example <code>Left(v, 3)</code>. The versions with <code>$</code>, such as <code>Left$</code>, accept only strings and raise error 94.</p>
+<p><a href="../reference/empty-null-nothing.html">Empty, Null, Nothing and Missing</a> compares Null with the other values that represent the absence of a value.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program adds up the number of people that each guest will bring. Some guests have not answered, and a sum that includes Null is Null, so the program counts the unknown values separately.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Answers As Variant, Item As Variant
+    Dim Careless As Variant, Total As Long, Unknown As Long
+
+    Console.Show
+    Answers = Array(2, Null, 4, 1, Null)
+    Careless = 0
+    For Each Item In Answers
+        Careless = Careless + Item       ' Null from the second on
+        If IsNull(Item) Then
+            Unknown = Unknown + 1
+        Else
+            Total = Total + Item
+        End If
+    Next Item
+
+    Console.WriteLine "Careless sum: [" &amp; Careless &amp; "]"
+    Console.WriteLine "Is it Null?   " &amp; IsNull(Careless)
+    Console.WriteLine Total &amp; " people, " &amp; Unknown &amp; " without an answer"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Careless sum: []
+Is it Null?   True
+7 people, 2 without an answer</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/isnull.html">IsNull</a><a href="../reference/empty-null-nothing.html">Empty, Null, Nothing and Missing</a><a href="../reference/variant.html">Variant</a><a href="../language/operators.html">Expressions and operators</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/text-comparison.html">&larr; Comparing and sorting strings</a><a class="next" href="../reference/if.html">If...Then...Else &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

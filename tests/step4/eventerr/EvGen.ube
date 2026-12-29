@@ -1,0 +1,6 @@
+Type=Exe
+Module=EvGenMain; EvGenMain.bas
+Class=GSrc; GSrc.cls
+Class=GSink; GSink.cls
+Name="EvGen"
+Console=Yes

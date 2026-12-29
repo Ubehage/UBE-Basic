@@ -1,0 +1,5 @@
+# An Enum member of Null is refused with VB6's reason (measured 2026-12-21: Invalid use of Null); 0.0.289 before its
+# review said "a constant of type Variant, which UBE has not built yet".
+compiler-exit = 1
+message = {source}(3,10): error:
+message = An Enum's member is a Long, which cannot hold Null; only a Variant can (VB6: Invalid use of Null).

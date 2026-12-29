@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/isnumeric.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IsNumeric - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/isnumeric.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Selecting and testing values</p>
+<header class="page-head"><h1>IsNumeric</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns True if a value can be converted to a number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>IsNumeric(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>The value to test, often a string entered by the user.</dd>
+</dl>
+<p>Returns <code>True</code> if <code>value</code> is a number or a string that <a href="../reference/cdbl.html">CDbl</a> can convert to one.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<table><thead><tr><th>Value</th><th>Result</th></tr></thead><tbody>
+<tr><td>A value of any numeric type, or a <a href="../reference/boolean.html">Boolean</a></td><td><code>True</code></td></tr>
+<tr><td><code>"5"</code>, <code>" 5 "</code>, <code>"-2.5"</code>, <code>"1E5"</code></td><td><code>True</code></td></tr>
+<tr><td><code>"1,234.5"</code>, <code>"2,5"</code></td><td><code>True</code>. Commas between digits are ignored, so <code>"2,5"</code> is converted to 25.</td></tr>
+<tr><td><code>"&amp;HFF"</code>, <code>"$5"</code>, <code>"(5)"</code>, <code>"5-"</code></td><td><code>True</code>. The values are 255, 5, -5 and -5.</td></tr>
+<tr><td><code>""</code>, <code>"abc"</code>, <code>"5 apples"</code>, <code>"5%"</code>, <code>"1 000"</code></td><td><code>False</code></td></tr>
+<tr><td>A string with a number that is too large for a <a href="../reference/double.html">Double</a>, such as <code>"1E400"</code></td><td><code>False</code></td></tr>
+<tr><td>Empty</td><td><code>True</code>. Empty is converted to 0.</td></tr>
+<tr><td>Null, a date, an array, an object without a default value</td><td><code>False</code></td></tr>
+</tbody></table>
+<aside class="callout"><strong>The decimal separator is always a period</strong><p>Strings are converted to numbers in the same way on every computer, regardless of the <a href="../platforms/locale.html">regional settings</a>. If users enter a comma as the decimal separator, replace it before you test and convert the string: <code>Replace(answer, ",", ".")</code>. Otherwise <code>2,5</code> is accepted and converted to 25.</p></aside>
+<ul>
+<li>If the result is <code>True</code>, <a href="../reference/cdbl.html">CDbl</a> can convert the value. <a href="../reference/clng.html">CLng</a> and other conversions to whole-number types can still raise error 6 (Overflow) if the number is too large for the type.</li>
+<li>For stricter rules, such as "only digits", use <a href="../reference/like.html">Like</a>: <code>Not answer Like "*[!0-9]*"</code> is True if the string contains no other characters.</li>
+<li><a href="../reference/val.html">Val</a> never raises an error; it converts the number at the start of a string and ignores the rest.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the total of a list that contains both numbers and text.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Entries As Variant, Item As Variant, Total As Double
+
+    Console.Show
+    Entries = Array("12.50", "7", "about 5", "", " 3.25 ")
+    For Each Item In Entries
+        If IsNumeric(Item) Then
+            Total = Total + CDbl(Item)
+        Else
+            Console.WriteLine "Not a number: [" &amp; Item &amp; "]"
+        End If
+    Next Item
+    Console.WriteLine "Total: " &amp; Total
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Not a number: [about 5]
+Not a number: []
+Total: 22.75</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/cdbl.html">CDbl</a><a href="../reference/val.html">Val</a><a href="../reference/isdate.html">IsDate</a><a href="../reference/like.html">Like</a><a href="../library/conversion.html">Converting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/isnull.html">&larr; IsNull</a><a class="next" href="../library/files.html">Working with files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

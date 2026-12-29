@@ -1,0 +1,5 @@
+# A default keeps the type of a number with a type character (5& a Long), of a typed constant (K4 As Long), of
+# Booleans joined by Not or And, and -32768 is a Long; as VB6 (measured 2026-12-18). UBE gave Integers before 0.0.249.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

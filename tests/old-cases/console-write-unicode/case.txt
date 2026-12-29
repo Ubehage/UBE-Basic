@@ -1,0 +1,5 @@
+# Text to a pipe or file is UTF-8: two- and three-byte characters, a surrogate pair as one four-byte
+# character, a lone surrogate as U+FFFD, character 0 written as it is.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

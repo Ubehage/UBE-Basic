@@ -1,0 +1,4 @@
+# Function Main without End Function.
+compiler-exit = 1
+message = {source}(1,1): error:
+message = End Function

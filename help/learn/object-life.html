@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/object-life.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Lifetime of objects - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/object-life.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Lifetime of objects</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">When an object is created, how references keep it alive and when it is destroyed.</p>
+<!-- body -->
+<section id="overview">
+<p>You create an object with <code>New</code>, but there is no statement that deletes one. An object exists as long as at least one reference to it exists. When the last reference is released, the object is destroyed automatically.</p>
+</section>
+<section><h2 id="see">Class_Initialize and Class_Terminate</h2>
+<p>A class can contain two procedures that are called automatically: <a href="../reference/class-initialize.html">Class_Initialize</a> runs when an object is created, and <a href="../reference/class-terminate.html">Class_Terminate</a> runs when it is destroyed. The following class writes a message in both, so that you can see when this happens.</p>
+<p class="file-name">Guest.cls</p>
+<pre data-example="main" data-file="Guest.cls"><code>Option Explicit
+
+Public FullName As String
+
+Private Sub Class_Initialize()
+    FullName = "somebody"               ' initial value
+    Console.WriteLine "  (a guest arrives)"
+End Sub
+
+Private Sub Class_Terminate()
+    Console.WriteLine "  (" &amp; FullName &amp; " leaves)"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim A As Guest, B As Guest
+
+    Console.Show
+    Set A = New Guest
+    A.FullName = "Vera"
+    Set B = A                           ' two references to the same guest
+    Console.WriteLine "Letting go of A"
+    Set A = Nothing
+    Console.WriteLine "B still holds " &amp; B.FullName
+    Console.WriteLine "Letting go of B"
+    Set B = Nothing
+
+    Console.WriteLine "Calling Visit"
+    Visit
+    Console.WriteLine "Visit is over"
+End Sub
+
+Sub Visit()
+    Dim G As Guest
+    Set G = New Guest
+    G.FullName = "Paul"
+    Console.WriteLine "  Hello, " &amp; G.FullName
+End Sub                                 ' G is released: Paul is destroyed</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>  (a guest arrives)
+Letting go of A
+B still holds Vera
+Letting go of B
+  (Vera leaves)
+Calling Visit
+  (a guest arrives)
+  Hello, Paul
+  (Paul leaves)
+Visit is over</code></pre>
+</section>
+<section><h2 id="count">Reference counting</h2>
+<p>Every object has a <strong>reference count</strong>, the number of references to it. <code>Set B = A</code> increases the count of the object by 1. The count decreases by 1 when a variable that refers to the object is assigned another object or <code>Nothing</code>, or when the variable itself ceases to exist. When the count reaches 0, the object is destroyed immediately: <code>Class_Terminate</code> runs, and the memory of the object is released.</p>
+<p>You therefore rarely need to write <code>Set X = Nothing</code>, because a local variable releases its reference when its procedure returns. Use the statement to destroy an object earlier, or to release the reference in a module-level variable, which otherwise exists until the program terminates.</p>
+<p>References are not stored only in simple variables. The items of a <a href="../reference/collection.html">Collection</a>, the elements of an array and the variables within another object also count.</p>
+</section>
+<section><h2 id="new">Dim ... As New</h2>
+<p>The declaration and the creation of an object can be combined:</p>
+<pre><code>Dim Basket As New Collection
+Basket.Add "bread"          ' the collection is created here</code></pre>
+<p>A variable declared with <code>As New</code> creates its object when the variable is first used. This saves a line, but it is less obvious when the object is created. In addition, <code>Basket Is Nothing</code> is never True, because the test itself uses the variable and creates the object. Use separate <code>Dim</code> and <code>Set</code> statements if either of these matters.</p>
+</section>
+<section><h2 id="cycle">Circular references</h2>
+<p>Reference counting has one limitation. If a parent object refers to its child and the child refers to its parent, neither count reaches 0, even when no other variable refers to them. Such objects remain in memory until the program terminates. You must break the circular reference in your code: write a method in the parent that sets its references to the children to <code>Nothing</code>, and call it when the objects are no longer needed. <a href="../objects/lifetime.html">The lifetime of an object</a> shows an example.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Add a guest to a Collection and set the variable to <code>Nothing</code>. When does the guest leave? Then remove the guest from the Collection.</li>
+<li>Change <code>Dim G As Guest</code> in <code>Visit</code> to <code>Static G As Guest</code>. When is Paul destroyed now?</li>
+</ul>
+<p>Next: <a href="../learn/events.html">Events</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/properties.html">&larr; Properties</a><a class="next" href="../learn/events.html">Events &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

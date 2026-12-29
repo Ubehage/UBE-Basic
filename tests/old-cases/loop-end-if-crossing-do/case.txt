@@ -1,0 +1,4 @@
+# End If while a Do inside the If is open.
+compiler-exit = 1
+message = {source}(4,3): error:
+message = End If

@@ -1,0 +1,3 @@
+# Inc of a ByRef Byte at 255 is error 6 and leaves it (VB6: 255).
+compiler-exit = 0
+program-exit = 255

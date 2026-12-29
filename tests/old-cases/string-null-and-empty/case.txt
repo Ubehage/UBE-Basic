@@ -1,0 +1,9 @@
+# "" and vbNullString differ as in VB6 (agent's verdict, reviewed; T45 item 8; built in 0.0.287, until then both
+# were null): a String never set, vbNullString, a Function never set, an element after Erase or ReDim and a copy of
+# a null one are null (StrPtr 0); "" and what an operation makes (&, Left$, Mid$, Trim$, UCase$, String$, Space$,
+# CStr, Replace, StrConv, also of null ones) are an empty text, except Replace starting past the end and Join of no
+# elements (null, as VB6). Both read the same everywhere else: equal, Len 0, StrComp 0, VarType 8. VB6, measured
+# 2026-12-20 (scratchpad b287 m1): the same lines.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

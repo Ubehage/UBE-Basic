@@ -1,0 +1,4 @@
+Type=Exe
+Module=Same; Module1.bas
+Module=Same; Module2.bas
+Startup="Sub Main"

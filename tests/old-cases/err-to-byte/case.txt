@@ -1,0 +1,3 @@
+# Err stored where it does not fit is error 6.
+compiler-exit = 0
+program-exit = 6

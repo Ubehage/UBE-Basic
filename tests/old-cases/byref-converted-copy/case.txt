@@ -1,0 +1,10 @@
+# A value that is no variable for a ByRef parameter of the other kind goes as a converted copy, as in VB6 (agent's
+# verdict, reviewed; T45 item 7; built in 0.0.286, refused until then): a number, constant, expression, Function's
+# value or name in parentheses for a ByRef String becomes its text, a String for a ByRef number is read as one, Empty
+# is 0 or "", a Function's Variant is read. The callee's writes go to the copy (L and S keep their values).
+# A value that does not fit is error 6, text that is no number error 13, and the call is not made; an error raised
+# in the call is kept. VB6, measured 2026-12-20 (scratchpad b286 m1 and r): the same, with its own text (2,5 on
+# this PC; "2.5" is read by UBE's text rules).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,3 @@
+# Exit Loop leaves For and Do loops at once.
+compiler-exit = 0
+program-exit = 23

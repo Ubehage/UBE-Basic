@@ -1,0 +1,4 @@
+# ChrW$ takes -32768 to 65535; 65536 and -32769 are error 5 (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

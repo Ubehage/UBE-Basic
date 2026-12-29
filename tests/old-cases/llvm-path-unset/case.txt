@@ -1,0 +1,7 @@
+# No PATH at all: the compiler searches the folders bash and dash give PATH when it is missing (seen on Linux Mint
+# 22.2, 2026-12-21: /usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin) and finds the system's LLVM in
+# /usr/bin. On Windows the compiler finds LLVM in its own place: the case makes its program there.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-llvm = unset-path

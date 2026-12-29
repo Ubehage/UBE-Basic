@@ -1,0 +1,4 @@
+# S = T copies: changing T later leaves S as it was (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 23

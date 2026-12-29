@@ -1,0 +1,7 @@
+s1|500,400,a|new:10CF0000:a sw:1:3 smenu:4 draw smenu:0 draw
+s2|500,400,a|new:10CF0000:a smenu:4 draw smenu:2 draw
+s3|500,400,a|new:10CF0000:a sw:1:3 smenu:2 draw
+s4|500,400,a|new:10CF0000:a sw:1:3 smenu:4 smenu:0 draw
+s5|500,400,a|new:10CF0000:a smenu:4 sw:1:3 draw
+s6|500,400,a|new:10CF0000:a sw:1:3 smenu:4 sw:1:9 draw
+s7|500,400,a|smenu:4 new:10CF0000:a draw sw:1:3 smenu:2

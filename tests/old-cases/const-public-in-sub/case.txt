@@ -1,0 +1,4 @@
+# Public cannot be used inside a procedure (VB6: Invalid attribute in Sub or Function).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = inside a procedure

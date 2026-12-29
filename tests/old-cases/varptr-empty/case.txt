@@ -1,0 +1,4 @@
+# VB6: Argument not optional.
+compiler-exit = 1
+message = {source}(2,10): error:
+message = VarPtr takes 1 argument

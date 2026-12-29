@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/interfaces.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Interfaces - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/interfaces.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Interfaces</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Define members that several classes implement.</p>
+<!-- body -->
+<section id="overview">
+<p>An interface defines which members a class provides, independently of how the class implements them. Code that uses only the interface works with every class that implements it, including classes that are written later. For an introduction, see the lesson <a href="../learn/interfaces.html">Interfaces and polymorphism</a>. The statement is described on the page <a href="../reference/implements.html">Implements</a>.</p>
+</section>
+<section><h2 id="model">Interfaces in UBE</h2>
+<ul>
+<li>An interface is an ordinary class, usually with empty procedures.</li>
+<li>A class that implements the interface contains an <code>Implements</code> statement with the interface name, and a procedure named <code>Interface_Member</code> for each public member of the interface.</li>
+<li>A variable declared as the interface can refer to any object that implements it. Only the members of the interface are available through this variable.</li>
+</ul>
+<p>Variables of different types can therefore refer to the same object. The type of the variable determines which members are available; the <code>Is</code> operator confirms that the object is the same.</p>
+</section>
+<section><h2 id="views">Converting between class and interface</h2>
+<p>Use <a href="../reference/set.html">Set</a> to assign an object to a variable of another interface or of its class. Only the reference is assigned; the object is not converted or copied.</p>
+<p class="file-name">Printable.cls</p>
+<pre data-example="main" data-file="Printable.cls"><code>Option Explicit
+
+Public Function Lines() As Long
+End Function</code></pre>
+<p class="file-name">Priced.cls</p>
+<pre data-example="main" data-file="Priced.cls"><code>Option Explicit
+
+Public Property Get Price() As Currency
+End Property</code></pre>
+<p class="file-name">Poster.cls</p>
+<pre data-example="main" data-file="Poster.cls"><code>Option Explicit
+Implements Printable
+Implements Priced
+
+Public Motif As String
+
+Private Function Printable_Lines() As Long
+    Printable_Lines = 1
+End Function
+
+Private Property Get Priced_Price() As Currency
+    Priced_Price = 12.5
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim P As Poster, Pr As Printable, Goods As Priced, Something As Object
+
+    Console.Show
+    Set P = New Poster
+    P.Motif = "whale"
+
+    Set Pr = P                          ' through the interface Printable
+    Set Goods = Pr                      ' through the interface Priced
+    Console.WriteLine Pr.Lines &amp; " line, price " &amp; Goods.Price
+    Console.WriteLine "One object: " &amp; (Goods Is P)
+
+    Set P = Nothing
+    Set P = Goods                       ' back to its own class
+    Console.WriteLine "The motif is a " &amp; P.Motif
+
+    Set Something = New Collection
+    If TypeOf Something Is Priced Then
+        Console.WriteLine "It has a price"
+    Else
+        Console.WriteLine TypeName(Something) &amp; " has no price"
+    End If
+    On Error Resume Next
+    Set Goods = Something
+    Console.WriteLine "Error " &amp; Err.Number &amp; ": " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>1 line, price 12.5
+One object: True
+The motif is a whale
+Collection has no price
+Error 13: Type mismatch</code></pre>
+</section>
+<section><h2 id="rules">Rules</h2>
+<ul>
+<li>If the object does not implement the interface, <code>Set</code> raises error 13. Use <a href="../reference/typeof.html">TypeOf</a> to test this first. If the variable is <code>Nothing</code>, <code>TypeOf</code> raises error 91.</li>
+<li><a href="../reference/typename.html">TypeName</a> returns the class of the object, not the interface of the variable.</li>
+<li>Interface members cannot be called through a variable declared <code>As Object</code>: <code>Something.Price</code> raises error 438, because <code>Priced_Price</code> is private. Assign the object to a variable of the interface first.</li>
+<li>Events are not part of an interface. A <a href="../reference/withevents.html">WithEvents</a> variable requires an object of the class that declares the event. An object that only implements that class raises error 459.</li>
+<li>To make a member available through both the class and the interface, write a Public procedure and call it from the interface procedure, or the reverse.</li>
+</ul>
+</section>
+<section><h2 id="inherit">Inheritance</h2>
+<p>In some languages, a class can inherit the code of another class. UBE, like VB6, does not support inheritance: <code>Implements</code> takes over the names of the members, not their code. To reuse the code of a class, store an object of that class in your class and forward the calls to it. This is called delegation:</p>
+<pre><code>Implements Carrier
+Private mBase As New Bike               ' performs most of the work
+
+Private Function Carrier_Price(ByVal Kilos As Double) As Currency
+    Dim Base As Carrier
+    Set Base = mBase
+    Carrier_Price = Base.Price(Kilos) + 2    ' a bike with insurance
+End Function</code></pre>
+<p>An advantage over inheritance is that you decide which members are forwarded.</p>
+</section>
+<section><h2 id="design">Designing interfaces</h2>
+<ul>
+<li>Keep interfaces small. An interface with one or two members is easier to implement and can be used in more places.</li>
+<li>Name an interface after a capability or role: <code>Sortable</code>, <code>Priced</code>, <code>Carrier</code>.</li>
+<li>Do not change an interface that is in use, because every class that implements it must then be changed too. Add a new interface instead.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/interfaces.html">Lesson: Interfaces and polymorphism</a><a href="../reference/implements.html">Implements</a><a href="../reference/typeof.html">TypeOf</a><a href="../reference/is.html">Is</a><a href="../examples/shapes.html">Shapes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/predeclared.html">&larr; Predeclared objects</a><a class="next" href="../objects/enumeration.html">Supporting For Each &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

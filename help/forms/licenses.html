@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/licenses.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Licenses - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/licenses.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>Licenses</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">License keys for controls that require a license.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>Third-party ActiveX controls are not yet supported.</p></aside>
+<p>Some commercial controls require a license key before a program can create them by name. <code>Licenses</code> is the collection of these keys. User controls that are part of your program do not require a key.</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Licenses.Add(progId [, licenseKey])</code></td><td>Adds the license key of a control and returns it as a String. <code>progId</code> is the <a href="../about/glossary.html#progid">ProgID</a> of the control.</td></tr>
+<tr><td><code>Licenses(index)</code></td><td>Returns one item, by number or by the ProgID of the control.</td></tr>
+<tr><td><code>Licenses.Count</code></td><td>Long: the number of items.</td></tr>
+<tr><td><code>Licenses.Remove index</code></td><td>Removes an item.</td></tr>
+<tr><td><code>Licenses.Clear</code></td><td>Removes all items.</td></tr>
+</tbody>
+</table>
+<p>Each item is a <code>LicenseInfo</code> object:</p>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>ProgId</code></td><td>String</td><td>The ProgID of the control.</td></tr>
+<tr><td><code>LicenseKey</code></td><td>String</td><td>The license key.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<p>If a control is placed on a form at design time, its license key is included in the program. <code>Licenses</code> is needed only for a control that the program creates at run time:</p>
+<ol>
+<li>On the computer where the licensed control is installed, call <code>Licenses.Add("Maker.Control")</code> without a key. It returns the license key. Note it down.</li>
+<li>In the program, call <code>Licenses.Add "Maker.Control", "the key"</code> before <code>Controls.Add</code>.</li>
+</ol>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>711</td><td>There is no control with this ProgID, or it is a user control of the program itself.</td></tr>
+<tr><td>734</td><td>The control does not require a license key.</td></tr>
+</tbody>
+</table>
+<p>ActiveX controls do not exist on Linux, so every ProgID raises error 711.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/vbcontrolextender.html">VBControlExtender</a><a href="../forms/controls-collection.html">Controls collection</a><a href="../forms/component-projects.html">DLLs, servers and OCX controls</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/vbcontrolextender.html">&larr; VBControlExtender</a><a class="next" href="../forms/ole-types.html">OLE types &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

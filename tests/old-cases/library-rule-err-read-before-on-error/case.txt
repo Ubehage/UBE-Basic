@@ -1,0 +1,8 @@
+# Library code may read Err only after an On Error that every way to the read passes (0.0.302; see
+# library-rule-err-read): a read before the procedure's On Error stops the compile with an internal error, also when an
+# On Error comes later (the read after it, in line 8, would be allowed). There Err is what the caller left, where VB6
+# code reads its caller's Err while the procedure, which keeps its caller's Err, would read 0. An earlier build of 0.0.302
+# refused the procedure at the same read with another text (its first statement is no On Error).
+compiler-exit = 2
+library = lib
+message = Calc.bas(6,20): error: Internal error in UBE: the library can read Err only after an On Error that every way to the read passes (a built-in keeps the program's Err).

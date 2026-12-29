@@ -1,0 +1,4 @@
+# A whole number beyond the largest Long128 is refused.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = too large

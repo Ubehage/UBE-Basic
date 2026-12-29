@@ -1,0 +1,4 @@
+# A type character that does not fit, refused (For I% ... Next I&; T34).
+compiler-exit = 1
+message = {source}(5,8): error:
+message = This Next names I&, but the For it ends counts I%; write the same type character on both, or none on Next.

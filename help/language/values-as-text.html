@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/values-as-text.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Conversion to strings - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/values-as-text.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Conversion to strings</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The string form of numbers, dates and Booleans, independent of regional settings.</p>
+<!-- body -->
+<section id="overview">
+<p>Numbers, dates and Booleans are converted to strings when they are concatenated with a string or written to the console. The result does not depend on the <a href="../platforms/locale.html">regional settings</a> of the computer. A file that a program writes in Denmark can therefore be read in the USA.</p>
+<table>
+<tr><th>Value</th><th>String</th></tr>
+<tr><td><code>42</code></td><td><code>42</code></td></tr>
+<tr><td><code>2.50</code></td><td><code>2.5</code></td></tr>
+<tr><td><code>0.5</code></td><td><code>0.5</code></td></tr>
+<tr><td><code>1234567.891</code></td><td><code>1234567.891</code></td></tr>
+<tr><td><code>1 / 3</code></td><td><code>0.333333333333333</code></td></tr>
+<tr><td><code>1E+15</code></td><td><code>1E+15</code></td></tr>
+<tr><td><code>True</code></td><td><code>True</code></td></tr>
+<tr><td><code>#12/24/2026#</code></td><td><code>2026-12-24</code></td></tr>
+<tr><td><code>#12/24/2026 6:30 PM#</code></td><td><code>2026-12-24 18:30:00</code></td></tr>
+<tr><td><code>#6:30 PM#</code></td><td><code>18:30:00</code></td></tr>
+<tr><td><code>Empty</code></td><td>an empty string</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Numbers</h3>
+<ul>
+<li>The decimal separator is always a period. There are no thousands separators and no trailing zeros.</li>
+<li>A <a href="../reference/double.html">Double</a> is written with at most 15 digits, a <a href="../reference/single.html">Single</a> with at most 7. Currency, Decimal and whole numbers are written with all their digits.</li>
+<li>A Double of 1E+15 or more, and a very small Double with many digits, is written with an exponent: <code>3.33333333333333E-06</code>.</li>
+<li><a href="../reference/str.html">Str</a> adds a leading space to positive numbers and omits the 0 before the decimal separator. <code>CStr</code> and <code>&amp;</code> do not.</li>
+</ul>
+<h3>Dates</h3>
+<ul>
+<li>The order is year, month, day, followed by the time in 24-hour format. Strings in this format are in chronological order when they are <a href="../language/text-comparison.html">sorted</a>.</li>
+<li>The time is omitted if it is midnight. The date is omitted if it is day 0 (30 December 1899).</li>
+</ul>
+<h3>Converting strings back to values</h3>
+<p>The <a href="../language/conversions.html">conversions</a> from strings accept exactly these formats, so a value can be converted to a string and back without change. The exceptions are Double and Single, which may lose their last bits, because they store slightly more than 15 and 7 digits.</p>
+<h3>Formatting values for display</h3>
+<p>For output that is read by people, use <a href="../reference/format.html">Format</a>, <a href="../reference/formatnumber.html">FormatNumber</a>, <a href="../reference/formatcurrency.html">FormatCurrency</a> and <a href="../reference/formatdatetime.html">FormatDateTime</a>. These functions follow the regional settings, and you can specify the number of decimal places.</p>
+<h3>Differences from VB6</h3>
+<p>VB6 uses the regional settings: with Danish settings, <code>1.5</code> becomes <code>"1,5"</code>. See <a href="../migrate/text-dates.html">String and date differences from VB6</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program writes a record for a data file and then converts its parts back to values.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Weight As Double, Taken As Date, Fresh As Boolean
+    Dim Record As String, Part() As String
+
+    Console.Show
+    Weight = 2.5
+    Taken = #12/24/2026 6:30:00 PM#
+    Fresh = True
+    Record = Weight &amp; ";" &amp; Taken &amp; ";" &amp; Fresh
+    Console.WriteLine Record
+
+    Part = Split(Record, ";")            ' three strings
+    Weight = Part(0)
+    Taken = Part(1)
+    Fresh = Part(2)
+    Console.WriteLine Weight * 2 &amp; " | " &amp; Taken + 1 &amp; " | " &amp; Not Fresh
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>2.5;2026-12-24 18:30:00;True
+5 | 2026-12-25 18:30:00 | False</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/conversions.html">Conversion rules</a><a href="../reference/cstr.html">CStr</a><a href="../reference/format.html">Format</a><a href="../library/formatting.html">Formatting values</a><a href="../platforms/locale.html">Regional settings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/conversions.html">&larr; Conversion rules</a><a class="next" href="../language/variables.html">Variables and constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

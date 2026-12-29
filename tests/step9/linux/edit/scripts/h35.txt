@@ -1,0 +1,75 @@
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 5
+k 46 0 0
+k 36 0 0
+k 65 98 0
+k 32 32 0
+b 1 1
+k 65 97 0
+m C7 0 0
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 5
+k 46 0 0
+k 36 0 0
+k 65 98 0
+b 6 6
+k 65 97 0
+b 7 7
+t C2 1 xyz
+b 3 3
+k 65 97 0
+m C7 0 0
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 5
+k 46 0 0
+k 36 0 0
+k 65 98 0
+b 6 6
+t C2 1 xyz
+m C7 0 0
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 7
+k 65 98 0
+b 3 3
+k 65 98 0
+m C7 0 0
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 7
+k 65 98 0
+b 3 3
+k 65 98 0
+b 7 7
+k 65 98 0
+m C7 0 0
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 5
+k 46 0 0
+m CD 0 0
+b 6 6
+k 65 97 0
+m C7 0 0
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 5
+k 46 0 0
+t C 0 hello world
+b 6 6
+k 65 97 0
+m C7 0 0
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 5
+k 46 0 0
+m C7 0 0
+b 6 6
+k 65 97 0
+m C7 0 0
+make 8000E0 0 73 33 1 abcdefghijklmnopqrst defW
+b 5 5
+k 46 0 0
+m C7 0 0
+m C7 0 0
+b 6 6
+k 65 97 0
+b 8 8
+k 65 97 0
+m C7 0 0
+m C7 0 0

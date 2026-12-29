@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/optional.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Optional - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/optional.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Procedures</p>
+<header class="page-head"><h1>Optional</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares a parameter that the caller may omit.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Optional [ByVal | ByRef] name [As type] [= default]</code></pre>
+<dl>
+<dt><code>default</code></dt><dd>The value of the parameter if the argument is omitted. It must be a constant.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>All parameters that follow an <code>Optional</code> parameter must also be <code>Optional</code>. <code>Optional</code> cannot be combined with <a href="../reference/paramarray.html">ParamArray</a>.</li>
+<li>Without <code>= default</code>, the parameter of an omitted argument is 0, "", <code>False</code> or <a href="../reference/empty-null-nothing.html">Nothing</a>, depending on the type.</li>
+<li>For a <a href="../reference/variant.html">Variant</a> without a default value, <a href="../reference/ismissing.html">IsMissing</a> returns whether the argument was omitted.</li>
+<li>Arguments can be omitted at the end of the list, or in the middle by writing only the comma: <code>Show1 "a", , 3</code>. With <a href="../reference/named-arguments.html">named arguments</a>, no extra commas are needed.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The function in this program returns a greeting. The greeting word and the number of exclamation marks are optional.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Function Greeting(ByVal Who As String, _
+        Optional ByVal Word As String = "Hello", _
+        Optional ByVal Times As Long = 1) As String
+    Greeting = Word &amp; " " &amp; Who &amp; String(Times, "!")
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine Greeting("Ann")
+    Console.WriteLine Greeting("Ben", "Good morning")
+    Console.WriteLine Greeting("Cleo", , 3)
+    Console.WriteLine Greeting("Dan", Times:=2)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Hello Ann!
+Good morning Ben!
+Hello Cleo!!!
+Hello Dan!!</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/ismissing.html">IsMissing</a><a href="../reference/named-arguments.html">Named arguments</a><a href="../reference/paramarray.html">ParamArray</a><a href="../language/procedures.html">Procedures and arguments</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/byval-byref.html">&larr; ByVal and ByRef</a><a class="next" href="../reference/paramarray.html">ParamArray &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

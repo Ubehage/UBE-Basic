@@ -1,0 +1,4 @@
+# An output program in a folder that does not exist.
+output = missing-folder
+compiler-exit = 2
+message = The output program "{output}" cannot be written:

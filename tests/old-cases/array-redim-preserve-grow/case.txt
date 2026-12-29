@@ -1,0 +1,6 @@
+# ReDim Preserve keeps the elements and gives the new ones empty values, also after the array shrank and grew
+# again, in two dimensions, in a Variant, in a Type's elements, and when added one at a time (T34 a10: growing
+# resizes the block, half as much again, and later growth uses that room).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

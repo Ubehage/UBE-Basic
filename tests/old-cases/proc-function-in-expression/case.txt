@@ -1,0 +1,3 @@
+# Functions inside an expression.
+compiler-exit = 0
+program-exit = 15

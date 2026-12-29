@@ -1,0 +1,13 @@
+For: 1.23.
+For, a Variant: 1.23.
+For Each, an array: 1.23.
+For Each, an array in a Variant: 1.23.
+For Each, a Collection: 1.23.
+For Each in a For Each: 1.23.1.23.1.23.
+Do While: 1.23.
+Loop Until: 1.23.
+Do: 1.23.
+While: 1.23.
+Select: e2e
+If: e2e
+With: 1.w2w3.w

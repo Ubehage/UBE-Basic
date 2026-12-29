@@ -1,0 +1,3 @@
+# Err.Raise takes any whole-number expression, also in parentheses.
+compiler-exit = 0
+program-exit = 1042

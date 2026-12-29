@@ -1,0 +1,4 @@
+Name="CollMix"
+Startup="Sub Main"
+Module=CollMix; CollMix.bas
+Console=Yes

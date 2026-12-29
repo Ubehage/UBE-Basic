@@ -1,0 +1,10 @@
+# Named arguments of VB6's library functions (Mid, Left, Split, Join, Format, the date functions, Replace, InStrRev,
+# Chr, String, Hex, IIf, Round, the math functions, Is..., VarType, Randomize, Rnd and others), in any order, after
+# arguments in order, and InStrRev's and Replace's Optional arguments left out with a comma: VB6's output
+# (measured 2026-12-13 on this Danish PC: Format follows the regional settings).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+# Linux: glibc's Danish day abbreviation "man" (LANGUAGE.md "Linux").
+linux-program-output = output-linux.txt

@@ -1,0 +1,3 @@
+# 100 parameters.
+compiler-exit = 0
+program-exit = 186

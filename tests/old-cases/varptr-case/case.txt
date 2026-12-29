@@ -1,0 +1,3 @@
+# VarPtr in any case, as every name.
+compiler-exit = 0
+program-exit = 1

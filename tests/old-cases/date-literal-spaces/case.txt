@@ -1,0 +1,10 @@
+# A date literal with 4194304 spaces after its time (#1:00 PM ... #, after the review of 0.0.295): until then each
+# space at its end was taken off with a copy of the rest, so the compile would take about half an hour (0.0.295 before
+# the fix: stopped after the time limit). 1:00 PM is hour 13. A time-limit of its own.
+source-head = Head.bas
+source-prefix = Spaces.txt
+source-prefix-repeat = 4096
+compiler-exit = 0
+no-message = yes
+program-exit = 13
+time-limit = 10000

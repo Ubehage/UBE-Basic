@@ -1,0 +1,4 @@
+# A ByRef String parameter (also without ByRef) is the variable itself; (S), an expression and a string in quotes pass a copy (VB6, measured).
+compiler-exit = 0
+no-message = yes
+program-exit = 31

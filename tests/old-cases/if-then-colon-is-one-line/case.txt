@@ -1,0 +1,3 @@
+# Then: makes a one-line If (VB6: 0).
+compiler-exit = 0
+program-exit = 0

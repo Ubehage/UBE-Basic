@@ -1,0 +1,3 @@
+# A Static parameter (VB6: Expected: identifier).
+compiler-exit = 1
+message = {source}(1,7): error:

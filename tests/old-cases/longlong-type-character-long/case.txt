@@ -1,0 +1,4 @@
+# & (Long) on a LongLong: refused; the message offers && (0.0.198).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = A is a LongLong, and & is the type character of a Long; write A or A&&

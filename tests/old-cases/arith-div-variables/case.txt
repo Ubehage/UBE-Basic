@@ -1,0 +1,3 @@
+# Variables of every type.
+compiler-exit = 0
+program-exit = 9

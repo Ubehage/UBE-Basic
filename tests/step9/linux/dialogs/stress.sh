@@ -1,0 +1,1 @@
+for n in 1 2 3; do ./S1 >s.txt 2>&1 & P=$!; for i in $(seq 200); do ./xt "k 36; w 30; k 36; w 30; k 36; w 30"; kill -0 $P 2>/dev/null || break; [ $i = 8 -a $n = 1 ] && python3 shot.py s.png && ls /proc/$P/fd | wc -l; done; kill -9 $P 2>/dev/null; wait $P; echo "rc $?"; tail -3 s.txt; done

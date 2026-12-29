@@ -1,0 +1,4 @@
+# A module variable with the name of a Function (VB6: Ambiguous name detected).
+compiler-exit = 1
+message = {source}(1,5): error:
+message = F

@@ -1,0 +1,4 @@
+# A record is no Sub.
+compiler-exit = 1
+message = {source}(7,3): error:
+message = cannot be called

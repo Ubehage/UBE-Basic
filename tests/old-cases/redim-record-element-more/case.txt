@@ -1,0 +1,7 @@
+# T23: ReDim of an array member of a record array's element inside a With (.Items(3).Arr), of a module-level
+# record array while one of its elements is passed ByRef (error 10, the array kept), ReDim Preserve and Erase
+# of a String array member. VB6 measured 2026-12-13: the output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

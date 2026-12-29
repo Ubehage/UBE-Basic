@@ -1,0 +1,13 @@
+# A record with a dynamic String array and an array of records with Strings and arrays in a Declare (0.0.266; the
+# owner's choices of 2026-12-18 and 2026-12-19). The program's own procedure plays the DLL (CallWindowProcW with
+# AddressOf). Each array goes as a locked SAFEARRAY whose String elements are the addresses of their UTF-16 text,
+# as a record's Strings are. A String element the DLL points at new text gets a copy of it (0 gives ""), the old one
+# freed; a record element is taken as a record is (its Strings, its arrays). An array the DLL replaces with one of its
+# own (a VT_BSTR array, an array of records made with SafeArrayAllocDescriptor) becomes UBE's copy: its texts copied,
+# its arrays taken over; null empties the array; another element size is error 13 and the old array stays.
+# Linux: bsearch calls back in CallWindowProcW's place; stand-ins in the program make and read SAFEARRAYs as oleaut32 (ProgramLinux.bas).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

@@ -1,0 +1,3 @@
+# VB6: leaving a procedure while its handler runs clears Err, by Exit Sub and by End Sub.
+compiler-exit = 0
+program-exit = 0

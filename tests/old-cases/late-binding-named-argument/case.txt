@@ -1,0 +1,4 @@
+# Late binding: a named argument (V.Add N:=1) is not supported yet.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(7,9): error: Named arguments in a call through an object As Object or a Variant (late binding, .Add) are not supported yet.

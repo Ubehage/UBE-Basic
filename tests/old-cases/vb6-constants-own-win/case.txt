@@ -1,0 +1,4 @@
+# A program's own vbNewLine and vbObjectError win over the built-in constants, as in VB6: Len("own") * 10 + 7.
+compiler-exit = 0
+no-message = yes
+program-exit = 37

@@ -1,0 +1,3 @@
+Sub Main()
+  Console.Show
+  Dim S As Long

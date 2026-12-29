@@ -1,0 +1,6 @@
+# A Variant Boolean or number against text: the number is smaller.
+# VB6 (measured 2026-12-23) gives the same output, but for T = "true" and "True" = T: VB6 on this PC turns Booleans
+# into its Danish word ("Sand"); UBE's text of a Boolean is True or False everywhere.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

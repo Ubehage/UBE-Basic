@@ -1,0 +1,7 @@
+# Class_Terminate's copy of the caller's Err.Description and what it leaves there are freed (0.0.216): 100,000
+# rounds with 1,000-character descriptions on both sides fit in 64 MB (class-terminate-err-description has the
+# rules).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

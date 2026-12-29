@@ -1,0 +1,4 @@
+# The sources and help files replaced are given back: a million rounds in 64 MB.
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 64

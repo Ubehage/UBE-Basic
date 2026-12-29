@@ -1,0 +1,7 @@
+# A record copy whose String does not fit in memory fails with error 7; the target's Strings from that one on
+# are left empty, none shared or lost, and the source keeps its own (no crash). 200 MB of characters in a
+# 300 MB limit.
+compiler-exit = 0
+no-message = yes
+program-exit = 15
+program-memory-limit = 300

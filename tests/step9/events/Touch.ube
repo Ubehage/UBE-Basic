@@ -1,0 +1,7 @@
+Type=Exe
+Module=Touch1; Touch.bas
+Module=TouchIn; TouchIn.bas
+Module=Inputs; Inputs.bas
+Form=FTouch.frm
+Startup="Sub Main"
+Name="Touch"

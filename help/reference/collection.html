@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/collection.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Collection - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/collection.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>Collection</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">An ordered set of items that can be accessed by index or key.</p>
+<!-- body -->
+<section id="overview">
+<p>A Collection stores items in the order in which they are added. Its size changes automatically, and an item can be accessed by its index or by a key.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Set items = New Collection
+
+items.Add item [, key] [, before] [, after]
+items.Item(index)      or  items(index)  or  items!key
+items.Count
+items.Remove index</code></pre>
+<dl>
+<dt><code>item</code></dt><dd>The item to add: any value, object, array or <a href="../reference/variant.html">Variant</a>.</dd>
+<dt><code>key</code></dt><dd>A string that identifies the item. Each key must be unique within the collection.</dd>
+<dt><code>before, after</code></dt><dd>The index or key of the item before or after which the new item is inserted. Specify at most one of them. If both are omitted, the item is added at the end.</dd>
+<dt><code>index</code></dt><dd>A number from 1 to <code>Count</code>, or a key.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<table>
+<tr><th>Member</th><th>Description</th><th>Errors</th></tr>
+<tr><td><code>Add</code></td><td>Adds an item</td><td>457 if the key is already in use, 13 if the key is not a string, 5 if both <code>before</code> and <code>after</code> are specified</td></tr>
+<tr><td><code>Item</code></td><td>Returns an item. This is the default member</td><td>9 if the index does not exist, 5 if the key does not exist or the collection is empty</td></tr>
+<tr><td><code>Count</code></td><td>Returns the number of items as a <a href="../reference/longlong.html">LongLong</a></td><td></td></tr>
+<tr><td><code>Remove</code></td><td>Removes an item. The indexes of the items after it decrease by one</td><td>9 if the index does not exist, 5 if the key does not exist or the collection is empty</td></tr>
+</table>
+<ul>
+<li>The index of the first item is 1, not 0.</li>
+<li>A string is always interpreted as a key: <code>items("1")</code> returns the item with the key "1", not the first item. An empty string is a valid key.</li>
+<li>Keys are <a href="../about/glossary.html#case-sensitive">case-insensitive</a>: "Anna" and "ANNA" are the same key.</li>
+<li>An item cannot be replaced. Remove it, and add the new item with <code>before</code>. If the item is an object, its members can be changed.</li>
+<li>The collection stores a copy of a value, or a reference to an object. An object exists at least as long as it is in a collection.</li>
+<li>No member tests whether a key exists or returns the keys. The example shows a function that tests for a key. If you need the key of an item later, store it in the item as well.</li>
+<li>To remove all items, set the variable to a <code>New Collection</code>.</li>
+</ul>
+<h3>For Each</h3>
+<p><a href="../reference/for-each.html">For Each...Next</a> iterates through the items from first to last. The collection can be changed during the loop:</p>
+<ul>
+<li>Removing the current item does not affect the iteration. If the next item is removed, it is skipped.</li>
+<li>An item added at the end is included in the iteration, unless the loop has already reached the last item.</li>
+</ul>
+<h3>Performance and threads</h3>
+<p>Access by index or key is fast regardless of the size of the collection, and so are <code>Add</code> and <code>Remove</code> at any position. Several <a href="../threads/sharing.html">threads</a> can read the same collection at the same time. If one of them changes it, protect all access with <a href="../reference/synclock.html">SyncLock</a>.</p>
+<h3>Differences from VB6</h3>
+<p><code>Count</code> is a LongLong. Access by index is fast at any position, so a loop with <code>For i = 1 To items.Count</code> is not slow for large collections as in VB6. If the variable is set to another collection during a <code>For Each</code> loop, the loop continues with the original collection.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program maintains a waiting list. New entries are added at the end, except one that is inserted before another entry.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Waiting As New Collection, Person As Variant
+
+    Console.Show
+    Waiting.Add "Mrs Holm", "holm"
+    Waiting.Add "Mr Lind", "lind"
+    Waiting.Add "Miss Vik", "vik"
+    Waiting.Add "Mr Quick", "quick", Before:="lind"  ' before Mr Lind
+
+    For Each Person In Waiting
+        Console.WriteText Person &amp; "  "
+    Next Person
+    Console.WriteLine
+
+    Console.WriteLine "Next: " &amp; Waiting(1)
+    Waiting.Remove 1
+    Console.WriteLine "Then: " &amp; Waiting(1) &amp; ", " &amp; Waiting.Count &amp; " left"
+    Console.WriteLine "Vik is here: " &amp; HasKey(Waiting, "VIK")
+    Console.WriteLine "Holm is here: " &amp; HasKey(Waiting, "holm")
+End Sub
+
+' Accesses the item and tests whether an error occurred
+Function HasKey(ByVal Items As Collection, ByVal Key As String) As Boolean
+    Dim Kind As String
+    On Error Resume Next
+    Kind = TypeName(Items(Key))         ' works for values and objects
+    HasKey = (Err.Number = 0)
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Mrs Holm  Mr Quick  Mr Lind  Miss Vik
+Next: Mrs Holm
+Then: Mr Quick, 3 left
+Vik is here: True
+Holm is here: False</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/objects.html">Lesson: Objects</a><a href="../learn/own-collection.html">Lesson: Writing a collection class</a><a href="../reference/for-each.html">For Each...Next</a><a href="../language/arrays.html">Arrays</a><a href="../objects/enumeration.html">Supporting For Each</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/class-terminate.html">&larr; Class_Terminate</a><a class="next" href="../reference/isobject.html">IsObject &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

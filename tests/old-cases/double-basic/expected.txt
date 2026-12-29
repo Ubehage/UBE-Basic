@@ -1,0 +1,20 @@
+lit 1500 1000000 2000 1500 250 15 100000 125000
+div 3500 333 -3500 62
+mix 4500 4500 1250 -1500 1500 2000
+round 2 4 -2 -4 2 3 0 2 8
+intdiv 4 0 6 2 -4 1
+compare False True True True True True False
+single 333333343 333333343 0 30 0 0
+single big 16777216
+if 0.4 True
+if 0 False
+bool True -1000 0
+len 8 4 24
+byref 2500
+byval 1500 1250 333333333
+array 0 500 1500
+dynamic 750 2250
+member 2750 1375 1
+module 125 1000
+extremes True True True
+large 123456789 123

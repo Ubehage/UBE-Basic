@@ -1,0 +1,6 @@
+Type=Exe
+Module=PropMain; PropMain.bas
+Module=PropA; PropA.bas
+Module=PropB; PropB.bas
+Name="PropAmb"
+Console=Yes

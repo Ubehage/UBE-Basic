@@ -1,0 +1,3 @@
+# A whole dynamic array is no value.
+compiler-exit = 1
+message = {source}(4,10): error:

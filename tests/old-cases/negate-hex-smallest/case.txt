@@ -1,0 +1,4 @@
+# &H8000000000000000 is the smallest LongLong: its negation in an expression does not fit 64 bits (error 6, the
+# store is abandoned), while -&H8000000000000001 is the largest. (Alone, -&H8000000000000000 is refused when compiling.)
+compiler-exit = 0
+program-exit = 7

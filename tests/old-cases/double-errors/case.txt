@@ -1,0 +1,9 @@
+# Run-time errors of Single and Double (T19.5a), checked against real VB6 (2026-12-10): x / 0 is error 11,
+# 0 / 0 error 6, a result too large error 6; storing in a whole number rounds half to even and gives error 6
+# when it does not fit; \ and Mod round first, so 7 \ 0.4 divides by 0 (error 11). UBE abandons the failed
+# statement, so the variable keeps its value, where VB6 stores infinity (1/0, big*). Unlike VB6, a Double too
+# large for a Single is error 6 (VB6 stores infinity without an error), and so is a Single result that
+# overflows. A whole number made a Double must fit a LongLong (L * L * L of Longs: VB6 gives error 6 at L * L).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

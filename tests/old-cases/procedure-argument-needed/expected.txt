@@ -1,0 +1,5 @@
+paint False True
+paint True False
+paint True False
+paint False True
+8

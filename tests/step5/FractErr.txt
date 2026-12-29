@@ -1,0 +1,3 @@
+tests/step5/FractErr.bas(5): error: the number 1E+400 is too large for a Double, found '1E+400'
+tests/step5/FractErr.bas(9): error: the number 1E+39 is too large for a Single, found '1E+39!'
+tests/step5/FractErr.bas(13): error: a number with a fraction or an exponent cannot have the type character %, found '1.5%'

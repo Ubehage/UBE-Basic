@@ -1,0 +1,6 @@
+# With the memory full, an error 7 that leaves Main still gives its whole message, "Run-time error 7: Out of memory",
+# and exit code 1: the message writer makes no String (0.0.300 as first built wrote 15 zero bytes, then "7").
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt
+program-memory-limit = 64

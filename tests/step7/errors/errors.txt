@@ -1,0 +1,41 @@
+== AppErr.bas
+tests/step7/errors/AppErr.bas(7): error: unknown type Mine
+tests/step7/errors/AppErr.bas(9): error: App cannot be made with New
+== AppErr2.bas
+tests/step7/errors/AppErr2.bas(5): error: App is always there and cannot be Set
+tests/step7/errors/AppErr2.bas(8): error: Color needs at least one of its arguments (Fore, Back)
+tests/step7/errors/AppErr2.bas(11): error: ColorRGB needs at least one of its arguments (Fore, Back)
+tests/step7/errors/AppErr2.bas(14): error: Console has no member Colour
+tests/step7/errors/AppErr2.bas(17): error: the argument Text of WriteText is missing
+tests/step7/errors/AppErr2.bas(20): error: unknown procedure WriteLine
+tests/step7/errors/AppErr2.bas(23): error: App has no Property Let Path
+tests/step7/errors/AppErr2.bas(26): error: unknown procedure Mine
+tests/step7/errors/AppErr2.bas(29): error: unknown procedure Nowhere
+tests/step7/errors/AppErr2.bas(32): error: unknown name Nowhere
+tests/step7/errors/AppErr2.bas(35): error: Strings has no Mine
+== OptTwice.bas
+tests/step7/errors/OptTwice.bas(3): error: this module already has an Option Explicit
+== OptAfter.bas
+tests/step7/errors/OptAfter.bas(3): error: Option Explicit must come before the first Sub or Function
+== OptMore.bas
+tests/step7/errors/OptMore.bas(1): error: expected the end of the statement, found '1'
+== DefTwice.bas
+tests/step7/errors/DefTwice.bas(3): error: the letter B has a type from a Def statement already
+== DefLate.bas
+tests/step7/errors/DefLate.bas(3): error: DefStr must come before the declarations (as VB6)
+tests/step7/errors/DefLate.bas(4): error: DefInt must come before the declarations (as VB6)
+tests/step7/errors/DefLate.bas(5): error: DefLng must come before the declarations (as VB6)
+== DimLate.bas
+tests/step7/errors/DimLate.bas(3): warning: x is not declared; it is a new variable of Main
+tests/step7/errors/DimLate.bas(11): warning: z is not declared; it is a new variable of Three
+tests/step7/errors/DimLate.bas(4): error: the name x is declared twice
+tests/step7/errors/DimLate.bas(7): error: unknown procedure y
+tests/step7/errors/DimLate.bas(11): error: unknown procedure q
+== Explicit.bas
+tests/step7/errors/Explicit.bas(4): error: unknown name x
+== OptProject.ube
+tests/step7/errors/OptIn.bas(1): error: Option Console works only in a program of a single .bas file; in a project, Console=Yes in the project file makes a console program
+== BadProject.ube
+tests/step7/errors/BadProject.ube(2): error: a program starts in Sub Main, not in Form1: write Startup="Sub Main" and, in a module, Sub Main with the lines Form1.Show and End Sub
+tests/step7/errors/BadProject.ube(3): error: Console takes Yes (a console program) or No (a windowed one), not Maybe
+tests/step7/errors/BadProject.ube(5): error: a number of the version is 0 to 32767

@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/parameters.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Passing arguments - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/parameters.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Passing arguments</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Pass arguments by value and by reference.</p>
+<!-- body -->
+<section id="overview">
+<p>In the <a href="../learn/procedures.html">previous lesson</a>, a procedure received one argument. This lesson shows how to pass several arguments, how to control whether a procedure can change the variables of its caller, and how to declare optional parameters.</p>
+</section>
+<section><h2 id="several">Several parameters</h2>
+<p>Separate the parameters with commas. The arguments are assigned to the parameters by position: the first argument to the first parameter, and so on.</p>
+<pre data-example="several"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Room: " &amp; Area(4.5, 3) &amp; " square meters"
+    DrawBox 12, 3, "#"
+End Sub
+
+Function Area(ByVal Length As Double, ByVal Width1 As Double) As Double
+    Area = Length * Width1
+End Function
+
+Sub DrawBox(ByVal Columns As Long, ByVal Rows As Long, ByVal Sign As String)
+    Dim Row As Long
+
+    For Row = 1 To Rows
+        Console.WriteLine String$(Columns, Sign)
+    Next Row
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="several"><code>Room: 13.5 square meters
+############
+############
+############</code></pre>
+</section>
+<section><h2 id="byval">Passing by value and by reference</h2>
+<p>There are two ways to pass a variable to a procedure:</p>
+<ul>
+<li><a href="../reference/byval-byref.html">ByVal</a>, "by value": the procedure receives a <strong>copy</strong> of the value. If it changes the parameter, the variable of the caller does not change.</li>
+<li><code>ByRef</code>, "by reference": the procedure receives access to the <strong>variable itself</strong>. If it changes the parameter, the variable of the caller changes as well.</li>
+</ul>
+<pre data-example="byval"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Points As Long
+
+    Console.Show
+    Points = 10
+    AddToCopy Points
+    Console.WriteLine "After AddToCopy: " &amp; Points
+    AddToOriginal Points
+    Console.WriteLine "After AddToOriginal: " &amp; Points
+End Sub
+
+Sub AddToCopy(ByVal Number As Long)
+    Number = Number + 5
+End Sub
+
+Sub AddToOriginal(ByRef Number As Long)
+    Number = Number + 5
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="byval"><code>After AddToCopy: 10
+After AddToOriginal: 15</code></pre>
+<aside class="callout"><strong>ByRef is the default</strong><p>If you specify neither keyword, as in <code>Sub Add(Number As Long)</code>, the parameter is ByRef. Write <code>ByVal</code> unless the procedure is meant to change the variable of the caller. This prevents unintended changes.</p></aside>
+</section>
+<section><h2 id="back">Returning several values</h2>
+<p>A function returns one value. To return several values, declare ByRef parameters and assign the results to them:</p>
+<pre data-example="back"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Hours As Long, Minutes As Long
+
+    Console.Show
+    SplitTime 200, Hours, Minutes
+    Console.WriteLine Hours &amp; " hours and " &amp; Minutes &amp; " minutes"
+End Sub
+
+Sub SplitTime(ByVal Total As Long, ByRef Hours As Long, ByRef Minutes As Long)
+    Hours = Total \ 60
+    Minutes = Total Mod 60
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="back"><code>3 hours and 20 minutes</code></pre>
+<p>The names of the arguments and the parameters can differ. Only their order matters.</p>
+<p>A variable that is passed ByRef must have exactly the type of the parameter, because the procedure accesses the variable directly. Otherwise the compiler reports an error. In this program, <code>Size</code> is an <a href="../reference/integer.html">Integer</a>, a smaller type for whole numbers up to 32,767:</p>
+<pre data-example="mismatch" data-fails="ByRef argument type mismatch"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Size As Integer
+
+    Console.Show
+    Size = 4
+    MakeDouble Size
+    Console.WriteLine Size
+End Sub
+
+Sub MakeDouble(ByRef Number As Long)
+    Number = Number * 2
+End Sub</code></pre>
+<p class="file-name">Compiler error</p>
+<pre class="output" data-output="mismatch"><code>Example.bas(9): error: ByRef argument type mismatch: Integer given, Long expected</code></pre>
+<p>With <code>Size As Long</code>, the program can be built. If the parameter is <code>ByVal</code>, the value is converted automatically and the types can differ.</p>
+</section>
+<section><h2 id="optional">Optional parameters</h2>
+<p>If an argument for an <a href="../reference/optional.html">Optional</a> parameter is omitted, the parameter receives a default value. Optional parameters must follow all required parameters:</p>
+<pre data-example="optional"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Greet "Anna"
+    Greet "Anna", "Good morning"
+    Greet "Anna", "Good morning", 3
+    Greet "Anna", Times:=2
+End Sub
+
+Sub Greet(ByVal Person As String, _
+        Optional ByVal Greeting As String = "Hello", _
+        Optional ByVal Times As Long = 1)
+    Dim I As Long
+
+    For I = 1 To Times
+        Console.WriteText Greeting &amp; ", " &amp; Person &amp; "! "
+    Next I
+    Console.WriteLine
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="optional"><code>Hello, Anna!
+Good morning, Anna!
+Good morning, Anna! Good morning, Anna! Good morning, Anna!
+Hello, Anna! Hello, Anna!</code></pre>
+<p>The last call uses a <a href="../reference/named-arguments.html">named argument</a>. <code>Times:=2</code> specifies the parameter by its name, so the argument for <code>Greeting</code> can be omitted. Named arguments also make calls with many arguments easier to read.</p>
+</section>
+<section><h2 id="many">Variable number of arguments</h2>
+<p>A <a href="../reference/paramarray.html">ParamArray</a> parameter accepts any number of arguments. In the procedure it is an array, a list of values that <code>For Each</code> processes one by one; the <a href="../learn/arrays.html">next lesson</a> introduces arrays. Its type is <code>Variant</code>, which can store a value of any type; a <a href="../learn/variants.html">later lesson</a> describes it. The ParamArray must be the last parameter.</p>
+<pre data-example="many"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine SumOf(3, 4)
+    Console.WriteLine SumOf(1.5, 2.5, 10, 6)
+End Sub
+
+Function SumOf(ParamArray Numbers() As Variant) As Double
+    Dim Number As Variant
+
+    For Each Number In Numbers
+        SumOf = SumOf + Number
+    Next Number
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="many"><code>7
+20</code></pre>
+</section>
+<section><h2 id="parentheses">Parentheses in calls</h2>
+<table>
+<tr><th>Call</th><th>Rule</th></tr>
+<tr><td><code>DrawBox 12, 3, "#"</code></td><td>Call of a Sub: no parentheses</td></tr>
+<tr><td><code>Call DrawBox(12, 3, "#")</code></td><td>Call of a Sub with <a href="../reference/call.html">Call</a>: parentheses are required</td></tr>
+<tr><td><code>X = Area(4.5, 3)</code></td><td>Function whose return value is used: parentheses are required</td></tr>
+<tr><td><code>DrawBox (12, 3, "#")</code></td><td>Compiler error: this form of call has no parentheses</td></tr>
+</table>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a Sub <code>Swap</code> that exchanges the values of two strings. Must its parameters be ByVal or ByRef?</li>
+<li>Write a function <code>Price</code> with parameters for the number of pieces, the price of each piece and an optional discount in percent.</li>
+</ul>
+<details><summary>Answers</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Cup1 As String, Cup2 As String
+
+    Console.Show
+    Cup1 = "tea"
+    Cup2 = "coffee"
+    Swap Cup1, Cup2
+    Console.WriteLine Cup1 &amp; ", " &amp; Cup2
+
+    Console.WriteLine Price(3, 20)
+    Console.WriteLine Price(3, 20, 10)
+End Sub
+
+Sub Swap(ByRef A As String, ByRef B As String)
+    Dim Keep As String
+
+    Keep = A
+    A = B
+    B = Keep
+End Sub
+
+Function Price(ByVal Pieces As Long, ByVal Each1 As Currency, _
+        Optional ByVal Discount As Double = 0) As Currency
+    Price = Pieces * Each1 * (100 - Discount) / 100
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>coffee, tea
+60
+54</code></pre>
+<p>The parameters of <code>Swap</code> must be ByRef, because the procedure changes the variables of the caller.</p>
+</details>
+<p>Next: <a href="../learn/arrays.html">Arrays</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/procedures.html">&larr; Procedures</a><a class="next" href="../learn/arrays.html">Arrays &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# A Function returns a copy of a local record.
+compiler-exit = 0
+program-exit = 21

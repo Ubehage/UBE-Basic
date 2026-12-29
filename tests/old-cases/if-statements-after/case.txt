@@ -1,0 +1,3 @@
+# The statements after an If run.
+compiler-exit = 0
+program-exit = 8

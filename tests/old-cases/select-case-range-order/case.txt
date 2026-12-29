@@ -1,0 +1,7 @@
+# A Case item's range (low To high) works out both ends before it compares, also when the low end does not match;
+# the items are worked out left to right, and those after the first match are not (VB6, measured 2026-12-20,
+# scratchpad b281a and b281b: lo, hi, then the next; until 0.0.281 UBE skipped the high end when the low did not
+# match). Numbers, text read as numbers, Strings and Variants.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

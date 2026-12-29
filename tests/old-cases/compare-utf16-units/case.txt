@@ -1,0 +1,4 @@
+# Order is by UTF-16 unit, not by code point: U+FB00 comes after an emoji's first half.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

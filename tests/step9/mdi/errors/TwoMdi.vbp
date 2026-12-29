@@ -1,0 +1,6 @@
+Type=Exe
+Form=FM1.frm
+Form=FM2.frm
+Module=Main1; Main1.bas
+Startup="Sub Main"
+Name="TwoMdi"

@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/arrays.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Arrays - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/arrays.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Arrays</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Store many values in one variable and iterate over them with For and For Each.</p>
+<!-- body -->
+<section id="overview">
+<p>To store the temperature of every day of a month, 31 separate variables would be impractical. An <strong>array</strong> is one variable that stores many values of the same type. Each value is identified by a number, and because this number can be a variable, a loop can process the whole array.</p>
+</section>
+<section><h2 id="first">Declaring and using an array</h2>
+<pre data-example="first"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Rain(1 To 5) As Double
+    Dim Day1 As Long, Sum As Double
+
+    Console.Show
+    Rain(1) = 2.5
+    Rain(2) = 0
+    Rain(3) = 11
+    Rain(4) = 4.5
+    Rain(5) = 0
+
+    For Day1 = 1 To 5
+        Console.WriteLine "Day " &amp; Day1 &amp; ": " &amp; Rain(Day1) &amp; " mm"
+        Sum = Sum + Rain(Day1)
+    Next Day1
+    Console.WriteLine "Together: " &amp; Sum &amp; " mm"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="first"><code>Day 1: 2.5 mm
+Day 2: 0 mm
+Day 3: 11 mm
+Day 4: 4.5 mm
+Day 5: 0 mm
+Together: 18 mm</code></pre>
+<p><code>Dim Rain(1 To 5) As Double</code> declares an array of five values of type Double. Each value is an <strong>element</strong> of the array, and the number in parentheses is its <strong>index</strong>. An element such as <code>Rain(3)</code> is used like any other variable. In the loop, <code>Rain(Day1)</code> refers to a different element in each iteration.</p>
+<p>If you specify only one number, as in <code>Dim Rain(5)</code>, it is the highest index. The lowest index is 0 by default, so this array has six elements, from 0 to 5.</p>
+</section>
+<section><h2 id="outside">Array bounds</h2>
+<p>An index outside the array raises a run-time error:</p>
+<pre data-example="outside"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Rain(1 To 5) As Double, Day1 As Long
+
+    Console.Show
+    Day1 = 6
+    Rain(Day1) = 3
+    Console.WriteLine "Day 6 is stored"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="outside"><code>Run-time error 9: Subscript out of range</code></pre>
+<p>The array has no element with the index 6. "Subscript" is another word for index. The lowest and the highest index are the <strong>bounds</strong> of the array. <a href="../reference/lbound-ubound.html">LBound and UBound</a> return them, so the loop <code>For I = LBound(Rain) To UBound(Rain)</code> is correct for every array.</p>
+</section>
+<section><h2 id="fill">Split, Join and For Each</h2>
+<p><a href="../reference/split.html">Split</a> divides a string at a delimiter, here the comma, and returns the parts as an array. The first element has the index 0. <a href="../reference/for-each.html">For Each</a> iterates over all elements without an index:</p>
+<pre data-example="fill"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Days() As String, Day1 As Variant
+
+    Console.Show
+    Days = Split("Mon,Tue,Wed,Thu,Fri", ",")
+    Console.WriteLine "The first is " &amp; Days(0)
+    Console.WriteLine "The last is " &amp; Days(UBound(Days))
+    For Each Day1 In Days
+        Console.WriteText "[" &amp; Day1 &amp; "] "
+    Next Day1
+    Console.WriteLine
+    Console.WriteLine Join(Days, " - ")
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="fill"><code>The first is Mon
+The last is Fri
+[Mon] [Tue] [Wed] [Thu] [Fri]
+Mon - Tue - Wed - Thu - Fri</code></pre>
+<p>The loop variable of <code>For Each</code> can be a <a href="../reference/variant.html">Variant</a>, as here. A Variant can store a value of any type; a <a href="../learn/variants.html">later lesson</a> describes it. The loop variable can also have the type of the array: <code>Day1 As String</code> is valid as well. <a href="../reference/join.html">Join</a> is the opposite of <code>Split</code>: it joins the elements of an array into one string.</p>
+<p>Use <code>For</code> if you need the index or want to change the elements. Use <code>For Each</code> if you only read them.</p>
+</section>
+<section><h2 id="grow">Dynamic arrays</h2>
+<p>Often the size of an array is not known when you write the program. A <strong>dynamic array</strong> is declared with empty parentheses, and <a href="../reference/redim.html">ReDim</a> sets its size while the program runs. With <code>Preserve</code>, the existing elements keep their values:</p>
+<pre data-example="grow" data-input="Anna&#10;Bo&#10;Clara&#10;"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Guests() As String, Count As Long
+    Dim Answer As String, I As Long
+
+    Console.Show
+    Console.WriteLine "Who is coming? (Empty line: finished)"
+    Do
+        Answer = Console.ReadLine
+        If Answer = "" Then Exit Do
+        Count = Count + 1
+        ReDim Preserve Guests(1 To Count)
+        Guests(Count) = Answer
+    Loop
+
+    Console.WriteLine Count &amp; " guests:"
+    For I = 1 To Count
+        Console.WriteLine I &amp; ". " &amp; Guests(I)
+    Next I
+End Sub</code></pre>
+<p>With the input <code>Anna</code>, <code>Bo</code>, <code>Clara</code> and an empty line:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="grow"><code>Who is coming? (Empty line: finished)
+3 guests:
+1. Anna
+2. Bo
+3. Clara</code></pre>
+<p>Without <code>Preserve</code>, <code>ReDim</code> discards the existing values. Before the first <code>ReDim</code>, the array has no elements, and any access to it raises error 9. The program therefore counts the guests in a separate variable.</p>
+</section>
+<section><h2 id="pass">Arrays as arguments</h2>
+<p>A parameter with empty parentheses accepts an array of any size. This function returns the largest number of an array:</p>
+<pre data-example="pass"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Heights(1 To 4) As Long
+
+    Console.Show
+    Heights(1) = 172
+    Heights(2) = 181
+    Heights(3) = 168
+    Heights(4) = 179
+    Console.WriteLine "The tallest: " &amp; Largest(Heights) &amp; " cm"
+End Sub
+
+Function Largest(ByRef Values() As Long) As Long
+    Dim I As Long
+
+    Largest = Values(LBound(Values))            ' the largest so far
+    For I = LBound(Values) + 1 To UBound(Values)
+        If Values(I) &gt; Largest Then Largest = Values(I)
+    Next I
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="pass"><code>The tallest: 181 cm</code></pre>
+<p>The function uses a common pattern: it takes the first element as the largest so far, compares it with all other elements, and replaces it whenever it finds a larger one. An array is always passed ByRef, so a procedure can also change its elements, as the next program does.</p>
+</section>
+<section><h2 id="sort">Sorting an array</h2>
+<p>This program sorts an array of names with an <strong>insertion sort</strong>, the method by which many people sort playing cards in their hand: take the next card, move the larger cards one position to the right, and insert the card into the gap.</p>
+<pre data-example="sort"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Names() As String
+
+    Console.Show
+    Names = Split("Mia,Bo,Karen,Anna,Tom", ",")
+    SortTexts Names
+    Console.WriteLine Join(Names, ", ")
+End Sub
+
+Sub SortTexts(ByRef Items() As String)
+    Dim I As Long, Gap As Long, Card As String
+
+    For I = LBound(Items) + 1 To UBound(Items)
+        Card = Items(I)
+        Gap = I
+        Do While Gap &gt; LBound(Items)
+            If Items(Gap - 1) &lt;= Card Then Exit Do
+            Items(Gap) = Items(Gap - 1)         ' move it one to the right
+            Gap = Gap - 1
+        Loop
+        Items(Gap) = Card
+    Next I
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="sort"><code>Anna, Bo, Karen, Mia, Tom</code></pre>
+<p>To understand the algorithm, follow the statements on paper with the five names, or add a <a href="../learn/debugging.html">trace</a> to the loop.</p>
+</section>
+<section><h2 id="table">Two-dimensional arrays</h2>
+<p>An array can have more than one <strong>dimension</strong>. With two dimensions, each element has two indexes, for example one for the row and one for the column of a table:</p>
+<pre data-example="table"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Board(1 To 3, 1 To 3) As String
+    Dim Row As Long, Column As Long
+
+    Console.Show
+    For Row = 1 To 3
+        For Column = 1 To 3
+            Board(Row, Column) = "."
+        Next Column
+    Next Row
+    Board(2, 2) = "X"
+    Board(1, 3) = "O"
+
+    For Row = 1 To 3
+        For Column = 1 To 3
+            Console.WriteText Board(Row, Column) &amp; " "
+        Next Column
+        Console.WriteLine
+    Next Row
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="table"><code>. . O
+. X .
+. . .</code></pre>
+<p>The complete rules are in <a href="../language/arrays.html">Arrays</a>.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Calculate the average rainfall in the first program, and count the dry days.</li>
+<li>Simulate 6,000 rolls of a die and count how often each number occurs. Use the number as the index of an array.</li>
+<li>Write a function <code>Contains</code> that returns whether an array of strings contains a specified string.</li>
+</ul>
+<details><summary>Answers to the last two exercises</summary>
+<pre data-example="answer" data-varies><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Counts(1 To 6) As Long, I As Long, Dice As Long
+    Dim Colors() As String
+
+    Console.Show
+    Randomize
+    For I = 1 To 6000
+        Dice = Int(Rnd * 6) + 1
+        Counts(Dice) = Counts(Dice) + 1
+    Next I
+    For I = 1 To 6
+        Console.WriteLine I &amp; ": " &amp; Counts(I)
+    Next I
+
+    Colors = Split("red,green,blue", ",")
+    Console.WriteLine Contains(Colors, "green")
+    Console.WriteLine Contains(Colors, "pink")
+End Sub
+
+Function Contains(ByRef Items() As String, ByVal Wanted As String) As Boolean
+    Dim I As Long
+
+    For I = LBound(Items) To UBound(Items)
+        If Items(I) = Wanted Then
+            Contains = True
+            Exit Function
+        End If
+    Next I
+End Function</code></pre>
+<p>The counts differ in every run, but all of them are close to 1,000:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer" data-varies><code>1: 1061
+2: 982
+3: 1031
+4: 957
+5: 953
+6: 1016
+True
+False</code></pre>
+</details>
+<p>Next: <a href="../learn/recursion.html">Recursion</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/parameters.html">&larr; Passing arguments</a><a class="next" href="../learn/recursion.html">Recursion &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

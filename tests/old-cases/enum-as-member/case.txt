@@ -1,0 +1,4 @@
+# As after a member (VB6: Expected: end of statement).
+compiler-exit = 1
+message = {source}(2,5): error:
+message = Only members

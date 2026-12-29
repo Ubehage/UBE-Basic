@@ -1,0 +1,4 @@
+# A number alone that cannot fit in an Integer.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = does not fit in an Integer

@@ -1,0 +1,4 @@
+# Len = in Open is not supported yet.
+compiler-exit = 1
+message = {source}(4,33): error:
+message = Len = (the length of a record or buffer) in Open is not supported yet.

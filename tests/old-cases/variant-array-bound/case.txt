@@ -1,0 +1,5 @@
+# LBound and UBound of the array a Variant holds (0.0.174), as VB6 (measured 2026-12-14): a Long, any dimension;
+# error 9 for a dimension it has not or no elements, 13 when it holds no array; a Function's Variant, a parameter.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

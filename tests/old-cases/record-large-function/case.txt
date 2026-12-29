@@ -1,0 +1,7 @@
+# T26: a Function returns a record of 1 MB (over 64 KB, VB6's limit): the caller's place for it is from the
+# system, all 0, freed at the end; assigned, read through a member, in Main, in a Function, 1200 calls (record-large-leak: in 64 MB).
+# VB6 measured 2026-12-13 with 250 elements instead of 250000: the output does not depend on the number.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

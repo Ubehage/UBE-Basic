@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/drawing-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Drawing constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drawing-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Drawing constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for pens, fills, units and copying pictures.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for units of measurement, line styles, fill styles, and the modes that combine colors when drawing.</p>
+<p>For the methods that use them, see <a href="../forms/drawing.html">Drawing on forms</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>ScaleModeConstants</h3>
+<p>For the property <code>ScaleMode</code> (0 to 7) and for <code>ScaleX</code> and <code>ScaleY</code> (0 to 8). See <a href="../forms/scale.html">Scale members</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbUser</code></td><td>0</td><td>A user-defined unit.</td></tr>
+<tr><td><code>vbTwips</code></td><td>1</td><td>Twips, 1440 per inch.</td></tr>
+<tr><td><code>vbPoints</code></td><td>2</td><td>Points, 72 per inch.</td></tr>
+<tr><td><code>vbPixels</code></td><td>3</td><td>Pixels of the screen or the printer.</td></tr>
+<tr><td><code>vbCharacters</code></td><td>4</td><td>Characters: 120 twips horizontally, 240 twips vertically.</td></tr>
+<tr><td><code>vbInches</code></td><td>5</td><td>Inches.</td></tr>
+<tr><td><code>vbMillimeters</code></td><td>6</td><td>Millimeters.</td></tr>
+<tr><td><code>vbCentimeters</code></td><td>7</td><td>Centimeters.</td></tr>
+<tr><td><code>vbHimetric</code></td><td>8</td><td>1/100 millimeter, the unit of pictures.</td></tr>
+<tr><td><code>vbContainerPosition</code></td><td>9</td><td>A position in the unit of the form that contains a <a href="../forms/usercontrol.html">UserControl</a>. Only for UserControls; not yet implemented.</td></tr>
+<tr><td><code>vbContainerSize</code></td><td>10</td><td>A length in the unit of the form that contains a <a href="../forms/usercontrol.html">UserControl</a>. Only for UserControls; not yet implemented.</td></tr>
+</tbody>
+</table>
+<h3>DrawStyleConstants</h3>
+<p>For the property <code>DrawStyle</code>. See <a href="../forms/pens-fills.html">Pen and fill properties</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbSolid</code></td><td>0</td><td>Solid line.</td></tr>
+<tr><td><code>vbDash</code></td><td>1</td><td>Dashed line.</td></tr>
+<tr><td><code>vbDot</code></td><td>2</td><td>Dotted line.</td></tr>
+<tr><td><code>vbDashDot</code></td><td>3</td><td>Alternating dashes and dots.</td></tr>
+<tr><td><code>vbDashDotDot</code></td><td>4</td><td>Alternating dashes and double dots.</td></tr>
+<tr><td><code>vbInvisible</code></td><td>5</td><td>No visible line.</td></tr>
+<tr><td><code>vbInsideSolid</code></td><td>6</td><td>Solid line. A wide line is drawn entirely inside the shape.</td></tr>
+</tbody>
+</table>
+<h3>FillStyleConstants</h3>
+<p>For the property <code>FillStyle</code>. See <a href="../forms/pens-fills.html">Pen and fill properties</a> and <a href="../forms/shape.html">Shape</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbFSSolid</code></td><td>0</td><td>Solid fill.</td></tr>
+<tr><td><code>vbFSTransparent</code></td><td>1</td><td>No fill.</td></tr>
+<tr><td><code>vbHorizontalLine</code></td><td>2</td><td>Horizontal lines.</td></tr>
+<tr><td><code>vbVerticalLine</code></td><td>3</td><td>Vertical lines.</td></tr>
+<tr><td><code>vbUpwardDiagonal</code></td><td>4</td><td>Diagonal lines from the upper left to the lower right (\\\), despite the name.</td></tr>
+<tr><td><code>vbDownwardDiagonal</code></td><td>5</td><td>Diagonal lines from the lower left to the upper right (///), despite the name.</td></tr>
+<tr><td><code>vbCross</code></td><td>6</td><td>Horizontal and vertical lines.</td></tr>
+<tr><td><code>vbDiagonalCross</code></td><td>7</td><td>Crossed diagonal lines.</td></tr>
+</tbody>
+</table>
+<h3>DrawModeConstants</h3>
+<p>For the property <code>DrawMode</code>, which determines how the drawing color is combined with the existing color. The operators And, Or, Xor and Not work as <a href="../reference/and.html">in the language</a> and are applied to each bit of the colors. In the table, "pen" is the drawing color and "screen" is the existing color.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbBlackness</code></td><td>1</td><td>Always black.</td></tr>
+<tr><td><code>vbNotMergePen</code></td><td>2</td><td>Not (pen Or screen).</td></tr>
+<tr><td><code>vbMaskNotPen</code></td><td>3</td><td>(Not pen) And screen.</td></tr>
+<tr><td><code>vbNotCopyPen</code></td><td>4</td><td>Not pen.</td></tr>
+<tr><td><code>vbMaskPenNot</code></td><td>5</td><td>Pen And (Not screen).</td></tr>
+<tr><td><code>vbInvert</code></td><td>6</td><td>Not screen. Drawing the same shape twice restores the original color.</td></tr>
+<tr><td><code>vbXorPen</code></td><td>7</td><td>Pen Xor screen. Drawing the same shape twice restores the original color.</td></tr>
+<tr><td><code>vbNotMaskPen</code></td><td>8</td><td>Not (pen And screen).</td></tr>
+<tr><td><code>vbMaskPen</code></td><td>9</td><td>Pen And screen.</td></tr>
+<tr><td><code>vbNotXorPen</code></td><td>10</td><td>Not (pen Xor screen).</td></tr>
+<tr><td><code>vbNop</code></td><td>11</td><td>The screen does not change.</td></tr>
+<tr><td><code>vbMergeNotPen</code></td><td>12</td><td>(Not pen) Or screen.</td></tr>
+<tr><td><code>vbCopyPen</code></td><td>13</td><td>Pen (default).</td></tr>
+<tr><td><code>vbMergePenNot</code></td><td>14</td><td>Pen Or (Not screen).</td></tr>
+<tr><td><code>vbMergePen</code></td><td>15</td><td>Pen Or screen.</td></tr>
+<tr><td><code>vbWhiteness</code></td><td>16</td><td>Always white.</td></tr>
+</tbody>
+</table>
+<h3>RasterOpConstants</h3>
+<p>For the argument <code>opcode</code> of <a href="../forms/paintpicture.html">PaintPicture</a>. In the table, "pattern" is the fill that is set with <code>FillStyle</code> and <code>FillColor</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbDstInvert</code></td><td>5570569</td><td>Not screen. The picture is not used.</td></tr>
+<tr><td><code>vbMergeCopy</code></td><td>12583114</td><td>Pattern And picture.</td></tr>
+<tr><td><code>vbMergePaint</code></td><td>12255782</td><td>(Not picture) Or screen.</td></tr>
+<tr><td><code>vbNotSrcCopy</code></td><td>3342344</td><td>Not picture.</td></tr>
+<tr><td><code>vbNotSrcErase</code></td><td>1114278</td><td>Not (picture Or screen).</td></tr>
+<tr><td><code>vbSrcAnd</code></td><td>8913094</td><td>Picture And screen.</td></tr>
+<tr><td><code>vbSrcCopy</code></td><td>13369376</td><td>Picture (default).</td></tr>
+<tr><td><code>vbSrcErase</code></td><td>4457256</td><td>Picture And (Not screen).</td></tr>
+<tr><td><code>vbSrcInvert</code></td><td>6684742</td><td>Picture Xor screen.</td></tr>
+<tr><td><code>vbSrcPaint</code></td><td>15597702</td><td>Picture Or screen.</td></tr>
+<tr><td><code>vbPatCopy</code></td><td>15728673</td><td>Pattern. The picture is not used.</td></tr>
+<tr><td><code>vbPatPaint</code></td><td>16452105</td><td>Pattern Or (Not picture) Or screen.</td></tr>
+<tr><td><code>vbPatInvert</code></td><td>5898313</td><td>Pattern Xor screen. The picture is not used.</td></tr>
+</tbody>
+</table>
+<p>For color constants such as <code>vbRed</code>, see <a href="../tables/colors.html">Colors</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/scale.html">Scale members</a><a href="../forms/pens-fills.html">Pen and fill properties</a><a href="../forms/paintpicture.html">PaintPicture</a><a href="../forms/coordinates.html">Coordinates</a><a href="../forms/picture-constants.html">Picture constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/mouse-constants.html">&larr; Mouse and drag constants</a><a class="next" href="../forms/picture-constants.html">Picture constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

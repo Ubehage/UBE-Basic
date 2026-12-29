@@ -1,0 +1,4 @@
+# vbCr, vbLf, vbCrLf, vbNullChar and vbTab are Strings of character codes 13, 10, 13 10, 0 and 9 (VB6,
+# measured 2026-12-10).
+compiler-exit = 0
+program-exit = 209101302

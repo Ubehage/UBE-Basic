@@ -1,0 +1,21 @@
+B Byte 200 | Byte 200 | Byte 200 | Byte 200 | Byte 200
+I Integer -300 | Integer -300 | Integer 300 | Integer -300 | Integer -300
+L Long -70000 | Long -70000 | Long 70000 | Long -70000 | Long -70000
+F Integer -1 | Integer -1 | Integer 1 | Integer -1 | Integer -1
+LL LongLong -5000000000 | LongLong -5000000000 | LongLong 5000000000 | LongLong -5000000000 | LongLong -5000000000
+VB Byte 200 | Byte 200 | Byte 200 | Byte 200 | Byte 200
+VI Integer -300 | Integer -300 | Integer 300 | Integer -300 | Integer -300
+VL Long -70000 | Long -70000 | Long 70000 | Long -70000 | Long -70000
+VF Integer -1 | Integer -1 | Integer 1 | Integer -1 | Integer -1
+VE Integer 0 | Integer 0 | Integer 0 | Integer 0 | Integer 0
+direct Integer Long Byte Integer Integer 17
+V = Round(I) Integer 100
+Round(I) * 1000 Long 100000
+Abs(B) * 2 Integer 400
+Abs(I) + 1& Long 101
+Round(I) + Round(I) Long 40000
+Round(-32768%) Integer -32768 | Integer -32768
+Abs(I) * 1000 Long 100000
+Abs(I) + Abs(I) Long 40000
+Abs(-32768%) Long 32768
+Abs(smallest Long) LongLong 2147483648 | X&& 2147483648

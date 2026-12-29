@@ -1,0 +1,148 @@
+events of loading:  -> Empty
+TypeName(Cmd) -> String "Object" (len 6)
+TypeName(Cmd(0)) -> String "CommandButton" (len 13)
+VarType(Cmd) -> Long 9
+Count -> Long 2
+LBound -> Long 0
+UBound -> Long 2
+late a(2).Caption -> String "two" (len 3)
+late a.Item(2).Caption -> String "two" (len 3)
+late a.Caption -> error 438 (Object doesn't support this property or method)
+late a(1).Caption -> error 340 (Control array element '1' doesn't exist)
+late a(1) -> error 340 (Control array element '1' doesn't exist)
+Cmd Is Cmd -> Boolean True
+a Is Cmd -> Boolean True
+in the form -> String "0=zero 2=two / 2 0 2 / False two zero" (len 37)
+Txt LBound UBound Count -> String "5 5 1" (len 5)
+Cmd(Integer 1).Caption -> Empty
+  late -> error 340 (Control array element '1' doesn't exist)
+Cmd(Integer 3).Caption -> Empty
+  late -> error 340 (Control array element '3' doesn't exist)
+Cmd(Integer -1).Caption -> Empty
+  late -> error 341 (Invalid control array index)
+Cmd(Integer 32767).Caption -> Empty
+  late -> error 340 (Control array element '32767' doesn't exist)
+Cmd(Long 40000).Caption -> Empty
+  late -> error 6 (Overflow)
+Cmd(Double 1.5).Caption -> String "two" (len 3)
+  late -> String "two" (len 3)
+Cmd(Double 2.5).Caption -> String "two" (len 3)
+  late -> String "two" (len 3)
+Cmd(String "2" (len 1)).Caption -> String "two" (len 3)
+  late -> String "two" (len 3)
+Cmd(String "x" (len 1)).Caption -> Empty
+  late -> error 13 (Type mismatch)
+Cmd(Null).Caption -> Empty
+  late -> error 13 (Type mismatch)
+Cmd(Empty).Caption -> String "zero" (len 4)
+  late -> String "zero" (len 4)
+Cmd(Boolean True).Caption -> Empty
+  late -> error 341 (Invalid control array index)
+Cmd(1) in the form -> error 340 (Control array element '1' doesn't exist)
+Plain.Index -> error 343 (Object not an array)
+TypeName(Index) -> String "Integer" (len 7)
+Load Cmd(1) -> String "Index 1, Visible False, Enabled False, TabIndex 13, place 555 105 1300 390, Tag tagged, in FArr" (len 95)
+its Caption BackColor FontBold ToolTipText -> String "changed FF True tip" (len 19)
+its own Font: Cmd(0).FontItalic -> Boolean False
+Load Cmd(1) again -> error 360 (Object already loaded)
+Load Cmd(0) -> error 360 (Object already loaded)
+Load Cmd(-1) -> error 341 (Invalid control array index)
+Load Cmd(32767) -> Long 32767
+Unload Cmd(32767) -> Long 2
+Load Cmd(40000) -> error 6 (Overflow)
+Load Plain -> error 361 (Can't load or unload this object)
+Unload Plain -> error 361 (Can't load or unload this object)
+Load Cmd -> error 361 (Can't load or unload this object)
+Unload Cmd -> error 361 (Can't load or unload this object)
+Load Cmd(9) in the form -> Long 9
+Load g.Cmd(6), g As FArr -> Long 9
+Load f.Cmd(7), f As Form -> Long 6
+Load o.Cmd(8), o As Object -> Long 7
+Load a(10), a As Object -> Long 8
+Load f.Controls("Cmd")(11) -> Long 9
+Unload a(9), a As Object -> Long 8
+Load b, b = Cmd(1) -> error 360 (Object already loaded)
+in the form -> String "0=changed 1=changed 2=two! 6=changed 7=changed 8=changed 10=changed 11=changed / 8 0 11 / False two! changed" (len 108)
+the form's controls -> String "Cmd(2) Cmd(0) Plain Txt(5) Lst(0) Cbo(0) Chk(0) Frm(0) Opt(1) Opt(0) Hs(0) Pic(0) Tmr(0) Lbl(0) Shp(0) Lin(0) Cmd(1) Cmd(6) Cmd(7) Cmd(8) Cmd(10) Cmd(11) " (len 154)
+TabIndex -> String "Cmd(2)=1 Cmd(0)=0 Txt(5)=3 Lst(0)=4 Cbo(0)=5 Chk(0)=6 Frm(0)=7 Opt(1)=9 Opt(0)=8 Hs(0)=10 Pic(0)=11 Lbl(0)=12 Cmd(1)=13 Cmd(6)=14 Cmd(7)=15 Cmd(8)=16 Cmd(10)=17 Cmd(11)=18 " (len 172)
+Controls.Count -> Long 22
+FArr.Count -> Long 22
+TypeName(Controls("Cmd")) -> String "Object" (len 6)
+Controls("Cmd")(2).Caption -> String "two!" (len 4)
+TypeName(Controls("Cmd(2)")) -> error 730 (Control 'Cmd(2)' not found)
+TypeName(Controls("Plain")) -> String "CommandButton" (len 13)
+TypeName(FArr!Cmd) -> String "Object" (len 6)
+FArr!Cmd(2).Caption -> String "two!" (len 4)
+events:  -> Empty
+Unload Cmd(0) -> error 362 (Can't unload controls created at design time)
+Unload b, b = Cmd(1) -> Long 7
+b.Caption then -> error 340 (Control array element '1' doesn't exist)
+Unload Cmd(1) -> error 340 (Control array element '1' doesn't exist)
+Load Cmd(1) after that -> String "Index 1, Visible False, Enabled False, TabIndex 18, place 555 105 1300 390, Tag tagged, in FArr" (len 95)
+b.Caption then -> String "changed" (len 7)
+b Is Cmd(1) -> Boolean True
+Cmd(2).Value = True -> String " Cmd_Click(2)" (len 13)
+again (the handler changed Index) -> String " Cmd_Click(2)" (len 13)
+Cmd(9).Value = True -> String " Cmd_Click(9) Unload in its own Click: 0 " (len 41)
+Cmd(9) then -> error 340 (Control array element '9' doesn't exist)
+Load Txt(6):  -> String "now / Index 6, Visible False, Enabled True, TabIndex 19, place 120 700 1500 315, Tag , in FArr" (len 94)
+Load Lst(1):  -> String "0 -1 " (len 5)
+Load Cbo(1):  -> String "0 -1 typed" (len 10)
+Load Chk(1):  -> Integer 2
+Load Opt(2):  -> String "False True False Index 2, Visible False, Enabled True, TabIndex 23, place 120 300 1200 300, Tag , in Frame Frm" (len 110)
+Load Opt(3), Opt(0) is on:  -> String "False False False True" (len 22)
+Load Hs(1):  -> String "100 44" (len 6)
+Load Pic(1):  -> String "True FF00 3 0" (len 13)
+Load Frm(1):  -> String "Index 1, Visible False, Enabled True, TabIndex 27, place 120 2000 3000 1500, Tag , in FArr frame" (len 96)
+Load Lbl(1):  -> String "Index 1, Visible False, Enabled True, TabIndex 28, place 4000 3500 1200 300, Tag , in FArr label" (len 96)
+Load Tmr(1):  -> String "50 False Index 1, Enabled False, Tag " (len 37)
+Load Shp(1):  -> String "3 Index 1, Visible False, place 4000 4000 600 300, Tag , in FArr" (len 64)
+Load Lin(1):  -> String "5000 4200 False" (len 15)
+Unload Frm(1) with a control on it -> error 365 (Unable to unload within this context)
+Opt(2) is in -> String "Frm1" (len 4)
+the form's controls -> String "Cmd(2) Cmd(0) Plain Txt(5) Lst(0) Cbo(0) Chk(0) Frm(0) Opt(1) Opt(0) Hs(0) Pic(0) Tmr(0) Lbl(0) Shp(0) Lin(0) Cmd(6) Cmd(7) Cmd(8) Cmd(10) Cmd(11) Cmd(1) Txt(6) Lst(1) Cbo(1) Chk(1) Opt(2) Opt(3) Hs(1) Pic(1) Frm(1) Lbl(1) Tmr(1) Shp(1) Lin(1) " (len 244)
+b.Caption after Unload -> error 340 (Control array element '1' doesn't exist)
+a.Count after Unload -> Long 2
+loaded again -> String "0=zero 2=two / 2 0 2 / False two zero" (len 37)
+the form's controls -> String "Cmd(2) Cmd(0) Plain Txt(5) Lst(0) Cbo(0) Chk(0) Frm(0) Opt(1) Opt(0) Hs(0) Pic(0) Tmr(0) Lbl(0) Shp(0) Lin(0) " (len 110)
+Controls.Add -> String ", Visible False, Enabled True, TabIndex 13, place 0 0 1200 480, Tag , in FArr Dyn []" (len 84)
+TypeName -> String "CommandButton" (len 13)
+the same name -> error 727 (There is already a control with the name 'Dyn')
+the name of another -> error 727 (There is already a control with the name 'Plain')
+the name of an array -> error 727 (There is already a control with the name 'Cmd')
+a bad name -> Empty
+no name -> error 728 ('' is not a legal control name)
+a bad class -> error 711 (Invalid class string.
+Looking for object with ProgID: VB.Nothing)
+without VB. -> error 711 (Invalid class string.
+Looking for object with ProgID: CommandButton)
+in a Frame -> String ", Visible False, Enabled True, TabIndex 15, place 0 0 1200 480, Tag , in Frame []" (len 81)
+a Timer -> String "0 True" (len 6)
+in a button -> error 721 ('CommandButton' is not a valid control container)
+VB.PictureBox -> String ", Visible False, Enabled True, TabIndex 16, place 0 0 1200 480, Tag , in FArr" (len 77)
+VB.Label -> String ", Visible False, Enabled True, TabIndex 17, place 0 0 1200 480, Tag , in FArr" (len 77)
+VB.TextBox -> String ", Visible False, Enabled True, TabIndex 18, place 0 0 1200 480, Tag , in FArr" (len 77)
+VB.Frame -> String ", Visible False, Enabled True, TabIndex 19, place 0 0 1200 480, Tag , in FArr" (len 77)
+VB.CheckBox -> String ", Visible False, Enabled True, TabIndex 20, place 0 0 1200 480, Tag , in FArr" (len 77)
+VB.OptionButton -> String ", Visible False, Enabled True, TabIndex 21, place 0 0 1200 480, Tag , in FArr" (len 77)
+VB.ComboBox -> String ", Visible False, Enabled True, TabIndex 22, place 0 0 1200 315, Tag , in FArr" (len 77)
+VB.ListBox -> String ", Visible False, Enabled True, TabIndex 23, place 0 0 1200 450, Tag , in FArr" (len 77)
+VB.HScrollBar -> String ", Visible False, Enabled True, TabIndex 24, place 0 0 1275 255, Tag , in FArr" (len 77)
+VB.VScrollBar -> String ", Visible False, Enabled True, TabIndex 25, place 0 0 255 1275, Tag , in FArr" (len 77)
+VB.DriveListBox -> String ", Visible False, Enabled True, TabIndex 26, place 0 0 1200 315, Tag , in FArr" (len 77)
+VB.DirListBox -> String ", Visible False, Enabled True, TabIndex 27, place 0 0 1200 315, Tag , in FArr" (len 77)
+VB.FileListBox -> String ", Visible False, Enabled True, TabIndex 28, place 0 0 1200 480, Tag , in FArr" (len 77)
+VB.Shape -> String ", Visible False, place 0 0 1200 480, Tag , in FArr" (len 50)
+VB.Line -> String ", Visible False, Tag , in FArr" (len 30)
+VB.Image -> String ", Visible False, Enabled True, place 0 0 1200 480, Tag , in FArr" (len 64)
+VB.Data -> String "" (len 0)
+VB.OLE -> String "" (len 0)
+Controls("Dyn") -> String "Dyn" (len 3)
+FArr!Dyn -> String "Dyn" (len 3)
+Controls.Remove "Dyn" -> Long 35
+again -> error 730 (Control 'Dyn' not found)
+Remove "Plain" -> error 729 (Controls.Remove can only remove controls added with Controls.Add)
+Remove an object -> Long 34
+Remove 0 -> error 729 (Controls.Remove can only remove controls added with Controls.Add)
+Remove an array -> error 729 (Controls.Remove can only remove controls added with Controls.Add)
+events:  -> Empty

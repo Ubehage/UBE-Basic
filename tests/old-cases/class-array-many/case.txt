@@ -1,0 +1,9 @@
+# Arrays of objects (T19.12 step 2a), many of them, in a job that lets the program commit only 64 MB: 200000
+# objects in a dynamic array, B = A shares them (else Main returns 1), ReDim Preserve to fewer and Erase end the
+# ones let go (else 2), a fixed array keeps its own (else 3, 4). Then an array grows by ReDim Preserve while it is
+# filled until New or ReDim fails with error 7, out of memory (else 5, 6), and Erase ends them all (else 7). The
+# job gives no output, so Main's value tells.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 64

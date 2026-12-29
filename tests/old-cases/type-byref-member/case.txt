@@ -1,0 +1,3 @@
+# VB6 (107, 100): a member goes ByRef to a procedure, also a nested one.
+compiler-exit = 0
+program-exit = 207

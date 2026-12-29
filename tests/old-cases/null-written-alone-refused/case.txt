@@ -1,0 +1,5 @@
+# Null written alone where VB6 needs a value of another type is refused when compiling: VB6 can only fail there (measured
+# 2026-12-24, scratchpad t301\fix1\vb6\nul1: L = Null, S = Null, CStr(Null), Sgn(Null), Chr(Null), Left$(Null, 1) are
+# Invalid use of Null, 94, every time). In an expression it is a Variant holding Null (null-written-operators).
+compiler-exit = 1
+message = {source}(5,7): error: Null can only be stored into a Variant or passed for a Variant parameter; written alone where VB6 needs a value of another type it is refused, because VB6 can only fail there (Invalid use of Null, error 94). In an expression (Null + 1) it is Null, as in VB6.

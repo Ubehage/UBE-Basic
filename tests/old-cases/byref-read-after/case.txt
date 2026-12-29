@@ -1,0 +1,3 @@
+# X read after Bump changed it (VB6: 51).
+compiler-exit = 0
+program-exit = 51

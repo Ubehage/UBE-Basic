@@ -1,0 +1,3 @@
+# The smallest Integer.
+compiler-exit = 0
+program-exit = -32768

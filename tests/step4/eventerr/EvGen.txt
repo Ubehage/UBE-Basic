@@ -1,0 +1,13 @@
+tests/step4/eventerr\GSrc.cls(13): error: GSrc has no event named Missing
+tests/step4/eventerr\GSrc.cls(17): error: the argument S of the event E is missing
+tests/step4/eventerr\GSrc.cls(22): error: too many arguments for E
+tests/step4/eventerr\GSrc.cls(27): error: E takes no named arguments (as VB6)
+tests/step4/eventerr\GSrc.cls(32): error: ByRef argument type mismatch: Integer given, String expected
+tests/step4/eventerr\GSrc.cls(37): error: the argument N of the event E cannot be left out
+tests/step4/eventerr\GSink.cls(18): error: A_E does not match the event GSrc.E (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+tests/step4/eventerr\GSink.cls(22): error: B_E does not match the event GSrc.E (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+tests/step4/eventerr\GSink.cls(25): error: C_E does not match the event GSrc.E (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+tests/step4/eventerr\GSink.cls(28): error: D_E does not match the event GSrc.E (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+tests/step4/eventerr\GSink.cls(31): error: F_E does not match the event GSrc.E (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+tests/step4/eventerr\GSink.cls(37): error: H_Plain does not match the event GSrc.Plain (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
+tests/step4/eventerr\GSink.cls(16): error: GSink has no events (WithEvents needs a class that has Event)

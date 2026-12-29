@@ -1,0 +1,4 @@
+# Two constants of one name (VB6: Ambiguous name detected).
+compiler-exit = 1
+message = {source}(2,7): error:
+message = already declared

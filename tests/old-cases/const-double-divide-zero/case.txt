@@ -1,0 +1,4 @@
+# Const D = 1 / 0: refused when compiling, as VB6 refuses it (0.0.79).
+compiler-exit = 1
+message = {source}(1,13): error:
+message = Division by zero in the value of D.

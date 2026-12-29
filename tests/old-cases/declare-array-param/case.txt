@@ -1,0 +1,13 @@
+# An array parameter of a Declare (0.0.270; refused until 0.0.269): the DLL gets the address of the array variable
+# (VB6 passes its SAFEARRAY that way), the array locked during the call (SafeArrayRedim: DISP_E_ARRAYISLOCKED), taken
+# back after it as a record's arrays are (0.0.265, 0.0.266): elements changed in place stay; an array the DLL puts
+# in its place becomes UBE's copy (its bounds, its texts copied); null empties it; another element size is error 13.
+# A fixed array passed (a block the caller makes) cannot be replaced or emptied: error 13, the array kept. Bounds
+# beyond 32 bits: error 6, no call. A Variant array the DLL replaces: error 13 (0.0.269's rule for a record's).
+# Through CallWindowProcW with AddressOf, the program's own procedure as the DLL.
+# Linux: bsearch calls back in CallWindowProcW's place; stand-ins in the program make and read SAFEARRAYs as oleaut32 (ProgramLinux.bas).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

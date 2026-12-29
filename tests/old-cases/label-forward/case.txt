@@ -1,0 +1,3 @@
+# GoTo jumps forward over a statement.
+compiler-exit = 0
+program-exit = 11

@@ -1,0 +1,4 @@
+# StrPtr of a String never set is 0 (the null String); after S = "" it is the address of the empty text, as in VB6
+# (0.0.287, T45 item 8; until then 0 too), the one empty text StrPtr("") also gives.
+compiler-exit = 0
+program-exit = 1

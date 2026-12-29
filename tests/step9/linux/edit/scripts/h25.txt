@@ -1,0 +1,14 @@
+make 1C0 0 119 24 4 \t x-ydef afjorddef 
+k 35 0 3
+k 37 0 0
+k 38 0 1
+k 32 32 0
+m C7 0 0
+make C2 0 192 36 4 abcdefghijklmnopqrstiii defdef    1,234 
+t C 0 bc ToWorlddef bcTo iii VAV1,234
+k 39 0 2
+t C2 1 five. iii def
+k 35 0 1
+k 65 46 0
+k 37 0 2
+t C2 1    World 

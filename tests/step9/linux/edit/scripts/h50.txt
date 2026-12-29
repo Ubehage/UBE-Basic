@@ -1,0 +1,4 @@
+make 9000CC 0 70 108 4       Worldx-y\t defabcdefghijklmnopqrstVAV \t\r\n def VAV\r\n  five. \r\n\r\nabcdefghijklmnopqrst \r\n1,2341,234\r\ndefVAV1,234 1,234 mmmm  \tfjord (a) (a)\r\n(a) fjord1,234z
+c 1
+d 0
+k 35 0 0

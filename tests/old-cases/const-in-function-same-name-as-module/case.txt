@@ -1,0 +1,3 @@
+# A local constant may have the name of a module constant (VB6: compiles).
+compiler-exit = 0
+program-exit = 2

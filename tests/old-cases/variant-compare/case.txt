@@ -1,0 +1,4 @@
+# Comparisons, logic and & with Variants, Null and Empty, as VB6 (0.0.98).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

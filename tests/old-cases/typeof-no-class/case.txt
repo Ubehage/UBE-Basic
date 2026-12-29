@@ -1,0 +1,4 @@
+# TypeOf K Is Kidd: there is no such class.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,33): error: There is no class called "Kidd"; TypeOf ... Is names a class of the program (Class= in its project) or Object.

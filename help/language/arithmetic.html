@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/arithmetic.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Numeric calculations - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/arithmetic.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Numeric calculations</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The type of a result, overflow and rounding.</p>
+<!-- body -->
+<section id="overview">
+<p>The result of every calculation has a data type. This page describes how that type is determined, what happens when a result is out of range, and how numbers are rounded. The <a href="../reference/arithmetic-operators.html">operators</a> are described on their own pages.</p>
+<h2>Summary</h2>
+<ul>
+<li>Whole numbers are calculated with 64 bits, so intermediate results rarely overflow.</li>
+<li>The type of the variable on the left of <code>=</code> determines which values can be stored. A value outside its range raises error 6 (Overflow).</li>
+<li>Assigning a number with a fractional part to a whole-number variable rounds it. A half is rounded to the nearest even number.</li>
+<li><code>/</code> always keeps the fractional part.</li>
+</ul>
+</section>
+<section id="types"><h2>Result types</h2>
+<p>For <code>+</code>, <code>-</code> and <code>*</code>, the first row that matches the two operands determines the type of the result. The order of the operands does not matter.</p>
+<table>
+<tr><th>One operand</th><th>Other operand</th><th>Result</th></tr>
+<tr><td>Decimal</td><td>any number</td><td>Decimal </td></tr>
+<tr><td>Double</td><td>Currency</td><td>Currency for <code>+</code> and <code>-</code>, Double for <code>*</code> </td></tr>
+<tr><td>Double</td><td>any other number</td><td>Double </td></tr>
+<tr><td>Currency</td><td>any other number</td><td>Currency </td></tr>
+<tr><td>Single</td><td>Single, Byte, Integer, Boolean</td><td>Single </td></tr>
+<tr><td>Single</td><td>Long, LongLong, Long128</td><td>Double </td></tr>
+<tr><td>Long128</td><td>a whole number</td><td>Long128 </td></tr>
+<tr><td>Byte, Boolean, Integer, Long, LongLong</td><td>any of the same types</td><td>LongLong</td></tr>
+</table>
+<ul>
+<li>Adding a number to a <a href="../reference/date-type.html">Date</a> or subtracting one from it returns a Date. Subtracting two Dates returns a Double: the number of days between them. Multiplying a Date by a number returns a Double.</li>
+<li>A string operand is converted to Double. If the other operand of <code>+</code> or <code>-</code> is a Currency, the string is converted to Currency.</li>
+</ul>
+<p>The other operators:</p>
+<table>
+<tr><th>Operator</th><th>Result </th></tr>
+<tr><td><code>/</code></td><td>Double; Single if a Single is combined with a Single, Byte, Integer or Boolean; Decimal if either operand is a Decimal</td></tr>
+<tr><td><code>\</code> <code>Mod</code></td><td>Long; LongLong if either operand is a LongLong or has a fractional part; Long128 if either operand is a Long128</td></tr>
+<tr><td><code>^</code></td><td>Double </td></tr>
+</table>
+<p><a href="../reference/typename.html">TypeName</a> returns the type of any expression.</p>
+</section>
+<section id="variants"><h2>Variants</h2>
+<p>The result of a calculation with two <a href="../reference/variant.html">Variants</a> has the smallest type that can hold it, but never a smaller type than the operands. An Integer 30000 plus an Integer 30000 is a Long 60000. A result that is too large for a Long becomes a LongLong, and one that is too large for a LongLong becomes a Double. An empty Variant is treated as 0.</p>
+</section>
+<section id="overflow"><h2>Overflow and division by zero</h2>
+<table>
+<tr><th>Cause</th><th>Error</th></tr>
+<tr><td>The result is outside the range of the variable: <code>Small = 40000</code> with an Integer</td><td>6 (Overflow)</td></tr>
+<tr><td>The result of a LongLong calculation exceeds 9,223,372,036,854,775,807</td><td>6 (Overflow)</td></tr>
+<tr><td>The result of a Double, Currency or Decimal calculation is outside the range of the type</td><td>6 (Overflow)</td></tr>
+<tr><td>A number is divided by zero with <code>/</code>, <code>\</code> or <code>Mod</code></td><td>11 (Division by zero)</td></tr>
+<tr><td><code>0 / 0</code></td><td>6 (Overflow)</td></tr>
+</table>
+</section>
+<section id="rounding"><h2>Rounding</h2>
+<p>A number with a fractional part is rounded to the nearest whole number when it is assigned to a whole-number variable, converted with <a href="../reference/clng.html">CLng</a>, or used as an operand of <code>\</code> or <code>Mod</code>. A half is rounded to the nearest <strong>even</strong> number: 2.5 becomes 2, and 3.5 becomes 4. This method, called banker's rounding, does not bias the sum of many rounded numbers upward or downward. To remove the fractional part, use <a href="../reference/int.html">Int</a> or <a href="../reference/fix.html">Fix</a>. To round to a number of decimal places, use <a href="../reference/round.html">Round</a>.</p>
+</section>
+<section id="exact"><h2>Precision</h2>
+<p><a href="../reference/double.html">Double</a> and <a href="../reference/single.html">Single</a> store numbers in binary, and most decimal fractions have no exact binary representation. 0.1 is stored as a number very close to it. If you add it ten times, the result is very close to 1, but not equal to 1. For amounts of money, use <a href="../reference/currency.html">Currency</a>, which stores four decimal places exactly, or <a href="../reference/decimal.html">Decimal</a>, which stores up to 28 decimal places. Each operation calculates the exact result and rounds it once.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program shows the types of some results, how numbers are rounded, and the difference in precision between Double and Currency.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Small As Integer, Whole As Long, i As Long
+    Dim D As Double, C As Currency
+
+    Console.Show
+    Small = 30000
+    Console.WriteLine Small + Small &amp; " is a " &amp; TypeName(Small + Small)
+    Console.WriteLine Small / 7 &amp; " is a " &amp; TypeName(Small / 7)
+    Console.WriteLine Small \ 7 &amp; " is a " &amp; TypeName(Small \ 7)
+
+    Whole = 2.5: Console.WriteLine "2.5 is stored as " &amp; Whole
+    Whole = 3.5: Console.WriteLine "3.5 is stored as " &amp; Whole
+
+    For i = 1 To 10
+        D = D + 0.1
+        C = C + 0.1
+    Next i
+    Console.WriteLine "Double is 1:   " &amp; (D = 1)
+    Console.WriteLine "Currency is 1: " &amp; (C = 1)
+
+    On Error Resume Next
+    Small = Small + Small                ' too large for an Integer
+    Console.WriteLine "Error " &amp; Err.Number &amp; ": " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>60000 is a LongLong
+4285.71428571429 is a Double
+4285 is a Long
+2.5 is stored as 2
+3.5 is stored as 4
+Double is 1:   False
+Currency is 1: True
+Error 6: Overflow</code></pre>
+<h3>Differences from VB6</h3>
+<p>VB6 calculates two Integers with 16 bits and two Longs with 32 bits. Every calculation that succeeds in VB6 returns the same value in UBE, and many calculations that overflow in VB6 succeed in UBE. See <a href="../migrate/numbers.html">Numeric differences from VB6</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/data-types.html">Data types</a><a href="../language/conversions.html">Conversion rules</a><a href="../reference/round.html">Round</a><a href="../tables/limits.html">Limits</a><a href="../learn/numbers.html">Lesson: Numbers and calculations</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/imp.html">&larr; Imp</a><a class="next" href="../language/text-comparison.html">Comparing and sorting strings &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

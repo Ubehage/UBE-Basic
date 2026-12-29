@@ -1,0 +1,3 @@
+# An element passed ByVal gives a copy; a String Function's value is stored in an element.
+compiler-exit = 0
+program-exit = 1

@@ -1,0 +1,5 @@
+# A start past the end gives 0, also 2147483647 and the largest LongLong (VB6 gives error 5 from 2147483647
+# on, a 32-bit limit; UBE corrects it as for Mid$).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

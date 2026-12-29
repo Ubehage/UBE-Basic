@@ -1,0 +1,6 @@
+# Letters of every alphabet in names are one name in any case (UTF-8): the code page's pairs as VB6 folds them
+# (measured 2026-12-16: all 34 pairs of Windows-1252), Greek with its final sigma, Cyrillic, Armenian, Deseret
+# (beyond 16 bits), a Function and a Sub. UBE 0.0.206 folded only A-Z (T34 a11).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

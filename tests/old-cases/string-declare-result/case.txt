@@ -1,0 +1,9 @@
+# A Declare that gives a String (0.0.261; the owner's choice, 2026-12-18): the address the DLL returns is read
+# as UTF-16 text up to its 0 and copied; 0 gives "". The DLL's memory stays the DLL's. VB6 takes an ANSI BSTR
+# (measured 2026-12-18). The address of an argument's new String is copied before that String is freed
+# (CharUpperW of an expression); a long text; a call as a statement; a value in a Variant and in &.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output.txt

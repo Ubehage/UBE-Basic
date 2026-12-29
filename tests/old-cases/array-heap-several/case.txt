@@ -1,0 +1,3 @@
+# Several large arrays and small variables in one procedure keep their own values.
+compiler-exit = 0
+program-exit = 12345

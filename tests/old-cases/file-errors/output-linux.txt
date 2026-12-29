@@ -1,0 +1,30 @@
+empty path 75
+folder input 75
+folder output 75
+missing 53
+no folder 76
+bad name 52
+number 0 52
+number 513 52
+number 512 0
+print 512 0
+open 0
+number in use 55
+output twice 55
+output then input 55
+line input on output 54
+input twice 0
+input then append 55
+print on input 54
+line input one 0
+past the end 62
+locked 0
+eof closed 52
+lof closed 52
+loc closed 52
+print closed 52
+line input closed 52
+close 513 52
+close -1 52
+close 0 512 7 0
+freefile 256 67, range 1: 256

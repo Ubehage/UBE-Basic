@@ -1,0 +1,23 @@
+Empty: IsNumeric=True IsDate=False err=0
+Null: IsNumeric=False IsDate=False err=0
+Int 5: IsNumeric=True IsDate=False err=0
+Byte 5: IsNumeric=True IsDate=False err=0
+Dbl 2.5: IsNumeric=True IsDate=False err=0
+Cur 2: IsNumeric=True IsDate=False err=0
+True: IsNumeric=True IsDate=False err=0
+Date: IsNumeric=False IsDate=True err=0
+Str 12: IsNumeric=True IsDate=False err=0
+Str sp12sp: IsNumeric=True IsDate=False err=0
+Str empty: IsNumeric=False IsDate=False err=0
+Str abc: IsNumeric=False IsDate=False err=0
+Str &H10: IsNumeric=True IsDate=False err=0
+Str 1e5: IsNumeric=True IsDate=False err=0
+Str -3: IsNumeric=True IsDate=False err=0
+Str 12abc: IsNumeric=False IsDate=False err=0
+Str 2001-01-02: IsNumeric=False IsDate=True err=0
+Str True: IsNumeric=False IsDate=False err=0
+Str &O17: IsNumeric=True IsDate=False err=0
+Str +4: IsNumeric=True IsDate=False err=0
+typed: IsNumeric(5)=True IsNumeric("5")=True IsDate(5)=False IsNumeric(N)=False
+typed: IsDate(D)=True IsNumeric(D)=False IsNumeric(S)=False IsDate(N)=False
+consts: 0 1 2 3 4 5 6 7 8 9 10 11 12 13 14 17 20 36 8192 Long

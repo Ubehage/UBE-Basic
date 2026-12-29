@@ -1,0 +1,3 @@
+# Call Abs(-1): not even with Call (VB6: Syntax error). (0.0.139)
+compiler-exit = 1
+message = {source}(5,8): error: Abs gives a value; it cannot be a statement (VB6: Syntax error). Use its value, as in X = Abs(...).

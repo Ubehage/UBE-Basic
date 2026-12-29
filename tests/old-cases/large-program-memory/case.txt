@@ -1,0 +1,14 @@
+# A program of 2000 Functions (about 36,000 lines, 110 MB of IR). The 32-bit seed ran out of its 2 GB address
+# space: "Internal error 14 in UBE: Out of string space" (0.0.201), because the IR was joined into one String
+# with five & (a whole copy for each) and passed ByVal twice more (T34 b2, measured 2026-12-16: peak 1516 MB, the
+# largest free block 208 MB). Since 0.0.202 the IR stays in pieces written straight to the file (peak 911 MB).
+# 3000 Functions: peak 1302 MB. Format$ with "0" has no separator, so the output is the same on every PC (Format
+# follows the PC's settings). Values worked out by hand.
+source-head = head.txt
+source-prefix = line.txt
+source-prefix-repeat = 2000
+source-prefix-numbered = yes
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+time-limit = 120000

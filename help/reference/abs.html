@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/abs.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Abs - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/abs.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Numbers</p>
+<header class="page-head"><h1>Abs</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the absolute value of a number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Abs(number)</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>Any number, or a string that represents a number.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The result has the type of <code>number</code>. For a string, the result is a <a href="../reference/double.html">Double</a>; for a <a href="../reference/boolean.html">Boolean</a>, it is an <a href="../reference/integer.html">Integer</a>. If <code>number</code> is Null, the result is Null.</li>
+<li>The smallest value of a whole number type has no positive counterpart in that type. <code>Abs</code> of an Integer variable with the value -32768 therefore raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). If the value is stored in a <a href="../reference/variant.html">Variant</a>, the result has a larger type instead.</li>
+<li>If <code>number</code> is a string that does not represent a number, <code>Abs</code> raises error 13 (Type mismatch).</li>
+<li><code>Abs(a - b)</code> is the difference between two numbers, regardless of which is larger.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program compares measured temperatures with the desired temperature.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Wanted As Double, Item As Variant
+
+    Console.Show
+    Wanted = 21
+    For Each Item In Array(20.5, 24, 17.5)
+        ' The deviation, whether too warm or too cold
+        Console.WriteText Item &amp; " degrees is " &amp; Abs(Item - Wanted) &amp; " off"
+        If Abs(Item - Wanted) &gt; 3 Then Console.WriteText " - check it!"
+        Console.WriteLine
+    Next Item
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>20.5 degrees is 0.5 off
+24 degrees is 3 off
+17.5 degrees is 3.5 off - check it!</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/sgn.html">Sgn</a><a href="../reference/int.html">Int</a><a href="../reference/round.html">Round</a><a href="../library/numbers.html">Numeric functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/numbers.html">&larr; Numeric functions</a><a class="next" href="../reference/sgn.html">Sgn &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# One String passed twice, and a Public String passed ByRef and changed by its name (VB6, measured: Both A=x B=s, TwoRefs x x, RefGlobal sees the change).
+compiler-exit = 0
+no-message = yes
+program-exit = 63

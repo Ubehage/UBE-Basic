@@ -1,0 +1,5 @@
+# Arrays of UBE's wider types stored into a Variant (0.0.174): LongLong (and LongPtr, a LongLong in 64 bits) 8212,
+# Long128 8320 (vbLong128 128 + 8192).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

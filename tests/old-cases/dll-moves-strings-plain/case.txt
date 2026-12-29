@@ -1,0 +1,7 @@
+# A DLL that moves the Strings it got from one place to another, in a program without callbacks (0.0.288): each
+# place gets a String of its own with the text the DLL put there, the others keep theirs, nothing is freed twice.
+# A record over another, a String over another and over itself, elements of an array; 10000 times.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

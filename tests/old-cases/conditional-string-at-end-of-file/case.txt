@@ -1,0 +1,4 @@
+# A String in #Const whose doubled quote is the last character of the file has no closing quote (a false block
+# before it is never read).
+compiler-exit = 1
+message = {source}(7,12): error: This string has no closing quote.

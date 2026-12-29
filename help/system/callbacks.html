@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-doc-path="system/callbacks.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Callbacks - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#system/callbacks.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
+<header class="page-head"><h1>Callbacks</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Let a system function call a procedure of your program.</p>
+<!-- body -->
+<section id="overview">
+<p>A <a href="../about/glossary.html#callback">callback</a> is a procedure of your program that a system function calls. A sort function, for example, calls it to compare two values, and an enumeration function calls it once for each item. The program passes the address of the procedure as an argument. To use a callback:</p>
+<ol>
+<li>Write a procedure in a standard module with exactly the parameters that the documentation of the function specifies.</li>
+<li>In the <code>Declare</code> statement of the function, declare the parameter for the callback as <code>ByVal ... As LongPtr</code>.</li>
+<li>In the call, pass the address of the procedure with <a href="../reference/addressof.html">AddressOf</a>.</li>
+</ol>
+</section>
+<section><h2 id="sort">A comparison callback</h2>
+<p>The C library has a sort function on both Windows and Linux. The function does not know the type of the values, so it calls <code>CompareLongs</code> with two of them at a time. The callback returns a negative number if the first value belongs before the second, 0 if they are equal, and a positive number otherwise.</p>
+<pre data-example="sort"><code>Option Console
+Option Explicit
+
+#If Linux Then
+Private Declare Sub qsort Lib "libc.so.6" _
+    (First As Any, ByVal Count As LongPtr, ByVal Size As LongPtr, _
+    ByVal Compare As LongPtr)
+#Else
+Private Declare Sub qsort Lib "msvcrt" _
+    (First As Any, ByVal Count As LongPtr, ByVal Size As LongPtr, _
+    ByVal Compare As LongPtr)
+#End If
+
+' Called by qsort. ByRef, because qsort passes addresses.
+Function CompareLongs(A As Long, B As Long) As Long
+    CompareLongs = Sgn(A - B)
+End Function
+
+Sub Main()
+    Dim Ages As Variant, Sorted(0 To 4) As Long, i As Long
+
+    Console.Show
+    Ages = Array(41, 7, 68, 23, 7)
+    For i = 0 To 4: Sorted(i) = Ages(i): Next i
+    qsort Sorted(0), 5, LenB(Sorted(0)), AddressOf CompareLongs
+    For i = 0 To 4: Console.WriteText Sorted(i) &amp; " ": Next i
+    Console.WriteLine
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="sort"><code>7 7 23 41 68</code></pre>
+</section>
+<section><h2 id="list">An enumeration callback</h2>
+<p><code>EnumWindows</code> calls the callback once for every window on the desktop. It passes on one value that the caller chooses, here the address of a counter, so the callback can declare the counter as a <code>ByRef</code> parameter. The return value of the callback determines whether the enumeration continues (1) or stops (0).</p>
+<pre data-example="list" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Declare Function EnumWindows Lib "user32" _
+    (ByVal Callback As LongPtr, ByVal Extra As LongPtr) As Long
+Private Declare Function IsWindowVisible Lib "user32" _
+    (ByVal hWnd As LongPtr) As Long
+
+Function CountVisible(ByVal hWnd As LongPtr, Counter As Long) As Long
+    If IsWindowVisible(hWnd) &lt;&gt; 0 Then Counter = Counter + 1
+    CountVisible = 1                    ' continue
+End Function
+
+Sub Main()
+    Dim Visible As Long
+
+    Console.Show
+    EnumWindows AddressOf CountVisible, VarPtr(Visible)
+    Console.WriteLine Visible &amp; " windows are visible"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="list" data-varies><code>14 windows are visible</code></pre>
+</section>
+<section><h2 id="rules">Rules</h2>
+<ul>
+<li><strong>The parameters must match.</strong> Neither the compiler nor the system can check this. A missing <code>ByVal</code>, or a Long instead of a LongPtr, causes wrong values or a crash.</li>
+<li><strong>Only some types are allowed.</strong> Parameters can be numbers, Booleans, and user-defined types without Strings, objects or dynamic arrays. A string is received as an address in a LongPtr. The return type must be a number or a Boolean; a Sub returns nothing.</li>
+<li><strong>Handle errors in the callback.</strong> An error cannot be passed back through the code of the system. If the callback does not handle it, the program terminates with an error message, even if the procedure that called the system function has an <a href="../reference/on-error.html">On Error</a> statement.</li>
+<li><strong>A callback can run on another thread.</strong> Some functions call it later, on a <a href="../threads/index.html">thread</a> of their own. This is supported, but shared variables then require a <a href="../threads/sharing.html">lock</a>.</li>
+<li><strong>Return quickly.</strong> The system function waits until the callback returns. A slow callback delays the function, and sometimes other programs as well.</li>
+</ul>
+</section>
+<section><h2 id="methods">Callbacks and objects</h2>
+<p>A callback cannot be a method of a class, because system functions do not support objects. Use a procedure in a standard module that calls the method. It can find the object through a module-level variable, or through the value that the system function passes on, for example the index of the object in a <a href="../reference/collection.html">Collection</a>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/addressof.html">AddressOf</a><a href="../reference/declare.html">Declare</a><a href="../system/passing-values.html">Passing arguments to a DLL</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../system/passing-values.html">&larr; Passing arguments to a DLL</a><a class="next" href="../reference/addressof.html">AddressOf &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

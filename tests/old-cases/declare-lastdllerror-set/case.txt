@@ -1,0 +1,4 @@
+# Err.LastDllError can only be read.
+compiler-exit = 1
+message = {source}(2,7): error:
+message = LastDllError

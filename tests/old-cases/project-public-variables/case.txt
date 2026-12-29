@@ -1,0 +1,4 @@
+# Public and Global variables of other modules (VB6: Global is Public).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 45

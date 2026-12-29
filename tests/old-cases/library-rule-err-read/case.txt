@@ -1,0 +1,9 @@
+# Inside the library Err means what it means in VB6 code (0.0.302): a procedure with On Error and no error
+# of its own yet reads 0, while Err still holds its caller's error, which it keeps. A read where no On Error of the
+# procedure's own surely ran before would give what its caller left: the program's error, kept by a library caller,
+# where VB6 code reads 0 (or that caller's own error). So library code may read Err only after an On Error that every
+# way to the read passes (in an earlier build of 0.0.302 only in a procedure whose first statement is On Error): here there is
+# none, and the compile stops with an internal error.
+compiler-exit = 2
+library = lib
+message = Calc.bas(5,13): error: Internal error in UBE: the library can read Err only after an On Error that every way to the read passes (a built-in keeps the program's Err).

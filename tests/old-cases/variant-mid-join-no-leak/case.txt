@@ -1,0 +1,4 @@
+# The Mid statement on Variants and Join of Variant arrays free their Strings, also when they fail (0.0.106).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

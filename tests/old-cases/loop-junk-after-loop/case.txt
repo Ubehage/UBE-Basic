@@ -1,0 +1,3 @@
+# Something else after Loop.
+compiler-exit = 1
+message = {source}(3,8): error:

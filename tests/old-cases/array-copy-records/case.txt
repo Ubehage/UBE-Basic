@@ -1,0 +1,4 @@
+# An array of records is copied deeply: their Strings and dynamic arrays too; the old ones are given back.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,9 @@
+# Calls of an object's procedures as statements after an element, a call or a record member (A(1).Run,
+# A(1).Rename x, !, Make(t).Run, R.First.Run): a temporary ends after its statement; an object stays while
+# its procedure runs, also when that procedure lets go of the element or record member that held it; Nothing
+# is error 91, an index outside the bounds error 9 (VB6, measured 2026-12-12, this program with a Console
+# module that writes a file).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

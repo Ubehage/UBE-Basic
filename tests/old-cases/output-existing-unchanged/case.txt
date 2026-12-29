@@ -1,0 +1,4 @@
+# A source with an error: an existing output program stays unchanged.
+output = existing
+compiler-exit = 1
+message = {source}

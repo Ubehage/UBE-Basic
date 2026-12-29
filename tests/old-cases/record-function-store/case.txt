@@ -1,0 +1,8 @@
+# A store into a member of a Function's record, with and without parentheses, an index, a whole member
+# record, Set into an object member, a call that fails and an index out of bounds: VB6 calls the Function,
+# works out the index (error 9 there), then the value, and the store goes nowhere (VB6's output, measured
+# 2026-12-18). Refused until 0.0.255.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

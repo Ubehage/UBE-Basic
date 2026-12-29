@@ -1,0 +1,4 @@
+# When the second large array gets no memory, the first is given back: 20 failed calls, then one that fits.
+compiler-exit = 0
+program-exit = 2001
+program-memory-limit = 100

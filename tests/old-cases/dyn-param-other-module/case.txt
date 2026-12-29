@@ -1,0 +1,5 @@
+# Array parameters of a procedure in another module, called with and without the module's name, with a local
+# array and that module's Public one (also with its module's name).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1055

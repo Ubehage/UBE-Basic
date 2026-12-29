@@ -1,0 +1,4 @@
+# CStr of a String gives the same String, a copy of its own (VB6; since 0.0.147, refused before).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

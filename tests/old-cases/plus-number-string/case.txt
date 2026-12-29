@@ -1,0 +1,4 @@
+# A number + a String reads the String as a number (0.0.279, VB6; refused until then): 5 + "1" is 6.
+compiler-exit = 0
+no-message = yes
+program-exit = 6

@@ -1,0 +1,4 @@
+# A With on an element of a dynamic array left by Err.Raise unlocks the array as the procedure ends; left by
+# GoTo, the array stays locked until the procedure ends (VB6, measured 2026-12-09: error 10 in between).
+compiler-exit = 0
+program-exit = 54106

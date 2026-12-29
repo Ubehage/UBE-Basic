@@ -1,0 +1,9 @@
+Name="LateCalls"
+Startup="Sub Main"
+Module=LateCalls; LateCalls.bas
+Module=LateCalls2; LateCalls2.bas
+Class=LateThing; LateThing.cls
+Class=LatePlain; LatePlain.cls
+Module=Report; ../../vb6-lang/measure/m131-late-binding/Report.bas
+CondComp="UBE = -1"
+Console=Yes

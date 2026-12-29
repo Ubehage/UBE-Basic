@@ -1,0 +1,4 @@
+# An Enum variable passed ByRef to a Byte (VB6: ByRef argument type mismatch).
+compiler-exit = 1
+message = {source}(10,5): error:
+message = ByRef

@@ -1,0 +1,4 @@
+# A program's own Function Abs wins over the library's.
+compiler-exit = 0
+no-message = yes
+program-exit = 99

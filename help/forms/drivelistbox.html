@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/drivelistbox.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DriveListBox - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drivelistbox.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>DriveListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A list of the drives of the computer.</p>
+<!-- body -->
+<section id="overview">
+<p>A DriveListBox is a drop-down list of the drives of the computer. Combined with a <a href="../forms/dirlistbox.html">DirListBox</a> and a <a href="../forms/filelistbox.html">FileListBox</a>, it lets the user select a file.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Drive</code></td><td>String</td><td>The selected drive as it is displayed in the list, for example <code>c: [System]</code>, or <code>c:</code> if the drive has no volume label. At first, the drive of the <a href="../about/glossary.html#current-folder">current folder</a>.</td></tr>
+<tr><td><code>List(Index)</code></td><td>String</td><td>The text of an item. Read-only.</td></tr>
+<tr><td><code>ListCount</code>, <code>ListIndex</code>, <code>TopIndex</code></td><td>Long</td><td>The number of items, the index of the selected item and the index of the first visible item. See <a href="../forms/list-members.html">List members</a>.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Change()</code></td><td>The user or the program selects a different drive. While the list is open, moving through it raises no event.</td></tr>
+<tr><td><code>Scroll()</code></td><td>The open list is scrolled.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code>, <code>hWnd</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>Validate</code></td><td>Control the <a href="../about/glossary.html#focus">focus</a> and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code></td><td>Set the colors. <code>Appearance</code> is stored, but the border is always three-dimensional. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
+<tr><td><code>MousePointer</code>, <code>MouseIcon</code></td><td>Set the shape of the pointer over the control. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDrag</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Connecting the three file controls</h3>
+<p>Two event procedures connect the three controls:</p>
+<pre><code>Private Sub Drive1_Change()
+    Dir1.Path = Drive1.Drive
+End Sub
+
+Private Sub Dir1_Change()
+    File1.Path = Dir1.Path
+End Sub</code></pre>
+<p>If the drive contains no disk, <a href="../tables/error-numbers.html">error 76</a> (Path not found) is raised in the first procedure. Handle it there with <a href="../reference/on-error.html">On Error</a>.</p>
+<h3>Setting the Drive property</h3>
+<ul>
+<li>Only the first letter is significant: <code>"d"</code>, <code>"D:"</code> and <code>"D:\Music"</code> all select drive D.</li>
+<li>If the drive does not exist, <a href="../tables/error-numbers.html">error 68</a> (Device unavailable) is raised. An empty string raises error 380 (Invalid property value).</li>
+<li>Selecting the drive that is already selected raises no event.</li>
+<li><code>Drive</code> is the <a href="../about/glossary.html#default-member">default member</a>. Setting <code>ListIndex</code> also changes <code>Drive</code>.</li>
+<li>The list is not updated automatically when a drive is connected or removed. Call <code>Refresh</code> to read the drives again.</li>
+<li>An icon in front of each item shows the type of the drive.</li>
+<li>There is no <code>Click</code> event and, as in VB6, there are no mouse events.</li>
+</ul>
+<h3>Linux</h3>
+<p>Forms are not yet implemented on Linux. The following behavior is planned: Linux has no drive letters. The list displays <code>/</code>, followed by the mount points of other disks and network folders. Assigning any drive letter to <code>Drive</code> selects <code>/</code>, and assigning a path selects the disk that contains it. <code>Dir1.Path = Drive1.Drive</code> works without changes. Code that extracts the first character of <code>Drive</code> obtains <code>/</code>.</p>
+<h3 id="missing">Not yet implemented</h3>
+<p><code>ShowWhatsThis</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program counts the folders and files in the root folder of the selected drive. If the drive contains no disk, for example an empty DVD drive, the program displays a message and selects the previous drive again.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FDrives.Show
+End Sub</code></pre>
+<p class="file-name">FDrives.frm</p>
+<pre data-example="main" data-file="FDrives.frm"><code>VERSION 5.00
+Begin VB.Form FDrives
+   Caption         =   "Drives"
+   ClientHeight    =   1800
+   ClientWidth     =   4800
+   StartUpPosition =   2
+   Begin VB.DriveListBox drvAll
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   4320
+   End
+   Begin VB.Label lblInfo
+      Height          =   720
+      Left            =   240
+      TabIndex        =   1
+      Top             =   840
+      Width           =   4320
+   End
+End
+Attribute VB_Name = "FDrives"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Last As String      ' the drive that was read successfully
+
+Private Sub Form_Load()
+    Last = drvAll.Drive
+    ShowDrive
+End Sub
+
+Private Sub drvAll_Change()
+    On Error GoTo NotReady
+    ShowDrive
+    Last = drvAll.Drive
+    Exit Sub
+
+NotReady:
+    MsgBox "Drive " &amp; drvAll.Drive &amp; " is not ready.", vbExclamation
+    drvAll.Drive = Last     ' causes another Change event
+End Sub
+
+Private Sub ShowDrive()
+    Dim Root As String, Entry As String
+    Dim Folders As Long, Files As Long
+
+    Root = Left$(drvAll.Drive, 1) &amp; ":\"
+    ' GetAttr raises an error if the drive contains no disk
+    If (GetAttr(Root) And vbDirectory) = 0 Then Exit Sub
+    Entry = Dir$(Root &amp; "*", vbDirectory)
+    Do While Entry &lt;&gt; ""
+        If (GetAttr(Root &amp; Entry) And vbDirectory) &lt;&gt; 0 Then
+            Folders = Folders + 1
+        Else
+            Files = Files + 1
+        End If
+        Entry = Dir$
+    Loop
+    lblInfo.Caption = drvAll.ListCount &amp; " drives" &amp; vbCrLf &amp; _
+        Root &amp; " contains " &amp; Folders &amp; " folders and " &amp; Files &amp; " files."
+End Sub</code></pre>
+<p>The window displays the number of drives, and the number of folders and files in the root folder of the current drive. Hidden and system files are not counted, because <code>Dir$</code> does not return them.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/dirlistbox.html">DirListBox</a><a href="../forms/filelistbox.html">FileListBox</a><a href="../reference/curdir.html">CurDir</a><a href="../platforms/paths.html">Paths and files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/line-control.html">&larr; Line control</a><a class="next" href="../forms/dirlistbox.html">DirListBox &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

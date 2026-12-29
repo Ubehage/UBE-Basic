@@ -1,0 +1,15 @@
+Type=Exe
+Reference=*\G{00020430-0000-0000-C000-000000000046}#2.0#0#C:\Windows\SysWOW64\stdole2.tlb#OLE Automation
+Module=ResUse; ResUse.bas
+Form=ResForm.frm
+ResFile32="ResUse.res"
+IconForm="ResForm"
+Startup="Sub Main"
+ExeName32="ResUse.exe"
+Name="ResProject"
+MajorVer=1
+MinorVer=2
+RevisionVer=3
+VersionComments="The project's own version"
+CompilationType=0
+MaxNumberOfThreads=1

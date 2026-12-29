@@ -1,0 +1,4 @@
+# A Function with its module in front passes a copy of its value ByRef (VB6: compiles).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

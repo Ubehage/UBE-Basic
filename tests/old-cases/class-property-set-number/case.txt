@@ -1,0 +1,4 @@
+# Property procedures (T19.12 step 3): The value of a Property Set must be an object or a Variant (VB6: ... an invalid Set final parameter).
+source = Program.UBE
+compiler-exit = 1
+message = Class1.cls(8,32): error: The value of a Property Set is an object: its last parameter is declared As <class> or As Variant (VB6: Definitions of property procedures for the same property are inconsistent, or property procedure has an optional parameter, a ParamArray, or an invalid Set final parameter).

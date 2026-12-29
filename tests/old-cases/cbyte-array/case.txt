@@ -1,0 +1,3 @@
+# CByte of a whole array: an element is needed. (0.0.138)
+compiler-exit = 1
+message = Program.bas(8,13): error: A is an array; use one of its elements, as in A(1) (VB6: Type mismatch).

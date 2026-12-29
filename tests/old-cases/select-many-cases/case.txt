@@ -1,0 +1,5 @@
+# 3000 Cases in one Select Case. Limit 4 s since 0.0.82 (it took 6.9 s with the seed, over 10 s self-built: the hash of
+# the error exits' labels used only their first part, which all of a Select's share).
+compiler-exit = 0
+program-exit = 10
+time-limit = 4000

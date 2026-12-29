@@ -1,0 +1,3 @@
+# Mod without a value before it.
+compiler-exit = 1
+message = {source}(2,10): error:

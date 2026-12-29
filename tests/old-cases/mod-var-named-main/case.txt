@@ -1,0 +1,4 @@
+# A module variable named Main (VB6: Ambiguous name detected).
+compiler-exit = 1
+message = {source}(1,5): error:
+message = Main

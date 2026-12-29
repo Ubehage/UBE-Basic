@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/callnew.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CallNew - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/callnew.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../threads/index.html">Threads</a></p>
+<header class="page-head"><h1>CallNew</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Calls a procedure on a new thread.</p>
+<!-- body -->
+<section id="overview">
+<p>Runs a procedure on a new <a href="../about/glossary.html#thread">thread</a>. Execution of the calling code continues immediately, at the same time as the new thread.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>CallNew procedure[(arguments)]
+Set thread = CallNew procedure[(arguments)]</code></pre>
+<dl>
+<dt><code>procedure</code></dt><dd>A Sub or Function of the program, a method of an object (<code>Printer1.Run</code>), or a function declared with <a href="../reference/declare.html">Declare</a>.</dd>
+<dt><code>arguments</code></dt><dd>The arguments of the procedure, always in parentheses. The thread receives copies.</dd>
+<dt><code>thread</code></dt><dd>A variable declared <code>As Thread</code>. Use it to wait for the thread and retrieve its result. See <a href="../reference/thread.html">Thread object</a>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The arguments are evaluated first, on the thread that executes <code>CallNew</code>. An error in their evaluation is raised on that thread.</li>
+<li>Numbers, strings, arrays and user-defined types are copied, even for a <a href="../reference/byval-byref.html">ByRef</a> parameter, so the thread never changes the caller's variable. Objects are not copied: both threads use the same object.</li>
+<li><a href="../reference/optional.html">Optional</a>, <a href="../reference/paramarray.html">ParamArray</a> and <a href="../reference/named-arguments.html">named arguments</a> work as in any other call.</li>
+<li>If the procedure is a method, its object is kept in memory until the thread has ended.</li>
+<li>If <code>CallNew</code> is used as a statement, there is no Thread object. An error that the procedure does not handle is then reported as an <a href="../about/glossary.html#unhandled-error">unhandled error</a> and terminates the program.</li>
+<li>The program does not terminate until all its threads have ended. Only <a href="../reference/end.html">End</a> stops running threads.</li>
+<li><code>CallNew</code> is a keyword. It cannot be used as the name of a variable or procedure.</li>
+</ul>
+<h3>Not yet implemented</h3>
+<p>A method call through a variable declared <code>As Object</code> or <code>As Variant</code> causes the compiler error "CallNew needs an object whose class is known". Assign the object to a variable of its class first, or start a small Sub that calls the method.</p>
+<h3>Differences from VB6</h3>
+<p>VB6 has no statement that starts a thread. The syntax of <code>CallNew</code> is that of <a href="../reference/call.html">Call</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the cost of two orders at the same time. The orders are passed as arrays, so each thread receives its own copy.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function OrderTotal(Prices() As Double, _
+    Optional ByVal Discount As Double) As Double
+    Dim i As Long
+
+    For i = LBound(Prices) To UBound(Prices)
+        OrderTotal = OrderTotal + Prices(i)
+    Next i
+    OrderTotal = OrderTotal * (1 - Discount)
+End Function
+
+Sub Main()
+    Dim Books(1 To 2) As Double, Tools(1 To 3) As Double
+    Dim BookJob As Thread, ToolJob As Thread
+
+    Console.Show
+    Books(1) = 12.5: Books(2) = 20
+    Tools(1) = 100: Tools(2) = 50: Tools(3) = 50
+    Set BookJob = CallNew OrderTotal(Books)
+    Set ToolJob = CallNew OrderTotal(Tools, Discount:=0.1)
+    BookJob.Wait
+    ToolJob.Wait
+    Console.WriteLine "Books: " &amp; BookJob.Result
+    Console.WriteLine "Tools: " &amp; ToolJob.Result
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Books: 32.5
+Tools: 180</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../threads/starting.html">Starting threads and waiting for them</a><a href="../threads/sharing.html">Sharing data between threads</a><a href="../reference/thread.html">Thread object</a><a href="../reference/call.html">Call</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../threads/sharing.html">&larr; Sharing data between threads</a><a class="next" href="../reference/thread.html">Thread object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

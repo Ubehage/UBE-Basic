@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/textbox.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TextBox - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/textbox.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>TextBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Lets the user enter and edit text.</p>
+<!-- body -->
+<section id="overview">
+<p>A TextBox lets the user enter and edit text in one or more lines. The program reads and sets the text through the <code>Text</code> property.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Text</code></td><td>String</td><td>The entire text of the text box.</td></tr>
+<tr><td><code>MultiLine</code></td><td>Boolean</td><td>True: the text box can contain several lines. Can be set only in the form file.</td></tr>
+<tr><td><code>ScrollBars</code></td><td>Integer</td><td>The scroll bars of a multiline text box: 0 none, 1 horizontal, 2 vertical, 3 both. Can be set only in the form file.</td></tr>
+<tr><td><code>MaxLength</code></td><td>LongLong</td><td>The maximum number of characters. 0: no maximum is set.</td></tr>
+<tr><td><code>PasswordChar</code></td><td>String</td><td>A character that is displayed in place of each character entered. An empty string displays the text itself.</td></tr>
+<tr><td><code>Locked</code></td><td>Boolean</td><td>True: the user can read, select and copy the text, but not change it.</td></tr>
+<tr><td><code>Alignment</code></td><td>Integer</td><td>The alignment of the text: 0 left, 1 right, 2 centered. See <a href="../forms/control-constants.html">Control constants</a>.</td></tr>
+<tr><td><code>BorderStyle</code></td><td>Integer</td><td>0: no border. 1: a border.</td></tr>
+<tr><td><code>HideSelection</code></td><td>Boolean</td><td>True: selected text is highlighted only while the text box has the focus. Can be set only in the form file.</td></tr>
+</tbody>
+</table>
+<h3>Selection properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>SelStart</code></td><td>LongLong</td><td>The number of characters before the selection, or before the cursor if no text is selected. 0 is the start of the text.</td></tr>
+<tr><td><code>SelLength</code></td><td>LongLong</td><td>The number of selected characters.</td></tr>
+<tr><td><code>SelText</code></td><td>String</td><td>The selected text. Assigning a string replaces the selection, or inserts the string at the cursor if no text is selected.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Change()</code></td><td>The text changes because the user types, pastes or deletes, or because the program sets it.</td></tr>
+<tr><td><code>KeyPress(KeyAscii As Integer)</code></td><td>The user types a character. Set <code>KeyAscii</code> to 0 to reject the character, or to another character code to replace it. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+<tr><td><code>Validate(Cancel As Boolean)</code></td><td>The text box is about to lose the focus. Set <code>Cancel</code> to True to keep the focus. See <a href="../forms/validation.html">Validating input</a>.</td></tr>
+<tr><td><code>Click()</code>, <code>DblClick()</code></td><td>The user clicks or double-clicks the text box. See <a href="../forms/change-click-scroll.html">Change, Click and Scroll</a>.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code>, <code>hWnd</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code></td><td>Control the <a href="../about/glossary.html#focus">focus</a> and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. <code>RightToLeft</code> is stored, but has no effect yet. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>KeyDown</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDrag</code>, <code>OLEDragMode</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Text</code> is the <a href="../about/glossary.html#default-member">default member</a>: <code>txtCity = "Paris"</code> sets the text.</li>
+<li>The text is <a href="../about/glossary.html#unicode">Unicode</a> and can contain the characters of every language.</li>
+<li>The defaults are an empty <code>Text</code>, <code>BorderStyle</code> 1 and <code>HideSelection</code> True; the other properties listed above are 0 or False. If the form file contains no <code>Text</code> line for a text box, the text box is empty.</li>
+<li>The value of <code>Text</code> is always a string. To convert it to a number, use <a href="../reference/isnumeric.html">IsNumeric</a> and <a href="../reference/cdbl.html">CDbl</a>. Without the test, <code>CDbl("abc")</code> raises error 13.</li>
+<li><code>MaxLength</code> also truncates strings that the program assigns. A negative value raises <a href="../tables/error-numbers.html">error 380</a>.</li>
+<li><code>PasswordChar</code> accepts at most one character; a longer string raises error 380. It has no effect in a multiline text box.</li>
+</ul>
+<h3>Multiline text boxes</h3>
+<p>To let the user enter several lines, set <code>MultiLine</code> to True in the form file.</p>
+<ul>
+<li>Lines are separated by the two characters <code>vbCrLf</code>. <a href="../reference/split.html">Split</a> returns the lines as an array: <code>Split(txtNote.Text, vbCrLf)</code>.</li>
+<li>A single <code>vbLf</code> is preserved, but does not start a new line on the screen. Replace it with <code>vbCrLf</code> before you display a text file that contains it.</li>
+<li>Long lines are wrapped between words, unless the text box has a horizontal scroll bar.</li>
+<li>Enter starts a new line if the form has no <a href="../forms/commandbutton.html">default button</a>. Otherwise, Enter activates the default button.</li>
+</ul>
+<h3>Change event</h3>
+<p><code>Change</code> occurs once for each change, including assignments to <code>Text</code> and <code>SelText</code> by the program. It does not occur if the new text is identical to the old text. If a <code>Change</code> procedure sets the text of its own text box, <code>Change</code> is raised again. Assign the text there only if it has to be different.</p>
+<h3>Selecting text</h3>
+<ul>
+<li>Setting <code>SelStart</code> moves the cursor and clears the selection. Set <code>SelStart</code> first, and then <code>SelLength</code>.</li>
+<li>Values beyond the end of the text are reduced to the end of the text. A negative value raises error 380.</li>
+<li>To select the entire text, set <code>txtCity.SelStart = 0</code> and then <code>txtCity.SelLength = Len(txtCity.Text)</code>. In the <code>GotFocus</code> procedure, this lets the user replace the old text by typing.</li>
+<li>To append text, set <code>SelStart</code> to <code>Len(txtLog.Text)</code> and assign the new text to <code>SelText</code>. This is faster than <code>txtLog.Text = txtLog.Text &amp; ...</code>, and the text box scrolls to the new text.</li>
+</ul>
+<h3>Drag and drop</h3>
+<p>If <code>OLEDragMode</code> is 1, the user can drag the selected text to another control or program. If <code>OLEDropMode</code> is 2, the text box inserts dropped text itself, without code. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</p>
+<h3>Differences from VB6</h3>
+<ul>
+<li><code>SelStart</code>, <code>SelLength</code> and <code>MaxLength</code> are LongLong instead of Long.</li>
+<li>Characters that are not in the <a href="../about/glossary.html#code-page">code page</a> of the computer are preserved.</li>
+</ul>
+<h3 id="missing">Not yet implemented</h3>
+<p><code>ShowWhatsThis</code>, the <a href="../forms/data-members.html">data binding</a> members (<code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code>), and the <a href="../forms/dde.html">DDE</a> members.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program is a small notepad. It counts the words while you type, and encloses the selected text in quotation marks when you click Quote.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="notes" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FNote.Show
+End Sub</code></pre>
+<p class="file-name">FNote.frm</p>
+<pre data-example="notes" data-file="FNote.frm"><code>VERSION 5.00
+Begin VB.Form FNote
+   Caption         =   "Notes"
+   ClientHeight    =   3600
+   ClientWidth     =   6000
+   StartUpPosition =   2
+   Begin VB.TextBox txtNote
+      Height          =   2655
+      Left            =   120
+      MultiLine       =   -1
+      ScrollBars      =   2
+      TabIndex        =   0
+      Top             =   120
+      Width           =   5760
+   End
+   Begin VB.CommandButton cmdQuote
+      Caption         =   "&amp;Quote"
+      Height          =   375
+      Left            =   120
+      TabIndex        =   1
+      Top             =   3000
+      Width           =   1215
+   End
+   Begin VB.Label lblCount
+      Alignment       =   1
+      Caption         =   "0 words"
+      Height          =   255
+      Left            =   3840
+      TabIndex        =   2
+      Top             =   3060
+      Width           =   2040
+   End
+End
+Attribute VB_Name = "FNote"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub txtNote_Change()
+    Dim Piece As Variant
+    Dim Words As Long
+
+    ' A line break separates two words, like a space
+    For Each Piece In Split(Replace(txtNote.Text, vbCrLf, " "), " ")
+        If Piece &lt;&gt; "" Then Words = Words + 1
+    Next
+    lblCount.Caption = Words &amp; " words"
+End Sub
+
+Private Sub cmdQuote_Click()
+    ' Assigning to SelText replaces the selected text
+    txtNote.SelText = """" &amp; txtNote.SelText &amp; """"
+    ' Return the focus, so that the user can continue typing
+    txtNote.SetFocus
+End Sub</code></pre>
+<p>The window contains a large text box. Type a few lines: the number of words is updated at the bottom right. Select a word and click Quote: the word is enclosed in quotation marks.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/label.html">Label</a><a href="../forms/validation.html">Validating input</a><a href="../forms/keyboard-events.html">Keyboard events</a><a href="../forms/control-constants.html">Control constants</a><a href="../reference/val.html">Val</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/label.html">&larr; Label</a><a class="next" href="../forms/commandbutton.html">CommandButton &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

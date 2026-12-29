@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/debug.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Debug object - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/debug.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Debugging and assembly</p>
+<header class="page-head"><h1>Debug object</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Prints values and checks assertions in debug builds.</p>
+<!-- body -->
+<section id="overview">
+<p>The <code>Debug</code> object provides output and checks for use during development. They are active only in a <a href="../compiler/debug-builds.html">debug build</a>, which is created with the compiler option <code>-debug</code>.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Debug.Print [value] [; | ,] [value] ...
+Debug.Assert condition</code></pre>
+<dl>
+<dt><code>Debug.Print</code></dt><dd>Writes the values on one line. A value after <code>;</code> follows immediately; a value after <code>,</code> starts at the next column zone. A <code>;</code> or <code>,</code> at the end of the statement suppresses the line break.</dd>
+<dt><code>Debug.Assert</code></dt><dd>If <code>condition</code> is <code>False</code>, reports the position in the source code and terminates the program. If it is <code>True</code>, has no effect.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<table>
+<tr><th></th><th>Debug build</th><th>Ordinary build </th></tr>
+<tr><td><code>Debug.Print</code></td><td>writes the values</td><td>writes nothing, but evaluates the values</td></tr>
+<tr><td><code>Debug.Assert</code></td><td>evaluates the condition</td><td>is omitted; the condition is not evaluated</td></tr>
+</table>
+<ul>
+<li>On Windows, <code>Debug.Print</code> writes to the debug output of the system, which is not displayed in the terminal. To read it, use a debugger or a debug output viewer. On Linux, it writes to standard error, which is displayed in the terminal.</li>
+<li>If an <a href="../about/glossary.html#assertion">assertion</a> fails, the program writes "Assertion failed in" with the module, procedure and line, and then terminates as with <a href="../reference/stop.html">Stop</a>.</li>
+<li>Do not call functions with side effects in an assertion, because the condition is not evaluated in an ordinary build.</li>
+<li>Numbers are written with a leading space or minus sign and a trailing space, as with <a href="../reference/print-file.html">Print #</a>. <a href="../reference/tab-spc.html">Tab and Spc</a> are also supported.</li>
+<li>Use assertions to detect programming errors. To validate user input, use <a href="../reference/if.html">If</a> or <a href="../language/errors.html">error handling</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The function in this program requires <code>Count</code> to be greater than 0. In a debug build, the assertion reports a call that violates this requirement. The program is built with <code>-debug</code>:</p>
+<pre data-example="main" data-flags="-debug"><code>Option Console
+Option Explicit
+
+Private Function Average(ByVal Sum As Double, ByVal Count As Long) _
+        As Double
+    Debug.Assert Count &gt; 0
+    Debug.Print "Sum and count:"; Sum; Count
+    Average = Sum / Count
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine Average(12, 4)
+    Console.WriteLine Average(0, 0)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>3
+Assertion failed in Example.Average, line 6</code></pre>
+<p>Without <code>-debug</code>, the second call raises an error in the <a href="../reference/division-operator.html">division</a> instead: error 6 (Overflow).</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/debug-builds.html">Debug builds</a><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../reference/stop.html">Stop</a><a href="../compiler/command-line.html">Command line</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/compiler-constants.html">&larr; Compiler constants</a><a class="next" href="../reference/asm.html">Asm &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

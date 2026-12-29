@@ -1,0 +1,4 @@
+# Arrays of Variants (0.0.95): element stores of every kind, Variant elements copied, ReDim Preserve, Erase.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

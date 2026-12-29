@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/vartype.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>VarType - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/vartype.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Selecting and testing values</p>
+<header class="page-head"><h1>VarType</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the data type of a value as a number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>VarType(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>Any expression or variable.</dd>
+</dl>
+<p>Returns a number that identifies the data type of <code>value</code>. Compare it with the <a href="../reference/vartype-constants.html">VarType constants</a>, such as <code>vbString</code>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>For a <a href="../reference/variant.html">Variant</a>, the function returns the type of the value it contains.</li>
+<li>For an array, the result is <code>vbArray</code> (8192) plus the number of the element type: for an array of Integers, 8192 + 2 = 8194. To test only whether a value is an array, use <a href="../reference/isarray.html">IsArray</a>.</li>
+<li>For an object with a <a href="../objects/default-members.html">default member</a>, the result is the type of the value of that member, not <code>vbObject</code>. Use <a href="../reference/isobject.html">IsObject</a> to test whether a value is an object, and <a href="../reference/typename.html">TypeName</a> to get the name of its class.</li>
+<li>For an object variable that is <a href="../reference/empty-null-nothing.html">Nothing</a>, the result is <code>vbObject</code>.</li>
+<li>For a record, the result is <code>vbUserDefinedType</code> (36); for a <a href="../reference/longptr.html">LongPtr</a>, <code>vbLongLong</code> (20); for a variable of an <a href="../reference/enum.html">Enum</a> type, <code>vbLong</code> (3).</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p><code>vbLongLong</code> and <code>vbLong128</code> are not available in VB6. The sum of two Integers or Longs is a LongLong in UBE, so <code>VarType(i + j)</code> returns 20.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program contains a function that converts a value to the form in which it is written in source code: strings in quotation marks and dates between number signs.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Item As Variant
+
+    Console.Show
+    For Each Item In Array("Ann", 42, #2026-12-28#, False, Empty, 9.95)
+        Console.WriteLine Written(Item)
+    Next Item
+End Sub
+
+Function Written(ByVal Value As Variant) As String
+    Select Case VarType(Value)
+    Case vbString: Written = """" &amp; Value &amp; """"
+    Case vbDate: Written = "#" &amp; Value &amp; "#"
+    Case vbEmpty: Written = "(nothing)"
+    Case Else: Written = Value
+    End Select
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>"Ann"
+42
+#2026-12-28#
+False
+(nothing)
+9.95</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/vartype-constants.html">VarType constants</a><a href="../reference/typename.html">TypeName</a><a href="../reference/isarray.html">IsArray</a><a href="../reference/isobject.html">IsObject</a><a href="../reference/variant.html">Variant</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/typename.html">&larr; TypeName</a><a class="next" href="../reference/vartype-constants.html">VarType constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

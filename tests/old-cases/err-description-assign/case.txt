@@ -1,0 +1,5 @@
+# A description of the program's own (T17.5b; owner, 2026-12-10: "allow for full customization"); was refused
+# before 0.0.64. err-text-* test what it does.
+compiler-exit = 0
+no-message = yes
+program-exit = 0

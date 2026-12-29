@@ -1,0 +1,10 @@
+count 2 
+default: UBE second page 1  paper 9  orientation 1  track True
+a: UBE test page 2  paper 9  orientation 1  track False
+b: UBE second page 1  paper 9  orientation 2  track False
+a: UBE test page 1  paper 9  orientation 1  track False
+Printer: UBE second page 1  paper 9  orientation 2  track False
+Printer Is b: True
+Printer: UBE test page 1  paper 9  orientation 1  track False
+Printer: UBE second page 1  paper 9  orientation 1  track True
+done

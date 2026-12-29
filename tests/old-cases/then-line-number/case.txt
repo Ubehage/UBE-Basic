@@ -1,0 +1,5 @@
+# A line number after Then or Else jumps there, as GoTo does (measured in VB6, 2026-12-17; refused until
+# 0.0.230).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

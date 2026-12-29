@@ -1,0 +1,3 @@
+# ReDim without bounds after the name is refused.
+compiler-exit = 1
+message = {source}(3,10): error:

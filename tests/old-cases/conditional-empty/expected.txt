@@ -1,0 +1,3 @@
+Empty is empty string
+Empty is 0
+Empty cat

@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/project-guessing-game.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project: a guessing game - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/project-guessing-game.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<header class="page-head"><h1>Project: a guessing game</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Combine variables, loops and conditions in a small game.</p>
+<!-- body -->
+<section id="overview">
+<p>This project combines variables, conditions and loops in a game. The computer chooses a number from 1 to 100, and the player finds it with as few guesses as possible. The game is developed in four steps, and each step is a program that you can run. Larger programs are developed in the same way.</p>
+</section>
+<section><h2 id="step1">Step 1: Generate the secret number</h2>
+<pre data-example="step1"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Secret As Long
+
+    Console.Show
+    Secret = Int(Rnd * 100) + 1
+    Console.WriteLine "The secret is " &amp; Secret
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="step1"><code>The secret is 71</code></pre>
+<p><a href="../reference/rnd.html">Rnd</a> returns a random number that is at least 0 and less than 1. Multiplied by 100, it is at least 0 and less than 100. <a href="../reference/int.html">Int</a> removes the fractional part, which leaves a whole number from 0 to 99, and <code>+ 1</code> changes the range to 1 to 100. In the same way, <code>Int(Rnd * 6) + 1</code> simulates a die.</p>
+<p>If you run the program several times, the number is always 71. <code>Rnd</code> returns the numbers of a fixed sequence, which starts at the same position in every run. This is useful for testing, because you know the secret number. Step 4 changes it.</p>
+</section>
+<section><h2 id="step2">Step 2: Compare one guess</h2>
+<pre data-example="step2" data-input="50"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Secret As Long, Guess As Long
+
+    Console.Show
+    Secret = Int(Rnd * 100) + 1
+
+    Console.WriteLine "I am thinking of a number from 1 to 100."
+    Console.WriteLine "Your guess?"
+    Guess = Val(Console.ReadLine)
+    If Guess &lt; Secret Then
+        Console.WriteLine "Too low."
+    ElseIf Guess &gt; Secret Then
+        Console.WriteLine "Too high."
+    Else
+        Console.WriteLine "That is it!"
+    End If
+End Sub</code></pre>
+<p>With the guess <code>50</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="step2"><code>I am thinking of a number from 1 to 100.
+Your guess?
+Too low.</code></pre>
+<p>Test the other two cases as well: enter 90, and then 71. Every block of an <code>If</code> statement should be tested at least once.</p>
+</section>
+<section><h2 id="step3">Step 3: Repeat until the guess is correct</h2>
+<p>The input and the comparison are now in a loop, and a variable counts the guesses. The loop ends when the guess is correct:</p>
+<pre data-example="step3" data-input="50&#10;75&#10;62&#10;71"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Secret As Long, Guess As Long, Count As Long
+
+    Console.Show
+    Secret = Int(Rnd * 100) + 1
+
+    Console.WriteLine "I am thinking of a number from 1 to 100."
+    Do
+        Console.WriteLine "Your guess?"
+        Guess = Val(Console.ReadLine)
+        Count = Count + 1
+        If Guess &lt; Secret Then
+            Console.WriteLine "Too low."
+        ElseIf Guess &gt; Secret Then
+            Console.WriteLine "Too high."
+        End If
+    Loop Until Guess = Secret
+    Console.WriteLine "That is it! You needed " &amp; Count &amp; " guesses."
+End Sub</code></pre>
+<p>With the guesses <code>50</code>, <code>75</code>, <code>62</code> and <code>71</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="step3"><code>I am thinking of a number from 1 to 100.
+Your guess?
+Too low.
+Your guess?
+Too high.
+Your guess?
+Too low.
+Your guess?
+That is it! You needed 4 guesses.</code></pre>
+<p>The line "That is it!" is now after the loop, because the guess is always correct when execution reaches that point.</p>
+</section>
+<section><h2 id="step4">Step 4: Complete the game</h2>
+<p>The finished game has three more features:</p>
+<ul>
+<li>Every game has a new secret number. <a href="../reference/randomize.html">Randomize</a> selects a starting position in the sequence of <code>Rnd</code> that depends on the clock. Call it once, at the start of the program.</li>
+<li>Invalid input is rejected. The guess is read as a string and validated before it is counted.</li>
+<li>The game ends after seven guesses.</li>
+</ul>
+<pre data-example="game" data-input="fifty&#10;50&#10;25&#10;37&#10;31&#10;28&#10;29&#10;30" data-varies><code>Option Console
+Option Explicit
+
+Sub Main()
+    Const MaxGuesses = 7
+    Dim Secret As Long, Guess As Long, Count As Long
+    Dim Answer As String, Found As Boolean
+
+    Console.Show
+    Randomize
+    Secret = Int(Rnd * 100) + 1
+
+    Console.WriteLine "I am thinking of a number from 1 to 100."
+    Console.WriteLine "You have " &amp; MaxGuesses &amp; " guesses."
+
+    Do
+        Console.WriteLine "Guess " &amp; Count + 1 &amp; "?"
+        Answer = Console.ReadLine
+
+        If Not IsNumeric(Answer) Then
+            Console.WriteLine "Please type a number."
+        ElseIf Val(Answer) &lt; 1 Or Val(Answer) &gt; 100 Then
+            Console.WriteLine "It is from 1 to 100."
+        Else
+            Guess = Val(Answer)
+            Count = Count + 1               ' count only valid guesses
+            If Guess &lt; Secret Then
+                Console.WriteLine "Too low."
+            ElseIf Guess &gt; Secret Then
+                Console.WriteLine "Too high."
+            Else
+                Found = True
+            End If
+        End If
+    Loop Until Found Or Count = MaxGuesses
+
+    If Found Then
+        Console.WriteLine "That is it! You needed " &amp; Count &amp; " guesses."
+    Else
+        Console.WriteLine "No more guesses. It was " &amp; Secret &amp; "."
+    End If
+End Sub</code></pre>
+<p>This is one game, with the input <code>fifty</code>, <code>50</code>, <code>25</code>, <code>37</code>, <code>31</code> and <code>28</code>. Your output will differ, because every run has a new secret number:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="game" data-varies><code>I am thinking of a number from 1 to 100.
+You have 7 guesses.
+Guess 1?
+Please type a number.
+Guess 1?
+Too high.
+Guess 2?
+Too low.
+Guess 3?
+Too high.
+Guess 4?
+Too high.
+Guess 5?
+That is it! You needed 5 guesses.
+</code></pre>
+<p>The loop can end for two reasons, so the condition after <code>Until</code> combines two conditions with <code>Or</code>. After the loop, the program must determine which one applied. The Boolean variable <code>Found</code> stores this information.</p>
+</section>
+<section><h2 id="seven">Binary search</h2>
+<p>Seven guesses are always sufficient if you guess the middle of the remaining range. Each answer then eliminates at least half of the numbers: of 100 numbers, at most 50 remain, then 25, 12, 6, 3 and 1. After six wrong guesses only one number is left, so the seventh guess is correct. This method is called <strong>binary search</strong>. Programs use it to find an entry in a sorted list of millions with a few comparisons.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Let the player choose the largest possible number.</li>
+<li>Print "Warm!" if the guess differs from the secret number by at most 5. (<a href="../reference/abs.html">Abs</a> returns the size of the difference.)</li>
+<li>Ask "Another game?" at the end. Enclose the whole game in a loop, and reset <code>Count</code> and <code>Found</code> before each game.</li>
+<li>Exchange the roles: you think of a number, and the computer guesses it.</li>
+</ul>
+<details><summary>Answer to the last exercise</summary>
+<pre data-example="reverse" data-input="high&#10;low&#10;high&#10;yes"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Low As Long, High As Long, Guess As Long, Answer As String
+
+    Console.Show
+    Low = 1
+    High = 100
+    Console.WriteLine "Think of a number from 1 to 100."
+    Console.WriteLine "Answer: low (my guess is too low), high or yes."
+    Do
+        If Low &gt; High Then
+            Console.WriteLine "That cannot be. Did you change it?"
+            Exit Do
+        End If
+        Guess = (Low + High) \ 2
+        Console.WriteLine "Is it " &amp; Guess &amp; "?"
+        Answer = LCase$(Console.ReadLine)
+        If Answer = "low" Then
+            Low = Guess + 1
+        ElseIf Answer = "high" Then
+            High = Guess - 1
+        End If
+    Loop Until Answer = "yes"
+    If Answer = "yes" Then Console.WriteLine "I knew it!"
+End Sub</code></pre>
+<p>If the number is 31, the player enters <code>high</code>, <code>low</code>, <code>high</code> and <code>yes</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="reverse"><code>Think of a number from 1 to 100.
+Answer: low (my guess is too low), high or yes.
+Is it 50?
+Is it 25?
+Is it 37?
+Is it 31?
+I knew it!</code></pre>
+</details>
+<p>This is the end of the first part of the course. Next: <a href="../learn/procedures.html">Procedures</a>, which divide a program into named parts.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/debugging.html">&larr; Debugging</a><a class="next" href="../learn/procedures.html">Procedures &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

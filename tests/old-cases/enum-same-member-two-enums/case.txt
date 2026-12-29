@@ -1,0 +1,5 @@
+# Two Enums of one module may have a member of the same name; with the Enum in front each is found, and
+# a local variable hides them (VB6, measured 2026-12-10).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,13 @@
+# Array elements given ByRef stay cheap: the program's own Swap of two elements at most 8 ns a call (local, module
+# and parameter arrays; 2.0 to 2.4 ns, 0.0.287 2.5 to 2.9, 6.9 to 7.3 and 2.5 to 2.7), a DLL that gets two elements
+# at most 12 ns (4.0 to 4.2; 0.0.287 4.2 to 4.5 for a local array, 6.8 to 8.4 for a module's), and two elements of a
+# module's array at most 2 times two Long variables (1.06 to 1.09; with an atomic lock, as the reviewed 0.0.288 took
+# in every program and takes with AddressOf, 18.3 to 18.8 ns, 5.2 times). 0.0.288, review rev288e fault 2. Runs
+# alone, with the speed tests. Linux: ProgramLinux.bas, the same limits times run-tests.sh's -t factor, and the same
+# ratio, which tells a lock apart in the VM too (memmove and clock_gettime; Mint VM: 1.08 to 1.14, locked 3.65 to
+# 3.70; locked 20 to 30 ns, under 12 times 2 in 7 of 8 runs). Measured 2026-12-21.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

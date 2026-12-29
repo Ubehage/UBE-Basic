@@ -1,0 +1,13 @@
+Take 255 0
+Give 255 0
+A(1) 255 0
+D(1) 255 0
+H.Small 255 0
+KB 255 0
+T And True 255 0
+-T 1 0
+T + 0 9 6
+B=KT 255 0
+TakeDefault 255 0
+V=CByte(T) 255 17 0
+CByte(V) 255 0

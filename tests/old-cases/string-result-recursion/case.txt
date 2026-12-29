@@ -1,0 +1,4 @@
+# A String Function that calls itself (VB6, measured: Rec(5) is "12345"); 1000 deep.
+compiler-exit = 0
+no-message = yes
+program-exit = 3

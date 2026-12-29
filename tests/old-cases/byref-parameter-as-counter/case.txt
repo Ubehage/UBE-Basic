@@ -1,0 +1,3 @@
+# A ByRef parameter as the counter of a For changes the caller's variable.
+compiler-exit = 0
+program-exit = 4

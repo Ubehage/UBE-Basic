@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/number-converter.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Number converter - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/number-converter.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Small programs</p>
+<header class="page-head"><h1>Number converter</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Displays a number in decimal, hexadecimal, octal and binary form.</p>
+<!-- body -->
+<section id="overview">
+<p>This program reads a number in decimal, hexadecimal, octal or binary notation and displays it in all four. <a href="../tables/bits-hex.html">Bits and hexadecimal</a> explains these number systems.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<pre data-example="main" data-input="200&#10;&amp;HFF&#10;&amp;O17&#10;&amp;B1010&#10;12x&#10;"><code>Option Console
+Option Explicit
+
+Const DIGITS = "0123456789ABCDEF"
+
+Sub Main()
+    Dim Answer As String, Number As LongLong
+
+    Console.Show
+    Console.WriteLine "Write a number: 200, &amp;HC8, &amp;O310 or &amp;B11001000."
+    Console.WriteLine "An empty line ends the program."
+    Do Until Console.AtEnd
+        Answer = Trim$(Console.ReadLine)
+        If Len(Answer) = 0 Then Exit Do
+        Console.WriteLine
+        If ReadNumber(Answer, Number) Then
+            Console.WriteLine "Decimal:     " &amp; Number
+            Console.WriteLine "Hexadecimal: " &amp; InBase(Number, 16)
+            Console.WriteLine "Octal:       " &amp; InBase(Number, 8)
+            Console.WriteLine "Binary:      " &amp; InGroups(InBase(Number, 2))
+        Else
+            Console.WriteLine "I cannot read '" &amp; Answer &amp; "'."
+        End If
+    Loop
+End Sub
+
+' Determines the base from the prefix and converts the number.
+' Returns False if the text is not a valid number.
+Function ReadNumber(ByVal Text As String, ByRef Number As LongLong) _
+        As Boolean
+    Text = UCase$(Text)
+    Select Case Left$(Text, 2)
+        Case "&amp;H": ReadNumber = FromBase(Mid$(Text, 3), 16, Number)
+        Case "&amp;O": ReadNumber = FromBase(Mid$(Text, 3), 8, Number)
+        Case "&amp;B": ReadNumber = FromBase(Mid$(Text, 3), 2, Number)
+        Case Else: ReadNumber = FromBase(Text, 10, Number)
+    End Select
+End Function
+
+' Converts digits to a value
+Function FromBase(ByVal Text As String, ByVal Base As Long, _
+                  ByRef Number As LongLong) As Boolean
+    Dim i As Long, Digit As Long, Value As LongLong
+
+    If Len(Text) = 0 Then Exit Function
+    On Error GoTo TooLarge
+    For i = 1 To Len(Text)
+        Digit = InStr(DIGITS, Mid$(Text, i, 1)) - 1
+        If Digit &lt; 0 Or Digit &gt;= Base Then Exit Function
+        Value = Value * Base + Digit    ' shift one place and add
+    Next i
+    Number = Value
+    FromBase = True
+TooLarge:
+End Function
+
+' Converts a value to digits
+Function InBase(ByVal Number As LongLong, ByVal Base As Long) As String
+    Do
+        ' The remainder is the last digit
+        InBase = Mid$(DIGITS, Number Mod Base + 1, 1) &amp; InBase
+        Number = Number \ Base
+    Loop Until Number = 0
+End Function
+
+' Separates binary digits into groups of four: 1100 1000
+Function InGroups(ByVal Text As String) As String
+    Do While Len(Text) Mod 4 &lt;&gt; 0
+        Text = "0" &amp; Text
+    Loop
+    Do While Len(Text) &gt; 0
+        InGroups = InGroups &amp; Left$(Text, 4) &amp; " "
+        Text = Mid$(Text, 5)
+    Loop
+    InGroups = RTrim$(InGroups)
+End Function</code></pre>
+<h3>Output</h3>
+<p>The user entered <code>200</code>, <code>&amp;HFF</code>, <code>&amp;O17</code>, <code>&amp;B1010</code> and <code>12x</code>.</p>
+<pre class="output" data-output="main"><code>Write a number: 200, &amp;HC8, &amp;O310 or &amp;B11001000.
+An empty line ends the program.
+
+Decimal:     200
+Hexadecimal: C8
+Octal:       310
+Binary:      1100 1000
+
+Decimal:     255
+Hexadecimal: FF
+Octal:       377
+Binary:      1111 1111
+
+Decimal:     15
+Hexadecimal: F
+Octal:       17
+Binary:      1111
+
+Decimal:     10
+Hexadecimal: A
+Octal:       12
+Binary:      1010
+
+I cannot read '12x'.</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Converting digits to a value</h3>
+<p><code>FromBase</code> reads the digits from left to right. Before it adds a digit, it multiplies the current value by the base. For <code>200</code>, the values are 2, then 2 × 10 + 0 = 20, then 20 × 10 + 0 = 200. With the base 16 instead of 10, the same three lines convert hexadecimal digits.</p>
+<p>The value of a digit is its position in <code>DIGITS</code> minus one: <code>A</code> is 10. <a href="../reference/instr.html">InStr</a> returns 0 if it does not find the character, so an invalid character results in -1 and is rejected. The condition <code>Digit &gt;= Base</code> rejects digits that the base does not have, such as 8 in an octal number.</p>
+<h3>Converting a value to digits</h3>
+<p><code>InBase</code> performs the reverse conversion. <a href="../reference/mod.html">Mod</a> returns the remainder of a division by the base, which is the last digit. <a href="../reference/integer-division-operator.html">\</a> then removes that digit from the value. Because the digits are calculated from last to first, each one is inserted before the others.</p>
+<h3>Two results from one function</h3>
+<p>A function has one return value. <code>ReadNumber</code> uses it to report whether the text was a valid number, and returns the number itself through a <a href="../reference/byval-byref.html">ByRef</a> parameter.</p>
+<h3>Numbers that are too large</h3>
+<p>The largest <a href="../reference/longlong.html">LongLong</a> value is 9223372036854775807. A larger number raises <a href="../tables/error-numbers.html">error 6</a> (Overflow), and <code>On Error GoTo TooLarge</code> transfers execution to the end of the function. The return value is still False at that point, as for any other invalid text.</p>
+<aside class="callout"><strong>Built-in functions</strong><p>UBE provides <a href="../reference/hex.html">Hex</a> and <a href="../reference/oct.html">Oct</a>, and <code>CLng("&amp;HFF")</code> converts hexadecimal text. This example shows how such functions work, and also supports base 2.</p></aside>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Also accept the prefix <code>0x</code> for hexadecimal numbers, which many other languages use.</li>
+<li>Add base 36, with the digits 0 to 9 and A to Z.</li>
+<li>Enter <code>-5</code> and observe the result. Then make the program accept a minus sign.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/bits-hex.html">Bits and hexadecimal</a><a href="../reference/hex.html">Hex</a><a href="../reference/oct.html">Oct</a><a href="../reference/longlong.html">LongLong</a><a href="../language/number-literals.html">Number literals</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/calendar.html">&larr; Month calendar</a><a class="next" href="../examples/quiz.html">Quiz &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

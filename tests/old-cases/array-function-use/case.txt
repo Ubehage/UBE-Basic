@@ -1,0 +1,10 @@
+# Arrays that Functions give used where they are made (T19.11 part 4b), VB6 measured 2026-12-13: F()(I),
+# F(N)(I), a String element, two dimensions, an object element and its member, UBound/LBound of F() and of F
+# without parentheses, F() passed to an array parameter (also ByRef, ReDim Preserve on it), Twice(Twice(B)).
+# The temporary array ends with its statement (the objects end before the next line). Errors 9: an index out
+# of range, no elements, the wrong number of indexes, a dimension the array does not have.
+# The output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

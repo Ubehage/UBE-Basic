@@ -1,0 +1,3 @@
+# VB6 (measured): an inner With of another variable; its dots mean its own record (30, 2).
+compiler-exit = 0
+program-exit = 32

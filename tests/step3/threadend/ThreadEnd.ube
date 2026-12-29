@@ -1,0 +1,5 @@
+Type=Exe
+Module=ThreadEnd; ThreadEnd.bas
+Class=Holder; Holder.cls
+Name="ThreadEnd"
+Console=Yes

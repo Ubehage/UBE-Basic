@@ -1,0 +1,4 @@
+# Nothing may follow Then.
+# VB6 (measured 2026-12-23): Line 4 : An # ElseIf, # Else, or # EndIf must be preceded by an # If clause (the build fails)
+compiler-exit = 1
+message = {source}(5,12): error: Nothing may follow Then on the line of #If but a comment; the lines of the branch follow on lines of their own.

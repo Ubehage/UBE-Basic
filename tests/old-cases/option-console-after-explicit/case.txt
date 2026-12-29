@@ -1,0 +1,5 @@
+# Option Console after Option Explicit, in capitals, with a comment after it.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+program-subsystem = console

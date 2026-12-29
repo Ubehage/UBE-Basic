@@ -1,0 +1,4 @@
+# No spaces around the dot (VB6: an error).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,11): error:

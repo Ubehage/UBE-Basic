@@ -1,0 +1,6 @@
+# A chain of 300000 objects released with the stack nearly used up (in a handler of error 28) waits for room; the next
+# release with room ends the whole chain, a part at a time, before the object that release ends (0.0.300 fix round 4).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

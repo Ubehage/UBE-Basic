@@ -1,0 +1,3 @@
+# A Function of the program named IIf wins over the built-in one.
+compiler-exit = 0
+program-exit = 42

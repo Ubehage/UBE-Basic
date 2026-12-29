@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/variables.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Variables and constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/variables.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Variables and constants</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Declare variables and constants, and choose their type and scope.</p>
+<!-- body -->
+<section id="overview">
+<p>A <strong>variable</strong> is a named storage location whose value can change. A <strong>constant</strong> is a named value that cannot change. A <strong>declaration</strong> specifies the name and the type before the variable or constant is used.</p>
+<table>
+<tr><th>Statement</th><th>Declares</th><th>Location</th></tr>
+<tr><td><a href="../reference/dim.html">Dim</a></td><td>Variables</td><td>In a procedure or at the top of a module</td></tr>
+<tr><td><a href="../reference/static.html">Static</a></td><td>Variables that keep their value between calls</td><td>In a procedure</td></tr>
+<tr><td><a href="../reference/private.html">Private</a></td><td>Names that are available only in their own module</td><td>At the top of a module</td></tr>
+<tr><td><a href="../reference/public.html">Public</a></td><td>Names that are available in the whole program</td><td>At the top of a module</td></tr>
+<tr><td><a href="../reference/const.html">Const</a></td><td>Constants</td><td>In a procedure or at the top of a module</td></tr>
+<tr><td><a href="../reference/type.html">Type</a></td><td>A user-defined type (record) that consists of several fields</td><td>At the top of a module</td></tr>
+<tr><td><a href="../reference/enum.html">Enum</a></td><td>An enumeration: a set of named whole-number constants</td><td>At the top of a module</td></tr>
+</table>
+<pre><code>Dim Total As Currency           ' name and type
+Dim First As Long, Last As Long ' two in one statement
+Const DaysInWeek = 7            ' a constant
+Total = 12.5                    ' assigns a value to Total</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Option Explicit</h3>
+<p>Begin every module with <a href="../reference/option-explicit.html">Option Explicit</a>. Without it, an undeclared name becomes a new <a href="../reference/variant.html">Variant</a>, so a misspelled name creates a second, empty variable. The compiler issues a warning, but still builds the program. With Option Explicit it reports an error: "unknown name Totla".</p>
+<h3>Initial values</h3>
+<p>The initial value of a variable is 0, an empty string, False, Empty or Nothing, depending on its <a href="../language/data-types.html">type</a>. A declaration cannot assign another value: <code>Dim n As Long = 5</code> causes a compiler error. Write <code>n = 5</code> as a separate statement.</p>
+<h3>Types</h3>
+<ul>
+<li>Every name requires its own <code>As</code>. In <code>Dim a, b As Long</code>, <code>a</code> is a Variant.</li>
+<li>Instead of <code>As</code>, a <a href="../tables/type-characters.html">type character</a> at the end of the name can specify the type, and <a href="../reference/deftype.html">Def statements</a> set the default type by the first letter. Both are found mainly in legacy programs. <code>As</code> is easier to read.</li>
+</ul>
+<h3>Where to declare variables</h3>
+<p>Declare a variable in the procedure that uses it, unless several procedures need it. <a href="../language/scope.html">Scope and lifetime</a> explains the reasons. Place the declarations at the start of the procedure, before the names are used.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program sells tickets. The price is a constant, the number of tickets sold is a module variable, and the discount is a local variable.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Const TicketPrice = 80
+Private Sold As Long                     ' available in this module
+
+Sub Main()
+    Console.Show
+    Sell 2
+    Sell 10
+    Console.WriteLine "Sold: " &amp; Sold &amp; " tickets"
+End Sub
+
+Sub Sell(ByVal Tickets As Long)
+    Dim Discount As Double               ' created anew with 0 at each call
+
+    If Tickets &gt;= 10 Then Discount = 0.25
+    Console.WriteLine Tickets &amp; " tickets: " &amp; _
+                      Tickets * TicketPrice * (1 - Discount)
+    Sold = Sold + Tickets
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>2 tickets: 160
+10 tickets: 600
+Sold: 12 tickets</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/variables.html">Lesson: Variables</a><a href="../language/scope.html">Scope and lifetime</a><a href="../language/data-types.html">Data types</a><a href="../language/names.html">Names</a><a href="../language/arrays.html">Arrays</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/values-as-text.html">&larr; Conversion to strings</a><a class="next" href="../language/scope.html">Scope and lifetime &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,11 @@
+# A String given ByVal to a DLL needs twice its size in memory more during the call (the call's copy and the one
+# kept to compare): 12 million characters in 64 MB is error 7 and no call, the String kept; 4 million characters
+# go whole (0.0.288; 0.0.287 gave the program's own text, with no copy).
+# Linux: 40 MB (address space, plus the runner's 16 MB), where the 12 million characters still need more than
+# there is and the 4 million fit
+# (measured 2026-12-21 in the Mint VM: so from 32 to 68 MB of address space; it runs in 56).
+linux-program-memory-limit = 40
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

@@ -1,0 +1,4 @@
+# AddressOf (T42) of a name with two dots is refused with a message.
+compiler-exit = 1
+message = {source}(3,25): error:
+message = AddressOf takes a Sub or Function, or one of a module written Module1.Name; a procedure of a class or an object has no address the system can call.

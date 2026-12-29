@@ -1,0 +1,4 @@
+# A call in a member value (VB6: Constant expression required).
+compiler-exit = 1
+message = {source}(2,7): error:
+message = cannot call

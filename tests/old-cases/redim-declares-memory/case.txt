@@ -1,0 +1,6 @@
+# Arrays of Strings, Variants and records that ReDim declares, two hundred thousand times: given back when the
+# procedure ends (64 MB). Refused until 0.0.257.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 64

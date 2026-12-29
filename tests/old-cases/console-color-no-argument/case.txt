@@ -1,0 +1,4 @@
+# Console.Color with both colors left out is refused (owner, 2026-12-16: "if both are omitted, it is a syntax
+# error. At least one parameter must be set."); the library marks it with Attribute Color.UBE_ArgumentNeeded.
+compiler-exit = 1
+message = {source}(3,11): error: Color needs at least one of its arguments (Fore, Back)

@@ -1,0 +1,8 @@
+# Environ, Command and Open with the memory full: error 7 for the statement, never a crash (T38; 0.0.218).
+# Before, Environ and Command copied the text to address 0 on Windows. The exit code is 100000 plus a bit for
+# each check that does not fail as it should.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64
+program-arguments = one two

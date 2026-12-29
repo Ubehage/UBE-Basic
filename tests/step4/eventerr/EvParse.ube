@@ -1,0 +1,5 @@
+Type=Exe
+Module=EvParseMain; EvParseMain.bas
+Class=PSrc; PSrc.cls
+Name="EvParse"
+Console=Yes

@@ -1,0 +1,3 @@
+# PeekLongLong reads all 64 bits.
+compiler-exit = 0
+program-exit = 2567

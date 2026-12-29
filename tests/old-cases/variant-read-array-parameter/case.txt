@@ -1,0 +1,4 @@
+# A Variant for an array parameter is refused (0.0.96).
+compiler-exit = 1
+message = {source}(7,9): error:
+message = N of Total is an array; a Variant cannot be passed for it (VB6: Type mismatch).

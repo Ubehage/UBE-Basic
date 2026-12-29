@@ -1,0 +1,5 @@
+# CLngLng (0.0.138) converts as storing into a LongLong: 64-bit limits, halves to even, text, Variants, Null.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

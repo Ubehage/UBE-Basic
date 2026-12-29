@@ -1,0 +1,5 @@
+# The library is found in the compiler's own folder too.
+compiler-exit = 0
+no-message = yes
+program-exit = 5
+library-place = next

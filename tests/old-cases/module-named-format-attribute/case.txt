@@ -1,0 +1,5 @@
+# A module named Format hides VB6's Format, which the library makes (T34 a8; VB6: Expected variable or procedure, not
+# module, measured 2026-12-16).
+compiler-exit = 1
+message = {source}(4,21): error:
+message = This module is named Format by its Attribute VB_Name, so it hides VB6's Format here; give it another name there

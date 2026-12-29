@@ -1,0 +1,6 @@
+# A conversion in a default whose value does not fit its type is refused, as a program gives error 6 there (VB6:
+# Overflow when compiling, measured 2026-12-18).
+compiler-exit = 1
+message = {source}(1,31): error:
+message = does not fit in a Byte
+message = Overflow

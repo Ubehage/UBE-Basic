@@ -1,0 +1,9 @@
+fixed True 3 4 2
+inner True 2 3 0
+write 9 other keep True
+own Other other
+zero [] 0 keep
+element other []
+function 4
+as any yy yy True
+as any read True

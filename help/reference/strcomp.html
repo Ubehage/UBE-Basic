@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/strcomp.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>StrComp - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/strcomp.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>StrComp</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Compares two strings and returns their order.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>StrComp(text1, text2 [, compare])</code></pre>
+<dl>
+<dt><code>text1</code>, <code>text2</code></dt><dd>The strings to compare.</dd>
+<dt><code>compare</code></dt><dd><code>vbBinaryCompare</code> (0) compares the <a href="../about/glossary.html#character-code">character codes</a> and is case-sensitive. <code>vbTextCompare</code> (1) compares alphabetically and is case-insensitive.</dd>
+</dl>
+<table>
+<tr><th>Return value</th><th>Meaning</th></tr>
+<tr><td>-1</td><td><code>text1</code> comes before <code>text2</code></td></tr>
+<tr><td>0</td><td>The strings are equal</td></tr>
+<tr><td>1</td><td><code>text1</code> comes after <code>text2</code></td></tr>
+<tr><td>Null</td><td>At least one of the strings is Null</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>In a binary comparison, the uppercase letters A to Z come before the lowercase letters, so "Zoo" comes before "ant". In a text comparison, "ant" comes first.</li>
+<li>A text comparison follows the rules of the user's language: "å" is sorted after "z" in Danish, but next to "a" in English. The order can therefore differ between computers. To get the same order everywhere, specify a locale identifier as <code>compare</code>, such as 1033 for English (United States).</li>
+<li>Digits are compared as characters: "10" comes before "9". Convert the strings to a numeric type to compare them as numbers.</li>
+<li>If one string is the beginning of the other, the shorter one comes first.</li>
+<li>If <code>compare</code> is omitted, the <a href="../reference/option-compare.html">Option Compare</a> setting of the module is used. The operators <code>=</code>, <code>&lt;</code> and <code>&gt;</code> always use the <code>Option Compare</code> setting, whereas <code>StrComp</code> can use a different comparison method in each call.</li>
+<li><code>vbDatabaseCompare</code> and values that are not valid locale identifiers raise <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program sorts a list of names with both comparison methods.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub SortNames(Names() As String, ByVal Way As VbCompareMethod)
+    Dim i As Long, j As Long, Spare As String
+
+    For i = 0 To UBound(Names) - 1
+        For j = i + 1 To UBound(Names)
+            ' 1: the two names are in the wrong order
+            If StrComp(Names(i), Names(j), Way) = 1 Then
+                Spare = Names(i)
+                Names(i) = Names(j)
+                Names(j) = Spare
+            End If
+        Next j
+    Next i
+End Sub
+
+Sub Main()
+    Dim Names() As String
+
+    Console.Show
+    Names = Split("tom Zoe anna Bill")
+    SortNames Names, vbBinaryCompare
+    Console.WriteLine "Binary: " &amp; Join(Names)
+    SortNames Names, vbTextCompare
+    Console.WriteLine "Text:   " &amp; Join(Names)
+    If StrComp("YES", "yes", vbTextCompare) = 0 Then
+        Console.WriteLine "YES and yes are the same answer"
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Binary: Bill Zoe anna tom
+Text:   anna Bill tom Zoe
+YES and yes are the same answer</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/comparison-operators.html">Comparison operators</a><a href="../reference/option-compare.html">Option Compare</a><a href="../language/text-comparison.html">Comparing and sorting strings</a><a href="../reference/instr.html">InStr</a><a href="../examples/sorting.html">Sorting methods compared</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/filter.html">&larr; Filter</a><a class="next" href="../reference/ucase.html">UCase &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,9 @@
+tests/step4/EnumValues.bas(7): error: the value of Over is outside the range of a Long
+tests/step4/EnumValues.bas(11): error: the value of Big is outside the range of a Long
+tests/step4/EnumValues.bas(15): error: the value of Big3 is outside the range of a Long
+tests/step4/EnumValues.bas(20): error: the value of Low is outside the range of a Long
+tests/step4/EnumValues.bas(24): error: the value of F must be a constant whole number
+tests/step4/EnumValues.bas(28): error: the value of S must be a constant whole number
+tests/step4/EnumValues.bas(32): error: the value of Z must be a constant whole number
+tests/step4/EnumValues.bas(36): error: the value of L1 must be a constant whole number
+tests/step4/EnumValues.bas(40): error: the name EnumValues is given to a module and an Enum

@@ -1,0 +1,3 @@
+# VB6 (measured): a With on a call in a loop calls it each time (3, 3).
+compiler-exit = 0
+program-exit = 33

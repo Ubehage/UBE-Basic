@@ -1,0 +1,3 @@
+# VB6 (measured): Len of a Long element 4, LenB of a Byte element 1.
+compiler-exit = 0
+program-exit = 41

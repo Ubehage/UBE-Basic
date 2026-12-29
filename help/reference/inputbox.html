@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/inputbox.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>InputBox - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/inputbox.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Messages, sound and color</p>
+<header class="page-head"><h1>InputBox</h1><div class="metadata"><span class="badge library">Function</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Shows a dialog box in which the user can enter a string.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>InputBox(prompt [, title] [, default] [, xPos] [, yPos] [, helpFile, context])</code></pre>
+<dl>
+<dt><code>prompt</code></dt><dd>The text above the input field, usually a question.</dd>
+<dt><code>title</code></dt><dd>The text in the title bar. If omitted, <a href="../reference/app.html">App.Title</a> is used.</dd>
+<dt><code>default</code></dt><dd>The initial content of the input field.</dd>
+<dt><code>xPos, yPos</code></dt><dd>The distance of the dialog box from the left and top edges of the screen, in <a href="../forms/coordinates.html">twips</a>. If omitted, it is centered horizontally and placed a third of the way down the screen.</dd>
+<dt><code>helpFile, context</code></dt><dd>A help file and the number of a topic in it, for a Help button. Specify both or neither.</dd>
+</dl>
+<p>Shows a dialog box with an input field, an OK button and a Cancel button, and returns the string that the user entered.</p>
+<aside class="callout"><strong>Not yet implemented on Linux</strong><p>InputBox works on Windows. Until UBE supports windows on Linux, a program that uses it cannot be built for Linux. In a console program, use <a href="../reference/console.html">Console.ReadLine</a>.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The return value is always a string. Test it with <a href="../reference/isnumeric.html">IsNumeric</a> or <a href="../reference/isdate.html">IsDate</a> before you convert it.</li>
+<li>Cancel, Esc and the Close button of the window return an empty string, and so does OK if the field is empty. To distinguish them, use <a href="../reference/varptr.html">StrPtr</a>: after Cancel, <code>StrPtr</code> of the return value is 0.</li>
+<li>Enter selects OK. The default text is selected, so typing replaces it.</li>
+<li>The buttons are always labeled OK and Cancel, regardless of the language of Windows.</li>
+<li>To omit an argument in the middle, keep its comma or use <a href="../reference/named-arguments.html">Named arguments</a>: <code>InputBox("Age?", Default:="30")</code>.</li>
+<li>Specifying <code>helpFile</code> without <code>context</code>, or <code>context</code> without <code>helpFile</code>, raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). If <code>prompt</code> is Null, <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null) is raised.</li>
+<li>If the <a href="../compiler/project-files.html">project file</a> contains the line <code>Unattended=1</code>, no dialog box is shown. The prompt is written to the log, and the return value is <code>default</code>.</li>
+<li>To request several values in one dialog box, create <a href="../forms/dialogs.html">your own dialog box</a>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>The prompt can be longer than 255 characters and can contain all Unicode characters.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program asks for a number of guests until the user enters a number or selects Cancel. The input field initially contains 4. A message box shows the result.</p>
+<pre data-example="main" data-window><code>Option Explicit
+
+Function AskNumber(ByVal Question As String, ByVal First As Long) As Long
+    Dim Text As String
+
+    Text = CStr(First)
+    Do
+        Text = InputBox(Question, "Dinner", Text)
+        If StrPtr(Text) = 0 Then
+            AskNumber = -1                ' Cancel
+            Exit Function
+        End If
+    Loop Until IsNumeric(Text)
+    AskNumber = CLng(Text)
+End Function
+
+Sub Main()
+    Dim Guests As Long
+
+    Guests = AskNumber("How many guests are coming?", 4)
+    If Guests &gt;= 0 Then
+        MsgBox "You need " &amp; Guests * 2 &amp; " plates.", , "Dinner"
+    End If
+End Sub</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/msgbox.html">MsgBox</a><a href="../reference/console.html">Console.ReadLine</a><a href="../forms/dialogs.html">Dialog boxes</a><a href="../reference/isnumeric.html">IsNumeric</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/msgbox-constants.html">&larr; MsgBox constants</a><a class="next" href="../reference/beep.html">Beep &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

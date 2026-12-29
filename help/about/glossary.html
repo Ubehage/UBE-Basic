@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en" data-doc-path="about/glossary.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Glossary - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#about/glossary.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../about/index.html">About UBE</a></p>
+<header class="page-head"><h1>Glossary</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Definitions of the terms used in this help.</p>
+<!-- body -->
+<section id="overview">
+<p>Definitions of the terms that this help uses, in alphabetical order. The links lead to the page that describes the subject in full. For the keywords, functions and constants of the language, see the <a href="../reference/index.html">index</a>.</p>
+</section>
+<section><h2 id="terms">Terms</h2>
+<table>
+<tr><th>Term</th><th>Definition</th></tr>
+<tr id="access-key"><td><strong>Access key</strong></td><td>The underlined letter of a control or menu, which activates it together with the Alt key. See <a href="../forms/focus.html">Focus and tab order</a>.</td></tr>
+<tr id="address"><td><strong>Address</strong></td><td>The number that identifies a location in memory. <a href="../reference/varptr.html">VarPtr</a> returns the address of a variable.</td></tr>
+<tr id="alignment"><td><strong>Alignment</strong></td><td>The rule that a value is stored at an address that is a multiple of its size. See <a href="../system/memory.html">Memory layout</a>.</td></tr>
+<tr id="ansi"><td><strong>ANSI</strong></td><td>A legacy text encoding that uses one byte for most characters and depends on a code page. UBE uses Unicode.</td></tr>
+<tr id="argument"><td><strong>Argument</strong></td><td>A value that is passed to a procedure when it is called. In <code>Sqr(9)</code>, 9 is the argument. Compare <em>parameter</em>.</td></tr>
+<tr id="array"><td><strong>Array</strong></td><td>A variable that contains several elements of the same type, each identified by an index. See <a href="../language/arrays.html">Arrays</a>.</td></tr>
+<tr id="assertion"><td><strong>Assertion</strong></td><td>A condition that must be True at a certain point in a program. <a href="../reference/debug.html">Debug.Assert</a> checks it in debug builds.</td></tr>
+<tr id="assignment"><td><strong>Assignment</strong></td><td>Storing a value in a variable or property, as in <code>Total = 0</code>. See <a href="../reference/let.html">Let</a>.</td></tr>
+<tr id="atomic-operation"><td><strong>Atomic operation</strong></td><td>An operation that other threads cannot observe or interrupt halfway. See <a href="../reference/atomic.html">Atomic functions</a>.</td></tr>
+<tr id="base-case"><td><strong>Base case</strong></td><td>The condition under which a recursive procedure returns without calling itself again. See <a href="../learn/recursion.html">Recursion</a>.</td></tr>
+<tr id="binding"><td><strong>Binding</strong></td><td>Resolving the member that a call refers to. Early binding does this when the program is built, late binding at run time. See <a href="../objects/binding.html">Early and late binding</a>.</td></tr>
+<tr id="bitwise-operation"><td><strong>Bitwise operation</strong></td><td>An operation on the individual bits of a number, as with <code>And</code> and <code>Or</code>. See <a href="../tables/bits-hex.html">Bits and hexadecimal</a>.</td></tr>
+<tr id="block"><td><strong>Block</strong></td><td>A group of statements that belong together, such as those between <code>If</code> and <code>End If</code>.</td></tr>
+<tr id="bound"><td><strong>Bound</strong></td><td>The lowest or highest valid index of an array dimension. See <a href="../reference/lbound-ubound.html">LBound and UBound</a>.</td></tr>
+<tr id="buffer"><td><strong>Buffer</strong></td><td>An area of memory that holds data temporarily, for example until it is written to disk or until a system function has filled it.</td></tr>
+<tr id="bug"><td><strong>Bug</strong></td><td>An error in a program. Locating and correcting bugs is called debugging. See <a href="../learn/debugging.html">Debugging</a>.</td></tr>
+<tr id="build"><td><strong>Build</strong></td><td>To create a program from its source files with the compiler. The result is also called a build.</td></tr>
+<tr id="callback"><td><strong>Callback</strong></td><td>A procedure of your program that is called by other code, usually by the operating system. See <a href="../system/callbacks.html">Callbacks</a>.</td></tr>
+<tr id="case-sensitive"><td><strong>Case-sensitive</strong></td><td>Treating uppercase and lowercase letters as different. A case-insensitive comparison treats them as equal. See <a href="../language/text-comparison.html">Comparing and sorting strings</a>.</td></tr>
+<tr id="character-code"><td><strong>Character code</strong></td><td>The number that represents a character. See <a href="../tables/character-codes.html">Character codes</a>.</td></tr>
+<tr id="circular-reference"><td><strong>Circular reference</strong></td><td>Two or more objects that refer to each other, directly or through other objects. Their reference counts never reach zero, so they are not destroyed. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</td></tr>
+<tr id="class"><td><strong>Class</strong></td><td>The definition of a type of object: its data, properties, methods and events. See <a href="../objects/classes.html">Class modules</a>.</td></tr>
+<tr id="client-area"><td><strong>Client area</strong></td><td>The part of a window inside its borders, title bar and menu bar, where controls are placed and drawings appear.</td></tr>
+<tr id="code-page"><td><strong>Code page</strong></td><td>A table that assigns characters to the byte values of ANSI text.</td></tr>
+<tr id="collection"><td><strong>Collection</strong></td><td>An object that contains an ordered set of items. See <a href="../reference/collection.html">Collection</a>.</td></tr>
+<tr id="com"><td><strong>COM</strong></td><td>Component Object Model, the Windows standard through which programs use each other's objects. See <a href="../objects/com.html">Using COM objects</a>.</td></tr>
+<tr id="command-line-arguments"><td><strong>Command-line arguments</strong></td><td>The text that follows the program name when a program is started from a terminal or shortcut. <a href="../reference/command.html">Command</a> returns it.</td></tr>
+<tr id="compiler"><td><strong>Compiler</strong></td><td>A program that translates source code into an executable program. UBE is a compiler.</td></tr>
+<tr id="compiler-error"><td><strong>Compiler error</strong></td><td>An error that the compiler finds in the source code. No program is built. Compare <em>run-time error</em>. See <a href="../compiler/messages.html">Compiler errors and warnings</a>.</td></tr>
+<tr id="concatenation"><td><strong>Concatenation</strong></td><td>Joining strings end to end with the <a href="../reference/concatenation-operator.html">&amp; operator</a>.</td></tr>
+<tr id="condition"><td><strong>Condition</strong></td><td>An expression that is evaluated as True or False, as in <code>If Age &gt; 17 Then</code>.</td></tr>
+<tr id="console"><td><strong>Console</strong></td><td>The text window of a program that reads from the keyboard and writes text. See <a href="../library/console.html">Console programs</a>.</td></tr>
+<tr id="constant"><td><strong>Constant</strong></td><td>A named value that cannot change. See <a href="../reference/const.html">Const</a>.</td></tr>
+<tr id="container"><td><strong>Container</strong></td><td>An object that contains controls, such as a form, a frame or a picture box. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr id="control"><td><strong>Control</strong></td><td>An element of a form, such as a button or a text box. See <a href="../forms/controls.html">Overview of controls</a>.</td></tr>
+<tr id="control-array"><td><strong>Control array</strong></td><td>Several controls that share one name and are distinguished by an index. See <a href="../forms/control-arrays.html">Control arrays</a>.</td></tr>
+<tr id="current-folder"><td><strong>Current folder</strong></td><td>The folder in which a program looks for files that are specified without a path. See <a href="../reference/curdir.html">CurDir</a>.</td></tr>
+<tr id="data-type"><td><strong>Data type</strong></td><td>The kind of values that a variable can contain, such as Long or String. See <a href="../language/data-types.html">Data types</a>.</td></tr>
+<tr id="deadlock"><td><strong>Deadlock</strong></td><td>A state in which two or more threads wait for each other and none can continue. See <a href="../threads/sharing.html">Sharing data between threads</a>.</td></tr>
+<tr id="debug-build"><td><strong>Debug build</strong></td><td>A build with the option <code>-debug</code>, which includes the statements of the Debug object. See <a href="../compiler/debug-builds.html">Debug builds</a>.</td></tr>
+<tr id="declaration"><td><strong>Declaration</strong></td><td>A statement that introduces a name and its type, such as <code>Dim Count As Long</code>.</td></tr>
+<tr id="default-member"><td><strong>Default member</strong></td><td>The member that is used when only the object is specified. See <a href="../objects/default-members.html">Default members</a>.</td></tr>
+<tr id="delimiter"><td><strong>Delimiter</strong></td><td>A character or string that separates the parts of a string or file, such as a comma.</td></tr>
+<tr id="dimension"><td><strong>Dimension</strong></td><td>One of the index positions of an array. A table with rows and columns has two dimensions.</td></tr>
+<tr id="dll"><td><strong>DLL</strong></td><td>Dynamic-link library, a <em>shared library</em> on Windows.</td></tr>
+<tr id="dynamic-array"><td><strong>Dynamic array</strong></td><td>An array whose size is set or changed at run time with <a href="../reference/redim.html">ReDim</a>.</td></tr>
+<tr id="element"><td><strong>Element</strong></td><td>A single value of an array, identified by its index.</td></tr>
+<tr id="encoding"><td><strong>Encoding</strong></td><td>The rule by which characters are stored as bytes, such as UTF-8.</td></tr>
+<tr id="enumeration"><td><strong>Enumeration</strong></td><td>A set of named whole-number constants. See <a href="../reference/enum.html">Enum</a>.</td></tr>
+<tr id="environment-variable"><td><strong>Environment variable</strong></td><td>A named string that the operating system passes to every program, such as <code>PATH</code>. See <a href="../reference/environ.html">Environ</a>.</td></tr>
+<tr id="error-handler"><td><strong>Error handler</strong></td><td>The statements that run after a run-time error has occurred. See <a href="../reference/on-error.html">On Error</a>.</td></tr>
+<tr id="event"><td><strong>Event</strong></td><td>A notification from an object, for example that a button has been clicked. See <a href="../objects/events.html">Events and event procedures</a>.</td></tr>
+<tr id="event-procedure"><td><strong>Event procedure</strong></td><td>A procedure that runs when an event occurs, such as <code>cmdSave_Click</code>.</td></tr>
+<tr id="event-source"><td><strong>Event source</strong></td><td>The object that raises an event. The object or module that handles the event is the listener. See <a href="../reference/withevents.html">WithEvents</a>.</td></tr>
+<tr id="exit-code"><td><strong>Exit code</strong></td><td>A number that a program returns to the process that started it. By convention, 0 means success. See <a href="../language/program-start.html#exit-code">Exit code</a>.</td></tr>
+<tr id="expression"><td><strong>Expression</strong></td><td>A combination of values, names and operators that is evaluated to a result, such as <code>Price * 2</code>.</td></tr>
+<tr id="field"><td><strong>Field</strong></td><td>A named value in a Type, as <code>Age</code> in <code>Friend.Age</code>, or in a database record. See <a href="../reference/type.html">Type</a>.</td></tr>
+<tr id="file-number"><td><strong>File number</strong></td><td>The number that identifies an open file in a program. See <a href="../reference/freefile.html">FreeFile</a>.</td></tr>
+<tr id="floating-point-number"><td><strong>Floating-point number</strong></td><td>A number that is stored with a limited number of significant digits and an exponent, as in Single and Double. See <a href="../reference/double.html">Double</a>.</td></tr>
+<tr id="focus"><td><strong>Focus</strong></td><td>The state of the control or window that receives keyboard input. See <a href="../forms/focus.html">Focus and tab order</a>.</td></tr>
+<tr id="form"><td><strong>Form</strong></td><td>A window of a program, and the module that defines it. See <a href="../forms/form.html">Form</a>.</td></tr>
+<tr id="function"><td><strong>Function</strong></td><td>A procedure that returns a value. See <a href="../reference/function.html">Function</a>.</td></tr>
+<tr id="handle"><td><strong>Handle</strong></td><td>A number with which the operating system identifies a window, file or other system object.</td></tr>
+<tr id="identifier"><td><strong>Identifier</strong></td><td>A name that you choose for a variable, procedure, type or other element. See <a href="../language/names.html">Names</a>.</td></tr>
+<tr id="implicit-conversion"><td><strong>Implicit conversion</strong></td><td>The automatic conversion of a value to another type, for example in an assignment. See <a href="../language/conversions.html">Conversion rules</a>.</td></tr>
+<tr id="indentation"><td><strong>Indentation</strong></td><td>Spaces at the start of a line that show the structure of the code. The compiler ignores them.</td></tr>
+<tr id="index"><td><strong>Index</strong></td><td>The number that identifies an element of an array or an item of a collection.</td></tr>
+<tr id="instance"><td><strong>Instance</strong></td><td>An object that was created from a class.</td></tr>
+<tr id="interface"><td><strong>Interface</strong></td><td>A set of members that a class implements, so that objects of different classes can be used in the same way. See <a href="../objects/interfaces.html">Interfaces</a>.</td></tr>
+<tr id="iteration"><td><strong>Iteration</strong></td><td>One execution of the body of a loop.</td></tr>
+<tr id="key"><td><strong>Key</strong></td><td>A string that identifies an item of a collection.</td></tr>
+<tr id="keyword"><td><strong>Keyword</strong></td><td>A word with a defined meaning in the language, such as <code>Dim</code>. See <a href="../tables/reserved-words.html">Reserved words</a>.</td></tr>
+<tr id="lifetime"><td><strong>Lifetime</strong></td><td>The time during which a variable or object exists. See <a href="../language/scope.html">Scope and lifetime</a>.</td></tr>
+<tr id="linker"><td><strong>Linker</strong></td><td>The tool that combines compiled code and libraries into one program file. UBE uses the linker of LLVM.</td></tr>
+<tr id="literal"><td><strong>Literal</strong></td><td>A value that is written directly in the source code: <code>42</code>, <code>"Hello"</code>, <code>#12/31/2026#</code>.</td></tr>
+<tr id="llvm"><td><strong>LLVM</strong></td><td>A set of open-source tools that generate machine code. UBE requires it to build programs; the finished programs do not. See <a href="../learn/install.html">Install UBE</a>.</td></tr>
+<tr id="local-variable"><td><strong>Local variable</strong></td><td>A variable that is declared in a procedure and is available only there. See <a href="../language/scope.html">Scope and lifetime</a>.</td></tr>
+<tr id="lock"><td><strong>Lock</strong></td><td>A mechanism that allows only one thread at a time to execute a section of code. See <a href="../reference/synclock.html">SyncLock</a>.</td></tr>
+<tr id="logic-error"><td><strong>Logic error</strong></td><td>An error in the reasoning of a program: it runs without a message but produces a wrong result.</td></tr>
+<tr id="loop"><td><strong>Loop</strong></td><td>A statement that executes a group of statements repeatedly. See <a href="../learn/loops.html">Loops</a>.</td></tr>
+<tr id="member"><td><strong>Member</strong></td><td>A property, method, event or variable of a class, or a field of a Type.</td></tr>
+<tr id="memory-leak"><td><strong>Memory leak</strong></td><td>Memory that a program no longer uses but does not release, for example because of a circular reference.</td></tr>
+<tr id="message-loop"><td><strong>Message loop</strong></td><td>The part of a windowed program that receives events from the operating system and runs the event procedures.</td></tr>
+<tr id="method"><td><strong>Method</strong></td><td>A procedure of an object, as in <code>Names.Add "Ann"</code>.</td></tr>
+<tr id="modal"><td><strong>Modal</strong></td><td>A modal window blocks the other windows of the program until it is closed. See <a href="../forms/dialogs.html">Dialog boxes</a>.</td></tr>
+<tr id="module"><td><strong>Module</strong></td><td>A source file of a program: a standard module (<code>.bas</code>), class module (<code>.cls</code>) or form module (<code>.frm</code>).</td></tr>
+<tr id="module-level-variable"><td><strong>Module-level variable</strong></td><td>A variable that is declared outside all procedures of a module. See <a href="../language/scope.html">Scope and lifetime</a>.</td></tr>
+<tr id="nothing"><td><strong>Nothing</strong></td><td>The value of an object variable that does not refer to an object.</td></tr>
+<tr id="null"><td><strong>Null</strong></td><td>A Variant value that represents unknown or missing data. See <a href="../language/null.html">Null in expressions</a>.</td></tr>
+<tr id="object"><td><strong>Object</strong></td><td>An instance of a class. It contains its own data and provides properties, methods and events.</td></tr>
+<tr id="operand"><td><strong>Operand</strong></td><td>A value on which an operator acts. In <code>A + B</code>, A and B are the operands.</td></tr>
+<tr id="operator"><td><strong>Operator</strong></td><td>A symbol or keyword that calculates, compares or combines values, such as <code>+</code> or <code>And</code>. See <a href="../language/operators.html">Expressions and operators</a>.</td></tr>
+<tr id="overflow"><td><strong>Overflow</strong></td><td>A result that is outside the range of its data type. It raises error 6.</td></tr>
+<tr id="padding"><td><strong>Padding</strong></td><td>Unused bytes between the fields of a record, which give each field its required alignment. See <a href="../system/memory.html">Memory layout</a>.</td></tr>
+<tr id="parameter"><td><strong>Parameter</strong></td><td>A variable in the declaration of a procedure that receives an argument. Compare <em>argument</em>.</td></tr>
+<tr id="pointer"><td><strong>Pointer</strong></td><td>A value that contains a memory address.</td></tr>
+<tr id="predeclared-object"><td><strong>Predeclared object</strong></td><td>An instance of a class that exists without being created explicitly. See <a href="../objects/predeclared.html">Predeclared objects</a>.</td></tr>
+<tr id="procedure"><td><strong>Procedure</strong></td><td>A named group of statements: a Sub, a Function or a Property. See <a href="../language/procedures.html">Procedures and arguments</a>.</td></tr>
+<tr id="process"><td><strong>Process</strong></td><td>A running program. The operating system identifies it by its process ID.</td></tr>
+<tr id="progid"><td><strong>ProgID</strong></td><td>The name under which a COM class is registered, such as <code>Scripting.Dictionary</code>. See <a href="../reference/createobject.html">CreateObject</a>.</td></tr>
+<tr id="project-file"><td><strong>Project file</strong></td><td>A file that lists the modules and settings of a program, with the extension <code>.ube</code> or <code>.vbp</code>. See <a href="../compiler/project-files.html">Project files</a>.</td></tr>
+<tr id="prompt"><td><strong>Prompt</strong></td><td>Text that asks the user for input, and the text with which a terminal shows that it is ready for a command.</td></tr>
+<tr id="property"><td><strong>Property</strong></td><td>A value of an object that is read or assigned like a variable. See <a href="../objects/members.html">Methods and properties</a>.</td></tr>
+<tr id="race-condition"><td><strong>Race condition</strong></td><td>An error that depends on the order in which threads happen to execute. See <a href="../threads/sharing.html">Sharing data between threads</a>.</td></tr>
+<tr id="raise"><td><strong>Raise</strong></td><td>To cause an error or event. See <a href="../reference/err.html">Err object</a> and <a href="../reference/raiseevent.html">RaiseEvent</a>.</td></tr>
+<tr id="record"><td><strong>Record</strong></td><td>A value of a user-defined type, or one entry of a record file or database.</td></tr>
+<tr id="recursion"><td><strong>Recursion</strong></td><td>A procedure that calls itself, directly or through other procedures. See <a href="../learn/recursion.html">Recursion</a>.</td></tr>
+<tr id="reference"><td><strong>Reference</strong></td><td>The value of an object variable. It identifies an object; several variables can refer to the same object.</td></tr>
+<tr id="reference-counting"><td><strong>Reference counting</strong></td><td>The method by which UBE determines when an object is no longer used and can be destroyed. See <a href="../objects/lifetime.html">The lifetime of an object</a>.</td></tr>
+<tr id="regional-settings"><td><strong>Regional settings</strong></td><td>The settings of the computer for language, number format, date format and currency. See <a href="../platforms/locale.html">Regional settings</a>.</td></tr>
+<tr id="registry"><td><strong>Registry</strong></td><td>The database in which Windows stores settings.</td></tr>
+<tr id="return-value"><td><strong>Return value</strong></td><td>The value that a function passes back to its caller.</td></tr>
+<tr id="run-time"><td><strong>Run time</strong></td><td>The time during which a program is executed, as opposed to when it is built.</td></tr>
+<tr id="run-time-error"><td><strong>Run-time error</strong></td><td>An error that occurs while a program runs. It has a number and a message and can be handled. See <a href="../language/errors.html">How errors work</a>.</td></tr>
+<tr id="scope"><td><strong>Scope</strong></td><td>The part of a program in which a name can be used. See <a href="../language/scope.html">Scope and lifetime</a>.</td></tr>
+<tr id="shared-library"><td><strong>Shared library</strong></td><td>A file with functions that several programs can use: a DLL on Windows, a <code>.so</code> file on Linux. See <a href="../reference/declare.html">Declare</a>.</td></tr>
+<tr id="source-code"><td><strong>Source code</strong></td><td>The text of a program as the programmer writes it.</td></tr>
+<tr id="stack"><td><strong>Stack</strong></td><td>The memory for the local variables of all procedures that are being executed. Its size is limited.</td></tr>
+<tr id="standard-input-output-and-error"><td><strong>Standard input, output and error</strong></td><td>The three default streams of a console program. The terminal can redirect them to files or other programs. See <a href="../library/console.html">Console programs</a>.</td></tr>
+<tr id="statement"><td><strong>Statement</strong></td><td>A complete instruction of a program, usually one line.</td></tr>
+<tr id="string"><td><strong>String</strong></td><td>A value that consists of a sequence of characters. See <a href="../reference/string-type.html">String</a>.</td></tr>
+<tr id="sub"><td><strong>Sub</strong></td><td>A procedure that does not return a value. See <a href="../reference/sub.html">Sub</a>.</td></tr>
+<tr id="target"><td><strong>Target</strong></td><td>The operating system for which a program is built. See <a href="../compiler/linux-target.html">Building for Linux</a>.</td></tr>
+<tr id="terminal"><td><strong>Terminal</strong></td><td>A window in which commands are entered as text, such as Windows Terminal.</td></tr>
+<tr id="thread"><td><strong>Thread</strong></td><td>An independent sequence of execution within a program. Several threads can run at the same time. See <a href="../threads/index.html">Threads</a>.</td></tr>
+<tr id="twip"><td><strong>Twip</strong></td><td>The default unit of measurement on forms, 1/1440 inch. See <a href="../forms/coordinates.html">Coordinates</a>.</td></tr>
+<tr id="type-library"><td><strong>Type library</strong></td><td>A file that describes the classes of a COM component. See <a href="../objects/type-libraries.html">Type libraries</a>.</td></tr>
+<tr id="unhandled-error"><td><strong>Unhandled error</strong></td><td>A run-time error for which no error handler is active. It terminates the program.</td></tr>
+<tr id="unicode"><td><strong>Unicode</strong></td><td>The standard that assigns a number to the characters of all writing systems. See <a href="../language/unicode.html">Characters and bytes</a>.</td></tr>
+<tr id="user-defined-type"><td><strong>User-defined type</strong></td><td>A data type that combines several fields. See <a href="../reference/type.html">Type</a>.</td></tr>
+<tr id="utf-8-utf-16"><td><strong>UTF-8, UTF-16</strong></td><td>Two encodings of Unicode. UBE stores strings in memory as UTF-16 and writes text files as UTF-8.</td></tr>
+<tr id="variable"><td><strong>Variable</strong></td><td>A named storage location whose value can change. See <a href="../language/variables.html">Variables and constants</a>.</td></tr>
+<tr id="variant"><td><strong>Variant</strong></td><td>A data type that can contain a value of any other type. See <a href="../reference/variant.html">Variant</a>.</td></tr>
+<tr id="vb6"><td><strong>VB6</strong></td><td>Microsoft Visual Basic 6 (1998), the language that UBE implements.</td></tr>
+<tr id="z-order"><td><strong>Z-order</strong></td><td>The order in which overlapping windows or controls are stacked. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../about/notation.html">Syntax notation</a><a href="../learn/index.html">Learn UBE</a><a href="../language/index.html">Language</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../about/notation.html">&larr; Syntax notation</a><a class="next" href="../learn/index.html">Learn UBE &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/validation.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Validating input - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/validation.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>Validating input</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Check the contents of a control before it loses the focus.</p>
+<!-- body -->
+<section id="overview">
+<p>The <code>Validate</code> event occurs before a control loses the focus. Use it to check the contents of the control. If the contents are invalid, the event procedure can cancel the change of focus.</p>
+<pre class="syntax"><code>Private Sub control_Validate(Cancel As Boolean)
+object.CausesValidation [= boolean]
+form.ValidateControls</code></pre>
+<dl>
+<dt><code>control</code></dt><dd>The control that is about to lose the focus.</dd>
+<dt><code>Cancel</code></dt><dd><code>False</code> when the event occurs. Set it to <code>True</code> to keep the focus in the control.</dd>
+<dt><code>object</code></dt><dd>The control that is to receive the focus. If its <code>CausesValidation</code> property is <code>False</code>, the user can move to it without validation.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<p>All controls that can receive the focus have a <code>Validate</code> event, except <a href="../forms/commandbutton.html">CommandButton</a>.</p>
+</section>
+<section id="when"><h2>When the Validate event occurs</h2>
+<p><code>Validate</code> occurs when the user moves the focus to another control of the form with the Tab key, an arrow key, an access key (Alt and a letter) or a mouse click. It occurs before <code>LostFocus</code>. If <code>Cancel</code> is set to <code>True</code>, a click on another control has no effect: a button, for example, does not raise <code>Click</code>.</p>
+<p><code>Validate</code> also occurs in these cases:</p>
+<ul>
+<li>The user clicks a <a href="../forms/label.html">Label</a> or an <a href="../forms/image.html">Image</a>, although these controls do not receive the focus.</li>
+<li>Your code disables or hides the control that has the focus.</li>
+</ul>
+<p>The event does <b>not</b> occur in these cases:</p>
+<ul>
+<li>The control that receives the focus has <code>CausesValidation = False</code>.</li>
+<li>The user presses Enter to activate the default button or Esc to activate the cancel button, because the focus does not move.</li>
+<li>Your code moves the focus with <code>SetFocus</code>.</li>
+<li>The form is closed, or the user switches to another form or program.</li>
+<li>The control never had the focus.</li>
+</ul>
+<p><code>Validate</code> therefore helps the user during input, but does not guarantee valid data. <b>Validate all controls again when the user clicks OK.</b></p>
+</section>
+<section id="ok"><h2>Validation of all controls</h2>
+<p><code>ValidateControls</code> raises the <code>Validate</code> event of the control that has the focus. If the event procedure sets <code>Cancel</code> to <code>True</code>, <code>ValidateControls</code> raises error 380 (Invalid property value). It validates only this one control. To validate all controls, write one function for each control that checks its contents, and call it both in <code>Validate</code> and in the <code>Click</code> procedure of the OK button, as in the example.</p>
+</section>
+<section id="cancel"><h2>Cancel and Help buttons</h2>
+<p>The user must be able to close the window without entering valid data. Set <code>CausesValidation = 0</code> for the Cancel button and the Help button in the form file.</p>
+</section>
+<section id="good"><h2>Recommendations</h2>
+<ul>
+<li>State what is wrong and which values are valid: "Please type an age from 0 to 120", not "Error".</li>
+<li>Display the message in a label. A message box for each typing error interrupts the user.</li>
+<li>Do not validate a value while the user is typing it, because an incomplete date, for example, is always invalid. Use <code>Change</code> for other tasks, such as enabling the OK button.</li>
+<li>To reject characters that are never valid, handle <code>KeyPress</code>. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</li>
+<li>Convert numbers and dates before you compare them. Do not compare them as strings.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The form prompts for an age and a date. The focus stays in a text box that contains an invalid value, but the Cancel button is always available.</p>
+<p class="file-name">FTrip.frm</p>
+<pre data-example="main" data-file="FTrip.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FTrip
+   BorderStyle     =   3  'Fixed Dialog
+   Caption         =   "Book a trip"
+   ClientHeight    =   2760
+   ClientWidth     =   4800
+   MaxButton       =   0   'False
+   MinButton       =   0   'False
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblAge
+      Caption         =   "&amp;Age:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   1500
+   End
+   Begin VB.TextBox txtAge
+      Height          =   315
+      Left            =   1860
+      TabIndex        =   1
+      Top             =   240
+      Width           =   2700
+   End
+   Begin VB.Label lblDay
+      Caption         =   "&amp;Day of departure:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   780
+      Width           =   1500
+   End
+   Begin VB.TextBox txtDay
+      Height          =   315
+      Left            =   1860
+      TabIndex        =   3
+      Top             =   720
+      Width           =   2700
+   End
+   Begin VB.Label lblHint
+      ForeColor       =   &amp;H000000C0&amp;
+      Height          =   495
+      Left            =   240
+      TabIndex        =   4
+      Top             =   1260
+      Width           =   4320
+   End
+   Begin VB.CommandButton cmdOK
+      Caption         =   "OK"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   1860
+      TabIndex        =   5
+      Top             =   1980
+      Width           =   1260
+   End
+   Begin VB.CommandButton cmdCancel
+      Cancel          =   -1  'True
+      Caption         =   "Cancel"
+      CausesValidation =   0   'False
+      Height          =   435
+      Left            =   3300
+      TabIndex        =   6
+      Top             =   1980
+      Width           =   1260
+   End
+End
+Attribute VB_Name = "FTrip"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Function AgeIsRight() As Boolean
+    If IsNumeric(txtAge.Text) Then
+        AgeIsRight = (CDbl(txtAge.Text) &gt;= 0 And CDbl(txtAge.Text) &lt;= 120)
+    End If
+    If Not AgeIsRight Then lblHint.Caption = "Please type an age from 0 to 120."
+End Function
+
+Private Function DayIsRight() As Boolean
+    If IsDate(txtDay.Text) Then DayIsRight = (CDate(txtDay.Text) &gt;= Date)
+    If Not DayIsRight Then
+        lblHint.Caption = "Please type a date from today on, for example " &amp; _
+            (Date + 7) &amp; "."
+    End If
+End Function
+
+Private Sub txtAge_Validate(Cancel As Boolean)
+    Cancel = Not AgeIsRight()
+End Sub
+
+Private Sub txtDay_Validate(Cancel As Boolean)
+    Cancel = Not DayIsRight()
+End Sub
+
+Private Sub txtAge_Change()
+    lblHint.Caption = ""
+End Sub
+
+Private Sub txtDay_Change()
+    lblHint.Caption = ""
+End Sub
+
+Private Sub cmdOK_Click()
+    If Not AgeIsRight() Then
+        txtAge.SetFocus
+    ElseIf Not DayIsRight() Then
+        txtDay.SetFocus
+    Else
+        MsgBox "Booked for " &amp; CDate(txtDay.Text) &amp; "."
+        Unload Me
+    End If
+End Sub
+
+Private Sub cmdCancel_Click()
+    Unload Me
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FTrip.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Enter <code>abc</code> as the age and press Tab: the focus stays in the text box, and a red message states which values are valid. Enter <code>30</code> and press Tab: the focus moves to the date. Press Enter without entering a date: the <code>Click</code> procedure of the OK button detects that the date is missing. The date in the message is formatted according to the <a href="../about/glossary.html#regional-settings">regional settings</a> of the computer.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/focus.html">Focus and tab order</a> <a href="../forms/focus-members.html">Focus members</a> <a href="../reference/isnumeric.html">IsNumeric</a> <a href="../reference/isdate.html">IsDate</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/focus.html">&larr; Focus and tab order</a><a class="next" href="../forms/control-arrays.html">Control arrays &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

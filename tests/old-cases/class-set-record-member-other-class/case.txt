@@ -1,0 +1,4 @@
+# Set of a record member to an object of another class (VB6: Type mismatch).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(11,21): error: Class2 is a Class2; First holds a Class1 (VB6: Type mismatch).

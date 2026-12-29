@@ -1,0 +1,3 @@
+# Copies for ByRef in a loop of 20 million rounds do not use up the stack.
+compiler-exit = 0
+program-exit = 20

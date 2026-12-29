@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/resources.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Resource files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/resources.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
+<header class="page-head"><h1>Resource files</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Embed strings, pictures and data in the program file.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read resource files yet. Until it does, store strings and pictures in files in the folder of the program and locate them with <a href="../reference/app.html">App.Path</a>. Pictures can also be part of a <a href="../forms/form-files.html">form</a>: on Windows, the compiler includes the contents of its <code>.frx</code> file in the program.</p></aside>
+<p>A resource file contains strings, pictures and other data that the compiler embeds in the program file. The program can then be distributed as a single file, and the strings of all languages are stored in one place.</p>
+</section>
+<section id="make"><h2>Adding a resource file to a project</h2>
+<p>A resource file has the extension <code>.res</code>. UBE reads the standard Windows format, which resource compilers and resource editors create. A project can have one resource file. Specify it in the <a href="../compiler/project-files.html">project file</a>:</p>
+<pre class="syntax"><code>ResFile32="texts.res"</code></pre>
+<p>The compiler copies the resources into the program. The <code>.res</code> file is not needed at run time.</p>
+</section>
+<section id="read"><h2>Reading resources</h2>
+<table>
+<thead><tr><th>Function</th><th>Return value</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/loadresstring.html">LoadResString</a></td><td>A string.</td></tr>
+<tr><td><a href="../forms/loadrespicture.html">LoadResPicture</a></td><td>A bitmap, an icon or a mouse pointer.</td></tr>
+<tr><td><a href="../forms/loadresdata.html">LoadResData</a></td><td>Any data, as a Byte array.</td></tr>
+</tbody>
+</table>
+<p>A resource is identified by its type and by a number or a name. The same number can be used once for each type. Declare constants for the numbers to make the code readable:</p>
+<pre><code>Private Const TextWelcome = 101
+Private Const PictureLogo = 1</code></pre>
+</section>
+<section id="languages"><h2>Resources in several languages</h2>
+<p>A resource file can contain each resource in several languages. The program selects the first available version in this order:</p>
+<ol>
+<li>the user's language</li>
+<li>the same language for another country</li>
+<li>a language-neutral resource</li>
+<li>English (United States)</li>
+<li>the first version in the file</li>
+</ol>
+<p>Strings are stored in blocks of 16 numbers: 96 to 111, 112 to 127 and so on. The language is selected for a whole block, not for each string. If you translate one string of a block, translate the whole block. A string that is missing in the selected block raises error 326, even if the English block contains it.</p>
+</section>
+<section id="what"><h2>Resources created by the compiler</h2>
+<p>On Windows, the icon and the version information of the program are also resources. The compiler creates them from the project file; they do not require a <code>.res</code> file. Other programs can read all resources of a program, so do not store confidential data in them.</p>
+<p>On Linux, the resources are also stored in the program file, and the three functions work in the same way.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/loadresstring.html">LoadResString</a><a href="../forms/loadrespicture.html">LoadResPicture</a><a href="../forms/loadresdata.html">LoadResData</a><a href="../compiler/project-files.html">Project files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/stdfont.html">&larr; StdFont</a><a class="next" href="../forms/loadresstring.html">LoadResString &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

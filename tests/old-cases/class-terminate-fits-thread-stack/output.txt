@@ -1,0 +1,5 @@
+stack 1048576
+sub ran 40
+terminate ran 40
+worker after release
+main end

@@ -1,0 +1,5 @@
+# Reading and taking the array a Variant holds leaves no memory behind (0.0.174): Array, elements, Erase,
+# L = V, a failed L = V, Join and the bounds, 200000 times.
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

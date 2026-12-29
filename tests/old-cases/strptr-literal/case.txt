@@ -1,0 +1,4 @@
+# StrPtr needs a String variable: a literal's characters are a copy (VB6 passes a temporary one).
+compiler-exit = 1
+message = {source}(2,17): error:
+message = StrPtr needs a String variable

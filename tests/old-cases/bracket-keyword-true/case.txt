@@ -1,0 +1,3 @@
+# [True] is no keyword: VB6 looks for a name True (External name not defined, measured 2026-12-17).
+compiler-exit = 1
+message = {source}(3,21): error: "True" is not declared. Declare it with Dim before it is used.

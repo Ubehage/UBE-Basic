@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/temperature-table.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Temperature table - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/temperature-table.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Small programs</p>
+<header class="page-head"><h1>Temperature table</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Prints an aligned table with For and Format.</p>
+<!-- body -->
+<section id="overview">
+<p>This program prints a table that converts degrees Celsius to Fahrenheit and Kelvin, with the numbers aligned in columns. To follow it, you should know <a href="../learn/loops.html">loops</a> and <a href="../learn/procedures.html">procedures</a>.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const FIRST_ROW = -20       ' the lowest temperature
+Const LAST_ROW = 40         ' the highest temperature
+Const ROW_STEP = 10         ' degrees between two rows
+Const COL_WIDTH = 12        ' characters in each column
+
+Sub Main()
+    Dim Celsius As Long
+
+    Console.Show
+    Console.WriteLine InColumn("Celsius") &amp; InColumn("Fahrenheit") &amp; _
+        InColumn("Kelvin") &amp; "  Feels"
+    Console.WriteLine String$(3 * COL_WIDTH + 12, "-")
+
+    For Celsius = FIRST_ROW To LAST_ROW Step ROW_STEP
+        ' One row of the table: three numbers and a word
+        Console.WriteLine InColumn(Format$(Celsius, "0")) &amp; _
+            InColumn(Format$(ToFahrenheit(Celsius), "0.0")) &amp; _
+            InColumn(Format$(ToKelvin(Celsius), "0.00")) &amp; _
+            "  " &amp; Feeling(Celsius)
+    Next Celsius
+End Sub
+
+' Converts degrees Celsius to degrees Fahrenheit
+Function ToFahrenheit(ByVal Celsius As Double) As Double
+    ToFahrenheit = Celsius * 9 / 5 + 32
+End Function
+
+' Converts degrees Celsius to Kelvin, a scale with the same steps
+' that starts at absolute zero
+Function ToKelvin(ByVal Celsius As Double) As Double
+    ToKelvin = Celsius + 273.15
+End Function
+
+' Returns a description of the temperature
+Function Feeling(ByVal Celsius As Double) As String
+    Select Case Celsius
+        Case Is &lt; -10: Feeling = "bitterly cold"
+        Case Is &lt; 5:   Feeling = "cold"
+        Case Is &lt; 18:  Feeling = "cool"
+        Case Is &lt; 28:  Feeling = "pleasant"
+        Case Else:     Feeling = "hot"
+    End Select
+End Function
+
+' Right-aligns a string in a column
+Function InColumn(ByVal Text As String) As String
+    InColumn = Right$(Space$(COL_WIDTH) &amp; Text, COL_WIDTH)
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>     Celsius  Fahrenheit      Kelvin  Feels
+------------------------------------------------
+         -20        -4,0      253,15  bitterly cold
+         -10        14,0      263,15  cold
+           0        32,0      273,15  cold
+          10        50,0      283,15  cool
+          20        68,0      293,15  pleasant
+          30        86,0      303,15  hot
+          40       104,0      313,15  hot</code></pre>
+<p>The decimal separator depends on the regional settings of the computer. This output was created on a computer that uses a comma; yours may use a point.</p>
+</section>
+<section id="how"><h2>How it works</h2>
+<ul>
+<li><strong>The constants at the top</strong> contain the values that you may want to change. Because the rest of the program uses their names, you change each value in only one place.</li>
+<li><strong>The loop</strong> counts from the first row to the last in steps of ten. Each iteration prints one row.</li>
+<li><strong><a href="../reference/format.html">Format</a></strong> converts a number to a string with a fixed number of decimal places. The format <code>"0.0"</code> always displays one decimal place, even if it is zero, so the decimal separators are aligned.</li>
+<li><strong><code>InColumn</code></strong> right-aligns a string. It adds twelve spaces before the string and returns the last twelve characters of the result, so the return value always has the same length.</li>
+<li><strong><code>Feeling</code></strong> uses <code>Select Case</code>, which tests the cases from top to bottom and executes only the first one that matches. The second case therefore does not need to test whether the temperature is at least -10.</li>
+<li><strong>The functions</strong> are short, and each performs one task. This keeps <code>Main</code> short and easy to read.</li>
+</ul>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Change the step to 5 degrees and start at -40. At which temperature do Celsius and Fahrenheit have the same value?</li>
+<li>Reverse the conversion: count in degrees Fahrenheit and calculate Celsius.</li>
+<li>Print a table of miles and kilometers. Which parts of the program can you keep?</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/loops.html">Lesson: Loops</a><a href="../reference/for-next.html">For...Next</a><a href="../reference/format.html">Format</a><a href="../reference/select-case.html">Select Case</a><a href="../examples/loan-plan.html">Loan amortization</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/index.html">&larr; Example programs</a><a class="next" href="../examples/word-counter.html">Word counter &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

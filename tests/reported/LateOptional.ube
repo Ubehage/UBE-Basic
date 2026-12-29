@@ -1,0 +1,5 @@
+Type=Exe
+Module=LateOptional; LateOptional.bas
+Class=Thing; Thing.cls
+Name="LateOptionalTest"
+Console=Yes

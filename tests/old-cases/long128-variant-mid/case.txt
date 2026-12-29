@@ -1,0 +1,4 @@
+# The Mid statement on a Variant that holds a Long128 makes it a String first: the high bits where text goes
+# are no String and are never freed (2^64 has high bits 1). A local Variant and one passed ByRef.
+compiler-exit = 0
+program-exit = 7

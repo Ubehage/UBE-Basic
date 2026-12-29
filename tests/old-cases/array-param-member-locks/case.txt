@@ -1,0 +1,6 @@
+# An array in a record that an element of a dynamic array gives (P(1).Items), passed to an array parameter, locks
+# that array during the call: ReDim P in the callee is error 10 and the parameter stays valid (0.0.288; until then P
+# was given back under it). A record copied over the record holding the array is no error (as VB6, dyn-type-lock).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

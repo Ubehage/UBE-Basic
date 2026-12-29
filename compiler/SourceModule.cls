@@ -1,0 +1,341 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  Persistable = 0  'NotPersistable
+  DataBindingBehavior = 0  'vbNone
+  DataSourceBehavior  = 0  'vbNone
+  MTSTransactionMode  = 0  'NotAnMTSObject
+END
+Attribute VB_Name = "SourceModule"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' One source file: its text, its tokens and its syntax tree. Node 0 means "none"; lists are chained
+' through NodeNext.
+Option Explicit
+
+Public FileName As String
+Public ModuleName As String
+Public SymbolName As String       ' the start of its symbols: the name, with "std~" before it in std-lib
+Public IsLibrary As Boolean       ' a std-lib module: may use the low-level forms
+Public RootNode As Long
+Public OptionConsole As Long      ' the line of the module's Option Console, or 0
+Public CompareText As Boolean     ' Option Compare Text
+Public Explicit As Boolean        ' Option Explicit
+Public OptionBase As Long         ' Option Base 0 or 1: the lower bound when Dim/ReDim gives none
+Public IsClass As Boolean         ' a class module (.cls)
+Public NotCreatable As Boolean    ' a class with Attribute VB_Creatable = False (honoured for std-lib's)
+Public Predeclared As Boolean     ' a class with Attribute VB_PredeclaredId = True: its name is also an object
+Public Exposed As Boolean         ' a class with Attribute VB_Exposed = True: users of the component see it
+Public GlobalNames As Boolean     ' a class with Attribute VB_GlobalNameSpace = True: they need no object for its members
+Public DefaultField As String     ' a class's variable marked as its default member (VB_UserMemId = 0)
+Public FormKind As String         ' of a form: the class of std-lib that it extends (Form, MDIForm, UserControl), else ""
+Public FormData As FormFile       ' of a form: what its header has in .frx files
+Public CodeLines As Long          ' of a form: the lines of its file; those after them were made from its header (FormFile)
+Public ComKind As Long           ' written from a type library (ComTypes): 1 its constants, Types and functions, 2 one of its classes, 3 what a class of the program implements;
+                                 ' of the component that is made (ComServer): 4 stands for an object that others made, 5 hands events on
+Public ComLib As String           ' the library's name and the class's, small letters
+Public ComName As String
+Public ComShown As Boolean        ' the project names the library: the program may use the name
+Public ComIid As String           ' the GUID of the class's interface, and that of the class when New may make it
+Public ComClsid As String
+Public ComSource As String        ' the GUID of the interface of its events
+Public ComSlots As Long            ' of an interface that the program implements: how many members its table has,
+Public ComLibId As String         ' its library's GUID,
+Public ComVersion As Long         ' and version (major * 65536 + minor), 0 when it does not come from IDispatch
+Public ComEventIds As String      ' the numbers of its events, in order, a blank after each
+Public ComOwn As Boolean          ' of the description of the component that is made
+Public ComPlace As Long           ' and which class of it, from 0
+Public ComRoot As Boolean         ' of it the module that others call: all of it is made
+Public ComFile As String          ' the name of the library's file: the program finds a component beside itself without the registry
+Public MadeToken As Long          ' and the first token and the first node of what was made
+Public FirstMade As Long
+Private mMadeLine() As Long       ' the lines of the header those lines come from
+
+Private mNotes As String          ' of a class that others see: what its attributes tell about its members (AddNote)
+
+Private mTokKind() As Long
+Private mTokText() As String
+Private mTokSuffix() As String
+Private mTokLine() As Long
+Private mTokBracket() As Boolean    ' the name was written in brackets: it is no word of the language
+Private mTokCount As Long
+
+Private mKind() As Long
+Private mLine() As Long
+Private mText() As String
+Private mText2() As String
+Private mText3() As String
+Private mA() As Long
+Private mB() As Long
+Private mC() As Long
+Private mD() As Long
+Private mFieldE() As Long
+Private mNext() As Long
+Private mFlags() As Long
+Private mTypeId() As Long
+Private mTypeText() As String     ' a type name the parser does not know (a class), resolved later
+Private mNodeCount As Long
+Private mDefType(0 To 25) As Long ' the type that DefInt A-Z and its kin give a first letter; 0: none
+
+Private Sub Class_Initialize()
+    ReDim mTokKind(0 To 1023): ReDim mTokText(0 To 1023): ReDim mTokSuffix(0 To 1023)
+    ReDim mTokLine(0 To 1023): ReDim mTokBracket(0 To 1023)
+    ReDim mKind(0 To 1023): ReDim mLine(0 To 1023): ReDim mText(0 To 1023)
+    ReDim mText2(0 To 1023): ReDim mText3(0 To 1023)
+    ReDim mA(0 To 1023): ReDim mB(0 To 1023): ReDim mC(0 To 1023): ReDim mD(0 To 1023)
+    ReDim mFieldE(0 To 1023): ReDim mNext(0 To 1023): ReDim mFlags(0 To 1023): ReDim mTypeId(0 To 1023)
+    ReDim mTypeText(0 To 1023)
+    mNodeCount = 1   ' node 0 is "none"
+End Sub
+
+' The type of a variable, parameter or function without a type of its own (01-language.md "DefBool, DefByte, DefInt ...").
+Public Function DefaultType(ByVal Name As String) As Long
+    Dim k As Long
+    DefaultType = TY_VARIANT
+    If Name = "" Then Exit Function
+    k = AscW(LCase$(Left$(Name, 1))) - 97
+    If k < 0 Or k > 25 Then Exit Function
+    If mDefType(k) <> 0 Then DefaultType = mDefType(k)
+End Function
+
+' DefInt and its kin for letter Letter (0 to 25). False: the letter has a type already.
+Public Function SetDefault(ByVal Letter As Long, ByVal TypeId As Long) As Boolean
+    If mDefType(Letter) <> 0 Then Exit Function
+    mDefType(Letter) = TypeId
+    SetDefault = True
+End Function
+
+' Node i was made from a form's header: its code may use what std-lib keeps for itself.
+Public Function IsMade(ByVal i As Long) As Boolean
+    If FirstMade > 0 Then IsMade = (i >= FirstMade)
+End Function
+
+Public Sub TakeMadeLines(ByVal Form As FormFile)
+    Dim k As Long
+    Set FormData = Form
+    CodeLines = Form.CodeLines
+    ReDim mMadeLine(0 To Form.MadeCount)
+    For k = 0 To Form.MadeCount - 1
+        mMadeLine(k) = Form.MadeLine(k)
+    Next
+End Sub
+
+' The module is what forms see of the UserControl Control (compiler/DESIGN.md "UserControls"): its source.
+Public Function TakeOuter(ByVal Control As String) As String
+    Dim k As Long
+    CodeLines = 1
+    ReDim mMadeLine(0 To 15)
+    For k = 0 To 15: mMadeLine(k) = 1: Next
+    TakeOuter = vbLf & "Inherits [~VBControlExtender]" & vbLf & "Friend Function [@inner]() As [~UserControl]" & vbLf & _
+        "Set [@inner] = New [" & Control & "]" & vbLf & "End Function" & vbLf
+End Function
+
+' The line of the file that line LineNo of the source stands for.
+Public Function FileLine(ByVal LineNo As Long) As Long
+    FileLine = LineNo
+    If CodeLines = 0 Or LineNo <= CodeLines Then Exit Function
+    If LineNo - CodeLines - 1 <= UBound(mMadeLine) Then FileLine = mMadeLine(LineNo - CodeLines - 1)
+End Function
+
+' ---- Tokens ----
+
+Public Sub AddToken(ByVal Kind As Long, ByVal Text As String, ByVal Suffix As String, ByVal LineNo As Long)
+    If mTokCount > UBound(mTokKind) Then
+        Dim n As Long
+        n = UBound(mTokKind) * 2 + 1
+        ReDim Preserve mTokKind(0 To n): ReDim Preserve mTokText(0 To n)
+        ReDim Preserve mTokSuffix(0 To n): ReDim Preserve mTokLine(0 To n)
+        ReDim Preserve mTokBracket(0 To n)
+    End If
+    If CodeLines > 0 And LineNo > CodeLines Then
+        If MadeToken = 0 Then MadeToken = mTokCount
+        LineNo = FileLine(LineNo)
+    End If
+    mTokKind(mTokCount) = Kind
+    mTokText(mTokCount) = Text
+    mTokSuffix(mTokCount) = Suffix
+    mTokLine(mTokCount) = LineNo
+    mTokCount = mTokCount + 1
+End Sub
+
+' The last token is a name that was written in brackets.
+Public Sub MarkBracket()
+    mTokBracket(mTokCount - 1) = True
+End Sub
+
+' Token i in small letters; a name in brackets keeps them, so it equals no word of the language.
+Public Property Get TokLow(ByVal i As Long) As String
+    TokLow = LCase$(mTokText(i))
+    If mTokBracket(i) Then TokLow = "[" & TokLow & "]"
+End Property
+
+Public Property Get TokCount() As Long
+    TokCount = mTokCount
+End Property
+
+Public Property Get TokKind(ByVal i As Long) As Long
+    TokKind = mTokKind(i)
+End Property
+
+' Member (of the class itself: "") has the attribute Name with Value.
+Public Sub AddNote(ByVal Member As String, ByVal Name As String, ByVal Value As String)
+    mNotes = mNotes & vbLf & LCase$(Member) & "." & Name & "=" & Replace(Value, vbLf, " ") & vbLf
+End Sub
+
+Public Function NoteOf(ByVal Member As String, ByVal Name As String) As String
+    Dim at As Long
+    Member = vbLf & LCase$(Member) & "." & Name & "="
+    at = InStr(mNotes, Member)
+    If at = 0 Then Exit Function
+    at = at + Len(Member)
+    NoteOf = Mid$(mNotes, at, InStr(at, mNotes, vbLf) - at)
+End Function
+
+Public Property Get TokText(ByVal i As Long) As String
+    TokText = mTokText(i)
+End Property
+
+Public Property Get TokSuffix(ByVal i As Long) As String
+    TokSuffix = mTokSuffix(i)
+End Property
+
+Public Property Get TokLine(ByVal i As Long) As Long
+    TokLine = mTokLine(i)
+End Property
+
+' ---- Nodes ----
+
+Public Function NewNode(ByVal Kind As Long, ByVal LineNo As Long) As Long
+    If mNodeCount > UBound(mKind) Then
+        Dim n As Long
+        n = UBound(mKind) * 2 + 1
+        ReDim Preserve mKind(0 To n): ReDim Preserve mLine(0 To n): ReDim Preserve mText(0 To n)
+        ReDim Preserve mText2(0 To n): ReDim Preserve mText3(0 To n)
+        ReDim Preserve mA(0 To n): ReDim Preserve mB(0 To n): ReDim Preserve mC(0 To n)
+        ReDim Preserve mD(0 To n): ReDim Preserve mFieldE(0 To n): ReDim Preserve mNext(0 To n)
+        ReDim Preserve mFlags(0 To n): ReDim Preserve mTypeId(0 To n): ReDim Preserve mTypeText(0 To n)
+    End If
+    mKind(mNodeCount) = Kind
+    mLine(mNodeCount) = LineNo
+    NewNode = mNodeCount
+    mNodeCount = mNodeCount + 1
+End Function
+
+' Node i, a member of something, becomes a plain name.
+Public Sub MakeName(ByVal i As Long)
+    mKind(i) = ND_NAME
+    mA(i) = 0
+End Sub
+
+' Node i, the name UserControl, becomes Me: Base, seen as std-lib's class that it extends.
+Public Sub MakeMe(ByVal i As Long, ByVal Base As Boolean)
+    Text(i) = "Me"
+    If Base Then Flags(i) = 1
+End Sub
+
+' Node i, a name, becomes Me.Name.
+Public Sub MakeOfMe(ByVal i As Long)
+    Dim x As Long
+    x = NewNode(ND_NAME, NodeLine(i))
+    Text(x) = "Me"
+    mKind(i) = ND_MEMBER
+    mA(i) = x
+End Sub
+
+Public Property Get Kind(ByVal i As Long) As Long
+    Kind = mKind(i)
+End Property
+
+Public Property Get NodeLine(ByVal i As Long) As Long
+    NodeLine = mLine(i)
+End Property
+
+Public Property Get Text(ByVal i As Long) As String
+    Text = mText(i)
+End Property
+Public Property Let Text(ByVal i As Long, ByVal Value As String)
+    mText(i) = Value
+End Property
+
+Public Property Get Text2(ByVal i As Long) As String
+    Text2 = mText2(i)
+End Property
+Public Property Let Text2(ByVal i As Long, ByVal Value As String)
+    mText2(i) = Value
+End Property
+
+Public Property Get Text3(ByVal i As Long) As String
+    Text3 = mText3(i)
+End Property
+Public Property Let Text3(ByVal i As Long, ByVal Value As String)
+    mText3(i) = Value
+End Property
+
+Public Property Get A(ByVal i As Long) As Long
+    A = mA(i)
+End Property
+Public Property Let A(ByVal i As Long, ByVal Value As Long)
+    mA(i) = Value
+End Property
+
+Public Property Get B(ByVal i As Long) As Long
+    B = mB(i)
+End Property
+Public Property Let B(ByVal i As Long, ByVal Value As Long)
+    mB(i) = Value
+End Property
+
+Public Property Get C(ByVal i As Long) As Long
+    C = mC(i)
+End Property
+Public Property Let C(ByVal i As Long, ByVal Value As Long)
+    mC(i) = Value
+End Property
+
+Public Property Get D(ByVal i As Long) As Long
+    D = mD(i)
+End Property
+Public Property Let D(ByVal i As Long, ByVal Value As Long)
+    mD(i) = Value
+End Property
+
+Public Property Get E(ByVal i As Long) As Long
+    E = mFieldE(i)
+End Property
+Public Property Let E(ByVal i As Long, ByVal Value As Long)
+    mFieldE(i) = Value
+End Property
+
+Public Property Get NextNode(ByVal i As Long) As Long
+    NextNode = mNext(i)
+End Property
+Public Property Let NextNode(ByVal i As Long, ByVal Value As Long)
+    mNext(i) = Value
+End Property
+
+Public Property Get Flags(ByVal i As Long) As Long
+    Flags = mFlags(i)
+End Property
+Public Property Let Flags(ByVal i As Long, ByVal Value As Long)
+    mFlags(i) = Value
+End Property
+
+Public Property Get TypeId(ByVal i As Long) As Long
+    TypeId = mTypeId(i)
+End Property
+Public Property Let TypeId(ByVal i As Long, ByVal Value As Long)
+    mTypeId(i) = Value
+End Property
+
+Public Property Get TypeText(ByVal i As Long) As String
+    TypeText = mTypeText(i)
+End Property
+Public Property Let TypeText(ByVal i As Long, ByVal Value As String)
+    mTypeText(i) = Value
+End Property
+
+Public Property Get NodeCount() As Long
+    NodeCount = mNodeCount
+End Property

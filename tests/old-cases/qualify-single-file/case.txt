@@ -1,0 +1,3 @@
+# A program of one file is the module Program (its file's name).
+compiler-exit = 0
+program-exit = 3

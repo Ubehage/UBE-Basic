@@ -1,0 +1,8 @@
+# Classes: a chain of objects that each hold the next (Other), let go of at its head. Each one ends, newest
+# first, as its last reference goes; a chain far longer than the stack is deep (each ending lets go of the next)
+# never runs out of stack: the endings that would go too deep wait and are done one after the other
+# (@ube.obj.release). The order is VB6's (measured 2026-12-12 with chains of 10 and 1000: the head first).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

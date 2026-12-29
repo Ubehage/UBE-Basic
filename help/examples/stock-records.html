@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/stock-records.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Inventory with record files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/stock-records.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Files and data</p>
+<header class="page-head"><h1>Inventory with record files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Maintains a small inventory in a file of records.</p>
+<!-- body -->
+<section id="overview">
+<p>This program maintains the inventory of a small shop in a <a href="../library/record-files.html">random access file</a>. All records in such a file have the same size, so the program can read or change article 3 directly, without processing the rest of the file.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p>The program reads commands from the console. The command <code>help</code> lists them.</p>
+<pre data-example="main" data-input="add Lamp 12 129.50&#10;add Chair 4 75&#10;add Shelf 9 210&#10;list&#10;sell 2 3&#10;sell 2 5&#10;show 7&#10;list&#10;end&#10;"><code>Option Console
+Option Explicit
+
+' One record of the file. String * 12 is always 12 characters long,
+' so every record has the same size.
+Private Type Article
+    Title As String * 12
+    Pieces As Long
+    Price As Currency
+End Type
+
+Const FILE_NAME = "stock.dat"
+
+Private FileNo As Integer
+
+Sub Main()
+    Dim Item As Article, Parts() As String
+
+    Console.Show
+    FileNo = FreeFile
+    Open FILE_NAME For Random As #FileNo Len = Len(Item)
+    Do Until Console.AtEnd
+        Parts = Split(Trim$(Console.ReadLine) &amp; "   ", " ")
+        If LCase$(Parts(0)) = "end" Then Exit Do
+        On Error Resume Next            ' an invalid command must
+        Carry Parts                     ' not end the program
+        If Err.Number &lt;&gt; 0 Then Console.WriteLine "? " &amp; Err.Description
+        On Error GoTo 0
+    Loop
+    Close #FileNo
+    Kill FILE_NAME      ' only for this example: remove it to keep the stock
+End Sub
+
+' Executes one command
+Sub Carry(ByRef Parts() As String)
+    Select Case LCase$(Parts(0))
+        Case "add":  AddArticle Parts(1), CLng(Parts(2)), CCur(Parts(3))
+        Case "sell": Sell CLng(Parts(1)), CLng(Parts(2))
+        Case "show": ShowArticle CLng(Parts(1))
+        Case "list": ListAll
+        Case "help": ShowHelp
+        Case Else:   Console.WriteLine "Type help to see the commands."
+    End Select
+End Sub
+
+Sub ShowHelp()
+    Console.WriteLine "add title pieces price   a new article"
+    Console.WriteLine "sell number pieces       take from the stock"
+    Console.WriteLine "show number              one article"
+    Console.WriteLine "list                     all articles"
+    Console.WriteLine "end"
+End Sub
+
+' Returns the number of records in the file
+Function ArticleCount() As Long
+    Dim Item As Article
+    ArticleCount = LOF(FileNo) \ Len(Item)
+End Function
+
+Sub CheckNumber(ByVal Number As Long)
+    If Number &lt; 1 Or Number &gt; ArticleCount Then
+        Err.Raise vbObjectError + 1, , "There is no article " &amp; Number &amp; "."
+    End If
+End Sub
+
+Sub AddArticle(ByVal Title As String, ByVal Pieces As Long, _
+               ByVal Price As Currency)
+    Dim Item As Article
+
+    Item.Title = Title
+    Item.Pieces = Pieces
+    Item.Price = Price
+    Put #FileNo, ArticleCount + 1, Item     ' append the record
+End Sub
+
+Sub Sell(ByVal Number As Long, ByVal Pieces As Long)
+    Dim Item As Article
+
+    CheckNumber Number
+    Get #FileNo, Number, Item               ' read it,
+    If Pieces &gt; Item.Pieces Then
+        Err.Raise vbObjectError + 2, , "Only " &amp; Item.Pieces &amp; " left."
+    End If
+    Item.Pieces = Item.Pieces - Pieces      ' change it
+    Put #FileNo, Number, Item               ' and write it back
+    ShowArticle Number
+End Sub
+
+Sub ShowArticle(ByVal Number As Long)
+    Dim Item As Article
+
+    CheckNumber Number
+    Get #FileNo, Number, Item
+    Console.WriteLine Number &amp; "  " &amp; Item.Title &amp; _
+        Right$("     " &amp; Item.Pieces, 5) &amp; " pieces at " &amp; Item.Price
+End Sub
+
+Sub ListAll()
+    Dim i As Long
+
+    For i = 1 To ArticleCount
+        ShowArticle i
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<p>The user entered these commands: <code>add Lamp 12 129.50</code>, <code>add Chair 4 75</code>, <code>add Shelf 9 210</code>, <code>list</code>, <code>sell 2 3</code>, <code>sell 2 5</code>, <code>show 7</code>, <code>list</code>, <code>end</code>.</p>
+<pre class="output" data-output="main"><code>1  Lamp           12 pieces at 129.5
+2  Chair           4 pieces at 75
+3  Shelf           9 pieces at 210
+2  Chair           1 pieces at 75
+? Only 1 left.
+? There is no article 7.
+1  Lamp           12 pieces at 129.5
+2  Chair           1 pieces at 75
+3  Shelf           9 pieces at 210</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Records of equal size</h3>
+<p><code>Open ... For Random</code> divides the file into records of the length specified by <code>Len =</code>. The program determines the size of an <code>Article</code> with <a href="../reference/len.html">Len</a>, so the length remains correct when you add a field to the type. The title is a <a href="../reference/fixed-string.html">fixed-length string</a>: shorter names are padded with spaces, and longer names are truncated.</p>
+<h3>Direct access to a record</h3>
+<p><a href="../reference/get-file.html">Get #</a> and <a href="../reference/put-file.html">Put #</a> accept a record number. <code>Get #FileNo, 2, Item</code> does not read the first record, so access is fast regardless of the size of the file. To add an article, the program writes a record after the last one.</p>
+<h3>Changing a record</h3>
+<p><code>Sell</code> changes a record in three steps: it reads the record into a variable, changes the variable and writes it back. The file keeps the old values until <code>Put #</code> is executed.</p>
+<h3>Commands and errors</h3>
+<p><a href="../reference/split.html">Split</a> divides a command into words. The spaces appended to the command ensure that the array always has at least four elements, so a missing argument is an empty string and does not raise <a href="../tables/error-numbers.html">error 9</a> (Subscript out of range). An empty string is not a number, so <code>CLng</code> then raises error 13 (Type mismatch).</p>
+<p>All errors are handled in one place. <code>CheckNumber</code> and <code>Sell</code> <a href="../reference/err.html">raise errors</a> with their own descriptions, and <code>CLng</code> raises its standard error. All of them are passed up to <code>Main</code>, which prints the description and reads the next command. The procedures in between need no code for this.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Remove the line with <code>Kill</code>, and run the program twice.</li>
+<li>Add a command <code>find</code> that lists the articles whose titles start with the given letters.</li>
+<li>A title cannot contain spaces here. Allow titles in quotation marks. The function <code>FieldsOf</code> in the <a href="../examples/sales-report.html">sales report</a> shows a way to read them.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/record-files.html">Record and binary files</a><a href="../reference/type.html">Type</a><a href="../reference/fixed-string.html">Fixed-length String</a><a href="../reference/put-file.html">Put #</a><a href="../examples/hex-viewer.html">Hex viewer</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/hex-viewer.html">&larr; Hex viewer</a><a class="next" href="../examples/settings-file.html">Settings file &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

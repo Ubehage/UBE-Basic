@@ -1,0 +1,15 @@
+0.5 same in #If: 2 ^ -1 ^ 2
+0.5 same in #If: 2 ^ -(1) ^ 2
+0.001953125 same in #If: 2 ^ -3 ^ 2
+0.707106781186548 same in #If: 2 ^ -2 ^ -1
+-4 same in #If: -2 ^ 2
+4 same in #If: 2 ^ - - 2
+16 same in #If: 2 ^ - - 2 ^ 2
+512 same in #If: 2 ^ + 3 ^ 2
+1.5 same in #If: 2 ^ -1 ^ 2 * 3
+0.111111111111111 same in #If: 3 ^ 2 ^ -1 ^ 2
+-0.0625 same in #If: -2 ^ -2 ^ 2
+1.5 same in #If: 2 ^ - 1 ^ 2 + 1
+0.5 same in #If: 2 ^ Not 0 ^ 2
+64 same in #If: 2 ^ 3 ^ 2
+#Const P = 2 ^ -3 ^ 2 is 0.001953125

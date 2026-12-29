@@ -1,0 +1,46 @@
+K True True False 1 0
+1E20 > C True
+e 0
+C < 1E20 True
+e 0
+C = 1E20 False
+e 0
+C <> 1E20 True
+e 0
+C <= 1E20 True
+e 0
+C >= -1E20 True
+e 0
+D > C True
+e 0
+C > D False
+e 0
+G > C True
+e 0
+C(0) < D(0.00001) False = True
+e 0
+C(0.0001) > D(0.00005) False = True
+e 0
+C(0.0001) < D(0.00015) False = True
+e 0
+e 6
+e 6
+e 6
+e 6
+e 13
+C(0) < S(0.00001) False = True
+e 0
+e 6
+VC < WD True
+e 0
+V0@ < W0.00001 False = True
+e 0
+VC < WS True
+e 0
+V(1E20) > C True
+e 0
+V(S) > C True
+e 0
+e 6
+TypeName(C + 0.5) Currency
+e 0

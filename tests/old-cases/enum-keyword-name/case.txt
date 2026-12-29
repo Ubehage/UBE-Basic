@@ -1,0 +1,4 @@
+# A keyword as the Enum's name (VB6: Expected: identifier).
+compiler-exit = 1
+message = {source}(1,6): error:
+message = name of the Enum

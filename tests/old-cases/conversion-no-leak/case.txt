@@ -1,0 +1,4 @@
+# CBool, CByte, CLngLng and CVar free their Strings and Variants, also when they fail (0.0.138).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32

@@ -1,0 +1,4 @@
+# UCase and LCase of every UTF-16 unit give what VB6 gives on Windows (0.0.107; measured 2026-12-12).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

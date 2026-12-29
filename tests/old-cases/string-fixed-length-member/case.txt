@@ -1,0 +1,3 @@
+# A fixed-length String as a Type's member (VB6 takes it) is not supported yet.
+compiler-exit = 1
+message = {source}(2,15): error: A fixed-length String (String * 10) is not supported yet.

@@ -1,0 +1,3 @@
+# No minus sign inside a hex number (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(2,10): error:

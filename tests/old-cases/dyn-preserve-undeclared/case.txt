@@ -1,0 +1,3 @@
+# ReDim Preserve of a name that is not declared (VB6: Variable not defined).
+compiler-exit = 1
+message = {source}(2,18): error:

@@ -1,0 +1,4 @@
+# VB6: Variable required - a constant has no size of its own.
+compiler-exit = 1
+message = {source}(3,14): error:
+message = Variable required

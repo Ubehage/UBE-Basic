@@ -1,0 +1,4 @@
+# An index after a member of an element's record that is no array (R(1).Count(2)).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(12,12): error: Count is a member of a record, not an array, so it has no elements (VB6: Expected array).

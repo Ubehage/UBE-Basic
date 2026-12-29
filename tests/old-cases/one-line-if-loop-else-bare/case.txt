@@ -1,0 +1,4 @@
+# Else right after a Loop without While or Until is refused, as VB6 refuses it (Syntax error, measured
+# 2026-12-17; the owner chose to refuse it like VB6). Loop: Else and Loop While <condition> Else are accepted.
+compiler-exit = 1
+message = {source}(4,45): error: Else cannot come right after Loop; write Loop: Else (VB6: Syntax error).

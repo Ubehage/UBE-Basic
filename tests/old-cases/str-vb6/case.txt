@@ -1,0 +1,9 @@
+# Str and Str$ (T19.5c): the same program ran in VB6 (2026-12-10) and gave this output, but for one line: VB6
+# writes Str of a Boolean variable alone as " True" with a space, and of every other Boolean (True, a
+# comparison, a Function's value, Not B) as "True"; UBE always writes "True" or "False". A String is read
+# as a Double by UBE's own rules, the same as VB6's here ("12" and "&H10"; VB6 reads by the regional
+# settings).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

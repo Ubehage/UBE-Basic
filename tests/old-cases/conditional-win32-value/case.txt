@@ -1,0 +1,8 @@
+# Win32 is Integer 1 (not True) and how it compares.
+# VB6 (measured 2026-12-23) gives the same output, but for Win64 & "" = "0" and UBE, because Win64 and UBE are True
+# in UBE on Windows (agents' decision: the constants follow the target).
+# Linux: Win32 is 0 and Win64 False there, so the lines that test them give the other answer.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+linux-program-output = expected-linux.txt

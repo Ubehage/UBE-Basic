@@ -1,0 +1,4 @@
+# Not after an operator 300 times: a message, no crash.
+compiler-exit = 1
+message = {source}(2,1614): error:
+message = nested

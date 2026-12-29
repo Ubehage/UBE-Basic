@@ -1,0 +1,5 @@
+# T23: ReDim of an element's member that the Type does not have (VB6, measured 2026-12-13: Method or data member not found).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(11,
+message = (VB6: Method or data member not found)

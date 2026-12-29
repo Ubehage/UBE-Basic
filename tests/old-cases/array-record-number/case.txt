@@ -1,0 +1,4 @@
+# A number is no record.
+compiler-exit = 1
+message = {source}(20,3): error:
+message = only a record of that Type

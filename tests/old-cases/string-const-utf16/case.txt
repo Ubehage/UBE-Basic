@@ -1,0 +1,4 @@
+# A String constant keeps characters above FFFF as two (UTF-16), as a string in quotes does.
+compiler-exit = 0
+no-message = yes
+program-exit = 3

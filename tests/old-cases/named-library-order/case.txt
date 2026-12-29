@@ -1,0 +1,7 @@
+# Named arguments of VB6's library functions are worked out in the order they are written, as for the program's
+# own procedures (owner, 2026-12-10: "let's keep left to right"). VB6 works them out in the parameters' order
+# (measured 2026-12-13: mid "ba", mid$ "bca", split "bca", format "ba", replace "cbad", instrrev "ba", iif "cba");
+# the values are VB6's.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

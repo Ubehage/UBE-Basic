@@ -1,0 +1,4 @@
+# A type character and As on one constant: refused (owner, 2026-12-10; VB6: Expected: =).
+compiler-exit = 1
+message = {source}(1,10): error:
+message = F& already has a type from its type character

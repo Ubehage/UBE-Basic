@@ -1,0 +1,4 @@
+# UBound needs an array.
+compiler-exit = 1
+message = {source}(2,10): error:
+message = UBound takes

@@ -1,0 +1,5 @@
+# VB6 compiles it and fails with error 9 when it runs; an obvious error, so UBE refuses it.
+compiler-exit = 1
+message = {source}(3,5): error:
+message = outside
+message = 0 To 10

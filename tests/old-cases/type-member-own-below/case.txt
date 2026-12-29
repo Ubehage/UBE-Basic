@@ -1,0 +1,4 @@
+# T22: the module's own Type declared below wins over another module's Public one (VB6: Forward reference to user-defined type).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,8): error: The Type TP is declared below TA

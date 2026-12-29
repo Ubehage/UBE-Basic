@@ -1,0 +1,4 @@
+# String functions, CStr, CLng, Len and indexes with Variants, Null with and without $ (0.0.99).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

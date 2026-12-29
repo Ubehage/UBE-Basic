@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/appearance.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Colors and borders - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/appearance.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Colors and borders</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">BackColor, ForeColor, Appearance, BackStyle and related properties.</p>
+<!-- body -->
+<section id="overview">
+<p>These properties set the colors, the border and the text alignment of a form or control.</p>
+<pre class="syntax"><code>object.BackColor [= color]
+object.ForeColor [= color]
+object.BackStyle [= number]
+object.BorderStyle [= number]
+object.Appearance [= number]
+object.Alignment [= number]</code></pre>
+<dl>
+<dt><code>BackColor</code></dt><dd>The background color.</dd>
+<dt><code>ForeColor</code></dt><dd>The color of the text.</dd>
+<dt><code>BackStyle</code></dt><dd>1: the background is filled with <code>BackColor</code>. 0 (<code>vbTransparent</code>): the background is transparent.</dd>
+<dt><code>BorderStyle</code></dt><dd>0: no border. 1: a border. A <a href="../forms/form.html">form</a> has more border styles.</dd>
+<dt><code>Appearance</code></dt><dd>1: a sunken 3D border. 0: a flat border. Default: 1.</dd>
+<dt><code>Alignment</code></dt><dd><code>vbLeftJustify</code> (0), <code>vbRightJustify</code> (1) or <code>vbCenter</code> (2).</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p><code>RightToLeft</code> and <code>PaletteMode</code> can be set and read but have no effect yet, and the compiler rejects <code>Palette</code>. Forms are supported on Windows only; they are not yet implemented on Linux.</p></aside>
+</section>
+<section id="who"><h2>Properties by control</h2>
+<table>
+<thead><tr><th>Object</th><th><code>BackColor</code></th><th><code>ForeColor</code></th><th><code>BackStyle</code></th><th><code>BorderStyle</code></th><th><code>Alignment</code></th></tr></thead>
+<tbody>
+<tr><td>Form</td><td>yes</td><td>for drawing</td><td>no</td><td>0 to 5</td><td>no</td></tr>
+<tr><td>Label</td><td>yes</td><td>yes</td><td>yes, default 1</td><td>yes, default 0</td><td>yes</td></tr>
+<tr><td>TextBox</td><td>yes</td><td>yes</td><td>no</td><td>yes, default 1</td><td>yes</td></tr>
+<tr><td>CommandButton</td><td>only with <code>Style</code> 1</td><td>no</td><td>no</td><td>no</td><td>no</td></tr>
+<tr><td>CheckBox, OptionButton</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>0 or 1</td></tr>
+<tr><td>Frame</td><td>yes</td><td>yes</td><td>no</td><td>yes, default 1</td><td>no</td></tr>
+<tr><td>ListBox, ComboBox, DriveListBox, DirListBox, FileListBox</td><td>yes</td><td>yes</td><td>no</td><td>no</td><td>no</td></tr>
+<tr><td>PictureBox</td><td>yes</td><td>for drawing</td><td>no</td><td>yes, default 1</td><td>no</td></tr>
+<tr><td>Image</td><td>no</td><td>no</td><td>no</td><td>yes, default 0</td><td>no</td></tr>
+<tr><td>Shape</td><td>yes</td><td>no</td><td>yes, default 0</td><td>line style</td><td>no</td></tr>
+<tr><td>Line</td><td>no</td><td>no</td><td>no</td><td>line style</td><td>no</td></tr>
+</tbody>
+</table>
+<p>Scroll bars and timers have none of these properties. The values of <code>BorderStyle</code> for a Shape or Line are listed in <a href="../forms/control-constants.html">Control constants</a>. A <code>Style</code> 1 button is described in <a href="../forms/picture-buttons.html">Picture buttons</a>.</p>
+</section>
+<section id="colors"><h2>Colors</h2>
+<p>A color is a value of type <code>Long</code>. There are four ways to write one:</p>
+<ul>
+<li>A constant, such as <code>vbRed</code>, <code>vbYellow</code> or <code>vbWhite</code>. <a href="../tables/colors.html">Colors</a> lists them all.</li>
+<li>The function <a href="../reference/rgb.html">RGB</a>: <code>RGB(255, 200, 0)</code> combines red, green and blue, each from 0 to 255.</li>
+<li>A hexadecimal literal, <code>&amp;H00BBGGRR</code>, with two digits each for blue, green and red, in this order. <code>&amp;H0000FFFF&amp;</code> is yellow. Form files use this notation.</li>
+<li>A system color, such as <code>vbButtonFace</code> or <code>vbWindowText</code>. Its value is negative and stands for the color that Windows uses for this purpose, so it follows the user's settings.</li>
+</ul>
+<p>The default colors of forms, labels, frames, picture boxes, buttons, check boxes and option buttons are <code>vbButtonFace</code> and <code>vbButtonText</code>. Those of text boxes and all lists are <code>vbWindowBackground</code> and <code>vbWindowText</code>.</p>
+<p>A value that is not a valid color raises error 380 (Invalid property value).</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>In VB6, <code>Appearance</code> can be set only in the form file. In UBE, a program can also change it at run time.</li>
+<li>If the program changes <code>Appearance</code> of a form, label or picture box, the colors also change: 0 sets <code>vbWindowBackground</code> and <code>vbWindowText</code>, 1 sets <code>vbButtonFace</code> and <code>vbButtonText</code>. Therefore set <code>BackColor</code> and <code>ForeColor</code> after <code>Appearance</code>.</li>
+<li>A label has its own background. On a form with a different color it appears as a gray rectangle. Set the same <code>BackColor</code> for the label, or set <code>BackStyle = 0</code>. Check boxes, option buttons and frames also have their own background, but no <code>BackStyle</code>.</li>
+<li>If you set the background color, also set the text color. Otherwise the text follows the user's settings and can be unreadable on your background on another computer.</li>
+<li>Do not use color as the only indication of a state, because some people cannot distinguish red from green.</li>
+<li><code>Alignment</code> aligns the text within the control. It does not move the control. To center a control, see <a href="../forms/control-type.html">Control</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program simulates a traffic light. The three lamps are labels, and a button switches to the next phase.</p>
+<p class="file-name">FLight.frm</p>
+<pre data-example="main" data-file="FLight.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FLight
+   BackColor       =   &amp;H00404040&amp;
+   BorderStyle     =   1
+   Caption         =   "Traffic light"
+   ClientHeight    =   4500
+   ClientWidth     =   2700
+   MaxButton       =   0   'False
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblRed
+      BorderStyle     =   1
+      Height          =   900
+      Left            =   900
+      TabIndex        =   0
+      Top             =   240
+      Width           =   900
+   End
+   Begin VB.Label lblAmber
+      BorderStyle     =   1
+      Height          =   900
+      Left            =   900
+      TabIndex        =   1
+      Top             =   1320
+      Width           =   900
+   End
+   Begin VB.Label lblGreen
+      BorderStyle     =   1
+      Height          =   900
+      Left            =   900
+      TabIndex        =   2
+      Top             =   2400
+      Width           =   900
+   End
+   Begin VB.CommandButton cmdNext
+      Caption         =   "Next"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   600
+      TabIndex        =   3
+      Top             =   3780
+      Width           =   1500
+   End
+End
+Attribute VB_Name = "FLight"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Phase As Long       ' 0 red, 1 red and amber, 2 green, 3 amber
+
+Private Sub Form_Load()
+    ShowLamps
+End Sub
+
+Private Sub cmdNext_Click()
+    Phase = (Phase + 1) Mod 4
+    ShowLamps
+End Sub
+
+Private Sub ShowLamps()
+    lblRed.BackColor = IIf(Phase &lt; 2, vbRed, vbBlack)
+    lblAmber.BackColor = IIf(Phase = 1 Or Phase = 3, RGB(255, 190, 0), vbBlack)
+    lblGreen.BackColor = IIf(Phase = 2, vbGreen, vbBlack)
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FLight.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>At first the red lamp is on and the others are black. Each click on the button switches to the next phase: red and amber, green, amber, red.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/colors.html">Colors</a> <a href="../reference/rgb.html">RGB</a> <a href="../reference/qbcolor.html">QBColor</a> <a href="../forms/font-properties.html">Font properties</a> <a href="../forms/control-constants.html">Control constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/focus-members.html">&larr; Focus members</a><a class="next" href="../forms/font-properties.html">Font properties &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

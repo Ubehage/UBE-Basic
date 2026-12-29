@@ -1,0 +1,8 @@
+Type=OleDll
+Reference=*\G{30A553E0-ECA2-3B28-9B26-6CF05E1CD338}#1.0#0#..\UbeParts.dll#Parts for UBE's own tests
+Class=Meter; Meter.cls
+Class=Disc; Disc.cls
+Startup="(None)"
+Name="UbeMore"
+Description="A component that uses UbeParts"
+ExeName32="UbeMore.dll"

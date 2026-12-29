@@ -1,0 +1,3 @@
+# A module variable keeps its value between calls (VB6: 3 calls on 3 lines give 3).
+compiler-exit = 0
+program-exit = 3

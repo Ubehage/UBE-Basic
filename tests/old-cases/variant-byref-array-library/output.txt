@@ -1,0 +1,14 @@
+8200 String() True False 0
+  [a-b-c] 0
+  8200 3 0
+8195 Long() True False 0
+  8195 4 0
+  L 4 0
+8197 Double() True False 0
+  1 2 2 0
+  8197 2 9
+8194 Integer() True 0
+  2 0 6
+E 2 0
+S a 0 0
+T 6 10 9

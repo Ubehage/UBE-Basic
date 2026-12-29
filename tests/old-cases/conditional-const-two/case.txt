@@ -1,0 +1,4 @@
+# #Const A = 1, B = 4.
+# VB6 (measured 2026-12-23): Line 1 : Expected: end of statement (the build fails)
+compiler-exit = 1
+message = {source}(3,23): error: The end of the line is expected here: #Const gives one constant its value (VB6: Expected: end of statement).

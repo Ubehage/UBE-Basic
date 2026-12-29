@@ -1,0 +1,3 @@
+# A label after Exit Function is reached only by GoTo.
+compiler-exit = 0
+program-exit = 9

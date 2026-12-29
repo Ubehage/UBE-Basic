@@ -1,0 +1,3 @@
+# A callee handles its own error: the caller's handler is not used, and Err is clear afterward.
+compiler-exit = 0
+program-exit = 1

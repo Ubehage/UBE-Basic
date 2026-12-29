@@ -1,0 +1,14 @@
+# A row of signs: each - negates once and + changes nothing, as in VB6 (measured 2026-12-24 with the first part of this
+# program): - - "5" is the Double 5, - - - "5" is -5, - -True is the Integer -1, +"5" stays a String, - - "abc" is error 13.
+# Dates print ISO here (VB6 printed 28-12-1799 for -#1/1/2000#). 0.0.300 counted the signs by parity, so - - "5" stayed
+# a String. The second part, from -I with I = -32768, is not as VB6 (measured 2026-12-24, scratchpad t301\fix2\vb6\g1a,
+# the same lines): VB6 wraps -I, - - -I, -(I), I \ -1, -&H8000, -(&H8000) and -L of the smallest Long silently to the
+# smallest value again, while its own 0 - I, I * -1, Abs(I), -&H8000 + 0 and Const -&H8000 are Overflow. Agent's
+# decision, by the three questions (like VB6: no; why not: VB6's wrap gives a wrong answer and disagrees with its own
+# 0 - I; does it help: yes, the answer is right): UBE works whole numbers wider when they no longer fit (## Numbers,
+# Abs of -32768 is the Long 32768 already), so these give the Long 32768 or the LongLong 2147483648, and storing that
+# back in an Integer or Long is error 6 (VB6: the wrapped value, no error). -W of a Variant Long gives a LongLong
+# (VB6: a Double). The rest of these lines is as VB6.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

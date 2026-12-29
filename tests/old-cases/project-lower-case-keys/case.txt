@@ -1,0 +1,4 @@
+# Keys in any case, spaces around = and ;.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1

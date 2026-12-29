@@ -1,0 +1,3 @@
+# A run-time error inside a Function skips only that statement; the Function goes on (LANGUAGE.md; VB6 would leave the Function).
+compiler-exit = 0
+program-exit = 8

@@ -1,0 +1,3 @@
+# Line continuation with LF line ends and with CR line ends (the file keeps them on purpose).
+compiler-exit = 0
+program-exit = 6

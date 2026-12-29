@@ -1,0 +1,3 @@
+# Exit Function from inside loops, If and Select Case.
+compiler-exit = 0
+program-exit = 4

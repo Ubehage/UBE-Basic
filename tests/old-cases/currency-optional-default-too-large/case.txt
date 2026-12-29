@@ -1,0 +1,4 @@
+# The default of an Optional Currency parameter too large for a Currency (VB6: Overflow, as for a constant).
+compiler-exit = 1
+message = {source}(2,
+message = too large for a Currency

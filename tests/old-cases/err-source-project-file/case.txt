@@ -1,0 +1,4 @@
+# A project without Name=: Err.Source of an error is the project file's name without its extension.
+source = Tool.UBE
+compiler-exit = 0
+program-exit = 0

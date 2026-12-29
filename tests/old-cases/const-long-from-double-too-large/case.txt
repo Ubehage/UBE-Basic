@@ -1,0 +1,4 @@
+# Const L As Long = 1E+20: refused when compiling, as VB6 refuses it (0.0.79).
+compiler-exit = 1
+message = {source}(1,19): error:
+message = This is too large to be made a whole number (a LongLong

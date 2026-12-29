@@ -1,0 +1,4 @@
+# An operator without the value after it.
+compiler-exit = 1
+message = {source}(2,13): error:
+message = missing

@@ -1,0 +1,6 @@
+# At the program's end, after Main's locals, every object left ends newest first, whichever module variable or
+# array holds it (VB6, measured 2026-12-12, this program with a Console module that writes a file).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

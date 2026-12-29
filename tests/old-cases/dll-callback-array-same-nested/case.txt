@@ -1,0 +1,7 @@
+# A callback gives the array the running DLL call holds ByRef to the DLL again (0.0.288): both calls work and keep
+# each callback's assignment, nothing is freed twice (before the fix: 0xC0000005; VB6, measured, allows it too). A
+# String array and an array of records; once and in 2000 rounds. CallWindowProcW; Linux: bsearch.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

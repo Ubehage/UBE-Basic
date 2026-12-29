@@ -1,0 +1,4 @@
+# No module has a Main (VB6: Must have startup form or Sub Main()).
+source = Program.UBE
+compiler-exit = 1
+message = no Sub Main

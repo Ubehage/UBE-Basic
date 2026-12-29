@@ -1,0 +1,4 @@
+# A member as a For counter is not supported yet.
+compiler-exit = 1
+message = {source}(7,9): error:
+message = not supported yet

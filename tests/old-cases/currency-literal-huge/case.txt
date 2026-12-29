@@ -1,0 +1,4 @@
+# A Currency number with an exponent far beyond any type.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = is too large for a Currency

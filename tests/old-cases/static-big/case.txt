@@ -1,0 +1,5 @@
+# Large Static arrays (80 KB and 80 KB of Strings) live as long as the program, like a module's arrays, and
+# keep their elements (VB6, measured 2026-12-10: Static A(1 To 20000) As Long is fine).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

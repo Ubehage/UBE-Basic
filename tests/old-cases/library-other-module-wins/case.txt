@@ -1,0 +1,5 @@
+# Another module's Public Abs wins over the library's.
+source = Program.UBE
+compiler-exit = 0
+no-message = yes
+program-exit = 99

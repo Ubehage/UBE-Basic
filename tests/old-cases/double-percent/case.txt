@@ -1,0 +1,4 @@
+# A number with a point cannot be an Integer (VB6: Expected: end of statement).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = A number with a point or an exponent is no whole number; it

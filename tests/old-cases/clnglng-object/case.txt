@@ -1,0 +1,3 @@
+# CLngLng of an object: an object is no number. (0.0.138)
+compiler-exit = 1
+message = Program.bas(8,15): error: O gives an object; an object can only be stored with Set (Set Y = ...), passed for an object parameter, compared with Is, or used through its members (X.Name) (VB6: Type mismatch).

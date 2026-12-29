@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/type-characters.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Type characters - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/type-characters.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Type characters</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Suffixes that specify the data type of a name or a number.</p>
+<!-- body -->
+<section id="overview">
+<p>A type character at the end of a name or a numeric literal specifies its data type.</p>
+<table>
+<tr><th>Character</th><th>Type</th><th>Name</th><th>Number</th></tr>
+<tr><td><code>%</code></td><td><a href="../reference/integer.html">Integer</a></td><td><code>Count%</code></td><td><code>5%</code></td></tr>
+<tr><td><code>&amp;</code></td><td><a href="../reference/long.html">Long</a></td><td><code>Total&amp;</code></td><td><code>5&amp;</code></td></tr>
+<tr><td><code>^</code></td><td><a href="../reference/longlong.html">LongLong</a></td><td><code>Bytes^</code></td><td><code>5^</code></td></tr>
+<tr><td><code>!</code></td><td><a href="../reference/single.html">Single</a></td><td><code>Speed!</code></td><td><code>0.5!</code></td></tr>
+<tr><td><code>#</code></td><td><a href="../reference/double.html">Double</a></td><td><code>Sum#</code></td><td><code>5#</code></td></tr>
+<tr><td><code>@</code></td><td><a href="../reference/currency.html">Currency</a></td><td><code>Price@</code></td><td><code>9.95@</code></td></tr>
+<tr><td><code>$</code></td><td><a href="../reference/string-type.html">String</a></td><td><code>Title$</code></td><td></td></tr>
+</table>
+<p>The other types have no type character.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Names</h3>
+<ul>
+<li><code>Dim Title$</code> is equivalent to <code>Dim Title As String</code>. A type character and <code>As</code> cannot be combined in one declaration.</li>
+<li>The type character is not part of the name. After <code>Dim Title$</code>, both <code>Title</code> and <code>Title$</code> refer to the variable. The type character of another type causes a compiler error.</li>
+<li>Functions and parameters can have a type character: <code>Function Area#(Width#)</code>.</li>
+<li>Type characters originate from early versions of BASIC. In new programs <code>As</code> is easier to read.</li>
+</ul>
+<h3>Library functions</h3>
+<p>Functions such as <a href="../reference/left.html">Left</a>, <a href="../reference/mid-function.html">Mid function</a> and <a href="../reference/chr.html">Chr</a> exist with and without <code>$</code>. With <code>$</code> they return a <a href="../reference/string-type.html">String</a>, without it a <a href="../reference/variant.html">Variant</a>. The form with <code>$</code> is slightly faster.</p>
+<h3>Numeric literals</h3>
+<p>See <a href="../language/number-literals.html">Number literals</a>. <code>&amp;HFFFF&amp;</code> is the Long 65535, while <code>&amp;HFFFF</code> is the Integer -1.</p>
+<h3>The characters &amp; and ^</h3>
+<p><code>&amp;</code> is also the <a href="../reference/concatenation-operator.html">concatenation operator</a>, and <code>^</code> is also the <a href="../reference/power-operator.html">exponentiation operator</a>. Write spaces around them when you mean the operator: <code>Total &amp; " kr"</code> and <code>n ^ 2</code>. Without spaces, <code>n^2</code> causes a compiler error.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program declares variables and a function with type characters and prints the resulting types.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Title$, Pages%, Price@
+
+    Console.Show
+    Title$ = "Atlas": Pages% = 320: Price@ = 24.5
+    Console.WriteLine Title &amp; ", " &amp; Pages &amp; " pages, " &amp; Price
+    Console.WriteLine "Types: " &amp; TypeName(Title) &amp; ", " &amp; _
+                      TypeName(Pages) &amp; ", " &amp; TypeName(Price)
+    Console.WriteLine "Half of 5: " &amp; Half#(5)
+End Sub
+
+Function Half#(Number%)
+    Half = Number / 2
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Atlas, 320 pages, 24.5
+Types: String, Integer, Currency
+Half of 5: 2.5</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/data-types.html">Data types</a><a href="../language/number-literals.html">Number literals</a><a href="../reference/deftype.html">Def statements</a><a href="../language/names.html">Names</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/deftype.html">&larr; Def statements</a><a class="next" href="../language/arrays.html">Arrays &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

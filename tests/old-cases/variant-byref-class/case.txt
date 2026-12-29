@@ -1,0 +1,9 @@
+# An object variable passed itself to a ByRef Variant parameter takes only an object of its class: Set V = an
+# object of another class is error 13 in the procedure, and the variable keeps its object (VB6 takes the
+# object and fails later, or crashes: measured 2026-12-12). Without a handler the Set is only skipped (UBE's
+# silent rule); with one, the handler sees V still holding the variable's object. An element of an array of
+# objects gets its new object when the call returns.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

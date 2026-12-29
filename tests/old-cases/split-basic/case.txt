@@ -1,0 +1,10 @@
+# Split (T19.11 part 5), VB6 measured 2026-12-13: the default delimiter (one space), a delimiter of more
+# characters, delimiters at the ends and side by side, an empty text and an empty delimiter, Limit (0, 1, more
+# than the parts, -1; below -1 is error 5), Limit from a Double (rounded half to even), an array that had
+# other bounds, LBound 0 under Option Base 1, Null (error 94, a Null delimiter after the Limit check), Empty,
+# a Variant and a number as the delimiter, UBound/LBound/an element/Join of Split, error 9 past the end,
+# characters above 255 and Chr(0). The output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

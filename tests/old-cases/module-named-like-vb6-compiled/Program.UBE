@@ -1,0 +1,10 @@
+Type=Exe
+Module=Module1; Module1.bas
+Module=Len; Len.bas
+Module=CStr; CStr.bas
+Module=Sgn; Sgn.bas
+Module=Abs; Abs.bas
+Module=CInt; CInt.bas
+Module=StrComp; StrComp.bas
+Module=Int; Int.bas
+Name="Program"

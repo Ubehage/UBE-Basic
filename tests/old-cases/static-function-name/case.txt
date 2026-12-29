@@ -1,0 +1,4 @@
+# A Static with the name of its Function (VB6: Duplicate declaration in current scope).
+compiler-exit = 1
+message = {source}(2,10): error:
+message = F

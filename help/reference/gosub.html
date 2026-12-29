@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/gosub.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GoSub...Return - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/gosub.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>GoSub...Return</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Executes a subroutine within the same procedure and returns.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>GoSub label
+...
+label:
+    [statements]
+    Return</code></pre>
+<dl>
+<dt><code>label</code></dt><dd>A <a href="../language/labels.html">label</a> or line number in the same procedure.</dd>
+<dt><code>Return</code></dt><dd>Returns to the statement after the most recently executed <code>GoSub</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The statements at the label can read and change all variables of the procedure.</li>
+<li>Place <a href="../reference/exit.html">Exit Sub</a> before the label. Otherwise execution continues into the subroutine without a <code>GoSub</code>, and <code>Return</code> raises error 3 (Return without GoSub).</li>
+<li><code>GoSub</code> calls can be nested. The depth is limited only by the available memory.</li>
+<li>The label must be in the same procedure.</li>
+<li><code>GoSub</code> can also be written as two words: <code>Go Sub</code>.</li>
+<li>In most cases a separate <a href="../reference/sub.html">Sub</a> is the better choice: it has a name, parameters and its own local variables. <code>GoSub</code> is intended for legacy programs and for short blocks of code that use many local variables.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a receipt. The same two statements print the heading and the total, each with a line under it.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Title As String, Total As Currency
+
+    Console.Show
+    Title = "Corner Shop": GoSub Heading
+    Console.WriteLine "Bread      3.20"
+    Console.WriteLine "Butter     2.75"
+    Total = 3.2 + 2.75
+
+    Title = "Total: " &amp; Total: GoSub Heading
+    Exit Sub                             ' do not continue into Heading
+
+Heading:
+    Console.WriteLine Title
+    Console.WriteLine String(Len(Title), "-")
+    Return
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Corner Shop
+-----------
+Bread      3.20
+Butter     2.75
+Total: 5.95
+-----------</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/sub.html">Sub</a><a href="../reference/goto.html">GoTo</a><a href="../reference/on-goto.html">On...GoTo and On...GoSub</a><a href="../learn/procedures.html">Lesson: Procedures</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/goto.html">&larr; GoTo</a><a class="next" href="../reference/on-goto.html">On...GoTo and On...GoSub &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

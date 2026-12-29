@@ -1,0 +1,5 @@
+# A library module with an error gives the error with the library file's name. Since 0.0.158 a library
+# procedure's statements are read when a program first uses it, so the program calls the damaged Two.
+compiler-exit = 2
+library = badlib
+message = Broken.bas(3,12): error:

@@ -1,0 +1,4 @@
+# Debug.Print is reported as part of VB6, not as "There is no module called Debug".
+compiler-exit = 1
+message = {source}(6,3): error:
+message = Debug.Print is part of VB6 but not supported by UBE yet; Console.WriteLine writes text.

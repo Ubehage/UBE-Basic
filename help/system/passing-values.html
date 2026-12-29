@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-doc-path="system/passing-values.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Passing arguments to a DLL - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#system/passing-values.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
+<header class="page-head"><h1>Passing arguments to a DLL</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The C equivalents of the UBE types, and how to pass strings, records and buffers.</p>
+<!-- body -->
+<section id="overview">
+<p>The documentation of system functions uses the types of C. This page lists the equivalent types for a <a href="../reference/declare.html">Declare</a> statement, and explains how to pass strings, records and arrays.</p>
+<h2>C types and their equivalents</h2>
+<table>
+<tr><th>C type</th><th>Parameter in Declare</th></tr>
+<tr><td><code>int</code>, <code>LONG</code>, <code>BOOL</code>, <code>HRESULT</code></td><td><code>ByVal x As Long</code></td></tr>
+<tr><td><code>unsigned int</code>, <code>UINT</code>, <code>DWORD</code></td><td><code>ByVal x As Long</code>. Values of 2147483648 and above appear as negative numbers.</td></tr>
+<tr><td><code>short</code>, <code>WORD</code></td><td><code>ByVal x As Integer</code></td></tr>
+<tr><td><code>unsigned char</code>, <code>BYTE</code></td><td><code>ByVal x As Byte</code></td></tr>
+<tr><td><code>long long</code>, <code>LONGLONG</code>, <code>ULONGLONG</code></td><td><code>ByVal x As LongLong</code></td></tr>
+<tr><td><code>long</code></td><td>Windows: <code>As Long</code>. Linux: <code>As LongLong</code></td></tr>
+<tr><td><code>size_t</code>, <code>SIZE_T</code>, <code>LPARAM</code>, <code>WPARAM</code>, <code>LRESULT</code></td><td><code>ByVal x As LongPtr</code></td></tr>
+<tr><td>All handles: <code>HANDLE</code>, <code>HWND</code>, <code>HDC</code> ...</td><td><code>ByVal x As LongPtr</code></td></tr>
+<tr><td><code>float</code></td><td><code>ByVal x As Single</code></td></tr>
+<tr><td><code>double</code></td><td><code>ByVal x As Double</code></td></tr>
+<tr><td><code>char *</code>, <code>LPCSTR</code>, <code>LPSTR</code></td><td><code>ByVal x As String</code></td></tr>
+<tr><td><code>LPCWSTR</code>, <code>LPWSTR</code></td><td><code>ByVal x As String</code> in a <code>Declare Unicode</code></td></tr>
+<tr><td><code>int *</code>, <code>DWORD *</code></td><td><code>x As Long</code> (ByRef)</td></tr>
+<tr><td>A pointer to a <code>struct</code></td><td><code>x As ThatType</code> (ByRef)</td></tr>
+<tr><td>A pointer to the first element of an array</td><td><code>x As ElementType</code>, and <code>a(0)</code> as the argument</td></tr>
+<tr><td><code>void *</code></td><td><code>x As Any</code>, or <code>ByVal x As LongPtr</code> for an address</td></tr>
+<tr><td>A pointer to a function</td><td><code>ByVal x As LongPtr</code>, with <a href="../reference/addressof.html">AddressOf</a></td></tr>
+<tr><td><code>void</code> as the return type</td><td><code>Declare Sub</code></td></tr>
+</table>
+<p>The most common error is a missing <code>ByVal</code>. The function then receives the address of the variable instead of its value.</p>
+</section>
+<section><h2 id="text">Strings</h2>
+<p>Pass a string with <code>ByVal</code>. The function receives the address of a copy that ends with a null character, as C requires. If the function changes the copy, the change is copied back into the variable.</p>
+<table>
+<tr><th>Declare</th><th>Windows</th><th>Linux</th></tr>
+<tr><td><code>Declare</code></td><td>System code page, for functions whose name ends in A</td><td>UTF-8</td></tr>
+<tr><td><code>Declare Unicode</code></td><td>UTF-16, for functions whose name ends in W</td><td>UTF-16</td></tr>
+</table>
+<p>On Windows, use the W version of a function with <code>Unicode</code>. A <a href="../about/glossary.html#code-page">code page</a> contains only a few hundred characters at most, and all other characters are replaced by <code>?</code>.</p>
+<h3>Strings that the function fills</h3>
+<p>A function cannot extend the string that it receives. Use the string as a <a href="../about/glossary.html#buffer">buffer</a>:</p>
+<ol>
+<li>Create a string of sufficient length with <a href="../reference/space.html">Space$</a>.</li>
+<li>Pass the string and its length to the function.</li>
+<li>Shorten the string to the length that the function returns.</li>
+</ol>
+<pre data-example="buffer" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Declare Unicode Function GetWindowsDirectoryW Lib "kernel32" _
+    (ByVal Buffer As String, ByVal Size As Long) As Long
+
+Function WindowsFolder() As String
+    Dim Buffer As String, Length As Long
+
+    Buffer = Space$(260)                                ' allocate the buffer
+    Length = GetWindowsDirectoryW(Buffer, Len(Buffer))  ' Windows fills it
+    WindowsFolder = Left$(Buffer, Length)               ' keep the valid part
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine WindowsFolder()
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="buffer" data-varies><code>C:\WINDOWS</code></pre>
+<p>Functions that do not return the length end the text with a null character. Find its position with <code>InStr(Buffer, vbNullChar)</code> and keep the characters before it.</p>
+<h3>Functions that return a string</h3>
+<p>If a C function returns <code>char *</code> or <code>wchar_t *</code>, declare the return type <code>As LongPtr</code> on Windows and copy the text from that address. Use <code>As String</code> there only for functions that return a BSTR, because UBE frees the returned string afterwards. Memory that belongs to the C function cannot be freed this way, and the program crashes. On Linux, <code>As String</code> copies the text and does not free anything.</p>
+<h3>Null pointers and empty strings</h3>
+<p><code>vbNullString</code> passes the address 0 (a null pointer), which many functions interpret as "not specified". <code>""</code> passes the address of an empty string.</p>
+</section>
+<section><h2 id="records">Records</h2>
+<p>Declare a C <code>struct</code> as a <a href="../reference/type.html">user-defined type</a> with the same fields in the same order. UBE uses the same memory layout as C, so no padding fields are needed. Pass the record without <code>ByVal</code>.</p>
+<p>This program determines the day of the week of a date. It passes a record to a Windows function that returns the time as one large number, and then calls a second function that converts this number into another record.</p>
+<pre data-example="record" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Type SYSTEMTIME
+    Year_ As Integer
+    Month_ As Integer
+    DayOfWeek As Integer                ' 0: Sunday
+    Day_ As Integer
+    Hour_ As Integer
+    Minute_ As Integer
+    Second_ As Integer
+    Milliseconds As Integer
+End Type
+
+Private Declare Function SystemTimeToFileTime Lib "kernel32" _
+    (Source As SYSTEMTIME, FileTime As LongLong) As Long
+Private Declare Function FileTimeToSystemTime Lib "kernel32" _
+    (FileTime As LongLong, Target As SYSTEMTIME) As Long
+
+Sub Main()
+    Dim Moon As SYSTEMTIME, Answer As SYSTEMTIME, Ticks As LongLong
+
+    Console.Show
+    Moon.Year_ = 1969: Moon.Month_ = 7: Moon.Day_ = 20
+    If SystemTimeToFileTime(Moon, Ticks) = 0 Then Exit Sub
+    If FileTimeToSystemTime(Ticks, Answer) = 0 Then Exit Sub
+    Console.WriteLine "Day of the week: " &amp; Answer.DayOfWeek
+    Console.WriteLine "Size of the record: " &amp; LenB(Answer) &amp; " bytes"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="record"><code>Day of the week: 0
+Size of the record: 16 bytes</code></pre>
+<ul>
+<li>In some records, the first field must contain the size of the record. Use <a href="../reference/len.html">LenB</a>, not <code>Len</code>: <code>Info.Size = LenB(Info)</code>. <code>Len</code> does not include the padding between fields.</li>
+<li>A String field is passed as the address of its text, and a <code>String * n</code> field as <code>n</code> characters inside the record. With <code>Declare Unicode</code>, both are UTF-16.</li>
+<li>A few C functions have a small record as a parameter that is passed by value. Declare this parameter <code>As Any</code> and write <code>ByVal</code> in the call: <code>PtInRect(Area, ByVal Point)</code>.</li>
+<li>A function declared with <code>Declare</code> cannot return a user-defined type.</li>
+</ul>
+</section>
+<section><h2 id="arrays">Arrays and byte buffers</h2>
+<p>Pass the first element ByRef. The other elements follow it in memory. Also pass the number of elements, because the function cannot determine where the array ends.</p>
+<p>This program calls a Windows function that calculates a CRC-32, a checksum used to detect changes in data.</p>
+<pre data-example="array" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Declare Function RtlComputeCrc32 Lib "ntdll" _
+    (ByVal Start As Long, FirstByte As Byte, ByVal Count As Long) As Long
+
+Sub Main()
+    Dim Data() As Byte, i As Long
+
+    Console.Show
+    ReDim Data(0 To 8)
+    For i = 0 To 8
+        Data(i) = Asc("1") + i          ' the characters 1 to 9
+    Next i
+    Console.WriteLine Hex$(RtlComputeCrc32(0, Data(0), UBound(Data) + 1))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="array"><code>CBF43926</code></pre>
+<p>The array is locked during the call: a <a href="../reference/redim.html">ReDim</a> of it, for example in a <a href="../system/callbacks.html">callback</a>, raises error 10. On Windows, a whole array, <code>Values() As Long</code>, is passed as a SAFEARRAY, as required by DLLs written for Visual Basic. On Linux this causes a compiler error.</p>
+</section>
+<section><h2 id="booleans">Boolean values</h2>
+<p>A C <code>BOOL</code> has 4 bytes, a <a href="../reference/boolean.html">Boolean</a> has 2. Declare it <code>As Long</code> and compare it with 0: <code>If IsWindow(h) &lt;&gt; 0 Then</code>. True is 1 in C and -1 in UBE, so do not compare such a value with <code>True</code>, and do not apply <a href="../reference/not.html">Not</a> to it.</p>
+</section>
+<section><h2 id="varargs">Variable number of arguments</h2>
+<p>Functions such as <code>printf</code> accept a variable number of arguments. Declare a <a href="../reference/paramarray.html">ParamArray</a> as the last parameter. Whole numbers are passed as 64-bit values, floating-point numbers as Double, and strings in the code page, or as UTF-16 with <code>Declare Unicode</code>. A Variant causes a compiler error: convert it with <a href="../reference/clng.html">CLng</a>, <a href="../reference/cdbl.html">CDbl</a> or <a href="../reference/cstr.html">CStr</a>.</p>
+<pre data-example="varargs" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Declare Function wsprintfA Lib "user32" _
+    (ByVal Buffer As String, ByVal Pattern As String, _
+    ParamArray Values()) As Long
+
+Sub Main()
+    Dim Buffer As String, Length As Long
+
+    Console.Show
+    Buffer = Space$(1024)
+    Length = wsprintfA(Buffer, "%d boxes of %s, code %04X", 12, "apples", 255)
+    Console.WriteLine Left$(Buffer, Length)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="varargs"><code>12 boxes of apples, code 00FF</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/declare.html">Declare</a><a href="../system/callbacks.html">Callbacks</a><a href="../system/memory.html">Memory layout</a><a href="../examples/system-information.html">Reading system information</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/declare.html">&larr; Declare</a><a class="next" href="../system/callbacks.html">Callbacks &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A library without its Strings module: a program that uses a String gets a message.
+compiler-exit = 1
+library = lib
+message = Strings

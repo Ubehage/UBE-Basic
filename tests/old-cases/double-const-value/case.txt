@@ -1,0 +1,4 @@
+# A local constant with a point is a Double (0.0.79).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

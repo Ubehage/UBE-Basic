@@ -1,0 +1,4 @@
+# + joins two Strings (VB6: A + B is AB).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

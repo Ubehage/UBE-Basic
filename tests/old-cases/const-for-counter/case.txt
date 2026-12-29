@@ -1,0 +1,4 @@
+# A constant cannot count a For (VB6: Variable required).
+compiler-exit = 1
+message = {source}(4,7): error:
+message = constant

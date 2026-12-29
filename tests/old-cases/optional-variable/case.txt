@@ -1,0 +1,4 @@
+# VB6: Constant expression required.
+compiler-exit = 1
+message = {source}(2,28): error:
+message = V is a variable; a default value can only use numbers and other constants (VB6: Constant expression required)

@@ -1,0 +1,4 @@
+# One named argument more than the parameters (VB6: Named argument not found).
+compiler-exit = 1
+message = {source}(7,17): error:
+message = S has no parameter called Z

@@ -1,0 +1,5 @@
+# Found by the never-crash test (cut-named-basic-856, 2026-12-11): a file ending in "F(1, ," whose tokens fill
+# the compiler's token array exactly made the parser look one token past the array (Internal error 9). Kept
+# byte for byte: removing any line hides it. The file ends without a line end on purpose.
+compiler-exit = 1
+message = {source}(27,27): error: A value is missing here.

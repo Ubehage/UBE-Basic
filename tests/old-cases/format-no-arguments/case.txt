@@ -1,0 +1,4 @@
+# Format without arguments (VB6: Argument not optional, measured 2026-12-13).
+compiler-exit = 1
+message = {source}(7,7): error:
+message = Format takes 1 to 4 arguments; 0 are given here.

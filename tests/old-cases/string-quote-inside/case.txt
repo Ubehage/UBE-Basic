@@ -1,0 +1,4 @@
+# A quote inside a literal: the characters are a, quote, b, then a 0.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

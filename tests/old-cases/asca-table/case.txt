@@ -1,0 +1,4 @@
+# AscA of every UTF-16 unit and ChrA of every byte as VB6's Asc and Chr on code page 1252 (0.0.137).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

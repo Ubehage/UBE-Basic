@@ -1,0 +1,7 @@
+# The arrays that Functions give, used where they are made, go back with their statement: an element (also
+# of Strings), UBound, an array parameter, a call statement, also when the statement ends with error 9 or an
+# Err.Raise in the Function (On Error Resume Next); 300000 rounds in 32 MB. The total is VB6's (measured
+# 2026-12-13, the same program with Sub Main).
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

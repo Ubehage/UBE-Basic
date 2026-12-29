@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/number-literals.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Number literals - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/number-literals.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Source code</p>
+<header class="page-head"><h1>Number literals</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Decimal, hexadecimal and octal numbers in source code.</p>
+<!-- body -->
+<section id="overview">
+<p>A number literal is a number that is written directly in the source code. It does not contain thousands separators, and the decimal separator is always a period, independent of the regional settings.</p>
+<table>
+<tr><th>Literal</th><th>Value</th><th>Type</th></tr>
+<tr><td><code>42</code></td><td>A whole number</td><td><a href="../reference/integer.html">Integer</a>, or a larger type if necessary</td></tr>
+<tr><td><code>3.14</code></td><td>A number with decimal places</td><td><a href="../reference/double.html">Double</a></td></tr>
+<tr><td><code>1.5E6</code></td><td>Exponential notation: 1.5 times 10 to the power of 6, or 1500000</td><td>Double</td></tr>
+<tr><td><code>2E-3</code></td><td>2 times 10 to the power of -3, or 0.002</td><td>Double</td></tr>
+<tr><td><code>&amp;HFF</code></td><td>Hexadecimal: 255</td><td>Integer, or a larger type</td></tr>
+<tr><td><code>&amp;O17</code></td><td>Octal: 15</td><td>Integer, or a larger type</td></tr>
+<tr><td><code>19.95@</code></td><td>A number with a type character</td><td><a href="../reference/currency.html">Currency</a> in this case</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Type of a whole number</h3>
+<p>A whole number has the first of these types whose range includes it: <a href="../reference/integer.html">Integer</a>, <a href="../reference/long.html">Long</a>, <a href="../reference/longlong.html">LongLong</a>, <a href="../reference/double.html">Double</a>. <code>42</code> is an Integer, <code>40000</code> a Long and <code>3000000000</code> a LongLong. A minus sign directly before the number is taken into account: <code>-32768</code> is an Integer, although <code>32768</code> is a Long. The type rarely matters, because <a href="../language/arithmetic.html">calculations with whole numbers</a> use 64 bits in any case.</p>
+<p>A number with a decimal point or an exponent is always a Double, including <code>1.0</code> and <code>1E3</code>. The exponent can also be written with <code>D</code> instead of <code>E</code>.</p>
+<h3>Type characters</h3>
+<p>A <a href="../tables/type-characters.html">type character</a> at the end of a number specifies its type:</p>
+<table>
+<tr><th>Character</th><th>Type</th><th>Example</th></tr>
+<tr><td><code>%</code></td><td><a href="../reference/integer.html">Integer</a></td><td><code>5%</code></td></tr>
+<tr><td><code>&amp;</code></td><td><a href="../reference/long.html">Long</a></td><td><code>5&amp;</code></td></tr>
+<tr><td><code>^</code></td><td><a href="../reference/longlong.html">LongLong</a></td><td><code>5^</code></td></tr>
+<tr><td><code>!</code></td><td><a href="../reference/single.html">Single</a></td><td><code>0.5!</code></td></tr>
+<tr><td><code>#</code></td><td><a href="../reference/double.html">Double</a></td><td><code>5#</code></td></tr>
+<tr><td><code>@</code></td><td><a href="../reference/currency.html">Currency</a></td><td><code>5@</code></td></tr>
+</table>
+<ul>
+<li>If a number is outside the range of the specified type, as in <code>40000%</code>, the compiler reports an error.</li>
+<li><code>^</code> is also the <a href="../reference/power-operator.html">power operator</a>. <code>2^3</code> is 2 to the power of 3, but <code>2^-1</code> is the LongLong 2 minus 1. To avoid this ambiguity, write spaces around the power operator: <code>2 ^ -1</code>.</li>
+<li><a href="../reference/decimal.html">Decimal</a> and <a href="../reference/long128.html">Long128</a> have no type character. If a number has more digits than a Double can represent, write it as a string and convert it: <code>CDec("0.12345678901234567890")</code>.</li>
+</ul>
+<h3>Hexadecimal and octal numbers</h3>
+<ul>
+<li><code>&amp;H</code> is followed by the hexadecimal digits 0 to 9 and A to F, and <code>&amp;O</code> by the octal digits 0 to 7.</li>
+<li>A number with up to four hexadecimal digits is an Integer, with up to eight a Long, and with up to sixteen a LongLong. The digits specify the <strong>bits</strong> of that type, and the highest bit is the sign bit. For this reason, <code>&amp;HFFFF</code> is -1.</li>
+<li>A type character selects a type with more bits: <code>&amp;HFFFF&amp;</code> is 65535, and <code>&amp;HFFFFFFFF^</code> is 4294967295.</li>
+<li>For more information, see <a href="../tables/bits-hex.html">Bits and hexadecimal</a>.</li>
+</ul>
+<h3>Rounding</h3>
+<p>A Double literal is rounded to the nearest value that a Double can represent. Most numbers with decimal places, such as 0.1, cannot be represented exactly; see <a href="../reference/double.html">Double</a>. If a number is outside the range of a Double, such as <code>1E400</code>, the compiler reports an error.</p>
+<aside class="callout"><strong>Not yet implemented</strong><p>VB6 also accepts octal numbers without the letter O, such as <code>&amp;17</code>. In UBE, write <code>&amp;O17</code>.</p></aside>
+<h3>Differences from VB6</h3>
+<p>A whole number outside the range of a Long is a LongLong and not a Double, so it keeps all its digits. In VB6, <code>-32768</code> is a Long and <code>-2147483648</code> a Double; in UBE they are an Integer and a Long.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program writes the value and the type of several literals.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Tell "42", 42
+    Tell "40000", 40000
+    Tell "3000000000", 3000000000
+    Tell "2.50", 2.50
+    Tell "1.5E6", 1.5E6
+    Tell "19.95@", 19.95@
+    Tell "&amp;HFF", &amp;HFF
+    Tell "&amp;HFFFF", &amp;HFFFF                ' all 16 bits set: -1
+    Tell "&amp;HFFFF&amp;", &amp;HFFFF&amp;              ' the same digits in 32 bits
+End Sub
+
+Sub Tell(ByVal Written As String, ByVal Value As Variant)
+    Console.WriteLine Written &amp; " is " &amp; Value &amp; ", " &amp; TypeName(Value)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>42 is 42, Integer
+40000 is 40000, Long
+3000000000 is 3000000000, LongLong
+2.50 is 2.5, Double
+1.5E6 is 1500000, Double
+19.95@ is 19.95, Currency
+&amp;HFF is 255, Integer
+&amp;HFFFF is -1, Integer
+&amp;HFFFF&amp; is 65535, Long</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/data-types.html">Data types</a><a href="../tables/type-characters.html">Type characters</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a><a href="../reference/hex.html">Hex</a><a href="../reference/val.html">Val</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/labels.html">&larr; Labels and line numbers</a><a class="next" href="../language/text-literals.html">String literals &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,5 @@
+# Empty given to a string function: an empty Variant, read as "" (VB6, measured 2026-12-18; refused until
+# 0.0.252).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

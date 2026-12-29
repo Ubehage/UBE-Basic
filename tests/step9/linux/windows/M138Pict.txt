@@ -1,0 +1,244 @@
+events of loading:  -> Empty
+LoadPicture rgb24.bmp -> Empty
+rgb24.bmp: Type Width Height Handle hPal -> String "1 979 609 True 0" (len 16)
+## 1 rgb24.bmp: 851 in 3,2-39,24 sum 643909420
+## 2 rgb24.bmp 60 x 45: 2700 in 3,2-62,46 sum 989403024
+## 3 rgb24.bmp from 5,6: 544 in 3,2-34,18 sum 12446660
+## 4 rgb24.bmp 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 540478404
+## 5 rgb24.bmp turned round: 1600 in 6,6-45,45 sum 589572994
+rgb24.bmp saved -> Empty
+rgb24.bmp saved: 2630 bytes: 42 4D 46 A 0 0 0 0 0 0 36 0 0 0 28 0 0 0 25 0 0 0 17 0 0 0 1 0 18 0 0 0 0 0 10 A 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture pal8.bmp -> Empty
+pal8.bmp: Type Width Height Handle hPal -> String "1 979 609 True 0" (len 16)
+## 6 pal8.bmp: 851 in 3,2-39,24 sum 131040565
+## 7 pal8.bmp 60 x 45: 2700 in 3,2-62,46 sum 782320544
+## 8 pal8.bmp from 5,6: 544 in 3,2-34,18 sum 984487732
+## 9 pal8.bmp 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 3568079
+## 10 pal8.bmp turned round: 1600 in 6,6-45,45 sum 287137592
+pal8.bmp saved -> Empty
+pal8.bmp saved: 1998 bytes: 42 4D CE 7 0 0 0 0 0 0 36 4 0 0 28 0 0 0 25 0 0 0 17 0 0 0 1 0 8 0 0 0 0 0 98 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture pal4.bmp -> Empty
+pal4.bmp: Type Width Height Handle hPal -> String "1 979 609 True 0" (len 16)
+## 11 pal4.bmp: 851 in 3,2-39,24 sum 960619904
+## 12 pal4.bmp 60 x 45: 2700 in 3,2-62,46 sum 631120508
+## 13 pal4.bmp from 5,6: 544 in 3,2-34,18 sum 685045581
+## 14 pal4.bmp 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 318202664
+## 15 pal4.bmp turned round: 1600 in 6,6-45,45 sum 34247544
+pal4.bmp saved -> Empty
+pal4.bmp saved: 578 bytes: 42 4D 42 2 0 0 0 0 0 0 76 0 0 0 28 0 0 0 25 0 0 0 17 0 0 0 1 0 4 0 0 0 0 0 CC 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture mono1.bmp -> Empty
+mono1.bmp: Type Width Height Handle hPal -> String "1 979 609 True 0" (len 16)
+## 16 mono1.bmp: 851 in 3,2-39,24 sum 453077650
+## 17 mono1.bmp 60 x 45: 2700 in 3,2-62,46 sum 625832993
+## 18 mono1.bmp from 5,6: 544 in 3,2-34,18 sum 657368114
+## 19 mono1.bmp 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 139094015
+## 20 mono1.bmp turned round: 1600 in 6,6-45,45 sum 598712646
+mono1.bmp saved -> Empty
+mono1.bmp saved: 246 bytes: 42 4D F6 0 0 0 0 0 0 0 3E 0 0 0 28 0 0 0 25 0 0 0 17 0 0 0 1 0 1 0 0 0 0 0 B8 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture rgb16.bmp -> Empty
+rgb16.bmp: Type Width Height Handle hPal -> String "1 979 609 True 0" (len 16)
+## 21 rgb16.bmp: 851 in 3,2-39,24 sum 687448285
+## 22 rgb16.bmp 60 x 45: 2700 in 3,2-62,46 sum 206935153
+## 23 rgb16.bmp from 5,6: 544 in 3,2-34,18 sum 221178171
+## 24 rgb16.bmp 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 489866057
+## 25 rgb16.bmp turned round: 1600 in 6,6-45,45 sum 883307640
+rgb16.bmp saved -> Empty
+rgb16.bmp saved: 2630 bytes: 42 4D 46 A 0 0 0 0 0 0 36 0 0 0 28 0 0 0 25 0 0 0 17 0 0 0 1 0 18 0 0 0 0 0 10 A 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture rle8.bmp -> Empty
+rle8.bmp: Type Width Height Handle hPal -> String "1 265 106 True 0" (len 16)
+## 26 rle8.bmp: 40 in 3,2-12,5 sum 64101661
+## 27 rle8.bmp 60 x 45: 2700 in 3,2-62,46 sum 683520142
+## 28 rle8.bmp from 5,6: 0 in 999,99--1,-1 sum 345637368 error 5 Invalid procedure call or argument
+## 29 rle8.bmp 5,6 10 x 8 to 40 x 30: 0 in 999,99--1,-1 sum 345637368
+## 30 rle8.bmp turned round: 1600 in 6,6-45,45 sum 421834401
+rle8.bmp saved -> Empty
+rle8.bmp saved: 1126 bytes: 42 4D 66 4 0 0 0 0 0 0 36 4 0 0 28 0 0 0 A 0 0 0 4 0 0 0 1 0 8 0 0 0 0 0 30 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture rgb.jpg -> Empty
+rgb.jpg: Type Width Height Handle hPal -> String "1 979 609 True 0" (len 16)
+## 31 rgb.jpg: 851 in 3,2-39,24 sum 629153858
+## 32 rgb.jpg 60 x 45: 2700 in 3,2-62,46 sum 934824938
+## 33 rgb.jpg from 5,6: 544 in 3,2-34,18 sum 100135646
+## 34 rgb.jpg 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 596147370
+## 35 rgb.jpg turned round: 1600 in 6,6-45,45 sum 598660210
+rgb.jpg saved -> Empty
+rgb.jpg saved: 2630 bytes: 42 4D 46 A 0 0 0 0 0 0 36 0 0 0 28 0 0 0 25 0 0 0 17 0 0 0 1 0 18 0 0 0 0 0 10 A 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture pal.gif -> Empty
+pal.gif: Type Width Height Handle hPal -> String "1 979 609 True 0" (len 16)
+## 36 pal.gif: 851 in 3,2-39,24 sum 269367468
+## 37 pal.gif 60 x 45: 2700 in 3,2-62,46 sum 857272123
+## 38 pal.gif from 5,6: 544 in 3,2-34,18 sum 659345131
+## 39 pal.gif 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 8321570
+## 40 pal.gif turned round: 1600 in 6,6-45,45 sum 579473877
+pal.gif saved -> Empty
+pal.gif saved: 1998 bytes: 42 4D CE 7 0 0 0 0 0 0 36 4 0 0 28 0 0 0 25 0 0 0 17 0 0 0 1 0 8 0 0 0 0 0 98 3 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture clear.gif -> Empty
+clear.gif: Type Width Height Handle hPal -> String "1 635 423 True 0" (len 16)
+## 41 clear.gif: 384 in 3,2-26,17 sum 457471462
+## 42 clear.gif 60 x 45: 2700 in 3,2-62,46 sum 682845048
+## 43 clear.gif from 5,6: 190 in 3,2-21,11 sum 904012206
+## 44 clear.gif 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 456380048
+## 45 clear.gif turned round: 1600 in 6,6-45,45 sum 490608303
+clear.gif saved -> Empty
+clear.gif saved: 1462 bytes: 42 4D B6 5 0 0 0 0 0 0 36 4 0 0 28 0 0 0 18 0 0 0 10 0 0 0 1 0 8 0 0 0 0 0 80 1 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+LoadPicture icons.ico -> Empty
+icons.ico: Type Width Height Handle hPal -> String "3 847 847 True 0" (len 16)
+## 46 icons.ico: 1024 in 3,2-34,33 sum 336388216
+## 47 icons.ico 60 x 45: 2700 in 3,2-62,46 sum 248520414
+## 48 icons.ico from 5,6: 702 in 3,2-29,27 sum 706091176
+## 49 icons.ico 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 8112476
+## 50 icons.ico turned round: 1600 in 6,6-45,45 sum 540268022
+icons.ico saved -> Empty
+icons.ico saved: 15086 bytes: 0 0 1 0 3 0 30 30 0 0 1 0 20 0 A8 25 0 0 36 0 0 0 10 10 0 0 1 0 20 0 68 4 0 0 DE 25 0 0 20 20 0 0 1 0 20 0 A8 10 0 0 46 2A 0 0 -> Empty
+LoadPicture shape.wmf -> Empty
+shape.wmf: Type Width Height Handle hPal -> String "2 1588 1058 True 0" (len 18)
+## 51 shape.wmf: 1515 in 3,2-62,41 sum 272097774
+## 52 shape.wmf 60 x 45: 1666 in 3,2-62,46 sum 849727375
+## 53 shape.wmf from 5,6: 1458 in 3,2-57,35 sum 417107031
+## 54 shape.wmf 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 540106872
+## 55 shape.wmf turned round: 1030 in 6,6-45,45 sum 780727600
+shape.wmf saved -> Empty
+shape.wmf saved: 146 bytes: D7 CD C6 9A 0 0 0 0 0 0 58 2 90 1 C0 3 0 0 0 0 19 57 1 0 9 0 0 3 3E 0 0 0 2 0 8 0 0 0 0 0 5 0 0 0 B 2 0 0 0 0 5 0 0 0 -> Empty
+LoadPicture shape.emf -> Empty
+shape.emf: Type Width Height Handle hPal -> String "4 1632 1080 True 0" (len 18)
+## 56 shape.emf: 685 in 3,2-64,42 sum 162508945
+## 57 shape.emf 60 x 45: 722 in 3,2-62,46 sum 316488144
+## 58 shape.emf from 5,6: 676 in 4,2-59,36 sum 200252332
+## 59 shape.emf 5,6 10 x 8 to 40 x 30: 1170 in 4,2-42,31 sum 643786316
+## 60 shape.emf turned round: 421 in 6,6-44,44 sum 926248804
+shape.emf saved -> Empty
+shape.emf saved: 600 bytes: 1 0 0 0 6C 0 0 0 F1 FF FF FF F1 FF FF FF 4A 0 0 0 36 0 0 0 0 0 0 0 0 0 0 0 60 6 0 0 38 4 0 0 20 45 4D 46 0 0 1 0 58 2 0 0 18 0 -> Empty
+LoadPicture rgb.png -> Empty
+rgb.png: Type Width Height Handle hPal -> String "1 979 609 True 0" (len 16)
+## 61 rgb.png: 851 in 3,2-39,24 sum 643909420
+## 62 rgb.png 60 x 45: 2700 in 3,2-62,46 sum 989403024
+## 63 rgb.png from 5,6: 544 in 3,2-34,18 sum 12446660
+## 64 rgb.png 5,6 10 x 8 to 40 x 30: 1200 in 3,2-42,31 sum 540478404
+## 65 rgb.png turned round: 1600 in 6,6-45,45 sum 589572994
+rgb.png saved -> Empty
+rgb.png saved: 2630 bytes: 42 4D 46 A 0 0 0 0 0 0 36 0 0 0 28 0 0 0 25 0 0 0 17 0 0 0 1 0 18 0 0 0 0 0 10 A 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -> Empty
+## 66 opcode 660046: 850 in 3,2-39,24 sum 415475203
+## 67 opcode 8800C6: 851 in 3,2-39,24 sum 415162825
+## 68 opcode 330008: 851 in 3,2-39,24 sum 730869387
+## 69 opcode 550009: 851 in 3,2-39,24 sum 29141432
+## 70 opcode EE0086: 799 in 3,2-39,24 sum 574383963
+## 71 icon, vbSrcAnd: 0 in 999,99--1,-1 sum 345637368 error 5 Invalid procedure call or argument
+## 72 part of the icon: 1024 in 3,2-34,33 sum 336388216
+## 73 clear gif, vbSrcAnd: 384 in 3,2-26,17 sum 988659376
+## 74 empty picture: 0 in 999,99--1,-1 sum 345637368 error 481 Invalid picture
+## 75 Nothing: 0 in 999,99--1,-1 sum 345637368 error 91 Object variable or With block variable not set
+## 76 Render: 851 in 3,2-39,24 sum 643909420
+## 77 0 x 0: 0 in 999,99--1,-1 sum 345637368 error 5 Invalid procedure call or argument
+## 78 in twips: 1200 in 3,2-42,31 sum 630630892
+LoadPicture icons.ico, 0 -> String "423 423" (len 7)
+LoadPicture icons.ico, 1 -> String "847 847" (len 7)
+LoadPicture icons.ico, 2 -> String "423 423" (len 7)
+LoadPicture icons.ico, 3 -> String "847 847" (len 7)
+LoadPicture icons.ico, custom 48 -> Long 1270
+LoadPicture icons.ico, custom 24 -> Long 847
+LoadPicture of no file -> error 53 (File not found: '...\m138-pictures\nothere.bmp')
+p.Type late -> Integer 1
+TypeName -> String "Picture Picture" (len 15)
+CurDC -> LongLong 0
+default member is Handle -> Boolean True
+KeepOriginalFormat -> Boolean False
+Attributes -> Long 0
+Attributes of clear.gif -> Long 0
+Attributes of icons.ico -> Long 2
+Attributes of shape.wmf -> Long 3
+FPic.Picture Is Nothing -> Boolean False
+FPic.Picture.Type Handle -> String "0 0" (len 3)
+FPic.Picture Is FPic.Picture -> Boolean True
+FPic.Icon.Type Width -> String "3 847" (len 5)
+P1.Image size (60 x 40 pixels) -> String "1588 1058 1" (len 11)
+## 79 Image taken before the drawing: 2400 in 3,2-62,41 sum 939486444
+the same Image -> Boolean True
+P1.Width = 80:  P1.Resize -> Empty
+after P1.Width = 80: old, new, same -> String "1588 2117 False" (len 15)
+## 80 Image after growing: 3200 in 3,2-82,41 sum 234325890
+P1.Width = 60:  P1.Resize -> Empty
+## 81 the old Image, after growing and shrinking: 2400 in 3,2-62,41 sum 939486444
+Set P1.Picture:  P1.Change -> Empty
+## 82 P1.Image with Picture: 2400 in 3,2-62,41 sum 732149376
+P1.BackColor:  -> Empty
+## 83 after a line and BackColor: 2400 in 3,2-62,41 sum 410973493
+P1.Cls:  -> Empty
+## 84 after Cls: 2400 in 3,2-62,41 sum 410973493
+P1.Picture = LoadPicture():  P1.Change -> Empty
+## 85 without Picture: 2400 in 3,2-62,41 sum 444392439
+P1.Picture = P1.Image:  P1.Change -> Empty
+## 86 Picture = Image, Cls: 2400 in 3,2-62,41 sum 262223268
+Set P1.Picture = Nothing -> Empty
+P1.Picture Is Nothing -> Boolean False
+P1 AutoSize:  P1.Change P1.Resize -> String "37 23" (len 5)
+P2 AutoSize without Picture:  -> String "65 41" (len 5)
+P2.Picture with AutoSize and border:  P2.Resize P2.Change -> String "41 27 555" (len 9)
+P2.BorderStyle = 0:  P2.Resize P2.Resize -> String "37 23 555" (len 9)
+P2.Picture = shape.wmf:  P2.Resize P2.Change -> String "60 40" (len 5)
+P2.Appearance = 0:  -> String "60 -2147483643" (len 14)
+P2.Width = 200 with AutoSize:  P2.Resize -> Single 200
+P2.Align = 1:  P2.Resize -> String "0 0 1000 40" (len 11)
+Image1.Picture, size -> String "37 23" (len 5)
+Image1.BorderStyle = 1, size -> String "41 27" (len 5)
+Image1.Stretch, size -> String "80 50" (len 5)
+Image1.Stretch = False, size -> String "41 27" (len 5)
+Image1.Width = 80 without Stretch -> Single 80
+Image1.Picture = LoadPicture(), size -> String "80 27 0" (len 7)
+Image1.Picture = shape.wmf, size -> String "64 44" (len 5)
+Tab(10) and the next zone and vbTab and Tab from 0 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 4 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 8 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 12 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 16 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 20 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 24 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 28 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 32 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 36 -> String "45 70 40 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 40 -> String "45 70 80 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 44 -> String "45 70 80 70 700" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 48 -> String "45 70 80 70 715" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 52 -> String "45 70 80 70 715" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 56 -> String "45 70 80 70 715" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 60 -> String "45 70 80 70 715" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 64 -> String "45 70 80 70 715" (len 15)
+Tab(10) and the next zone and vbTab and Tab from 68 -> String "45 140 80 140 715" (len 17)
+Tab(10) and the next zone and vbTab and Tab from 72 -> String "45 140 80 140 715" (len 17)
+Tab(10) and the next zone and vbTab and Tab from 76 -> String "45 140 80 140 715" (len 17)
+Tab(10) and the next zone and vbTab and Tab from 80 -> String "45 140 120 140 715" (len 18)
+Arial 6 -> String "6 25 10 32" (len 10)
+Arial 8.25 -> String "8.25 38 14 40" (len 13)
+Arial 10 -> String "9.75 44 16 48" (len 13)
+Arial 13.7 -> String "13.5 60 21 64" (len 13)
+Arial 24 -> String "24 108 36 112" (len 13)
+Times New Roman 6 -> String "6 27 10 24" (len 10)
+Times New Roman 8.25 -> String "8.25 37 14 32" (len 13)
+Times New Roman 10 -> String "9.75 39 15 40" (len 13)
+Times New Roman 13.7 -> String "13.5 57 20 56" (len 13)
+Times New Roman 24 -> String "24 103 36 104" (len 13)
+Courier New 6 -> String "6 40 8 40" (len 9)
+Courier New 8.25 -> String "8.25 56 14 56" (len 13)
+Courier New 10 -> String "9.75 64 16 64" (len 13)
+Courier New 13.7 -> String "13.5 88 20 88" (len 13)
+Courier New 24 -> String "24 152 36 152" (len 13)
+MS Sans Serif 6 -> String "8.25 36 13 40" (len 13)
+MS Sans Serif 8.25 -> String "8.25 36 13 40" (len 13)
+MS Sans Serif 10 -> String "9.75 43 16 56" (len 13)
+MS Sans Serif 13.7 -> String "13.5 60 24 72" (len 13)
+MS Sans Serif 24 -> String "24 108 37 128" (len 13)
+Tahoma 6 -> String "6 28 10 32" (len 10)
+Tahoma 8.25 -> String "8.25 37 13 40" (len 13)
+Tahoma 10 -> String "9.75 44 16 48" (len 13)
+Tahoma 13.7 -> String "13.5 62 22 64" (len 13)
+Tahoma 24 -> String "24 108 39 112" (len 13)
+Symbol 6 -> String "6 29 10 40" (len 10)
+Symbol 8.25 -> String "8.25 40 13 56" (len 13)
+Symbol 10 -> String "9.75 44 16 64" (len 13)
+Symbol 13.7 -> String "13.5 65 22 88" (len 13)
+Symbol 24 -> String "24 114 39 152" (len 13)
+Segoe UI 6 -> String "6 27 11 32" (len 10)
+Segoe UI 8.25 -> String "8.25 39 13 48" (len 13)
+Segoe UI 10 -> String "9.75 44 17 56" (len 13)
+Segoe UI 13.7 -> String "13.5 61 25 80" (len 13)
+Segoe UI 24 -> String "24 108 45 136" (len 13)
+TextWidth, axis to the left -> String "-5 3.75" (len 7)
+end of events:  -> Empty

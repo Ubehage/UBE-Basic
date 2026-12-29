@@ -1,0 +1,5 @@
+# A value stored into a property with only a Property Set, inside its class (PO(1) = 1; VB6 measured 2026-12-21: Invalid use of property).
+source = Program.UBE
+compiler-exit = 1
+message = Holder.cls(47,3): error:
+message = PO is a property with a Property Set and no Property Let: it is given an object with Set PO = <object> (VB6: Invalid use of property).

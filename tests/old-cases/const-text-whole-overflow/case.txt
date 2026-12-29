@@ -1,0 +1,3 @@
+# Text read as a whole number beyond a LongLong, as a program run gives error 6.
+compiler-exit = 1
+message = {source}(1,23): error: The value of K, the text "99999999999999999999", is too large: beyond 64 bits (VB6: Overflow).

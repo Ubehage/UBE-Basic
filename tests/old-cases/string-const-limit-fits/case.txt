@@ -1,0 +1,6 @@
+# With -string-constant-limit 1000 (after the review of 0.0.295) a constant of exactly 1000 characters is made and
+# used: 1000 \ 100 = 10.
+arguments = {source} {output} -string-constant-limit 1000
+compiler-exit = 0
+no-message = yes
+program-exit = 10

@@ -1,0 +1,4 @@
+# Error 7 from a Sub; the next statement runs.
+compiler-exit = 0
+program-exit = 71
+program-memory-limit = 100

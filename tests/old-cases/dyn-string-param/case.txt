@@ -1,0 +1,4 @@
+# String arrays as parameters: a dynamic one ReDim'd in the callee, a fixed one changed there, erased there
+# (all empty) and ReDim'd there (error 10, kept) (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 6310

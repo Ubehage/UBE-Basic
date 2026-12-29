@@ -1,0 +1,3 @@
+# Join of a million elements is quick: the result is made once (as the compiler joins its IR lines).
+compiler-exit = 0
+program-exit = 1

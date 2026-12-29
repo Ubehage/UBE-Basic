@@ -1,0 +1,7 @@
+Type=Exe
+Module=EvEnd; EvEnd.bas
+Class=Bell; Bell.cls
+Class=Ear; Ear.cls
+Class=Face; Face.cls
+Name="EvEnd"
+Console=Yes

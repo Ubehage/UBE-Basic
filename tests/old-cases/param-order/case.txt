@@ -1,0 +1,3 @@
+# Arguments are worked out left to right (VB6: abc).
+compiler-exit = 0
+program-exit = 123

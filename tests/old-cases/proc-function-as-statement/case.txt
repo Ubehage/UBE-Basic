@@ -1,0 +1,3 @@
+# A Function called as a statement; its value is not used (VB6).
+compiler-exit = 0
+program-exit = 3

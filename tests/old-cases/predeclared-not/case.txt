@@ -1,0 +1,6 @@
+# A class without VB_PredeclaredId = True has no object under its name: Other.Rename is refused with a message
+# that says it is a class (VB6: Variable not defined).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(5,3): error:
+message = Other is a class, not an object

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/formatdatetime.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FormatDateTime - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/formatdatetime.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>FormatDateTime</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Formats a date or time according to the regional settings.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>FormatDateTime(date [, form])</code></pre>
+<dl>
+<dt><code>date</code></dt><dd>The date or time to format.</dd>
+<dt><code>form</code></dt><dd>The format to use, specified as one of the constants in the table. The default is <code>vbGeneralDate</code>.</dd>
+</dl>
+<table><thead><tr><th>Constant</th><th>Value</th><th>Result</th></tr></thead><tbody>
+<tr><td><code>vbGeneralDate</code></td><td>0</td><td>The short date and the long time. The date is omitted if the value has no date part, and the time is omitted if it is midnight.</td></tr>
+<tr><td><code>vbLongDate</code></td><td>1</td><td>The long date, usually with the name of the month</td></tr>
+<tr><td><code>vbShortDate</code></td><td>2</td><td>The short date, with numbers only</td></tr>
+<tr><td><code>vbLongTime</code></td><td>3</td><td>The time with seconds</td></tr>
+<tr><td><code>vbShortTime</code></td><td>4</td><td>Hours and minutes, always on the 24-hour clock</td></tr>
+</tbody></table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The order of the elements, the separators and the names follow the <a href="../platforms/locale.html">regional settings</a>.</li>
+<li><code>date</code> can be a string that <a href="../library/dates.html#text">contains a valid date</a>. Any other string raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch).</li>
+<li>If <code>date</code> is Null, the result is an empty string. A <code>form</code> outside the range 0 to 4 raises error 5 (Invalid procedure call or argument).</li>
+<li>For any other format, such as <code>2026-12-28</code>, use <a href="../reference/format.html">Format</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a date and time in all five formats. The output was produced with Danish regional settings.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Party As Date
+
+    Console.Show
+    Party = #2026-12-31 19:30:00#
+    Console.WriteLine "General:    " &amp; FormatDateTime(Party)
+    Console.WriteLine "Long date:  " &amp; FormatDateTime(Party, vbLongDate)
+    Console.WriteLine "Short date: " &amp; FormatDateTime(Party, vbShortDate)
+    Console.WriteLine "Long time:  " &amp; FormatDateTime(Party, vbLongTime)
+    Console.WriteLine "Short time: " &amp; FormatDateTime(Party, vbShortTime)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>General:    31-12-2026 19:30:00
+Long date:  31. december 2026
+Short date: 31-12-2026
+Long time:  19:30:00
+Short time: 19:30</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/format.html">Format</a><a href="../tables/named-formats.html">Named formats</a><a href="../reference/format-constants.html">Format constants</a><a href="../library/dates.html">Date functions</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/formatpercent.html">&larr; FormatPercent</a><a class="next" href="../tables/named-formats.html">Named formats &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A block If cannot start inside a one-line If.
+compiler-exit = 1
+message = {source}(2,17): error:
+message = one-line

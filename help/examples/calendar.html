@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/calendar.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Month calendar - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/calendar.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Small programs</p>
+<header class="page-head"><h1>Month calendar</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Prints the calendar of a month with week numbers.</p>
+<!-- body -->
+<section id="overview">
+<p>This program prints the calendar of a month with week numbers. It accepts a year and a month as <a href="../about/glossary.html#command-line-arguments">command-line arguments</a>. If they are omitted, it uses the current month.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<pre data-example="main" data-args="2028 2"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Parts() As String, ThisYear As Long, ThisMonth As Long
+
+    Console.Show
+    ThisYear = Year(Date)               ' default: the current month
+    ThisMonth = Month(Date)
+    If Len(Command$) &gt; 0 Then
+        Parts = Split(Command$, " ")
+        If UBound(Parts) &lt;&gt; 1 Then Usage: Exit Sub
+        If Not IsNumeric(Parts(0)) Then Usage: Exit Sub
+        If Not IsNumeric(Parts(1)) Then Usage: Exit Sub
+        ThisYear = CLng(Parts(0))
+        ThisMonth = CLng(Parts(1))
+        If ThisMonth &lt; 1 Or ThisMonth &gt; 12 Then Usage: Exit Sub
+        If ThisYear &lt; 100 Or ThisYear &gt; 9999 Then Usage: Exit Sub
+    End If
+    PrintMonth ThisYear, ThisMonth
+End Sub
+
+Sub Usage()
+    Console.WriteLine "Use: calendar [year month], such as calendar 2028 2"
+End Sub
+
+Sub PrintMonth(ByVal ThisYear As Long, ByVal ThisMonth As Long)
+    Dim First As Date, Last As Date, Today As Date, Title As String
+
+    First = DateSerial(ThisYear, ThisMonth, 1)
+    ' Day 0 of the next month is the last day of this one
+    Last = DateSerial(ThisYear, ThisMonth + 1, 0)
+
+    Title = NameOfMonth(ThisMonth) &amp; " " &amp; ThisYear
+    Console.WriteLine Space$((27 - Len(Title)) \ 2) &amp; Title
+    Console.WriteLine "Week Mo Tu We Th Fr Sa Su"
+
+    ' Start with the Monday on or before the first day
+    Today = First - Weekday(First, vbMonday) + 1
+    Do While Today &lt;= Last
+        Console.WriteLine WeekLine(Today, First, Last)
+        Today = Today + 7
+    Loop
+End Sub
+
+' Returns one line: the week number and seven days. Days of
+' another month are left blank.
+Function WeekLine(ByVal Monday As Date, ByVal First As Date, _
+                  ByVal Last As Date) As String
+    Dim i As Long, Today As Date, Text As String
+
+    Text = TwoWide(DatePart("ww", Monday, vbMonday, vbFirstFourDays)) &amp; "  "
+    For i = 0 To 6
+        Today = Monday + i              ' adding 1 gives the next day
+        If Today &lt; First Or Today &gt; Last Then
+            Text = Text &amp; "   "
+        Else
+            Text = Text &amp; " " &amp; TwoWide(Day(Today))
+        End If
+    Next i
+    WeekLine = RTrim$(Text)
+End Function
+
+Function TwoWide(ByVal Number As Long) As String
+    TwoWide = Right$(" " &amp; Number, 2)
+End Function
+
+Function NameOfMonth(ByVal Number As Long) As String
+    NameOfMonth = Choose(Number, "January", "February", "March", _
+        "April", "May", "June", "July", "August", "September", _
+        "October", "November", "December")
+End Function</code></pre>
+<h3>Output</h3>
+<p>The program was started with <code>calendar 2028 2</code>.</p>
+<pre class="output" data-output="main"><code>       February 2028
+Week Mo Tu We Th Fr Sa Su
+ 5       1  2  3  4  5  6
+ 6    7  8  9 10 11 12 13
+ 7   14 15 16 17 18 19 20
+ 8   21 22 23 24 25 26 27
+ 9   28 29</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Date arithmetic</h3>
+<p>A <a href="../reference/date-type.html">Date</a> value is stored as a number that increases by 1 each day. <code>Today + 7</code> is therefore the same weekday of the next week, and two dates can be compared with <code>&lt;</code>. The program does not need a table of month lengths.</p>
+<h3>The last day of a month</h3>
+<p><a href="../reference/dateserial.html">DateSerial</a> accepts days and months outside the normal range and converts them to a valid date. Day 0 is the day before day 1, so <code>DateSerial(2028, 3, 0)</code> returns the last day of February, also in leap years. For December, the month argument is 13, which is January of the next year.</p>
+<h3>The first line</h3>
+<p><a href="../reference/weekday.html">Weekday</a> with <code>vbMonday</code> returns 1 for Monday to 7 for Sunday. If the month starts on a Tuesday (2), the program subtracts one day to reach the Monday, which belongs to the previous month. <code>WeekLine</code> leaves such days blank.</p>
+<h3>Week numbers</h3>
+<p><a href="../reference/datepart.html">DatePart</a> calculates the week numbers. The arguments <code>vbMonday</code> and <code>vbFirstFourDays</code> select the numbering used in most of Europe, in which week 1 is the first week with at least four days in the new year.</p>
+<h3>Month names</h3>
+<p><a href="../reference/monthname.html">MonthName</a> returns the names in the language of the computer's regional settings. This calendar is always in English, so it contains its own list.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Print a whole year, with an empty line between the months.</li>
+<li>Start the weeks on Sunday. This requires changes in three places.</li>
+<li>Mark today's date with an asterisk.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/dates.html">Date functions</a><a href="../reference/dateserial.html">DateSerial</a><a href="../reference/weekday.html">Weekday</a><a href="../reference/datepart.html">DatePart</a><a href="../reference/command.html">Command</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/loan-plan.html">&larr; Loan amortization</a><a class="next" href="../examples/number-converter.html">Number converter &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

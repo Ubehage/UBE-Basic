@@ -1,0 +1,7 @@
+tests/step7/DateErr.bas(8): error: the date #2/30/2003# does not exist
+tests/step7/DateErr.bas(9): error: the date #1/2# needs a year
+tests/step7/DateErr.bas(10): error: the date #13/13/2003# does not exist
+tests/step7/DateErr.bas(11): error: the time #25:00# does not exist
+tests/step7/DateErr.bas(12): error: the time #13:00 PM# does not exist
+tests/step7/DateErr.bas(14): error: the date #1/2/0000# does not exist
+tests/step7/DateErr.bas(13): error: expected a value, found '#'

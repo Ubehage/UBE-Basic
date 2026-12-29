@@ -1,0 +1,4 @@
+# A For inside another with the same counter (VB6: For control variable already in use).
+compiler-exit = 1
+message = {source}(4,9): error:
+message = counter

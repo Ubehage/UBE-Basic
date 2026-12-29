@@ -1,0 +1,6 @@
+# 200000 lines within the 10 seconds a program has: the digits of 1 to 200000 (1088895) and a CR LF each.
+compiler-exit = 0
+program-exit = 0
+program-output-length = 1488895
+# Linux: 200000 lines end in LF, one byte less each (LANGUAGE.md "Linux").
+linux-program-output-length = 1288895

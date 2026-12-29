@@ -1,0 +1,8 @@
+# ^ in a constant with a power that is no whole number (or a whole one beyond -1100 to 1100) is worked out with the
+# library's own steps (std-lib\Math.bas, Power), so it has the bits the program gets: 226 random and chosen ones
+# (subnormal results, results near the largest Double, huge powers), each compared bit for bit with X ^ Y worked out
+# when the program runs (scratchpad c238/gen.pl, seed 237). VB6, measured 2026-12-17: 2 ^ 0.5 is 1,4142135623731 and
+# 10 ^ -0.5 0,316227766016838. Refused before 0.0.237.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

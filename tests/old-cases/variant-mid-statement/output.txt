@@ -1,0 +1,15 @@
+start Str 2: aXYdef err=0
+start Dbl 2.6: abXYef err=0
+start Dbl 2.5: aXYdef err=0
+start Null: abcdef err=94
+start Empty: abcdef err=5
+start Str x: abcdef err=13
+start True: abcdef err=5
+length 2: aXYdef err=0
+length Null: abcdef err=94
+length Str 1: aXcdef err=0
+value Int 57: a57def err=0
+value Null: abcdef err=94
+value Empty: abcdef err=0
+value True: aTruef err=0
+start and length 3: abXYZf err=0

@@ -1,0 +1,3 @@
+# Recursion with a 16 KB record per call ends with error 28, never a crash.
+compiler-exit = 0
+program-exit = 1

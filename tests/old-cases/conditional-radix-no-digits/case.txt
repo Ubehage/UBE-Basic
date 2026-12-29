@@ -1,0 +1,4 @@
+# &H without digits.
+# VB6 (measured 2026-12-23): Line 3 : Syntax error (the build fails)
+compiler-exit = 1
+message = {source}(5,12): error: &H and &O must be followed directly by their digits (&HFF, &O17).

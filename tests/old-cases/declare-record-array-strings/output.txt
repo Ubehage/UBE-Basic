@@ -1,0 +1,12 @@
+texts 3 4 8 8002000D
+after other defg [] True
+own Other other
+replaced 5 6 other bstr 4
+own other bstr! new
+mismatch 13 7 bstr!
+emptied 0
+ubound 9
+records 16 3 8002000D
+records zero other 3 4 34 4
+replaced 10 11 [] eleven 7 77
+own eleven! 8 77

@@ -1,0 +1,3 @@
+# A Function of the console alone (ReadLine) is no known name either; Console.ReadLine() is.
+compiler-exit = 1
+message = {source}(4,7): error: There is no Sub or Function called "ReadLine".

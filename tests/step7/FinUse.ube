@@ -1,0 +1,6 @@
+Name="FinUse"
+Startup="Sub Main"
+Module=FinUse; FinUse.bas
+Module=Report; ../../vb6-lang/measure/common/Report.bas
+CondComp="UBE = -1"
+Console=Yes

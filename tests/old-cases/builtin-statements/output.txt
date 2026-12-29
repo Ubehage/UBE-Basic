@@ -1,0 +1,6 @@
+S is still abc
+Chr -1: 5
+Call Left(S, -1): 5
+Sqr -1: 5
+UCase Null: 0
+done

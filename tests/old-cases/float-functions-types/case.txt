@@ -1,0 +1,7 @@
+# What Abs, Int, Fix, Round, Sgn, CSng, CDbl and CInt of a Single and a Double give (T19.5c): Abs, Int, Fix and
+# Round keep the type, Sgn and CInt give an Integer, CSng a Single, CDbl a Double, shown by the digits a Single
+# keeps (7) after / and * 0.1!. Expected text: VB6's output of the same program (2026-12-10, comma made a point).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

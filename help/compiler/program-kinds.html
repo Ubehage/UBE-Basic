@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/program-kinds.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Console and windowed programs - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/program-kinds.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Console and windowed programs</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">The two kinds of program, and how to choose one.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE builds two kinds of programs, console programs and windowed programs. They differ in these respects:</p>
+<table>
+<tr><th></th><th>Console program</th><th>Windowed program</th></tr>
+<tr><td>Purpose</td><td>Tools, scripts, exercises, server jobs</td><td>Programs with <a href="../forms/index.html">forms</a>, or programs that run in the background</td></tr>
+<tr><td>Setting in a single source file</td><td><a href="../reference/option-console.html">Option Console</a> as the first line</td><td>None (default)</td></tr>
+<tr><td>Setting in a project file</td><td><code>Console=Yes</code></td><td><code>Console=No</code>, or no <code>Console</code> line</td></tr>
+<tr><td>Started from a terminal</td><td>Writes to that terminal. The prompt returns when the program terminates.</td><td>The prompt returns immediately.</td></tr>
+<tr><td>Started with a double-click</td><td>Windows opens a console window for the program</td><td>No window is displayed until the program opens one</td></tr>
+<tr><td><a href="../about/glossary.html#unhandled-error">Unhandled error</a></td><td>A line of text in the console</td><td>A message box</td></tr>
+</table>
+<p>Both kinds can use the entire library, including the <a href="../reference/console.html">Console object</a>, files, <a href="../reference/msgbox.html">MsgBox</a> and forms.</p>
+</section>
+<section><h2 id="console">Console programs</h2>
+<pre data-example="console"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show                        ' before the first use
+    Console.WriteLine "Backup finished."
+    Err.Raise 53                        ' an unhandled error
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="console"><code>Backup finished.
+Run-time error 53: File not found</code></pre>
+<p>The error message is written to standard error, and the <a href="../language/program-start.html#exit-code">exit code</a> is 1. A script that starts the program can therefore detect the failure.</p>
+<p>If the console window closes before you can read the output after a double-click, start the program from a terminal, or add <code>Console.ReadLine</code> at the end of the program.</p>
+</section>
+<section><h2 id="windowed">Windowed programs</h2>
+<pre data-example="windowed" data-window data-target="windows"><code>Option Explicit
+
+Sub Main()
+    MsgBox "Backup finished."
+End Sub</code></pre>
+<p>The program displays a message box with the text and an OK button, and terminates when the message box is closed. No console window is opened.</p>
+<h3>Console output from a windowed program</h3>
+<p>A windowed program can also use the console. The first call of <code>Console.Show</code> opens a new console window on Windows, even if the program was started from a terminal. If the output is redirected to a file or to another program, it is written there and no window is opened.</p>
+</section>
+<section><h2 id="linux">Linux</h2>
+<p>Linux does not distinguish between the two kinds of programs. Both write to the terminal from which they were started. <a href="../forms/index.html">Forms</a> and message boxes are not yet implemented on Linux.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/console.html">Console programs</a><a href="../reference/option-console.html">Option Console</a><a href="../compiler/project-files.html">Project files</a><a href="../language/program-start.html">How a program starts and ends</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/project-lines.html">&larr; Project file lines</a><a class="next" href="../compiler/debug-builds.html">Debug builds &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

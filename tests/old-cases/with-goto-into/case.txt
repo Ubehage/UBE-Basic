@@ -1,0 +1,5 @@
+# A GoTo from outside a With block to a label inside it is refused: there the With's object is not set (VB6
+# compiles it and gives error 91 at .Name, measured 2026-12-17; the owner chose to refuse it when compiling).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(9,22): error: This GoTo jumps into a With block from outside it, where the With is not set; jump to the With line instead (VB6: error 91 when it runs).

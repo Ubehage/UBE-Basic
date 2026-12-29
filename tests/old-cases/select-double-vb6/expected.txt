@@ -1,0 +1,29 @@
+D=.1+.2 Case .3: else
+F=.1 Case .1: 0.1
+F=.1 Case D=.1: D
+D=.1 Case F=.1: else
+D=.1 Case CSng(.1): else
+L=2 Case 2.4: 2.4
+L=2 Case 1.5 To 2.4: 1.5 To 2.4
+L=2 Case 2.5 To 3: 2.5 To 3
+L=2 Case Is > 1.5: else
+L=2 Case Is < 2.4: else
+D=2.5 Case 2 / 3 / 2 To 3: 2 To 3
+D=2.5 Case 1, 2.5, 3: list
+I=3 Case 2.5 To 3.5: 2.5 To 3.5
+L=2 Case 1E20: else err=6
+1E300 Case 1: else err=0
+I=3 Case 100000.5: else err=0
+F=16777217 Case 16777217: 16777217
+F=16777217 Case Long 16777217: LL
+Long 16777217 Case F: else
+D=.5 Case Is >= .5: >=
+D=-0 Case 0: 0
+True Case D<1: D < 1
+7/2 Case 3.5: 3.5
+error in value: else 11
+F=2.75: 2.5 To 2.75
+1 / 2: below 1
+2 / 2: 1
+3 / 2: 1.5 or 2
+4 / 2: 1.5 or 2

@@ -1,0 +1,7 @@
+Function Main() As Long
+  Dim A(9223372036854775805 To 9223372036854775807) As Byte, Q As LongLong
+  Q = 9223372036854775807
+  A(Q) = 7
+  A(Q - 2) = 1
+  Main = A(Q) + A(9223372036854775805) + (UBound(A) - 9223372036854775800)
+End Function

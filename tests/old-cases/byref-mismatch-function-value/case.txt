@@ -1,0 +1,4 @@
+# The value of an Integer Function for a ByRef Long (VB6: ByRef argument type mismatch).
+compiler-exit = 1
+message = {source}(2,5): error:
+message = ByRef argument type mismatch

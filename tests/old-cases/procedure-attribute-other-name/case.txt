@@ -1,0 +1,4 @@
+# UBE's own procedure attribute names the procedure it stands in (VB6 ignores what it does not know, so it
+# would not say).
+compiler-exit = 1
+message = {source}(2,11): error: This Attribute names Other, but it stands in Sub Paint

@@ -1,0 +1,5 @@
+# An empty name for the source file.
+arguments = "" {output}
+compiler-exit = 2
+message = The name of the source file is empty.
+source = none

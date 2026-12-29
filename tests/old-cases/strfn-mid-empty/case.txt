@@ -1,0 +1,4 @@
+# Mid$ of an empty String is empty, wherever it starts.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/pset-point.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>PSet and Point - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/pset-point.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>PSet and Point</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Set and return the color of a pixel.</p>
+<!-- body -->
+<section id="overview">
+<p><code>PSet</code> sets the color of a point. <code>Point</code> returns the color of a point.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>[object.]PSet [Step](x, y)[, color]
+[object.]Point(x, y)</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form or <a href="../forms/picturebox.html">PictureBox</a>. <code>PSet</code> also supports the <a href="../forms/printer.html">Printer</a>. If omitted, the form that contains the code.</dd>
+<dt><code>x, y</code></dt><dd>The point, in the units of the object. After <code>Step</code>, it is relative to <code>CurrentX</code>, <code>CurrentY</code>.</dd>
+<dt><code>color</code></dt><dd>The new color. If omitted, <code>ForeColor</code>.</dd>
+</dl>
+<p><code>Point</code> returns a Long: the color as an <a href="../reference/rgb.html">RGB</a> value, or -1 if the point is outside the object.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>DrawWidth</code> sets the size of the point. With 1 it is one pixel; larger points are round.</li>
+<li><code>PSet (x, y), BackColor</code> erases a point.</li>
+<li><code>PSet</code> sets <code>CurrentX</code> and <code>CurrentY</code> to the point. <code>Point</code> does not change them.</li>
+<li>If <a href="../forms/autoredraw.html">AutoRedraw</a> is True, <code>Point</code> reads the stored copy of the drawing, which is as large as the screen in the case of a form. Otherwise it reads the window, and returns -1 for every point while the window is not visible, for example in <code>Form_Load</code>.</li>
+<li>To draw individual pixels, set <code>ScaleMode = vbPixels</code> first. A pixel is several twips wide, so a loop in steps of one twip sets the same pixel repeatedly.</li>
+<li>Drawing a large picture point by point is slow. Use lines where possible.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lets the user draw with the mouse. <code>PSet</code> draws a round dot at the pointer while the left button is pressed. A right-click selects a color: <code>Point</code> reads it from the palette or from any other place in the drawing.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="sketch" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSketch.Show
+End Sub</code></pre>
+<p class="file-name">FSketch.frm</p>
+<pre data-example="sketch" data-file="FSketch.frm"><code>VERSION 5.00
+Begin VB.Form FSketch
+   AutoRedraw      =   -1  'True
+   BackColor       =   &amp;H00FFFFFF&amp;
+   Caption         =   "Sketch"
+   ClientHeight    =   3600
+   ClientWidth     =   5400
+   DrawWidth       =   6
+   ScaleMode       =   3  'Pixel
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FSketch"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Dim k As Long
+
+    ' The palette: 15 colored squares at the upper edge
+    For k = 0 To 14
+        Line (k * 24, 0)-Step(20, 16), QBColor(k), BF
+    Next
+    Caption = "Right-click a color, then draw with the left button"
+End Sub
+
+Private Sub Form_MouseDown(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    ' The right button selects the color under the pointer
+    If Button = vbRightButton Then
+        ForeColor = Point(X, Y)
+    ElseIf Button = vbLeftButton Then
+        PSet (X, Y)
+    End If
+End Sub
+
+Private Sub Form_MouseMove(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button = vbLeftButton Then PSet (X, Y)
+End Sub</code></pre>
+<p>The window displays 15 colored squares above a white area. Right-click the red square and drag with the left button: red dots follow the pointer. If you move the mouse quickly, the dots are separate, because <code>MouseMove</code> does not occur for every pixel. To draw a continuous line, use <code>Line -(X, Y)</code> in <code>Form_MouseMove</code> instead of <code>PSet</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/line-method.html">Line method</a><a href="../forms/circle.html">Circle</a><a href="../forms/pens-fills.html">Pen and fill properties</a><a href="../forms/scale.html">Scale members</a><a href="../reference/rgb.html">RGB</a><a href="../forms/mouse-events.html">Mouse events and pointer</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/circle.html">&larr; Circle</a><a class="next" href="../forms/cls.html">Cls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

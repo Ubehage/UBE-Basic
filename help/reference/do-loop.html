@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/do-loop.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Do...Loop - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/do-loop.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>Do...Loop</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Repeats statements while or until a condition is True.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Do [While condition | Until condition]
+    [statements]
+    [Exit Do]
+    [statements]
+Loop
+
+Do
+    [statements]
+    [Exit Do]
+    [statements]
+Loop [While condition | Until condition]</code></pre>
+<dl>
+<dt><code>While condition</code></dt><dd>Repeats the loop as long as the condition is <code>True</code>.</dd>
+<dt><code>Until condition</code></dt><dd>Repeats the loop until the condition becomes <code>True</code>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<table>
+<tr><th>Form</th><th>Condition tested</th><th>Minimum iterations</th></tr>
+<tr><td><code>Do While x ... Loop</code></td><td>before each iteration</td><td>0</td></tr>
+<tr><td><code>Do Until x ... Loop</code></td><td>before each iteration</td><td>0</td></tr>
+<tr><td><code>Do ... Loop While x</code></td><td>after each iteration</td><td>1</td></tr>
+<tr><td><code>Do ... Loop Until x</code></td><td>after each iteration</td><td>1</td></tr>
+<tr><td><code>Do ... Loop</code></td><td>never</td><td>1; repeats until <code>Exit Do</code></td></tr>
+</table>
+<ul>
+<li>The condition can be written after <code>Do</code> or after <code>Loop</code>, but not after both.</li>
+<li><a href="../reference/exit.html">Exit Do</a> immediately leaves the innermost <code>Do</code> loop.</li>
+<li>The loop body must change the condition, or the loop never ends. To stop a console program in an infinite loop, press Ctrl+C in its terminal.</li>
+<li><a href="../language/null.html">Null</a> is treated as <code>False</code>: <code>Do While Null</code> does not start, and <code>Do Until Null</code> does not end.</li>
+<li>After <a href="../reference/on-error.html">On Error Resume Next</a>, a condition that raises an error ends the loop.</li>
+<li>If the number of iterations is known in advance, use <a href="../reference/for-next.html">For...Next</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The first loop counts how many times a sheet of paper must be folded until it is less than 5 cm wide. The second loop searches an array for a word and ends when the word is found or no elements are left.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Width1 As Double, Folds As Long
+    Dim Words() As String, i As Long
+
+    Console.Show
+    Width1 = 60
+    Do Until Width1 &lt; 5                  ' tested before each iteration
+        Width1 = Width1 / 2
+        Folds = Folds + 1
+    Loop
+    Console.WriteLine Folds &amp; " folds: " &amp; Width1 &amp; " cm"
+
+    Words = Split("one two three four", " ")
+    Do
+        If Words(i) = "three" Then Exit Do
+        i = i + 1
+    Loop While i &lt;= UBound(Words)        ' tested after each iteration
+    If i &gt; UBound(Words) Then
+        Console.WriteLine "Not found"
+    Else
+        Console.WriteLine "Found at place " &amp; i + 1
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>4 folds: 3.75 cm
+Found at place 3</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/loops.html">Lesson: Loops</a><a href="../reference/for-next.html">For...Next</a><a href="../reference/while-wend.html">While...Wend</a><a href="../reference/exit.html">Exit</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/for-each.html">&larr; For Each...Next</a><a class="next" href="../reference/while-wend.html">While...Wend &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

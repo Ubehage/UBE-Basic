@@ -1,0 +1,4 @@
+# Asm (T40): a variable in [ ] is added with +, never taken away.
+compiler-exit = 1
+message = {source}(4,21): error:
+message = [ ]

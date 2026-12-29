@@ -1,0 +1,5 @@
+Type=Exe
+Module=WinT; WinT.bas
+Form=WinF.frm
+Startup="Sub Main"
+Name="WinT"

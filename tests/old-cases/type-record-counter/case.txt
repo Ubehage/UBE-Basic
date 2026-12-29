@@ -1,0 +1,4 @@
+# A record cannot count a For loop.
+compiler-exit = 1
+message = {source}(7,7): error:
+message = record

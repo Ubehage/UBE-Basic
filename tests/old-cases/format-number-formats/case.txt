@@ -1,0 +1,10 @@
+# Format's own number formats (T19.11 part 6): the 76 formats VB6 was measured with (2026-12-13, this Danish PC)
+# on 27 values each: 0 # . , (grouping and dividing by 1000) % E+ E- e+ e-, sections (negative without the minus,
+# zero, Null), literals, quotes, \, *, @ & < ! after digits, rounding halves away from zero, values that round
+# to zero. The output is VB6's, with one difference on purpose: "abc0" (a date format) on the text "1234,5":
+# UBE reads it as the number 1234,5 (text is read as a date only in UBE's ISO form, as everywhere in UBE); VB6
+# reads it as a date by the PC's settings (1 May 1234: "ab01-05-12340").
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

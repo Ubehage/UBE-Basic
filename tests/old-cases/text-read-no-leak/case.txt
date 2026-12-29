@@ -1,0 +1,7 @@
+# Text read as a number where it stands frees its temporary Strings (0.0.280): conditions, indexes (a typed
+# array, a Variant's array, an element stored into while its value raises), LBound's dimension, ReDim bounds,
+# For values (whole, Double, Date), the Mid statement, Err.Number and Err.Raise, also text that is no number
+# (error 13); 300000 rounds in 32 MB. Exit 1 when every round ran and the last error of a round is 13.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

@@ -1,0 +1,4 @@
+# Math.Abs and Math.Sgn: the library's module name in front (VB6: Math.Abs(-3) works).
+compiler-exit = 0
+no-message = yes
+program-exit = 2

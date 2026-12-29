@@ -1,0 +1,4 @@
+# Select Case without End Select.
+compiler-exit = 1
+message = {source}(3,3): error:
+message = End Select

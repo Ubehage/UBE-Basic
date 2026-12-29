@@ -1,0 +1,3 @@
+# A module variable as the counter of a For (VB6: 4 6).
+compiler-exit = 0
+program-exit = 46

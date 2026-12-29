@@ -1,0 +1,6 @@
+Type=Exe
+Module=Una; Una.bas
+Startup="Sub Main"
+Name="Una"
+Title="Una"
+Unattended=1

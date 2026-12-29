@@ -1,0 +1,3 @@
+# Now cannot be a statement (VB6: Invalid use of property). (0.0.139)
+compiler-exit = 1
+message = {source}(5,3): error: Now gives a value; it cannot be a statement (VB6: Invalid use of property). Use its value, as in X = Now.

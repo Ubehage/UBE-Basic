@@ -1,0 +1,3 @@
+# Division by zero in a For value skips the loop.
+compiler-exit = 0
+program-exit = 0

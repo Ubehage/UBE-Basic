@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/attributes.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Attribute names - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/attributes.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Module options</p>
+<header class="page-head"><h1>Attribute names</h1><div class="metadata"><span class="badge ">Table</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">All attributes and their effect in UBE.</p>
+<!-- body -->
+<section id="overview">
+<p>This page lists the names that can be used in <a href="../reference/attribute.html">Attribute</a> lines. "No effect" means that UBE accepts the line, so that files from VB6 and Office compile unchanged.</p>
+<h2>Module attributes</h2>
+<table>
+<tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
+<tr><td><code>VB_Name</code></td><td>The name of the module or class</td><td>The name in the <a href="../compiler/project-files.html">project file</a> takes precedence. Keep both names identical.</td></tr>
+<tr><td><code>VB_PredeclaredId</code></td><td><code>True</code>: the class has a <a href="../objects/predeclared.html">predeclared object</a> with the name of the class</td><td>Supported</td></tr>
+<tr><td><code>VB_Creatable</code></td><td><code>False</code>: instances of the class cannot be created by name from outside the project</td><td>Supported: <a href="../reference/createobject.html">CreateObject</a> raises error 429. <code>New</code> is allowed.</td></tr>
+<tr><td><code>VB_Exposed</code></td><td><code>True</code>: the class is available to other projects</td><td>No effect</td></tr>
+<tr><td><code>VB_GlobalNameSpace</code></td><td><code>True</code>: other projects can call the members without an instance</td><td>No effect</td></tr>
+<tr><td><code>VB_Description</code></td><td>A description of the module</td><td>No effect</td></tr>
+<tr><td><code>VB_HelpID</code></td><td>The ID of a topic in a help file</td><td>No effect </td></tr>
+<tr><td><code>VB_Ext_KEY</code></td><td>Data stored by add-ins, as a name and a value</td><td>No effect</td></tr>
+<tr><td><code>VB_Customizable</code>, <code>VB_TemplateDerived</code>, <code>VB_Base</code>, <code>VB_Control</code></td><td>Written by Office in document modules</td><td>No effect</td></tr>
+</table>
+</section>
+<section id="members"><h2>Procedure attributes</h2>
+<p>These attributes are written directly after the first line of the procedure and start with its name: <code>Attribute Item.VB_UserMemId = 0</code>.</p>
+<table>
+<tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
+<tr><td><code>VB_UserMemId</code></td><td>The member ID. 0: the <a href="../objects/default-members.html">default member</a>. -4: the member that <a href="../objects/enumeration.html">For Each</a> calls</td><td>0 and -4 are supported. Other values have no effect.</td></tr>
+<tr><td><code>VB_Description</code></td><td>A description of the member</td><td>No effect</td></tr>
+<tr><td><code>VB_HelpID</code></td><td>The ID of a topic in a help file</td><td>No effect </td></tr>
+<tr><td><code>VB_MemberFlags</code></td><td>Flags such as hidden and bindable, as a string that contains a hexadecimal number</td><td>No effect</td></tr>
+<tr><td><code>VB_ProcData</code></td><td>The category and property page. Used with one of the suffixes <code>VB_Invoke_Func</code>, <code>VB_Invoke_Property</code>, <code>VB_Invoke_PropertyPut</code>, <code>VB_Invoke_PropertyPutRef</code></td><td>No effect</td></tr>
+<tr><td><code>UBE_ArgumentNeeded</code></td><td><code>True</code>: a call must specify at least one of the <a href="../reference/optional.html">Optional</a> arguments. Specific to UBE.</td><td>Supported</td></tr>
+</table>
+</section>
+<section id="variables"><h2>Attributes of public variables in a class</h2>
+<table>
+<tr><th>Name</th><th>Meaning</th><th>In UBE </th></tr>
+<tr><td><code>VB_VarUserMemId</code></td><td>As <code>VB_UserMemId</code></td><td><strong>Not yet implemented.</strong> Use <code>VB_UserMemId = 0</code> after the variable instead.</td></tr>
+<tr><td><code>VB_VarDescription</code>, <code>VB_VarHelpID</code>, <code>VB_VarMemberFlags</code>, <code>VB_VarProcData</code></td><td>As the corresponding procedure attributes without <code>Var</code></td><td>No effect</td></tr>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/attribute.html">Attribute</a><a href="../objects/classes.html">Class modules</a><a href="../migrate/vb6-project.html">Moving a VB6 project</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/attribute.html">&larr; Attribute</a><a class="next" href="../reference/conditional-if.html">#If...#End If &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

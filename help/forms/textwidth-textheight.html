@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/textwidth-textheight.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>TextWidth and TextHeight - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/textwidth-textheight.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>TextWidth and TextHeight</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Return the width and height of a string in the current font.</p>
+<!-- body -->
+<section id="overview">
+<p><code>TextWidth</code> and <code>TextHeight</code> return the size that a string has when it is printed.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>[object.]TextWidth(text)
+[object.]TextHeight(text)</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form, <a href="../forms/picturebox.html">PictureBox</a> or the <a href="../forms/printer.html">Printer</a>. If omitted, the form that contains the code.</dd>
+<dt><code>text</code></dt><dd>The string to measure.</dd>
+</dl>
+<p>Both return a Single, in the units of the object.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The size depends on the current font of the object. Set the font first.</li>
+<li>If the string contains line breaks, <code>TextWidth</code> returns the width of the longest line and <code>TextHeight</code> the total height of all lines. A string that ends with a line break has one more line, which is empty.</li>
+<li><code>TextHeight("X")</code> returns the height of one line, which is also the distance to the next line. An empty string has the width 0 and the height of one line.</li>
+<li>If the vertical coordinates increase upward, as after <code>Scale (0, 100)-(100, 0)</code>, <code>TextHeight</code> returns a negative number. <code>CurrentY + TextHeight(text)</code> is therefore always the lower edge of the text. For the size alone, use <a href="../reference/abs.html">Abs</a>.</li>
+<li>The size of a string on the printer differs from its size on a form. Measure on the object on which you are going to print.</li>
+<li>Other computers can have different fonts. Always measure the text; do not use fixed widths in a program.</li>
+<li>Controls such as <a href="../forms/label.html">Label</a> and CommandButton do not have these methods. To make a label as large as its text, set its <code>AutoSize</code> property to True.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the text from a text box as a sign, in the largest font size in which it fits the window, and centers it.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="sign" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FSign.Show
+End Sub</code></pre>
+<p class="file-name">FSign.frm</p>
+<pre data-example="sign" data-file="FSign.frm"><code>VERSION 5.00
+Begin VB.Form FSign
+   BackColor       =   &amp;H0080FFFF&amp;
+   Caption         =   "Sign"
+   ClientHeight    =   2700
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+   BeginProperty Font
+      Name            =   "Arial"
+      Size            =   12
+   EndProperty
+   Begin VB.TextBox txtSign
+      Height          =   315
+      Left            =   120
+      TabIndex        =   0
+      Text            =   "Fresh eggs"
+      Top             =   120
+      Width           =   2400
+   End
+End
+Attribute VB_Name = "FSign"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub txtSign_Change()
+    Refresh
+End Sub
+
+Private Sub Form_Resize()
+    Refresh
+End Sub
+
+Private Sub Form_Paint()
+    Dim Points As Long, Room As Single
+
+    ' The height below the text box
+    Room = ScaleHeight - 500
+    ' Find the largest font in which the text fits
+    For Points = 96 To 8 Step -2
+        FontSize = Points
+        If TextWidth(txtSign.Text) &lt;= ScaleWidth * 0.9 _
+            And TextHeight(txtSign.Text) &lt;= Room Then Exit For
+    Next
+    ' Center the text in the remaining area
+    CurrentX = (ScaleWidth - TextWidth(txtSign.Text)) / 2
+    CurrentY = 500 + (Room - TextHeight(txtSign.Text)) / 2
+    Print txtSign.Text
+End Sub</code></pre>
+<p>The window displays "Fresh eggs" in large letters on a yellow background. If you type more text, the letters become smaller; if you delete text or enlarge the window, they become larger.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/print-method.html">Print method</a><a href="../forms/font-properties.html">Font properties</a><a href="../forms/scale.html">Scale members</a><a href="../forms/label.html">Label</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/print-method.html">&larr; Print method</a><a class="next" href="../forms/paintpicture.html">PaintPicture &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

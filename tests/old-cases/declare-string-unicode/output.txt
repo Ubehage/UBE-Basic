@@ -1,0 +1,3 @@
+len 12 3 0 13
+upper ÆRØ OG ŒUVRE
+name ends with program.exe: True, length 260

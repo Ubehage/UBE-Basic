@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/console-keys.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Console key codes - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/console-keys.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Console</p>
+<header class="page-head"><h1>Console key codes</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">The return values of InKey and ReadKey for special keys.</p>
+<!-- body -->
+<section id="overview">
+<p><a href="../reference/console.html">Console.ReadKey</a> and <code>Console.InKey</code> return a key as a string. For a key that types a character, the string is that character. For other keys, it consists of two characters: <code>ChrW$(0)</code> and a character whose code is listed in the tables below. The codes are the same as those of <code>INKEY$</code> in QuickBASIC.</p>
+<pre class="plain"><code>Key = Console.ReadKey
+If Len(Key) = 2 Then
+    Code = AscW(Mid$(Key, 2))      ' 72 for the up arrow
+End If</code></pre>
+<h3>Keys that return one character</h3>
+<table>
+<tr><th>Key</th><th>Return value</th></tr>
+<tr><td>Enter</td><td><code>Chr$(13)</code></td></tr>
+<tr><td>Esc</td><td><code>Chr$(27)</code></td></tr>
+<tr><td>Tab</td><td><code>Chr$(9)</code></td></tr>
+<tr><td>Backspace</td><td><code>Chr$(8)</code></td></tr>
+<tr><td>Space</td><td><code>" "</code></td></tr>
+<tr><td>Ctrl+A to Ctrl+Z</td><td><code>Chr$(1)</code> to <code>Chr$(26)</code></td></tr>
+</table>
+<h3>Arrow and navigation keys</h3>
+<table>
+<tr><th>Key</th><th>Alone or with Shift</th><th>With Ctrl</th><th>With Alt</th></tr>
+<tr><td>Up</td><td>72</td><td>141</td><td>152</td></tr>
+<tr><td>Down</td><td>80</td><td>145</td><td>160</td></tr>
+<tr><td>Left</td><td>75</td><td>115</td><td>155</td></tr>
+<tr><td>Right</td><td>77</td><td>116</td><td>157</td></tr>
+<tr><td>Home</td><td>71</td><td>119</td><td>151</td></tr>
+<tr><td>End</td><td>79</td><td>117</td><td>159</td></tr>
+<tr><td>Page Up</td><td>73</td><td>132</td><td>153</td></tr>
+<tr><td>Page Down</td><td>81</td><td>118</td><td>161</td></tr>
+<tr><td>Insert</td><td>82</td><td>146</td><td>162</td></tr>
+<tr><td>Delete</td><td>83</td><td>147</td><td>163</td></tr>
+</table>
+<p>The code for Shift+Tab is 15.</p>
+<h3>Function keys</h3>
+<table>
+<tr><th>Key</th><th>Alone</th><th>With Shift</th><th>With Ctrl</th><th>With Alt</th></tr>
+<tr><td>F1</td><td>59</td><td>84</td><td>94</td><td>104</td></tr>
+<tr><td>F2</td><td>60</td><td>85</td><td>95</td><td>105</td></tr>
+<tr><td>F3</td><td>61</td><td>86</td><td>96</td><td>106</td></tr>
+<tr><td>F4</td><td>62</td><td>87</td><td>97</td><td>107</td></tr>
+<tr><td>F5</td><td>63</td><td>88</td><td>98</td><td>108</td></tr>
+<tr><td>F6</td><td>64</td><td>89</td><td>99</td><td>109</td></tr>
+<tr><td>F7</td><td>65</td><td>90</td><td>100</td><td>110</td></tr>
+<tr><td>F8</td><td>66</td><td>91</td><td>101</td><td>111</td></tr>
+<tr><td>F9</td><td>67</td><td>92</td><td>102</td><td>112</td></tr>
+<tr><td>F10</td><td>68</td><td>93</td><td>103</td><td>113</td></tr>
+<tr><td>F11</td><td>133</td><td>135</td><td>137</td><td>139</td></tr>
+<tr><td>F12</td><td>134</td><td>136</td><td>138</td><td>140</td></tr>
+</table>
+<h3>Alt with a letter or digit</h3>
+<table>
+<tr><th>Keys</th><th>Codes</th></tr>
+<tr><td>Alt+Q W E R T Y U I O P</td><td>16 to 25, in this order</td></tr>
+<tr><td>Alt+A S D F G H J K L</td><td>30 to 38</td></tr>
+<tr><td>Alt+Z X C V B N M</td><td>44 to 50</td></tr>
+<tr><td>Alt+1 to Alt+9</td><td>120 to 128</td></tr>
+<tr><td>Alt+0</td><td>129</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Shift, Ctrl and Alt pressed alone do not return a key.</li>
+<li>The terminal processes some keys itself and does not pass them to the program. Ctrl+C usually terminates the program, Alt+F4 closes the window, and F11 often switches to full screen.</li>
+<li>On Linux, many terminals send the same code for a key with and without Ctrl or Shift. The keys without modifiers work in every terminal.</li>
+<li>Forms use different key codes. See <a href="../tables/key-codes.html">Key codes</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program defines a function that returns the name of a key. Here it is called with strings such as those that <code>ReadKey</code> returns. In your own program, call it as <code>KeyText(Console.ReadKey)</code>.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function KeyText(ByVal Key As String) As String
+    If Len(Key) = 2 And Left$(Key, 1) = ChrW$(0) Then
+        Select Case AscW(Mid$(Key, 2))
+        Case 72: KeyText = "Up"
+        Case 80: KeyText = "Down"
+        Case 75: KeyText = "Left"
+        Case 77: KeyText = "Right"
+        Case 59 To 68: KeyText = "F" &amp; AscW(Mid$(Key, 2)) - 58
+        Case Else: KeyText = "Special key " &amp; AscW(Mid$(Key, 2))
+        End Select
+    ElseIf Key = vbCr Then
+        KeyText = "Enter"
+    ElseIf Key = Chr$(27) Then
+        KeyText = "Esc"
+    Else
+        KeyText = "The character " &amp; Key
+    End If
+End Function
+
+Sub Main()
+    Console.Show
+    Console.WriteLine KeyText("k")
+    Console.WriteLine KeyText(Chr$(13))
+    Console.WriteLine KeyText(ChrW$(0) &amp; ChrW$(72))
+    Console.WriteLine KeyText(ChrW$(0) &amp; ChrW$(63))
+    Console.WriteLine KeyText(ChrW$(0) &amp; ChrW$(83))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The character k
+Enter
+Up
+F5
+Special key 83</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/console.html">Console object</a><a href="../library/console.html">Console programs</a><a href="../tables/key-codes.html">Key codes</a><a href="../tables/character-codes.html">Character codes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/console.html">&larr; Console object</a><a class="next" href="../reference/msgbox.html">MsgBox &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

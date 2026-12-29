@@ -1,0 +1,4 @@
+# Another module's Public Function with a String parameter that returns a String.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 3

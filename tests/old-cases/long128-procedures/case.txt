@@ -1,0 +1,4 @@
+# Long128 parameters ByVal and ByRef, a Function result and a module variable. Twice of a value beyond half
+# the largest overflows inside Twice: that statement is abandoned and Twice gives 0 (no handler, LANGUAGE.md).
+compiler-exit = 0
+program-exit = 15

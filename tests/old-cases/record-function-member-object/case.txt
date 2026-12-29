@@ -1,0 +1,7 @@
+# A member of a Function's record without parentheses where the record holds an object (MakeP.First.Name,
+# MakeP.First.Twice(4), MakeP.First Is Nothing), and with the module's name in front (Program.MakeR.L): as
+# with MakeP().First.Name (VB6's output, measured 2026-12-18). Refused until 0.0.254.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

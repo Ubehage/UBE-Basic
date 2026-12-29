@@ -1,0 +1,3 @@
+# An element after the With's dot, passed ByRef.
+compiler-exit = 0
+program-exit = 3

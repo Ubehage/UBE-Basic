@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/open.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Open - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/open.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Open</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Opens a file for reading or writing.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Open path For mode [Access access] [lock] As [#]fileNumber [Len = recordLength]</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The name of the file, optionally with a folder.</dd>
+<dt><code>mode</code></dt><dd><code>Input</code>, <code>Output</code>, <code>Append</code>, <code>Random</code> or <code>Binary</code>. See the table.</dd>
+<dt><code>access</code></dt><dd><code>Read</code>, <code>Write</code> or <code>Read Write</code>: the operations that the program can perform on the file.</dd>
+<dt><code>lock</code></dt><dd><code>Shared</code>, <code>Lock Read</code>, <code>Lock Write</code> or <code>Lock Read Write</code>: the operations that other programs cannot perform while the file is open.</dd>
+<dt><code>fileNumber</code></dt><dd>A number from 1 to 32767 that is not in use. <a href="../reference/freefile.html">FreeFile</a> returns an available number.</dd>
+<dt><code>recordLength</code></dt><dd>For <code>Random</code>, the length of a record in bytes. For text files, the size of the <a href="../about/glossary.html#buffer">buffer</a>.</dd>
+</dl>
+<table>
+<tr><th>Mode</th><th>Use</th><th>If the file exists</th><th>If the file does not exist</th></tr>
+<tr><td><code>Input</code></td><td>Reading text</td><td>Read from the start</td><td><a href="../tables/error-numbers.html">Error 53</a></td></tr>
+<tr><td><code>Output</code></td><td>Writing text</td><td><strong>Contents deleted</strong></td><td>Created</td></tr>
+<tr><td><code>Append</code></td><td>Writing text at the end</td><td>Contents kept</td><td>Created</td></tr>
+<tr><td><code>Random</code></td><td>Reading and writing records</td><td>Contents kept</td><td>Created</td></tr>
+<tr><td><code>Binary</code></td><td>Reading and writing bytes</td><td>Contents kept</td><td>Created</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>For</code> is omitted, the mode is <code>Random</code>.</li>
+<li>For <code>Random</code>, the default of <code>Len</code> is 128. A length of 0 or less raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). The length is limited only by the available memory. <code>Binary</code> ignores <code>Len</code>.</li>
+<li>If <code>Access</code> is omitted, <code>Random</code> and <code>Binary</code> try to open the file for both reading and writing. If that is not permitted, they open it for only one of the two. If <code>Access</code> is specified, only that access is tried. Both modes create a file that does not exist, even with <code>Access Read</code>.</li>
+<li><code>Access</code> is seldom needed for text files. <code>Input</code> allows only <code>Access Read</code>, <code>Output</code> only <code>Access Write</code>, and <code>Append</code> allows <code>Access Write</code> or <code>Access Read Write</code>. Any other combination is a compiler error.</li>
+<li>A program can open the same file more than once only if every mode is <code>Input</code>, or if every mode is <code>Random</code> or <code>Binary</code>. Otherwise <code>Open</code> raises <a href="../tables/error-numbers.html">error 55</a> (File already open). The same error occurs if <code>fileNumber</code> is already in use.</li>
+<li>The file remains open until it is closed with <a href="../reference/close.html">Close</a> or the program terminates.</li>
+</ul>
+<h3>Sharing with other programs</h3>
+<p>If <code>lock</code> is omitted or <code>Shared</code>, other programs can read and write the file while it is open. <code>Lock Read</code> prevents them from reading it, <code>Lock Write</code> from writing to it, and <code>Lock Read Write</code> from both. If the file cannot be opened because of a conflicting lock, <code>Open</code> raises <a href="../tables/error-numbers.html">error 70</a> (Permission denied). On Windows, the locks apply to all programs. Linux has no such locks, so there they apply only between programs built with UBE.</p>
+<p>To lock only a part of the file, use <a href="../reference/lock-unlock.html">Lock and Unlock</a>.</p>
+<h3>Errors</h3>
+<table>
+<tr><th>Error</th><th>Message</th><th>Cause</th></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 5</a></td><td>Invalid procedure call or argument</td><td><code>Len</code> is 0 or less</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 52</a></td><td>Bad file name or number</td><td>The file number is outside the range 1 to 32767, or the name contains an invalid character such as <code>&lt;</code> or <code>?</code></td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 53</a></td><td>File not found</td><td>The file is opened <code>For Input</code> and does not exist</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 55</a></td><td>File already open</td><td>The file or the file number is already in use in the program, as described above</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 70</a></td><td>Permission denied</td><td>Another program has opened the file and does not share it</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 75</a></td><td>Path/File access error</td><td>The name is empty or refers to a folder, or the file is read-only and is opened for writing</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 76</a></td><td>Path not found</td><td>The folder or the drive does not exist</td></tr>
+</table>
+<h3>Differences from VB6</h3>
+<p>File numbers can be up to 32767 instead of 512, records can be longer than 32767 bytes, and paths can be longer than 260 characters. <code>For Output</code> also works with a hidden file.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program counts how many times a function has been called and stores the count in a file. The function first checks whether the file exists, because there is nothing to read on the first call.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function VisitNumber(ByVal Path As String) As Long
+    Dim FileNo As Integer, Visits As Long
+
+    FileNo = FreeFile
+    If Dir(Path) &lt;&gt; "" Then                  ' does the file exist?
+        Open Path For Input As #FileNo
+        Input #FileNo, Visits
+        Close #FileNo
+    End If
+    Visits = Visits + 1
+    Open Path For Output As #FileNo          ' deletes the old contents
+    Write #FileNo, Visits
+    Close #FileNo
+    VisitNumber = Visits
+End Function
+
+Sub Main()
+    Dim Turn As Long
+
+    Console.Show
+    For Turn = 1 To 3
+        Console.WriteLine "This is visit " &amp; VisitNumber("visits.txt")
+    Next
+    Kill "visits.txt"
+
+    On Error Resume Next
+    Open "nowhere.txt" For Input As #1
+    Console.WriteLine "Error " &amp; Err.Number &amp; ": " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>This is visit 1
+This is visit 2
+This is visit 3
+Error 53: File not found</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/close.html">Close</a><a href="../reference/freefile.html">FreeFile</a><a href="../library/files.html">Working with files</a><a href="../library/text-files.html">Text files</a><a href="../library/record-files.html">Record and binary files</a><a href="../reference/print-file.html">Print #</a><a href="../reference/line-input-file.html">Line Input #</a><a href="../reference/get-file.html">Get #</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/record-files.html">&larr; Record and binary files</a><a class="next" href="../reference/close.html">Close &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

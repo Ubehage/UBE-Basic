@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/formatnumber.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FormatNumber - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/formatnumber.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Formatting</p>
+<header class="page-head"><h1>FormatNumber</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Formats a number with separators and decimal places.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>FormatNumber(value [, decimals [, leadingDigit [, parentheses [, groupDigits]]]])</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>The number to format.</dd>
+<dt><code>decimals</code></dt><dd>The number of decimal places. If omitted or -1, the number in the regional settings is used.</dd>
+<dt><code>leadingDigit</code></dt><dd>Whether a zero is displayed before the decimal separator of numbers such as 0.5: <code>vbTrue</code>, <code>vbFalse</code> or <code>vbUseDefault</code>.</dd>
+<dt><code>parentheses</code></dt><dd>Whether negative numbers are enclosed in parentheses instead of being preceded by a minus sign.</dd>
+<dt><code>groupDigits</code></dt><dd>Whether the thousands separator is used.</dd>
+</dl>
+<p>The last three arguments are <a href="../reference/format-constants.html">Format constants</a>. If they are omitted or <code>vbUseDefault</code>, the <a href="../platforms/locale.html">regional settings</a> apply. Returns a <a href="../reference/string-type.html">String</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The number is rounded, with halves rounded away from zero: <code>FormatNumber(2.675)</code> ends in 68 with two decimal places.</li>
+<li>To omit an argument in the middle of the list, leave its position empty or use named arguments: <code>FormatNumber(x, , , , vbFalse)</code> is equivalent to <code>FormatNumber(x, GroupDigits:=vbFalse)</code>. The parameter names are <code>NumDigitsAfterDecimal</code>, <code>IncludeLeadingDigit</code>, <code>UseParensForNegativeNumbers</code> and <code>GroupDigits</code>.</li>
+<li>If <code>value</code> is Null or Empty, the result is an empty string. A string that does not represent a number raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch).</li>
+<li>A <code>decimals</code> value less than -1, or a value other than -2, -1 and 0 for one of the last three arguments, raises error 5 (Invalid procedure call or argument).</li>
+<li>To define the format yourself, use <a href="../reference/format.html">Format</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the area of three countries and a change in population. The output was produced with Danish regional settings, in which the thousands separator is a period and the decimal separator is a comma.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Denmark: " &amp; FormatNumber(42951, 0) &amp; " km2"
+    Console.WriteLine "France:  " &amp; FormatNumber(551500, 0) &amp; " km2"
+    Console.WriteLine "Canada:  " &amp; FormatNumber(9984670, 0) &amp; " km2"
+    Console.WriteLine "Growth:  " &amp; FormatNumber(-1250.456, 2)
+    ' Negative numbers in parentheses, as in accounting
+    Console.WriteLine "Growth:  " &amp; FormatNumber(-1250.456, 2, , vbTrue)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Denmark: 42.951 km2
+France:  551.500 km2
+Canada:  9.984.670 km2
+Growth:  -1.250,46
+Growth:  (1.250,46)</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/format.html">Format</a><a href="../reference/formatcurrency.html">FormatCurrency</a><a href="../reference/formatpercent.html">FormatPercent</a><a href="../reference/format-constants.html">Format constants</a><a href="../reference/round.html">Round</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/format.html">&larr; Format</a><a class="next" href="../reference/formatcurrency.html">FormatCurrency &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

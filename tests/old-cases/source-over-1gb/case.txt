@@ -1,0 +1,5 @@
+# A source over 1 GB (zeros after a small program) is refused before it is read: a message, exit 2, no crash
+# (T0.3: never tested until 0.0.215). The limit is the host's (modHost: the seed counts in a Long).
+source-size = 1073741825
+compiler-exit = 2
+message = cannot be read:

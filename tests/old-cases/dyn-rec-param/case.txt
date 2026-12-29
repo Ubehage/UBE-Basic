@@ -1,0 +1,4 @@
+# Arrays of records as parameters: ReDim inside gives the caller's dynamic array new records; a fixed array
+# passed in keeps its bounds (ReDim is error 10, VB6 measured 2026-12-09).
+compiler-exit = 0
+program-exit = 2007109

@@ -1,0 +1,11 @@
+# As Any in a Declare and ByVal written before an argument, as VB6 (VB6's output of the same program, measured
+# 2026-12-18): a variable's address; a copy of 77&, of 5 (an Integer), of L1 + 1; an Integer, a record, array
+# elements, a Byte, a Double, a Variant (since 0.0.260), a Boolean, a Currency and a Date passed themselves;
+# ByVal VarPtr(...) for As Any and for a ByRef Long; ByVal StrPtr(...) for ByVal As Any; ByVal before a ByVal
+# parameter changes nothing. Two differences: VB6's probe wrote StrPtr("abcd"), which UBE refuses (only a
+# variable has an address), so StrPtr(W) here; VB6 wrote j 3,25 5 with its regional decimal comma, UBE writes a
+# number with . on every PC (the owner, 2026-12-11). Refused until 0.0.259.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas

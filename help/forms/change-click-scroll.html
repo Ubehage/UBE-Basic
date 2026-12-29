@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/change-click-scroll.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Change, Click and Scroll - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/change-click-scroll.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Change, Click and Scroll</h1><div class="metadata"><span class="badge library">Event</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">The events for a changed value, a click and a moved scroll box.</p>
+<!-- body -->
+<section id="overview">
+<p>These events report a changed value, a click, a double-click and a moved scroll box.</p>
+<pre class="syntax"><code>Private Sub control_Change()
+Private Sub object_Click()
+Private Sub object_DblClick()
+Private Sub control_Scroll()</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form or a control.</dd>
+<dt><code>Change</code></dt><dd>The text or value has changed.</dd>
+<dt><code>Click</code></dt><dd>The object was clicked, or activated in an equivalent way.</dd>
+<dt><code>DblClick</code></dt><dd>The object was double-clicked.</dd>
+<dt><code>Scroll</code></dt><dd>The scroll box of a scroll bar is being dragged, or a list was scrolled.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>These events are implemented for Windows. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="change"><h2>Change</h2>
+<table>
+<thead><tr><th>Control</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td>TextBox</td><td>The user changes the text, once for every character typed, or code changes it.</td></tr>
+<tr><td>Label</td><td>Code assigns a different <code>Caption</code>.</td></tr>
+<tr><td>ComboBox</td><td>The text in the text field changes because the user types or code assigns a different <code>Text</code>. Selecting an item causes <code>Click</code> instead.</td></tr>
+<tr><td>HScrollBar, VScrollBar</td><td><code>Value</code> changes. While the user drags the scroll box, the event occurs only once, at the end.</td></tr>
+<tr><td>DriveListBox, DirListBox</td><td>A different drive is selected, or a different folder is opened.</td></tr>
+<tr><td>PictureBox</td><td>Code assigns a different <code>Picture</code>.</td></tr>
+</tbody>
+</table>
+<ul>
+<li>The event occurs after the change, so <code>Text</code> already contains the new text.</li>
+<li>Assigning the text that the control already contains does not cause the event. Neither does the initial text from the form file.</li>
+<li>A <a href="../forms/filelistbox.html">FileListBox</a> has the events <code>PathChange</code> and <code>PatternChange</code> instead.</li>
+<li>Do not change the text of a control unconditionally in its own <code>Change</code> procedure. Each change causes another <code>Change</code> event, which results in infinite recursion.</li>
+<li>Setting the text in <code>Form_Load</code> also causes a <code>Change</code> event, before the form is visible.</li>
+</ul>
+</section>
+<section id="click"><h2>Click</h2>
+<table>
+<thead><tr><th>Object</th><th>Causes of a Click</th></tr></thead>
+<tbody>
+<tr><td>Form, Label, Frame, PictureBox, Image</td><td>Pressing and releasing any mouse button on the object. <code>MouseUp</code> reports which button it was.</td></tr>
+<tr><td>TextBox</td><td>The left button.</td></tr>
+<tr><td>CommandButton</td><td>The left button; Space or Enter while the button has the focus; its access key with Alt; Enter if it is the default button; Esc if it is the cancel button; <code>Value = True</code> in code.</td></tr>
+<tr><td>CheckBox</td><td>The left button; Space; its access key; code assigns a different <code>Value</code>.</td></tr>
+<tr><td>OptionButton</td><td>The button is selected: with the left button, an arrow key or its access key, because it receives the focus, or by <code>Value = True</code> in code.</td></tr>
+<tr><td>ListBox, ComboBox, DirListBox, FileListBox</td><td>An item is selected with the mouse or the keyboard, or by code, for example through <code>ListIndex</code>.</td></tr>
+<tr><td>Menu</td><td>The menu item is selected, or its shortcut key is pressed. See <a href="../forms/menu.html">Menu</a>.</td></tr>
+</tbody>
+</table>
+<ul>
+<li>If the pointer is moved off the object before the button is released, <code>Click</code> does not occur.</li>
+<li>Scroll bars, the <code>DriveListBox</code>, the <code>Timer</code>, <code>Shape</code> and <code>Line</code> have no <code>Click</code> event.</li>
+<li>A click on a disabled button or label is received by the form.</li>
+<li><code>Click</code> has no parameters. To obtain the position of the pointer, use <a href="../forms/mouse-events.html">MouseDown or MouseUp</a>.</li>
+</ul>
+</section>
+<section id="double"><h2>DblClick</h2>
+<p>A double-click on a label, a text box or the form causes the events <code>MouseDown</code>, <code>MouseUp</code>, <code>Click</code>, <code>DblClick</code>, <code>MouseUp</code>, in this order. Because <code>Click</code> always occurs first, <code>DblClick</code> should extend the action of <code>Click</code>: for example, <code>Click</code> selects an item and <code>DblClick</code> opens it.</p>
+<p>For an item of a list box, the order is <code>MouseDown</code>, <code>Click</code>, <code>MouseUp</code>, <code>DblClick</code>, <code>MouseUp</code>. A combo box has a <code>DblClick</code> event only for the list of style 1. A double-click in a <a href="../forms/dirlistbox.html">DirListBox</a> opens the folder and causes <code>Change</code>.</p>
+<p>A CommandButton or CheckBox has no <code>DblClick</code> event. Two quick clicks cause two <code>Click</code> events.</p>
+</section>
+<section id="scroll"><h2>Scroll and the scroll bars of a text box</h2>
+<p>For a <a href="../forms/scrollbars.html">scroll bar</a>, <code>Scroll</code> occurs repeatedly while the user drags the scroll box, and <code>Change</code> occurs once when the scroll box is released. A click on an arrow of the scroll bar causes only <code>Change</code>. To update the display in all cases, call the same procedure from both events.</p>
+<p>For a list, <code>Scroll</code> occurs when other items have become visible, either because the user scrolls or because code sets <code>TopIndex</code>. The controls are ListBox, ComboBox, DriveListBox, DirListBox and FileListBox.</p>
+<p>A multiline text box can have its own scroll bars, which require no code. Set <code>ScrollBars</code> in the form file to 0 (none), 1 (<code>vbHorizontal</code>), 2 (<code>vbVertical</code>) or 3 (<code>vbBoth</code>). The property has an effect only together with <code>MultiLine</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This form accepts a message of at most 160 characters and displays how many are left. A click on the greeting inserts it into the message, and a double-click on the counter clears the message.</p>
+<p class="file-name">FMessage.frm</p>
+<pre data-example="main" data-file="FMessage.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FMessage
+   Caption         =   "Message"
+   ClientHeight    =   2700
+   ClientWidth     =   4800
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.TextBox txtMessage
+      Height          =   1260
+      Left            =   240
+      MaxLength       =   160
+      MultiLine       =   -1  'True
+      ScrollBars      =   2
+      TabIndex        =   0
+      Top             =   240
+      Width           =   4320
+   End
+   Begin VB.Label lblGreeting
+      Caption         =   "Best wishes, Anna"
+      ForeColor       =   &amp;H00FF0000&amp;
+      Height          =   255
+      Left            =   240
+      TabIndex        =   1
+      Top             =   1680
+      Width           =   4320
+   End
+   Begin VB.Label lblLeft
+      Caption         =   "160 letters left"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   2160
+      Width           =   4320
+   End
+End
+Attribute VB_Name = "FMessage"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub txtMessage_Change()
+    lblLeft.Caption = 160 - Len(txtMessage.Text) &amp; " letters left"
+End Sub
+
+Private Sub lblGreeting_Click()
+    txtMessage.SelText = lblGreeting.Caption        ' insert at the cursor
+End Sub
+
+Private Sub lblLeft_DblClick()
+    txtMessage.Text = ""                            ' causes a Change event
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FMessage.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>The number decreases as you type and increases as you delete. The procedures that insert the greeting and clear the text do not update the counter themselves, because <code>Change</code> occurs in all these cases.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/event-procedures.html">Event procedures of controls</a> <a href="../forms/mouse-events.html">Mouse events and pointer</a> <a href="../forms/textbox.html">TextBox</a> <a href="../forms/commandbutton.html">CommandButton</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/list-members.html">&larr; List members</a><a class="next" href="../forms/keyboard-events.html">Keyboard events &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

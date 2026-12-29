@@ -1,0 +1,4 @@
+# VarPtr of an element and an element passed as a value (in parentheses) do not lock the array (VB6, measured
+# 2026-12-09).
+compiler-exit = 0
+program-exit = 1005

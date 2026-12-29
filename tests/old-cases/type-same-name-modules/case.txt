@@ -1,0 +1,4 @@
+# Each module may have a Private Type of the same name.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 5

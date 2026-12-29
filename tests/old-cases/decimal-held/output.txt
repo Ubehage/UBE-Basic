@@ -1,0 +1,13 @@
+overwritten Integer 5
+copy -1.5 2 Decimal
+array -7.75 1.25 -1.5 Decimal 5
+erased 1.25
+held -1.5 Decimal
+record 3.5 -0.25 3.5 Decimal
+byref 12.51 Decimal 12.51
+function 0.5 Decimal 5
+paramarray Decimal:1.5 Decimal:12.51 Decimal:-2
+array function 2.5 Decimal
+module 99.99
+mid String 9.25
+rounds -0.0000000000000000000000000001 t200000 -12345678901234567890.123456789 -0.0000000000000000000000000001

@@ -1,0 +1,4 @@
+# A Long128 to a Double and a Single and back: exact powers of 2, rounding half to even beyond 64 bits (the
+# bits below decide), the smallest Long128, and error 6 for a Double beyond a Long128 (2^127 and 1E+39).
+compiler-exit = 0
+program-exit = 2047

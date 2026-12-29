@@ -1,0 +1,15 @@
+make 800044 0 154 74 4       ToVAVdefabcdefghijklmnopqrstz
+k 40 0 0
+t C2 0 \r\nWorld five. 
+k 65 109 0
+k 65 32 0
+k 65 41 0
+k 13 13 0
+k 65 97 0
+k 33 0 0
+k 46 0 0
+make 200146 0 77 81 4       \r\na def mmmm        mmmma (a)   \t\r\nTo\r\nW iii Wx-y World1,234VAV  To\r\nbc abcdefghijklmnopqrst\ta      iiidefVAV   z
+k 9 9 0
+m 201 1 3604540
+m 202 0 3604540
+m 203 1 3604540

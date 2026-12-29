@@ -1,0 +1,4 @@
+# A Public variable of another module as the counter of a For, with its module in front (VB6: compiles).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 34

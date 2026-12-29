@@ -1,0 +1,15 @@
+# The compiler with little memory (0.0.298). Linux: under ulimit -v 134 MB the system cannot load clang (its loader ends
+# it with 127: "error while loading shared libraries: libLLVM.so.18.1: failed to map segment from shared object", an
+# mmap that gives ENOMEM): the compiler says that clang could not be started, with the loader's own words, and exit code
+# 2 (the tool or the machine, not a fault in UBE); it does not guess why the loader failed (fix round 5 of 0.0.298
+# deleted the check that called some of these failures a lack of memory). 0.0.297 said "failed with exit code 127", an
+# internal error (exit 3), from 110 to 215 MB. Windows: a job of 130 MB, where 0.0.297 failed in lld-link (as
+# compiler-memory-limit-link): it compiles.
+compiler-memory-limit = 130
+compiler-exit = 0
+linux-compiler-memory-limit = 134
+linux-compiler-exit = 2
+linux-message = Error: "
+linux-message = clang" could not be started: 
+linux-message = error while loading shared libraries: libLLVM
+linux-message = failed to map segment from shared object

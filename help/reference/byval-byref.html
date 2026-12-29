@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/byval-byref.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ByVal and ByRef - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/byval-byref.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Procedures</p>
+<header class="page-head"><h1>ByVal and ByRef</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Pass a copy of an argument, or a reference to the variable.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Sub name (ByVal parameter As type, ByRef parameter As type)</code></pre>
+<dl>
+<dt><code>ByVal</code></dt><dd>Passes the argument by value: the procedure receives a copy. Changes to the parameter do not affect the caller.</dd>
+<dt><code>ByRef</code></dt><dd>Passes the argument by reference: the procedure accesses the caller's variable, so the caller sees every change. This is the default.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Use <code>ByVal</code> for values that the procedure only reads, and <code>ByRef</code> if it must return a value through the parameter. Always write one of the keywords, so that the intention is clear.</li>
+<li>A variable passed to a <code>ByRef</code> parameter must have exactly the type of the parameter. Passing an <a href="../reference/integer.html">Integer</a> variable to a <code>ByRef</code> Long is a compiler error: "ByRef argument type mismatch". With <code>ByVal</code>, the value is converted.</li>
+<li>A <code>ByRef</code> Variant accepts a variable of any type. A value assigned to the parameter is converted to the type of the variable.</li>
+<li>A constant, an expression or a value in parentheses can be passed to a <code>ByRef</code> parameter. The procedure then changes a temporary copy, which is discarded.</li>
+<li>Arrays and values of a <a href="../reference/type.html">user-defined type</a> can only be passed <code>ByRef</code>.</li>
+<li>An object variable contains a reference to an object. <code>ByVal</code> copies the reference, not the object: the procedure can change the object, but cannot make the caller's variable refer to another one.</li>
+<li>In a <a href="../reference/declare.html">Declare</a> statement, the keyword determines what the system function receives. See <a href="../system/passing-values.html">Passing arguments to a DLL</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The Sub in this program receives a price by value and the contents of a purse by reference. Only the change to the purse affects the caller.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Sub Buy(ByVal Price As Currency, ByRef Purse As Currency, _
+        ByRef Done As Boolean)
+    Price = Price * 1.25                 ' with tax; only a copy
+    Done = (Price &lt;= Purse)
+    If Done Then Purse = Purse - Price
+End Sub
+
+Sub Main()
+    Dim Price As Currency, Purse As Currency, Done As Boolean
+
+    Console.Show
+    Price = 40: Purse = 80
+    Buy Price, Purse, Done
+    Console.WriteLine "Bought: " &amp; Done &amp; ", purse: " &amp; Purse
+    Buy Price, Purse, Done
+    Console.WriteLine "Bought: " &amp; Done &amp; ", purse: " &amp; Purse
+    Console.WriteLine "The price is still " &amp; Price
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Bought: True, purse: 30
+Bought: False, purse: 30
+The price is still 40</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/parameters.html">Lesson: Passing arguments</a><a href="../language/procedures.html">Procedures and arguments</a><a href="../reference/call.html">Call</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/call.html">&larr; Call</a><a class="next" href="../reference/optional.html">Optional &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

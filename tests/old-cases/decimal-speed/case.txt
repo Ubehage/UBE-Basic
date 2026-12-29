@@ -1,0 +1,8 @@
+# Decimal arithmetic is fast (0.0.272): 400,000 rounds of + * / and - of Decimals in Variants, and a running sum,
+# take under 0.4 s (0.24 to 0.27 s in 0.0.272, whose first try took 29 s for 200,000 rounds without the sum before
+# the run time's Long128 division and the Decimal routines were made fast; VB6 0.016 to 0.032 s, measured
+# 2026-12-19). The time-limit of its own makes it run alone, with the speed tests.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

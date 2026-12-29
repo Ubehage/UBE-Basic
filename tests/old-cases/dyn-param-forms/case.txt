@@ -1,0 +1,4 @@
+# F A() is F A (VB6), also in a Function call; Call F(A); an array without elements passed in is error 9 at
+# UBound in the callee.
+compiler-exit = 0
+program-exit = 73009

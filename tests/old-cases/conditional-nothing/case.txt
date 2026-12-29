@@ -1,0 +1,4 @@
+# Nothing in #If.
+# VB6 (measured 2026-12-23): Line 2 : Invalid use of object (the build fails)
+compiler-exit = 1
+message = {source}(4,5): error: Nothing is no value of #If or #Const: they work out numbers, Booleans and strings (VB6: Invalid use of object).

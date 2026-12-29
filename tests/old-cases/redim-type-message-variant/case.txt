@@ -1,0 +1,4 @@
+# ReDim As Long of an array of Variants names Variant in its message (until 0.0.257 the type's name was empty).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(4,17): error: ReDim cannot change the type of V's elements: it is an array of Variant (VB6: Can't change data types of array elements).

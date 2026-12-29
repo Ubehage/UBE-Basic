@@ -1,0 +1,4 @@
+# Long expressions on one line: 1 + 1 + ... of 10000 ones, and a String of 5000 joins.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

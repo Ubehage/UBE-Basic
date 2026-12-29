@@ -1,0 +1,6 @@
+# A module the project names Now hides VB6's Now (T34 a8; VB6: Expected variable or procedure, not module, measured
+# 2026-12-16 with Year(Now)).
+source = Program.UBE
+compiler-exit = 1
+message = Now.bas(3,31): error:
+message = This module is named Now by its Module= line in the project, so it hides VB6's Now here; give it another name there

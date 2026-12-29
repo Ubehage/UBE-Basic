@@ -1,0 +1,14 @@
+# A Declare of a function of the library the program's start-up code imports itself (Windows: kernel32, in any case, with
+# or without .dll; Linux: libc.so.6, exactly so) that every system a made program loads on has (modTargetWindows
+# KERNEL32_FLOOR, modTargetLinux LIBC_FLOOR) is called through that import, which the system resolves before the program
+# runs, so it can never fail to be found (0.0.302: the library's own PlatformFree then raises nothing, and
+# StringFree keeps no copy of Err; only those, declare-lazy-above-floor). Others (SetLastError; getpid) are
+# still found when first called. Each gives its result, and Err.LastDllError is the last error after each call
+# (SetLastError 1234, then GetLastError through the import). A pin: the program worked before too.
+# declare-bound-import-all declares every bound one. Linux: ProgramLinux.bas (calloc, realloc, free and usleep through
+# the imports).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

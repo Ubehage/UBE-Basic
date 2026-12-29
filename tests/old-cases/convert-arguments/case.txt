@@ -1,0 +1,4 @@
+# A ByVal parameter converts its argument, String to number and number to String; a String that is no number
+# fails the statement before the call (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 7

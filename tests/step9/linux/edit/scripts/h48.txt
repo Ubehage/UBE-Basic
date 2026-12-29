@@ -1,0 +1,22 @@
+make 1000C6 200 97 57 4 W\r\nWorldabcdefghijklmnopqrst fjord 1,234      \t   z
+k 40 0 0
+k 36 0 0
+k 40 0 0
+k 65 32 0
+k 36 0 2
+k 65 109 0
+k 8 8 0
+make 200054 0 140 121 4 abcdefghijklmnopqrstiii abcdefghijklmnopqrstmmmmabcdefghijklmnopqrst bc World hello x-y abcdefghijklmnopqrstiii            abcdefghijklmnopqrst \r\nhello VAV\r\nToVAV \r\nWabcdefghijklmnopqrst1,234\r\nz
+k 65 32 0
+k 39 0 2
+k 13 13 0
+k 36 0 2
+k 46 0 0
+make 3000C5 200 62 108 4 \r\n\tabcdefghijklmnopqrst \t z
+k 46 0 0
+k 39 0 3
+k 38 0 0
+k 65 32 0
+k 65 45 0
+k 37 0 0
+k 46 0 0

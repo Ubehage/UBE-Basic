@@ -1,0 +1,11 @@
+# VB6 reads source and project files only with Windows line endings. Keep every
+# VB6-format file in CRLF on every host, independently of core.autocrlf.
+*.bas text eol=crlf
+*.cls text eol=crlf
+*.frm text eol=crlf
+*.ctl text eol=crlf
+*.vbp text eol=crlf
+*.UBE text eol=crlf
+*.ube text eol=crlf
+# Test input is kept byte for byte: some tests use LF, CR or UTF-8 on purpose.
+tests/** -text

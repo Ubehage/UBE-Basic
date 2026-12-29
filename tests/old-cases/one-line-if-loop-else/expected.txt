@@ -1,0 +1,14 @@
+Wend 10
+Loop While 20
+Loop Until 30
+Next N 40
+Next: 50
+Loop: 60
+End Select 70
+Wend 3
+Loop While 3
+Loop Until 4
+Next N 3
+Next: 6
+Loop: 4
+End Select 7

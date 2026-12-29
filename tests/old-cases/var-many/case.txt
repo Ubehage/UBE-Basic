@@ -1,0 +1,3 @@
+# 2000 variables.
+compiler-exit = 0
+program-exit = 2000

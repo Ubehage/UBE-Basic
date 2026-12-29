@@ -1,0 +1,3 @@
+# 5&&& is no number.
+compiler-exit = 1
+message = {source}(2,10): error:

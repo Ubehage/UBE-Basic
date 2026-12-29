@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/index-property.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Index - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/index-property.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Index</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">The index of a control in a control array.</p>
+<!-- body -->
+<section id="overview">
+<p><code>Index</code> returns the index of a control in its <a href="../forms/control-arrays.html">control array</a>. It distinguishes controls that have the same name.</p>
+<pre class="syntax"><code>control.Index
+array(index)</code></pre>
+<dl>
+<dt><code>control</code></dt><dd>An element of a control array.</dd>
+<dt><code>array</code></dt><dd>The name that the elements share.</dd>
+<dt><code>index</code></dt><dd>The index of the element, from 0 to 32,767.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Index</code> is an <code>Integer</code>. It is set in the form file, or by <code>Load array(index)</code> at run time. It cannot be changed afterwards.</li>
+<li>The indexes do not have to be consecutive.</li>
+<li>An event procedure of a control array receives the index as its first parameter, <code>Index As Integer</code>.</li>
+<li>In a loop over the array, or in a procedure that receives one of the controls as an argument, <code>Index</code> identifies the element.</li>
+<li>Reading <code>Index</code> of a control that is not in a control array raises error 343 (Object not an array). <code>array(index)</code> raises error 340 (Control array element 'x' doesn't exist) if the element does not exist.</li>
+<li><code>Index</code> specifies only the position in the control array. The position in the tab order is <a href="../forms/focus-members.html">TabIndex</a>, and the position in the form is the index in the <a href="../forms/controls-collection.html">Controls</a> collection.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prompts for a rating from 1 to 5. A click colors the clicked box and all boxes with a lower index.</p>
+<p class="file-name">FRating.frm</p>
+<pre data-example="main" data-file="FRating.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FRating
+   Caption         =   "Rating"
+   ClientHeight    =   1500
+   ClientWidth     =   3900
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblBox
+      BackColor       =   &amp;H00FFFFFF&amp;
+      BorderStyle     =   1
+      Height          =   480
+      Index           =   1
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   600
+   End
+   Begin VB.Label lblBox
+      BackColor       =   &amp;H00FFFFFF&amp;
+      BorderStyle     =   1
+      Height          =   480
+      Index           =   2
+      Left            =   945
+      TabIndex        =   1
+      Top             =   240
+      Width           =   600
+   End
+   Begin VB.Label lblBox
+      BackColor       =   &amp;H00FFFFFF&amp;
+      BorderStyle     =   1
+      Height          =   480
+      Index           =   3
+      Left            =   1650
+      TabIndex        =   2
+      Top             =   240
+      Width           =   600
+   End
+   Begin VB.Label lblBox
+      BackColor       =   &amp;H00FFFFFF&amp;
+      BorderStyle     =   1
+      Height          =   480
+      Index           =   4
+      Left            =   2355
+      TabIndex        =   3
+      Top             =   240
+      Width           =   600
+   End
+   Begin VB.Label lblBox
+      BackColor       =   &amp;H00FFFFFF&amp;
+      BorderStyle     =   1
+      Height          =   480
+      Index           =   5
+      Left            =   3060
+      TabIndex        =   4
+      Top             =   240
+      Width           =   600
+   End
+   Begin VB.Label lblResult
+      Caption         =   "Click a box."
+      Height          =   255
+      Left            =   240
+      TabIndex        =   5
+      Top             =   960
+      Width           =   3420
+   End
+End
+Attribute VB_Name = "FRating"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub lblBox_Click(Index As Integer)
+    Dim Box As Label
+
+    For Each Box In lblBox
+        If Box.Index &lt;= Index Then
+            Box.BackColor = RGB(255, 200, 0)
+        Else
+            Box.BackColor = vbWhite
+        End If
+    Next Box
+    lblResult.Caption = "Your rating: " &amp; Index &amp; " of " &amp; lblBox.UBound
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FRating.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Click the fourth box: the first four boxes turn yellow, the fifth stays white, and the text is "Your rating: 4 of 5".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/control-arrays.html">Control arrays</a> <a href="../forms/controls-collection.html">Controls collection</a> <a href="../forms/identity.html">Name, Tag, Parent and Container</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/visible-enabled.html">&larr; Visible and Enabled</a><a class="next" href="../forms/focus-members.html">Focus members &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

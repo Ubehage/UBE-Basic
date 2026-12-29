@@ -1,0 +1,10 @@
+# As library-class-terminate-by-name, but the call by name is in the library: its KeepEndKeeper (lib\Keep.bas) calls
+# K.Class_Terminate, and the program calls KeepEndKeeper and never names Class_Terminate. The library's statements are
+# read only when the program first needs a procedure, after the class is written, so only the source's names can tell
+# that one calls it (0.0.302: in an earlier build line 1 gave 9 0). Linux: ProgramLinux.bas (libc's write, LF line ends).
+library = lib
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

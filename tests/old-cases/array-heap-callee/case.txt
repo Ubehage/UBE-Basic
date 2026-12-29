@@ -1,0 +1,3 @@
+# A procedure with an array of 400 MB can be called.
+compiler-exit = 0
+program-exit = 1

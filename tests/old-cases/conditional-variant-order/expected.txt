@@ -1,0 +1,16 @@
+tm1 F
+tlt F
+tgt T
+blt F
+bgt T
+bem F
+tTrue T
+tt2 T
+st F
+sn T
+sn2 F
+ns T
+sn5 T
+s5 T
+bp T
+bcat T

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/getallsettings.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>GetAllSettings - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/getallsettings.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Settings</p>
+<header class="page-head"><h1>GetAllSettings</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns all settings of a section.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>GetAllSettings(appName, section)</code></pre>
+<dl>
+<dt><code>appName</code></dt><dd>The name of the program, as in <a href="../reference/savesetting.html">SaveSetting</a>.</dd>
+<dt><code>section</code></dt><dd>The section to read.</dd>
+</dl>
+<p>Returns all settings of a section as a two-dimensional <a href="../learn/arrays.html">array</a> with two columns. Column 0 contains the names, column 1 the values.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Assign the result to a <a href="../reference/variant.html">Variant</a>. For row <code>k</code>, <code>List(k, 0)</code> is the name and <code>List(k, 1)</code> the value. The first row is 0 and the last is <code>UBound(List)</code>.</li>
+<li>If the section does not exist or contains no settings, the result is Empty. Test it with <a href="../reference/isempty.html">IsEmpty</a> before you use it as an array.</li>
+<li>The order of the settings is determined by the system. Do not rely on a particular order.</li>
+<li>An empty <code>appName</code> or <code>section</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>There is no function that returns the names of the sections.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program stores a list of recently used files as settings, with numbers as keys, and displays the list.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const PROGRAM_NAME As String = "UbeHelpExample"
+
+Sub ShowRecent()
+    Dim List As Variant, k As Long
+
+    List = GetAllSettings(PROGRAM_NAME, "Recent files")
+    If IsEmpty(List) Then
+        Console.WriteLine "No recent files"
+    Else
+        For k = 0 To UBound(List)
+            Console.WriteLine List(k, 0) &amp; ": " &amp; List(k, 1)
+        Next
+    End If
+End Sub
+
+Sub Main()
+    Console.Show
+    ShowRecent
+    SaveSetting PROGRAM_NAME, "Recent files", "1", "budget.txt"
+    SaveSetting PROGRAM_NAME, "Recent files", "2", "letter.txt"
+    SaveSetting PROGRAM_NAME, "Recent files", "3", "recipes.txt"
+    ShowRecent
+    DeleteSetting PROGRAM_NAME                         ' clean up
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>No recent files
+1: budget.txt
+2: letter.txt
+3: recipes.txt</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/getsetting.html">GetSetting</a><a href="../reference/savesetting.html">SaveSetting</a><a href="../reference/isempty.html">IsEmpty</a><a href="../reference/lbound-ubound.html">LBound and UBound</a><a href="../library/settings.html">Program settings</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/getsetting.html">&larr; GetSetting</a><a class="next" href="../reference/deletesetting.html">DeleteSetting &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

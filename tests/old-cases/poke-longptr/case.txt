@@ -1,0 +1,3 @@
+# PokeLongPtr writes an address.
+compiler-exit = 0
+program-exit = 8

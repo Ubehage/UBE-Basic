@@ -1,0 +1,3 @@
+# Conversions into members, elements, a Function's value, and from new Strings (& and string functions).
+compiler-exit = 0
+program-exit = 7

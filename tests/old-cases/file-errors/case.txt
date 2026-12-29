@@ -1,0 +1,9 @@
+# The run-time errors of Open, Close, Print #, Line Input #, EOF, LOF, Loc and FreeFile (T33 part 1): the same
+# numbers as VB6 (measured 2026-12-15).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+# Linux: ProgramLinux.bas writes the missing folder with / and the bad name with a 0 (\ and ? are ordinary in Linux names); Lock never fails (LANGUAGE.md "Linux").
+linux-source = ProgramLinux.UBE
+linux-program-output = output-linux.txt

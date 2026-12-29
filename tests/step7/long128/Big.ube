@@ -1,0 +1,6 @@
+Type=Exe
+Module=Big; Big.bas
+Class=Holder; Holder.cls
+Startup="Sub Main"
+Name="BigTest"
+Console=Yes

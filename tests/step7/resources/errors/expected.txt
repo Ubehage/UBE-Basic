@@ -1,0 +1,17 @@
+blank: blank.vbp(5): error: ResFile32 names no file
+cut: cut.vbp(5): error: .\cut.res is not a valid resource file
+empty: empty.vbp(5): error: .\empty.res is not a valid resource file
+icon1: ube: made
+icon1l: ube: made
+iicon1: iicon1.vbp(5): error: the resource file has an icon with number 1, which is the number of the program's own icon (IconForm)
+iicon1l: ube: made
+iimg30001: iimg30001.vbp(5): error: the resource file has an icon image with number 30001, which an image of the program's own icon (IconForm) has
+img30001: ube: made
+missing: missing.vbp(5): error: the resource file .\missing.res was not found
+nozero: nozero.vbp(5): error: .\nozero.res is not a valid resource file
+sixteen: sixteen.vbp(5): error: .\sixteen.res is a 16-bit resource file; ResFile32 takes a 32-bit one
+text: text.vbp(5): error: .\text.res is not a valid resource file
+twice: twice.vbp(5): error: the resource file has two resources of type 10, name 1 and language 0
+two: ube: made
+ver: ver.vbp(5): error: the resource file has version information, and the lines about the version in the project make it too
+verother: ube: made

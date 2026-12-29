@@ -1,0 +1,4 @@
+# A calculated number beyond a LongLong is error 6; the statement is abandoned.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

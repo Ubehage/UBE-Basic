@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/clipboard.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Clipboard - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/clipboard.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Screen, clipboard and printer</p>
+<header class="page-head"><h1>Clipboard</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Copies and pastes text and pictures.</p>
+<!-- body -->
+<section id="overview">
+<p>The <code>Clipboard</code> object reads and changes the contents of the system clipboard, through which programs exchange copied text, pictures and files. It is a <a href="../about/glossary.html#predeclared-object">predeclared object</a> that is available in every program for Windows, including programs without forms.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The <code>Clipboard</code> object is not yet available on Linux.</p></aside>
+<table>
+<thead><tr><th>Method</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>GetText([format])</code></td><td>Returns the text on the clipboard, or an empty string if there is none in this format.</td></tr>
+<tr><td><code>SetText text [, format]</code></td><td>Copies a string to the clipboard.</td></tr>
+<tr><td><code>GetData([format])</code></td><td>Returns the picture on the clipboard as a <a href="../forms/stdpicture.html">StdPicture</a> object. If there is none, the picture is empty (<code>Type</code> 0).</td></tr>
+<tr><td><code>SetData picture [, format]</code></td><td>Copies a picture to the clipboard.</td></tr>
+<tr><td><code>GetFormat(format)</code></td><td>Returns True if the clipboard contains data in this format, otherwise False.</td></tr>
+<tr><td><code>Clear</code></td><td>Clears the clipboard.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Copying and pasting text</h3>
+<p>Call <code>Clear</code> before you copy text. <code>SetText</code> and <code>SetData</code> replace the contents that another program copied, but only the same format of the contents that your own program copied. Without <code>Clear</code>, a picture that your program copied earlier would remain on the clipboard together with the text.</p>
+<pre><code>Clipboard.Clear
+Clipboard.SetText txtNote.SelText</code></pre>
+<p>Before pasting, check whether the clipboard contains text:</p>
+<pre><code>If Clipboard.GetFormat(vbCFText) Then txtNote.SelText = Clipboard.GetText</code></pre>
+<p>A string that contains <code>vbNullChar</code> is copied only up to this character. The data remains on the clipboard after the program terminates.</p>
+<h3>Formats</h3>
+<p>The clipboard can contain the same data in several formats at the same time, for example as plain text and as formatted text. The program that pastes the data selects the format.</p>
+<table>
+<thead><tr><th>Format</th><th>Constant</th><th>Used with</th></tr></thead>
+<tbody>
+<tr><td>Plain text, with all Unicode characters</td><td><code>vbCFText</code> (default)</td><td><code>GetText</code>, <code>SetText</code></td></tr>
+<tr><td>Formatted text (RTF)</td><td><code>vbCFRTF</code></td><td><code>GetText</code>, <code>SetText</code></td></tr>
+<tr><td>The source of a <a href="../forms/dde.html">DDE link</a></td><td><code>vbCFLink</code></td><td><code>GetText</code>, <code>SetText</code></td></tr>
+<tr><td>A bitmap</td><td><code>vbCFBitmap</code>, <code>vbCFDIB</code></td><td><code>GetData</code>, <code>SetData</code></td></tr>
+<tr><td>A metafile</td><td><code>vbCFMetafile</code>, <code>vbCFEMetafile</code></td><td><code>GetData</code>, <code>SetData</code></td></tr>
+<tr><td>A color palette</td><td><code>vbCFPalette</code></td><td><code>GetFormat</code>. <code>GetData</code> returns an empty picture.</td></tr>
+<tr><td>Files</td><td><code>vbCFFiles</code></td><td><code>GetFormat</code></td></tr>
+</tbody>
+</table>
+<p>If <code>format</code> is omitted, <code>GetData</code> returns the picture in the format that is available, and <code>SetData</code> uses the type of the picture. Icons are stored as bitmaps. A bitmap can be copied as <code>vbCFBitmap</code> or <code>vbCFDIB</code>, and a metafile as <code>vbCFMetafile</code> or <code>vbCFEMetafile</code>. For files, <code>GetFormat</code> reports only that there are files; their names cannot be read. For the values, see <a href="../forms/printer-constants.html">Clipboard and printer constants</a>.</p>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>91</td><td><code>picture</code> is Nothing.</td></tr>
+<tr><td>460</td><td>The method does not support the format, for example <code>GetText(vbCFBitmap)</code>.</td></tr>
+<tr><td>461</td><td>The format of the picture does not match <code>format</code>, for example a bitmap with <code>vbCFMetafile</code>.</td></tr>
+<tr><td>521</td><td>Another program is using the clipboard and did not release it within about one second.</td></tr>
+</tbody>
+</table>
+<p>The clipboard is shared by all programs. Change its contents only in response to a user action.</p>
+<h3>Linux</h3>
+<p>The planned implementation for Linux differs as follows:</p>
+<ul>
+<li>Line endings are converted: your program always receives <code>vbCrLf</code>, and other programs receive the Linux line ending.</li>
+<li>The data remains available after the program terminates only if the desktop has a clipboard manager. Most desktops have one.</li>
+<li>Linux also has the primary selection: text that is selected with the mouse and pasted with the middle mouse button. Text boxes support it automatically. The <code>Clipboard</code> object does not use it.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<ul>
+<li>All Unicode characters are preserved. VB6 replaced characters outside the Windows code page with question marks.</li>
+<li>If another program is using the clipboard, UBE waits up to one second before it raises error 521. VB6 raised the error immediately.</li>
+<li>If the clipboard contains data of another program, <code>SetText</code> and <code>SetData</code> clear it first. VB6 kept the other formats.</li>
+<li>Icons can be copied. VB6 raised error 460.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program manages a shopping list. Copy list puts the list on the clipboard with one item per line, so that it can be pasted into an email or a text editor. Paste list adds each line of the text on the clipboard to the list.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="shopping" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FShopping.Show
+End Sub</code></pre>
+<p class="file-name">FShopping.frm</p>
+<pre data-example="shopping" data-file="FShopping.frm"><code>VERSION 5.00
+Begin VB.Form FShopping
+   Caption         =   "Shopping list"
+   ClientHeight    =   3300
+   ClientWidth     =   5400
+   StartUpPosition =   2
+   Begin VB.TextBox txtItem
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3240
+   End
+   Begin VB.CommandButton cmdAdd
+      Caption         =   "&amp;Add"
+      Default         =   -1
+      Height          =   375
+      Left            =   3840
+      TabIndex        =   1
+      Top             =   240
+      Width           =   1320
+   End
+   Begin VB.ListBox lstItems
+      Height          =   2205
+      Left            =   240
+      TabIndex        =   2
+      Top             =   780
+      Width           =   3240
+   End
+   Begin VB.CommandButton cmdCopy
+      Caption         =   "&amp;Copy list"
+      Height          =   375
+      Left            =   3840
+      TabIndex        =   3
+      Top             =   780
+      Width           =   1320
+   End
+   Begin VB.CommandButton cmdPaste
+      Caption         =   "&amp;Paste list"
+      Height          =   375
+      Left            =   3840
+      TabIndex        =   4
+      Top             =   1320
+      Width           =   1320
+   End
+   Begin VB.CommandButton cmdClear
+      Caption         =   "C&amp;lear list"
+      Height          =   375
+      Left            =   3840
+      TabIndex        =   5
+      Top             =   1860
+      Width           =   1320
+   End
+End
+Attribute VB_Name = "FShopping"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdAdd_Click()
+    If txtItem.Text &lt;&gt; "" Then lstItems.AddItem txtItem.Text
+    txtItem.Text = ""
+    txtItem.SetFocus
+End Sub
+
+Private Sub cmdCopy_Click()
+    Dim k As Long, Lines As String
+
+    For k = 0 To lstItems.ListCount - 1
+        Lines = Lines &amp; lstItems.List(k) &amp; vbCrLf
+    Next
+    Clipboard.Clear
+    Clipboard.SetText Lines
+End Sub
+
+Private Sub cmdPaste_Click()
+    Dim Item As Variant
+
+    If Not Clipboard.GetFormat(vbCFText) Then
+        MsgBox "The clipboard does not contain text.", vbInformation
+        Exit Sub
+    End If
+    ' Each line of the text becomes an item of the list
+    For Each Item In Split(Clipboard.GetText, vbCrLf)
+        If Item &lt;&gt; "" Then lstItems.AddItem Item
+    Next
+End Sub
+
+Private Sub cmdClear_Click()
+    lstItems.Clear
+End Sub</code></pre>
+<p>Enter three items, each followed by Enter, and click Copy list. Click Clear list and then Paste list: the three items are in the list again. If you copy a few lines in another program instead, Paste list adds those.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/textbox.html">TextBox</a><a href="../forms/stdpicture.html">StdPicture</a><a href="../forms/printer-constants.html">Clipboard and printer constants</a><a href="../forms/ole-drag-members.html">OLE drag members</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/screen.html">&larr; Screen</a><a class="next" href="../forms/printer.html">Printer &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

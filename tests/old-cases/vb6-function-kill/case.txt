@@ -1,0 +1,5 @@
+# Kill, a procedure of VB6's library (FileSystem), is reported as part of VB6, not as unknown; a program's own
+# Kill wins (vb6-words-as-names).
+compiler-exit = 1
+message = {source}(6,3): error:
+message = "Kill" is part of VB6 but not supported by UBE yet.

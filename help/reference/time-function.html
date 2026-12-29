@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/time-function.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Time function - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/time-function.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Time function</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the current time.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Time
+Time$</code></pre>
+<dl>
+<dt><code>Time</code></dt><dd>Returns the time of day as a <a href="../reference/date-type.html">Date</a> without a date.</dd>
+<dt><code>Time$</code></dt><dd>Returns the time of day as a string of eight characters in 24-hour format, <code>hh:mm:ss</code>.</dd>
+</dl>
+<p>To set the system time, use the <a href="../reference/time-statement.html">Time statement</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The time is returned in whole seconds. For fractions of a second, use the <a href="../reference/timer-function.html">Timer function</a>.</li>
+<li>The format of <code>Time$</code> is the same on every computer. To display the time according to the regional settings, use <code>Format(Time, "Long Time")</code>. See <a href="../reference/format.html">Format</a>.</li>
+<li>The result does not contain a date, and it restarts at 00:00:00 at midnight. To measure a period that can extend past midnight, use <a href="../reference/now.html">Now</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program reports whether a shop is open. The output varies with the current time.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Const OPENS As Date = #09:00:00#
+    Const CLOSES As Date = #17:30:00#
+
+    Console.Show
+    Console.WriteLine "The time is " &amp; Time$
+    If Time &lt; OPENS Then
+        Console.WriteLine "We open in " &amp; _
+            DateDiff("n", Time, OPENS) &amp; " minutes."
+    ElseIf Time &lt; CLOSES Then
+        Console.WriteLine "Come in! We close in " &amp; _
+            DateDiff("n", Time, CLOSES) &amp; " minutes."
+    Else
+        Console.WriteLine "We are closed. See you tomorrow."
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>The time is 06:13:38
+We open in 167 minutes.</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/now.html">Now</a><a href="../reference/date-function.html">Date function</a><a href="../reference/timer-function.html">Timer function</a><a href="../reference/time-statement.html">Time statement</a><a href="../reference/hour-minute-second.html">Hour, Minute and Second</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/date-statement.html">&larr; Date statement</a><a class="next" href="../reference/time-statement.html">Time statement &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

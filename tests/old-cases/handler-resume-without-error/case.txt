@@ -1,0 +1,3 @@
+# VB6: Resume when no error is being handled is error 20, which goes to the handler.
+compiler-exit = 0
+program-exit = 21

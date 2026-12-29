@@ -1,0 +1,7 @@
+Type=Exe
+Module=Events1; Events.bas
+Module=Inputs; Inputs.bas
+Form=FEvents.frm
+Form=FAsk.frm
+Startup="Sub Main"
+Name="Events"

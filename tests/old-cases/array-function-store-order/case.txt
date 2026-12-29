@@ -1,0 +1,8 @@
+# Storing into an element of the array a Function gives: the indexes and the value are converted after the
+# call, an index first, the element found (error 9) before the value is converted (error 13); a String or
+# Variant index, a Double index and value rounded half to even, two indexes, a call in the value. VB6
+# measured 2026-12-13; the output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

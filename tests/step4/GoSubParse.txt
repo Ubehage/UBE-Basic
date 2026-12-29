@@ -1,0 +1,1 @@
+tests/step4/GoSubParse.bas(6): error: expected a label or line number, found the end of the line

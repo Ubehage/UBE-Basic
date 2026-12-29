@@ -1,0 +1,8 @@
+# A String constant read as a date with 4194304 spaces after it (after the review of 0.0.295, T45 item 9): until then
+# each space was taken off with a copy of the rest of the text, so the compile took about 8 s at 262144 spaces and would
+# take about half an hour here (0.0.295 before the fix: stopped after the time limit). D is 2000-01-02 (36527), E
+# 2000-01-04 12:00 plus one day (#12/31/1899#): 2 + 10 * 3. A time-limit of its own: 0.0.295 took about 2 s with the seed.
+compiler-exit = 0
+no-message = yes
+program-exit = 32
+time-limit = 10000

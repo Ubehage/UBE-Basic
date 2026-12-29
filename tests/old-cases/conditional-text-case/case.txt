@@ -1,0 +1,5 @@
+# Text compares without case.
+# VB6 (measured 2026-12-23): builds; prints S=a and umlaut fold. The source is Windows-1252 (capital and small A with diaeresis) on purpose.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

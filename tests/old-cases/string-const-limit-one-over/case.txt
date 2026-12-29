@@ -1,0 +1,5 @@
+# The same 1000-character constant as string-const-limit-fits, with -string-constant-limit 999: one character over is
+# refused at Full (third review of 0.0.295: the boundary had no case).
+arguments = {source} {output} -string-constant-limit 999
+compiler-exit = 1
+message = {source}(7,7): error: The value of Full would have 1000 characters: more than the 999 characters -string-constant-limit allows.

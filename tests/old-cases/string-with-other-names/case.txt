@@ -1,0 +1,4 @@
+# A program's own names like the library's routines do not disturb Strings (the library never sees them).
+compiler-exit = 0
+no-message = yes
+program-exit = 3

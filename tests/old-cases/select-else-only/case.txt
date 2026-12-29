@@ -1,0 +1,3 @@
+# Only Case Else (VB6: 7).
+compiler-exit = 0
+program-exit = 7

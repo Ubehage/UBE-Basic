@@ -1,0 +1,3 @@
+# An array parameter passed on to another procedure, and to the Function it is in (recursion).
+compiler-exit = 0
+program-exit = 5061

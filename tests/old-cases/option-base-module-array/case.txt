@@ -1,0 +1,3 @@
+# VB6 (measured): Option Base 1 counts for the module's arrays too.
+compiler-exit = 0
+program-exit = 124

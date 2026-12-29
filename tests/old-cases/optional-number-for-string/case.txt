@@ -1,0 +1,4 @@
+# A number as a String parameter's default is its text, as VB6 makes it ("5"). Refused before 0.0.235.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

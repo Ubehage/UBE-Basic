@@ -1,0 +1,8 @@
+# Where DateAdd, DateDiff and DatePart differ from VB6 on purpose. The number of intervals is a LongLong (VB6: a
+# Long, error 6 beyond it, so 3e9 seconds is a date here). DateDiff counts hours, minutes and seconds on the
+# line of time, corrected from VB6 (owner, 2026-12-11), which is one off across 1899-12-30 and for a negative
+# time on that day (VB6: DateDiff("n", -0.5, 0.5) is 1 for the same moment). DatePart with vbFirstFourDays
+# gives week 1 to days of the next year's week 1 (owner: correct VB6, which says 53 for 2003-12-29).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

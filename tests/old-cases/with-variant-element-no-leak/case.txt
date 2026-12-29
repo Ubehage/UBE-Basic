@@ -1,0 +1,5 @@
+# With on Variant elements, 100000 rounds in 16 MB: no object or text is lost, the element keeps its object (0.0.191).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 16

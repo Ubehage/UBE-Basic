@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/variables.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Variables - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/variables.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<header class="page-head"><h1>Variables</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Declare variables, assign values and use them.</p>
+<!-- body -->
+<section id="overview">
+<p>Programs work with values, such as a name, a price or a count. A <strong>variable</strong> is a named storage location in memory for such a value. You assign a value to the variable, and wherever its name appears afterwards, the program uses that value.</p>
+</section>
+<section><h2 id="first">Declaration and assignment</h2>
+<pre data-example="first"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Apples As Long
+
+    Console.Show
+    Apples = 5
+    Console.WriteLine Apples
+    Apples = 8
+    Console.WriteLine Apples
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="first"><code>5
+8</code></pre>
+<p>The line <code>Option Explicit</code> is explained <a href="../learn/variables.html#explicit">below</a>. The statements in <code>Main</code> do the following:</p>
+<ul>
+<li><code>Dim Apples As Long</code> <strong>declares</strong> the variable. The keyword <a href="../reference/dim.html">Dim</a> is followed by a name of your choice, and <code>As Long</code> specifies the <strong>data type</strong> of the variable, which determines the kind of values it can store. A <a href="../reference/long.html">Long</a> stores a whole number.</li>
+<li><code>Apples = 5</code> <strong>assigns</strong> the value 5 to the variable. Here, <code>=</code> does not state that two values are equal. It stores the value on the right in the variable on the left.</li>
+<li><code>Apples = 8</code> assigns a new value, which replaces the old one. A variable contains one value at a time.</li>
+</ul>
+<p><code>Apples</code> is not in quotation marks. With quotation marks it would be a string, and the program would print the word Apples instead of the number.</p>
+</section>
+<section><h2 id="change">Changing a value</h2>
+<p>The variable itself can also appear on the right side of an assignment. The right side is evaluated first, and the result is then assigned to the variable on the left. This program adds the prices of a shopping trip:</p>
+<pre data-example="change"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Total As Long
+
+    Console.Show
+    Total = 20              ' bread and milk
+    Total = Total + 35      ' cheese: 20 + 35
+    Total = Total + 12      ' apples: 55 + 12
+    Console.WriteLine Total
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="change"><code>67</code></pre>
+<p>In mathematics, <code>Total = Total + 35</code> would be a false equation. In a program it is an instruction: add 35 to the current value of <code>Total</code> and store the result in <code>Total</code>.</p>
+</section>
+<section><h2 id="comments">Comments</h2>
+<p>The text after an apostrophe (<code>'</code>) in the program above is a <strong>comment</strong>. The compiler ignores everything from the apostrophe to the end of the line. Use comments to explain why the program does something, for yourself and for others who read the source code later.</p>
+</section>
+<section><h2 id="text">String variables</h2>
+<p>A variable for text has the type <a href="../reference/string-type.html">String</a>. The operator <code>&amp;</code> joins values into one string:</p>
+<pre data-example="text"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim City As String, Country As String
+    Dim People As Long
+
+    Console.Show
+    City = "Odense"
+    Country = "Denmark"
+    People = 185000
+    Console.WriteLine City &amp; " is a city in " &amp; Country &amp; "."
+    Console.WriteLine "About " &amp; People &amp; " people live there."
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="text"><code>Odense is a city in Denmark.
+About 185000 people live there.</code></pre>
+<p>One <code>Dim</code> statement can declare several variables, separated by commas. Specify the type of each variable with its own <code>As</code>. Notice the spaces inside the quotation marks: <code>&amp;</code> does not insert spaces between the values.</p>
+</section>
+<section><h2 id="types">Common data types</h2>
+<table>
+<tr><th>Type</th><th>Values</th><th>Example</th></tr>
+<tr><td><a href="../reference/long.html">Long</a></td><td>Whole numbers up to about two billion</td><td><code>Apples = 5</code></td></tr>
+<tr><td><a href="../reference/double.html">Double</a></td><td>Numbers with decimal places</td><td><code>Height = 1.82</code></td></tr>
+<tr><td><a href="../reference/currency.html">Currency</a></td><td>Amounts of money</td><td><code>Price = 19.95</code></td></tr>
+<tr><td><a href="../reference/string-type.html">String</a></td><td>Text</td><td><code>City = "Odense"</code></td></tr>
+<tr><td><a href="../reference/boolean.html">Boolean</a></td><td>True or False</td><td><code>Finished = True</code></td></tr>
+<tr><td><a href="../reference/date-type.html">Date</a></td><td>A date and a time</td><td><code>Birthday = #12/24/1990#</code></td></tr>
+</table>
+<p>In source code, the decimal separator is always a period, regardless of the regional settings of the computer. A date is enclosed in <code>#</code> characters, with the month first. Before the first assignment, a variable has a default value: 0 for numbers, the empty string (<code>""</code>) for a String and False for a Boolean.</p>
+</section>
+<section><h2 id="names">Variable names</h2>
+<p>A name starts with a letter and can contain letters, digits and the underscore: <code>Price</code>, <code>Player2</code>, <code>first_name</code>. It cannot contain spaces. Names are case-insensitive, so <code>Price</code> and <code>price</code> are the same name. A name cannot be a <strong>keyword</strong>, a word with a defined meaning in the language, such as <code>Dim</code> or <code>Sub</code>, or the name of a built-in function, such as <code>Day</code> or <code>Year</code>. For this reason, some variables in this course end with a digit: <code>Day1</code>, <code>Year1</code>. The full rules are in <a href="../language/names.html">Names</a>.</p>
+<p>Choose names that describe the contents of the variable: <code>Total</code> is more informative than <code>T</code>.</p>
+</section>
+<section><h2 id="explicit">Option Explicit</h2>
+<p>With <code>Option Explicit</code> at the top of the file, every variable must be declared. The compiler can then detect misspelled names, such as <code>Totl</code> in this program:</p>
+<pre data-example="typo" data-fails="unknown name"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Total As Long
+
+    Console.Show
+    Total = 20
+    Totl = Total + 35
+    Console.WriteLine Total
+End Sub</code></pre>
+<p class="file-name">Compiler error</p>
+<pre class="output" data-output="typo"><code>Example.bas(9): error: unknown name Totl</code></pre>
+<p>The compiler does not build the program. The number in parentheses is the line of the error. Without <a href="../reference/option-explicit.html">Option Explicit</a>, the compiler would only issue a warning and create a new variable <code>Totl</code>, and the program would print 20. Write <code>Option Explicit</code> in every program, as the examples in this help do.</p>
+</section>
+<section><h2 id="swap">Exchanging two values</h2>
+<p>To exchange the values of two variables, <code>A = B</code> followed by <code>B = A</code> is not sufficient, because the first assignment overwrites the old value of <code>A</code>. A third variable must store it temporarily:</p>
+<pre data-example="swap"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim LeftHand As String, RightHand As String, Table As String
+
+    Console.Show
+    LeftHand = "ball"
+    RightHand = "book"
+
+    Table = LeftHand            ' put the ball on the table
+    LeftHand = RightHand        ' the left hand takes the book
+    RightHand = Table           ' the right hand takes the ball
+
+    Console.WriteLine "Left: " &amp; LeftHand
+    Console.WriteLine "Right: " &amp; RightHand
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="swap"><code>Left: book
+Right: ball</code></pre>
+</section>
+<section><h2 id="const">Constants</h2>
+<p>A <strong>constant</strong> is a named value that cannot change while the program runs. Declare it with <a href="../reference/const.html">Const</a>:</p>
+<pre data-example="const"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Const DaysInWeek = 7
+    Dim Weeks As Long
+
+    Console.Show
+    Weeks = 6
+    Console.WriteLine Weeks &amp; " weeks are " &amp; Weeks * DaysInWeek &amp; " days"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="const"><code>6 weeks are 42 days</code></pre>
+<p>The name of a constant tells the reader what the number means, and the compiler prevents any change to its value.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a program that stores your name, your town and your age in three variables, and prints one sentence that contains all of them.</li>
+<li>In the shopping program, add the price of a fourth item. Then add it a second time.</li>
+<li>What do these statements print? <code>A = 3</code>, <code>B = A</code>, <code>A = 10</code>, and then <code>Console.WriteLine B</code>. Predict the result before you run them.</li>
+</ul>
+<details><summary>Answer to the last exercise</summary>
+<p>They print 3. <code>B = A</code> copies the value that <code>A</code> has at that moment. A later assignment to <code>A</code> does not change <code>B</code>.</p>
+<pre data-example="copy"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim A As Long, B As Long
+
+    Console.Show
+    A = 3
+    B = A
+    A = 10
+    Console.WriteLine B
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="copy"><code>3</code></pre>
+</details>
+<p>Next: <a href="../learn/numbers.html">Numbers and calculations</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/first-program.html">&larr; Your first program</a><a class="next" href="../learn/numbers.html">Numbers and calculations &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# A record is no description.
+compiler-exit = 1
+message = {source}(6,21): error:
+message = record

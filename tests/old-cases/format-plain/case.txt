@@ -1,0 +1,11 @@
+# Format and Format$ without a format (T19.11 part 6), VB6 measured 2026-12-13 on this Danish PC: the output is
+# VB6's, and its lines follow the PC's regional settings (owner: "Regional, like VB6"), so they hold on a PC with
+# Danish settings. Integer, Long, Byte, Double (15 digits, E+ from 1E+15), Single (7 digits), Currency, Boolean
+# ("True"), Dates (short date and long time, the date alone at midnight, the time alone on 1899-12-30), text
+# (a number in it by the regional rules: "12.5" is 125, "(5)" and "5-" are -5, "kr. 5" 5; "True" stays text; a
+# date in it as a date), Empty and Null (""), Format$, the result always a String, a ByRef format unchanged,
+# the format argument: Null error 94, Empty and "" none, a number as its text ("0,5"), Chr(0) ends it.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

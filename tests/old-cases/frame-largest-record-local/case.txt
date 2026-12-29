@@ -1,0 +1,3 @@
+# Local records of 64 KB, copied whole and to itself.
+compiler-exit = 0
+program-exit = 94

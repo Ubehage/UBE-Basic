@@ -1,0 +1,11 @@
+# A record's String array and array of records with Strings in a Declare (0.0.266): String elements the DLL points
+# at other text, and arrays it replaces by VT_BSTR arrays of its own, are taken; the old Strings and arrays, the
+# copies kept during the call and the DLL's arrays are all freed. First 2000 calls with 10000 empty Strings
+# (160 MB of copies if kept), then 40000 calls of each kind with ten 1000-character Strings, in a program that may
+# commit only 32 MB (about 3 GB if kept). Without a handler a failed statement is silent, so the handler gives
+# 100 + I \ 10000 then.
+# Linux: bsearch calls back in CallWindowProcW's place; the DLL's SAFEARRAYs laid out as oleaut32's in memory it reuses (UBE gives a DLL nothing back on Linux) (ProgramLinux.bas).
+compiler-exit = 0
+program-exit = 7
+program-memory-limit = 32
+linux-source = ProgramLinux.bas

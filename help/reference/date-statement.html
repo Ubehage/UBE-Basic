@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/date-statement.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Date statement - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/date-statement.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Date statement</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Sets the system date.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Date = newDate
+Date$ = text</code></pre>
+<dl>
+<dt><code>newDate</code></dt><dd>A <a href="../reference/date-type.html">Date</a>, or a string that represents a date, such as <code>"2027-01-31"</code>.</dd>
+<dt><code>text</code></dt><dd>A string that contains the month, day and year, in this order: <code>"01-31-2027"</code> or <code>"1/31/27"</code>.</dd>
+</dl>
+<aside class="callout"><strong>This statement changes the system clock</strong><p>The system clock is used by the whole computer. A wrong date affects email, web pages, file dates and other programs.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The time of day does not change. If <code>newDate</code> contains a time, it is ignored. To set the time, use the <a href="../reference/time-statement.html">Time statement</a>.</li>
+<li>Setting the clock requires administrator rights on Windows and root privileges on Linux. Without them, the statement raises <a href="../tables/error-numbers.html">error 70</a> (Permission denied).</li>
+<li>Many computers synchronize the clock over the internet. The synchronization can soon overwrite the new date.</li>
+<li><code>Date =</code> raises error 13 (Type mismatch) for a number, and for a string that is not in one of the <a href="../library/dates.html#text">accepted forms</a>.</li>
+<li>A date that the operating system does not accept raises error 5 (Invalid procedure call or argument). Do not assign a string that contains only a time, because it represents 30 December 1899.</li>
+<li><code>Date$ =</code> accepts only the form described above and raises error 5 (Invalid procedure call or argument) for any other string. The delimiter is <code>-</code> or <code>/</code>, and both delimiters must be the same. A year with one or two digits represents 2000 to 2029 or 1930 to 1999. If the user's language is Chinese, Japanese or Korean, the order is year, month, day.</li>
+<li>This statement is not needed to use a different date within a program. Store the date in a <a href="../reference/date-type.html">Date</a> variable instead.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This code sets the system date and displays a message if the program does not have the required rights. No output is shown, because running the code changes the clock.</p>
+<pre><code>On Error Resume Next
+Date = #2027-01-31#
+If Err.Number = 70 Then
+    Console.WriteLine "Only an administrator may set the date."
+End If</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/date-function.html">Date function</a><a href="../reference/time-statement.html">Time statement</a><a href="../reference/on-error.html">On Error</a><a href="../tables/error-numbers.html">Error numbers</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/date-function.html">&larr; Date function</a><a class="next" href="../reference/time-function.html">Time function &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,8 @@
+# A module of the Windows part with the name of a core module: a message, no crash.
+compiler-exit = 2
+library = lib
+message = UBEWin.vbp(1,
+message = already has a module called Calc
+# On Linux the same, in lin-lib/UBELin.vbp.
+linux-message = UBELin.vbp(1,
+linux-message = already has a module called Calc

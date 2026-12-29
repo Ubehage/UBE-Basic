@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/true-false.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>True and False - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/true-false.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>True and False</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">The two Boolean values and their numeric equivalents.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>True
+False</code></pre>
+<p><code>True</code> and <code>False</code> are the two values of the type <a href="../reference/boolean.html">Boolean</a>. A comparison such as <code>Age &gt; 17</code> returns one of them.</p>
+<table>
+<tr><th>Value</th><th>Converted to a number</th><th>Converted to a string</th></tr>
+<tr><td><code>True</code></td><td>-1</td><td><code>"True"</code></td></tr>
+<tr><td><code>False</code></td><td>0</td><td><code>"False"</code></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>All bits of -1 are 1, and all bits of 0 are 0. <a href="../reference/not.html">Not</a>, <a href="../reference/and.html">And</a> and <a href="../reference/or.html">Or</a> can therefore serve both as logical operators on Booleans and as bitwise operators on numbers.</li>
+<li>In a condition, every number except 0 is treated as True: <code>If n Then</code> means <code>If n &lt;&gt; 0 Then</code>.</li>
+<li><code>If n = True Then</code> is different: it tests whether <code>n</code> is -1. Omit <code>= True</code> and write <code>If Found Then</code>.</li>
+<li>To count how often a comparison is True, you can write <code>n = n - (Age &gt; 17)</code>. It adds 1 if the comparison is True, because subtracting -1 adds 1. An <a href="../reference/if.html">If</a> statement is easier to read.</li>
+<li><a href="../reference/cbyte.html">CByte</a> converts True to 255.</li>
+<li>Many other languages represent true as 1. If a system function requires the value 1, pass 1 instead of True. If it accepts any nonzero value, True is also valid.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program uses a number as a condition and shows why a number should not be compared with <code>True</code>.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Apples As Long, Hungry As Boolean
+
+    Console.Show
+    Apples = 3
+    Hungry = True
+    If Apples And Hungry Then Console.WriteLine "We can eat."
+    If Apples Then Console.WriteLine "There are apples."
+    If Apples = True Then
+        Console.WriteLine "This is not written: 3 is not -1."
+    End If
+    Console.WriteLine "Apples = 3 is " &amp; (Apples = 3)
+    Console.WriteLine "As a number: " &amp; CLng(Apples = 3)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>We can eat.
+There are apples.
+Apples = 3 is True
+As a number: -1</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/boolean.html">Boolean</a><a href="../reference/if.html">If...Then...Else</a><a href="../reference/not.html">Not</a><a href="../reference/comparison-operators.html">Comparison operators</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/variant.html">&larr; Variant</a><a class="next" href="../reference/empty-null-nothing.html">Empty, Null, Nothing and Missing &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

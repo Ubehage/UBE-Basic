@@ -1,0 +1,4 @@
+# Constants that use constants of modules listed after them, in a chain.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 11

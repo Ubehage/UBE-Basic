@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/project-files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/project-files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Project files</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">List the modules and settings of a program in a project file.</p>
+<!-- body -->
+<section id="overview">
+<p>A project file is a text file that lists the source files and settings of a program. It is required if the program consists of more than one source file. A program in a single <code>.bas</code> file does not need one. Project files have the extension <code>.ube</code>.</p>
+<pre class="plain"><code>Type=Exe
+Module=Main; Main.bas
+Module=Prices; Prices.bas
+Class=Order; Order.cls
+Startup="Sub Main"
+Name="Shop"
+ExeName32="Shop.exe"
+Console=Yes</code></pre>
+<p>To build the program, pass the project file to the compiler:</p>
+<pre class="plain"><code>ube Shop.ube</code></pre>
+<p>For a description of all lines, see <a href="../tables/project-lines.html">Project file lines</a>.</p>
+</section>
+<section><h2 id="lines">Required and common lines</h2>
+<ul>
+<li><strong><code>Module=</code></strong> and <strong><code>Class=</code></strong> add a source file: the name of the module, a semicolon and the file name. Write one line for each file, in any order.</li>
+<li><strong><code>Form=</code></strong> adds the file of a <a href="../forms/form-files.html">form</a>. The module name is not specified. The pictures and other data in the <code>.frx</code> file of the form are included automatically. Windows only.</li>
+<li><strong><code>IconForm=</code></strong> selects the form whose icon becomes the icon of the program file. See <a href="#icon">Program icon</a>.</li>
+<li><strong><code>Console=Yes</code></strong> makes the program a console program. The default is a windowed program. See <a href="../compiler/program-kinds.html">Console and windowed programs</a>.</li>
+<li><strong><code>Name=</code></strong> sets the name of the project. It is also the source of the errors that the program raises.</li>
+<li><strong><code>ExeName32=</code></strong> sets the name of the program file. It is used if the command line does not specify one. The number 32 in the name comes from VB6; the program is 64-bit.</li>
+</ul>
+<p>Exactly one module must contain a <code>Sub Main()</code> or <code>Function Main() As Long</code>, where execution starts.</p>
+</section>
+<section><h2 id="folders">Paths</h2>
+<p>File names are relative to the folder of the project file, regardless of the current folder:</p>
+<pre class="plain"><code>Module=Main; Source\Main.bas
+Module=Tools; ..\Shared\Tools.bas
+ExeName32="Shop.exe"
+Path32="Ready"</code></pre>
+<p><code>Path32=</code> specifies the folder for the program file. The folder must exist. Use <code>\</code> as the separator in paths; on Linux, UBE converts it to <code>/</code>. An output file that is specified on the command line is relative to the <a href="../about/glossary.html#current-folder">current folder</a>.</p>
+</section>
+<section><h2 id="icon">Program icon</h2>
+<p>Windows displays the icon of a program file in Explorer and on the taskbar. To set it, assign an icon to a form and name this form in the project file:</p>
+<pre class="plain"><code>Form=FMain.frm
+IconForm="FMain"</code></pre>
+<p>The icon is the <code>Icon</code> property in the form file. It refers to a <code>.frx</code> file, a binary file that Visual Basic 6 creates for the pictures and other data of a form:</p>
+<pre class="plain"><code>Begin VB.Form FMain
+   Icon            =   "FMain.frx":0000</code></pre>
+<p>The number after the colon is the position of the icon in the <code>.frx</code> file. The file must be in the folder of the form file. If there is no <code>IconForm=</code> line, or the form has no icon, Windows displays its default icon for programs. An icon that is assigned at run time changes only the window. See <a href="../forms/form-files.html">Form files and form classes</a>.</p>
+</section>
+<section><h2 id="example">Example</h2>
+<p>This project consists of three files in one folder. The project file is <code>Shop.ube</code>:</p>
+<pre class="plain"><code>Type=Exe
+Module=Main; Main.bas
+Module=Prices; Prices.bas
+Name="Shop"
+ExeName32="Shop.exe"
+Console=Yes</code></pre>
+<p class="file-name">Prices.bas</p>
+<pre data-example="shop" data-file="Prices.bas"><code>Option Explicit
+
+' Public: the other modules can call it
+Public Function PriceOf(ByVal Fruit As String) As Currency
+    Select Case Fruit
+        Case "apple": PriceOf = 0.4
+        Case "melon": PriceOf = 2.75
+    End Select
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="shop" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine "Two melons cost " &amp; 2 * PriceOf("melon")
+End Sub</code></pre>
+<p><code>ube Shop.ube</code> builds <code>Shop.exe</code>, which writes:</p>
+<pre class="output" data-output="shop"><code>Two melons cost 5.5</code></pre>
+<p>Do not use <code>Option Console</code> in a project. The line <code>Console=Yes</code> applies to the whole program.</p>
+</section>
+<section><h2 id="vb6">VB6 projects</h2>
+<p>A VB6 project file (<code>.vbp</code>) has the same format, and <code>ube Shop.vbp Shop.exe</code> reads it without conversion. These projects require changes:</p>
+<ul>
+<li><strong>Projects that start with a form.</strong> A UBE program always starts in <code>Main</code>. The compiler error describes the required change: "a program starts in Sub Main, not in Form1: write Startup="Sub Main" and, in a module, Sub Main with the lines Form1.Show and End Sub".</li>
+<li><strong>Projects with unsupported files.</strong> The lines <code>UserControl=</code>, <code>PropertyPage=</code>, <code>UserDocument=</code> and <code>Designer=</code> cause a compiler error, for example "UserControl files are not supported yet".</li>
+</ul>
+<p>For more information, see <a href="../migrate/index.html">Coming from another BASIC</a>.</p>
+</section>
+<section><h2 id="missing">Lines not yet supported</h2>
+<p>The compiler ignores these lines <em>without a message</em>, so check a VB6 project for them:</p>
+<ul>
+<li><code>Reference=</code> and <code>Object=</code>: type libraries and additional controls. The compiler does not recognize the classes that they contain. Use <a href="../reference/createobject.html">CreateObject</a> instead where possible.</li>
+<li><code>ResFile32=</code>: the resources are not included in the program.</li>
+<li><code>Type=OleDll</code>, <code>Type=OleExe</code> and <code>Type=Control</code>: the compiler builds a standard program instead of a component.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/project-lines.html">Project file lines</a><a href="../learn/several-files.html">Lesson: Programs with several files</a><a href="../language/source-files.html">Source files</a><a href="../compiler/version-info.html">Version information</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/command-line.html">&larr; Command line</a><a class="next" href="../tables/project-lines.html">Project file lines &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/system-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Shell and IME constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/system-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
+<header class="page-head"><h1>Shell and IME constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for the window styles of Shell and the return values of IMEStatus.</p>
+<!-- body -->
+<section id="overview">
+<h3>VbAppWinStyle: window styles for Shell</h3>
+<p>Use these constants for the <code>windowStyle</code> argument of <a href="../reference/shell.html">Shell</a>.</p>
+<table>
+<tr><th>Constant</th><th>Value</th><th>Window state</th></tr>
+<tr><td><code>vbHide</code></td><td>0</td><td>Hidden</td></tr>
+<tr><td><code>vbNormalFocus</code></td><td>1</td><td>Normal size, active</td></tr>
+<tr><td><code>vbMinimizedFocus</code></td><td>2</td><td>Minimized, active (default)</td></tr>
+<tr><td><code>vbMaximizedFocus</code></td><td>3</td><td>Maximized, active</td></tr>
+<tr><td><code>vbNormalNoFocus</code></td><td>4</td><td>Normal size; your window remains active</td></tr>
+<tr><td><code>vbMinimizedNoFocus</code></td><td>6</td><td>Minimized; your window remains active</td></tr>
+</table>
+<h3>VbIMEStatus: input method editor (IME) states</h3>
+<p><a href="../reference/imestatus.html">IMEStatus</a> returns these values. Most of them have two names.</p>
+<table>
+<tr><th>Value</th><th>Names</th><th>Meaning</th></tr>
+<tr><td>0</td><td><code>vbIMENoOp</code>, <code>vbIMEModeNoControl</code></td><td>No IME is available, or its state cannot be queried</td></tr>
+<tr><td>1</td><td><code>vbIMEOn</code>, <code>vbIMEModeOn</code></td><td>On</td></tr>
+<tr><td>2</td><td><code>vbIMEOff</code>, <code>vbIMEModeOff</code></td><td>Off</td></tr>
+<tr><td>3</td><td><code>vbIMEDisable</code>, <code>vbIMEModeDisable</code></td><td>Disabled; the user cannot turn it on</td></tr>
+<tr><td>4</td><td><code>vbIMEHiragana</code>, <code>vbIMEModeHiragana</code></td><td>Hiragana</td></tr>
+<tr><td>5</td><td><code>vbIMEKatakanaDbl</code>, <code>vbIMEModeKatakana</code></td><td>Full-width katakana</td></tr>
+<tr><td>6</td><td><code>vbIMEKatakanaSng</code>, <code>vbIMEModeKatakanaHalf</code></td><td>Half-width katakana</td></tr>
+<tr><td>7</td><td><code>vbIMEAlphaDbl</code>, <code>vbIMEModeAlphaFull</code></td><td>Full-width Latin letters</td></tr>
+<tr><td>8</td><td><code>vbIMEAlphaSng</code>, <code>vbIMEModeAlpha</code></td><td>Half-width Latin letters</td></tr>
+<tr><td>9</td><td><code>vbIMEModeHangulFull</code></td><td>Full-width hangul</td></tr>
+<tr><td>10</td><td><code>vbIMEModeHangul</code></td><td>Hangul</td></tr>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/shell.html">Shell</a><a href="../reference/imestatus.html">IMEStatus</a><a href="../tables/constants.html">Constants by name</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/sendkeys.html">&larr; SendKeys</a><a class="next" href="../reference/doevents.html">DoEvents &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

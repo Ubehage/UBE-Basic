@@ -1,0 +1,4 @@
+# Static before a Type (VB6: Expected: identifier).
+compiler-exit = 1
+message = {source}(1,1): error:
+message = Static

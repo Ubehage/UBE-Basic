@@ -1,0 +1,4 @@
+# A constant whose value goes beyond 64 bits while it is worked out, though the end result would fit.
+compiler-exit = 1
+message = {source}(1,31): error:
+message = too large

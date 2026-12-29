@@ -1,0 +1,15 @@
+TA 8 8
+TS 24 24
+TD 16 16
+TJ 16 16
+TV 32 32
+TP 16 16
+TN 40 40
+TR 28 28
+member N.A 24 24
+member R.A(1) 8 8
+element AR(1) 24 24
+element DR(0) 40 40
+parameter 40 40
+field 40 40
+function 24 24

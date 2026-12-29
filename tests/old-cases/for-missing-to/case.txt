@@ -1,0 +1,4 @@
+# To is missing.
+compiler-exit = 1
+message = {source}(3,12): error:
+message = To

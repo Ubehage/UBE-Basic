@@ -1,0 +1,8 @@
+# A field after an element given a value whose code lets go of the element's object (A(1).Name = Drop()): the
+# object is found again when the value is ready, so it is error 91 and nothing is written into an object that
+# ended; a Set's new object is given back (VB6 writes into the ended object and the program ends at once,
+# measured 2026-12-12; UBE never crashes).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

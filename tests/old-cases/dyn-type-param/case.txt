@@ -1,0 +1,3 @@
+# An array in a record passed to an array parameter, dynamic and fixed (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 98

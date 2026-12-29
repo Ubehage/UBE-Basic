@@ -1,0 +1,4 @@
+# VB6 fails when it runs; an obvious error, so UBE refuses it.
+compiler-exit = 1
+message = {source}(3,20): error:
+message = dimension

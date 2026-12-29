@@ -1,0 +1,4 @@
+# ByVal twice (VB6: Expected: identifier).
+compiler-exit = 1
+message = {source}(1,13): error:
+message = name

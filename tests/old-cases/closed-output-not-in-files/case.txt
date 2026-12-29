@@ -1,0 +1,11 @@
+# A console program started with no standard input and no standard output (on Linux: descriptors 0 and 1 closed) opens
+# two files, writes a line to the console, then ends with an error no handler takes: the console's line goes nowhere and
+# the error's line to standard error, never into those files (0.0.300 fix round 3: on Linux the files got descriptors 0
+# and 1, and the console's line went into the second).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt
+program-output-missing = yes
+program-subsystem = console
+program-file = first.txt first.txt
+program-file = second.txt second.txt

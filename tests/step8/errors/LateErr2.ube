@@ -1,0 +1,4 @@
+Type=Exe
+Module=LateErr2; LateErr2.bas
+Class=ErrThing2; ErrThing2.cls
+Startup="Sub Main"

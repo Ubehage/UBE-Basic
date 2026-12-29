@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/console.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Console object - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/console.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Console</p>
+<header class="page-head"><h1>Console object</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">All members of the Console object.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Console.Show
+Console.WriteLine [text]
+Console.WriteText text
+text = Console.ReadLine</code></pre>
+<p>The Console object writes to the terminal and reads from it. It is a predeclared object, so you do not create it. Call <code>Console.Show</code> before you use any other member. For an introduction, see <a href="../library/console.html">Console programs</a>.</p>
+<table>
+<tr><th>Member</th><th>Description</th></tr>
+<tr><td><code>Show</code></td><td>Initializes the console. Required before any other member</td></tr>
+<tr><td><code>Close</code></td><td>Releases the console and closes the window if <code>Show</code> opened one</td></tr>
+<tr><td><code>WriteLine [text]</code></td><td>Writes the text and a line break. If <code>text</code> is omitted, it writes an empty line</td></tr>
+<tr><td><code>WriteText text</code></td><td>Writes the text without a line break</td></tr>
+<tr><td><code>ReadLine</code></td><td>Waits for a line of input and returns it without the line break</td></tr>
+<tr><td><code>AtEnd</code></td><td>True if there is no more input</td></tr>
+<tr><td><code>ReadKey</code></td><td>Waits for a key and returns it</td></tr>
+<tr><td><code>InKey</code></td><td>Returns the next key, or an empty string if no key was pressed. Does not wait</td></tr>
+<tr><td><code>Color [fore] [, back]</code></td><td>Sets the text color and the background color, as numbers from 0 to 15</td></tr>
+<tr><td><code>ColorRGB [fore] [, back]</code></td><td>Sets the same colors as <a href="../reference/rgb.html">RGB</a> values</td></tr>
+<tr><td><code>ResetColor</code></td><td>Restores the default colors of the terminal</td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Show and Close</h3>
+<ul>
+<li>Before <code>Show</code> and after <code>Close</code>, every other member raises <a href="../tables/error-numbers.html">error 91</a> (Object variable or With block variable not set).</li>
+<li>A console program uses the terminal from which it was started. In a windowed program on Windows, <code>Show</code> opens a console window, unless the output is redirected to a file or another program.</li>
+<li>A second call to <code>Show</code> has no effect. The console is closed automatically when the program terminates.</li>
+</ul>
+<h3>WriteLine and WriteText</h3>
+<ul>
+<li>The argument can be of any type. It is converted to a string as by <a href="../reference/cstr.html">CStr</a>. Concatenate several values with <a href="../reference/concatenation-operator.html">&amp;</a>.</li>
+<li>A line break is CR LF on Windows and LF on Linux.</li>
+<li><code>WriteLine</code> writes a line as a unit, so lines from several <a href="../threads/index.html">threads</a> are not mixed.</li>
+</ul>
+<h3>ReadLine and AtEnd</h3>
+<ul>
+<li>At the end of the input, <code>ReadLine</code> raises <a href="../tables/error-numbers.html">error 62</a> (Input past end of file), and the variable that the result was to be assigned to keeps its value.</li>
+<li>In a terminal, the user ends the input with Ctrl+Z and Enter on Windows, and with Ctrl+D on Linux.</li>
+<li><code>AtEnd</code> waits until it can determine the result. In a terminal, it waits until the user types something, so write the prompt before you call <code>AtEnd</code>.</li>
+</ul>
+<h3>ReadKey and InKey</h3>
+<ul>
+<li>A key that types a character returns that character. Other keys, such as the arrow keys, return <code>ChrW$(0)</code> followed by a character that contains the key code. See <a href="../tables/console-keys.html">Console key codes</a>.</li>
+<li>The key is not displayed on the screen.</li>
+<li>If the input is redirected from a file or another program, each character counts as one key. At the end of the input, <code>ReadKey</code> raises <a href="../tables/error-numbers.html">error 62</a> (Input past end of file) and <code>InKey</code> returns an empty string.</li>
+<li>A loop that calls <code>InKey</code> continuously uses a full processor. Call <a href="../reference/doevents.html">DoEvents</a> in the loop to yield the processor, or use <code>ReadKey</code>.</li>
+</ul>
+<h3>Color, ColorRGB and ResetColor</h3>
+<table>
+<tr><th>Number</th><th>Color</th><th>Number</th><th>Color</th></tr>
+<tr><td>0</td><td>Black</td><td>8</td><td>Dark gray</td></tr>
+<tr><td>1</td><td>Dark blue</td><td>9</td><td>Blue</td></tr>
+<tr><td>2</td><td>Dark green</td><td>10</td><td>Green</td></tr>
+<tr><td>3</td><td>Dark cyan</td><td>11</td><td>Cyan</td></tr>
+<tr><td>4</td><td>Dark red</td><td>12</td><td>Red</td></tr>
+<tr><td>5</td><td>Dark magenta</td><td>13</td><td>Magenta</td></tr>
+<tr><td>6</td><td>Dark yellow</td><td>14</td><td>Yellow</td></tr>
+<tr><td>7</td><td>Light gray</td><td>15</td><td>White</td></tr>
+</table>
+<ul>
+<li>The colors apply to all text that is written afterwards.</li>
+<li>If an argument is omitted, that color does not change: <code>Console.Color , 1</code> sets only the background. Omitting both arguments is a compiler error.</li>
+<li>In <code>Color</code>, a number below 0 or above 15 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument), and so does a negative number in <code>ColorRGB</code>.</li>
+<li>On a terminal that supports only 16 colors, <code>ColorRGB</code> displays the nearest one.</li>
+<li>If the output is redirected to a file or another program, colors are omitted.</li>
+</ul>
+<h3>Additional Console objects</h3>
+<p><code>Dim Out As New Console</code> creates another object that uses the same terminal. You must call its own <code>Show</code> method before you use it. Programs rarely need this.</p>
+<h3>Differences from VB6</h3>
+<p>VB6 has no Console object. The color numbers are those of the QuickBASIC statement <code>COLOR</code>, and <code>InKey</code> corresponds to <code>INKEY$</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program is a multiplication quiz. It ends at the end of the input or when the user enters an empty line, and displays correct answers in green and wrong ones in red.</p>
+<pre data-example="main" data-input="21&#10;27&#10;35"><code>Option Console
+Option Explicit
+
+Sub Say(ByVal Text As String, ByVal Color As Long)
+    Console.Color Color
+    Console.WriteLine Text
+    Console.ResetColor
+End Sub
+
+Sub Main()
+    Dim Num As Long, Answer As String, Points As Long
+
+    Console.Show
+    For Num = 3 To 6
+        Console.WriteLine "What is " &amp; Num &amp; " x 7?"
+        If Console.AtEnd Then Exit For
+        Answer = Console.ReadLine
+        If Answer = "" Then Exit For
+        If Val(Answer) = Num * 7 Then
+            Points = Points + 1
+            Say "Right", 10
+        Else
+            Say "No, it is " &amp; Num * 7, 12
+        End If
+    Next
+    Console.WriteLine
+    Console.WriteLine "You got " &amp; Points &amp; " right"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>What is 3 x 7?
+Right
+What is 4 x 7?
+No, it is 28
+What is 5 x 7?
+Right
+What is 6 x 7?
+
+You got 2 right</code></pre>
+<p>The user entered 21, 27 and 35.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/console.html">Console programs</a><a href="../tables/console-keys.html">Console key codes</a><a href="../reference/option-console.html">Option Console</a><a href="../reference/qbcolor.html">QBColor</a><a href="../reference/rgb.html">RGB</a><a href="../reference/debug.html">Debug object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/console.html">&larr; Console programs</a><a class="next" href="../tables/console-keys.html">Console key codes &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

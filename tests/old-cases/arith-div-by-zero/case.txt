@@ -1,0 +1,3 @@
+# Division by zero is a run-time error (VB6: 11): the statement is abandoned.
+compiler-exit = 0
+program-exit = 5

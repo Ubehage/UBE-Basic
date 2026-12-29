@@ -1,0 +1,4 @@
+# A procedure's constant cannot have the module in front (VB6: Method or data member not found).
+compiler-exit = 1
+message = {source}(5,15): error:
+message = Method or data member not found

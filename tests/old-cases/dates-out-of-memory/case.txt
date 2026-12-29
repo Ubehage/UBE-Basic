@@ -1,0 +1,8 @@
+# The date functions whose error 7 the library lost with the memory full fail the statement (T38, 0.0.223):
+# before, Date$, Time$, the text of a Date, MonthName and WeekdayName gave "", wrong digits or part of a name
+# with Err 7 (and DateDigits could loop while the memory stayed full). The exit code is 100000 plus a bit for
+# each check that does not fail as it should.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64

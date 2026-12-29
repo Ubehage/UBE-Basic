@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/space.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Space - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/space.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Strings</p>
+<header class="page-head"><h1>Space</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns a string of spaces.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Space$(count)
+Space(count)</code></pre>
+<dl>
+<dt><code>count</code></dt><dd>The number of spaces.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If <code>count</code> is 0, the result is an empty string. If <code>count</code> is negative, <code>Space</code> raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>To align text on the right side of a column, precede it with <code>Space$(width - Len(text))</code>. The text must not be longer than <code>width</code>, because <code>count</code> would then be negative. <code>Right$(Space$(width) &amp; text, width)</code> never raises an error, but it truncates text that is too long.</li>
+<li>To repeat a character other than a space, use the <a href="../reference/string-function.html">String function</a>.</li>
+<li>In the output of <code>Print #</code> and <code>Debug.Print</code>, <a href="../reference/tab-spc.html">Tab and Spc</a> can also be used to position text.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a price list in which the prices are right-aligned.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub WriteRow(ByVal Item As String, ByVal Price As String)
+    ' 12 characters for the item, 6 for the price
+    Console.WriteText Item &amp; Space$(12 - Len(Item))
+    Console.WriteLine Space$(6 - Len(Price)) &amp; Price
+End Sub
+
+Sub Main()
+    Console.Show
+    WriteRow "Bread", "2.95"
+    WriteRow "Cheese", "11.50"
+    WriteRow "Olive oil", "8.25"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Bread         2.95
+Cheese       11.50
+Olive oil     8.25</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/string-function.html">String function</a><a href="../reference/trim.html">Trim, LTrim and RTrim</a><a href="../reference/lset.html">LSet</a><a href="../reference/rset.html">RSet</a><a href="../reference/tab-spc.html">Tab and Spc</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/trim.html">&larr; Trim, LTrim and RTrim</a><a class="next" href="../reference/string-function.html">String function &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

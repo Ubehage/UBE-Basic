@@ -1,0 +1,8 @@
+# The project's name (Name="RF") in front of the program's names, as VB6 takes it (VB6's output, measured
+# 2026-12-18): RF.Program.Total, RF.Total, RF.Program.Twice(3), RF.Other, Call RF.Program.Other, RF.KC,
+# RF.Red, Dim K As RF.Kid, New RF.Kid, As RF.TP, As RF.Program.TP, As RF.Colors, RF.Colors.Green, any case
+# (rf.program.total). Refused until 0.0.258.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

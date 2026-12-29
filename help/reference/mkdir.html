@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/mkdir.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MkDir - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/mkdir.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>MkDir</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Creates a folder.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>MkDir path</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The folder to create. A name without a drive or folder is created in the <a href="../reference/curdir.html">current folder</a>.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>MkDir</code> creates a single folder. Its parent folder must already exist.</li>
+<li>If the folder already exists, <a href="../tables/error-numbers.html">error 75</a> (Path/File access error) is raised.</li>
+<li>If the parent folder does not exist or the name is empty, <a href="../tables/error-numbers.html">error 76</a> (Path not found) is raised.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program defines a procedure that creates every folder in a path, one level at a time, and skips those that already exist.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub MakeFolders(ByVal Path As String)
+    Dim Parts() As String, k As Long, SoFar As String
+
+    Parts = Split(Path, "\")
+    For k = 0 To UBound(Parts)
+        SoFar = SoFar &amp; Parts(k)
+        If Dir(SoFar, vbDirectory) = "" Then
+            MkDir SoFar
+            Console.WriteLine "Made " &amp; SoFar
+        End If
+        SoFar = SoFar &amp; "\"
+    Next
+End Sub
+
+Sub Main()
+    Console.Show
+    MakeFolders "photos\2026"
+    MakeFolders "photos\2026\july"
+    RmDir "photos\2026\july"
+    RmDir "photos\2026"
+    RmDir "photos"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Made photos
+Made photos\2026
+Made photos\2026\july</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/rmdir.html">RmDir</a><a href="../reference/chdir.html">ChDir</a><a href="../reference/dir.html">Dir</a><a href="../library/folders.html">Files and folders on disk</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/setattr.html">&larr; SetAttr</a><a class="next" href="../reference/rmdir.html">RmDir &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

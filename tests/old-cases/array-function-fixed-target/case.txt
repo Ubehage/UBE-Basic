@@ -1,0 +1,4 @@
+# A fixed array cannot take a Function's array (VB6, measured 2026-12-13: Can't assign to array).
+compiler-exit = 1
+message = {source}(5,3): error:
+message = A is an array; only its elements can be given a value

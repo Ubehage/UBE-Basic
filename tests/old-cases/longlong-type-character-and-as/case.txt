@@ -1,0 +1,4 @@
+# && and As together: refused, as for the other type characters (0.0.198).
+compiler-exit = 1
+message = {source}(3,11): error:
+message = A&& already has a type from its type character; write either the type character or As and a type, not both

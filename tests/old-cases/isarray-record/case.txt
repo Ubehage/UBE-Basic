@@ -1,0 +1,4 @@
+# IsArray of a record is refused (VB6, measured 2026-12-13: the same error as for an array of records).
+compiler-exit = 1
+message = {source}(8,34): error:
+message = A record (Pair) cannot be passed as a Variant (VB6: Only user-defined types defined in public object modules can be coerced to or from a variant).

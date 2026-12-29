@@ -1,0 +1,6 @@
+# Asm (T40): ByVal and ByRef parameters (a ByRef one is the caller's variable: the block works on a copy that
+# goes back at End Asm), a Function's own value, a Static variable, module variables Private and Public, and a
+# Public variable of another module written with its module's name.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 42

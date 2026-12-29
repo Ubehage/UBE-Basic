@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/kill.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Kill - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/kill.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>Kill</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Deletes files.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Kill path</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The file to delete. The last part of the path can contain the wildcards <code>*</code> and <code>?</code>; every matching file is then deleted.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The files are deleted permanently. They are not moved to the Recycle Bin.</li>
+<li><strong>Use <code>*</code> with caution:</strong> <code>Kill "*.*"</code> deletes every file in the current folder. List the matching files with <a href="../reference/dir.html">Dir</a> first.</li>
+<li>Hidden files, system files and folders are skipped. To remove a folder, use <a href="../reference/rmdir.html">RmDir</a>.</li>
+<li>If one of several files cannot be deleted, <code>Kill</code> stops at that file. The files before it have already been deleted.</li>
+</ul>
+<table>
+<tr><th>Error</th><th>Message</th><th>Cause</th></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 53</a></td><td>File not found</td><td>No file matches, the folder does not exist, or all matching files are skipped</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 55</a></td><td>File already open</td><td>Your program has the file open</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 70</a></td><td>Permission denied</td><td>Another program is using the file</td></tr>
+<tr><td><a href="../tables/error-numbers.html">Error 75</a></td><td>Path/File access error</td><td>The file is read-only. Remove the attribute with <a href="../reference/setattr.html">SetAttr</a> first</td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program deletes its temporary files. It checks first whether there are any, so that <code>Kill</code> does not raise an error.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub DeleteAll(ByVal Pattern As String)
+    If Dir(Pattern) = "" Then
+        Console.WriteLine "Nothing to delete"
+    Else
+        Kill Pattern
+        Console.WriteLine "Deleted " &amp; Pattern
+    End If
+End Sub
+
+Sub Main()
+    Dim k As Long
+
+    Console.Show
+    For k = 1 To 3
+        Open "work" &amp; k &amp; ".tmp" For Output As #1
+        Close #1
+    Next
+    DeleteAll "work?.tmp"
+    DeleteAll "work?.tmp"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Deleted work?.tmp
+Nothing to delete</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/dir.html">Dir</a><a href="../reference/rmdir.html">RmDir</a><a href="../reference/setattr.html">SetAttr</a><a href="../reference/name-statement.html">Name</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/name-statement.html">&larr; Name</a><a class="next" href="../reference/filelen.html">FileLen &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,5 @@
+# The library's list of modules (UBECore.vbp) is 2000 random bytes: a message for the first wrong character,
+# exit 2, no crash (T10.1a: a damaged list never tested until 0.0.215).
+compiler-exit = 2
+library = lib
+message = UBECore.vbp(1,9): error: The character U+0002 is invisible or a special space; it is never allowed in a project file. (in UBE's library)

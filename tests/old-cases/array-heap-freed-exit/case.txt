@@ -1,0 +1,4 @@
+# Exit Function gives the large arrays back too.
+compiler-exit = 0
+program-exit = 50
+program-memory-limit = 100

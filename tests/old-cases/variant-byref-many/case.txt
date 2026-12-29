@@ -1,0 +1,9 @@
+# Variables passed themselves to ByRef Variant parameters, two million times each, in a job that lets the
+# program commit only 16 MB: a Long (else Main returns 1), a String that changes length (else 2), elements of
+# an array (else 3), an object variable given a new object each time, whose old one ends (else 4), and a
+# store that fails with error 13 and leaves its Long as it was (else 5). About 3 s on this PC.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 16
+time-limit = 20000

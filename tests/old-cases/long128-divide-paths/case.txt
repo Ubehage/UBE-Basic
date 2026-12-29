@@ -1,0 +1,7 @@
+# Long128 \ and Mod on each path of @ube.divide128 since 0.0.272: values that fit 64 bits, a dividend smaller
+# than the divisor, a divisor below 2^32 (four 32-bit limbs), larger divisors (long division from the dividend's
+# highest bit), every sign and the smallest value. The answers were computed with Perl's Math::BigInt. Then 32000
+# pairs of 31 to 124 bits checked against Q * B + R = A, R smaller than B and R with the sign of A.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

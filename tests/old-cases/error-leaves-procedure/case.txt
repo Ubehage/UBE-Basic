@@ -1,0 +1,3 @@
+# An error with no handler leaves the Function (Steps 1); the caller's Resume Next goes on, R keeps 3, Err is 11 (VB6, 0.0.300; before: 25).
+compiler-exit = 0
+program-exit = 141

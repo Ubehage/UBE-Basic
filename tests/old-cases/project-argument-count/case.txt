@@ -1,0 +1,5 @@
+# Too many arguments for another module's Sub.
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,3): error:
+message = takes 1 argument

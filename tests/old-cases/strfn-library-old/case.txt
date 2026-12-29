@@ -1,0 +1,5 @@
+# A library from before the string functions: Mid$ gets a message naming what is missing, no crash.
+compiler-exit = 1
+library = lib
+message = {source}(2,6): error:
+message = StringMid

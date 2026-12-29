@@ -1,0 +1,4 @@
+# A name that is neither a variable nor a procedure.
+compiler-exit = 1
+message = {source}(3,3): error:
+message = not declared

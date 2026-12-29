@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/project-bank.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Project: a small bank - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/project-bank.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Objects and classes</p>
+<header class="page-head"><h1>Project: a small bank</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Classes, an interface, events and a collection class in one program.</p>
+<!-- body -->
+<section id="overview">
+<p>This project combines the subjects of the previous lessons in one program: classes, properties, events, errors, an interface and a collection class. It models a small bank. Read the files one at a time; each is short, because each class has a single task.</p>
+</section>
+<section><h2 id="plan">Structure of the program</h2>
+<dl>
+<dt><code>Account</code></dt><dd>Stores the balance of one customer and rejects withdrawals that exceed it. Raises an event whenever the balance changes.</dd>
+<dt><code>FeeRule</code></dt><dd>An interface for calculating the fee of a withdrawal.</dd>
+<dt><code>NoFee, SmallFee</code></dt><dd>Two classes that implement the interface.</dd>
+<dt><code>Bank</code></dt><dd>A collection class that contains the accounts, opens new ones and finds them by owner.</dd>
+<dt><code>Journal</code></dt><dd>Handles the events of an account and writes a line for each transaction.</dd>
+<dt><code>Main</code></dt><dd>Creates the objects and performs some transactions.</dd>
+</dl>
+</section>
+<section><h2 id="account">The Account class</h2>
+<p><code>Balance</code> is a read-only property. The balance can be changed only by the methods <code>Deposit</code> and <code>Withdraw</code>, which raise an error if the amount is invalid. Every change raises the event <code>Moved</code>.</p>
+<p class="file-name">Account.cls</p>
+<pre data-example="main" data-file="Account.cls"><code>Option Explicit
+
+Public Event Moved(ByVal Amount As Currency, ByVal Why As String)
+
+Private mOwner As String
+Private mBalance As Currency
+Private mRule As FeeRule
+
+' Called only by the Bank class
+Friend Sub Setup(ByVal Owner As String, ByVal Rule As FeeRule)
+    mOwner = Owner
+    Set mRule = Rule
+End Sub
+
+Public Property Get Owner() As String
+    Owner = mOwner
+End Property
+
+Public Property Get Balance() As Currency
+    Balance = mBalance
+End Property
+
+Public Sub Deposit(ByVal Amount As Currency)
+    If Amount &lt;= 0 Then Err.Raise 5, "Account", "Deposit more than 0"
+    mBalance = mBalance + Amount
+    RaiseEvent Moved(Amount, "deposit")
+End Sub
+
+Public Sub Withdraw(ByVal Amount As Currency)
+    Dim Fee As Currency
+    If Amount &lt;= 0 Then Err.Raise 5, "Account", "Withdraw more than 0"
+    Fee = mRule.FeeFor(Amount)
+    If Amount + Fee &gt; mBalance Then
+        Err.Raise vbObjectError + 1, "Account", mOwner &amp; " has only " &amp; mBalance
+    End If
+    mBalance = mBalance - Amount
+    RaiseEvent Moved(-Amount, "withdrawal")
+    If Fee &gt; 0 Then
+        mBalance = mBalance - Fee
+        RaiseEvent Moved(-Fee, "fee")
+    End If
+End Sub</code></pre>
+<p><code>Setup</code> is declared with <a href="../reference/friend.html"><code>Friend</code></a>, which makes it available to all modules of the project but not to other programs. <code>vbObjectError + 1</code> is an error number defined by the class. By convention, classes add a small number to the constant <code>vbObjectError</code>, so that their error numbers do not conflict with those of UBE.</p>
+</section>
+<section><h2 id="fees">The FeeRule interface</h2>
+<p class="file-name">FeeRule.cls</p>
+<pre data-example="main" data-file="FeeRule.cls"><code>Option Explicit
+
+Public Function FeeFor(ByVal Amount As Currency) As Currency
+End Function</code></pre>
+<p class="file-name">NoFee.cls</p>
+<pre data-example="main" data-file="NoFee.cls"><code>Option Explicit
+Implements FeeRule
+
+Private Function FeeRule_FeeFor(ByVal Amount As Currency) As Currency
+    FeeRule_FeeFor = 0
+End Function</code></pre>
+<p class="file-name">SmallFee.cls</p>
+<pre data-example="main" data-file="SmallFee.cls"><code>Option Explicit
+Implements FeeRule
+
+Private Function FeeRule_FeeFor(ByVal Amount As Currency) As Currency
+    FeeRule_FeeFor = 1 + Amount * 0.01  ' a fixed fee of 1 plus one percent
+End Function</code></pre>
+</section>
+<section><h2 id="bank">The Bank class</h2>
+<p class="file-name">Bank.cls</p>
+<pre data-example="main" data-file="Bank.cls"><code>Option Explicit
+
+Private mAccounts As Collection
+
+Private Sub Class_Initialize()
+    Set mAccounts = New Collection
+End Sub
+
+Public Function OpenAccount(ByVal Owner As String, _
+        ByVal Rule As FeeRule) As Account
+    Dim A As Account
+    Set A = New Account
+    A.Setup Owner, Rule
+    mAccounts.Add A, Owner
+    Set OpenAccount = A
+End Function
+
+Public Property Get Accounts(ByVal Owner As String) As Account
+Attribute Accounts.VB_UserMemId = 0
+    Set Accounts = mAccounts(Owner)
+End Property
+
+' Withdraw is called first: if it raises an error, no money is deposited
+Public Sub Transfer(ByVal FromOwner As String, ByVal ToOwner As String, _
+        ByVal Amount As Currency)
+    Dim Target As Account
+    Set Target = Accounts(ToOwner)      ' raises an error if not found
+    Accounts(FromOwner).Withdraw Amount
+    Target.Deposit Amount
+End Sub
+
+Public Function Total() As Currency
+    Dim A As Account
+    For Each A In mAccounts
+        Total = Total + A.Balance
+    Next A
+End Function</code></pre>
+</section>
+<section><h2 id="journal">The Journal class</h2>
+<p class="file-name">Journal.cls</p>
+<pre data-example="main" data-file="Journal.cls"><code>Option Explicit
+
+Private WithEvents mAccount As Account
+
+Public Sub Follow(ByVal A As Account)
+    Set mAccount = A
+End Sub
+
+Private Sub mAccount_Moved(ByVal Amount As Currency, ByVal Why As String)
+    Console.WriteLine "  " &amp; mAccount.Owner &amp; ": " &amp; Why &amp; " " &amp; Amount &amp; _
+        ", balance " &amp; mAccount.Balance
+End Sub</code></pre>
+</section>
+<section><h2 id="main">The Main module</h2>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Town As Bank, Books(1 To 2) As Journal
+
+    Console.Show
+    Set Town = New Bank
+    Set Books(1) = New Journal
+    Set Books(2) = New Journal
+    Books(1).Follow Town.OpenAccount("Alma", New NoFee)
+    Books(2).Follow Town.OpenAccount("Bruno", New SmallFee)
+
+    Town("Alma").Deposit 500
+    Town("Bruno").Deposit 200
+
+    On Error GoTo Refused
+    Console.WriteLine "Alma sends 120 to Bruno"
+    Town.Transfer "Alma", "Bruno", 120
+    Console.WriteLine "Bruno sends 50 to Alma"
+    Town.Transfer "Bruno", "Alma", 50
+    Console.WriteLine "Bruno sends 9999 to Alma"
+    Town.Transfer "Bruno", "Alma", 9999
+    Console.WriteLine "Alma deposits -5"
+    Town("Alma").Deposit -5
+    Console.WriteLine "In the bank: " &amp; Town.Total
+    Exit Sub
+
+Refused:
+    Console.WriteLine "  Refused: " &amp; Err.Description
+    Resume Next
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>  Alma: deposit 500, balance 500
+  Bruno: deposit 200, balance 200
+Alma sends 120 to Bruno
+  Alma: withdrawal -120, balance 380
+  Bruno: deposit 120, balance 320
+Bruno sends 50 to Alma
+  Bruno: withdrawal -50, balance 270
+  Bruno: fee -1.5, balance 268.5
+  Alma: deposit 50, balance 430
+Bruno sends 9999 to Alma
+  Refused: Bruno has only 268.5
+Alma deposits -5
+  Refused: Deposit more than 0
+In the bank: 698.5</code></pre>
+</section>
+<section><h2 id="look">Independent classes</h2>
+<p>Each class depends on as few details of the others as possible:</p>
+<ul>
+<li><code>Account</code> does not refer to <code>Journal</code>. It only raises an event.</li>
+<li><code>Bank</code> does not contain any code that calculates fees.</li>
+<li><code>Main</code> cannot assign an invalid balance, because <code>Balance</code> is read-only.</li>
+</ul>
+<p>As a result, most changes affect only one file. This is one of the main reasons for using classes.</p>
+</section>
+<section><h2 id="further">Try it yourself</h2>
+<ul>
+<li>Add a class <code>LargeFree</code> that charges no fee for withdrawals over 1000.</li>
+<li>Add a <code>NewEnum</code> member to the bank, so that <code>For Each</code> can iterate over the accounts. See <a href="../learn/own-collection.html">Writing a collection class</a>.</li>
+<li>Change the journal so that it also writes to a <a href="../learn/files.html">file</a>.</li>
+<li>Add interest: a method of the bank that deposits 2 percent of the balance in every account.</li>
+</ul>
+<p>This was the last lesson about objects. For the complete rules, see <a href="../objects/index.html">Classes and objects</a>. The next lesson explains how a program performs several tasks at the same time: <a href="../learn/threads.html">Threads</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/late-binding.html">&larr; Late binding</a><a class="next" href="../learn/threads.html">Threads &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

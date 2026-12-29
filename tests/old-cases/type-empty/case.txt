@@ -1,0 +1,4 @@
+# VB6: User-defined type without members not allowed.
+compiler-exit = 1
+message = {source}(1,6): error:
+message = no members

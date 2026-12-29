@@ -1,0 +1,13 @@
+bounds error 9
+bounds 1 3
+show three one changed changed 2
+bounds error 9 0
+object True 9
+name k
+  end k
+after 1
+byref kept
+element 24
+made 21 s
+compare True False True
+done

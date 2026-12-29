@@ -1,0 +1,3 @@
+# Else If in a one-line If is a new one-line If (VB6: 6).
+compiler-exit = 0
+program-exit = 6

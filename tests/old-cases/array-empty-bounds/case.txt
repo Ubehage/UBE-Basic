@@ -1,0 +1,3 @@
+# A dynamic array (empty parentheses) compiles; until 0.0.48 it was "not supported yet". Unused, it costs nothing.
+compiler-exit = 0
+program-exit = 0

@@ -1,0 +1,5 @@
+Type=Exe
+Module=FractUse; FractUse.bas
+Class=FrShape; FrShape.cls
+Startup="Sub Main"
+Name="FractUse"

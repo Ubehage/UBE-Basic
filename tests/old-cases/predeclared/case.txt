@@ -1,0 +1,8 @@
+# A class with VB_PredeclaredId = True: its name is also a global object of the class, made at its first use
+# (also by Is Nothing), as Dim Kid As New Kid; Set Kid = Nothing ends it and the next use makes a new one; Set
+# Kid = K stores another; Me Is Kid inside; what is left ends at the program's end. The expected output is VB6's
+# (measured 2026-12-12).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

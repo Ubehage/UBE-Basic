@@ -1,0 +1,3 @@
+# VB6: a line number at the start of a line is a label, with a statement after it or alone, with or without a colon.
+compiler-exit = 0
+program-exit = 4

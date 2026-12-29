@@ -1,0 +1,4 @@
+# InStr compares UTF-16 units: characters beyond ASCII and the highest unit are found where they are.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

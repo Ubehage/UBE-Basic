@@ -1,0 +1,4 @@
+# Abs of the smallest Long is 2147483648: storing it into a Long is error 6, the statement is abandoned (L keeps its value).
+compiler-exit = 0
+no-message = yes
+program-exit = 6

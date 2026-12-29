@@ -1,0 +1,214 @@
+# VB6 measuring run 2026-12-28 13:07:33, LCID 1030, M136Draw
+## 1 Line, Line -(), Line -Step: 73 in 5,5-40,30 sum 806832757 pen 10 30
+## 2 Line Step-Step: 20 in 8,9-17,28 sum 959708664 pen 18 29
+## 3 Line of no length: 0 in 99,99--1,-1 sum 233270714 pen 20 20
+## 4 Line of no length, width 2: 1 in 20,20-20,20 sum 154086516 pen 20 20
+## 5 eight directions, width 2: 237 in 10,5-40,35 sum 179660174 pen 37.5333404541016 11.7333335876465
+## 6 eight directions, width 3: 353 in 9,4-41,36 sum 156621801 pen 37.5333251953125 11.7333335876465
+## 7 eight directions, width 4: 457 in 9,4-41,36 sum 706453041 pen 37.5333251953125 11.7333335876465
+## 8 eight directions, width 5: 577 in 8,3-42,37 sum 611765550 pen 37.5333251953125 11.7333335876465
+## 9 DrawStyle 0, widths 1 2 5: 365 in 2,3-48,30 sum 194636950 pen 44 28
+## 10 DrawStyle 1, widths 1 2 5: 355 in 2,3-48,30 sum 763193481 pen 44 28
+## 11 DrawStyle 2, widths 1 2 5: 343 in 2,3-48,30 sum 940126692 pen 44 28
+## 12 DrawStyle 3, widths 1 2 5: 343 in 2,3-48,30 sum 949516044 pen 44 28
+## 13 DrawStyle 4, widths 1 2 5: 349 in 2,3-48,30 sum 614552012 pen 44 28
+## 14 DrawStyle 5, widths 1 2 5: 0 in 99,99--1,-1 sum 233270714 pen 44 28
+## 15 DrawStyle 6, widths 1 2 5: 365 in 2,3-48,30 sum 194636950 pen 44 28
+## 16 parts of pixels: 16 in 5,5-20,20 sum 942576959 pen 20.5333251953125 21.466667175293
+## 17 DrawMode 6: 50 in 5,5-29,30 sum 19642921 pen 30 5
+## 18 a system color: 25 in 5,5-29,29 sum 284563411 pen 30 30
+## 19 a wrong color: 25 in 5,5-29,29 sum 990324767 pen 30 30
+## 20 color -1: 0 in 99,99--1,-1 sum 233270714 pen 30 30
+## 21 color &H3000000: 25 in 5,5-29,29 sum 990324767 pen 30 30
+## 22 boxes, DrawStyle 0: 796 in 3,3-46,36 sum 376810396 pen 44 35
+## 23 boxes, DrawStyle 1: 784 in 3,3-46,36 sum 280262097 pen 44 35
+## 24 boxes, DrawStyle 2: 768 in 3,3-46,36 sum 366486863 pen 44 35
+## 25 boxes, DrawStyle 3: 771 in 3,3-46,36 sum 121057411 pen 44 35
+## 26 boxes, DrawStyle 4: 777 in 3,3-46,36 sum 881324599 pen 44 35
+## 27 boxes, DrawStyle 5: 176 in 28,24-43,34 sum 3293834 pen 44 35
+## 28 boxes, DrawStyle 6: 622 in 3,3-45,35 sum 54761513 pen 44 35
+## 29 boxes, FillStyle 0: 1320 in 3,3-46,35 sum 212426409 pen 46 35
+## 30 boxes, FillStyle 1: 762 in 3,3-46,35 sum 472145129 pen 46 35
+## 31 boxes, FillStyle 2: 816 in 3,3-46,35 sum 147845390 pen 46 35
+## 32 boxes, FillStyle 3: 824 in 3,3-46,35 sum 389979091 pen 46 35
+## 33 boxes, FillStyle 4: 832 in 3,3-46,35 sum 666421795 pen 46 35
+## 34 boxes, FillStyle 5: 832 in 3,3-46,35 sum 58658016 pen 46 35
+## 35 boxes, FillStyle 6: 872 in 3,3-46,35 sum 591923546 pen 46 35
+## 36 boxes, FillStyle 7: 901 in 3,3-46,35 sum 638098988 pen 46 35
+## 37 BF, DrawStyle 0: 613 in 4,4-41,21 sum 689506349 pen 40 20
+## 38 BF, DrawStyle 1: 601 in 4,4-41,21 sum 471171419 pen 40 20
+## 39 BF, DrawStyle 2: 582 in 4,4-41,21 sum 937309391 pen 40 20
+## 40 BF, DrawStyle 3: 583 in 4,4-41,21 sum 221269828 pen 40 20
+## 41 BF, DrawStyle 4: 591 in 4,4-41,21 sum 968122038 pen 40 20
+## 42 BF, DrawStyle 5: 394 in 5,5-39,19 sum 16360558 pen 40 20
+## 43 BF, DrawStyle 6: 514 in 4,4-40,20 sum 251360641 pen 40 20
+## 44 boxes the other way round: 310 in 5,5-30,35 sum 389323978 pen 10 15
+## 45 boxes of no size: 12 in 10,5-30,5 sum 163763194 pen 30 5
+## 46 boxes, DrawMode 7: 866 in 5,5-40,35 sum 739460989 pen 40 35
+## 47 boxes with Step: 283 in 5,5-40,30 sum 685921800 pen 40 30
+## 48 small circles: 37 in 11,17-49,23 sum 839273098 pen 59 20
+## 49 circle, width 1: 97 in 0,5-38,33 sum 932909589 pen 24 19
+## 50 circle, width 2: 176 in 9,5-38,33 sum 926931314 pen 24 19
+## 51 circle, width 3: 260 in 9,4-39,34 sum 475663837 pen 24 19
+## 52 circle, width 4: 352 in 9,4-39,34 sum 307753828 pen 24 19
+## 53 circle, width 5: 432 in 8,3-40,35 sum 789421142 pen 24 19
+## 54 circle, FillStyle and DrawStyle 0: 933 in 7,2-41,36 sum 276608873 pen 24 19
+## 55 circle, FillStyle and DrawStyle 1: 72 in 7,2-41,36 sum 798223562 pen 24 19
+## 56 circle, FillStyle and DrawStyle 2: 157 in 7,2-41,36 sum 74053538 pen 24 19
+## 57 circle, FillStyle and DrawStyle 3: 162 in 7,2-41,36 sum 869831547 pen 24 19
+## 58 circle, FillStyle and DrawStyle 4: 167 in 7,2-41,36 sum 695989233 pen 24 19
+## 59 circle, FillStyle and DrawStyle 5: 104 in 8,3-40,35 sum 365130021 pen 24 19
+## 60 circle, FillStyle and DrawStyle 6: 289 in 7,2-41,36 sum 904311189 pen 24 19
+## 61 circle, FillStyle and DrawStyle 7: 306 in 7,2-41,36 sum 752387038 pen 24 19
+## 62 Circle Step: 82 in 10,7-30,27 sum 99137069 pen 25 22
+## 63 circle, aspect 0.3: 68 in 8,14-40,24 sum 351003547 pen 24 19
+## 64 circle, aspect 0.5: 72 in 8,11-40,27 sum 117187741 pen 24 19
+## 65 circle, aspect 0.9: 84 in 8,5-40,33 sum 535900147 pen 24 19
+## 66 circle, aspect 1.1: 88 in 9,3-39,35 sum 376099738 pen 24 19
+## 67 circle, aspect 2: 72 in 16,3-32,35 sum 618357540 pen 24 19
+## 68 circle, aspect 5: 64 in 21,3-27,35 sum 270577886 pen 24 19
+## 69 circle, aspect 0: 33 in 8,19-40,19 sum 1763607 pen 24 19
+## 70 circle, aspect -0.5: 72 in 8,11-40,27 sum 117187741 pen 24 19
+## 71 circle, aspect -2: 80 in 8,0-40,39 sum 539146455 pen 24 19
+## 72 circle, aspect 0.01: 33 in 8,19-40,19 sum 1763607 pen 24 19
+## 73 circle, radius 0: 0 in 99,99--1,-1 sum 233270714 pen 24 19
+## 74 circle, radius -10: 0 in 99,99--1,-1 sum 233270714 pen 5 5 error 5 Invalid procedure call or argument
+## 75 arc 0: 12 in 34,7-40,18 sum 312562677 pen 24 19
+## 76 pie 0: 64 in 24,13-40,19 sum 264223358 pen 24 19
+## 77 arc 1: 25 in 13,3-37,10 sum 259071936 pen 24 19
+## 78 pie 1: 118 in 24,4-37,19 sum 608765709 pen 24 19
+## 79 arc 2: 42 in 8,3-31,30 sum 420920590 pen 24 19
+## 80 pie 2: 188 in 12,3-31,19 sum 732610670 pen 24 19
+## 81 arc 3: 12 in 12,3-23,9 sum 352333131 pen 24 19
+## 82 pie 3: 261 in 8,3-24,23 sum 533193479 pen 24 19
+## 83 arc 4: 26 in 8,5-16,30 sum 865490488 pen 24 19
+## 84 pie 4: 324 in 8,5-24,34 sum 146483360 pen 24 19
+## 85 arc 5: 43 in 8,11-35,35 sum 830046927 pen 24 19
+## 86 pie 5: 405 in 8,11-36,35 sum 660600745 pen 24 19
+## 87 arc 6: 14 in 8,18-13,31 sum 363368845 pen 24 19
+## 88 pie 6: 484 in 8,13-40,35 sum 954544685 pen 24 19
+## 89 arc 7: 27 in 10,27-35,35 sum 651017165 pen 24 19
+## 90 pie 7: 548 in 10,4-40,35 sum 225248344 pen 24 19
+## 91 arc 8: 31 in 12,0-36,11 sum 897401729 pen 5 5 error 5 Invalid procedure call or argument
+## 92 pie 8: 617 in 12,3-40,35 sum 785623469 pen 24 19
+## 93 arc 9: 14 in 23,29-36,35 sum 166742200 pen 24 19
+## 94 pie 9: 682 in 8,3-40,35 sum 22210470 pen 24 19
+## 95 arc 10: 0 in 99,99--1,-1 sum 233270714 pen 5 5 error 5 Invalid procedure call or argument
+## 96 pie 10: 745 in 8,3-40,34 sum 903585949 pen 24 19
+## 97 arc 11: 0 in 99,99--1,-1 sum 233270714 pen 5 5 error 5 Invalid procedure call or argument
+## 98 pie 11: 819 in 8,3-40,35 sum 173963025 pen 24 19
+## 99 arc with the second line: 45 in 8,3-32,19 sum 486297623 pen 24 19
+## 100 arc with the first line: 42 in 8,3-32,19 sum 890267542 pen 24 19
+## 101 arc 1 to 1: 91 in 8,3-40,35 sum 479612021 pen 24 19
+## 102 arc 0 to 0: 92 in 8,3-40,35 sum 516057942 pen 24 19
+## 103 arc , 2: 29 in 18,3-40,18 sum 890126058 pen 24 19
+## 104 arc 2 ,: 63 in 8,5-40,35 sum 300066656 pen 24 19
+## 105 arc 0 to 2 pi: 92 in 8,3-40,35 sum 516057942 pen 24 19
+## 106 arc 0 to 6.3: 0 in 99,99--1,-1 sum 233270714 pen 5 5 error 5 Invalid procedure call or argument
+## 107 arc -7 to 1: 0 in 99,99--1,-1 sum 233270714 pen 5 5 error 5 Invalid procedure call or argument
+## 108 arc, aspect 0.5: 30 in 9,11-37,17 sum 979377940 pen 24 19
+## 109 arc, aspect 2: 25 in 16,3-31,16 sum 391510509 pen 24 19
+## 110 pie, aspect 0.4: 56 in 8,13-35,22 sum 903483819 pen 24 19
+## 111 PSet, width 1: 3 in 10,10-21,21 sum 859423419 pen 21 21
+## 112 PSet, width 2: 11 in 9,10-21,22 sum 788285321 pen 21 21
+## 113 PSet, width 3: 20 in 9,9-22,23 sum 777966578 pen 21 21
+## 114 PSet, width 4: 32 in 8,9-22,23 sum 997277163 pen 21 21
+## 115 PSet, width 5: 60 in 8,8-23,24 sum 998742324 pen 21 21
+## 116 PSet, width 6: 62 in 7,8-23,24 sum 289850642 pen 21 21
+## 117 PSet, DrawStyle 5: 0 in 99,99--1,-1 sum 233270714 pen 20 10
+## 118 Print two lines: 91 in 4,8-18,18 sum 91110262 pen -850 35
+## 119 Print, not transparent, two lines in a text: 112 in 4,8-24,18 sum 646851552 pen -879 35
+## 120 Print vbCr vbLf vbTab: 37 in 5,10-11,16 sum 829748426 pen -903 35
+## 121 Print bold italic: 450 in 0,0-49,18 sum 628960100 pen 0 20
+## 122 Print Tab Spc: 2 in 0,12-0,13 sum 751784764 pen -50 65
+## 123 Print of nothing: 0 in 99,99--1,-1 sum 233270714 pen -100 35
+## 124 Print, DrawMode 7: 71 in 4,8-18,16 sum 344771731 pen -150 20
+## 125 Print Null Empty Error: 287 in 5,8-49,16 sum 829631420 pen -200 20
+## 126 Print at half pixels: 84 in 0,8-13,18 sum 838219881 pen 8 7
+## 127 Print "": 0 in 99,99--1,-1 sum 233270714 pen -300 20
+## 128 Print "";: 0 in 99,99--1,-1 sum 233270714 pen 5 5
+cells -> Long 129
+TextWidth and TextHeight of "" (len 0) -> String "0 225" (len 5)
+TextWidth and TextHeight of "a" (len 1) -> String "105 225" (len 7)
+TextWidth and TextHeight of "W W" (len 3) -> String "375 225" (len 7)
+TextWidth and TextHeight of "a[000D][000A]bcd" (len 6) -> String "300 450" (len 7)
+TextWidth and TextHeight of "a[000D][000A]" (len 3) -> String "105 450" (len 7)
+TextWidth and TextHeight of "[0009]" (len 1) -> String "600 225" (len 7)
+TextWidth and TextHeight of "a[000A]b" (len 3) -> String "105 450" (len 7)
+TextWidth and TextHeight of "a[000D]bb" (len 4) -> String "210 450" (len 7)
+TextWidth and TextHeight of "fff " (len 4) -> String "180 225" (len 7)
+TextWidth and TextHeight, Scale (0,0)-(100,-50) -> String "2 -1.041667" (len 11)
+pen after Print ; -> String "12 -10" (len 6)
+pen after Print -> String "0 -11.04167" (len 11)
+axis to the left: pen after Print ; -> String "8 10" (len 4)
+axis to the left: pen after Print -> String "0 11.04167" (len 10)
+CurrentX = 10.3 in pixels, read -> Single 10.26667
+CurrentX = 10.5 in pixels, read -> Single 10.53333
+CurrentX = 10.02 in pixels, read -> Single 10
+CurrentX = -7.7 in pixels, read -> Single -7.733333
+CurrentX = 100000 in pixels, read -> Single 100000
+CurrentX = 1E+20 in pixels, read -> error 6 (Overflow)
+after ScaleMode = 1 -> String "154 105" (len 7)
+after ScaleMode = 5 -> String "0.1069444 7.291666E-02" (len 22)
+CurrentX = 1.23456 inches, read -> Single 1.234722
+CurrentX = 100.4 twips, read -> Single 100
+after ScaleLeft = 40 -> Single 140
+Scale (0,0)-(10,10) -> String "0 10" (len 4)
+Scale -> String "1 15000 100" (len 11)
+pen after PSet (100.4,20.6) in twips -> String "100 21" (len 6)
+pen after PSet (10.2,20.6) in pixels -> String "10.2 20.6" (len 9)
+pen after Line to (10.2,20.6) in pixels -> String "10.2 20.6" (len 9)
+pen after Circle (10.2,20.6) in pixels -> String "10.2 20.6" (len 9)
+Line to 1E+20 -> error 6 (Overflow)
+PSet at 1E+20 -> error 6 (Overflow)
+Circle, radius 1E+20 -> error 6 (Overflow)
+Circle, radius 100000 -> Empty
+Point outside -> error 6 (Overflow)
+DrawMode = 0 -> error 380 (Invalid property value)
+DrawMode = 1, read -> Integer 1
+DrawMode = 16, read -> Integer 16
+DrawMode = 17 -> error 380 (Invalid property value)
+DrawMode = -1 -> error 380 (Invalid property value)
+DrawStyle = -1 -> error 380 (Invalid property value)
+DrawStyle = 0, read -> Integer 0
+DrawStyle = 6, read -> Integer 6
+DrawStyle = 7 -> error 380 (Invalid property value)
+DrawWidth = -1 -> error 380 (Invalid property value)
+DrawWidth = 0 -> error 380 (Invalid property value)
+DrawWidth = 1, read -> Integer 1
+DrawWidth = 32767, read -> Integer 32767
+DrawWidth = 40000 -> error 6 (Overflow)
+FillStyle = -1 -> error 380 (Invalid property value)
+FillStyle = 0, read -> Integer 0
+FillStyle = 7, read -> Integer 7
+FillStyle = 8 -> error 380 (Invalid property value)
+FillColor = -1 -> error 380 (Invalid property value)
+FillColor = 0, read -> Long 0
+FillColor = -2147483633, read -> Long -2147483633
+FillColor = -2147483495 -> error 380 (Invalid property value)
+FontTransparent = 5, read -> Boolean True
+FontTransparent = 0, read -> Boolean False
+FontTransparent = -1, read -> Boolean True
+AutoRedraw = 5, read -> Boolean True
+AutoRedraw = 0, read -> Boolean False
+AutoRedraw = -1, read -> Boolean True
+HasDC -> Boolean True
+text align, map mode, ROP2 of hDC -> String "0 1 13" (len 6)
+hDC twice the same -> Boolean True
+o.Line -> Empty
+o.Circle -> Empty
+o.PSet -> Empty
+pen -> String "12 13" (len 5)
+o.Print -> Empty
+o.Scale -> Empty
+ScaleWidth -> Single 10
+o.Scale without arguments -> Empty
+ScaleMode -> Integer 1
+Collection.Print -> error 438 (Object doesn't support this property or method)
+Nothing.Print -> error 91 (Object variable or With block variable not set)
+Line on a hidden form -> Empty
+pen -> Single 100
+Point on it -> Long -1
+Image Is Image -> String "True 1" (len 6)
+the same with AutoRedraw -> String "True 1" (len 6)
+# end

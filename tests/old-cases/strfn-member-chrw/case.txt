@@ -1,0 +1,4 @@
+# ChrW$ gives no record, also when the library has a Type with the member Left.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = ChrW$ gives no record

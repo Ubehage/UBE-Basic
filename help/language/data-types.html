@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/data-types.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Data types - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/data-types.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Data types</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">All data types with their size and range, and how to choose one.</p>
+<!-- body -->
+<section id="overview">
+<p>The data type of a variable determines which values it can store, how precise they are and how much memory they use. Specify it with <code>As</code>: <code>Dim Price As Currency</code>.</p>
+<h3>Choosing a type</h3>
+<table>
+<tr><th>Purpose</th><th>Type</th></tr>
+<tr><td>Counters, indexes and other whole numbers</td><td><a href="../reference/long.html">Long</a></td></tr>
+<tr><td>Very large whole numbers</td><td><a href="../reference/longlong.html">LongLong</a></td></tr>
+<tr><td>Monetary amounts</td><td><a href="../reference/currency.html">Currency</a></td></tr>
+<tr><td>Measurements and calculations with decimal places</td><td><a href="../reference/double.html">Double</a></td></tr>
+<tr><td>Text</td><td><a href="../reference/string-type.html">String</a></td></tr>
+<tr><td>True or false</td><td><a href="../reference/boolean.html">Boolean</a></td></tr>
+<tr><td>Dates and times</td><td><a href="../reference/date-type.html">Date</a></td></tr>
+<tr><td>Objects</td><td>The class of the object, or <a href="../reference/object-type.html">Object</a></td></tr>
+<tr><td>Values whose type can change at run time</td><td><a href="../reference/variant.html">Variant</a></td></tr>
+</table>
+</section>
+<section><h2 id="all">All types</h2>
+<table>
+<tr><th>Type</th><th>Values</th><th>Size in bytes</th><th><a href="../tables/type-characters.html">Type character</a></th></tr>
+<tr><td><a href="../reference/byte.html">Byte</a></td><td>0 to 255</td><td>1</td><td></td></tr>
+<tr><td><a href="../reference/boolean.html">Boolean</a></td><td>True or False</td><td>2</td><td></td></tr>
+<tr><td><a href="../reference/integer.html">Integer</a></td><td>-32,768 to 32,767</td><td>2</td><td><code>%</code></td></tr>
+<tr><td><a href="../reference/long.html">Long</a></td><td>-2,147,483,648 to 2,147,483,647</td><td>4</td><td><code>&amp;</code></td></tr>
+<tr><td><a href="../reference/longlong.html">LongLong</a></td><td>-9,223,372,036,854,775,808 to 9,223,372,036,854,775,807</td><td>8</td><td><code>^</code></td></tr>
+<tr><td><a href="../reference/longptr.html">LongPtr</a></td><td>A memory address or handle; the same range as LongLong</td><td>8</td><td></td></tr>
+<tr><td><a href="../reference/long128.html">Long128</a></td><td>Whole numbers with up to 38 digits, and some with 39</td><td>16</td><td></td></tr>
+<tr><td><a href="../reference/single.html">Single</a></td><td>About 7 significant digits, up to 3.4 times 10 to the power of 38</td><td>4</td><td><code>!</code></td></tr>
+<tr><td><a href="../reference/double.html">Double</a></td><td>About 15 significant digits, up to 1.8 times 10 to the power of 308</td><td>8</td><td><code>#</code></td></tr>
+<tr><td><a href="../reference/currency.html">Currency</a></td><td>Up to 922,337,203,685,477.5807, with four decimal places</td><td>8</td><td><code>@</code></td></tr>
+<tr><td><a href="../reference/decimal.html">Decimal</a></td><td>28 digits, of which up to 28 can be decimal places</td><td>16</td><td></td></tr>
+<tr><td><a href="../reference/date-type.html">Date</a></td><td>A date in the years 1 to 9999, and a time</td><td>8</td><td></td></tr>
+<tr><td><a href="../reference/string-type.html">String</a></td><td>Text of any length</td><td>8, plus the text</td><td><code>$</code></td></tr>
+<tr><td><a href="../reference/fixed-string.html">String * n</a></td><td>Text of exactly n characters</td><td>2 per character</td><td></td></tr>
+<tr><td><a href="../reference/object-type.html">Object</a> or a class</td><td>A reference to an object</td><td>8</td><td></td></tr>
+<tr><td><a href="../reference/variant.html">Variant</a></td><td>A value of any of these types</td><td>24, plus the text or array</td><td></td></tr>
+</table>
+<p>You can also define your own types: a <a href="../reference/type.html">Type</a> combines several values, an <a href="../reference/enum.html">Enum</a> defines names for whole numbers, and a <a href="../objects/classes.html">class</a> defines objects.</p>
+</section>
+<section><h2 id="notes">Details</h2>
+<ul>
+<li>Every variable has an initial value: 0 for numbers and dates, an empty string for a String, False for a Boolean, <a href="../reference/empty-null-nothing.html">Empty</a> for a Variant and Nothing for an object variable.</li>
+<li>If a value is outside the range of the variable it is assigned to, <a href="../tables/error-numbers.html">error 6</a> (Overflow) occurs and the variable keeps its previous value.</li>
+<li>Small types save a significant amount of memory only in large arrays. A calculation with a Long is at least as fast as one with a Byte or an Integer.</li>
+<li>A variable that is declared without a type is a Variant. In <code>Dim a, b As Long</code>, only <code>b</code> is a Long.</li>
+<li>Single and Double cannot represent all decimal numbers exactly. <a href="../reference/currency.html">Currency</a> and <a href="../reference/decimal.html">Decimal</a> store the decimal places exactly.</li>
+<li>If the types on the two sides of an assignment differ, the value is <a href="../language/conversions.html">converted</a> to the type of the variable.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program adds 0.1 ten times in variables of four different types. The correct result is 1.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim i As Long
+    Dim InLng As Long, InDbl As Double
+    Dim InCur As Currency, InDec As Decimal
+
+    Console.Show
+    For i = 1 To 10
+        InLng = InLng + 0.1            ' rounded to 0 every time
+        InDbl = InDbl + 0.1            ' a small rounding error each time
+        InCur = InCur + 0.1            ' exact
+        InDec = InDec + 0.1            ' exact
+    Next i
+    Console.WriteLine "Long:     " &amp; InLng &amp; ", equal to 1: " &amp; (InLng = 1)
+    Console.WriteLine "Double:   " &amp; InDbl &amp; ", equal to 1: " &amp; (InDbl = 1)
+    Console.WriteLine "Currency: " &amp; InCur &amp; ", equal to 1: " &amp; (InCur = 1)
+    Console.WriteLine "Decimal:  " &amp; InDec &amp; ", equal to 1: " &amp; (InDec = 1)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Long:     0, equal to 1: False
+Double:   1, equal to 1: False
+Currency: 1, equal to 1: True
+Decimal:  1, equal to 1: True</code></pre>
+<p>The Double is also written as 1, because the conversion to a string uses only 15 significant digits. The comparison uses the exact value.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/variables.html">Variables and constants</a><a href="../language/conversions.html">Conversion rules</a><a href="../language/arithmetic.html">Numeric calculations</a><a href="../reference/typename.html">TypeName</a><a href="../learn/variables.html">Lesson: Variables</a><a href="../tables/limits.html">Limits</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/date-literals.html">&larr; Date literals</a><a class="next" href="../reference/byte.html">Byte &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,6 @@
+# The converted copies a call makes for ByRef parameters of the other kind (0.0.286, T45 item 7) are freed after the
+# call, also when it raises an error: Strings made of numbers, numbers read from Strings and Variants, a Variant of
+# a String; 300000 rounds in 32 MB. Exit 1 when every round matched and the last error is 5.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

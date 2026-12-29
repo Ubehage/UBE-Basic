@@ -1,0 +1,8 @@
+a|trackl 150,150,256 A|lu mv:A.0 lu
+b|trackl 150,150,256 A|mv:3,3 lu mv:A.0 lu
+c|trackl 150,150,256 A|mv:A.0 mv:3,3 lu mv:A.0 lu
+d|trackl 150,150,256 A|dn lu dn
+e|trackl 150,150,256 A|dn ld dn
+f|track 150,150,256 A|lu mv:A.0 lu
+g|track 150,150,256 A|mv:A.0 ld mv:3,3 lu
+h|trackl 150,150,256 A|mv:A.3 lu mv:A.0 lu

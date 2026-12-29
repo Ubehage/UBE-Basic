@@ -1,0 +1,3 @@
+# UBE: a raise leaves one procedure; in its caller the call fails like any error and the caller goes on (VB6 goes on leaving up to a handler).
+compiler-exit = 0
+program-exit = 1011

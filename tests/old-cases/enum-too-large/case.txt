@@ -1,0 +1,4 @@
+# A member over the largest Long (VB6: Overflow).
+compiler-exit = 1
+message = {source}(2,3): error:
+message = does not fit in a Long

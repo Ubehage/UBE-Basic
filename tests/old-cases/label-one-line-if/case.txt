@@ -1,0 +1,3 @@
+# GoTo in a one-line If, in both branches.
+compiler-exit = 0
+program-exit = 21

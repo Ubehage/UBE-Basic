@@ -1,0 +1,4 @@
+# A left-out argument for a parameter that is not Optional is refused at its place, before the count (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(5,10): error:
+message = B of Two is not Optional, so it cannot be left out

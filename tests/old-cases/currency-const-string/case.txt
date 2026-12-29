@@ -1,0 +1,5 @@
+# A String for a Currency constant is read as a program reads it, always with a point (since 0.0.235; until then
+# "not supported yet"). VB6 (2026-12-11) accepts it too but by the regional settings: 15 on a da-DK PC.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

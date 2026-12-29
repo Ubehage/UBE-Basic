@@ -1,0 +1,4 @@
+# The functions inside each other, in &, Len and comparisons.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

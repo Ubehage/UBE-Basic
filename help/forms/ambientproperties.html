@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/ambientproperties.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AmbientProperties - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/ambientproperties.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
+<header class="page-head"><h1>AmbientProperties</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Properties of the container that a user control can read.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>User controls are not yet supported.</p></aside>
+<p><code>UserControl.Ambient</code> returns an AmbientProperties object, through which a <a href="../forms/usercontrol.html">user control</a> can read properties of the form that contains it. Use it to give the control the same colors and font as the form.</p>
+<pre><code>Private Sub UserControl_InitProperties()
+    UserControl.BackColor = Ambient.BackColor
+    Set UserControl.Font = Ambient.Font
+End Sub</code></pre>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>BackColor</code>, <code>ForeColor</code></td><td>Long</td><td>The colors of the form.</td></tr>
+<tr><td><code>Font</code></td><td><a href="../forms/stdfont.html">StdFont</a></td><td>The font of the form.</td></tr>
+<tr><td><code>DisplayName</code></td><td>String</td><td>The name of the control, for use in error messages.</td></tr>
+<tr><td><code>UserMode</code></td><td>Boolean</td><td>True: the program is running. False: the form is being designed or built.</td></tr>
+<tr><td><code>ScaleUnits</code></td><td>String</td><td>The name of the unit of measurement of the form, such as <code>"Twip"</code>.</td></tr>
+<tr><td><code>RightToLeft</code></td><td>Boolean</td><td>True if the form uses a right-to-left layout.</td></tr>
+<tr><td><code>Palette</code></td><td>Picture</td><td>The color palette, for legacy screens.</td></tr>
+<tr><td><code>LocaleID</code></td><td>Long</td><td>The number that identifies the user's language and country.</td></tr>
+<tr><td><code>DisplayAsDefault</code></td><td>Boolean</td><td>True if the control is currently the default button and should be drawn accordingly.</td></tr>
+<tr><td><code>SupportsMnemonics</code></td><td>Boolean</td><td>True if the container supports access keys. On a UBE form it is always True.</td></tr>
+<tr><td><code>TextAlign</code></td><td>Integer</td><td>The preferred alignment of text. 0: numbers right-aligned, other values left-aligned.</td></tr>
+<tr><td><code>MessageReflect</code></td><td>Boolean</td><td>True if the container returns certain Windows messages to the control. Rarely needed.</td></tr>
+<tr><td><code>UIDead</code></td><td>Boolean</td><td>True if a debugger has paused the program. The control should then not respond to user input.</td></tr>
+<tr><td><code>ShowGrabHandles</code>, <code>ShowHatching</code></td><td>Boolean</td><td>True if the control should draw selection handles and a hatched border around itself in a designer.</td></tr>
+</tbody>
+</table>
+<p>All of these properties are read-only.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>When one of these properties changes, the event <code>AmbientChanged(PropertyName)</code> occurs. The most frequent changes are those of a color, the font and the unit of measurement, for which <code>PropertyName</code> is, for example, <code>"BackColor"</code>, <code>"Font"</code> or <code>"ScaleUnits"</code>.</li>
+<li>Test <code>UserMode</code> in controls that run code without user input. A clock, for example, should not run at design time.</li>
+<li>Other containers, such as Office programs, may not provide all of these properties. The default value is then returned.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>398</td><td><code>Ambient</code> was used in <code>Initialize</code>, before the control was placed on a form.</td></tr>
+<tr><td>445</td><td>The container has no ambient property with this name.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/own-controls.html">User controls</a><a href="../forms/appearance.html">Colors and borders</a><a href="../forms/font-properties.html">Font properties</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/usercontrol.html">&larr; UserControl</a><a class="next" href="../forms/contained-controls.html">ContainedControls and ParentControls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

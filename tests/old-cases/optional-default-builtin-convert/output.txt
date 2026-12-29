@@ -1,0 +1,24 @@
+Long 12
+Date 2000-01-02
+Boolean True
+Integer 3
+Long 5
+Integer -2
+String x
+Currency 2.5
+Boolean True
+Long 40000
+Boolean True
+Integer 1
+Integer 5
+Byte 255
+Integer 4
+Long -2
+Date 1900-01-01 12:00:00
+Date 1900-01-01 12:00:00
+Double 2.5
+String True
+String 2000-01-02
+String -2
+String 0.1
+String 0.1

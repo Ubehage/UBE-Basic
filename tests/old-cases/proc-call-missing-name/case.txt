@@ -1,0 +1,4 @@
+# Call without a name.
+compiler-exit = 1
+message = {source}(2,7): error:
+message = name

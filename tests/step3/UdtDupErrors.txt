@@ -1,0 +1,3 @@
+tests/step3/UdtDupErrors.bas(6): error: the member a is declared twice in the Type Twice
+tests/step3/UdtDupErrors.bas(13): error: the name Clash is declared twice in this module
+tests/step3/UdtDupErrors.bas(15): error: the name Twice is declared twice in this module

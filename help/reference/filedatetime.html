@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/filedatetime.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FileDateTime - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/filedatetime.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>FileDateTime</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the date and time when a file was last modified.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>FileDateTime(path)</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The name of a file or folder.</dd>
+</dl>
+<p>Returns the <a href="../reference/date-type.html">date and time</a> when the file was last modified, in local time and in whole seconds.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>To determine which of two files is newer, compare the return values with <code>&gt;</code>.</li>
+<li>A copy made with <a href="../reference/filecopy.html">FileCopy</a> has the same date as the original.</li>
+<li>Errors: <a href="../tables/error-numbers.html">error 53</a> (File not found), also for an empty name; <a href="../tables/error-numbers.html">error 76</a> (Path not found); and <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) for a name that contains <code>*</code> or <code>?</code>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>For a file that was modified during daylight saving time, VB6 returns a time that is wrong by one hour in winter. UBE returns the same time that Windows Explorer displays.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program determines whether a report is out of date, which is the case if its data file is newer than the report.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub WriteFile(ByVal Path As String)
+    Open Path For Output As #1
+    Print #1, "text"
+    Close #1
+End Sub
+
+Sub Check()
+    If FileDateTime("data.txt") &gt; FileDateTime("report.txt") Then
+        Console.WriteLine "The report is out of date"
+    Else
+        Console.WriteLine "The report is up to date"
+    End If
+End Sub
+
+Sub Main()
+    Dim Began As Double
+
+    Console.Show
+    WriteFile "data.txt"
+    WriteFile "report.txt"
+    Check
+    Began = Timer
+    Do While Abs(Timer - Began) &lt; 1.5     ' wait for a later file time
+        DoEvents
+    Loop
+    WriteFile "data.txt"
+    Check
+    Console.WriteLine "Age: " &amp; _
+        DateDiff("d", FileDateTime("data.txt"), Now) &amp; " days"
+    Kill "data.txt"
+    Kill "report.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The report is up to date
+The report is out of date
+Age: 0 days</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/filelen.html">FileLen</a><a href="../reference/datediff.html">DateDiff</a><a href="../reference/now.html">Now</a><a href="../reference/dir.html">Dir</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/filelen.html">&larr; FileLen</a><a class="next" href="../reference/getattr.html">GetAttr &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

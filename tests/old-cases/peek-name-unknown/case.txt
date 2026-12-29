@@ -1,0 +1,4 @@
+# PeekWord is none of UBE's names.
+compiler-exit = 1
+message = {source}(2,10): error:
+message = PeekWord

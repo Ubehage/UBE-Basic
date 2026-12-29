@@ -1,0 +1,4 @@
+# A constant can only use constants above it (VB6: Constant expression required).
+compiler-exit = 1
+message = {source}(1,11): error:
+message = below

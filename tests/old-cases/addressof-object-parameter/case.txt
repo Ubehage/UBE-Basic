@@ -1,0 +1,4 @@
+# AddressOf (T42) of an object parameter is refused with a message.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = X cannot be called by the system: its parameter O is an object.

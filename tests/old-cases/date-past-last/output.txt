@@ -1,0 +1,51 @@
+up: count 2, 2958466
+up CDbl 2958466: err 0
+up CStr []: err 5
+up & []: err 5
+up Year-1: err 5
+up Month-1: err 5
+up Day-1: err 5
+up Hour-1: err 5
+up Minute-1: err 5
+up Second-1: err 5
+up Weekday-1: err 5
+up DatePart d-1: err 5
+up DatePart h-1: err 5
+up DateDiff d-1: err 5
+up DateDiff yyyy-1: err 5
+up DateAdd h 0-1: err 5
+up DateAdd m 0-1: err 5
+up + 0-1: err 6
+up Int-1: err 6
+up Fix-1: err 6
+up Abs-1: err 6
+up Round-1: err 6
+up Round -1-1: err 5
+up > 1: err 0
+down: count 2,-657435
+down CDbl-657435: err 0
+down CStr []: err 5
+down & []: err 5
+down Year-1: err 5
+down Month-1: err 5
+down Day-1: err 5
+down Hour-1: err 5
+down Minute-1: err 5
+down Second-1: err 5
+down Weekday-1: err 5
+down DatePart d-1: err 5
+down DatePart h-1: err 5
+down DateDiff d-1: err 5
+down DateDiff yyyy-1: err 5
+down DateAdd h 0-1: err 5
+down DateAdd m 0-1: err 5
+down + 0-1: err 6
+down Int-1: err 6
+down Fix-1: err 6
+down Abs 657435: err 0
+down Round-1: err 6
+down Round -1-1: err 5
+down > 0: err 0
+hours: count 4, 2958466
+To outside: count 0, 36526: err 6
+To outside 2: count 0, 36526: err 6

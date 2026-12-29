@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/ole-drag-members.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OLE drag members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/ole-drag-members.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>OLE drag members</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Drag data to and from other programs.</p>
+<!-- body -->
+<section id="overview">
+<p>These members drag data between controls, forms and other programs, for example text, pictures and file names. <a href="../forms/drag-and-drop.html">Drag and drop</a> compares them with dragging of controls.</p>
+<pre class="syntax"><code>object.OLEDropMode [= mode]
+control.OLEDragMode [= mode]
+object.OLEDrag
+
+Private Sub source_OLEStartDrag(Data As DataObject, AllowedEffects As Long)
+Private Sub source_OLESetData(Data As DataObject, DataFormat As Integer)
+Private Sub source_OLEGiveFeedback(Effect As Long, DefaultCursors As Boolean)
+Private Sub source_OLECompleteDrag(Effect As Long)
+
+Private Sub target_OLEDragOver(Data As DataObject, Effect As Long, _
+    Button As Integer, Shift As Integer, X As Single, Y As Single, _
+    State As Integer)
+Private Sub target_OLEDragDrop(Data As DataObject, Effect As Long, _
+    Button As Integer, Shift As Integer, X As Single, Y As Single)</code></pre>
+<dl>
+<dt><code>OLEDropMode</code></dt><dd><code>vbOLEDropNone</code> (0, the default): the object accepts no data. <code>vbOLEDropManual</code> (1): your event procedures process the data. <code>vbOLEDropAutomatic</code> (2): the control accepts suitable data automatically; only for <code>TextBox</code>, <code>PictureBox</code> and <code>Image</code>.</dd>
+<dt><code>OLEDragMode</code></dt><dd><code>vbOLEDragManual</code> (0, the default): only code starts dragging. <code>vbOLEDragAutomatic</code> (1): the user can drag the content out of the control. See <a href="#automatic">Automatic dragging</a>.</dd>
+<dt><code>OLEDrag</code></dt><dd>Starts dragging. Call it in <code>MouseDown</code> or <code>MouseMove</code>. The method returns when the operation has ended.</dd>
+<dt><code>Data</code></dt><dd>The <a href="../forms/dataobject.html">DataObject</a> that contains the dragged data.</dd>
+<dt><code>AllowedEffects</code></dt><dd>The effects that the source allows: the sum of <code>vbDropEffectCopy</code> (1) and <code>vbDropEffectMove</code> (2).</dd>
+<dt><code>Effect</code></dt><dd>The effect of dropping: <code>vbDropEffectNone</code> (0), <code>vbDropEffectCopy</code> (1) or <code>vbDropEffectMove</code> (2). In <code>OLEDragOver</code>, it initially contains all allowed effects.</dd>
+<dt><code>DefaultCursors</code></dt><dd><code>True</code> (default) displays the standard pointers for copying, moving and "not allowed". Set it to <code>False</code> to display the pointer in <code>MousePointer</code>.</dd>
+</dl>
+<p>The form and all controls except the scroll bars, <code>Line</code>, <code>Shape</code>, <code>Timer</code> and <code>Menu</code> have <code>OLEDrag</code>, <code>OLEDropMode</code> and the events.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="source"><h2>Events of the source</h2>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>OLEStartDrag</code></td><td>Dragging starts</td><td>Store the data in <code>Data</code>, and set <code>AllowedEffects</code> to allow copying, moving or both</td></tr>
+<tr><td><code>OLESetData</code></td><td>The target requests data for which only the format was specified</td><td>Supply the data</td></tr>
+<tr><td><code>OLEGiveFeedback</code></td><td>The pointer moves over a target, after its <code>OLEDragOver</code></td><td>Change the pointer, if required</td></tr>
+<tr><td><code>OLECompleteDrag</code></td><td>The data was dropped, or dragging was canceled (<code>Effect</code> is 0)</td><td>If <code>Effect</code> is <code>vbDropEffectMove</code>, delete the original</td></tr>
+</tbody>
+</table>
+<p>After <code>OLEDrag</code>, <code>AllowedEffects</code> is 0. If you do not set it, or if <code>Data</code> is empty, dragging does not start.</p>
+</section>
+<section id="target"><h2>Events of the target</h2>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th><th>Purpose</th></tr></thead>
+<tbody>
+<tr><td><code>OLEDragOver</code></td><td>Data is dragged over the target</td><td>Check the format with <code>Data.GetFormat</code> and set <code>Effect</code>, to 0 if the data cannot be used</td></tr>
+<tr><td><code>OLEDragDrop</code></td><td>Data is dropped</td><td>Read the data with <code>Data.GetData</code> or <code>Data.Files</code>, and set <code>Effect</code> to what was done</td></tr>
+</tbody>
+</table>
+<p><code>State</code> is <code>vbEnter</code> (0), <code>vbLeave</code> (1) or <code>vbOver</code> (2). <code>Button</code> is the mouse button that is held down, and 0 in <code>OLEDragDrop</code>.</p>
+<p>These events occur only with <code>OLEDropMode = vbOLEDropManual</code>. The value of <code>Effect</code> at the end of <code>OLEDragDrop</code> is passed to <code>OLECompleteDrag</code> of the source.</p>
+</section>
+<section id="automatic"><h2>Automatic dragging</h2>
+<p>With <code>OLEDragMode = vbOLEDragAutomatic</code>, the following can be dragged without code:</p>
+<table>
+<thead><tr><th>Control</th><th>What is dragged</th><th>Allowed effects</th></tr></thead>
+<tbody>
+<tr><td><code>TextBox</code>, <code>ComboBox</code></td><td>The selected text. Not available if <code>PasswordChar</code> is set.</td><td>Copy and move; only copy if the text box is locked</td></tr>
+<tr><td><code>ListBox</code></td><td>The selected items as text, one per line</td><td>Copy</td></tr>
+<tr><td><code>FileListBox</code></td><td>The selected files</td><td>Copy</td></tr>
+<tr><td><code>DirListBox</code></td><td>The selected folder</td><td>Copy</td></tr>
+<tr><td><code>PictureBox</code>, <code>Image</code></td><td>The picture, except for icons</td><td>Copy and move</td></tr>
+</tbody>
+</table>
+<p>With <code>OLEDropMode = vbOLEDropAutomatic</code>, a text box inserts dropped text at the mouse pointer, and a <code>PictureBox</code> or <code>Image</code> displays the dropped picture. The data is moved if the source allows it, and copied if the user holds down the Ctrl key. The target then receives only its <code>Change</code> event.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Data</code> is valid only while the event procedure runs. Copy the data that you need later.</li>
+<li>To avoid preparing large data that may not be needed, call <code>Data.SetData</code> with a format and no value. <code>OLESetData</code> occurs when a target requests the data.</li>
+<li>The formats are those of the clipboard: <code>vbCFText</code>, <code>vbCFBitmap</code>, <code>vbCFFiles</code> and others. See <a href="../forms/printer-constants.html">Clipboard and printer constants</a>.</li>
+<li>The Esc key cancels the operation.</li>
+<li>A value of <code>OLEDropMode</code> that the object does not support raises error 380 (Invalid property value). The compiler rejects <code>OLEDragMode</code> for controls that are not in the table above.</li>
+<li>On Linux the events will be the same, and data can be exchanged with other desktop programs. Metafiles and palettes can be exchanged only between UBE programs there.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program contains phrases that can be dragged into a letter. The labels are the source and use the events; the text box accepts text automatically. The phrases can also be dropped in other programs that accept text, such as a word processor.</p>
+<p class="file-name">FPhrases.frm</p>
+<pre data-example="main" data-file="FPhrases.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FPhrases
+   Caption         =   "Phrases"
+   ClientHeight    =   3300
+   ClientWidth     =   6600
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblPhrase
+      BorderStyle     =   1
+      Caption         =   "Dear Sir or Madam,"
+      Height          =   300
+      Index           =   0
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   2640
+   End
+   Begin VB.Label lblPhrase
+      BorderStyle     =   1
+      Caption         =   "Thank you for your letter."
+      Height          =   300
+      Index           =   1
+      Left            =   240
+      TabIndex        =   1
+      Top             =   660
+      Width           =   2640
+   End
+   Begin VB.Label lblPhrase
+      BorderStyle     =   1
+      Caption         =   "Yours faithfully,"
+      Height          =   300
+      Index           =   2
+      Left            =   240
+      TabIndex        =   2
+      Top             =   1080
+      Width           =   2640
+   End
+   Begin VB.TextBox txtLetter
+      Height          =   2400
+      Left            =   3120
+      MultiLine       =   -1  'True
+      OLEDropMode     =   2
+      TabIndex        =   3
+      Top             =   240
+      Width           =   3240
+   End
+   Begin VB.Label lblStatus
+      Caption         =   "Drag a phrase into the letter."
+      Height          =   255
+      Left            =   240
+      TabIndex        =   4
+      Top             =   2880
+      Width           =   6120
+   End
+End
+Attribute VB_Name = "FPhrases"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub lblPhrase_MouseDown(Index As Integer, Button As Integer, _
+        Shift As Integer, X As Single, Y As Single)
+    If Button = vbLeftButton Then lblPhrase(Index).OLEDrag
+End Sub
+
+Private Sub lblPhrase_OLEStartDrag(Index As Integer, Data As DataObject, _
+        AllowedEffects As Long)
+    Data.SetData lblPhrase(Index).Caption &amp; vbCrLf, vbCFText
+    AllowedEffects = vbDropEffectCopy
+End Sub
+
+Private Sub lblPhrase_OLECompleteDrag(Index As Integer, Effect As Long)
+    If Effect = vbDropEffectNone Then
+        lblStatus.Caption = "Nothing was inserted."
+    Else
+        lblStatus.Caption = "Inserted: " &amp; lblPhrase(Index).Caption
+    End If
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FPhrases.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Drag a phrase into the text box: a bar shows where the text will be inserted, and after dropping, the phrase is part of the letter. If you press Esc while dragging, or drop the phrase on the form, the bottom line displays "Nothing was inserted."</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drag-and-drop.html">Drag and drop</a> <a href="../forms/dataobject.html">DataObject</a> <a href="../forms/drag-members.html">Drag members</a> <a href="../forms/mouse-constants.html">Mouse and drag constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/drag-members.html">&larr; Drag members</a><a class="next" href="../forms/refresh-zorder.html">Refresh and ZOrder &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

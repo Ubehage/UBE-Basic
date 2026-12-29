@@ -1,0 +1,5 @@
+# T23: ReDim of an element's member that is no array (VB6, measured 2026-12-13: Expected array).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(11,
+message = (VB6: Expected array)

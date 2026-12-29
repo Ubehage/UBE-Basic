@@ -1,0 +1,4 @@
+Name="DateOps"
+Startup="Sub Main"
+Module=DateOps; DateOps.bas
+CondComp="UBE = -1"

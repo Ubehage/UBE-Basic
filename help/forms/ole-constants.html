@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/ole-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>OLE constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/ole-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>OLE constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for the OLE control.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for the values that the <a href="../forms/ole.html">OLE</a> control uses. They all belong to one enumeration, <code>OLEContainerConstants</code>. Several constants have the same value, because they belong to different properties.</p>
+<p>The constants are available, but the OLE control is not yet implemented.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>OLEType and OLETypeAllowed</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLELinked</code></td><td>0</td><td>The document is linked.</td></tr>
+<tr><td><code>vbOLEEmbedded</code></td><td>1</td><td>The document is embedded.</td></tr>
+<tr><td><code>vbOLENone</code></td><td>3</td><td>The control contains no document. Only for <code>OLEType</code>.</td></tr>
+<tr><td><code>vbOLEEither</code></td><td>2</td><td>Both linked and embedded documents are allowed. Only for <code>OLETypeAllowed</code>.</td></tr>
+</tbody>
+</table>
+<h3>UpdateOptions</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEAutomatic</code></td><td>0</td><td>The document is updated after every change.</td></tr>
+<tr><td><code>vbOLEFrozen</code></td><td>1</td><td>The document is updated when the other program saves it.</td></tr>
+<tr><td><code>vbOLEManual</code></td><td>2</td><td>The document is updated only when <code>Update</code> is called.</td></tr>
+</tbody>
+</table>
+<h3>AutoActivate</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEActivateManual</code></td><td>0</td><td>The document is opened only by code.</td></tr>
+<tr><td><code>vbOLEActivateGetFocus</code></td><td>1</td><td>The document is opened when the control receives the focus.</td></tr>
+<tr><td><code>vbOLEActivateDoubleclick</code></td><td>2</td><td>The document is opened by a double-click.</td></tr>
+<tr><td><code>vbOLEActivateAuto</code></td><td>3</td><td>The document type determines how the document is opened.</td></tr>
+</tbody>
+</table>
+<h3>SizeMode</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLESizeClip</code></td><td>0</td><td>The document keeps its size and is clipped to the control.</td></tr>
+<tr><td><code>vbOLESizeStretch</code></td><td>1</td><td>The document is stretched to fill the control.</td></tr>
+<tr><td><code>vbOLESizeAutoSize</code></td><td>2</td><td>The control is resized to fit the document.</td></tr>
+<tr><td><code>vbOLESizeZoom</code></td><td>3</td><td>The document is scaled to the largest size that fits and keeps its proportions.</td></tr>
+</tbody>
+</table>
+<h3>DisplayType</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEDisplayContent</code></td><td>0</td><td>The content of the document.</td></tr>
+<tr><td><code>vbOLEDisplayIcon</code></td><td>1</td><td>An icon.</td></tr>
+</tbody>
+</table>
+<h3>Updated event</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEChanged</code></td><td>0</td><td>The data was changed.</td></tr>
+<tr><td><code>vbOLESaved</code></td><td>1</td><td>The document was saved.</td></tr>
+<tr><td><code>vbOLEClosed</code></td><td>2</td><td>The document was closed.</td></tr>
+<tr><td><code>vbOLERenamed</code></td><td>3</td><td>The document was renamed.</td></tr>
+</tbody>
+</table>
+<h3>DoVerb</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEPrimary</code></td><td>0</td><td>The default action of a double-click.</td></tr>
+<tr><td><code>vbOLEShow</code></td><td>-1</td><td>Opens the document for editing.</td></tr>
+<tr><td><code>vbOLEOpen</code></td><td>-2</td><td>Opens the document in a separate window.</td></tr>
+<tr><td><code>vbOLEHide</code></td><td>-3</td><td>Hides the document.</td></tr>
+<tr><td><code>vbOLEUIActivate</code></td><td>-4</td><td>Opens the document in place, inside the form, with its menus.</td></tr>
+<tr><td><code>vbOLEInPlaceActivate</code></td><td>-5</td><td>Opens the document in place, inside the form.</td></tr>
+<tr><td><code>vbOLEDiscardUndoState</code></td><td>-6</td><td>Discards the changes that could be undone.</td></tr>
+</tbody>
+</table>
+<h3>ObjectVerbFlags</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEFlagGrayed</code></td><td>1</td><td>The verb is grayed.</td></tr>
+<tr><td><code>vbOLEFlagDisabled</code></td><td>2</td><td>The verb is disabled.</td></tr>
+<tr><td><code>vbOLEFlagChecked</code></td><td>8</td><td>The verb has a check mark.</td></tr>
+<tr><td><code>vbOLEFlagSeparator</code></td><td>2048</td><td>The entry is a separator line between verbs.</td></tr>
+</tbody>
+</table>
+<h3>MiscFlags</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEMiscFlagMemStorage</code></td><td>1</td><td>Stores the data in memory instead of in a file.</td></tr>
+<tr><td><code>vbOLEMiscFlagDisableInPlace</code></td><td>2</td><td>Disables in-place editing.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/ole.html">OLE</a><a href="../forms/mouse-constants.html">Mouse and drag constants</a><a href="../forms/ole-types.html">OLE types</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/data-constants.html">&larr; Data and DDE constants</a><a class="next" href="../forms/component-constants.html">Component constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

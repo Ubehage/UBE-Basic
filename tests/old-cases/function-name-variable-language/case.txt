@@ -1,0 +1,4 @@
+# A variable named like one of the language's functions (T34 a7; owner, 2026-12-16: only a function may have a function's name; VB6 takes it).
+compiler-exit = 1
+message = {source}(2,7): error:
+message = Left is the name of one of the language's functions; a variable cannot have a function's name

@@ -1,0 +1,6 @@
+# Each call of a recursive Function has a String array of its own, freed as it ends: 200 times 1000 calls
+# deep, in 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

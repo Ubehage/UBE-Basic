@@ -1,0 +1,4 @@
+# A Sub may have the name of a module (VB6: compiles).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 6

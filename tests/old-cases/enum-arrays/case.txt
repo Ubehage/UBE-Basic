@@ -1,0 +1,4 @@
+# Arrays of an Enum, fixed with a member as bound, and dynamic with ReDim (also As the Enum).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

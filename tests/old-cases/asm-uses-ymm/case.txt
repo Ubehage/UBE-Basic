@@ -1,0 +1,4 @@
+# Asm Uses (T44) names xmm0 to xmm15, whose lower halves the system keeps: ymm6 is an error at it.
+compiler-exit = 1
+message = {source}(2,17): error:
+message = ymm6 is not one of them

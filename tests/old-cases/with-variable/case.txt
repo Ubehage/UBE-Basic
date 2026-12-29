@@ -1,0 +1,3 @@
+# VB6: names that start with a dot are members of the With record, read and set.
+compiler-exit = 0
+program-exit = 42

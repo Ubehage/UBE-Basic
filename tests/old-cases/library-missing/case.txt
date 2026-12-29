@@ -1,0 +1,5 @@
+# Without a library the compiler stops with a message that says where it looked.
+compiler-exit = 2
+library = none
+message = The library was not found
+message = UBECore.vbp

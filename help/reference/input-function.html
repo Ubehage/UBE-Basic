@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/input-function.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Input function - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/input-function.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Input function</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Reads a given number of characters from a file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Input$(count, [#]fileNumber)
+Input(count, [#]fileNumber)
+InputB$(count, [#]fileNumber)
+InputB(count, [#]fileNumber)</code></pre>
+<dl>
+<dt><code>count</code></dt><dd>The number of characters to read; for <code>InputB</code>, the number of bytes.</dd>
+<dt><code>fileNumber</code></dt><dd>The number of a file that is open <code>For Input</code> or <code>For Binary</code>.</dd>
+</dl>
+<p>Returns the next characters of the file unchanged, including commas, quotation marks and line endings.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If fewer characters are left than requested, the result depends on the mode. For a file that is open <code>For Input</code>, <a href="../tables/error-numbers.html">error 62</a> (Input past end of file) is raised. For a file that is open <code>For Binary</code>, the remaining characters are returned.</li>
+<li>A <code>count</code> less than 0 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li><code>Input</code> counts characters, but <a href="../reference/lof.html">LOF</a> counts bytes. A file that contains characters such as <code>ø</code> has fewer characters than bytes, so use <code>Input$(LOF(1), #1)</code> only with files that are open <code>For Binary</code>.</li>
+<li><code>InputB</code> returns the bytes without conversion, with two bytes in each character of the string. Assign the result to an array of <a href="../reference/byte.html">Byte</a> to access them.</li>
+<li>Input raises <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) if the file is not open, and <a href="../tables/error-numbers.html">error 54</a> (Bad file mode) if it is open in another mode.</li>
+<li>Do not confuse this function with the <a href="../reference/input-file.html">Input #</a> statement, which has no parentheses and reads comma-separated values.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program counts the vowels in a file by reading it one character at a time. It then reads the first bytes of the file as numbers.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Letter As String, Vowels As Long, Bytes() As Byte, k As Long
+
+    Console.Show
+    Open "note.txt" For Output As #1
+    Print #1, "Reading, ""one"" letter"
+    Print #1, "at a time."
+    Close #1
+
+    Open "note.txt" For Input As #1
+    Do Until EOF(1)
+        Letter = Input$(1, #1)            ' also reads line endings
+        If InStr("aeiou", LCase$(Letter)) &gt; 0 Then Vowels = Vowels + 1
+    Loop
+    Close #1
+    Console.WriteLine Vowels &amp; " vowels"
+
+    Open "note.txt" For Binary As #1
+    Bytes = InputB$(4, #1)
+    Close #1
+    For k = 0 To UBound(Bytes)
+        Console.WriteText Bytes(k) &amp; " "
+    Next
+    Console.WriteLine
+    Kill "note.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>11 vowels
+82 101 97 100</code></pre>
+<p>82, 101, 97 and 100 are the <a href="../tables/character-codes.html">character codes</a> of the letters R, e, a and d.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/input-file.html">Input #</a><a href="../reference/line-input-file.html">Line Input #</a><a href="../reference/get-file.html">Get #</a><a href="../reference/lof.html">LOF</a><a href="../library/text-files.html">Text files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/input-file.html">&larr; Input #</a><a class="next" href="../reference/width-file.html">Width # &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

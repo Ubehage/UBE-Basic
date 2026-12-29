@@ -1,0 +1,4 @@
+# A Function of a type that does not exist.
+compiler-exit = 1
+message = {source}(1,17): error:
+message = Foo

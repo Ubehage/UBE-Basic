@@ -1,0 +1,3 @@
+# A ) too many.
+compiler-exit = 1
+message = {source}(2,17): error:

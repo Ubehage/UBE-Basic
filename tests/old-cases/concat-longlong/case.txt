@@ -1,0 +1,4 @@
+# The largest and smallest LongLong in &.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,4 @@
+# A comparison of Strings as a loop's condition.
+compiler-exit = 0
+no-message = yes
+program-exit = 5

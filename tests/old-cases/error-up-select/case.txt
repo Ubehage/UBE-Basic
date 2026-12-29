@@ -1,0 +1,5 @@
+# An error in a Select Case value or in a Case item, in a procedure with no handler and no Resume Next, leaves the
+# procedure: no Case and nothing after the Select runs, and the caller's statement fails, its target kept (VB6, 0.0.300;
+# before: Case Else ran, or the item counted as no match, and the procedure went on).
+compiler-exit = 0
+program-exit = 100

@@ -1,0 +1,64 @@
+init o1
+== get and let
+  let Name first
+  get Name
+  first
+  get Count
+  let Count 1
+  get Count
+  1
+== order
+  pick
+  side
+  let Count 5
+== byref
+  get Count
+  bumped 6
+  get Count
+  5
+== set
+init o2
+  set Other
+  get Other
+  get Name
+  o2
+  set Other
+term o2
+  get Other
+  True
+== indexed
+  7 0
+  Item(5) let 9
+  Item(0) get 9
+  let Count -1
+  Count -1 5
+  get Count
+  5
+== exit property
+  1
+== variant
+  let Thing
+  5
+init o3
+  set Thing
+  Class1
+  let Thing
+term o3
+== me
+  get Name
+  get Name
+  me first first
+  let Name inside
+  get Name
+  inside
+== module
+  let Global1 5
+  get Global1
+  let Global1 6
+  get Global1
+  6
+== nothing
+  Nothing.Name = 91
+  Nothing.Name 91
+end
+term inside

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/iif.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>IIf - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/iif.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Selecting and testing values</p>
+<header class="page-head"><h1>IIf</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns one of two values, depending on a condition.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>IIf(condition, valueIfTrue, valueIfFalse)</code></pre>
+<dl>
+<dt><code>condition</code></dt><dd>An expression that is evaluated as True or False.</dd>
+<dt><code>valueIfTrue</code></dt><dd>The value to return if <code>condition</code> is True.</dd>
+<dt><code>valueIfFalse</code></dt><dd>The value to return if <code>condition</code> is False.</dd>
+</dl>
+<p><code>IIf</code> selects a value within an expression, where an <a href="../reference/if.html">If</a> statement cannot be used.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<aside class="callout"><strong>Both values are always evaluated</strong><p><code>IIf</code> is a function, so <code>valueIfTrue</code> and <code>valueIfFalse</code> are both evaluated before one of them is returned. <code>IIf(x = 0, 0, 1 / x)</code> therefore still divides by zero when <code>x</code> is 0, and a function called in either argument is always executed. Use <a href="../reference/if.html">If...Then...Else</a> if only one of the expressions may be evaluated.</p></aside>
+<ul>
+<li>If <code>condition</code> is Null, it is treated as False. Any number other than 0 is treated as True. A string that is neither a number nor <code>"True"</code> or <code>"False"</code> raises <a href="../tables/error-numbers.html">error 13</a> (Type mismatch).</li>
+<li>The result is a <a href="../reference/variant.html">Variant</a> that contains the selected value with its original type.</li>
+<li>To select from more than two values, use <a href="../reference/switch.html">Switch</a>, <a href="../reference/choose.html">Choose</a> or <a href="../reference/select-case.html">Select Case</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program uses the singular or plural form of a word, depending on a count.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Count As Long
+
+    Console.Show
+    For Count = 0 To 3
+        Console.WriteLine Count &amp; IIf(Count = 1, " letter", " letters") &amp; _
+            IIf(Count = 0, ", nothing to do", "")
+    Next Count
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>0 letters, nothing to do
+1 letter
+2 letters
+3 letters</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/if.html">If...Then...Else</a><a href="../reference/choose.html">Choose</a><a href="../reference/switch.html">Switch</a><a href="../reference/select-case.html">Select Case</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/format-constants.html">&larr; Format constants</a><a class="next" href="../reference/choose.html">Choose &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

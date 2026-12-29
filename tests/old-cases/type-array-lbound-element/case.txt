@@ -1,0 +1,3 @@
+# LBound of an array in an element's record (T16.4): A(1 To 2) gives 1.
+compiler-exit = 0
+program-exit = 1

@@ -1,0 +1,3 @@
+# X& = 3 on a Long X, as VB6 takes it (measured 2026-12-13; unsupported before 0.0.197; T34).
+compiler-exit = 0
+program-exit = 0

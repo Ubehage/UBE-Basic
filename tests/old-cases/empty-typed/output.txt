@@ -1,0 +1,24 @@
+long 0 0
+int 0
+byte 0
+bool False
+string [] 0
+double 0
+single 0
+currency 0
+date 0
+element 0
+selement []
+member 0
+smember []
+bylong 0
+bystring []
+func 0
+plus 3
+concat [a]
+paren 0
+eq0
+eqstr
+clng 0
+len 0
+err 0

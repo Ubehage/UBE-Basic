@@ -1,0 +1,3 @@
+# A Dim after other statements.
+compiler-exit = 0
+program-exit = 12

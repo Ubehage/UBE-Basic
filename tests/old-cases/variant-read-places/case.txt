@@ -1,0 +1,4 @@
+# A Variant read from elements, Function results, arguments, For and Do (0.0.96).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

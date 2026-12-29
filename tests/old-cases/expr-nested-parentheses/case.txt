@@ -1,0 +1,3 @@
+# Parentheses inside parentheses.
+compiler-exit = 0
+program-exit = 42

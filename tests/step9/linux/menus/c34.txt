@@ -1,0 +1,6 @@
+a|keys|f10 mv:bar.1 mv:300,300 rt rt|100,100,400,300,s
+b|keys|f10 mv:bar.1 mv:300,300 lf lf|100,100,400,300,s
+c|keys|f10 mv:bar.1 mv:300,300 rt rt|100,100,400,300
+d|keys|f10 mv:bar.1 mv:300,300 lf lf|100,100,400,300
+e|keys|f10 mv:bar.1 mv:300,300 dn dn|100,100,400,300,s
+f|keys|f10 mv:bar.0 rt mv:300,300 dn dn|100,100,400,300,s

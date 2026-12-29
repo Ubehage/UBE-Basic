@@ -1,0 +1,7 @@
+# Empty stored into a typed variable, element or member, passed for a typed parameter, given by a Function,
+# and in an expression: VB6 reads it as 0, "" or False, as an empty Variant (measured 2026-12-18). Refused
+# until 0.0.252 ("Empty can only be stored into a Variant so far").
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

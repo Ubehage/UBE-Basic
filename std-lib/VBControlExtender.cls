@@ -1,0 +1,380 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "VBControlExtender"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' What a form sees of a UserControl (compiler/DESIGN.md "UserControls"): what every control has, and through the compiler and Late.bas all that
+' the UserControl inside has itself. For each .ctl the compiler makes a class that extends this one.
+Option Explicit
+Inherits Control
+Hides Click DblClick KeyDown KeyPress KeyUp MouseDown MouseMove MouseUp OLEStartDrag OLEDragOver OLEDragDrop OLEGiveFeedback OLESetData OLECompleteDrag
+Hides MouseWheel MouseTilt MouseEnter MouseLeave MouseHover MouseCancel ContextMenu Help TouchDown TouchMove TouchUp TouchCancel Zoom Rotate
+Hides CompositionBegin CompositionChange CompositionEnd WindowMessage
+Hides BackColor ForeColor Enabled MousePointer MouseIcon Appearance RightToLeft Font FontName FontSize FontBold FontItalic FontUnderline FontStrikethru
+Hides OLEDropMode OLEDrag OLEDragMode hWnd Refresh
+
+' (Of the program's variables WithEvents: any event of the UserControl's own.)
+Public Event ObjectEvent(Info As EventInfo)
+
+Private mInside As UserControl    ' the UserControl itself: a new one each time the form is loaded (Compilation.InnerPlace, Runtime.ObjInside)
+Private mKept As PropertyBag      ' its own properties in the .frm
+Private mNew As Boolean           ' Controls.Add made it: InitProperties, not ReadProperties
+Private mTold As Boolean          ' it has had Show
+Private mDefault As Boolean
+Private mCancel As Boolean
+Private mThick As Boolean         ' Ambient.DisplayAsDefault
+Private mAlign As Long
+Private mRank As Long
+
+' ---------------------------------------------------------------- for std-lib: its life
+
+' A new UserControl of the class of the .ctl: the compiler writes that.
+Friend Function [@inner]() As UserControl
+End Function
+
+Friend Sub Reset()
+    ResetShared vbButtonText, vbButtonFace
+    Set mInside = Nothing
+    Set mKept = New PropertyBag
+    mNew = False: mTold = False: mDefault = False: mCancel = False: mThick = False: mAlign = 0: mRank = 0
+    MakeInside = AddressOf Components.InsideNeeded
+    ControlProc = AddressOf Components.ControlMessage
+End Sub
+
+' A property of its own in the .frm.
+Friend Sub Keep(ByVal Name As String, ByVal Value As Variant)
+    mKept.Keep Name, Value
+End Sub
+
+Friend Function KeepFont(ByVal Name As String) As StdFont
+    Set KeepFont = New StdFont
+    mKept.Keep Name, KeepFont
+End Function
+
+Friend Property Get Kept() As PropertyBag
+    Set Kept = mKept
+End Property
+
+' (An element that Load makes reads what the .frm says of the first one.)
+Friend Sub CopyFrom(ByVal Other As Control)
+    Dim o As VBControlExtender
+    CopyControl Other
+    Set o = Other
+    Set mKept = o.Kept
+    mAlign = o.DockedAt: mRank = o.DockRank
+End Sub
+
+Friend Sub StartSize()
+    StartAs 0, 0
+    mNew = True
+End Sub
+
+Friend Sub Build()
+    Dim c As UserControl, r(0 To 3) As Long
+    Set c = [@inner]
+    c.Start ObjPtr(Me), VisualAt(BoxAddress).Handle
+    Set mInside = c
+    c.Join
+    Handle = c.Handle
+    ' (without a size in the .frm it has that of the .ctl)
+    If TwipsWidth = 0 And TwipsHeight = 0 Then
+        Win32.GetWindowRect Handle, VarPtr(r(0))
+        PutSize TwipsLeft, TwipsTop, ToTwips(r(2) - r(0)), ToTwips(r(3) - r(1))
+    End If
+    PlaceChanged
+    c.ReadArea
+    If c.InvisibleAtRuntime Then FormObject(FormAddress).LessTabs
+    If mNew Then c.RaiseInit Else c.RaiseRead mKept
+    If Handle = 0 Then Exit Sub
+    c.SizeFirst
+    If Handle = 0 Or Not OwnShown Or c.InvisibleAtRuntime Then Exit Sub
+    Win32.ShowWindow Handle, 8
+    If FormObject(FormAddress).WasShown Then Appear
+End Sub
+
+' Its form's window is about to go: the UserControl ends, unless the program has it somewhere.
+Friend Sub Closing()
+    Dim c As UserControl
+    If mInside Is Nothing Then DropWindow: Exit Sub
+    Set c = mInside
+    If mTold Then mTold = False: c.RaiseHide
+    c.Part
+    DropWindow
+    Set mInside = Nothing
+End Sub
+
+Friend Sub Vanish()
+    Dim h As LongLong
+    h = Handle
+    If OwnShown Then OwnShown = False: ShownChanged
+    Closing
+    If h <> 0 Then If Win32.IsWindow(h) <> 0 Then Win32.DestroyWindow h
+    VisualAt(BoxAddress).BoxGone ObjPtr(Me)
+    IsGone = True
+End Sub
+
+Friend Function HitAt(ByVal X As Long, ByVal Y As Long) As Long
+    HitAt = mInside.HitAt(X, Y)
+End Function
+
+Friend Sub RaiseObject(ByVal Info As EventInfo)
+    RaiseEvent ObjectEvent(Info)
+End Sub
+
+' ---------------------------------------------------------------- it is shown and hidden: Show comes when the form's window is there
+
+Friend Sub Appear()
+    If mTold Or mInside Is Nothing Or Not OwnShown Then Exit Sub
+    If mInside.InvisibleAtRuntime Then Exit Sub
+    mInside.TellControls
+    Win32.PostMessageW Handle, 32770, 0, 0         ' WM_APP + 2
+End Sub
+
+Friend Sub Appeared()
+    If mTold Or mInside Is Nothing Or Not OwnShown Then Exit Sub
+    mTold = True
+    mInside.RaiseShow
+End Sub
+
+Friend Property Get TakesTab() As Boolean
+    TakesTab = True
+    If Not mInside Is Nothing Then TakesTab = Not mInside.InvisibleAtRuntime
+End Property
+
+Friend Sub ShownChanged()
+    If mInside Is Nothing Then Exit Sub
+    If mInside.InvisibleAtRuntime Then Exit Sub
+    PutShown
+    If OwnShown Then
+        If FormObject(FormAddress).WasShown Then Appear
+    ElseIf mTold Then
+        mTold = False
+        mInside.RaiseHide
+    End If
+End Sub
+
+' ---------------------------------------------------------------- what the UserControl decides
+
+Friend Property Get IsOn() As Boolean
+    IsOn = True
+    If Not mInside Is Nothing Then IsOn = mInside.IsOn
+End Property
+
+Friend Property Get SeesThrough() As Boolean
+    If Not mInside Is Nothing Then SeesThrough = mInside.SeesThrough
+End Property
+
+Friend Sub Spoil(ByVal R As LongLong, ByVal Back As Boolean, Optional ByVal Kids As Boolean)
+    If Not mInside Is Nothing Then mInside.Spoil R, Back, Kids
+End Sub
+
+Friend Property Get IsContainer() As Boolean
+    IsContainer = mInside.ControlContainer
+End Property
+
+Friend Property Get Units() As Scales
+    Set Units = mInside.Units
+End Property
+
+Friend Sub BoxGone(ByVal Address As LongLong)
+    mInside.BoxGone Address
+End Sub
+
+Friend Function BoxUnder(ByVal X As Long, ByVal Y As Long) As Control
+    Set BoxUnder = mInside.BoxUnder(X, Y)
+End Function
+
+Friend Function MouseX(ByVal Pixels As Long) As Single
+    MouseX = mInside.MouseX(Pixels)
+End Function
+
+Friend Function MouseY(ByVal Pixels As Long) As Single
+    MouseY = mInside.MouseY(Pixels)
+End Function
+
+Friend Function CanFocus() As Boolean
+    If mInside Is Nothing Then Exit Function
+    If mInside.CanGetFocus And Not mInside.InvisibleAtRuntime Then CanFocus = IsOpen()
+End Function
+
+Friend Function HasFocus() As Boolean
+    Dim h As LongLong
+    If Handle = 0 Then Exit Function
+    If FormObject(FormAddress).FocusedAt <> ObjPtr(Me) Then Exit Function        ' (another control may stand on it)
+    h = Win32.GetFocus()
+    If h = Handle Then HasFocus = True Else HasFocus = Win32.IsChild(Handle, h) <> 0
+End Function
+
+Friend Sub Enter(ByVal Back As Boolean)
+    Dim c As Control
+    If Back Then Set c = mInside.LastStop() Else Set c = mInside.FirstStop()
+    If c Is Nothing Then Win32.SetFocus Handle Else c.Enter Back
+End Sub
+
+Friend Sub RaiseEnter()
+    If Not mInside Is Nothing Then mInside.RaiseEnter
+End Sub
+
+Friend Sub RaiseExit()
+    If Not mInside Is Nothing Then mInside.RaiseExit
+End Sub
+
+Friend Sub Leaves()
+    If Not mInside Is Nothing Then mInside.Forget
+End Sub
+
+Friend Function RaiseValidate() As Boolean
+    If mInside.AskInside() Then RaiseValidate = AskValidate()
+End Function
+
+Friend Sub Gather(List() As LongLong, ByRef Count As Long)
+    If mInside Is Nothing Then Exit Sub
+    If OwnShown And IsOn Then mInside.Gather List, Count
+End Sub
+
+Friend Function DeepFocus() As LongLong
+    If Not mInside Is Nothing Then DeepFocus = mInside.DeepFocus()
+    If DeepFocus = 0 Then DeepFocus = ObjPtr(Me)
+End Function
+
+Friend Function HasLetter(ByVal Letter As Long) As Boolean
+    If Not mInside Is Nothing Then HasLetter = InStr(UCase$(mInside.AccessKeys), ChrW$(Letter)) > 0
+End Function
+
+Friend Sub AccessPressed(ByVal Alone As Boolean)
+    Dim done As Boolean, c As UserControl
+    Set c = mInside
+    If c.ForwardFocus Then
+        done = FormOf().FocusNext(Me, False)
+    ElseIf CanFocus() Then
+        If Not HasFocus() Then Enter False
+    End If
+    c.RaiseAccess AscW(LCase$(ChrW$(AccessNow)))
+End Sub
+
+' DefaultCancel: Enter and Esc press it.
+Friend Property Get TakesEnter() As Boolean
+    If mInside Is Nothing Then Exit Property
+    TakesEnter = mInside.DefaultCancel
+    If Not TakesEnter Then TakesEnter = mInside.InsideTakesEnter
+End Property
+
+Friend Sub Press()
+    If mInside.DefaultCancel Then mInside.RaiseAccess 13
+End Sub
+
+Friend Sub PressCancel()
+    If mInside.DefaultCancel Then mInside.RaiseAccess 27
+End Sub
+
+Friend Property Get IsDefault() As Boolean
+    IsDefault = mDefault
+End Property
+
+Friend Property Get IsCancel() As Boolean
+    IsCancel = mCancel
+End Property
+
+Friend Sub NoDefault()
+    mDefault = False
+End Sub
+
+Friend Sub NoCancel()
+    mCancel = False
+End Sub
+
+Friend Sub ShowDefault(ByVal Thick As Boolean)
+    If mInside Is Nothing Or Thick = mThick Then Exit Sub
+    If Not mInside.DefaultCancel Then Exit Sub
+    mThick = Thick
+    mInside.RaiseAmbient "DisplayAsDefault"
+End Sub
+
+Friend Property Get IsThick() As Boolean
+    IsThick = mThick
+End Property
+
+Friend Sub AmbientChanged(ByVal Name As String)
+    If Not mInside Is Nothing Then mInside.RaiseAmbient Name
+End Sub
+
+Friend Property Get MayStandFree() As Boolean
+    MayStandFree = True
+End Property
+
+Friend Property Get DockedAt() As Long
+    DockedAt = mAlign
+End Property
+
+Friend Property Get DockRank() As Long
+    DockRank = mRank
+End Property
+
+' ---------------------------------------------------------------- the members
+
+' The UserControl itself, without what the form adds.
+Public Property Get Object() As Object
+    Ready
+    Set Object = mInside
+End Property
+
+' (Only a UserControl with DefaultCancel has these two, only one with Alignable the third.)
+Public Property Get Default() As Boolean
+    Ready
+    If Not mInside.DefaultCancel Then RaiseNumber 438
+    Default = mDefault
+End Property
+
+Public Property Let Default(ByVal NewDefault As Boolean)
+    Dim old As Control
+    Ready
+    If Not IsRaw Then If Not mInside.DefaultCancel Then RaiseNumber 438
+    If NewDefault = mDefault Then Exit Property
+    If NewDefault Then
+        Set old = FormOf().DefaultButton
+        If Not old Is Nothing Then old.NoDefault
+    End If
+    mDefault = NewDefault
+    If Not FormOf().IsMaking Then FormOf().ShowDefaults
+End Property
+
+Public Property Get Cancel() As Boolean
+    Ready
+    If Not mInside.DefaultCancel Then RaiseNumber 438
+    Cancel = mCancel
+End Property
+
+Public Property Let Cancel(ByVal NewCancel As Boolean)
+    Dim old As Control
+    Ready
+    If Not IsRaw Then If Not mInside.DefaultCancel Then RaiseNumber 438
+    If NewCancel = mCancel Then Exit Property
+    If NewCancel Then
+        Set old = FormOf().CancelButton
+        If Not old Is Nothing Then old.NoCancel
+    End If
+    mCancel = NewCancel
+End Property
+
+Public Property Get Align() As Integer
+    Ready
+    If Not mInside.Alignable Then RaiseNumber 438
+    Align = mAlign
+End Property
+
+Public Property Let Align(ByVal NewAlign As Integer)
+    Ready
+    If Not IsRaw Then If Not mInside.Alignable Then RaiseNumber 438
+    If NewAlign < 0 Or NewAlign > 4 Then RaiseNumber 380
+    If NewAlign = 0 And BoxAddress = FormAddress Then If FormObject(FormAddress).AlignsAll Then Exit Property
+    If NewAlign <> mAlign And NewAlign <> 0 Then mRank = FormObject(FormAddress).NextDock()
+    mAlign = NewAlign
+    If Not IsRaw Then FormOf().DockAll
+End Property
+
+Friend Property Let Negotiate(ByVal NewValue As Boolean)
+End Property

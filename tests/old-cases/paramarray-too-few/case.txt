@@ -1,0 +1,4 @@
+# A parameter before the ParamArray is not Optional (VB6: Argument not optional; at least 1, as the ParamArray takes any number).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = P takes at least 1 argument; 0 are given here.

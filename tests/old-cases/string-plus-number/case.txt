@@ -1,0 +1,4 @@
+# A String variable + a number reads it as a number (0.0.279, VB6; refused until then).
+compiler-exit = 0
+no-message = yes
+program-exit = 2

@@ -1,0 +1,3 @@
+# An argument's expression is worked out before the next argument (VB6: 110100; UBE: 20100).
+compiler-exit = 0
+program-exit = 20100

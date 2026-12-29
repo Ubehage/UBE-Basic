@@ -1,0 +1,5 @@
+# A normal Const is not seen by #If.
+# VB6 (measured 2026-12-23): builds; prints N is unknown, 0
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

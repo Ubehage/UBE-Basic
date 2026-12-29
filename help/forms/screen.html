@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/screen.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Screen - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/screen.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Screen, clipboard and printer</p>
+<header class="page-head"><h1>Screen</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">The screen: its size, its fonts and the active form.</p>
+<!-- body -->
+<section id="overview">
+<p>The <code>Screen</code> object returns the size and resolution of the screen, and the active form and control of the program. It also sets the mouse pointer for all windows of the program. <code>Screen</code> is a <a href="../about/glossary.html#predeclared-object">predeclared object</a> that is available in every program for Windows, including programs without forms.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The <code>Screen</code> object is not yet available on Linux.</p></aside>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Width</code>, <code>Height</code></td><td>Single</td><td>The size of the primary screen in <a href="../about/glossary.html#twip">twips</a>. Read-only.</td></tr>
+<tr><td><code>TwipsPerPixelX</code>, <code>TwipsPerPixelY</code></td><td>Single</td><td>The width and height of a pixel in twips. Read-only.</td></tr>
+<tr><td><code>ActiveForm</code></td><td>Form</td><td>The active form of the program.</td></tr>
+<tr><td><code>ActiveControl</code></td><td>Control</td><td>The control that has the focus on the active form.</td></tr>
+<tr><td><code>MousePointer</code></td><td>Integer</td><td>The shape of the mouse pointer over all windows of the program.</td></tr>
+<tr><td><code>MouseIcon</code></td><td><a href="../forms/stdpicture.html">Picture</a></td><td>A custom mouse pointer, which is used while <code>MousePointer</code> is <code>vbCustom</code> (99).</td></tr>
+<tr><td><code>FontCount</code></td><td>Long</td><td>The number of available fonts. Read-only.</td></tr>
+<tr><td><code>Fonts(index)</code></td><td>String</td><td>The name of a font. <code>index</code> is a Long from 0 to <code>FontCount - 1</code>. Read-only.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Screen size</h3>
+<ul>
+<li>To calculate the size in pixels, divide: <code>Screen.Width / Screen.TwipsPerPixelX</code>.</li>
+<li><code>Width</code> and <code>Height</code> describe only the primary screen, which contains the taskbar. If a form is on another screen, its <code>Left</code> or <code>Top</code> can be negative or greater than the size of the primary screen.</li>
+<li>A pixel is 15 twips at a display scale of 100 %, 12 at 125 % and 10 at 150 %. See <a href="../forms/coordinates.html#pixels">Coordinates</a>.</li>
+</ul>
+<p>To center a form on the screen, set its <code>StartUpPosition</code> property; see <a href="../forms/form.html">Form</a>. The same can be done in code:</p>
+<pre><code>Move (Screen.Width - Width) / 2, (Screen.Height - Height) / 2</code></pre>
+<h3>Active form and control</h3>
+<ul>
+<li><code>ActiveForm</code> and <code>ActiveControl</code> do not change when the user switches to another program.</li>
+<li>If no form is open, both are Nothing, and using their members raises error 91. Test them first: <code>If Not Screen.ActiveControl Is Nothing Then</code>.</li>
+</ul>
+<h3>Mouse pointer</h3>
+<p><code>Screen.MousePointer = vbHourglass</code> displays the wait pointer over all windows of the program during a long operation. Reset it to <code>vbDefault</code> when the operation ends, including when it ends with an error. While the value is not <code>vbDefault</code>, the <code>MousePointer</code> properties of forms and controls have no effect. For the values, see <a href="../forms/mouse-constants.html">Mouse and drag constants</a>.</p>
+<p>To use a pointer from a file, assign it to <code>MouseIcon</code> and set <code>MousePointer</code> to <code>vbCustom</code>:</p>
+<pre><code>Set Screen.MouseIcon = LoadPicture("magnifier.cur")
+Screen.MousePointer = vbCustom</code></pre>
+<h3>Fonts</h3>
+<ul>
+<li>The list is not sorted. A list box with <code>Sorted = True</code> displays it in alphabetical order.</li>
+<li>An index outside the valid range returns an empty string and does not raise an error.</li>
+<li>Names that start with <code>@</code> are variants for vertical text in East Asian languages. Skip them in a list for the user.</li>
+<li>If fonts are installed or removed while the program displays a form, the list is updated.</li>
+</ul>
+<pre><code>For k = 0 To Screen.FontCount - 1
+    If Left$(Screen.Fonts(k), 1) &lt;&gt; "@" Then lstFonts.AddItem Screen.Fonts(k)
+Next</code></pre>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>91</td><td>A member of <code>ActiveForm</code> or <code>ActiveControl</code> was used while the property is Nothing.</td></tr>
+<tr><td>380</td><td><code>MousePointer</code> was set to a value other than 0 to 15 or 99, or <code>MouseIcon</code> to a picture that is not an icon or a pointer.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program writes the size and the display scale of the screen on which it runs.</p>
+<pre data-example="screen"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Wide As Long, High As Long, IsOpen As Boolean
+
+    Console.Show
+    Wide = Screen.Width / Screen.TwipsPerPixelX
+    High = Screen.Height / Screen.TwipsPerPixelY
+    Console.WriteLine "Pixels: " &amp; Wide &amp; " x " &amp; High
+    Console.WriteLine "Scale: " &amp; 1500 / Screen.TwipsPerPixelX &amp; " %"
+    IsOpen = Not Screen.ActiveForm Is Nothing
+    Console.WriteLine "A form is open: " &amp; IsOpen
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="screen" data-varies><code>Pixels: 1920 x 1080
+Scale: 100 %
+A form is open: False</code></pre>
+<p>The first two lines depend on the screen. The last line is always False here, because the program has no form.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/coordinates.html">Coordinates</a><a href="../forms/form.html">Form</a><a href="../forms/mouse-events.html">Mouse events and pointer</a><a href="../forms/stdfont.html">StdFont</a><a href="../forms/printer.html">Printer</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/loadresdata.html">&larr; LoadResData</a><a class="next" href="../forms/clipboard.html">Clipboard &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

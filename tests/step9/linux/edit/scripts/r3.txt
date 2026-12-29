@@ -1,0 +1,54 @@
+make 2000C4 200 400 120 4 \t\t\t\t\t\t\t\t\r\nz\tx
+l CB 3 10 25 40
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0
+make 2000C4 200 400 120 4 \t\t\t\t\t\t\t\t\r\nz\tx
+l CB 2 10 35
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0
+make 2000C4 200 400 120 4 \t\t\t\t\t\t\t\t\r\nz\tx
+l CB 3 10 45 40
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0
+make 2000C4 200 400 120 4 \t\t\t\t\t\t\t\t\r\nz\tx
+l CB 3 30 20 10
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0
+make 2000C4 200 400 120 4 \t\t\t\t\t\t\t\t\r\nz\tx
+l CB 4 10 20 30 37
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0
+make 2000C4 200 400 120 4 \t\t\t\t\t\t\t\t\r\nz\tx
+l CB 2 20 20
+m D6 1 0
+m D6 2 0
+m D6 3 0
+m D6 4 0
+m D6 5 0
+m D6 6 0
+m D6 7 0

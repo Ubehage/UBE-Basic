@@ -1,0 +1,9 @@
+# The compare argument of InStr, StrComp, InStrRev, Replace and Split from any expression (0.0.296; only the
+# constant 0 until then): rounding, text, Empty, Null (94), "x" (13), 2, locale IDs valid and not, and which error
+# comes first. Expected output: VB6's (measured 2026-12-22 on the owner's PC, Danish regional settings), with one line
+# changed: 3000000000 is VB6's error 6 (it reads a 32-bit Long), UBE reads 64 bits and finds no locale: error 5.
+# Linux: the same output (3, 7 and 1033 sort by ca_ES.UTF-8, de_DE.UTF-8 and en_US.UTF-8, which the test scripts
+# make when missing).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/loadresdata.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LoadResData - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/loadresdata.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
+<header class="page-head"><h1>LoadResData</h1><div class="metadata"><span class="badge library">Function</span><span class="badge planned">Not yet implemented</span></div></header>
+<p class="lede">Returns data from the resources of the program.</p>
+<!-- body -->
+<section id="overview">
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read resource files yet.</p></aside>
+<p>Returns the data of any resource in the <a href="../forms/resources.html">resource file</a> of the program, for example a sound, a table or a text file.</p>
+<h3>Syntax</h3>
+<pre class="syntax"><code>LoadResData(id, kind)</code></pre>
+<dl>
+<dt><code>id</code></dt><dd>The number or the name of the data.</dd>
+<dt><code>kind</code></dt><dd>The resource type: a type name that is defined in the resource file, for example <code>"SOUNDS"</code>, or a number from the table below.</dd>
+</dl>
+<p>The return value is a Variant that contains a Byte array with the lower bound 0.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<table>
+<thead><tr><th>Value of <code>kind</code></th><th>Data</th></tr></thead>
+<tbody>
+<tr><td>1, 2, 3</td><td>A single mouse pointer, bitmap or icon, in the stored format.</td></tr>
+<tr><td>4</td><td>A menu.</td></tr>
+<tr><td>5</td><td>A dialog box.</td></tr>
+<tr><td>6</td><td>Strings. Not available here (error 326); use <a href="../forms/loadresstring.html">LoadResString</a>.</td></tr>
+<tr><td>7, 8</td><td>A font directory, a font.</td></tr>
+<tr><td>9</td><td>Shortcut keys.</td></tr>
+<tr><td>10</td><td>User-defined data.</td></tr>
+<tr><td>12, 14</td><td>The directory of the sizes that a mouse pointer or an icon contains.</td></tr>
+</tbody>
+</table>
+<ul>
+<li>To load a bitmap or an icon as a picture, use <a href="../forms/loadrespicture.html">LoadResPicture</a>. <code>LoadResData</code> returns the bytes without a file header.</li>
+<li>The array is a copy. Changing it does not affect the resource.</li>
+</ul>
+<p>To save the data to a file:</p>
+<pre><code>Dim Bytes() As Byte
+
+Bytes = LoadResData("CHIME", "SOUNDS")
+Open "chime.wav" For Binary As #1
+Put #1, , Bytes
+Close #1</code></pre>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>326</td><td>There is no resource of this type with this number or name.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/resources.html">Resource files</a><a href="../forms/loadresstring.html">LoadResString</a><a href="../forms/loadrespicture.html">LoadResPicture</a><a href="../reference/put-file.html">Put #</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/loadrespicture.html">&larr; LoadResPicture</a><a class="next" href="../forms/screen.html">Screen &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

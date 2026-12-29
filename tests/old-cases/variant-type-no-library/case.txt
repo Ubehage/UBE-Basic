@@ -1,0 +1,4 @@
+# A Variant member of a Type with a library that has no Variants module: a message, no crash (0.0.104).
+library = lib
+compiler-exit = 1
+message = {source}(3,8): error: A Variant needs the module Variants

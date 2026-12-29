@@ -1,0 +1,3 @@
+# VarPtr of a name with a dot in a With block is the member's address.
+compiler-exit = 0
+program-exit = 1

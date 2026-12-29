@@ -1,0 +1,6 @@
+# Abs, Fix and Int of a whole number keep its type in a Variant (a Boolean an Integer), as VB6 (measured
+# 2026-12-18); until 0.0.250 they gave a LongLong. Abs(CInt(-32768)): VB6 error 6, UBE widens to a Long (owner,
+# 2026-12-18: no artificial limitations). A LongLong stays one.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,6 @@
+Type=Exe
+Module=Module1; Module1.bas
+Module=Module2; Module2.bas
+Class=Maker; Maker.cls
+ExeName32="Program.exe"
+Name="Program"

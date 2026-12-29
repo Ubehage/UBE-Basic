@@ -1,0 +1,3 @@
+# An array parameter is the caller's array: ReDim and Erase in the callee change it (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 166609

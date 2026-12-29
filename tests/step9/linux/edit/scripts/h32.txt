@@ -1,0 +1,142 @@
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 12 12
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 13 13
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 14 14
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 16 16
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 17 17
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 18 18
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 19 19
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 65 32 0
+b 13 13
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 65 32 0
+b 14 14
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 65 32 0
+b 15 15
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 65 32 0
+b 16 16
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 65 32 0
+b 17 17
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 65 32 0
+b 18 18
+k 46 0 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 13 13
+k 8 8 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 14 14
+k 8 8 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 8 8 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 16 16
+k 8 8 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 17 17
+k 8 8 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 18 18
+k 8 8 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 13 13
+k 65 97 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 14 14
+k 65 97 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 15 15
+k 65 97 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 16 16
+k 65 97 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 17 17
+k 65 97 0
+make 800044 0 154 74 4 World five. mnopqToVAVdefabcdefghijklmnopqrstz
+b 17 17
+k 65 32 0
+b 18 18
+k 65 97 0

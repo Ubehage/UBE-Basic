@@ -1,0 +1,4 @@
+# Another parameter in a default (VB6: Variable not defined).
+compiler-exit = 1
+message = {source}(1,39): error:
+message = is not declared

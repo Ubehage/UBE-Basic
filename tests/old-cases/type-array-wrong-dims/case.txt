@@ -1,0 +1,4 @@
+# VB6: Wrong number of dimensions.
+compiler-exit = 1
+message = {source}(36,5): error:
+message = Wrong number of dimensions

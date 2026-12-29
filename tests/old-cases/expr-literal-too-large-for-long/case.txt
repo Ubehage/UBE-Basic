@@ -1,0 +1,4 @@
+# A number alone that cannot fit in Main is refused at compile time, also with parentheses.
+compiler-exit = 1
+message = {source}(2,11): error:
+message = does not fit in a Long

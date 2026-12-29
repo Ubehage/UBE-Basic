@@ -1,0 +1,83 @@
+== kinds
+  0 Empty False True
+init o1
+  9 Class1 True False False
+term v1
+  9 Nothing True False True
+== set and is
+init o2
+  True True False
+  True
+  still in W
+  x1
+term x1
+== replaced by a number
+init o3
+term v2
+  2
+init o4
+term v3
+  0
+== let copies
+init o5
+  W = V 438
+  9 True
+  N = V 438
+  V + 1 438
+  a & V 438
+  WriteLine V 438
+  V = V 438
+== set from a variant
+  Set Y = V (Class1) 13
+  True
+  Set X = W (5) 424
+  Set X = W (Empty) 424
+  Set X = W (Nothing) 0
+  Nothing
+  Set X = V 0
+  v4
+== parameters
+  v4
+  9 Class1 True
+init o6
+  9 Class1 True
+term p1
+init o7
+  9 Class1 True
+  9 Class1 True
+term p2
+  after byref 9
+  Show W (7) 424
+== function
+init o8
+  Class1
+init o9
+  Class1
+term f2
+  after temp
+term f1
+== arrays
+init o10
+  Class1 True String
+term a1
+  erased 0
+init o11
+init o12
+term d3
+  shrunk
+term d1
+== records
+init o13
+  True
+  still in C
+term b1
+== locals
+init o14
+init o15
+init o16
+locals end
+term lv
+term lw
+term la2
+main end
+term v4

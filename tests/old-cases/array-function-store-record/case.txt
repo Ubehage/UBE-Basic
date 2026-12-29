@@ -1,0 +1,6 @@
+# Storing a whole record into an element of the array of records a Function gives: VB6 refuses it (Only
+# user-defined types defined in public object modules can be coerced ..., measured 2026-12-13), as it does
+# Pairs()(1).A = 5 (array-function-element-record).
+compiler-exit = 1
+message = {source}(13,10): error:
+message = Pairs gives an array of records; an element of it cannot be used where it is made

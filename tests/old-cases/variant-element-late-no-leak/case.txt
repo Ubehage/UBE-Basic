@@ -1,0 +1,5 @@
+# Late-bound stores through Variant elements, 100000 rounds in 16 MB: no object or text is lost (0.0.190).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 16

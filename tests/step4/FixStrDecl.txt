@@ -1,0 +1,10 @@
+tests/step4/FixStrDecl.bas(10): error: the length of a fixed-length String must be 1 to 536870911 (0 is given)
+tests/step4/FixStrDecl.bas(13): error: the length of a fixed-length String must be 1 to 536870911 (536870912 is given)
+tests/step4/FixStrDecl.bas(17): error: the length of a fixed-length String must be a constant (k is not one)
+tests/step4/FixStrDecl.bas(18): error: the length of a fixed-length String must be a whole number
+tests/step4/FixStrDecl.bas(19): error: the length of a fixed-length String must be a whole number
+tests/step4/FixStrDecl.bas(20): error: the length of a fixed-length String must be a constant (Nope is not one)
+tests/step4/FixStrDecl.bas(21): error: the length of a fixed-length String must be a constant (Later is not one)
+tests/step4/FixStrDecl.bas(23): error: the length of a fixed-length String must be 1 to 536870911 (0 is given)
+tests/step4/FixStrDecl.bas(24): error: the length of a fixed-length String must be a constant (k is not one)
+tests/step4/FixStrDecl.bas(29): error: the length of a fixed-length String must be a constant (M is not one)

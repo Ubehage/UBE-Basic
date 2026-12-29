@@ -1,0 +1,7 @@
+# A Currency held in a Variant, or compared with one, against a Double, Single or a String that reads as a number:
+# the other made a Currency as VB6 does (measured 2026-12-24, scratchpad t301\fix2\vb6\q2, the same program with
+# "0,00001" for that PC's comma): Variant 0.00001 equals 0@, past the range larger or smaller with no error; two
+# Variants of which one holds a String: the number is smaller (VC0 < WS). 0.0.301 fix round 1 compared them as Doubles.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

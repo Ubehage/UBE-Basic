@@ -1,0 +1,5 @@
+# A Function's value cannot be set with its module in front (VB6: an error).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,11): error:
+message = only be called

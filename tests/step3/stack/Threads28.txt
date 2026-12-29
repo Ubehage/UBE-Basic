@@ -1,0 +1,7 @@
+caught 90 90
+thread of the system, 262144: 5, deeper than the one before: True True
+thread of the system, 1048576: 10, deeper than the one before: True True
+thread of the system, 4194304: 15, deeper than the one before: True True
+Wait: 28 Out of stack space
+end of Main
+Run-time error 28: Out of stack space

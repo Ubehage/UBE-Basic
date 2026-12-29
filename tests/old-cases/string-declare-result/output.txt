@@ -1,0 +1,8 @@
+hello 5 8
+MIXED CASE mixed
+[] 0
+[] 0
+100000 YYY YYY
+MIXED
+8 variant
+ABC200000

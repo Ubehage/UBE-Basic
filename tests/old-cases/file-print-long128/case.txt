@@ -1,0 +1,5 @@
+# Print # of a Long128 writes it as a number, as a LongLong: a space before a positive one, one after each.
+# 0.0.209 wrote it as text, with neither.
+compiler-exit = 0
+program-exit = 0
+program-file = long128.txt long128-expected.txt

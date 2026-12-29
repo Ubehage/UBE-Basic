@@ -1,0 +1,8 @@
+u01 F
+u1 T
+u00 F
+n00 T
+ovf T
+w16p F
+w32p T
+s1p T

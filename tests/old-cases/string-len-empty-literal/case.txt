@@ -1,0 +1,4 @@
+# Len of an empty literal is 0.
+compiler-exit = 0
+no-message = yes
+program-exit = 7

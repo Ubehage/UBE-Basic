@@ -1,0 +1,3 @@
+# A large array of two dimensions.
+compiler-exit = 0
+program-exit = 120045

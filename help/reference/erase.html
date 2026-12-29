@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/erase.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Erase - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/erase.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Arrays</p>
+<header class="page-head"><h1>Erase</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Clears a fixed array or releases a dynamic array.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Erase name [, name ...]</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>An <a href="../language/arrays.html">array</a>, written without parentheses.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>For a <strong>dynamic</strong> array, <code>Erase</code> releases the memory. The array then has no elements, and using it raises <a href="../tables/error-numbers.html">error 9</a> (Subscript out of range) until <a href="../reference/redim.html">ReDim</a> allocates it again.</li>
+<li>For a <strong>fixed</strong> array, <code>Erase</code> keeps the bounds and resets all elements to 0, <code>""</code>, False, Empty or Nothing. Elements of the type <a href="../reference/fixed-string.html">String * n</a> are filled with <code>Chr(0)</code>.</li>
+<li>Objects that are referred to only by the array are <a href="../objects/lifetime.html">destroyed</a>.</li>
+<li>A <a href="../reference/variant.html">Variant</a> that contains an array can be erased. It then contains an unallocated array. If the Variant does not contain an array, error 13 (Type mismatch) occurs.</li>
+<li><code>Erase</code> has no effect on a dynamic array without elements.</li>
+<li><code>Erase</code> raises error 10 (This array is fixed or temporarily locked) in a <a href="../reference/for-each.html">For Each</a> loop over the same dynamic array, or in a <a href="../reference/with.html">With</a> block on one of its records.</li>
+<li>Local arrays are released automatically when the procedure returns. Use <code>Erase</code> only to release a large array earlier or to reset an array.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program shows the effect of <code>Erase</code> on a fixed and on a dynamic array.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Seats(1 To 3) As String, Waiting() As String
+
+    Console.Show
+    Seats(1) = "Ann": Seats(2) = "Bo"
+    Waiting = Split("Cid Dan Eve")
+
+    Erase Seats, Waiting
+    Console.WriteLine "Seats still go to " &amp; UBound(Seats)
+    Console.WriteLine "Seat 1: [" &amp; Seats(1) &amp; "]"
+
+    On Error Resume Next
+    Console.WriteLine "Waiting goes to " &amp; UBound(Waiting)
+    Console.WriteLine "Waiting: error " &amp; Err.Number
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Seats still go to 3
+Seat 1: []
+Waiting: error 9</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/redim.html">ReDim</a><a href="../language/arrays.html">Arrays</a><a href="../reference/lbound-ubound.html">LBound and UBound</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/redim.html">&larr; ReDim</a><a class="next" href="../reference/array.html">Array &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

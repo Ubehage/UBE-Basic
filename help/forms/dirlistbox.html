@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/dirlistbox.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DirListBox - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/dirlistbox.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>DirListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">A list of folders, displayed as a tree.</p>
+<!-- body -->
+<section id="overview">
+<p>A DirListBox displays a folder tree: the path from the root of the drive to the open folder, and the subfolders of the open folder. The user opens a folder by double-clicking it.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Path</code></td><td>String</td><td>The path of the open folder. Default: the <a href="../about/glossary.html#current-folder">current folder</a> of the program.</td></tr>
+<tr><td><code>List(Index)</code></td><td>String</td><td>The full path of an item. Read-only.</td></tr>
+<tr><td><code>ListCount</code></td><td>Long</td><td>The number of subfolders of the open folder. The folders above it are not counted.</td></tr>
+<tr><td><code>ListIndex</code>, <code>TopIndex</code></td><td>Long</td><td>The index of the selected item and of the first visible item. See <a href="../forms/list-members.html">List members</a>.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Change()</code></td><td>A different folder is opened, and <code>Path</code> changes.</td></tr>
+<tr><td><code>Click()</code></td><td>The user clicks an item or selects one with the keyboard, or the program sets <code>ListIndex</code>. <code>Path</code> does not change.</td></tr>
+<tr><td><code>Scroll()</code></td><td>The list is scrolled.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code>, <code>hWnd</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>Validate</code></td><td>Control the <a href="../about/glossary.html#focus">focus</a> and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code></td><td>Set the colors and a flat or 3D border. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDrag</code>, <code>OLEDragMode</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Indexes of the items</h3>
+<table>
+<thead><tr><th>Index</th><th>Item</th></tr></thead>
+<tbody>
+<tr><td>0 to <code>ListCount - 1</code></td><td>The subfolders of the open folder, sorted.</td></tr>
+<tr><td>-1</td><td>The open folder.</td></tr>
+<tr><td>-2, -3 ...</td><td>The parent folder of the open folder, then its parent folder, and so on up to the root folder. For lower indexes, <code>List</code> returns an empty string.</td></tr>
+</tbody>
+</table>
+<p>When a folder is opened, it is also selected, so <code>ListIndex</code> is -1. If <code>ListIndex</code> is set to <code>ListCount</code> or more, <a href="../tables/error-numbers.html">error 380</a> (Invalid property value) is raised; an index below that of the root folder is ignored.</p>
+<p>A click selects a folder without opening it. <code>Dir1.List(Dir1.ListIndex)</code> returns the path of the selected folder. The keyboard cannot open a folder. To provide this, assign the path of the selected folder to <code>Path</code>, as the Open button in the example does.</p>
+<p>There is no <code>DblClick</code> event. A double-click opens the folder and raises <code>Change</code>.</p>
+<h3>Setting the Path property</h3>
+<ul>
+<li>If the folder does not exist, <a href="../tables/error-numbers.html">error 76</a> (Path not found) is raised.</li>
+<li>A relative path, such as <code>"Music"</code> or <code>".."</code>, is relative to the open folder of the control.</li>
+<li><code>"d:"</code> opens the current folder of that drive. An item of a <a href="../forms/drivelistbox.html">DriveListBox</a> is also accepted.</li>
+<li>Setting <code>Path</code> does not change the current folder of the program. Use <a href="../reference/chdir.html">ChDir</a> for that purpose.</li>
+<li>Assigning the path of the open folder raises no event.</li>
+<li>The list is not updated automatically when folders are created or deleted. Call <code>Refresh</code> to read them again.</li>
+<li><code>Path</code> is the <a href="../about/glossary.html#default-member">default member</a>.</li>
+</ul>
+<p>Hidden folders are not displayed. On Linux, where forms are not yet implemented, a folder will be hidden if its name begins with a period, and paths will contain <code>/</code> instead of <code>\</code>.</p>
+<h3 id="missing">Not yet implemented</h3>
+<p><code>ShowWhatsThis</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This dialog box lets the user select a folder. It displays the open folder and the selected folder, which are different after a single click. The buttons Open and Up make it possible to use the list with the keyboard.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FFolder.Show
+End Sub</code></pre>
+<p class="file-name">FFolder.frm</p>
+<pre data-example="main" data-file="FFolder.frm"><code>VERSION 5.00
+Begin VB.Form FFolder
+   Caption         =   "Select a folder"
+   ClientHeight    =   4200
+   ClientWidth     =   5400
+   StartUpPosition =   2
+   Begin VB.DirListBox dirAll
+      Height          =   2700
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3240
+   End
+   Begin VB.CommandButton cmdOpen
+      Caption         =   "&amp;Open"
+      Height          =   375
+      Left            =   3720
+      TabIndex        =   1
+      Top             =   240
+      Width           =   1440
+   End
+   Begin VB.CommandButton cmdUp
+      Caption         =   "&amp;Up"
+      Height          =   375
+      Left            =   3720
+      TabIndex        =   2
+      Top             =   720
+      Width           =   1440
+   End
+   Begin VB.CommandButton cmdOK
+      Caption         =   "OK"
+      Default         =   -1
+      Height          =   375
+      Left            =   3720
+      TabIndex        =   3
+      Top             =   1200
+      Width           =   1440
+   End
+   Begin VB.Label lblOpen
+      Height          =   255
+      Left            =   240
+      TabIndex        =   4
+      Top             =   3120
+      Width           =   4920
+   End
+   Begin VB.Label lblSelected
+      Height          =   495
+      Left            =   240
+      TabIndex        =   5
+      Top             =   3480
+      Width           =   4920
+   End
+End
+Attribute VB_Name = "FFolder"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    dirAll.Path = Environ$("SystemRoot")
+    ShowPaths
+End Sub
+
+Private Sub dirAll_Click()          ' another item is selected
+    ShowPaths
+End Sub
+
+Private Sub dirAll_Change()         ' another folder is open
+    ShowPaths
+End Sub
+
+Private Sub cmdOpen_Click()
+    dirAll.Path = dirAll.List(dirAll.ListIndex)
+End Sub
+
+Private Sub cmdUp_Click()
+    dirAll.Path = ".."              ' relative to the open folder
+End Sub
+
+Private Sub cmdOK_Click()
+    MsgBox "You selected " &amp; dirAll.List(dirAll.ListIndex)
+    Unload Me
+End Sub
+
+Private Sub ShowPaths()
+    lblOpen.Caption = "Open: " &amp; dirAll.Path &amp; " (" &amp; _
+        dirAll.ListCount &amp; " subfolders)"
+    lblSelected.Caption = "Selected: " &amp; dirAll.List(dirAll.ListIndex)
+    cmdUp.Enabled = dirAll.List(-2) &lt;&gt; ""       ' "": no parent folder
+End Sub</code></pre>
+<p>The list displays the Windows folder and its subfolders. Click a subfolder: only the line "Selected" changes. Double-click it, or click Open: the subfolder is opened, and the line "Open" displays its path and the number of its subfolders.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drivelistbox.html">DriveListBox</a><a href="../forms/filelistbox.html">FileListBox</a><a href="../reference/dir.html">Dir</a><a href="../reference/curdir.html">CurDir</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/drivelistbox.html">&larr; DriveListBox</a><a class="next" href="../forms/filelistbox.html">FileListBox &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

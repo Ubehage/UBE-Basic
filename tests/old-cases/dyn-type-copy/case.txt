@@ -1,0 +1,4 @@
+# Copying a record copies its dynamic arrays, also those in records in them (VB6, measured 2026-12-09); a
+# record copied to itself, one from a Function, and ReDim through a ByRef record.
+compiler-exit = 0
+program-exit = 18092299

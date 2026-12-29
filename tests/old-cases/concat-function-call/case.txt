@@ -1,0 +1,4 @@
+# Calls inside & are made left to right, once each.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

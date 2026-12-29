@@ -1,0 +1,5 @@
+# -string-constant-limit followed by something that is not a whole number of characters (12x; after the review of
+# 0.0.295).
+arguments = {source} {output} -string-constant-limit 12x
+compiler-exit = 2
+message = Error: -string-constant-limit needs a number of characters after it, from 1 to 2147483642.

@@ -1,0 +1,6 @@
+# Classes, step 1a: three million objects made and ended, and a million references added and taken away, with
+# a String field each; every Class_Terminate runs, and it is quick (class-many-memory: nothing is left over).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

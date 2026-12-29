@@ -1,0 +1,4 @@
+# A source name longer than Windows allows: a message, no crash.
+source = long-name
+compiler-exit = 2
+message = {source}

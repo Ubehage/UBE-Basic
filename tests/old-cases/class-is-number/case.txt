@@ -1,0 +1,4 @@
+# Is with a number (VB6: Type mismatch).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,11): error: Is compares two objects (X Is Y, X Is Nothing); this is no object (VB6: Type mismatch).

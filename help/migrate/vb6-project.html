@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/vb6-project.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Moving a VB6 project - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/vb6-project.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from VB6</p>
+<header class="page-head"><h1>Moving a VB6 project</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Build an existing .vbp project with UBE, step by step.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE can build a VB6 project directly: the compiler reads the <code>.vbp</code> file and the <code>.bas</code>, <code>.cls</code>, <code>.frm</code> and <code>.frx</code> files. This page describes how to build an existing project for the first time and check the result. The features that UBE does not yet support are listed at <a href="#missing">the end of the page</a>.</p>
+</section>
+<section id="copy"><h2>Step 1: Copy the project</h2>
+<p>Copy the whole project folder and work with the copy. Keep the original, so that you can compare the results of both programs in step 6.</p>
+<p>You can also continue to use the same files with VB6. Enclose code that is meant for only one of the compilers in <a href="../reference/conditional-if.html">#If UBE Then</a> and <code>#Else</code>.</p>
+</section>
+<section id="main"><h2>Step 2: Add Sub Main</h2>
+<p>A UBE program starts in <code>Sub Main</code>. A form cannot be the startup object. If the project starts with a form, the compiler reports this error:</p>
+<pre class="plain"><code>Tax.vbp(6): error: a program starts in Sub Main, not in Form1: write
+Startup="Sub Main" and, in a module, Sub Main with the lines Form1.Show
+and End Sub</code></pre>
+<p>To correct it:</p>
+<ol>
+<li>Add a <code>Sub Main</code> that shows the form to a standard module. If the project has no suitable module, create a new file, for example <code>Start.bas</code>:
+<pre><code>Attribute VB_Name = "Start"
+Option Explicit
+
+Sub Main()
+    Form1.Show
+End Sub</code></pre></li>
+<li>Open the <code>.vbp</code> file in a text editor.</li>
+<li>If you created a new module, add a <code>Module=</code> line for it.</li>
+<li>Change the <code>Startup=</code> line from the name of the form to <code>"Sub Main"</code>. The two lines are now:
+<pre class="plain"><code>Module=Start; Start.bas
+Startup="Sub Main"</code></pre></li>
+</ol>
+<p>As in VB6, the program continues to run after <code>Main</code> has returned until all forms are closed.</p>
+</section>
+<section id="build"><h2>Step 3: Build the project</h2><p>Run the compiler with the project file and the name of the program:</p>
+<pre class="plain"><code>ube Tax.vbp Tax.exe</code></pre>
+<p>The first build of a large project can report many errors. Each message contains the file, the line and the cause. The compiler reports only the first error of each procedure and then continues with the next procedure. After you have corrected these errors, the next build may therefore report others.</p>
+</section>
+<section id="correct"><h2>Step 4: Correct the compiler errors</h2>
+<p>These messages are typical of VB6 projects:</p>
+<table>
+<tr><th>Message</th><th>Solution</th></tr>
+<tr><td><code>Left is a function; a variable cannot have the same name</code></td><td>Rename the variable, for example to <code>LeftSide</code>.</td></tr>
+<tr><td><code>AddressOf gives a LongPtr, too big for Long</code></td><td>Declare the variable or parameter <code>As LongPtr</code>. See <a href="../migrate/declares.html">Declare statements in 64-bit programs</a>.</td></tr>
+<tr><td><code>unknown type Data</code>, <code>unknown type OLE</code></td><td>The control is not yet implemented. Remove it from the form.</td></tr>
+<tr><td><code>unknown type MSComctlLib.ListView</code></td><td>The form contains an OCX control. Replace it with a <a href="../forms/controls.html">standard control</a>.</td></tr>
+<tr><td><code>Form1 has no member ShowWhatsThis</code>, <code>unknown procedure LoadResString</code></td><td>The member or function is not yet implemented. Remove the statement.</td></tr>
+<tr><td><code>unknown type Dictionary</code></td><td>Type libraries are not yet supported. Use <code>As Object</code> and <a href="../reference/createobject.html">CreateObject</a>.</td></tr>
+<tr><td><code>UserControl files are not supported yet</code></td><td>Remove this part of the project for now.</td></tr>
+<tr><td><code>x is not declared</code> (a warning)</td><td>Declare the variable. Check the spelling first, because the name may be a typing error that VB6 never reported.</td></tr>
+</table>
+<p>The following program works in VB6, but causes the first of these errors in UBE:</p>
+<pre data-example="main" data-fails="the name of a function"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Year As Long
+
+    Console.Show
+    Year = 2026
+    Console.WriteLine "Happy " &amp; Year
+End Sub</code></pre>
+<h3 id="says">Compiler error</h3>
+<pre class="output" data-output="main"><code>Example.bas(5): error: Year is a function; a variable cannot have the same name</code></pre>
+</section>
+<section id="search"><h2>Step 5: Check code that the compiler cannot check</h2>
+<p>Some code can be built without errors, but behaves differently in a 64-bit program or depends on the regional settings. Search the source files for the following:</p>
+<table>
+<tr><th>Search for</th><th>Check</th></tr>
+<tr><td><code>Declare</code></td><td>Check every declaration. A handle that is stored in a <code>Long</code> may work in one run of the program and fail in another. See <a href="../migrate/declares.html">Declare statements in 64-bit programs</a>.</td></tr>
+<tr><td><code>Len(</code> with a record</td><td>If the size is passed to a Windows function, use <code>LenB</code>.</td></tr>
+<tr><td><code>CStr</code>, <code>CDate</code>, <code>CDbl</code>, <code>Val</code>, and <code>&amp;</code> with numbers and dates</td><td>Determine whether the string is read by a person or by a program. See <a href="../migrate/text-dates.html">String and date differences from VB6</a>.</td></tr>
+<tr><td><code>Open</code></td><td>Determine which other programs read the file. See <a href="../migrate/files.html">Files created by VB6</a>.</td></tr>
+<tr><td><code>On Error GoTo</code> that is meant to handle error 6</td><td>Intermediate results of whole-number calculations no longer overflow, so the error may not occur. See <a href="../migrate/numbers.html">Numeric differences from VB6</a>.</td></tr>
+<tr><td><code>Hex$</code> and <code>TypeName</code> of a calculation</td><td>The result of the calculation is now a LongLong.</td></tr>
+</table>
+</section>
+<section id="compare"><h2>Step 6: Compare the results</h2>
+<ol>
+<li>Run the VB6 program and the UBE program with the same data.</li>
+<li>Let both programs write their results to files.</li>
+<li>Compare the files.</li>
+</ol>
+<p>Start with the parts of the program that perform calculations, because their results are the easiest to compare. To see the output of <code>Debug.Print</code>, create a <a href="../compiler/debug-builds.html">debug build</a>.</p>
+</section>
+<section id="ube"><h2>Step 7: Create a .ube project file</h2>
+<p>This step is optional, because UBE can continue to use the <code>.vbp</code> file. A <code>.ube</code> file has the same format and can also contain lines that VB6 does not support, such as <code>Console=Yes</code>. See <a href="../compiler/project-files.html">Project files</a>.</p>
+</section>
+<section id="missing"><h2>Not yet supported</h2>
+<ul>
+<li><strong>Forms</strong> are supported only on Windows. All standard controls except <code>Data</code> and <code>OLE</code> are implemented, as are control arrays, menus, MDI forms, drawing, pictures, drag and drop, the Clipboard and the printer.</li>
+<li><strong>OCX controls</strong>, such as ListView, CommonDialog or MSFlexGrid, cause a compiler error. For the dialog boxes of CommonDialog, call the functions of Windows with <a href="../reference/declare.html">Declare</a>.</li>
+<li><strong>Data binding, DDE for controls and What's This help</strong> are not yet implemented.</li>
+<li><strong><code>Reference=</code> and <code>Object=</code> lines</strong> are ignored without a message. A class from such a library is then reported as an unknown type.</li>
+<li><strong><code>ResFile32=</code></strong> is also ignored without a message, so the program does not contain the resources.</li>
+<li><strong>ActiveX DLLs, EXEs and controls</strong> cannot be built. Note that a project with <code>Type=OleDll</code> builds an ordinary program, without a message.</li>
+</ul>
+<p><a href="../about/status.html">Implementation status</a> lists the state of all features. If a large program requires many missing features, convert the modules and classes that perform calculations first. You can use them in a console program until the other features are available.</p>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Build the smallest of your VB6 projects.</li>
+<li>Write a console program that uses one module of a large project, and check its results.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../migrate/vb6-differences.html">Differences from VB6</a><a href="../compiler/project-files.html">Project files</a><a href="../tables/project-lines.html">Project file lines</a><a href="../tables/compiler-messages.html">Common compiler errors</a><a href="../forms/startup.html">Showing the first form</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/vb6-differences.html">&larr; Differences from VB6</a><a class="next" href="../migrate/numbers.html">Numeric differences from VB6 &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

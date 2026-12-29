@@ -1,0 +1,7 @@
+# Classes, step 1a: as class-many, in a job that lets the program commit only 64 MB: an object that was not
+# given back (3 million of 40 bytes and a String) would make New fail with error 7, and Main returns 1 then.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 64
+# A console program (Console=Yes, since 0.0.130): it runs with no window at all.

@@ -1,0 +1,4 @@
+# Dynamic arrays of every whole-number type and Boolean, several in one ReDim; a value outside the elements
+# type is error 6 and the element is kept.
+compiler-exit = 0
+program-exit = 2

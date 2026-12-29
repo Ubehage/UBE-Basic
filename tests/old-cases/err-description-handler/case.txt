@@ -1,0 +1,4 @@
+# Err.Description in an error handler, as the compiler's own Sub Main reads it; Resume clears Err.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

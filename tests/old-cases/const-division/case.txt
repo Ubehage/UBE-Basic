@@ -1,0 +1,3 @@
+# Division in constants as in VB6: \ cuts toward 0, Mod has the sign of the left side.
+compiler-exit = 0
+program-exit = 100

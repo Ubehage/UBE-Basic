@@ -1,0 +1,3 @@
+# Valid UTF-8 without the mark.
+compiler-exit = 0
+program-exit = 42

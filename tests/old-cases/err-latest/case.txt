@@ -1,0 +1,3 @@
+# Err holds the latest error.
+compiler-exit = 0
+program-exit = 11

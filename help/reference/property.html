@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/property.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Property procedures - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/property.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Procedures</p>
+<header class="page-head"><h1>Property procedures</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declare a property with Property Get, Let and Set.</p>
+<!-- body -->
+<section id="overview">
+<p>A property is used like a variable, but reading it or assigning to it executes a procedure.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>[Public | Private | Friend] [Static] Property Get name ([parameters]) [As type]
+    [statements]
+    name = value
+End Property
+
+[Public | Private | Friend] [Static] Property Let name ([parameters,] newValue)
+    [statements]
+End Property
+
+[Public | Private | Friend] [Static] Property Set name ([parameters,] newObject)
+    [statements]
+End Property</code></pre>
+<dl>
+<dt><code>Property Get</code></dt><dd>Runs when the property is read. It returns a value in the same way as a <a href="../reference/function.html">Function</a>.</dd>
+<dt><code>Property Let</code></dt><dd>Runs when a value is assigned: <code>Box.Width = 5</code>.</dd>
+<dt><code>Property Set</code></dt><dd>Runs when an object reference is assigned: <code>Set Box.Owner = Someone</code>.</dd>
+<dt><code>newValue</code>, <code>newObject</code></dt><dd>The last parameter, which receives the assigned value or reference.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Declare only the procedures that you need. A property with only a <code>Property Get</code> is read-only.</li>
+<li>Any other parameters must be identical in all procedures of the property: <code>Property Get Price(ByVal Item As String)</code> and <code>Property Let Price(ByVal Item As String, ByVal NewPrice As Currency)</code>. The type of the new value must be the return type of <code>Property Get</code>.</li>
+<li>Properties are normally declared in <a href="../objects/classes.html">classes</a>, but a standard module can also contain them.</li>
+<li>To reject an invalid value, raise an error with <a href="../reference/err.html">Err.Raise</a> in <code>Property Let</code>.</li>
+<li><a href="../reference/exit.html">Exit Property</a> returns from the procedure before <code>End Property</code>.</li>
+<li>If a property would only store and return a value, a <a href="../reference/public.html">Public</a> variable in the class has the same effect with a single line.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The class in this program represents a thermostat that limits its temperature to the range from 5 to 30 degrees. A read-only property returns the temperature in Fahrenheit, which is calculated each time it is read.</p>
+<p class="file-name">Thermostat.cls</p>
+<pre data-example="main" data-file="Thermostat.cls"><code>Option Explicit
+
+Private mDegrees As Double
+
+Public Property Get Degrees() As Double
+    Degrees = mDegrees
+End Property
+
+Public Property Let Degrees(ByVal NewDegrees As Double)
+    If NewDegrees &lt; 5 Then NewDegrees = 5
+    If NewDegrees &gt; 30 Then NewDegrees = 30
+    mDegrees = NewDegrees
+End Property
+
+' No Property Let: the property is read-only
+Public Property Get Fahrenheit() As Double
+    Fahrenheit = mDegrees * 9 / 5 + 32
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Bedroom As New Thermostat
+
+    Console.Show
+    Bedroom.Degrees = 18                 ' runs Property Let
+    Console.WriteLine Bedroom.Degrees &amp; " C = " &amp; _
+        Bedroom.Fahrenheit &amp; " F"        ' runs Property Get
+    Bedroom.Degrees = 90
+    Console.WriteLine "Asked for 90, got " &amp; Bedroom.Degrees
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>18 C = 64.4 F
+Asked for 90, got 30</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/properties.html">Lesson: Properties</a><a href="../objects/members.html">Methods and properties</a><a href="../objects/default-members.html">Default members</a><a href="../reference/set.html">Set</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/ismissing.html">&larr; IsMissing</a><a class="next" href="../language/errors.html">How errors work &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

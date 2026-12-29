@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/image.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Image - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/image.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>Image</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Displays a picture with few resources.</p>
+<!-- body -->
+<section id="overview">
+<p>An Image displays a picture. It needs fewer resources than a <a href="../forms/picturebox.html">PictureBox</a> and can stretch the picture, but it cannot be drawn on, contain other controls or have the focus.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="../forms/image.html#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Picture</code></td><td><a href="../forms/stdpicture.html">Picture</a></td><td>The displayed picture. Load it with <a href="../forms/loadpicture.html">LoadPicture</a>.</td></tr>
+<tr><td><code>Stretch</code></td><td>Boolean</td><td>False (default): the control is resized to fit the picture. True: the picture is stretched to fit the control.</td></tr>
+<tr><td><code>BorderStyle</code></td><td>Integer</td><td>0 (default): no border. 1: a border.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Click()</code>, <code>DblClick()</code></td><td>The user clicks or double-clicks the control.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>Appearance</code></td><td>Sets a flat or a 3D border. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MouseEnter</code>, <code>MouseLeave</code>, <code>MouseWheel</code>, <code>MouseTilt</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDrag</code>, <code>OLEDragMode</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>WhatsThisHelpID</code></td><td>Display a tooltip and provide help on the control. The help topic is stored, but has no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>imgLogo.Picture = LoadPicture("logo.png")</code> displays a picture file, and <code>LoadPicture()</code> without a file name removes the picture. The control keeps its size then. <code>Picture</code> is the <a href="../about/glossary.html#default-member">default member</a>.</li>
+<li>The form is visible through the transparent parts of an icon, a GIF or a PNG picture.</li>
+<li>If <code>Stretch</code> is False, each assignment to <code>Picture</code> changes <code>Width</code> and <code>Height</code>. If you change the size afterward, a control that is too small displays only a part of the picture.</li>
+<li><code>Stretch</code> does not preserve the proportions of the picture. To avoid distortion, set its <code>Width</code> and <code>Height</code> to the same ratio as those of the picture. The example on the page <a href="../forms/loadpicture.html#example">LoadPicture</a> calculates it.</li>
+<li>A stretched picture is not smoothed, so enlarged pictures show visible pixels.</li>
+<li>Because an Image raises <code>Click</code> and supports transparency, it can be used as a simple picture button.</li>
+<li>The form draws the control itself, so it is always behind the windowed controls. See <a href="../forms/controls.html">Overview of controls</a>.</li>
+<li>Setting <code>BorderStyle</code> to a value other than 0 or 1 raises error 380.</li>
+</ul>
+<h3 id="missing">Not yet implemented</h3>
+<p><code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code>, which bind the control to a field of a database record (<a href="../forms/data-members.html">Data binding members</a>), and <code>ShowWhatsThis</code> (<a href="../forms/help-members.html">Help members</a>).</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays three small flags. A click on a flag displays it enlarged. The program needs no picture files: it draws each flag in a hidden <a href="../forms/picturebox.html">PictureBox</a> and assigns the drawing to an Image. The small flags are a <a href="../forms/control-arrays.html">control array</a>.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="flags" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FFlags.Show
+End Sub</code></pre>
+<p class="file-name">FFlags.frm</p>
+<pre data-example="flags" data-file="FFlags.frm"><code>VERSION 5.00
+Begin VB.Form FFlags
+   Caption         =   "Flags"
+   ClientHeight    =   3600
+   ClientWidth     =   4800
+   StartUpPosition =   2
+   Begin VB.PictureBox picDraw
+      AutoRedraw      =   -1
+      BorderStyle     =   0
+      Height          =   840
+      Left            =   0
+      ScaleMode       =   3
+      TabIndex        =   0
+      Top             =   0
+      Visible         =   0
+      Width           =   1110
+   End
+   Begin VB.Image imgSmall
+      Height          =   630
+      Index           =   0
+      Left            =   240
+      Stretch         =   -1
+      Top             =   240
+      Width           =   840
+   End
+   Begin VB.Image imgSmall
+      Height          =   630
+      Index           =   1
+      Left            =   240
+      Stretch         =   -1
+      Top             =   1080
+      Width           =   840
+   End
+   Begin VB.Image imgSmall
+      Height          =   630
+      Index           =   2
+      Left            =   240
+      Stretch         =   -1
+      Top             =   1920
+      Width           =   840
+   End
+   Begin VB.Image imgLarge
+      BorderStyle     =   1
+      Height          =   2310
+      Left            =   1440
+      Stretch         =   -1
+      Top             =   240
+      Width           =   3080
+   End
+   Begin VB.Label lblCountry
+      Alignment       =   2
+      Height          =   375
+      Left            =   1440
+      TabIndex        =   1
+      Top             =   2880
+      Width           =   3080
+   End
+End
+Attribute VB_Name = "FFlags"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    DrawFlag 0, "Denmark", RGB(200, 16, 46), vbWhite
+    DrawFlag 1, "Sweden", RGB(0, 90, 160), RGB(255, 205, 0)
+    DrawFlag 2, "Finland", vbWhite, RGB(0, 47, 108)
+    imgSmall_Click 0
+End Sub
+
+Private Sub DrawFlag(ByVal Number As Integer, ByVal Country As String, _
+    ByVal Field As Long, ByVal Cross As Long)
+
+    ' Draw the flag in the hidden PictureBox, in pixels
+    picDraw.Line (0, 0)-(74, 56), Field, BF
+    picDraw.Line (24, 0)-(31, 56), Cross, BF
+    picDraw.Line (0, 24)-(74, 31), Cross, BF
+    ' The Image gets a copy of the drawing
+    Set imgSmall(Number).Picture = picDraw.Image
+    imgSmall(Number).ToolTipText = Country
+End Sub
+
+Private Sub imgSmall_Click(Index As Integer)
+    Set imgLarge.Picture = imgSmall(Index).Picture
+    lblCountry.Caption = imgSmall(Index).ToolTipText
+End Sub</code></pre>
+<p>The window displays the flags of Denmark, Sweden and Finland on the left and the flag of Denmark enlarged on the right. Click another flag: the large picture and the name below it change. If the mouse pointer rests on a small flag, a tooltip displays the name of the country.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/picturebox.html">PictureBox</a><a href="../forms/stdpicture.html">StdPicture</a><a href="../forms/loadpicture.html">LoadPicture</a><a href="../forms/paintpicture.html">PaintPicture</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/picturebox.html">&larr; PictureBox</a><a class="next" href="../forms/shape.html">Shape &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

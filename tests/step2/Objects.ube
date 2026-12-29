@@ -1,0 +1,8 @@
+Type=Exe
+Module=Main; Main.bas
+Class=Counter; Counter.cls
+Class=Shape; Shape.cls
+Class=Square; Square.cls
+Class=Noisy; Noisy.cls
+Name="Objects"
+Console=Yes

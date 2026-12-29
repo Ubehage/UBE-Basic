@@ -1,0 +1,3 @@
+# An Integer has a sign: PeekInteger of &HFFFF is -1.
+compiler-exit = 0
+program-exit = 9

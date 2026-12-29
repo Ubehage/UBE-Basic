@@ -1,0 +1,3 @@
+# VB6 (measured): VarPtr of a ByRef parameter is the address of the caller's variable.
+compiler-exit = 0
+program-exit = 1

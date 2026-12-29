@@ -1,0 +1,3 @@
+# String arrays have bounds like other arrays, Option Base and several dimensions included.
+compiler-exit = 0
+program-exit = 3

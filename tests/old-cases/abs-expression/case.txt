@@ -1,0 +1,4 @@
+# Abs of an expression (VB6: 12).
+compiler-exit = 0
+no-message = yes
+program-exit = 12

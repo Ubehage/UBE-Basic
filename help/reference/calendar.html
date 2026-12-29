@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/calendar.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Calendar - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/calendar.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Calendar</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns or sets the calendar that the date functions use.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Calendar
+Calendar = newCalendar</code></pre>
+<dl>
+<dt><code>newCalendar</code></dt><dd><code>vbCalGreg</code> (0) for the Gregorian calendar, which is the default, or <code>vbCalHijri</code> (1) for the Hijri calendar.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<p>The setting does not change stored <a href="../reference/date-type.html">Date</a> values. It determines which year, month and day a value is converted to and from.</p>
+<ul>
+<li>With <code>vbCalHijri</code>, <a href="../reference/dateserial.html">DateSerial</a>, <a href="../reference/year-month-day.html">Year, Month and Day</a>, <a href="../reference/dateadd.html">DateAdd</a>, <a href="../reference/datediff.html">DateDiff</a>, <a href="../reference/datepart.html">DatePart</a>, <a href="../reference/cdate.html">CDate</a>, <a href="../reference/format.html">Format</a> and conversions between dates and strings use Hijri years, months and days. Month names are in Arabic.</li>
+<li>UBE uses the arithmetic Hijri calendar, in which the months have a fixed length of 29 or 30 days. The official calendar of a country can differ from it by one or two days.</li>
+<li>Each <a href="../threads/index.html">thread</a> has its own setting. Every thread starts with the Gregorian calendar.</li>
+<li>Any value other than 0 and 1 raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument).</li>
+<li>Date literals such as <code>#2026-12-28#</code> are always Gregorian.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints a date in both calendars and finds the first day of a Hijri year. It then restores the Gregorian calendar, because the setting affects all subsequent date operations.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Today As Date, NewYear As Date
+
+    Console.Show
+    Today = #2026-12-28#
+    Console.WriteLine "Gregorian: " &amp; Today
+    Calendar = vbCalHijri
+    Console.WriteLine "Hijri:     " &amp; Today
+    Console.WriteLine "The Hijri year is " &amp; Year(Today)
+    NewYear = DateSerial(1448, 1, 1)
+    Calendar = vbCalGreg
+    Console.WriteLine "The year 1448 began on " &amp; NewYear
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Gregorian: 2026-12-28
+Hijri:     1448-07-19
+The Hijri year is 1448
+The year 1448 began on 2026-06-16</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/date-type.html">Date</a><a href="../reference/dateserial.html">DateSerial</a><a href="../reference/year-month-day.html">Year, Month and Day</a><a href="../reference/date-constants.html">Date constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/weekdayname.html">&larr; WeekdayName</a><a class="next" href="../reference/date-constants.html">Date constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

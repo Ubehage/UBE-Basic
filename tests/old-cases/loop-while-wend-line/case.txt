@@ -1,0 +1,3 @@
+# While ... Wend on one line (VB6: 5).
+compiler-exit = 0
+program-exit = 5

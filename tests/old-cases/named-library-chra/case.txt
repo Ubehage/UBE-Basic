@@ -1,0 +1,4 @@
+# A named argument to ChrA, one of UBE's own functions (not VB6's), is refused.
+compiler-exit = 1
+message = {source}(3,12): error:
+message = A named argument (Code:=) can be given only to a Sub or Function of the program, a Declare or one of VB6's library functions, not to ChrA; give the arguments in order (VB6: Named arguments not allowed for an array; UBE's own functions do not take them yet).

@@ -1,0 +1,5 @@
+# An error in a class's method with no handler and no Resume Next leaves it, also through a With block: the rest does
+# not run, and the caller's statement fails, its target kept (VB6, 0.0.300; before: the method went on).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 100

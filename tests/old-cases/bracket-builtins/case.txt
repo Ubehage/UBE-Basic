@@ -1,0 +1,5 @@
+# Built-in functions in brackets: VB6 takes 92 of them ([CInt], [Len], [IsArray], [Join]...; measured for 122
+# built-ins 2026-12-17). The expected output is VB6's.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

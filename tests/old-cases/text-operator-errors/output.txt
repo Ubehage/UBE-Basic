@@ -1,0 +1,34 @@
+X + I error 13
+E + I error 13
+" " + 0 error 13
+X = I error 13
+Not X error 13
+-X error 13
+X * C error 13
+X \ I error 13
+"True" + 1 error 13
+"True" = 1 error 13
+"1,5" + 0 error 13
+"(5)" + 0 error 13
+"5-" + 0 error 13
+"1e400" + 0 error 6
+"abc" = True error 13
+"" = True error 13
+side called
+X + Side() error 13
+side called
+Side() + X error 13
+side called
+X = Side() error 13
+V 5 err 13
+D 9 err 13
+Txt() * 2 Double 42
+Left$("123", 2) + 1 Double 13
+(X & "1") + 1 error 13
+("1" & "2") + 1 Double 13
+A(1) * A(1) Double 49
+R.Text - 1 Double 7
+K / 8 Double 5
+G + Change() Double 13
+Change() + G Double 101
+D 3

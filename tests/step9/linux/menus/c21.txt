@@ -1,0 +1,20 @@
+g|keys|f10 dn mv:A.4 ld lu ldd lu mv:bar.1
+h|keys|f10 mv:bar.0 ld lu ldd lu mv:bar.1
+i|keys|f10 mv:bar.1 ld lu ldd lu mv:bar.1
+j|keys|f10 mv:bar.2 ld lu ldd lu mv:bar.1
+k|track 150,150,256 B|mv:B.0 ld lu ldd lu
+l|track 150,150,256 A2|dn mv:A2.1 up
+m|track 150,150,256 A|mv:A.0 rt lf rt
+2n|track 150,150,256 T|'f
+2o|track 150,150,256 T|'s
+2p|track 150,150,256 T|'l
+2q|track 150,150,256 S|'1
+2r|track 150,150,256 S|'b
+2s|track 150,150,256 T|mv:T.0 'f
+2t|track 150,150,256 T|'t
+2u|keys|f10 's
+2v|keys|f10 'l
+2w|keys|f10 'a
+2x|keys|f10 'o
+y|keys|f10 mv:bar.0 ld mv:bar.2 lu
+z|keys|f10 dn mv:A.0 ld mv:A.6 lu

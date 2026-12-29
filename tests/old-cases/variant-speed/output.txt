@@ -1,0 +1,14 @@
+max: 3 2147483647
+min: 3 -2147483648
+minus: 3 -2147483553
+times: 3 2147483580
+and: 3 0
+or: 3 -47
+xor: 3 2147483647
+negative and: 3 209
+len: 3 6
+len empty: 3 0
+len long: 3 5
+integer: 3 2147483647
+bool: 2 46
+fast: 167424

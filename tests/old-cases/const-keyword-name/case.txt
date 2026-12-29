@@ -1,0 +1,4 @@
+# A keyword cannot be the name of a constant.
+compiler-exit = 1
+message = {source}(1,7): error:
+message = keyword

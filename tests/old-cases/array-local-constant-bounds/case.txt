@@ -1,0 +1,3 @@
+# A local constant above the Dim; UBound with a constant dimension.
+compiler-exit = 0
+program-exit = 43

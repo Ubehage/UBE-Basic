@@ -1,0 +1,5 @@
+Type=Exe
+Module=StopMain; StopMain.bas
+Class=Loud; Loud.cls
+Name="StopTest"
+Console=Yes

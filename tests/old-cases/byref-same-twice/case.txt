@@ -1,0 +1,3 @@
+# One variable passed twice is changed through both (VB6: Two X, X makes 12).
+compiler-exit = 0
+program-exit = 12

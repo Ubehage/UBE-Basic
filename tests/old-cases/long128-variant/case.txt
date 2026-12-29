@@ -1,0 +1,4 @@
+# A Long128 in a Variant: VarType 128 (vbLong128), TypeName, text, copy and overwrite, reading it back,
+# arithmetic (Long128 when one is; beyond it a Double), \ And Abs, comparisons, a LongLong too small (error 6).
+compiler-exit = 0
+program-exit = 32767

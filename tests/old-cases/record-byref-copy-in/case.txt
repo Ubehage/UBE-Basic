@@ -1,0 +1,3 @@
+# A record parameter can be copied to and from a local record.
+compiler-exit = 0
+program-exit = 12

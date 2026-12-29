@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/unload.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Unload - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/unload.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
+<header class="page-head"><h1>Unload</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Unloads a form or removes an element from a control array.</p>
+<!-- body -->
+<section id="overview">
+<p><code>Unload</code> closes a form and destroys its window and controls, or removes an element from a <a href="../forms/control-arrays.html">control array</a>.</p>
+<pre class="syntax"><code>Unload form
+Unload array(index)</code></pre>
+<dl>
+<dt><code>form</code></dt><dd>The form to close: the name of a form, an object variable, or <code>Me</code> for the form that contains the code.</dd>
+<dt><code>array</code></dt><dd>The name of a control array.</dd>
+<dt><code>index</code></dt><dd>The index of an element that was added with <a href="../forms/load.html">Load</a>.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Unloading a form</h2>
+<ul>
+<li><code>Form_QueryUnload</code> runs first, with <code>UnloadMode</code> 1, followed by <code>Form_Unload</code>. Each can keep the form open with <code>Cancel = True</code>. <code>Unload</code> does not raise an error in this case. To determine whether the form was closed, check whether it is still in the <a href="../forms/forms-collection.html">Forms collection</a>.</li>
+<li>Forms that are owned by this form are closed with it. If one of them cancels, none is closed.</li>
+<li>If the form is not loaded, <code>Unload</code> has no effect.</li>
+<li>The code after <code>Unload Me</code> is still executed. Do not use a control or a property of the form there, because this loads the form again, without showing it. The form's variables can be used.</li>
+<li>When the last form is unloaded and <code>Main</code> has returned, the program terminates.</li>
+<li>The form object itself exists as long as there is a reference to it. See <a href="../forms/form-life.html#again">Lifetime of a form</a>.</li>
+</ul>
+</section>
+<section id="array"><h2>Removing an element from a control array</h2>
+<p><code>Unload lblLine(1)</code> removes the control from the form. Only elements that were added at run time can be removed. When the form is unloaded, all of them are removed automatically, and the next <code>Load</code> of the form creates only the controls from the form file.</p>
+<p>Controls that were added with <code>Controls.Add</code> are removed with <a href="../forms/controls-collection.html">Controls.Remove</a>.</p>
+</section>
+<section id="errors"><h2>Errors</h2>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody><tr><td>340 (Control array element '9' doesn't exist)</td><td>The control array has no element with this index</td></tr>
+<tr><td>361 (Can't load or unload this object)</td><td>The object is neither a form nor an element of a control array</td></tr>
+<tr><td>362 (Can't unload controls created at design time)</td><td>The element is defined in the form file</td></tr>
+<tr><td>365 (Unable to unload within this context)</td><td><code>Unload Me</code> in <code>Form_Resize</code> or <code>Form_Paint</code>; removing a control that contains other controls</td></tr>
+</tbody></table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program has a main window and a tip window. The tip window closes itself, and closing the main window also closes the tip.</p>
+<p class="file-name">FMain.frm</p>
+<pre data-example="main" data-file="FMain.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FMain
+   Caption         =   "Main window"
+   ClientHeight    =   1500
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.CommandButton cmdTip
+      Caption         =   "Show a tip"
+      Height          =   435
+      Left            =   240
+      TabIndex        =   0
+      Top             =   540
+      Width           =   1740
+   End
+   Begin VB.CommandButton cmdQuit
+      Caption         =   "Quit"
+      Height          =   435
+      Left            =   2220
+      TabIndex        =   1
+      Top             =   540
+      Width           =   1740
+   End
+End
+Attribute VB_Name = "FMain"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdTip_Click()
+    FTip.Show
+End Sub
+
+Private Sub cmdQuit_Click()
+    Unload Me
+End Sub
+
+' Closes the tip too, no matter how the main window is closed
+Private Sub Form_Unload(Cancel As Integer)
+    Unload FTip
+End Sub</code></pre>
+<p class="file-name">FTip.frm</p>
+<pre data-example="main" data-file="FTip.frm"><code>VERSION 5.00
+Begin VB.Form FTip
+   Caption         =   "Tip"
+   ClientHeight    =   1500
+   ClientLeft      =   900
+   ClientTop       =   1200
+   ClientWidth     =   3600
+   StartUpPosition =   0  'Manual
+   Begin VB.Label lblTip
+      Alignment       =   2
+      Caption         =   "Alt+F4 closes a window."
+      Height          =   375
+      Left            =   240
+      TabIndex        =   0
+      Top             =   300
+      Width           =   3120
+   End
+   Begin VB.CommandButton cmdOK
+      Caption         =   "OK"
+      Default         =   -1  'True
+      Height          =   435
+      Left            =   1200
+      TabIndex        =   1
+      Top             =   840
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "FTip"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdOK_Click()
+    Unload Me
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FMain.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>If you open the tip and click "OK", only the tip closes. If you open it again and click "Quit", both windows close and the program terminates. Without the statement in <code>Form_Unload</code>, the tip would stay open and keep the program running.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/load.html">Load</a> <a href="../forms/form-events.html">Form events</a> <a href="../forms/forms-collection.html">Forms collection</a> <a href="../reference/end.html">End</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/load.html">&larr; Load</a><a class="next" href="../forms/forms-collection.html">Forms collection &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

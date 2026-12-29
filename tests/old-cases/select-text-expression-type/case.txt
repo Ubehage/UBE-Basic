@@ -1,0 +1,11 @@
+# A String or Variant Case item of a Select Case on a number is read as the type VB6 gives the Select's value,
+# not only a variable's (0.0.281): Not, And, Or, Xor, Eqv and Imp of Booleans are a Boolean, so "True" and a
+# Variant 5 match (Select Case (Not C): Case "True"); L + 1 of a Long is a Long, CInt an Integer, D * 2 of a
+# Date a Double. VB6, measured 2026-12-20 (scratchpad b281c). UBE's decisions: text too large for the type is no
+# match without an error, as for numbers (VB6: error 6, its Case entered under Resume Next); a failed item
+# counts as no match (VB6 enters it); a point as the decimal mark. IIf gives a Variant, so its Select compares
+# a Variant Boolean with the String as text: UBE's "True" matches (VB6 uses the PC's word, measured on a Danish
+# PC: "Sand" matches, "True" does not, as OLEAUT32's VarCmp with VARIANT_LOCALBOOL makes it).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

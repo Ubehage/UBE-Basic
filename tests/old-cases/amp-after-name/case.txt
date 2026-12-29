@@ -1,0 +1,4 @@
+# & right after a name is its type character, as in VB6: A&B is a syntax error there (measured 2026-12-16) (T34 a7).
+compiler-exit = 1
+message = {source}(3,9): error:
+message = A& is A with the type character & (a Long), so nothing can follow it directly

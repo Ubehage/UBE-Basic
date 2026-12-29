@@ -1,0 +1,4 @@
+# A String Select Case whose own value fails goes to Case Else; one that fails in a Case item tries the next item (as for numbers).
+compiler-exit = 0
+no-message = yes
+program-exit = 3

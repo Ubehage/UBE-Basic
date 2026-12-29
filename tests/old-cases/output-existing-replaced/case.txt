@@ -1,0 +1,4 @@
+# A program is made in the temporary folder and then replaces an older program of its name (T34 a9).
+output = existing
+compiler-exit = 0
+program-exit = 7

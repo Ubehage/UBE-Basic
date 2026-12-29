@@ -1,0 +1,3 @@
+# ^ of two whole numbers gives a Double (6 ^ 3 is 216), stored in a Long (T19.5c).
+compiler-exit = 0
+program-exit = 216

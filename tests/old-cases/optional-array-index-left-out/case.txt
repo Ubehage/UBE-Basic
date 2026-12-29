@@ -1,0 +1,4 @@
+# An array's index left out before another (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(3,24): error:
+message = can be left out only for an Optional parameter

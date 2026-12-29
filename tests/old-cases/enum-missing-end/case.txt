@@ -1,0 +1,4 @@
+# An Enum without End Enum.
+compiler-exit = 1
+message = {source}(1,1): error:
+message = has no End Enum

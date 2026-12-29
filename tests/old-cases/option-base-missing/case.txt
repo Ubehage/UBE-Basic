@@ -1,0 +1,4 @@
+# Option Base needs its number.
+compiler-exit = 1
+message = {source}(1,12): error:
+message = (VB6: Expected: 0 or 1)

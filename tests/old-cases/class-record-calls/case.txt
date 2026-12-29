@@ -1,0 +1,11 @@
+# Procedures of an object that a record holds (T19.12): in an element of an array of records (R(1).First.Run,
+# R(1).First.Twice(4), R(1).First.Other.Run), a record in a record (O(2).Inner.Second.Run) and a Function's
+# record (MakePair("made").First.Run), also with Call; Call with an element's or a Function's object
+# (Call A(1).Run, Call A(1).Twice(6), Call Make("m").Run); error 91 on Nothing; an object stays while its
+# own procedure lets go of the element that held it; a store two objects deep (R(2).First.Other.Name = f())
+# holds the objects before the value, so f letting go of R(2).First ends only First (no error). The expected
+# output is VB6's (measured 2026-12-13).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

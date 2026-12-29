@@ -1,0 +1,5 @@
+# A For works out its start, then its end, then its step, once each, left to right (owner, 2026-12-11: "keep
+# that left to right"). VB6 works out the end and the step before the start (measured 2026-12-10).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

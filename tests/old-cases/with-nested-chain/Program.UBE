@@ -1,0 +1,8 @@
+Type=Exe
+Module=Module1; Module1.bas
+Class=Outer; Outer.cls
+Class=Middle; Middle.cls
+Class=Item; Item.cls
+Startup="Sub Main"
+ExeName32="Program.exe"
+Name="Program"

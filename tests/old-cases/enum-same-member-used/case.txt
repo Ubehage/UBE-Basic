@@ -1,0 +1,4 @@
+# A member of two Enums of the module, used alone (VB6: Ambiguous name detected).
+compiler-exit = 1
+message = {source}(10,21): error:
+message = Ambiguous

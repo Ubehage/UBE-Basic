@@ -1,0 +1,4 @@
+# A Function's result is a value.
+compiler-exit = 1
+message = {source}(4,17): error:
+message = StrPtr needs a String variable

@@ -1,0 +1,3 @@
+# End Sub cannot be part of a one-line If (VB6: Syntax error, measured 2026-12-17).
+compiler-exit = 1
+message = {source}(5,24): error: End Sub cannot be part of a one-line If; give it a line of its own (VB6: Syntax error).

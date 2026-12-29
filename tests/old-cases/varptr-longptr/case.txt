@@ -1,0 +1,3 @@
+# VarPtr gives a LongPtr: stored in a LongPtr it reads the variable back (PeekLong).
+compiler-exit = 0
+program-exit = 42

@@ -1,0 +1,3 @@
+Name="VarDec"
+Startup="Sub Main"
+Module=VarDec; VarDec.bas

@@ -1,0 +1,3 @@
+# Abs, Sgn, Int, Fix and Round of a Long128: in 128 bits; Abs of the smallest is error 6, Round to 23 places error 5.
+compiler-exit = 0
+program-exit = 63

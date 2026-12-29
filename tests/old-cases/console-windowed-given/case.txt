@@ -1,0 +1,13 @@
+# A windowed program whose standard output is given to it (a pipe) never opens a console window: GetConsoleWindow
+# stays 0 through Show, Close, Show, Set Console = Nothing, a New Console shown and ended (Main returns
+# 1 + 4 + 16 + 64). Started on its own (no standard handles) the same program opens a window at each first Show
+# and closes it at the last Close or end: 127, measured in the VM UBE Build W11 (2026-12-13; the second Show
+# opened none until the standard handles were cleared after FreeConsole).
+source = Program.bas
+compiler-exit = 0
+program-exit = 85
+program-output = expected.txt
+program-subsystem = windows
+# Linux: no console windows there; ProgramLinux.bas checks that the given standard output serves each Show (85).
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

@@ -1,0 +1,7 @@
+# 300 random dates checked bit for bit against real VB6 (2026-12-11; its own run made the expected output):
+# TimeSerial of hours, minutes and seconds up to 32767 either way, DateSerial of years -200 to 10099 with months
+# and days far over, and Year to Second and Weekday of dates with times close to a half second. Two DateSerial
+# lines give a year below 100: error 5 in UBE (the owner's choice), VB6 used its window there.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

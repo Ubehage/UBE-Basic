@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/write-file.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Write # - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/write-file.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Write #</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Writes values to a file in a form that Input # can read.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Write #fileNumber, [values]</code></pre>
+<dl>
+<dt><code>fileNumber</code></dt><dd>The number of a file that is open <code>For Output</code> or <code>For Append</code>.</dd>
+<dt><code>values</code></dt><dd>The values to write, separated by commas. If omitted, an empty line is written.</dd>
+</dl>
+<p>Write # separates the values with commas and encloses strings in quotation marks, so that <a href="../reference/input-file.html">Input #</a> can read back the original values.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<table>
+<tr><th>Value</th><th>Output</th></tr>
+<tr><td>String</td><td>Enclosed in quotation marks. A quotation mark within the string is doubled.</td></tr>
+<tr><td>Number</td><td>With a point as the decimal separator and without spaces: <code>5</code>, <code>-1.5</code>, <code>.5</code></td></tr>
+<tr><td>Date</td><td><code>#2026-12-28#</code> or <code>#2026-12-28 13:05:00#</code>. A time without a date is written with the date 1899-12-30, as in VB6: <code>#1899-12-30 13:05:00#</code>.</td></tr>
+<tr><td><code>True</code>, <code>False</code></td><td><code>#TRUE#</code>, <code>#FALSE#</code></td></tr>
+<tr><td><a href="../reference/empty-null-nothing.html">Null</a></td><td><code>#NULL#</code></td></tr>
+<tr><td><a href="../reference/empty-null-nothing.html">Empty</a></td><td>Nothing, which results in two consecutive commas</td></tr>
+<tr><td>Error value</td><td><code>#ERROR 7#</code></td></tr>
+</table>
+<ul>
+<li>Each Write # statement ends the line, unless it ends with <code>;</code> or <code>,</code>. In that case it writes a comma, and the next Write # statement continues on the same line.</li>
+<li>The format resembles CSV. Many spreadsheet programs can read it, but they may display <code>#TRUE#</code> and <code>#2026-12-28#</code> as text. To write files for other programs, format the lines yourself with <a href="../reference/print-file.html">Print #</a>.</li>
+<li>Text is written as UTF-8.</li>
+<li>Write # raises <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) if the file is not open, and <a href="../tables/error-numbers.html">error 54</a> (Bad file mode) if it is open in another mode.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program writes the data of two club members to a file, prints the contents of the file, and then reads the values back.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Member As String, Joined As Date, Paid As Boolean, Text As String
+
+    Console.Show
+    Open "members.txt" For Output As #1
+    Write #1, "Kim ""Red"" Olsen", #4/17/2021#, True
+    Write #1, "Lee, Ann", #11/2/2024#, False
+    Close #1
+
+    Open "members.txt" For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Text               ' the lines as stored
+        Console.WriteLine Text
+    Loop
+    Close #1
+
+    Open "members.txt" For Input As #1
+    Do Until EOF(1)
+        Input #1, Member, Joined, Paid    ' the original values
+        Console.WriteLine Member &amp; " joined in " &amp; Year(Joined) _
+            &amp; IIf(Paid, "", " and must pay")
+    Loop
+    Close #1
+    Kill "members.txt"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>"Kim ""Red"" Olsen",#2021-04-17#,#TRUE#
+"Lee, Ann",#2024-11-02#,#FALSE#
+Kim "Red" Olsen joined in 2021
+Lee, Ann joined in 2024 and must pay</code></pre>
+<p>The comma and the quotation marks within the names are preserved.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/input-file.html">Input #</a><a href="../reference/print-file.html">Print #</a><a href="../reference/open.html">Open</a><a href="../library/text-files.html">Text files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/print-file.html">&larr; Print #</a><a class="next" href="../reference/line-input-file.html">Line Input # &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

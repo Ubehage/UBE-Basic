@@ -1,0 +1,4 @@
+# ChrA$ with 2 arguments: it takes 1. (0.0.136)
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,7): error: ChrA$ takes 1 argument: the byte (0 to 255) whose character in the PC's code page it gives, as in ChrA$(128); 2 are given here.

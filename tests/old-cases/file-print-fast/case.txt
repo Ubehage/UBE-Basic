@@ -1,0 +1,8 @@
+# Print # of 300,000 lines goes through a buffer of 512 bytes, as in VB6 (T41, 0.0.243): under 0.6 s (about 0.34 s;
+# 1.2 s in 0.0.242 with one write of the system per statement; VB6 0.28 s, measured 2026-12-17). The time-limit
+# of its own makes it run alone, with the speed tests.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

@@ -1,0 +1,6 @@
+# Control characters in a false block.
+# VB6 (measured 2026-12-23): builds; prints end
+# UBE (since 0.0.299 fix 2): refused, as everywhere in UBE source (owner's rule, LANGUAGE.md "Names and source
+# text": tab, LF and CR are the only control characters).
+compiler-exit = 1
+message = {source}(6,1): error: The character U+0001 is invisible or a special space; it is never allowed in UBE source.

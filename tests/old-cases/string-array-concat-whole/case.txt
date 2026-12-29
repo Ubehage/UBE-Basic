@@ -1,0 +1,4 @@
+# A whole String array in & is refused.
+compiler-exit = 1
+message = {source}(4,13): error:
+message = array

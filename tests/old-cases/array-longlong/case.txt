@@ -1,0 +1,3 @@
+# LongLong and LongPtr elements.
+compiler-exit = 0
+program-exit = 16

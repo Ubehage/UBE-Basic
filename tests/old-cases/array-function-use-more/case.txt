@@ -1,0 +1,9 @@
+# Arrays that Functions give used where they are made (T19.11 part 4b), VB6 measured 2026-12-13: Join of F(),
+# a Variant element (TypeName), an element passed ByVal (in parentheses), Set O = Items(2)(2) keeps that object
+# while the others end with the statement, F()(I) and UBound(F()) in a For, a Do While condition (worked out
+# each round), Select Case, a String element in a loop; under On Error Resume Next an Err.Raise in F and
+# error 9 after it (the objects end before the next line). The output is VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

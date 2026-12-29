@@ -1,0 +1,5 @@
+# Variants with a number too large for another type (T38): a LongLong beyond a Currency's range against a
+# Currency compares (before 0.0.227: error 6), and the smallest Long128 Mod -1 is 0 (\ -1 is a Double).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

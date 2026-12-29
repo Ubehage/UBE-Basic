@@ -1,0 +1,4 @@
+# Date = X sets the PC's date (VB6). The case only compiles it: the program is never run on the test PC
+# (that is tested in a VM).
+compiler-exit = 0
+no-message = yes

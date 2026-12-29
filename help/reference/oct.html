@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/oct.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Oct - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/oct.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Conversion</p>
+<header class="page-head"><h1>Oct</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the octal form of a whole number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Oct$(number)
+Oct(number)</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>A whole number. Other numbers are rounded to the nearest whole number, halves to the even one.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The result consists of the digits 0 to 7, each of which represents three bits. It has no prefix <code>&amp;O</code> and no leading zeros.</li>
+<li><code>CLng("&amp;O" &amp; text)</code> converts the string back to a number.</li>
+<li>For a negative number, the result represents the bits of the value (two's complement), and the number of digits depends on the data type: -1 is 177777 as an Integer, 37777777777 as a Long and 1777777777777777777777 as a LongLong.</li>
+<li>A Single or Double outside the range of a <a href="../reference/longlong.html">LongLong</a> raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). A string that does not represent a number raises error 13 (Type mismatch).</li>
+<li>If <code>number</code> is Null, <code>Oct</code> returns Null and <code>Oct$</code> raises error 94 (Invalid use of Null).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>On Linux, the permissions of a file are written as three octal digits: one each for the owner, the group and all other users. This program calculates such a number.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Const CAN_READ As Long = 4
+Const CAN_WRITE As Long = 2
+
+Sub Main()
+    Dim Owner As Long, Others As Long, Mode As Long
+
+    Console.Show
+    Owner = CAN_READ + CAN_WRITE
+    Others = CAN_READ
+    ' Each part occupies three bits, one octal digit
+    Mode = Owner * 64 + Others * 8 + Others
+    Console.WriteLine "As a number: " &amp; Mode
+    Console.WriteLine "In octal:    " &amp; Oct$(Mode)
+    Console.WriteLine "And back:    " &amp; CLng("&amp;O" &amp; Oct$(Mode))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>As a number: 420
+In octal:    644
+And back:    420</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/hex.html">Hex</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a><a href="../language/number-literals.html">Number literals</a><a href="../library/conversion.html">Converting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/hex.html">&larr; Hex</a><a class="next" href="../reference/macid.html">MacID &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

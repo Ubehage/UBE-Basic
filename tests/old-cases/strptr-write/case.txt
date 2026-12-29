@@ -1,0 +1,3 @@
+# Writing through StrPtr changes that String only: T, stored from S before, is a copy of its own.
+compiler-exit = 0
+program-exit = 1

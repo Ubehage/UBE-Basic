@@ -1,0 +1,4 @@
+# Select Case on Strings (VB6, measured): lists, ranges (a reversed one never matches), Is, the empty String, Case Else; binary order.
+compiler-exit = 0
+no-message = yes
+program-exit = 2047

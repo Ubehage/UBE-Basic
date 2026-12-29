@@ -1,0 +1,4 @@
+# A whole number of 309 digits (1E308) in #Const: beyond a Long128 it gives the message of code (Const A = <the number>),
+# not a Double (it was one from 0.0.299 fix 2 to fix 3; written 1E308 it is a Double).
+compiler-exit = 1
+message = {source}(3,12): error: The number 100000000000000000000000000000... is too large: whole numbers go from -170141183460469231731687303715884105728 to 170141183460469231731687303715884105727 (a Long128).

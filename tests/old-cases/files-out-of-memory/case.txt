@@ -1,0 +1,7 @@
+# The file statements with the memory full or nearly full fail with error 7 or do their whole work (T38, 0.0.226):
+# before, a Print # whose text could not be made wrote part of the line without an error. The exit code is
+# 100000 plus a bit for each check that does not hold.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64

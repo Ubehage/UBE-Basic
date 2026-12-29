@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/lset.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LSet - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/lset.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Assignment</p>
+<header class="page-head"><h1>LSet</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Left-aligns a string within a string variable, or copies one Type to another.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>LSet textVariable = text
+LSet record1 = record2</code></pre>
+<dl>
+<dt><code>textVariable</code></dt><dd>A <a href="../reference/string-type.html">String</a> variable. Its length does not change.</dd>
+<dt><code>text</code></dt><dd>The string to be left-aligned.</dd>
+<dt><code>record1</code>, <code>record2</code></dt><dd>Variables of two different <a href="../reference/type.html">Types</a>.</dd>
+</dl>
+<p>The first form stores a string left-aligned within the current length of a string variable. The second form copies the bytes of one record to another.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Strings</h3>
+<ul>
+<li>The rest of the variable is padded with spaces. A string that is too long is truncated.</li>
+<li>The current length of the variable determines the number of characters stored. If the variable is an empty string, nothing is stored in it. Set its length first: <code>Line1 = Space$(20)</code>.</li>
+<li>For a <a href="../reference/fixed-string.html">String * n</a>, an assignment with <code>=</code> has the same effect.</li>
+</ul>
+<h3>Records</h3>
+<ul>
+<li>The bytes are copied as they are stored <a href="../system/memory.html">in memory</a>, without conversion. The number of bytes copied is the size of the smaller record. If <code>record1</code> is larger, its remaining bytes do not change.</li>
+<li>This form is used to interpret the same bytes in two ways, for example a Long as four Bytes.</li>
+<li>Both Types can contain only numbers, Booleans, Dates, fixed-length strings and fixed arrays. A Type with a String, an object, a Variant or a dynamic array causes a compiler error.</li>
+<li>To copy a record to another variable of the <strong>same</strong> Type, use an assignment: <code>a = b</code>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program first prints a table with aligned columns. It then separates a color value into its red, green and blue components.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Type ColorNumber
+    Value As Long
+End Type
+Private Type ColorParts
+    Red As Byte
+    Green As Byte
+    Blue As Byte
+    Unused As Byte
+End Type
+
+Sub Main()
+    Dim Column As String, Whole As ColorNumber, Parts As ColorParts
+
+    Console.Show
+    Column = Space$(10)
+    LSet Column = "Tea": Console.WriteLine Column &amp; "2.50"
+    LSet Column = "Chocolate": Console.WriteLine Column &amp; "3.75"
+
+    Whole.Value = RGB(255, 128, 10)
+    LSet Parts = Whole                   ' the same four bytes
+    Console.WriteLine "Red " &amp; Parts.Red &amp; ", green " &amp; Parts.Green &amp; _
+                      ", blue " &amp; Parts.Blue
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Tea       2.50
+Chocolate 3.75
+Red 255, green 128, blue 10</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/rset.html">RSet</a><a href="../reference/fixed-string.html">Fixed-length String</a><a href="../reference/space.html">Space</a><a href="../reference/type.html">Type</a><a href="../system/memory.html">Memory layout</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/set.html">&larr; Set</a><a class="next" href="../reference/rset.html">RSet &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

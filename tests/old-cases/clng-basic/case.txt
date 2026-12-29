@@ -1,0 +1,5 @@
+# CLng of numbers, a Boolean and Strings (VB6, measured 2026-12-10). Strings are read by UBE's rules, the
+# same on every PC (LANGUAGE.md; VB6 uses the regional settings): "2.5" is 2, "&HFF" 255.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

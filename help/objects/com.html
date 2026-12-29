@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/com.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Using COM objects - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/com.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Late binding and COM</p>
+<header class="page-head"><h1>Using COM objects</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Use the objects of Windows and other programs.</p>
+<!-- body -->
+<section id="overview">
+<p>Many programs and Windows components provide objects that other programs can use through <a href="../about/glossary.html#com">COM</a> (Component Object Model). Controlling another program in this way is called automation. This page describes how to use such objects. To make the objects of your program available to others, see <a href="../objects/com-out.html">Passing objects to COM</a>.</p>
+</section>
+<section><h2 id="get">Creating or retrieving an object</h2>
+<p><a href="../reference/createobject.html">CreateObject</a> creates a new object. Its argument is the <a href="../about/glossary.html#progid"><strong>ProgID</strong></a> of the class, a name such as <code>Scripting.Dictionary</code>, which is specified in the documentation of the component. <a href="../reference/getobject.html">GetObject</a> returns an object that is already running or one that is loaded from a file.</p>
+<p>Declare the variable <code>As Object</code>. Its members are accessed through <a href="../objects/binding.html">late binding</a>. <code>Nothing</code>, <code>Set</code>, <code>Is</code> and <code>For Each</code> work as they do with the objects of your program.</p>
+</section>
+<section><h2 id="example">Example: files and folders</h2>
+<pre data-example="main" data-target="windows"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Disk As Object, Folder As Object, File As Object, Stream As Object
+
+    Console.Show
+    Set Disk = CreateObject("Scripting.FileSystemObject")
+
+    Set Folder = Disk.CreateFolder("com-demo")
+    Set Stream = Folder.CreateTextFile("a.txt")
+    Stream.WriteLine "one line"
+    Stream.Close
+    Disk.CopyFile "com-demo\a.txt", "com-demo\copy.txt"
+
+    For Each File In Folder.Files       ' a COM collection
+        Console.WriteLine File.Name &amp; ": " &amp; File.Size &amp; " bytes"
+    Next File
+    Console.WriteLine TypeName(Folder) &amp; " with " &amp; Folder.Files.Count
+
+    On Error Resume Next
+    Disk.DeleteFile "com-demo\zebra.txt"
+    Console.WriteLine "Error " &amp; Err.Number     ' the component's error
+    On Error GoTo 0
+    Disk.DeleteFolder "com-demo"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>a.txt: 10 bytes
+copy.txt: 10 bytes
+Folder with 2
+Error 53</code></pre>
+</section>
+<section><h2 id="xml">Example: reading XML</h2>
+<p>Windows includes a component that reads XML, a common format for data exchange. It represents the document as a tree of objects.</p>
+<pre data-example="xml" data-target="windows"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Doc As Object, Node As Object
+
+    Console.Show
+    Set Doc = CreateObject("MSXML2.DOMDocument.6.0")
+    Doc.loadXML "&lt;shop&gt;&lt;item price='3'&gt;Pen&lt;/item&gt;" &amp; _
+        "&lt;item price='5'&gt;Cup&lt;/item&gt;&lt;/shop&gt;"
+    For Each Node In Doc.selectNodes("//item[@price &gt; 1]")
+        Console.WriteLine Node.Text &amp; " costs " &amp; Node.getAttribute("price")
+    Next Node
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="xml"><code>Pen costs 3
+Cup costs 5</code></pre>
+</section>
+<section><h2 id="values">Passing values</h2>
+<ul>
+<li>Numbers, strings, dates, Booleans, objects and arrays can be passed in both directions. Strings can contain any Unicode characters.</li>
+<li>Arrays are copied. <code>Keys = Words.Keys</code> returns an array that is independent of the object.</li>
+<li>Values of numeric types that do not exist in UBE are converted to the next larger type.</li>
+<li>Values of a <a href="../reference/type.html">user-defined type</a> and <a href="../reference/long128.html">Long128</a> values cannot be passed; this raises error 458.</li>
+<li>If the component assigns a value to a <code>ByRef</code> argument, the variable in your program is changed.</li>
+</ul>
+</section>
+<section><h2 id="constants">Constants</h2>
+<p>UBE does not know the names of the constants that a component defines. Look up their values in its documentation and declare them:</p>
+<pre><code>Private Const FOR_APPENDING As Long = 8
+Set Stream = Disk.OpenTextFile("log.txt", FOR_APPENDING, True)</code></pre>
+<p><code>Dim d As New Dictionary</code> and the events of COM objects are not yet supported either. These features are planned together with <a href="../objects/type-libraries.html">type libraries</a>.</p>
+</section>
+<section><h2 id="errors">Errors</h2>
+<table>
+<tr><th>Error</th><th>Usual cause</th></tr>
+<tr><td>429</td><td>The component is not installed on this computer, or the ProgID is misspelled</td></tr>
+<tr><td>432</td><td><code>GetObject</code> did not find the file</td></tr>
+<tr><td>438</td><td>The object has no member with this name</td></tr>
+<tr><td>A large negative number</td><td>An error defined by the component. <a href="../reference/err.html">Err.Description</a> often contains its description</td></tr>
+</table>
+<p>Error descriptions that are supplied by Windows are in the language of the computer.</p>
+<p>UBE programs are 64-bit programs and cannot use a component that exists only in a 32-bit version. Creating such an object raises error 429, even if 32-bit programs on the same computer can use the component.</p>
+</section>
+<section><h2 id="script">Script functions</h2>
+<p>If a script function is called without arguments, as in <code>Page.Total()</code>, the result may be the function itself instead of its return value, because the script object cannot distinguish a call from reading a property. To call the function explicitly, use <code>CallByName(Page, "Total", VbMethod)</code>. Calls with arguments are not ambiguous.</p>
+</section>
+<section><h2 id="finish">Releasing objects</h2>
+<p>When the last reference in your program is released, the COM object is notified. Many programs that are started through automation, such as a spreadsheet program, have a <code>Quit</code> method that must be called first. Otherwise, the program usually keeps running without a visible window.</p>
+</section>
+<section><h2 id="threads">Threads</h2>
+<p>Use a COM object only on the thread that created it. A thread that is started with <a href="../reference/callnew.html">CallNew</a> can create its own COM objects.</p>
+</section>
+<section><h2 id="linux">Linux</h2>
+<p>COM is not available on Linux. There, <code>CreateObject</code> raises error 429 for all classes except those of your own program. In place of <code>Scripting.Dictionary</code>, use a <a href="../reference/collection.html">Collection</a> with keys.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/late-binding.html">Lesson: Late binding</a><a href="../reference/createobject.html">CreateObject</a><a href="../reference/getobject.html">GetObject</a><a href="../objects/com-out.html">Passing objects to COM</a><a href="../examples/com-dictionary.html">Using a COM object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/binding.html">&larr; Early and late binding</a><a class="next" href="../objects/com-out.html">Passing objects to COM &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

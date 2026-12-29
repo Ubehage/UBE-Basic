@@ -1,0 +1,8 @@
+# A String in \ Mod And Or Xor Eqv Imp and Not is read as a number when the program runs (owner, 2026-12-20: "Work
+# like VB6") and rounded as a Double is (half to even), giving what the same operator gives with a Double. VB6
+# (measured 2026-12-20) gives a Long each time; UBE's whole numbers are 64 bits, so "30000000000" \ 3 is the
+# LongLong 10000000000 where VB6 gives error 6, and a LongLong or Long128 operand gives its type. Lines with "2.5"
+# are written by hand (VB6 on a Danish PC read it as 25). Too large for 64 bits: error 6; "True" is no number: 13.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

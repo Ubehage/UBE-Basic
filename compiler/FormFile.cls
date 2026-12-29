@@ -1,0 +1,596 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  Persistable = 0  'NotPersistable
+  DataBindingBehavior = 0  'vbNone
+  DataSourceBehavior  = 0  'vbNone
+  MTSTransactionMode  = 0  'NotAnMTSObject
+END
+Attribute VB_Name = "FormFile"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' A form's file (.frm; compiler/DESIGN.md "Forms"): what its header says becomes UBE source after the user's own code, so no
+' program carries a reader of form files. The header's lines become empty ones: the user's code keeps its line numbers. Names in
+' the made code that a program must not hit are in brackets and start with "@"; "~" before a class means std-lib's.
+Option Explicit
+
+Public BaseClass As String       ' what the form is: Form, MDIForm or UserControl
+Public IsControl As Boolean      ' it is a UserControl's file (.ctl)
+Public OwnControls As String     ' "|name|name|": the program's UserControls
+Public Predeclared As Boolean    ' Attribute VB_PredeclaredId = True
+
+Private mDiag As Diagnostics
+Private mFile As String
+Private mFolder As String           ' the folder of the form's file, with its separator
+Private mFrx As String              ' the .frx file read last, and its bytes
+Private mFrxBytes() As Byte
+Private mFrxSize As Long
+Private mData() As Byte             ' what the made code takes from .frx files, one after another; each has a start and a size
+Private mDataEnd As Long
+Private mDataStart() As Long
+Private mDataCount As Long
+Private mIconData As Long           ' the number of the form's own icon among them, or -1
+Private mLines() As String
+Private mAt As Long                 ' the line being read (from 0)
+Private mOut As TextBuilder
+Private mOutLine() As Long          ' per made line the line of the header it comes from (from 1)
+Private mOutCount As Long
+Private mDecls As String            ' the made variables, a line each, with the header's lines in mDeclLine
+Private mDeclLine() As Long
+Private mDeclCount As Long
+Private mSets As TextBuilder        ' @make so far, with its lines in mSetLine
+Private mSetLine() As Long
+Private mSetCount As Long
+Private mNames As String            ' the names of the controls, "|" after each
+Private mArrays As String           ' those of the control arrays, each with "=" and its class
+Private mElements As String      ' the elements of control arrays so far: |Name(Index)| of each
+Private mArrayNew As String         ' and the lines of @new for them
+
+Private Sub Class_Initialize()
+    mArrays = "|"
+    ReDim mOutLine(0 To 255): ReDim mSetLine(0 To 255): ReDim mDeclLine(0 To 63)
+    ReDim mData(0 To 1023): ReDim mDataStart(0 To 15)
+    mIconData = -1
+    Set mOut = New TextBuilder
+    Set mSets = New TextBuilder
+End Sub
+
+' The source to compile for the form file Text.
+Public Function Convert(ByVal Text As String, ByVal FileName As String, ByVal Diag As Diagnostics) As String
+    Dim i As Long, w As String, code As TextBuilder, sc As String
+    Set mDiag = Diag
+    mFile = FileName
+    i = InStrRev(FileName, PathSeparator())
+    If PathSeparator() = "\" Then If InStrRev(FileName, "/") > i Then i = InStrRev(FileName, "/")
+    mFolder = Left$(FileName, i)
+    Text = Replace(Text, vbCrLf, vbLf)
+    Text = Replace(Text, vbCr, vbLf)
+    If Right$(Text, 1) = vbLf Then Text = Left$(Text, Len(Text) - 1)
+    mLines = Split(Text, vbLf)
+    Do While mAt <= UBound(mLines)
+        w = LCase$(Trim$(mLines(mAt)))
+        If Left$(w, 6) = "begin " Then
+            ReadForm
+        ElseIf Left$(w, 10) = "attribute " Then
+            w = Replace(w, " ", "")
+            If w = "attributevb_predeclaredid=true" Then Predeclared = True
+        ElseIf Left$(w, 8) = "version " Or w = "" Then
+        ElseIf Left$(w, 6) = "object" And InStr(w, "=") > 0 Then
+            ' (a component's file: its controls are reported where they are used)
+        Else
+            Exit Do
+        End If
+        mAt = mAt + 1
+    Loop
+    If BaseClass = "" Then BaseClass = "Form": If mDiag.Count = 0 Then mDiag.Add mFile, 1, "this is not a " & IIf(IsControl, "control's", "form") & " file (it has no line that begins with Begin VB." & IIf(IsControl, "UserControl)", "Form)")
+    Set code = New TextBuilder
+    For i = 0 To UBound(mLines)
+        If i >= mAt Then code.Append mLines(i)
+        code.Append vbLf
+    Next
+    code.Append mOut.ToText()
+    Convert = code.ToText()
+End Function
+
+' How many lines the file itself has; those after them are made.
+Public Property Get CodeLines() As Long
+    CodeLines = UBound(mLines) + 1
+End Property
+
+Public Property Get MadeCount() As Long
+    MadeCount = mOutCount
+End Property
+
+' The line of the header that made line i (from 0) comes from.
+Public Property Get MadeLine(ByVal i As Long) As Long
+    MadeLine = mOutLine(i)
+End Property
+
+' The data of .frx files: how many pieces, where piece i starts (piece DataCount: the end), the bytes.
+Public Property Get DataCount() As Long
+    DataCount = mDataCount
+End Property
+
+Public Property Get DataStart(ByVal i As Long) As Long
+    If i = mDataCount Then DataStart = mDataEnd Else DataStart = mDataStart(i)
+End Property
+
+Public Property Get DataByte(ByVal At As Long) As Long
+    DataByte = mData(At)
+End Property
+
+' The piece that is the form's icon, or -1.
+Public Property Get IconData() As Long
+    IconData = mIconData
+End Property
+
+Private Sub Bad(ByVal Message As String)
+    mDiag.Add mFile, mAt + 1, Message
+End Sub
+
+' ---------------------------------------------------------------- made text
+
+Private Sub Out(ByVal Text As String, ByVal LineNo As Long)
+    If mOutCount > UBound(mOutLine) Then ReDim Preserve mOutLine(0 To mOutCount * 2)
+    mOutLine(mOutCount) = LineNo
+    mOutCount = mOutCount + 1
+    mOut.Append Text & vbLf
+End Sub
+
+' A line of @make.
+Private Sub Make(ByVal Text As String)
+    If mSetCount > UBound(mSetLine) Then ReDim Preserve mSetLine(0 To mSetCount * 2)
+    mSetLine(mSetCount) = mAt + 1
+    mSetCount = mSetCount + 1
+    mSets.Append Text & vbLf
+End Sub
+
+' ---------------------------------------------------------------- the header
+
+' The form that begins at this line says MDIChild.
+Private Function IsMdiChild() As Boolean
+    Dim k As Long, w As String
+    For k = mAt + 1 To UBound(mLines)
+        w = Replace(LCase$(mLines(k)), " ", "")
+        If Left$(w, 5) = "begin" And Left$(w, 13) <> "beginproperty" Or w = "end" Then Exit Function
+        If Left$(w, 9) = "mdichild=" Then IsMdiChild = (Val(Mid$(w, 10)) <> 0): Exit Function
+    Next
+End Function
+
+' Begin VB.Form Name ... End
+Private Sub ReadForm()
+    Dim cls As String, isChild As Boolean, nm As String, first As Long, made() As String, i As Long
+    first = mAt + 1
+    If BaseClass <> "" Then Bad "a form file holds one form": Exit Sub
+    BeginLine cls, nm
+    If IsControl Then
+        BaseClass = "UserControl"
+        If LCase$(cls) <> "usercontrol" Then Bad "a control's file holds a VB.UserControl, not " & cls: Exit Sub
+    Else
+        If LCase$(cls) <> "form" And LCase$(cls) <> "mdiform" Then Bad "a form file holds a VB.Form or a VB.MDIForm, not " & cls: BaseClass = "Form": Exit Sub
+        BaseClass = cls
+    End If
+    If LCase$(cls) = "form" Then isChild = IsMdiChild()
+    Out "Inherits [~" & IIf(isChild, "ChildForm", cls) & "]", first
+    Out "Friend Sub [@props]()", first
+    ' (its own members may have the names of those that it extends)
+    Out "With " & IIf(IsControl, "UserControl", "Me"), first
+    Out ".OwnName = """ & nm & """", first
+    ReadItems "Me", True, False
+    Out "End With", first
+    Out "End Sub", first
+    Out "Friend Sub [@make]()", first
+    made = Split(mSets.ToText(), vbLf)
+    For i = 0 To mSetCount - 1
+        Out made(i), mSetLine(i)
+    Next
+    Out "End Sub", first
+    If isChild Then
+        Out "Friend Function [@mdi]() As [~Form]", first
+        Out "Set [@mdi] = [@MDIForm]", first
+        Out "End Function", first
+    End If
+    made = Split(mDecls, vbLf)
+    For i = 0 To mDeclCount - 1
+        Out made(i), mDeclLine(i)
+    Next
+    If mArrayNew = "" Then Exit Sub
+    Out "Friend Function [@new](ByVal Name As String) As [~Control]", first
+    Out "Select Case Name", first
+    made = Split(mArrayNew, vbLf)
+    For i = 0 To UBound(made) - 1
+        Out made(i), first
+    Next
+    Out "End Select", first
+    Out "End Function", first
+End Sub
+
+' The class (without "VB.", also of a component that is built in) and the name on a Begin line.
+Private Sub BeginLine(ByRef Class As String, ByRef Name As String)
+    Dim w As String, p As Long
+    w = Trim$(Mid$(Trim$(mLines(mAt)), 6))
+    p = InStr(w, " ")
+    If p = 0 Then Bad "expected Begin Class Name": Class = w: Exit Sub
+    Class = Left$(w, p - 1)
+    Name = Trim$(Mid$(w, p + 1))
+    If LCase$(Left$(Class, 3)) = "vb." Then Class = Mid$(Class, 4)
+    If LCase$(Class) = "sysinfolib.sysinfo" Then Class = "SysInfo"      ' (a component that is built in)
+End Sub
+
+' The lines up to End: properties, and controls that stand in Owner (how the made code names it).
+' Kept: it is a UserControl of the program, which reads its own properties from a PropertyBag.
+Private Sub ReadItems(ByVal Owner As String, ByVal IsForm As Boolean, ByVal Kept As Boolean)
+    Dim ln As String, w As String, ownScale As Boolean, k As Long, built As Boolean, start As Long
+    start = mAt + 1
+    ' the size of the drawing area counts only when its scale is the user's own
+    For k = mAt + 1 To UBound(mLines)
+        w = LCase$(Trim$(mLines(k)))
+        If Left$(w, 6) = "begin " Or w = "end" Then Exit For
+        If Left$(Replace(w, " ", ""), 11) = "scalemode=0" Then ownScale = True
+    Next
+    Do
+        mAt = mAt + 1
+        If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this Begin has no End": Exit Sub
+        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        w = LCase$(ln)
+        If w = "end" Then
+            If Not IsForm And Not built Then Make ".Built": Make "End With"
+            Exit Sub
+        ElseIf Left$(w, 6) = "begin " Then
+            If Not IsForm And Not built Then Make ".Built": Make "End With"
+            built = True
+            ReadControl Owner
+        ElseIf Left$(w, 14) = "beginproperty " Then
+            If Kept Then ReadKeptBlock Trim$(Mid$(ln, 15)) Else ReadPropertyBlock Trim$(Mid$(ln, 15)), IsForm
+        ElseIf w <> "" Then
+            If Kept Then ReadKept ln Else ReadProperty ln, IsForm, ownScale
+        End If
+    Loop
+End Sub
+
+' A line of the declarations.
+Private Sub Declare1(ByVal Text As String)
+    If mDeclCount > UBound(mDeclLine) Then ReDim Preserve mDeclLine(0 To mDeclCount * 2)
+    mDeclLine(mDeclCount) = mAt + 1
+    mDeclCount = mDeclCount + 1
+    mDecls = mDecls & Text & vbLf
+End Sub
+
+' The value of the Index line of the control that begins at this line: it is an element of a control array. "": it has none.
+Private Function IndexLine() As String
+    Dim k As Long, w As String, inside As Long
+    For k = mAt + 1 To UBound(mLines)
+        w = LCase$(Trim$(Replace(mLines(k), vbTab, " ")))
+        If Left$(w, 14) = "beginproperty " Then
+            inside = inside + 1
+        ElseIf w = "endproperty" Then
+            inside = inside - 1
+        ElseIf Left$(w, 6) = "begin " Or w = "end" Then
+            Exit Function
+        ElseIf inside = 0 And Left$(Replace(w, " ", ""), 6) = "index=" Then
+            IndexLine = WithoutRemark(Trim$(Mid$(w, InStr(w, "=") + 1)))
+            If Not IsNumeric(IndexLine) Or Val(IndexLine) < 0 Or Val(IndexLine) > 32767 Then Bad "the Index of a control is a number from 0 to 32767": IndexLine = "0"
+            Exit Function
+        End If
+    Next
+End Function
+
+' An element of the control array Name (std-lib's ControlArray.cls). The property Name@ gives an element as what it is: the compiler
+' reads Name(i) as that (CodeGen.WriteDefault).
+Private Sub ReadElement(ByVal Class As String, ByVal Name As String, ByVal Index As String, ByVal Owner As String)
+    Dim p As Long, n As String, ty As String
+    n = "[" & Name & "]"
+    ty = TypeOfClass(Class)
+    p = InStr(1, mArrays, "|" & Name & "=", vbTextCompare)
+    If p = 0 Then
+        mArrays = mArrays & Name & "=" & Class & "|"
+        mNames = mNames & Name & "|"
+        Declare1 "Public " & n & " As [~ControlArray]"
+        Declare1 "Friend Property Get [" & Name & "@](ByVal Index As Integer) As " & ty
+        Declare1 "Me.Ready"
+        Declare1 "Set [" & Name & "@] = " & n & ".Item(Index)"
+        Declare1 "End Property"
+        mArrayNew = mArrayNew & "Case """ & Name & """: Set [@new] = New " & ty & vbLf
+    ElseIf InStr(1, mArrays, "|" & Name & "=" & Class & "|", vbTextCompare) = 0 Then
+        Bad "the controls of the array " & Name & " are of different kinds"
+    End If
+    Make "If " & n & " Is Nothing Then Set " & n & " = [~FormData].NewArray(Me, """ & Name & """, [@Table](""" & Name & """), [@Offset](""" & Name & """))"
+    If InStr(1, mElements, "|" & Name & "(" & Val(Index) & ")|", vbTextCompare) > 0 Then Bad "two controls " & Name & " have the Index " & Val(Index)
+    mElements = mElements & "|" & Name & "(" & Val(Index) & ")|"
+    Make n & ".Attach " & Index & ", " & Owner & ", False"
+    Make "With [" & Name & "@](" & Index & ")"
+    ReadItems "[" & Name & "@](" & Index & ")", False, IsOwn(Class)
+End Sub
+
+' Begin VB.CommandButton Command1 ... End
+Private Sub ReadControl(ByVal Owner As String)
+    Dim cls As String, nm As String, ix As String
+    BeginLine cls, nm
+    If nm = "" Then Exit Sub
+    If LCase$(BaseClass) = "mdiform" And Owner = "Me" And InStr(cls, ".") = 0 Then
+        If InStr("|menu|timer|picturebox|data|sysinfo|", "|" & LCase$(cls) & "|") = 0 Then Bad "a " & cls & " cannot stand on an MDI form itself, only on a PictureBox there"
+    End If
+    ix = IndexLine()
+    If InStr(1, mArrays, "|" & nm & "=", vbTextCompare) = 0 Or ix = "" Then
+        If InStr(1, "|" & mNames, "|" & nm & "|", vbTextCompare) > 0 Then Bad "two controls are named " & nm & ", and not each has an Index"
+    End If
+    If ix <> "" Then ReadElement cls, nm, ix, Owner: Exit Sub
+    If InStr(1, "|" & mNames, "|" & nm & "|", vbTextCompare) = 0 Then
+        mNames = mNames & nm & "|"
+        Declare1 "Public WithEvents [" & nm & "] As " & TypeOfClass(cls)
+    End If
+    ' (the objects stay when the form is unloaded: a program may keep a control, and using it loads the form again)
+    Make "If [" & nm & "] Is Nothing Then Set [" & nm & "] = New " & TypeOfClass(cls)
+    Make "With [" & nm & "]"
+    Make ".Attach " & Owner & ", """ & nm & """"
+    ReadItems "[" & nm & "]", False, IsOwn(cls)
+End Sub
+
+' As it stands in the source: std-lib's own class, or Library.Class.
+Private Function TypeOfClass(ByVal Class As String) As String
+    If IsOwn(Class) Then
+        TypeOfClass = "[" & Mid$(Class, InStrRev(Class, ".") + 1) & "@]"
+    ElseIf InStr(Class, ".") > 0 Then
+        TypeOfClass = Class
+    Else
+        TypeOfClass = "[~" & Class & "]"
+    End If
+End Function
+
+' Project.Name is a UserControl of the program.
+Private Function IsOwn(ByVal Class As String) As Boolean
+    Dim p As Long
+    p = InStrRev(Class, ".")
+    If p > 0 Then IsOwn = InStr(1, OwnControls, "|" & Mid$(Class, p + 1) & "|", vbTextCompare) > 0
+End Function
+
+' A property of a UserControl: what every control has is set, all others go into the bag that its ReadProperties gets.
+Private Sub ReadKept(ByVal Line As String)
+    Dim p As Long, nm As String, v As String
+    p = InStr(Line, "=")
+    If p < 2 Then Bad "expected Property = value": Exit Sub
+    nm = Trim$(Left$(Line, p - 1))
+    If Left$(nm, 1) = "_" Then Exit Sub
+    If InStr(" left top width height tabindex tabstop tag tooltiptext visible helpcontextid whatsthishelpid causesvalidation dragicon dragmode index " & _
+        "align default cancel negotiate ", " " & LCase$(nm) & " ") > 0 Then ReadProperty Line, False, True: Exit Sub
+    v = WithoutRemark(Trim$(Mid$(Line, p + 1)))
+    If InStr(1, v, ".frx"":", vbTextCompare) > 0 Then
+        v = FrxValue("", v)
+    ElseIf v = "" Then
+        Bad nm & " has no value"
+    ElseIf Left$(v, 1) <> """" Then
+        v = KeptNumber(v)
+    End If
+    If v <> "" Then Make ".Keep """ & nm & """, " & v
+End Sub
+
+' A number of the type that VB6 reads it as: Integer, Long, Currency, Double.
+Private Function KeptNumber(ByVal Text As String) As String
+    Dim d As Double
+    KeptNumber = Text
+    If Left$(Text, 1) = "&" Then
+        d = Val(Text)
+        If d >= -32768 And d <= 32767 Then KeptNumber = CStr(d)
+    ElseIf InStr(Text, ".") > 0 And InStr(1, Text, "e", vbTextCompare) = 0 And Len(Text) - InStr(Text, ".") <= 4 And Len(Text) < 19 Then
+        KeptNumber = Text & "@"
+    End If
+End Function
+
+' BeginProperty Font {...} of one: the bag gets the object.
+Private Sub ReadKeptBlock(ByVal Name As String)
+    Dim start As Long, ln As String
+    start = mAt + 1
+    If InStr(1, Name, "{0BE35203-8F91-11CE-9DE3-00AA004BB851}", vbTextCompare) = 0 Then
+        Bad "only a font can be read as a property here, not " & Name
+        Do
+            mAt = mAt + 1
+            If mAt > UBound(mLines) Then mAt = UBound(mLines): Exit Sub
+            ln = LCase$(Trim$(Replace(mLines(mAt), vbTab, " ")))
+        Loop Until ln = "endproperty"
+        Exit Sub
+    End If
+    Make "With .KeepFont(""" & Left$(Name, InStr(Name & " ", " ") - 1) & """)"
+    Do
+        mAt = mAt + 1
+        If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
+        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        If LCase$(ln) = "endproperty" Then Exit Do
+        If ln <> "" Then ReadProperty ln, False, True
+    Loop
+    Make "End With"
+End Sub
+
+Private Sub ReadProperty(ByVal Line As String, ByVal IsForm As Boolean, ByVal OwnScale As Boolean)
+    Dim p As Long, nm As String, v As String
+    p = InStr(Line, "=")
+    If p < 2 Then Bad "expected Property = value": Exit Sub
+    nm = Trim$(Left$(Line, p - 1))
+    v = WithoutRemark(Trim$(Mid$(Line, p + 1)))
+    Select Case LCase$(nm)
+    Case "index"
+        If Not IsForm Then Exit Sub
+    Case "toolboxbitmap", "propertypages"
+        If IsControl And IsForm Then Exit Sub      ' (the picture for VB6's toolbox, and names that only its designer needs)
+    Case "_extentx", "_extenty", "_version"
+        Exit Sub                                   ' what a component writes about itself
+    Case "scalewidth", "scaleheight", "scaleleft", "scaletop"
+        If Not OwnScale Then Exit Sub
+    End Select
+    v = ValueText(nm, v)
+    If v = "" Then Exit Sub
+    If Left$(v, 1) = "." Then Make v: Exit Sub
+    If IsForm Then Out "." & nm & " = " & v, mAt + 1 Else Make "." & nm & " = " & v
+End Sub
+
+' BeginProperty Font ... EndProperty: the properties of an object that the control has.
+Private Sub ReadPropertyBlock(ByVal Name As String, ByVal IsForm As Boolean)
+    Dim ln As String, start As Long
+    start = mAt + 1
+    If InStr(Name, " ") > 0 Then Name = Left$(Name, InStr(Name, " ") - 1)
+    If IsForm Then Out "With ." & Name, start Else Make "With ." & Name
+    Do
+        mAt = mAt + 1
+        If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
+        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        If LCase$(ln) = "endproperty" Then Exit Do
+        If LCase$(Left$(ln, 14)) = "beginproperty " Then
+            ReadPropertyBlock Trim$(Mid$(ln, 15)), IsForm
+        ElseIf ln <> "" Then
+            ReadProperty ln, IsForm, True
+        End If
+    Loop
+    If IsForm Then Out "End With", mAt + 1 Else Make "End With"
+End Sub
+
+' What stands after "=" as UBE writes it, or "" after an error.
+Private Function ValueText(ByVal Name As String, ByVal Value As String) As String
+    If InStr(1, Value, ".frx"":", vbTextCompare) > 0 Or (IsControl And InStr(1, Value, ".ctx"":", vbTextCompare) > 0) Then
+        ValueText = FrxValue(Name, Value)
+    ElseIf LCase$(Name) = "shortcut" Then
+        ValueText = CStr(ShortcutOf(UCase$(Value)))
+        If ValueText = "0" Then Bad "unknown Shortcut: " & Value: ValueText = ""
+    ElseIf Value = "" Then
+        Bad Name & " has no value"
+    Else
+        ValueText = Value
+    End If
+End Function
+
+' The Shortcut of a menu, such as ^N, {F5} or +^{F2} (+ is Shift, ^ Ctrl, % Alt), as MenuAccelConstants count them; 0: there is none such.
+Private Function ShortcutOf(ByVal Keys As String) As Long
+    Dim held As Long, n As Long
+    Do
+        Select Case Left$(Keys, 1)
+        Case "+": held = held Or 1
+        Case "^": held = held Or 2
+        Case "%": held = held Or 4
+        Case Else: Exit Do
+        End Select
+        Keys = Mid$(Keys, 2)
+    Loop
+    If Len(Keys) = 1 Then
+        If held = 2 And Keys >= "A" And Keys <= "Z" Then ShortcutOf = Asc(Keys) - 64
+    ElseIf Left$(Keys, 2) = "{F" And held < 4 Then
+        n = Val(Mid$(Keys, 3))
+        If n < 1 Or n > 12 Or n = 10 Then Exit Function
+        If n > 10 Then n = n - 1
+        If held = 2 Then n = n + 11
+        If held = 1 Then n = n + 22
+        If held = 3 Then n = n + 33
+        ShortcutOf = 26 + n
+    ElseIf Left$(Keys, 4) = "{INS" Then
+        If held = 2 Then ShortcutOf = 71
+        If held = 1 Then ShortcutOf = 72
+    ElseIf Left$(Keys, 4) = "{DEL" Then
+        If held < 2 Then ShortcutOf = 73 + held
+    ElseIf Left$(Keys, 2) = "{B" Then
+        If held = 4 Then ShortcutOf = 75
+    End If
+End Function
+
+' "Form1.frx":000C as an expression: the bytes at that place become a constant of the program. A picture starts with its size and
+' "lt"; a text with its length, in a byte or in 255 and two bytes. $"Form1.frx":000C is a text with a length of four bytes that
+' ends at a zero. The items of a list and their numbers are no expression but a call.
+Private Function FrxValue(ByVal Name As String, ByVal Value As String) As String
+    Dim p As Long, q As Long, isText As Boolean, f As String, at As Long, n As Long, k As Long, s As String
+    isText = (Left$(Value, 1) = "$")
+    p = InStr(Value, """")
+    q = InStrRev(Value, """")
+    f = Mid$(Value, p + 1, q - p - 1)
+    s = Trim$(Mid$(Value, q + 2))
+    For k = 1 To Len(s)
+        If InStr("0123456789ABCDEFabcdef", Mid$(s, k, 1)) = 0 Then s = ""
+    Next
+    If s = "" Or Len(s) > 8 Then Bad "expected ""File.frx"":Place after " & Name & " =": Exit Function
+    at = Val("&H" & s & "&")
+    If PathSeparator() = "/" Then f = Replace(f, "\", "/")
+    If mFrx <> f Or f = "" Then
+        If Not FileExists(mFolder & f) Then Bad "the file " & f & " is missing (" & Name & " is in it)": Exit Function
+        mFrxSize = ReadBytesFile(mFolder & f, mFrxBytes)
+        mFrx = f
+    End If
+    If isText Then
+        n = FrxNumber(at, 4)
+        FrxValue = FrxText(Name, f, at + 4, n, True)
+        Exit Function
+    End If
+    Select Case LCase$(Name)
+    Case "list": FrxValue = FrxList(Name, f, at, ".FirstItems "): Exit Function
+    Case "itemdata": FrxValue = FrxList(Name, f, at, ".FirstData "): Exit Function
+    End Select
+    n = FrxNumber(at + 8, 4)
+    If FrxNumber(at + 4, 4) <> &H746C& Or n < 0 Or FrxNumber(at, 4) <> n + 8 Then
+        n = FrxNumber(at, 1)
+        If n = 255 Then FrxValue = FrxText(Name, f, at + 3, FrxNumber(at + 1, 2), False) Else FrxValue = FrxText(Name, f, at + 1, n, False)
+        Exit Function
+    End If
+    If n = 0 Then FrxValue = "[~Pictures].NoPicture()": Exit Function
+    If at + 12 + n > mFrxSize Then Bad "the picture of " & Name & " is not in " & f: Exit Function
+    FrxValue = "[~Pictures].PictureData([@Data](" & AddData(at + 12, n) & "))"
+    If mSetCount = 0 And LCase$(Name) = "icon" Then mIconData = mDataCount - 1
+End Function
+
+' The items at At: how many (two bytes), two bytes more, and each with its length in two bytes.
+Private Function FrxList(ByVal Name As String, ByVal FileName As String, ByVal At As Long, ByVal Member As String) As String
+    Dim n As Long, i As Long, k As Long, p As Long
+    n = FrxNumber(At, 2)
+    p = At + 4
+    For i = 1 To n
+        k = FrxNumber(p, 2)
+        If k < 0 Then n = -1: Exit For
+        p = p + 2 + k
+    Next
+    If n < 0 Or p > mFrxSize Then Bad "the " & Name & " is not in " & FileName: Exit Function
+    FrxList = Member & "[@Data](" & AddData(At, p - At) & ")"
+End Function
+
+' The text of Count characters at At.
+Private Function FrxText(ByVal Name As String, ByVal FileName As String, ByVal At As Long, ByVal Count As Long, ByVal ToZero As Boolean) As String
+    Dim k As Long
+    If Count < 0 Or Count > mFrxSize - At Then Bad "the text of " & Name & " is not in " & FileName: Exit Function
+    If ToZero Then
+        For k = 0 To Count - 1
+            If mFrxBytes(At + k) = 0 Then Count = k: Exit For
+        Next
+    End If
+    FrxText = "[~Pictures].TextData([@Data](" & AddData(At, Count) & "))"
+End Function
+
+' Count bytes of the .frx as a number, the lowest first; -1 when they are not there.
+Private Function FrxNumber(ByVal At As Long, ByVal Count As Long) As Long
+    Dim k As Long
+    If At < 0 Or At + Count > mFrxSize Then FrxNumber = -1: Exit Function
+    If Count = 4 Then If mFrxBytes(At + 3) > 127 Then FrxNumber = -1: Exit Function
+    For k = Count - 1 To 0 Step -1
+        FrxNumber = FrxNumber * 256 + mFrxBytes(At + k)
+    Next
+End Function
+
+' Keeps bytes of the .frx for the program and gives their number.
+Private Function AddData(ByVal At As Long, ByVal Count As Long) As Long
+    Dim k As Long
+    If mDataCount > UBound(mDataStart) Then ReDim Preserve mDataStart(0 To mDataCount * 2)
+    If mDataEnd + Count > UBound(mData) Then ReDim Preserve mData(0 To (mDataEnd + Count) * 2)
+    For k = 0 To Count - 1
+        mData(mDataEnd + k) = mFrxBytes(At + k)
+    Next
+    mDataStart(mDataCount) = mDataEnd
+    mDataEnd = mDataEnd + Count
+    AddData = mDataCount
+    mDataCount = mDataCount + 1
+End Function
+
+' Text without a remark at its end (an ' outside a text in quotes).
+Private Function WithoutRemark(ByVal Text As String) As String
+    Dim i As Long, quoted As Boolean
+    For i = 1 To Len(Text)
+        If Mid$(Text, i, 1) = """" Then
+            quoted = Not quoted
+        ElseIf Mid$(Text, i, 1) = "'" And Not quoted Then
+            Exit For
+        End If
+    Next
+    WithoutRemark = Trim$(Left$(Text, i - 1))
+End Function

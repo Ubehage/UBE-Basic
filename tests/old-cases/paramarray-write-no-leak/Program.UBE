@@ -1,0 +1,7 @@
+Type=Exe
+Module=Module1; Program.bas
+Class=Thing; Thing.cls
+Startup="Sub Main"
+ExeName32="p.exe"
+Name="p"
+Console=Yes

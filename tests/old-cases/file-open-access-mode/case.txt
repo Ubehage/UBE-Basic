@@ -1,0 +1,4 @@
+# Open For Output Access Read: Access must fit the mode (VB6: Syntax error, measured 2026-12-15).
+compiler-exit = 1
+message = {source}(4,27): error:
+message = This Access does not fit the mode: Input takes Access Read, Output Access Write, Append Access Write or Access Read Write (VB6: Syntax error).

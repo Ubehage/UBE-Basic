@@ -1,0 +1,7 @@
+mid ab -> yz
+mid$ abc -> y
+split abc -> a|b,c
+format ab -> 1,50
+replace abcd -> aQcb
+instrrev ab -> 4
+iif abc -> 2

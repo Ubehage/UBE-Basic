@@ -1,0 +1,4 @@
+# A dynamic array cannot be the counter of a For.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = is an array

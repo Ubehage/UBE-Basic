@@ -1,0 +1,3 @@
+# Booleans in And, Or and Not.
+compiler-exit = 0
+program-exit = -1

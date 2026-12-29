@@ -1,0 +1,5 @@
+Type=Exe
+Module=EndObjects; EndObjects.bas
+Class=Counter; Counter.cls
+Name="EndObjects"
+Console=Yes

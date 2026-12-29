@@ -1,0 +1,7 @@
+# Console.ColorRGB to a pipe writes no colors; its values are RGB values, 0 to &HFFFFFF (another is error 5),
+# either may be left out. Both Color and ColorRGB called through an Object with neither argument: error 449
+# (VB6's Argument not optional), as the compiler cannot see that call; text is error 13 and Null 94, as for a
+# Long parameter.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

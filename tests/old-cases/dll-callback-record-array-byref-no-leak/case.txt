@@ -1,0 +1,8 @@
+# A callback assigns a String of 500 characters into a record or an array the running DLL call holds ByRef, whose
+# String held a short text before the call: the callback's String is kept and nothing leaks (0.0.288; 0.0.287 broke
+# the heap, exit C0000374). 100000 rounds on a record's member, an array's element and an array's record, in 32 MB.
+# Exit 1 when every round gave the callback's String.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

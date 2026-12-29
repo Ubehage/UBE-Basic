@@ -1,0 +1,3 @@
+# Err.Clear, On Error and Err.Number = 0 clear WasError.
+compiler-exit = 0
+program-exit = 0

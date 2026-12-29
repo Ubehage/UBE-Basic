@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/compiler-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Compiler constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/compiler-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditional compilation</p>
+<header class="page-head"><h1>Compiler constants</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">The predefined compiler constants and their values.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined. Use them in <a href="../reference/conditional-if.html">#If</a> lines to compile code only for a specific system, or to write source code that can also be built with VB6. They cannot be used in statements.</p>
+<table>
+<tr><th>Constant</th><th>Value when building for Windows</th><th>Value when building for Linux</th><th>Purpose</th></tr>
+<tr><td><code>UBE</code></td><td><code>True</code></td><td><code>True</code></td><td>Exclude UBE-specific code from VB6 and Office</td></tr>
+<tr><td><code>Win32</code></td><td>1</td><td>not defined</td><td>Detect Windows, both 32-bit and 64-bit</td></tr>
+<tr><td><code>Win64</code></td><td><code>True</code></td><td>not defined</td><td>Detect 64-bit Windows</td></tr>
+<tr><td><code>VBA7</code></td><td><code>True</code></td><td><code>True</code></td><td>Select the 64-bit part of code written for Office</td></tr>
+<tr><td><code>Linux</code></td><td>not defined</td><td><code>True</code></td><td>Detect Linux</td></tr>
+<tr><td><code>Mac</code></td><td>not defined</td><td>not defined</td><td>UBE does not support macOS yet</td></tr>
+</table>
+<p><code>Win16</code> and <code>VBA6</code> are not defined.</p>
+<ul>
+<li>An undefined constant has the value 0, which is treated as <code>False</code>.</li>
+<li>The constants describe the <a href="../about/glossary.html#target">target</a> system, not the system on which the compiler runs: with <code>-target linux</code>, <code>Linux</code> is <code>True</code> even if the compiler runs on Windows. See <a href="../compiler/linux-target.html">Building for Linux</a>.</li>
+<li><code>Win32</code> has the numeric value 1, as in VB6. <code>#If Not Win32 Then</code> is therefore true even on Windows, because <code>Not 1</code> is -2. Write <code>#If Win32 = 0 Then</code>, or <code>#If Win32 Then</code> with an <code>#Else</code>.</li>
+<li>To define your own constants, use <a href="../reference/conditional-const.html">#Const</a>, the project file or the command line.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program tests the predefined constants and shows why <code>Not Win32</code> is not a reliable test.</p>
+<pre data-example="main"><code>Option Console
+
+Sub Main()
+    Console.Show
+#If Win64 Then
+    Console.WriteLine "64-bit Windows"
+#ElseIf Linux Then
+    Console.WriteLine "Linux"
+#End If
+#If Not Win32 Then
+    Console.WriteLine "A trap: Not 1 is -2, and that is true"
+#End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>64-bit Windows
+A trap: Not 1 is -2, and that is true</code></pre>
+<p>This is the output on Windows. On Linux, the program writes <code>Linux</code> and the second line.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/conditional-if.html">#If...#End If</a><a href="../reference/conditional-const.html">#Const</a><a href="../platforms/portable-code.html">Writing for both systems</a><a href="../migrate/declares.html">Declare statements in 64-bit programs</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/conditional-const.html">&larr; #Const</a><a class="next" href="../reference/debug.html">Debug object &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

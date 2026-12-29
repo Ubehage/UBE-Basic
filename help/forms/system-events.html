@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/system-events.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Events beyond VB6 - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/system-events.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>Events beyond VB6</h1><div class="metadata"><span class="badge library">Event</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Events for the mouse wheel and for the pointer entering or leaving an object.</p>
+<!-- body -->
+<section id="overview">
+<p>Windows and Linux report events that VB6 does not make available to a program. UBE provides events for them, with the same names and parameters on all systems.</p>
+<pre class="syntax"><code>Private Sub object_MouseWheel(Button As Integer, Shift As Integer, _
+    X As Single, Y As Single, Delta As Single)
+Private Sub object_MouseTilt(Button As Integer, Shift As Integer, _
+    X As Single, Y As Single, Delta As Single)
+Private Sub object_MouseEnter()
+Private Sub object_MouseLeave()</code></pre>
+<dl>
+<dt><code>object</code></dt><dd><code>Form</code> or the name of a control. All objects with <a href="../forms/mouse-events.html">mouse events</a> have these events.</dd>
+<dt><code>Button</code></dt><dd>The mouse buttons that are held down: the sum of <code>vbLeftButton</code> (1), <code>vbRightButton</code> (2) and <code>vbMiddleButton</code> (4), or 0.</dd>
+<dt><code>Shift</code></dt><dd>The modifier keys that are held down: the sum of <code>vbShiftMask</code> (1), <code>vbCtrlMask</code> (2) and <code>vbAltMask</code> (4).</dd>
+<dt><code>X</code>, <code>Y</code></dt><dd>The position of the pointer in the object, as in <code>MouseMove</code>.</dd>
+<dt><code>Delta</code></dt><dd>The number of notches by which the wheel was turned. For <code>MouseWheel</code>, a positive value means away from the user (up), a negative value towards the user (down). For <code>MouseTilt</code>, a positive value means right, a negative value left.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>These four events work on Windows. The events listed under <a href="#which">Not yet implemented</a> do not exist yet. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="wheel"><h2>Mouse wheel</h2>
+<ul>
+<li><code>MouseWheel</code> occurs when the wheel is turned, and <code>MouseTilt</code> when it is tilted to the side. Many mice have no wheel that can be tilted.</li>
+<li>The event occurs for the control under the pointer, which does not need to have the focus.</li>
+<li>If the control does not scroll its own content, the event then occurs for its container and finally for the form. A <a href="../forms/listbox.html">ListBox</a> scrolls, so the form does not receive the event.</li>
+<li>The event occurs before anything is scrolled. If you set <code>Delta</code> to 0, the control does not scroll, and the container does not receive the event. Another value changes how far the control scrolls.</li>
+<li>Some mice and touchpads report parts of a notch, so <code>Delta</code> can have a fractional part.</li>
+</ul>
+</section>
+<section id="enter"><h2>MouseEnter and MouseLeave</h2>
+<ul>
+<li><code>MouseEnter</code> occurs when the pointer moves onto the object, and <code>MouseLeave</code> when it moves off. For a form, <code>MouseLeave</code> also occurs when the pointer moves onto one of its controls.</li>
+<li>When the pointer moves from one object directly to another, <code>MouseEnter</code> of the new object can occur before <code>MouseLeave</code> of the previous one. Do not rely on the order.</li>
+<li>While a mouse button is held down, the object that was pressed receives all mouse events. <code>MouseLeave</code> then occurs after the button is released.</li>
+<li>A disabled control does not have these events.</li>
+</ul>
+</section>
+<section id="existing"><h2>Existing programs</h2>
+<p>VB6 programs remain valid. If a form already contains a procedure that has the name of one of these events but different parameters, it remains an ordinary procedure.</p>
+</section>
+<section id="which"><h2>Not yet implemented</h2>
+<p>The names and parameters of the following events have not been decided yet:</p>
+<table>
+<thead><tr><th>Object</th><th>Events</th></tr></thead>
+<tbody>
+<tr><td>Form or control</td><td>The window is moved; the screen is touched</td></tr>
+<tr><td>Program</td><td>The computer enters or leaves sleep mode; the screen, the colors or the settings change; the user locks the computer or logs off; a device is connected or removed; the content of the clipboard changes</td></tr>
+</tbody>
+</table>
+<p>An event that only one of the systems can report will be defined on all systems and never occur on the others. The same program can therefore be built for all of them.</p>
+<p>Alternatives that can be used now:</p>
+<ul>
+<li>When files are dropped on a form, <a href="../forms/ole-drag-members.html">OLEDragDrop</a> occurs.</li>
+<li>When Windows shuts down or the user logs off, <code>Form_QueryUnload</code> occurs with <code>UnloadMode = vbAppWindows</code>. See <a href="../forms/form-events.html#closing">Form events</a>.</li>
+<li>Information such as the size of the screen requires no event. Read it when you need it, through <a href="../forms/screen.html">Screen</a> or a <a href="../learn/system-calls.html">call to the Windows API</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, the mouse wheel changes the font size of a label. The frame of the label turns blue while the pointer is over it, to show that the wheel has an effect there.</p>
+<p class="file-name">FZoom.frm</p>
+<pre data-example="main" data-file="FZoom.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FZoom
+   Caption         =   "Zoom"
+   ClientHeight    =   2700
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.PictureBox picFrame
+      BackColor       =   &amp;H00C0C0C0&amp;
+      BorderStyle     =   0  'None
+      Height          =   1800
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   4920
+      Begin VB.Label lblText
+         Alignment       =   2
+         BackColor       =   &amp;H00FFFFFF&amp;
+         Caption         =   "Good morning"
+         Height          =   1680
+         Left            =   60
+         TabIndex        =   1
+         Top             =   60
+         Width           =   4800
+      End
+   End
+   Begin VB.Label lblSize
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   2220
+      Width           =   4920
+   End
+End
+Attribute VB_Name = "FZoom"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    SetSize 12
+End Sub
+
+Private Sub lblText_MouseWheel(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single, Delta As Single)
+    SetSize lblText.FontSize + 3 * Delta     ' Delta &lt; 0: smaller
+End Sub
+
+Private Sub lblText_MouseEnter()
+    picFrame.BackColor = RGB(0, 90, 200)
+End Sub
+
+Private Sub lblText_MouseLeave()
+    picFrame.BackColor = RGB(192, 192, 192)
+End Sub
+
+Private Sub SetSize(ByVal Points As Single)
+    If Points &lt; 6 Or Points &gt; 60 Then Exit Sub
+    lblText.FontSize = Points
+    lblSize.Caption = "Turn the mouse wheel over the text. Size: " &amp; _
+        Format$(lblText.FontSize, "0")
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FZoom.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Move the pointer over the white area: the gray frame turns blue. Turn the wheel away from you: the text "Good morning" becomes larger with each notch. When the pointer leaves the area, the frame is gray again.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/mouse-events.html">Mouse events and pointer</a> <a href="../forms/form-events.html">Form events</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/dde.html">&larr; DDE members</a><a class="next" href="../forms/drawing.html">Drawing on forms &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/curdir.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CurDir - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/curdir.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>CurDir</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the current folder.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>CurDir[$] [(drive)]</code></pre>
+<dl>
+<dt><code>drive</code></dt><dd>A string that begins with a drive letter. If omitted, the current drive is used.</dd>
+</dl>
+<p>Returns the full path of the <a href="../about/glossary.html#current-folder">current folder</a>, to which file names without a folder refer.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The path does not end with <code>\</code>, except for the root folder of a drive: <code>C:\</code>.</li>
+<li>When a program starts, the current folder is set by the process that started it. In a terminal it is the current folder of the terminal; for a shortcut it is a setting of the shortcut.</li>
+<li>The folder that contains the program is <a href="../reference/app.html">App.Path</a>.</li>
+<li>If <code>drive</code> does not begin with a letter, <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument) is raised. If the drive does not exist, <a href="../tables/error-numbers.html">error 68</a> (Device unavailable) is raised.</li>
+<li><strong>Linux:</strong> the path contains <code>/</code> instead of <code>\</code>, and every drive letter returns the same folder.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program changes to a new folder and displays the name of the current folder without its path.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function FolderName() As String
+    Dim Parts() As String
+    ' The path separator is \ on Windows and / on Linux
+    Parts = Split(Replace(CurDir, "/", "\"), "\")
+    FolderName = Parts(UBound(Parts))
+End Function
+
+Sub Main()
+    Dim Before As String
+
+    Console.Show
+    Before = CurDir                      ' the full path
+    MkDir "workshop"
+    ChDir "workshop"
+    Console.WriteLine "Now in " &amp; FolderName()
+    Console.WriteLine "The path is " &amp; Len(CurDir) - Len(Before) _
+        &amp; " characters longer"
+    ChDir Before
+    RmDir "workshop"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Now in workshop
+The path is 9 characters longer</code></pre>
+<p>The path is longer by the 8 letters of the folder name and the separator before it.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/chdir.html">ChDir</a><a href="../reference/chdrive.html">ChDrive</a><a href="../reference/app.html">App.Path</a><a href="../reference/dir.html">Dir</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/chdrive.html">&larr; ChDrive</a><a class="next" href="../reference/file-constants.html">File attribute constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,47 @@
+Not Not "5": 3 5
+Not (Not "5"): 3 5
+Not "5": 3 -6
+Not Not Not "5": 3 -6
+Not x4 "5": 3 5
+Not x5 "5": 3 -6
+Not Not "abc": err 13
+Not Not 2.5: 3 2
+Not 2.5: 3 -3
+Not Not Not 2.5: 3 -3
+Not Not 3.5: 3 4
+Not Not True: 11 True
+Not Not False: 11 False
+Not Not T: 11 True
+Not Not B: 17 5
+Not Not I: 2 5
+Not Not L: 3 5
+Not Not C 2.5: 3 2
+Not C 2.5: 3 -3
+Not Not C big: 20 922337203685477
+Not Not D: 3 36526
+Not D: 3 -36527
+Not Not F: 3 2
+Not Not F 3e9: 20 3000000000
+Not Not G: 3 2
+Not Not Empty: 2 0
+Not Empty: 2 -1
+Not Not Null: 1 Null
+Not Not W "5": 3 5
+Not Not W 2.5: 3 2
+Not Not W Empty: 2 0
+Not Not W Null: 1 Null
+Not Not W True: 11 True
+Not Not W Byte: 17 5
+Not Not S: 3 5
+Not Not 5: 2 5
+Not Not 40000: 3 40000
+1 + Not Not "5": 3 6
+Not Not "5" & "a": err 13
+Not Not 1 = 1: 11 True
+K1 Const Not Not 2.5: 3 2
+K2 Const Not Not "5": 3 5
+K3 Const Not Not True: 11 True
+K4 Const Not x3 2.5: 3 -3
+K5 Const Not (Not 2.5): 3 2
+#If Not Not 2.5 = 2
+#If Not Not "5" = "05" (number)

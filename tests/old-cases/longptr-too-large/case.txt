@@ -1,0 +1,4 @@
+# A number beyond 64 bits (a Long128) does not fit a LongPtr.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = does not fit in a LongPtr

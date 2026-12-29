@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-doc-path="migrate/new-features.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>New in UBE - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#migrate/new-features.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../migrate/index.html">Coming from another BASIC</a> / Coming from VB6</p>
+<header class="page-head"><h1>New in UBE</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">Statements, types and functions that VB6 does not have.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE extends the language of VB6 with the features on this page. All of them are optional: a program that does not use them is an ordinary VB6 program.</p>
+</section>
+<section id="programs"><h2>Programs</h2>
+<table>
+<tr><th>Feature</th><th>Purpose</th></tr>
+<tr><td><a href="../reference/option-console.html">Option Console</a>, <code>Console=Yes</code></td><td>Creates a console program</td></tr>
+<tr><td><a href="../reference/console.html">Console object</a></td><td>Input and output of text, keys and colors</td></tr>
+<tr><td><a href="../language/program-start.html">Function Main</a>, <a href="../reference/app.html">App.ExitCode</a></td><td>Return an exit code to the process that started the program</td></tr>
+<tr><td><a href="../compiler/command-line.html">One .bas file</a></td><td>A complete program without a project file</td></tr>
+<tr><td><a href="../compiler/linux-target.html">Building for Linux</a></td><td>Builds a Linux program on Windows from the same source code</td></tr>
+</table>
+</section>
+<section id="types"><h2>Data types</h2>
+<table>
+<tr><th>Feature</th><th>Purpose</th></tr>
+<tr><td><a href="../reference/longlong.html">LongLong</a>, <code>5^</code></td><td>64-bit whole numbers</td></tr>
+<tr><td><a href="../reference/longptr.html">LongPtr</a></td><td>Addresses and handles</td></tr>
+<tr><td><a href="../reference/long128.html">Long128</a></td><td>128-bit whole numbers</td></tr>
+<tr><td><a href="../reference/decimal.html">As Decimal</a></td><td>Exact decimal numbers with 28 digits, without a Variant</td></tr>
+</table>
+</section>
+<section id="threads"><h2>Threads</h2>
+<table>
+<tr><th>Feature</th><th>Purpose</th></tr>
+<tr><td><a href="../reference/callnew.html">CallNew</a></td><td>Runs a procedure in a new thread</td></tr>
+<tr><td><a href="../reference/thread.html">Thread object</a></td><td>Waits for a thread and returns its result</td></tr>
+<tr><td><a href="../reference/synclock.html">SyncLock</a>, <a href="../reference/mutex.html">Mutex</a></td><td>Allow only one thread at a time to execute a section of code</td></tr>
+<tr><td><a href="../reference/atomic.html">Atomic functions</a></td><td>Thread-safe counters</td></tr>
+<tr><td><a href="../reference/perthread.html">PerThread</a></td><td>Declares a module variable of which each thread has its own copy</td></tr>
+</table>
+</section>
+<section id="functions"><h2>Functions and statements</h2>
+<table>
+<tr><th>Feature</th><th>Purpose</th></tr>
+<tr><td><a href="../reference/clnglng.html">CLngLng and CLngPtr</a>, <a href="../reference/clng128.html">CLng128</a></td><td>Convert a value to one of the new types</td></tr>
+<tr><td><a href="../reference/chr.html">ChrA</a>, <a href="../reference/asc.html">AscA</a></td><td>Use the character codes of the Windows-1252 code page</td></tr>
+<tr><td><a href="../reference/lasterror.html">LastError object</a></td><td>Contains the most recent error, even after <code>Err.Clear</code></td></tr>
+<tr><td><a href="../reference/flush.html">Flush</a></td><td>Writes the buffered data of a file to disk without closing the file</td></tr>
+<tr><td><a href="../reference/redim.html">ReDim a(0 To -1)</a></td><td>Creates an array without elements that can be enlarged later</td></tr>
+<tr><td><a href="../reference/declare.html">Declare Unicode</a>, <code>ParamArray</code> in a Declare</td><td>Pass strings as Unicode, and call C functions with a variable number of arguments, such as <code>printf</code></td></tr>
+<tr><td><a href="../reference/asm.html">Asm</a></td><td>Includes assembly instructions in a procedure</td></tr>
+</table>
+</section>
+<section id="forms"><h2>Forms</h2>
+<table>
+<tr><th>Feature</th><th>Purpose</th></tr>
+<tr><td><a href="../forms/mouse-events.html">MouseWheel, MouseTilt</a></td><td>Events for the wheel of the mouse</td></tr>
+<tr><td><a href="../forms/mouse-events.html">MouseEnter, MouseLeave</a></td><td>Occur when the mouse pointer enters or leaves a form or control</td></tr>
+<tr><td><a href="../forms/loadpicture.html">PNG pictures</a></td><td>Loads pictures in the PNG format, including transparency</td></tr>
+<tr><td><a href="../forms/printers.html">Printers</a></td><td>Prints on several printers at the same time, without changing <code>Printer</code></td></tr>
+</table>
+</section>
+<section id="limits"><h2>Limits</h2>
+<p>The number of continued lines and dimensions, and the size of records, strings, files and names, have no practical limit. See <a href="../tables/limits.html">Limits</a>. Source files are encoded as UTF-8, so string literals and comments can contain text in every language.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program uses several of these features: a console, a LongLong literal, an array without elements that is enlarged, two threads, and an exit code.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function Main() As Long
+    Dim Low As Thread, High As Thread, Parts() As LongLong
+
+    Console.Show
+    Set Low = CallNew SumOf(1, 1000000)             ' two threads
+    Set High = CallNew SumOf(1000001, 2000000)
+    Low.Wait
+    High.Wait
+
+    ReDim Parts(0 To -1)                            ' no elements yet
+    Append Parts, Low.Result
+    Append Parts, High.Result
+    Console.WriteLine UBound(Parts) + 1 &amp; " parts"
+    Console.WriteLine "Sum: " &amp; Parts(0) + Parts(1)
+    If Parts(0) + Parts(1) &lt;&gt; 2000001000000^ Then Main = 1  ' exit code
+End Function
+
+Function SumOf(ByVal First As LongLong, ByVal Last As LongLong) As LongLong
+    Dim i As LongLong
+
+    For i = First To Last
+        SumOf = SumOf + i
+    Next i
+End Function
+
+Sub Append(ByRef Parts() As LongLong, ByVal Value As LongLong)
+    ReDim Preserve Parts(0 To UBound(Parts) + 1)
+    Parts(UBound(Parts)) = Value
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>2 parts
+Sum: 2000001000000</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../migrate/vb6-differences.html">Differences from VB6</a><a href="../threads/index.html">Threads</a><a href="../library/console.html">Console programs</a><a href="../reference/longlong.html">LongLong</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../migrate/errors-objects.html">&larr; Error and object differences from VB6</a><a class="next" href="../migrate/quickbasic.html">Differences from QuickBASIC &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

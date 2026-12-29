@@ -1,0 +1,3 @@
+# A second On Error GoTo replaces the first.
+compiler-exit = 0
+program-exit = 22

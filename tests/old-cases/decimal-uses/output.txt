@@ -1,0 +1,38 @@
+sqr 5 1.5
+log 5 0.810930216216329
+exp 5 9.48773583635853
+sin 5 0.778073196887921
+atn 5 1.15257199721567
+oct 8 10
+isnum 11 True
+typename 8 Decimal
+val 5 2.25
+index 3 0
+index2 3 7
+space 3 4
+left 8 ab
+mid 8 bc
+chr 8 A
+string 8 xxx
+select 8 b
+iif 8 t
+if 8 true
+not0 3 -1
+cbool 11 True
+cdate 5 45000.5
+ccur 6 1.2346
+csng 4 1.234568
+long= 3 8
+x+str 14 3.75
+str+x 14 3.75
+x& 8 2.25!
+x=str 11 True
+max x 11 True
+dec + date 14 43832.5
+date - dec 14 43830.5
+dec * bool 14 -1.5
+dec + empty 14 1.5
+neg 14 0
+hex 8 100
+round dbl 14 2.68
+int 14 -6

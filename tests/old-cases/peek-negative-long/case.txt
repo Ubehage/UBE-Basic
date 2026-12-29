@@ -1,0 +1,3 @@
+# PeekLong keeps the sign.
+compiler-exit = 0
+program-exit = 5

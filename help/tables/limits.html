@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/limits.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Limits - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/limits.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../tables/index.html">Tables</a></p>
+<header class="page-head"><h1>Limits</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Maximum values, and maximum sizes of strings, arrays and files.</p>
+<!-- body -->
+<section id="overview">
+<p>UBE has few limits of its own. The size of strings, arrays and files is limited only by the available memory and disk space. This page lists the limits that apply.</p>
+</section>
+<section id="numbers"><h2>Numbers</h2>
+<p>A value outside the range of its type raises <a href="../tables/error-numbers.html">error 6</a> (Overflow).</p>
+<table>
+<tr><th>Type</th><th>Bytes</th><th>Smallest</th><th>Largest</th></tr>
+<tr><td><a href="../reference/byte.html">Byte</a></td><td>1</td><td>0</td><td>255</td></tr>
+<tr><td><a href="../reference/integer.html">Integer</a></td><td>2</td><td>-32768</td><td>32767</td></tr>
+<tr><td><a href="../reference/long.html">Long</a></td><td>4</td><td>-2147483648</td><td>2147483647</td></tr>
+<tr><td><a href="../reference/longlong.html">LongLong</a>, <a href="../reference/longptr.html">LongPtr</a></td><td>8</td><td>-9223372036854775808</td><td>9223372036854775807</td></tr>
+<tr><td><a href="../reference/long128.html">Long128</a></td><td>16</td><td>-170141183460469231731687303715884105728</td><td>170141183460469231731687303715884105727</td></tr>
+<tr><td><a href="../reference/currency.html">Currency</a></td><td>8</td><td>-922337203685477.5808</td><td>922337203685477.5807</td></tr>
+<tr><td><a href="../reference/decimal.html">Decimal</a></td><td>16</td><td>-79228162514264337593543950335</td><td>79228162514264337593543950335</td></tr>
+<tr><td><a href="../reference/single.html">Single</a></td><td>4</td><td>-3.402823E+38</td><td>3.402823E+38</td></tr>
+<tr><td><a href="../reference/double.html">Double</a></td><td>8</td><td>-1.79769313486231E+308</td><td>1.79769313486231E+308</td></tr>
+<tr><td><a href="../reference/date-type.html">Date</a></td><td>8</td><td>1 January of the year 1</td><td>31 December 9999</td></tr>
+</table>
+<p>Types with a fractional part also have a limited precision and a smallest positive value:</p>
+<table>
+<tr><th>Type</th><th>Significant digits</th><th>Smallest positive value</th></tr>
+<tr><td>Single</td><td>about 7</td><td>1.401298E-45</td></tr>
+<tr><td>Double</td><td>about 15</td><td>4.94065645841247E-324</td></tr>
+<tr><td>Currency</td><td>19, with four decimal places</td><td>0.0001</td></tr>
+<tr><td>Decimal</td><td>28</td><td>0.0000000000000000000000000001</td></tr>
+</table>
+</section>
+<section id="data"><h2>Strings, arrays and records</h2>
+<table>
+<tr><th>Item</th><th>Limit</th></tr>
+<tr><td>Length of a <a href="../reference/string-type.html">String</a></td><td>Limited by memory. Each character takes 2 bytes.</td></tr>
+<tr><td>Elements of an <a href="../language/arrays.html">array</a></td><td>Limited by memory. Bounds are of type LongLong, so an array can have more than 2147483647 elements.</td></tr>
+<tr><td>Dimensions of an array</td><td>No limit</td></tr>
+<tr><td>Size of a <a href="../reference/type.html">record</a></td><td>2 GB</td></tr>
+<tr><td>Items in a <a href="../reference/collection.html">Collection</a></td><td>Limited by memory</td></tr>
+</table>
+<p>If there is not enough memory, error 7 (Out of memory) or error 14 (Out of string space) occurs.</p>
+</section>
+<section id="files"><h2>Files</h2>
+<table>
+<tr><th>Item</th><th>Limit</th></tr>
+<tr><td>File numbers</td><td>1 to 32767</td></tr>
+<tr><td>Number of open files</td><td>Limited by the operating system</td></tr>
+<tr><td>Size of a file</td><td>Limited by the disk; positions in a file are of type LongLong</td></tr>
+<tr><td>Length of a line in a text file</td><td>Limited by memory</td></tr>
+<tr><td>Length of a record (<code>Len =</code>)</td><td>2147483647 bytes</td></tr>
+<tr><td>Line width of <a href="../reference/width-file.html">Width #</a></td><td>32767 characters</td></tr>
+</table>
+</section>
+<section id="programs"><h2>Programs</h2>
+<table>
+<tr><th>Item</th><th>Limit</th></tr>
+<tr><td>Lines joined with the line continuation <code> _</code></td><td>No limit</td></tr>
+<tr><td>Length of a name</td><td>Names should be shorter than 1000 characters</td></tr>
+<tr><td>Character codes in <code>Asc</code> and <code>Chr</code></td><td>0 to 65535</td></tr>
+<tr><td>User-defined error numbers</td><td>1 to 65535, and negative numbers such as <code>vbObjectError + 1</code></td></tr>
+<tr><td>Nested procedure calls</td><td>Limited by the <a href="#stack">stack</a></td></tr>
+<tr><td>Threads</td><td>Limited by the operating system</td></tr>
+</table>
+</section>
+<section id="stack"><h2>Stack size</h2>
+<p>Each procedure call requires memory for its local variables. This memory is taken from the <a href="../about/glossary.html#stack">stack</a>, which has room for about 100000 nested calls of small procedures. This is sufficient for normal <a href="../learn/recursion.html">recursion</a>. A recursive procedure without a condition that ends the recursion fills the stack.</p>
+<aside class="callout"><strong>Not yet implemented</strong><p>A stack overflow is meant to raise error 28 (Out of stack space). Currently the program terminates immediately, without a message. If a program terminates in this way, look for a procedure that calls itself endlessly.</p></aside>
+</section>
+<section id="vb6"><h2>Differences from VB6</h2>
+<p>The following VB6 limits do not apply to UBE:</p>
+<ul>
+<li>2 GB for strings and files</li>
+<li>64 KB for a record</li>
+<li>60 dimensions of an array</li>
+<li>24 line continuations in one statement</li>
+<li>255 characters in a name</li>
+<li>511 open files</li>
+<li>255 characters in a line of <code>Width #</code></li>
+<li>260 characters in a path</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/data-types.html">Data types</a><a href="../learn/recursion.html">Lesson: Recursion</a><a href="../language/arrays.html">Arrays</a><a href="../library/files.html">Working with files</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/colors.html">&larr; Colors</a><a class="next" href="../tables/reserved-words.html">Reserved words &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

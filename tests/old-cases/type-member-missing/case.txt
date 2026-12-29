@@ -1,0 +1,4 @@
+# A dot needs a member after it.
+compiler-exit = 1
+message = {source}(7,6): error:
+message = member

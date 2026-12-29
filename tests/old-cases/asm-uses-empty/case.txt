@@ -1,0 +1,4 @@
+# Asm Uses (T44) without a register is an error at the line's end.
+compiler-exit = 1
+message = {source}(2,11): error:
+message = After Uses come the registers

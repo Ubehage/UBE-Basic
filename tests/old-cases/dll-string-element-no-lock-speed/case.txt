@@ -1,0 +1,10 @@
+# String elements of a module's array given to a DLL, in a program without AddressOf, take no lock, as a Long element
+# does: four elements a call at most 1.7 times four String variables (0.0.288, review rev288f: the reviewed 0.0.288
+# took an atomic lock). Measured 2026-12-21: 1.16 to 1.21 in 20 runs, a copy with one AddressOf added (so locked)
+# 2.45 to 2.48. Runs alone, with the speed tests. Linux: labs and clock_gettime, the same ratio (Mint VM 1.05 to 1.09,
+# locked 2.47 to 2.53).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+time-limit = 20000

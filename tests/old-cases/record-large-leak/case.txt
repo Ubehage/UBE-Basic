@@ -1,0 +1,5 @@
+# T26: records over 64 KB are given back: 120,000 local records of 100 KB (40 calls deep, each with a String) and
+# 6000 Function records of 1 MB in 64 MB.
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 64

@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/text-files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Text files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/text-files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Text files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Read and write text files, and their encoding.</p>
+<!-- body -->
+<section id="overview">
+<p>A text file contains lines of characters and is read and written sequentially, from the first line to the last. This page describes the common operations on text files and how UBE stores characters and line endings.</p>
+</section>
+<section><h2 id="write">Writing lines</h2>
+<p><a href="../reference/print-file.html">Print #</a> writes one line. <a href="../reference/open.html">Open</a> with <code>For Output</code> creates the file, or deletes the contents of an existing file.</p>
+</section>
+<section><h2 id="read">Reading line by line</h2>
+<p><a href="../reference/line-input-file.html">Line Input #</a> reads the next line without its line ending. <a href="../reference/eof.html">EOF</a> returns True when the end of the file has been reached. This program writes the temperatures of several days to a file and reads them back to find the warmest day.</p>
+<pre data-example="read"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Text As String, Parts() As String
+    Dim Best As Double, BestDay As String
+
+    Console.Show
+    Open "week.txt" For Output As #1
+    Print #1, "Monday=14.5"
+    Print #1, "Tuesday=17.2"
+    Print #1, "Wednesday=16.8"
+    Close #1
+
+    Best = -1000
+    Open "week.txt" For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Text
+        Parts = Split(Text, "=")          ' the day and the number
+        If Val(Parts(1)) &gt; Best Then
+            BestDay = Parts(0)
+            Best = Val(Parts(1))
+        End If
+    Loop
+    Close #1
+    Console.WriteLine "Warmest: " &amp; BestDay &amp; " with " &amp; Best &amp; " degrees"
+    Kill "week.txt"
+End Sub</code></pre>
+<pre class="output" data-output="read"><code>Warmest: Tuesday with 17.2 degrees</code></pre>
+</section>
+<section><h2 id="whole">Reading a whole file at once</h2>
+<p>If a file fits in memory, you can read its contents into one string with the <a href="../reference/input-function.html">Input function</a> and divide the string with <a href="../reference/split.html">Split</a>. <code>LOF</code> returns the length in bytes, which can be greater than the number of characters. Open the file <code>For Binary</code>, because in this mode it is not an error to request more characters than the file contains.</p>
+<pre data-example="whole"><code>Option Console
+Option Explicit
+
+Function ReadFile(ByVal Path As String) As String
+    Dim FileNo As Integer
+    FileNo = FreeFile
+    Open Path For Binary Access Read As #FileNo
+    ReadFile = Input$(LOF(FileNo), #FileNo)
+    Close #FileNo
+End Function
+
+Sub Main()
+    Dim Text As String
+
+    Console.Show
+    Open "poem.txt" For Output As #1
+    Print #1, "Rain on the roof,"
+    Print #1, "tea in the cup."
+    Close #1
+
+    Text = ReadFile("poem.txt")
+    Console.WriteText Text
+    Console.WriteLine UBound(Split(Text, vbCrLf)) &amp; " lines"
+    Kill "poem.txt"
+End Sub</code></pre>
+<pre class="output" data-output="whole"><code>Rain on the roof,
+tea in the cup.
+2 lines</code></pre>
+</section>
+<section><h2 id="change">Changing a line</h2>
+<p>A line in the middle of a text file cannot be replaced directly, because the new line can have a different length. Instead, change the file as follows:</p>
+<ol>
+<li>Open the original file for reading and a new file for writing.</li>
+<li>Copy all lines to the new file, and replace the line that must change.</li>
+<li>Close both files and delete the original file.</li>
+<li>Rename the new file to the name of the original file.</li>
+</ol>
+<pre data-example="change"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Text As String
+
+    Console.Show
+    Open "stock.txt" For Output As #1
+    Print #1, "Pens 12"
+    Print #1, "Paper 3"
+    Print #1, "Glue 8"
+    Close #1
+
+    Open "stock.txt" For Input As #1
+    Open "stock.new" For Output As #2
+    Do Until EOF(1)
+        Line Input #1, Text
+        If Left$(Text, 6) = "Paper " Then Text = "Paper 50"
+        Print #2, Text
+    Loop
+    Close #1, #2
+    Kill "stock.txt"
+    Name "stock.new" As "stock.txt"
+
+    Open "stock.txt" For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Text
+        Console.WriteLine Text
+    Loop
+    Close #1
+    Kill "stock.txt"
+End Sub</code></pre>
+<pre class="output" data-output="change"><code>Pens 12
+Paper 50
+Glue 8</code></pre>
+</section>
+<section><h2 id="encoding">Character encoding</h2>
+<ul>
+<li><strong>Writing:</strong> text is written as UTF-8 without a byte order mark, so all Unicode characters can be stored. The letters A to Z, digits and common punctuation marks take one byte each; <code>æ</code> takes two and <code>€</code> takes three.</li>
+<li><strong>Reading:</strong> UTF-8 is recognized. A byte that is not part of a valid UTF-8 sequence is read as one character of the <a href="../about/glossary.html#ansi">ANSI</a> <a href="../about/glossary.html#code-page">code page</a> of the computer (on Linux, code page 1252). Files written by VB6 can therefore be read without conversion. A UTF-8 byte order mark at the start of the file is skipped.</li>
+<li>UTF-16 files are not recognized. Read them as bytes with <a href="../reference/get-file.html">Get #</a>.</li>
+</ul>
+</section>
+<section><h2 id="lineends">Line endings</h2>
+<ul>
+<li>Print # and Write # end a line with CR LF (<code>vbCrLf</code>) on Windows and on Linux, so the files are identical on both systems.</li>
+<li>Line Input # and Input # accept CR LF, a single LF and a single CR as a line ending. Files from any system can therefore be read line by line.</li>
+<li>The character <code>Chr$(26)</code> (Ctrl-Z) is an ordinary character. It does not mark the end of the file.</li>
+</ul>
+</section>
+<section><h2 id="numbers">Numbers and dates</h2>
+<p>Print # always writes numbers with a point as the decimal separator and dates in the order year-month-day, regardless of the regional settings. A file that was written on one computer can therefore be read on any other. See <a href="../language/values-as-text.html">Conversion to strings</a>.</p>
+</section>
+<section><h2 id="waiting">Buffered output</h2>
+<p>Text is collected in a <a href="../about/glossary.html#buffer">buffer</a> in memory and written to the file in larger blocks. The buffer is written when the file is closed and when the program terminates, including termination by an error. <a href="../reference/flush.html">Flush</a> writes the buffer immediately and keeps the file open, which is useful for log files.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Extend the first program so that it also finds the coldest day.</li>
+<li>Write <code>"Smørrebrød"</code> to a file and check its size with <a href="../reference/filelen.html">FileLen</a>. Why is the size greater than the number of letters?</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/files.html">Working with files</a><a href="../reference/open.html">Open</a><a href="../reference/print-file.html">Print #</a><a href="../reference/line-input-file.html">Line Input #</a><a href="../examples/sales-report.html">Sales report</a><a href="../migrate/files.html">Files created by VB6</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../library/files.html">&larr; Working with files</a><a class="next" href="../library/record-files.html">Record and binary files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

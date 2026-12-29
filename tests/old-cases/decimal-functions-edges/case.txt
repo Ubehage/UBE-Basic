@@ -1,0 +1,7 @@
+# Round of a Decimal to -2 to 31 places (below 0 error 5; more places than it has change nothing), halves of both
+# signs, Int and Fix of Null, Int below the smallest Long, ^ of Decimals (a Double; errors 5 and 6), \ and Mod by 0
+# (error 11), by Null, by text, with a Currency, a Double, a Byte and an Integer, and Format with 34 places (all of
+# a Decimal's digits). VB6's output exactly (measured 2026-12-19 on this Danish PC; Format by the PC's settings).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,3 @@
+tests/step5/PowErr.bas(7): error: in the # line: Invalid procedure call
+tests/step5/PowErr.bas(9): error: in the # line: Overflow
+tests/step5/PowErr.bas(11): error: in the # line: Type mismatch

@@ -1,0 +1,5 @@
+  in setnew Other
+  end other 
+after Kid k
+  end kid k
+end of main

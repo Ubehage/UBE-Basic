@@ -1,0 +1,3 @@
+# GoTo leaves nested loops and Ifs at once.
+compiler-exit = 0
+program-exit = 23

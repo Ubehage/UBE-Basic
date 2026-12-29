@@ -1,0 +1,12 @@
+# Err.Raise under an active On Error Resume Next goes on in every kind of procedure and block, as VB6 (measured
+# 2026-12-20; output.txt is VB6's): a class's method, Property Get and Let, Class_Initialize and Class_Terminate;
+# inside With, Select Case and Case Else in a For, a one-line If with a statement after a colon, a Do loop; after
+# a GoTo forward and back; off again after On Error GoTo 0 and a GoTo back above the On Error; raised by a called
+# procedure; a Static procedure's next call starts without it; Resume Next, a handler, Resume Next again; a
+# Function goes on and gives its value. From the independent review of 0.0.278.
+# Not here: Err after Set O = Nothing, where VB6 shows what Class_Terminate left and UBE gives back the caller's
+# (WORKPLAN T45 item 30).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,4 @@
+# UBE's type character && (LongLong) on names, as on numbers (5&&): Dim A&&, Const C&&, a parameter P&&, Function Twice&&, For I&& ... Next I&&, and uses with && (0.0.198). VB6 has no LongLong; the values are 2^40 and its neighbours.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

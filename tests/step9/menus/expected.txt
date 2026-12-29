@@ -1,0 +1,182 @@
+# VB6 measuring run 2026-12-28 09:27:08, LCID 1030, B149
+## mnuFile(-) [&File] False True True False 7 tag [] parent FM
+## mnuNew(-) [&New] False True True False 0 tag [] parent FM
+## mnuOpen(-) [&Open...] False True True False 0 tag [] parent FM
+## mnuOff(-) [O&ff] False False True False 0 tag [] parent FM
+## mnuSep(-) [-] False True True False 0 tag [] parent FM
+## mnuSub(-) [&Sub] False True True False 0 tag [] parent FM
+## mnuDeep(-) [&Deep] False True True False 0 tag [] parent FM
+## mnuTick(-) [&Tick] True True True False 0 tag [] parent FM
+## mnuSep2(-) [-] False True True False 0 tag [] parent FM
+## mnuRecent(0) [&1 none] False True False False 0 tag [] parent FM
+## mnuExit(-) [E&xit] False True True False 0 tag [] parent FM
+## mnuEdit(-) [&Edit] False True True False 0 tag [] parent FM
+## mnuCut(-) [Cu&t] False True True False 0 tag [] parent FM
+## mnuHid(-) [Hid&den] False True False False 0 tag [] parent FM
+## mnuDel(-) [De&l] False True True False 0 tag [] parent FM
+## mnuAmp(-) [A && B] False True True False 0 tag [] parent FM
+## mnuPop(-) [Popup] False True False False 0 tag [] parent FM
+## mnuP1(-) [P&1] False True True False 0 tag [] parent FM
+## mnuP2(-) [P&2] False True True False 0 tag [] parent FM
+## mnuP3(-) [P&3] False True True False 0 tag [] parent FM
+## mnuP3a(-) [P3&a] False True True False 0 tag [] parent FM
+## mnuP3b(-) [P3&b] False True True False 0 tag [] parent FM
+## mnuPlain(-) [&Plain] False True True False 0 tag [] parent FM
+## mnuNo(-) [N&o] False False True False 0 tag [] parent FM
+## mnuNoA(-) [Under no] False True True False 0 tag [] parent FM
+Controls.Count -> error 343 (Object not an array)
+TypeName -> String "Menu" (len 4)
+default member -> Boolean True
+Container -> error 438 (Object doesn't support this property or method)
+Index -> error 343 (Object not an array)
+Left -> error 438 (Object doesn't support this property or method)
+hWnd -> error 438 (Object doesn't support this property or method)
+TabIndex -> error 438 (Object doesn't support this property or method)
+Shortcut -> Long 14
+NegotiatePosition -> error 438 (Object doesn't support this property or method)
+WindowList = True -> error 451 (Property let procedure not defined and property get procedure did not return an object)
+Name =  -> error 451 (Property let procedure not defined and property get procedure did not return an object)
+SetFocus -> error 438 (Object doesn't support this property or method)
+Tag -> String "t" (len 1)
+HelpContextID -> Long 70000
+HelpContextID -1 -> Long -1
+## at the start  [&File]10{ [&New\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+Checked of an item -> Boolean True
+Checked of a title -> error 387 ('Checked' property can't be set on this control)
+Checked of a submenu -> error 387 ('Checked' property can't be set on this control)
+Checked of a line -> error 387 ('Checked' property can't be set on this control)
+Checked of a title without items -> error 387 ('Checked' property can't be set on this control)
+## after Checked  [&File]10{ [&New\tCtrl+N]8 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+Visible = False of Deep -> Boolean False
+and of the last one -> Boolean False
+## then  [&File]10{ [&New\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ } []3 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+back -> Boolean True
+a line hidden -> Boolean False
+Caption empty -> String "" (len 0)
+## then  [&File]10{ [\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+Caption - -> String "-" (len 1)
+## then  [&File]10{ []3 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+Caption - of a submenu -> error 395 (Cannot use separator bar as menu name for this control)
+Caption - of a title -> error 395 (Cannot use separator bar as menu name for this control)
+Caption of a line -> String "&Line" (len 5)
+Caption with a tab -> String "Tab[0009]right" (len 9)
+## then  [&File]10{ [Tab\tright\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 [&Line]0 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+## back  [&File]10{ [&New\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+Recent(0) -> String "mnuRecent(0) [&1 none] False True True False 0 tag [] parent FM" (len 63)
+Load 1 -> String "mnuRecent(1) [&1 none] False True True False 0 tag [] parent FM" (len 63)
+Load 5 -> String "mnuRecent(5) [&5] True True True False 0 tag [] parent FM" (len 57)
+Load 3 -> String "mnuRecent(3) [&3] False True True False 0 tag [] parent FM" (len 58)
+## then  [&File]10{ [&New\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [&1 none]0 [&2 second]0 [&3]0 [&5]8 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+Load 3 again -> error 360 (Object already loaded)
+Unload 0 -> error 362 (Can't unload controls created at design time)
+Unload 5 -> Empty
+## then  [&File]10{ [&New\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [&1 none]0 [&2 second]0 [&3]0 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+Count, LBound, UBound -> String "3 0 3" (len 5)
+Controls.Count -> Long 29
+Controls.Add VB.Menu -> error 720 ('Menu' is not a valid control type)
+Controls.Remove -> error 729 (Controls.Remove can only remove controls added with Controls.Add)
+PopupMenu of an item without a submenu -> error 428 (Popup menu must have at least one submenu)
+PopupMenu Nothing -> error 427 (Invalid object type; Menu control required)
+PopupMenu of a text box -> error 427 (Invalid object type; Menu control required)
+PopupMenu of a title without items -> error 428 (Popup menu must have at least one submenu)
+Height, ScaleHeight -> String "5385 4500" (len 9)
+one title left: ScaleHeight -> Single 4500
+none left: ScaleHeight Resize -> Single 4800
+## then none
+Height -> Single 5385
+one again: ScaleHeight Resize -> Single 4500
+## all again  [&File]10{ [&New\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [&1 none]0 [&2 second]0 [&3]0 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+## shown | Resize Activate T1_GotFocus
+## at the start | <shot 1>
+## T1.SetFocus |
+## Ctrl+N | Form_KeyDown(17,2) T1_KeyDown(17,2) [78] Form_KeyDown(78,2) T1_KeyDown(78,2) mnuFile mnuNew Form_KeyUp(78,2) T1_KeyUp(78,2) Form_KeyUp(17,0) T1_KeyUp(17,0)
+## Ctrl+O, the item is off | Form_KeyDown(17,2) T1_KeyDown(17,2) [79] Form_KeyDown(79,2) T1_KeyDown(79,2) mnuFile Form_KeyPress(15) T1_KeyPress(15) Form_KeyUp(79,2) T1_KeyUp(79,2) Form_KeyUp(17,0) T1_KeyUp(17,0)
+## Ctrl+H, the item is hidden | Form_KeyDown(17,2) T1_KeyDown(17,2) [72] Form_KeyDown(72,2) T1_KeyDown(72,2) mnuEdit Form_KeyPress(8) T1_KeyPress(8) Form_KeyUp(72,2) T1_KeyUp(72,2) Form_KeyUp(17,0) T1_KeyUp(17,0)
+## F5, in a submenu | [116] mnuFile mnuSub mnuDeep Form_KeyUp(116,0) T1_KeyUp(116,0)
+## F7, in a hidden menu | [118] Form_KeyDown(118,0) T1_KeyDown(118,0) Form_KeyUp(118,0) T1_KeyUp(118,0)
+## F6, under a title that is off | [117] Form_KeyDown(117,0) T1_KeyDown(117,0) Form_KeyUp(117,0) T1_KeyUp(117,0)
+## Ctrl+F2 | Form_KeyDown(17,2) T1_KeyDown(17,2) [113] mnuFile mnuExit Form_KeyUp(113,2) T1_KeyUp(113,2) Form_KeyUp(17,0) T1_KeyUp(17,0)
+## Shift+Ctrl+N | Form_KeyDown(16,1) T1_KeyDown(16,1) Form_KeyDown(17,3) T1_KeyDown(17,3) [78] Form_KeyDown(78,3) T1_KeyDown(78,3) Form_KeyPress(14) T1_KeyPress(14) Form_KeyUp(78,3) T1_KeyUp(78,3) Form_KeyUp(17,1) T1_KeyUp(17,1) Form_KeyUp(16,0) T1_KeyUp(16,0)
+## Ctrl+X with a text chosen | Form_KeyDown(17,2) T1_KeyDown(17,2) [88] Form_KeyDown(88,2) T1_KeyDown(88,2) mnuEdit mnuCut Form_KeyUp(88,2) T1_KeyUp(88,2) Form_KeyUp(17,0) T1_KeyUp(17,0)
+## text some text
+## Del | [46] mnuEdit mnuDel Form_KeyUp(46,0) T1_KeyUp(46,0)
+## text some text
+## F5, the submenu is off | [116] mnuFile Form_KeyDown(116,0) T1_KeyDown(116,0) Form_KeyUp(116,0) T1_KeyUp(116,0)
+## F5, the submenu is hidden | [116] mnuFile Form_KeyDown(116,0) T1_KeyDown(116,0) Form_KeyUp(116,0) T1_KeyUp(116,0)
+## Ctrl+N, off | Form_KeyDown(17,2) T1_KeyDown(17,2) [78] Form_KeyDown(78,2) T1_KeyDown(78,2) mnuFile Form_KeyPress(14) T1_KeyPress(14) Form_KeyUp(78,2) T1_KeyUp(78,2) Form_KeyUp(17,0) T1_KeyUp(17,0)
+## Alt+F, Down, Down, Esc, Esc | Form_KeyDown(18,4) T1_KeyDown(18,4) [70] Form_KeyDown(70,4) T1_KeyDown(70,4) mnuFile <shot 2> [40] [40] <shot 3> [27] [27] Form_KeyUp(27,0) T1_KeyUp(27,0)
+## Alt+F, Enter | Form_KeyDown(18,4) T1_KeyDown(18,4) [70] Form_KeyDown(70,4) T1_KeyDown(70,4) mnuFile [13] mnuNew Form_KeyUp(13,0) T1_KeyUp(13,0)
+## Alt+F, S, D | Form_KeyDown(18,4) T1_KeyDown(18,4) [70] Form_KeyDown(70,4) T1_KeyDown(70,4) mnuFile [83] mnuSub <shot 4> [68] mnuDeep Form_KeyUp(68,0) T1_KeyUp(68,0)
+## Alt+F, Right, Esc, Esc | Form_KeyDown(18,4) T1_KeyDown(18,4) [70] Form_KeyDown(70,4) T1_KeyDown(70,4) mnuFile [39] mnuEdit <shot 5> [27] [27] Form_KeyUp(27,0) T1_KeyUp(27,0)
+## Alt+F, F (off), Esc, Esc | Form_KeyDown(18,4) T1_KeyDown(18,4) [70] Form_KeyDown(70,4) T1_KeyDown(70,4) mnuFile [70] Form_KeyUp(70,0) T1_KeyUp(70,0) [27] Form_KeyDown(27,0) T1_KeyDown(27,0) Form_KeyPress(27) T1_KeyPress(27) Form_KeyUp(27,0) T1_KeyUp(27,0) [27] Form_KeyDown(27,0) T1_KeyDown(27,0) Form_KeyPress(27) T1_KeyPress(27) Form_KeyUp(27,0) T1_KeyUp(27,0)
+## Alt+P, a title without items | Form_KeyDown(18,4) T1_KeyDown(18,4) [80] Form_KeyDown(80,4) T1_KeyDown(80,4) mnuPlain Form_KeyUp(80,4) T1_KeyUp(80,4) Form_KeyUp(18,0) T1_KeyUp(18,0)
+## Alt+O, a title that is off | Form_KeyDown(18,4) T1_KeyDown(18,4) [79] Form_KeyDown(79,4) T1_KeyDown(79,4) Form_KeyUp(79,4) T1_KeyUp(79,4) Form_KeyUp(18,0) T1_KeyUp(18,0) <shot 6> [27] Form_KeyDown(27,0) T1_KeyDown(27,0) Form_KeyPress(27) T1_KeyPress(27) Form_KeyUp(27,0) T1_KeyUp(27,0) [27] Form_KeyDown(27,0) T1_KeyDown(27,0) Form_KeyPress(27) T1_KeyPress(27) Form_KeyUp(27,0) T1_KeyUp(27,0)
+## Alt+B, the button | Form_KeyDown(18,4) T1_KeyDown(18,4) [66] T1_LostFocus B1_GotFocus Form_KeyUp(66,4) B1_KeyUp(66,4) Form_KeyUp(18,0) B1_KeyUp(18,0)
+## Alt, Down, Esc, Esc, Esc | [18] Form_KeyDown(18,4) B1_KeyDown(18,4) Form_KeyUp(18,0) B1_KeyUp(18,0) <shot 7> [40] mnuFile [27] [27] Form_KeyUp(27,0) B1_KeyUp(27,0) [27] Form_KeyDown(27,0) B1_KeyDown(27,0) Form_KeyPress(27) B1_KeyPress(27) Form_KeyUp(27,0) B1_KeyUp(27,0)
+## Alt, Alt | [18] Form_KeyDown(18,4) B1_KeyDown(18,4) Form_KeyUp(18,0) B1_KeyUp(18,0) [18] Form_KeyUp(18,0) B1_KeyUp(18,0)
+## F10, Right, Enter, Esc, Esc | [121] Form_KeyDown(121,0) B1_KeyDown(121,0) Form_KeyUp(121,0) B1_KeyUp(121,0) [39] [13] mnuEdit [27] [27] Form_KeyUp(27,0) B1_KeyUp(27,0)
+## Alt+Z, nobody's | Form_KeyDown(18,4) B1_KeyDown(18,4) [90] Form_KeyDown(90,4) B1_KeyDown(90,4) Form_KeyUp(90,4) B1_KeyUp(90,4) Form_KeyUp(18,0) B1_KeyUp(18,0)
+## Z | [90] Form_KeyDown(90,0) B1_KeyDown(90,0) Form_KeyPress(122) B1_KeyPress(122) Form_KeyUp(90,0) B1_KeyUp(90,0)
+## the mouse: File, over the items, New | [20 -10] mnuFile [60 60] <shot 8> [60 40] [60 15] mnuNew
+## the mouse: File, Sub, an item of it | [20 -10] mnuFile [60 85] mnuSub <shot 9> [200 85] <shot 10> mnuDeep
+## the button held from File to New | [20 -10] mnuFile [60 15] mnuNew
+## a click on the item that is off | [20 -10] mnuFile [60 40] [60 62] [27] [27] Form_KeyUp(27,0) B1_KeyUp(27,0)
+## File, then a click beside it | [20 -10] mnuFile [300 200] Form_MouseDown(1) Form_MouseUp(1)
+## File, then File again | [20 -10] mnuFile [20 -10]
+## Alt+F, 2: the item unloads itself | Form_KeyDown(18,4) B1_KeyDown(18,4) [70] Form_KeyDown(70,4) B1_KeyDown(70,4) mnuFile [50] mnuRecent(1) Form_KeyUp(50,0) B1_KeyUp(50,0)
+## then  [&File]10{ [&New\tCtrl+N]0 [&Open...]0 [O&ff\tCtrl+O]3 []3 [&Sub]10{ [&Deep\tF5]0 [&Tick]8 } []3 [&1 none]0 [&3]0 [E&xit\tCtrl+F2]0 } [&Edit]10{ [Cu&t\tCtrl+X]0 [De&l\tDel]0 [A && B]0 } [&Plain]0 [N&o]13{ [Under no\tF6]0 }
+## the mouse to the form | [300 200]
+## PopupMenu, Down, Enter | mnuPop <shot 11> [40] [13] mnuP1 after Form_KeyUp(13,0) B1_KeyUp(13,0)
+## PopupMenu, Esc | mnuPop [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+## PopupMenu centered | mnuPop <shot 12> [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+## PopupMenu to the left | mnuPop <shot 13> [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+## PopupMenu, the right button on an item | mnuPop [310 210] [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+## PopupMenu with flag 2, the right button on an item | mnuPop [310 212] [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+## PopupMenu at 300, 1200 with a default item | mnuPop <shot 14> [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+## PopupMenu of File | mnuFile <shot 15> [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+## PopupMenu, flags 99 | mnuPop <shot 16> [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+err -> Empty
+## PopupMenu, flags -1 | mnuPop <shot 17> [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+err -> Empty
+## PopupMenu, flags 1 | mnuPop <shot 18> [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+err -> Empty
+## PopupMenu in the Click of an item | mnuPop [40] [13] mnuP1 mnuP3 <shot 19> [27] inner done after Form_KeyUp(27,0) B1_KeyUp(27,0) [27] Form_KeyDown(27,0) B1_KeyDown(27,0) Form_KeyPress(27) B1_KeyPress(27) Form_KeyUp(27,0) B1_KeyUp(27,0)
+## the right button on the form, Down, Down, Enter | [300 200] Form_MouseDown(2) Form_MouseUp(2) mnuPop <shot 20> [40] [40] [13] mnuP2 popup done Form_KeyUp(13,0) B1_KeyUp(13,0)
+## the right button, then a click on File | [300 200] Form_MouseDown(2) Form_MouseUp(2) mnuPop [20 -10] popup done mnuFile [27] [27] Form_KeyUp(27,0) B1_KeyUp(27,0)
+## PopupMenu of a menu that is off | <shot 21> [27] after Form_KeyUp(27,0) B1_KeyUp(27,0)
+## FM: Height 5385 ScaleHeight 4500 Top 735 style 16CF0000 40100 |
+## one title left: Height 5385 ScaleHeight 4500 Top 735 style 16CF0000 40100 |
+## none left: Height 5385 ScaleHeight 4800 Top 735 style 16CF0000 40100 | Resize
+## one again: Height 5385 ScaleHeight 4500 Top 735 style 16CF0000 40100 | Resize
+## all: Height 5385 ScaleHeight 4500 Top 735 style 16CF0000 40100 |
+## FP loaded: Height 3585 ScaleHeight 3000 Top 2535 style 6CF0000 40100 |
+## menu none
+## shown: Height 3585 ScaleHeight 3000 Top 2535 style 16CF0000 40100 | Resize3000 B1_LostFocus Deactivate
+## F3 | [114]
+## it | <shot 22>
+## the menu turned round: Height 3585 ScaleHeight 2700 Top 2535 style 16CF0000 40100 | Resize2700
+## F3 | [114] mnuA mnuB
+## it | <shot 23>
+## and back: Height 3585 ScaleHeight 3000 Top 2535 style 16CF0000 40100 | Resize3000
+## Height = 3000: Height 3000 ScaleHeight 2415 Top 2535 style 16CF0000 40100 | Resize2415
+## FQ loaded: Height 3885 ScaleHeight 3000 Top 2235 style 6CB0000 40100 | Activate B1_GotFocus
+## menu  [&A]10{ [&B\tF3]0 }
+## shown: Height 3885 ScaleHeight 3000 Top 2235 style 16CB0000 40100 | Resize3000 B1_LostFocus Deactivate
+## F3 | [114] mnuA mnuB
+## it | <shot 24>
+## the menu turned round: Height 3885 ScaleHeight 3300 Top 2235 style 16CB0000 40100 | Resize3300
+## F3 | [114]
+## it | <shot 25>
+## and back: Height 3885 ScaleHeight 3000 Top 2235 style 16CB0000 40100 | Resize3000
+## Height = 3000: Height 3000 ScaleHeight 2115 Top 2235 style 16CB0000 40100 | Resize2115
+## FR loaded: Height 3330 ScaleHeight 3000 Top 2685 style 6830000 40000 | Activate B1_GotFocus
+## menu  [&A]10{ [&B\tF3]0 }
+## shown: Height 3330 ScaleHeight 3000 Top 2685 style 16830000 40000 | Resize3000 B1_LostFocus Deactivate
+## F3 | [114] mnuA mnuB
+## it | <shot 26>
+## the menu turned round: Height 3330 ScaleHeight 3300 Top 2685 style 16830000 40000 | Resize3300
+## F3 | [114]
+## it | <shot 27>
+## and back: Height 3330 ScaleHeight 3000 Top 2685 style 16830000 40000 | Resize3000
+## Height = 3000: Height 3000 ScaleHeight 2670 Top 2685 style 16830000 40000 | Resize2670
+# end

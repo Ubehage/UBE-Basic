@@ -1,0 +1,4 @@
+# Select Case on an element keeps the value it had when the Select was reached, though a Case changes the
+# element (UBE keeps a copy); elements as Case items.
+compiler-exit = 0
+program-exit = 3

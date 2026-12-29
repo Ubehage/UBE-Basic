@@ -1,0 +1,4 @@
+# ReDim As New Kid of an array declared As Kid (VB6: Can't change data types of array elements).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(6,21): error: A was not declared As New, so ReDim cannot make it so (VB6: Can't change data types of array elements).

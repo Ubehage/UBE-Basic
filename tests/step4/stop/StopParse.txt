@@ -1,0 +1,2 @@
+tests/step4/stop/StopParse.bas(6): error: expected the end of the statement, found '1'
+tests/step4/stop/StopParse.bas(8): error: expected the end of the statement, found '('

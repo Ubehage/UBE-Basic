@@ -1,0 +1,3 @@
+# A variable passed ByRef is changed by the Sub (VB6: Inc X makes 2).
+compiler-exit = 0
+program-exit = 2

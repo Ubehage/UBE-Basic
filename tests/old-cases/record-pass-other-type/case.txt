@@ -1,0 +1,4 @@
+# A record of another Type.
+compiler-exit = 1
+message = {source}(12,5): error:
+message = ByRef argument type mismatch

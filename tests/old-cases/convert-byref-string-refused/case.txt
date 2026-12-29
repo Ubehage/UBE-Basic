@@ -1,0 +1,4 @@
+# A number passed for a ByRef String parameter is refused (owner, 2026-12-09).
+compiler-exit = 1
+message = {source}(7,8): error:
+message = ByRef String

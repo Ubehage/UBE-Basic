@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/files.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Reading and writing files - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/files.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Reading and writing files</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Store data in text files and read it back.</p>
+<!-- body -->
+<section id="overview">
+<p>The values of variables are lost when the program terminates. To keep data, store it in a file. This lesson shows how to write a text file and how to read it back, line by line or value by value.</p>
+</section>
+<section><h2 id="write">Writing and reading lines</h2>
+<pre data-example="write"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim FileNumber As Integer, Text As String
+
+    Console.Show
+    FileNumber = FreeFile
+    Open "diary.txt" For Output As #FileNumber
+    Print #FileNumber, "Monday: rain"
+    Print #FileNumber, "Tuesday: sun"
+    Close #FileNumber
+
+    FileNumber = FreeFile
+    Open "diary.txt" For Input As #FileNumber
+    Do Until EOF(FileNumber)
+        Line Input #FileNumber, Text
+        Console.WriteLine "&gt; " &amp; Text
+    Loop
+    Close #FileNumber
+
+    Kill "diary.txt"                    ' delete the test file
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="write"><code>&gt; Monday: rain
+&gt; Tuesday: sun</code></pre>
+<p>Access to a file always has three steps: open the file, read or write data, and close the file.</p>
+<ul>
+<li><a href="../reference/open.html">Open</a> opens the file and assigns a <strong>file number</strong> to it, by which the other statements identify the file. <a href="../reference/freefile.html">FreeFile</a> returns a number that is not in use, as an <a href="../reference/integer.html">Integer</a>. <code>For Output</code> creates a new file, and <code>For Input</code> reads an existing one.</li>
+<li><a href="../reference/print-file.html">Print #</a> writes a line, and <a href="../reference/line-input-file.html">Line Input #</a> reads a line into a String variable.</li>
+<li><a href="../reference/eof.html">EOF</a> ("end of file") returns True if there is no more data to read. Test it before you read, because the file can be empty.</li>
+<li><a href="../reference/close.html">Close</a> closes the file. Until then, some of the data may not have been written to the disk.</li>
+</ul>
+<p>Delete the line with <code>Kill</code>, run the program again, and open <code>diary.txt</code> in a text editor. The file is in the current folder, which is the current folder of the terminal in which you started the program. You can also specify a full path, such as <code>"C:\Texts\diary.txt"</code>.</p>
+<aside class="callout"><strong>For Output deletes existing contents</strong><p>If the file already exists, <code>For Output</code> deletes its contents without confirmation.</p></aside>
+</section>
+<section><h2 id="append">Appending to a file</h2>
+<p><code>For Append</code> keeps the existing contents and writes at the end of the file. It is suitable for logs, diaries and score lists:</p>
+<pre data-example="append"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    AddLine "scores.txt", "Anna 120"
+    AddLine "scores.txt", "Bo 95"
+    AddLine "scores.txt", "Anna 140"
+    Console.WriteLine "Lines in the file: " &amp; CountLines("scores.txt")
+    Kill "scores.txt"
+End Sub
+
+Sub AddLine(ByVal Path As String, ByVal Text As String)
+    Dim F As Integer
+
+    F = FreeFile
+    Open Path For Append As #F
+    Print #F, Text
+    Close #F
+End Sub
+
+Function CountLines(ByVal Path As String) As Long
+    Dim F As Integer, Text As String
+
+    F = FreeFile
+    Open Path For Input As #F
+    Do Until EOF(F)
+        Line Input #F, Text
+        CountLines = CountLines + 1
+    Loop
+    Close #F
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="append"><code>Lines in the file: 3</code></pre>
+<p>If the file does not exist, <code>For Append</code> creates it.</p>
+</section>
+<section><h2 id="exists">Checking whether a file exists</h2>
+<p>Opening a file <code>For Input</code> raises error 53 (File not found) if it does not exist. <a href="../reference/dir.html">Dir$</a> returns the name of a file if it exists, and an empty string if it does not:</p>
+<pre data-example="exists"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    If Dir$("settings.txt") = "" Then
+        Console.WriteLine "No settings yet. I use the standard ones."
+    Else
+        Console.WriteLine "Reading your settings"
+    End If
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="exists"><code>No settings yet. I use the standard ones.</code></pre>
+</section>
+<section><h2 id="values">Writing and reading values</h2>
+<p>To store several values in each line, such as the title, price and stock of a product, use <a href="../reference/write-file.html">Write #</a> and <a href="../reference/input-file.html">Input #</a>. <code>Write #</code> separates the values with commas and encloses strings in quotation marks. <code>Input #</code> can therefore read the values correctly even if a string contains a comma:</p>
+<pre data-example="values"><code>Option Console
+Option Explicit
+
+Private Type Product
+    Title As String
+    Price As Currency
+    Stock As Long
+End Type
+
+Sub Main()
+    Dim F As Integer, Item As Product, Text As String
+
+    Console.Show
+    F = FreeFile
+    Open "shop.txt" For Output As #F
+    Write #F, "Lamp, small", 249, 4
+    Write #F, "Chair", 599.5, 10
+    Close #F
+
+    Console.WriteLine "This is in the file:"
+    F = FreeFile
+    Open "shop.txt" For Input As #F
+    Do Until EOF(F)
+        Line Input #F, Text
+        Console.WriteLine Text
+    Loop
+    Close #F
+
+    Console.WriteLine "And this is what we get back:"
+    F = FreeFile
+    Open "shop.txt" For Input As #F
+    Do Until EOF(F)
+        Input #F, Item.Title, Item.Price, Item.Stock
+        Console.WriteLine Item.Stock &amp; " x " &amp; Item.Title &amp; " at " &amp; Item.Price
+    Loop
+    Close #F
+    Kill "shop.txt"
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="values"><code>This is in the file:
+"Lamp, small",249,4
+"Chair",599.5,10
+And this is what we get back:
+4 x Lamp, small at 249
+10 x Chair at 599.5</code></pre>
+<p>Read the values in the same order in which they were written. Use <code>Print #</code> for files that people read, and <code>Write #</code> for data that a program reads again.</p>
+</section>
+<section><h2 id="errors">Handling file errors</h2>
+<p>File operations can fail for reasons that the program cannot control: a missing folder, a file that is in use by another program, or a full disk. Add an <a href="../learn/errors.html">error handler</a> to procedures that access files, and close the file there as well:</p>
+<pre data-example="errors"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    If SaveText("no-such-folder/note.txt", "Hello") Then
+        Console.WriteLine "Saved"
+    Else
+        Console.WriteLine "Not saved"
+    End If
+End Sub
+
+Function SaveText(ByVal Path As String, ByVal Text As String) As Boolean
+    Dim F As Integer
+
+    On Error GoTo Failed
+    F = FreeFile
+    Open Path For Output As #F
+    Print #F, Text
+    Close #F
+    SaveText = True
+    Exit Function
+
+Failed:
+    Console.WriteLine "Problem: " &amp; Err.Description
+    Close #F                            ' no effect if it is not open
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="errors"><code>Problem: Path not found
+Not saved</code></pre>
+</section>
+<section><h2 id="more">More about files</h2>
+<p><a href="../library/text-files.html">Text files</a> describes how characters are stored, and <a href="../library/record-files.html">Record and binary files</a> how to access any position in a file. <a href="../library/folders.html">Files and folders on disk</a> describes copying, renaming and deleting.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a program that reads a line from the keyboard and appends it to a diary file, preceded by the date. (<a href="../reference/date-function.html">Date</a> returns the current date.)</li>
+<li>Count the words in a text file. Use <a href="../reference/split.html">Split</a> to divide each line at the spaces.</li>
+<li>Copy a text file line by line and add a line number to each line.</li>
+</ul>
+<details><summary>Answer to the last exercise</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Source As Integer, Target As Integer
+    Dim Text As String, Count As Long
+
+    Console.Show
+    MakeTestFile
+
+    Source = FreeFile
+    Open "poem.txt" For Input As #Source
+    Target = FreeFile                   ' after Source has been opened
+    Open "numbered.txt" For Output As #Target
+    Do Until EOF(Source)
+        Line Input #Source, Text
+        Count = Count + 1
+        Print #Target, Count &amp; ": " &amp; Text
+    Loop
+    Close #Source, #Target
+
+    Source = FreeFile
+    Open "numbered.txt" For Input As #Source
+    Do Until EOF(Source)
+        Line Input #Source, Text
+        Console.WriteLine Text
+    Loop
+    Close #Source
+    Kill "poem.txt"
+    Kill "numbered.txt"
+End Sub
+
+Sub MakeTestFile()
+    Dim F As Integer
+
+    F = FreeFile
+    Open "poem.txt" For Output As #F
+    Print #F, "The wind is up,"
+    Print #F, "the kettle sings."
+    Close #F
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>1: The wind is up,
+2: the kettle sings.</code></pre>
+<p>Call <code>FreeFile</code> for the second file only after the first file is open. Before that, it would return the same number again.</p>
+</details>
+<p>Next: <a href="../learn/dates.html">Dates and times</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/errors.html">&larr; Error handling</a><a class="next" href="../learn/dates.html">Dates and times &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

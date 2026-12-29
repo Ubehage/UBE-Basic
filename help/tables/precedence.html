@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/precedence.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Operator precedence - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/precedence.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Operators</p>
+<header class="page-head"><h1>Operator precedence</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">The order in which operators are evaluated.</p>
+<!-- body -->
+<section id="overview">
+<p>Operators are evaluated in the order of this table, starting with rank 1. Operators of the same rank are evaluated from left to right. Expressions in parentheses are evaluated first.</p>
+<table>
+<tr><th>Rank</th><th>Operator</th><th>Operation</th></tr>
+<tr><td>1</td><td><code>^</code></td><td><a href="../reference/power-operator.html">Exponentiation</a></td></tr>
+<tr><td>2</td><td><code>-</code></td><td><a href="../reference/arithmetic-operators.html">Negation</a> (one operand)</td></tr>
+<tr><td>3</td><td><code>*</code> <code>/</code></td><td><a href="../reference/arithmetic-operators.html">Multiplication</a>, <a href="../reference/division-operator.html">division</a></td></tr>
+<tr><td>4</td><td><code>\</code></td><td><a href="../reference/integer-division-operator.html">Integer division</a></td></tr>
+<tr><td>5</td><td><code>Mod</code></td><td><a href="../reference/mod.html">Remainder</a></td></tr>
+<tr><td>6</td><td><code>+</code> <code>-</code></td><td><a href="../reference/arithmetic-operators.html">Addition, subtraction</a></td></tr>
+<tr><td>7</td><td><code>&amp;</code></td><td><a href="../reference/concatenation-operator.html">Concatenation</a></td></tr>
+<tr><td>8</td><td><code>=</code> <code>&lt;&gt;</code> <code>&lt;</code> <code>&gt;</code> <code>&lt;=</code> <code>&gt;=</code> <code>Like</code> <code>Is</code></td><td><a href="../reference/comparison-operators.html">Comparison</a>, <a href="../reference/like.html">Like</a>, <a href="../reference/is.html">Is</a></td></tr>
+<tr><td>9</td><td><code>Not</code></td><td><a href="../reference/not.html">Not</a></td></tr>
+<tr><td>10</td><td><code>And</code></td><td><a href="../reference/and.html">And</a></td></tr>
+<tr><td>11</td><td><code>Or</code></td><td><a href="../reference/or.html">Or</a></td></tr>
+<tr><td>12</td><td><code>Xor</code></td><td><a href="../reference/xor.html">Xor</a></td></tr>
+<tr><td>13</td><td><code>Eqv</code></td><td><a href="../reference/eqv.html">Eqv</a></td></tr>
+<tr><td>14</td><td><code>Imp</code></td><td><a href="../reference/imp.html">Imp</a></td></tr>
+</table>
+</section>
+<section id="surprises"><h2>Expressions that are often misread</h2>
+<table>
+<tr><th>Expression</th><th>Evaluated as</th><th>Result</th></tr>
+<tr><td><code>-2 ^ 2</code></td><td><code>-(2 ^ 2)</code></td><td>-4</td></tr>
+<tr><td><code>2 ^ -1</code></td><td><code>2 ^ (-1)</code></td><td>0.5</td></tr>
+<tr><td><code>2 ^ 3 ^ 2</code></td><td><code>(2 ^ 3) ^ 2</code></td><td>64</td></tr>
+<tr><td><code>100 \ 3 * 2</code></td><td><code>100 \ (3 * 2)</code></td><td>16</td></tr>
+<tr><td><code>10 Mod 4 * 2</code></td><td><code>10 Mod (4 * 2)</code></td><td>2</td></tr>
+<tr><td><code>2 + 3 &amp; 4</code></td><td><code>(2 + 3) &amp; 4</code></td><td>The string "54"</td></tr>
+<tr><td><code>Not A = B</code></td><td><code>Not (A = B)</code></td><td><code>True</code> if the values differ</td></tr>
+<tr><td><code>3 &gt; 2 &gt; 1</code></td><td><code>(3 &gt; 2) &gt; 1</code></td><td><code>False</code>, because <code>True</code> is -1</td></tr>
+<tr><td><code>True Or True And False</code></td><td><code>True Or (True And False)</code></td><td><code>True</code></td></tr>
+<tr><td><code>2 * Not 1 + 1</code></td><td><code>2 * Not (1 + 1)</code></td><td>-6, because the operand of <code>Not</code> extends to the next logical operator</td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program evaluates the same expressions without and with parentheses.</p>
+<pre data-example="main"><code>Option Console
+
+Sub Main()
+    Console.Show
+    Console.WriteLine -2 ^ 2 &amp; "  " &amp; (-2) ^ 2
+    Console.WriteLine 100 \ 3 * 2 &amp; "  " &amp; (100 \ 3) * 2
+    Console.WriteLine 10 Mod 4 * 2 &amp; "  " &amp; (10 Mod 4) * 2
+    Console.WriteLine 2 ^ 3 ^ 2 &amp; "  " &amp; 2 ^ (3 ^ 2)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>-4  4
+16  66
+2  4
+64  512</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/operators.html">Expressions and operators</a><a href="../language/arithmetic.html">Numeric calculations</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../language/operators.html">&larr; Expressions and operators</a><a class="next" href="../reference/arithmetic-operators.html">+ - * &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

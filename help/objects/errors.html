@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-doc-path="objects/errors.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Errors in objects - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#objects/errors.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Defining classes</p>
+<header class="page-head"><h1>Errors in objects</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">How errors leave an object, and errors in events and Class_Terminate.</p>
+<!-- body -->
+<section id="overview">
+<p>If a method does not handle an error, the error is passed to the calling procedure, as in any other procedure. Different rules apply to the procedures of an object that are not called directly, such as event procedures and <code>Class_Terminate</code>.</p>
+</section>
+<section><h2 id="where">Propagation of errors</h2>
+<table>
+<tr><th>The error occurs in</th><th>It is passed to</th></tr>
+<tr><td>A method or property</td><td>The caller, which can handle it with <a href="../reference/on-error.html">On Error</a></td></tr>
+<tr><td><a href="../reference/class-initialize.html">Class_Initialize</a></td><td>The statement that creates the object. No object is created</td></tr>
+<tr><td>An event procedure</td><td>No other procedure. The program terminates with an error message</td></tr>
+<tr><td><a href="../reference/class-terminate.html">Class_Terminate</a></td><td>No other procedure. The program terminates with an error message</td></tr>
+<tr><td>A method started with <a href="../reference/callnew.html">CallNew</a></td><td>The first <code>Wait</code> for the thread</td></tr>
+</table>
+</section>
+<section><h2 id="raise">Raising errors from a class</h2>
+<p>A class should raise an error if it cannot perform an operation. Pass an error number, the source and a description to <a href="../reference/err.html">Err.Raise</a>.</p>
+<p>Use a standard error number if one describes the problem: 5 for an invalid argument, 9 for an index that does not exist. Number your own errors from <code>vbObjectError</code> and declare them as constants in a <code>Public Enum</code>, so that the caller can test for them.</p>
+<p class="file-name">Vending.cls</p>
+<pre data-example="main" data-file="Vending.cls"><code>Option Explicit
+
+Public Enum VendingError
+    veEmpty = vbObjectError + 600
+    veTooLittle
+End Enum
+
+Private mCans As Long
+
+Public Sub Fill(ByVal Cans As Long)
+    If Cans &lt; 0 Then Err.Raise 5, "Vending.Fill", "Cans must not be negative"
+    mCans = mCans + Cans
+End Sub
+
+Public Sub Buy(ByVal Paid As Currency)
+    If mCans = 0 Then Err.Raise veEmpty, "Vending.Buy", "Sold out"
+    If Paid &lt; 2 Then
+        Err.Raise veTooLittle, "Vending.Buy", "A can costs 2, not " &amp; Paid
+    End If
+    mCans = mCans - 1                   ' only after all checks
+    Console.WriteLine "One can, thank you"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Machine As New Vending
+
+    Console.Show
+    Machine.Fill 1
+    On Error GoTo Trouble
+    Machine.Buy 1.5
+    Machine.Buy 2
+    Machine.Buy 2
+    Exit Sub
+
+Trouble:
+    Select Case Err.Number
+        Case veEmpty
+            Console.WriteLine Err.Description &amp; ": calling the service"
+        Case veTooLittle
+            Console.WriteLine Err.Description
+        Case Else                       ' not handled here: raise again
+            Err.Raise Err.Number, Err.Source, Err.Description
+    End Select
+    Resume Next
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>A can costs 2, not 1.5
+One can, thank you
+Sold out: calling the service</code></pre>
+<p>The method <code>Buy</code> performs all checks before it changes any variable. If an error occurs, the object therefore remains unchanged.</p>
+</section>
+<section><h2 id="events">Errors in event procedures</h2>
+<p>An error in an event procedure is never passed back through <a href="../reference/raiseevent.html">RaiseEvent</a>, because the object that raises the event does not know its listeners and cannot be expected to handle their errors. If the event procedure does not handle the error, the program reports it and terminates, even if the procedure that raised the event contains <code>On Error Resume Next</code>:</p>
+<p class="file-name">Bell.cls</p>
+<pre data-example="event" data-file="Bell.cls"><code>Option Explicit
+
+Public Event Ring()
+
+Public Sub Press()
+    On Error Resume Next                ' has no effect on the listener
+    RaiseEvent Ring
+    Console.WriteLine "after the event"
+End Sub</code></pre>
+<p class="file-name">House.cls</p>
+<pre data-example="event" data-file="House.cls"><code>Option Explicit
+
+Private WithEvents mBell As Bell
+
+Public Sub Mount(ByVal B As Bell)
+    Set mBell = B
+End Sub
+
+Private Sub mBell_Ring()
+    Dim Guests As Collection
+    Console.WriteLine Guests.Count      ' error 91: Guests is Nothing
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="event" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim B As New Bell, H As New House
+    Console.Show
+    H.Mount B
+    B.Press
+    Console.WriteLine "never written"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="event"><code>Run-time error 91: Object variable or With block variable not set</code></pre>
+<p>An event procedure in which errors can occur therefore needs its own <code>On Error</code> statement. To report the problem to the object that raised the event, use a <code>ByRef</code> parameter of the event.</p>
+</section>
+<section><h2 id="terminate">Errors in Class_Terminate</h2>
+<p>An object can be destroyed at any point in the program, even while another error is being handled. An error in <code>Class_Terminate</code> is therefore kept separate:</p>
+<ul>
+<li>When <code>Class_Terminate</code> starts, <a href="../reference/err.html">Err</a> is empty. When it ends, the <code>Err</code> values of the interrupted code are restored.</li>
+<li>An unhandled error in <code>Class_Terminate</code> terminates the program.</li>
+</ul>
+<p>Start <code>Class_Terminate</code> with <code>On Error Resume Next</code> if it closes files or connections. If the caller must know whether closing succeeded, write a <code>Close</code> method, which can report an error to its caller. <code>Class_Terminate</code> then only closes what was not closed explicitly.</p>
+</section>
+<section><h2 id="source">Error source</h2>
+<p><code>Err.Source</code> identifies the class and method in which the error occurred. If it is not specified, it contains the name of the project. When you raise an error again, pass <code>Err.Number</code>, <code>Err.Source</code> and <code>Err.Description</code>, as in the example above, so that the information about the original error is preserved.</p>
+<h3>Errors from late binding and COM</h3>
+<p><a href="../objects/binding.html">Late-bound</a> calls can raise additional errors, such as error 438 if the member does not exist. Errors from <a href="../objects/com.html">COM objects</a> have the number and description that the COM object supplies.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/errors.html">How errors work</a><a href="../reference/err.html">Err object</a><a href="../reference/on-error.html">On Error</a><a href="../reference/class-terminate.html">Class_Terminate</a><a href="../objects/events.html">Events and event procedures</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../objects/enumeration.html">&larr; Supporting For Each</a><a class="next" href="../objects/events.html">Events and event procedures &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

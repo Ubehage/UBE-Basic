@@ -1,0 +1,4 @@
+# A Sub without a name.
+compiler-exit = 1
+message = {source}(1,5): error:
+message = name

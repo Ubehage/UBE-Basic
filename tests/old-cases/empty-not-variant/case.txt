@@ -1,0 +1,4 @@
+# Null stored into a Long element (0.0.95): only a Variant takes Empty and Null so far.
+compiler-exit = 1
+message = {source}(4,10): error:
+message = Null can only be stored into a Variant or passed for a Variant parameter;

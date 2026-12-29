@@ -1,0 +1,3 @@
+# A Function's record passed to a ByRef record parameter: the callee changes its own copy (42 + 10 + 10).
+compiler-exit = 0
+program-exit = 62

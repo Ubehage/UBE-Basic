@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/friend.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Friend - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/friend.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>Friend</h1><div class="metadata"><span class="badge language">Keyword</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares a class member that is available only inside the project.</p>
+<!-- body -->
+<section id="overview">
+<p><code>Friend</code> makes a member available to all code in the project, but not to code outside it. It is less restrictive than <a href="../reference/private.html">Private</a> and more restrictive than <a href="../reference/public.html">Public</a>.</p>
+<h2>Syntax</h2>
+<pre class="syntax"><code>Friend Sub name([parameters])
+Friend Function name([parameters]) [As type]
+Friend Property Get | Let | Set name([parameters]) [As type]</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Friend</code> can be used only in classes and forms, and only for procedures. In place of a variable, declare a <code>Friend Property</code>.</li>
+<li>A Friend member must be called through a variable of the class. It is not available through <a href="../objects/binding.html">late binding</a>, that is, through a variable declared <a href="../reference/object-type.html">As Object</a> or with <a href="../reference/callbyname.html">CallByName</a>. Such a call raises error 438, or error 451 if only the <code>Property Let</code> procedure is a Friend, as in the example below.</li>
+<li>Scripts and other programs that receive the object cannot access Friend members. See <a href="../objects/com-out.html">Passing objects to COM</a>.</li>
+<li>A Friend member is not part of the interface if another class <a href="../reference/implements.html">implements</a> this one.</li>
+<li><code>Friend</code> cannot be used in a standard module, where <code>Public</code> already makes a procedure available to the whole project.</li>
+</ul>
+<h3>Typical uses</h3>
+<p>Use <code>Friend</code> for members that only cooperating classes of the project should call, such as a <code>Setup</code> method that must run once after <code>New</code>, or a property that only the owner of the object may change.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>In this program, the number of a ticket is assigned by the function that sells it. The property can be read by any code, but only code in the project can assign it.</p>
+<p class="file-name">Ticket.cls</p>
+<pre data-example="main" data-file="Ticket.cls"><code>Option Explicit
+
+Private mNumber As Long
+
+Public Property Get Number() As Long
+    Number = mNumber
+End Property
+
+Friend Property Let Number(ByVal NewNumber As Long)
+    mNumber = NewNumber
+End Property</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Private gLast As Long
+
+Function Sell() As Ticket
+    Set Sell = New Ticket
+    gLast = gLast + 1
+    Sell.Number = gLast                 ' allowed: the same project
+End Function
+
+Sub Main()
+    Dim T As Ticket, Anything As Object
+
+    Console.Show
+    Set T = Sell
+    Set T = Sell
+    Console.WriteLine "Ticket number " &amp; T.Number
+
+    Set Anything = T
+    Console.WriteLine "By name: " &amp; Anything.Number
+    On Error Resume Next
+    Anything.Number = 99                ' Friend: not available
+    Console.WriteLine "Error " &amp; Err.Number
+    Console.WriteLine "Still " &amp; T.Number
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Ticket number 2
+By name: 2
+Error 451
+Still 2</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/public.html">Public</a><a href="../reference/private.html">Private</a><a href="../objects/members.html">Methods and properties</a><a href="../objects/binding.html">Early and late binding</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/me.html">&larr; Me</a><a class="next" href="../reference/implements.html">Implements &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

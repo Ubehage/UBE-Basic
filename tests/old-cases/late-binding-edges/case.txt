@@ -1,0 +1,10 @@
+# Late binding, the edge cases: a property with only Get, only Let, Get and Let, a field as a statement, Let on
+# an object field (91 while it holds Nothing, else 438), Set on a Variant field, Call, Optional arguments, too
+# many or too few, Let on a Function, Set from a number (424), a field or a Property Get given arguments (451),
+# a Variant holding an object let into a Variant (438), conversions of a property's value.
+# The expected output is VB6's (measured 2026-12-12), except: a Sub with a ParamArray cannot be reached late
+# yet (error 438; VB6 calls it).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

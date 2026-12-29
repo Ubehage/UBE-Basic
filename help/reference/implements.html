@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/implements.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Implements - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/implements.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../objects/index.html">Classes and objects</a> / Class statements and objects</p>
+<header class="page-head"><h1>Implements</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares that a class implements an interface.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Implements interface
+
+Private Sub interface_member([parameters])
+Private Function interface_member([parameters]) [As type]
+Private Property Get | Let | Set interface_member([parameters]) [As type]</code></pre>
+<dl>
+<dt><code>interface</code></dt><dd>The class that defines the interface.</dd>
+<dt><code>member</code></dt><dd>The name of a public member of the interface. Each public member must be implemented with the same parameters and return type.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Implements</code> is written at the top of a class, before its procedures. A class can implement several interfaces, with one statement for each.</li>
+<li><strong>Every</strong> public Sub, Function and Property of the interface must be implemented. Otherwise, the compiler reports an error such as "Bike must have a Sub or Function Carrier_Price to implement Carrier". The body of a procedure can be empty.</li>
+<li>The parameters must have the same types and the same <code>ByVal</code> or <code>ByRef</code> as in the interface. Their names can differ.</li>
+<li>A Public variable of the interface is implemented as a property. Write <code>Property Get</code> and <code>Property Let</code> procedures for it, or <code>Property Get</code> and <code>Property Set</code> if it is an object variable.</li>
+<li>Events and Friend members of the interface are not implemented.</li>
+<li>The procedures are normally <code>Private</code>. They are called through a variable of the interface, by the name of the interface member: <code>Way.Price(3)</code>.</li>
+<li>Any class can be used as an interface. If its procedures contain code, that code runs only for objects of the class itself; it is not inherited.</li>
+<li><code>Implements</code> cannot be used in a standard module.</li>
+</ul>
+<p>Use <a href="../reference/set.html">Set</a> to assign an object to a variable of the interface. If its class does not implement the interface, error 13 (Type mismatch) is raised. Use <a href="../reference/typeof.html">TypeOf</a> to test this first.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program sorts an array of objects. The sorting procedure uses only the interface <code>Sortable</code>, so it can sort objects of any class that implements it.</p>
+<p class="file-name">Sortable.cls</p>
+<pre data-example="main" data-file="Sortable.cls"><code>Option Explicit
+
+' Returns True if this object belongs before Other
+Public Function Before(ByVal Other As Sortable) As Boolean
+End Function</code></pre>
+<p class="file-name">Runner.cls</p>
+<pre data-example="main" data-file="Runner.cls"><code>Option Explicit
+Implements Sortable
+
+Public FullName As String
+Public Seconds As Double
+
+Private Function Sortable_Before(ByVal Other As Sortable) As Boolean
+    Dim R As Runner
+    Set R = Other                       ' access Other as a Runner
+    Sortable_Before = Seconds &lt; R.Seconds
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim List(1 To 3) As Sortable, i As Long, R As Runner
+
+    Console.Show
+    Set List(1) = NewRunner("Tove", 61.2)
+    Set List(2) = NewRunner("Finn", 58.9)
+    Set List(3) = NewRunner("Mia", 59.4)
+    Sort List
+    For i = 1 To 3
+        Set R = List(i)
+        Console.WriteLine i &amp; ". " &amp; R.FullName &amp; ", " &amp; R.Seconds &amp; " s"
+    Next i
+End Sub
+
+Function NewRunner(ByVal FullName As String, ByVal Seconds As Double) _
+        As Runner
+    Set NewRunner = New Runner
+    NewRunner.FullName = FullName
+    NewRunner.Seconds = Seconds
+End Function
+
+' Sorts objects of any class that implements Sortable
+Sub Sort(List() As Sortable)
+    Dim i As Long, k As Long, This As Sortable
+    For i = LBound(List) + 1 To UBound(List)
+        Set This = List(i)
+        For k = i - 1 To LBound(List) Step -1
+            If Not This.Before(List(k)) Then Exit For
+            Set List(k + 1) = List(k)
+        Next k
+        Set List(k + 1) = This
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>1. Finn, 58.9 s
+2. Mia, 59.4 s
+3. Tove, 61.2 s</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/interfaces.html">Lesson: Interfaces and polymorphism</a><a href="../objects/interfaces.html">Interfaces</a><a href="../reference/typeof.html">TypeOf</a><a href="../reference/set.html">Set</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/friend.html">&larr; Friend</a><a class="next" href="../reference/event.html">Event &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

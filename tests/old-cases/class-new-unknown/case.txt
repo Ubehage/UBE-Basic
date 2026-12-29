@@ -1,0 +1,4 @@
+# New of a name that is no class of the program.
+source = Program.UBE
+compiler-exit = 1
+message = There is no class called "Class3"

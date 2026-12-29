@@ -1,0 +1,5 @@
+# Only one module name in front (VB6: an error).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(4,18): error:
+message = Only one module

@@ -1,0 +1,7 @@
+# 10 MB of comments before the program: it must stay fast. Limit 4 s since 0.0.82 (self-built it took 13 s: each
+# name copied from the library made the 64-bit compiler copy the whole source).
+source-prefix = comment.txt
+source-prefix-repeat = 100000
+compiler-exit = 0
+program-exit = 42
+time-limit = 4000

@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/chdir.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ChDir - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/chdir.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>ChDir</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Changes the current folder.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>ChDir path</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The new current folder. <code>..</code> is the parent folder.</dd>
+</dl>
+<p>File names without a folder refer to files in the <a href="../about/glossary.html#current-folder">current folder</a>. <code>ChDir</code> changes the current folder of your program only, not that of other programs.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>ChDir</code> does not change the current <strong>drive</strong>. If the current drive is C, it is still C after <code>ChDir "D:\Work"</code>. Use <a href="../reference/chdrive.html">ChDrive</a> to change the drive.</li>
+<li>If the folder does not exist, the path refers to a file or the name is empty, <a href="../tables/error-numbers.html">error 76</a> (Path not found) is raised.</li>
+<li>All <a href="../threads/index.html">threads</a> of the program share the current folder. Use full paths in programs with several threads.</li>
+<li>The current folder is not necessarily the folder that contains the program. To change to that folder, use <code>ChDir App.Path</code>. See <a href="../reference/app.html">App object</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program changes to a folder, writes a file there and then restores the previous current folder.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Before As String
+
+    Console.Show
+    MkDir "diary"
+    Before = CurDir                      ' save the current folder
+    ChDir "diary"
+    Open "monday.txt" For Output As #1   ' created in diary
+    Print #1, "Rain."
+    Close #1
+    ChDir Before
+    Console.WriteLine "In diary: " &amp; Dir("diary\*.*")
+    Console.WriteLine "Back again: " &amp; (CurDir = Before)
+    Kill "diary\monday.txt"
+    RmDir "diary"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>In diary: monday.txt
+Back again: True</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/curdir.html">CurDir</a><a href="../reference/chdrive.html">ChDrive</a><a href="../reference/mkdir.html">MkDir</a><a href="../reference/app.html">App.Path</a><a href="../platforms/paths.html">Paths and files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/rmdir.html">&larr; RmDir</a><a class="next" href="../reference/chdrive.html">ChDrive &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

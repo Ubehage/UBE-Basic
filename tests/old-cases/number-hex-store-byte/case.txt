@@ -1,0 +1,4 @@
+# A hex number that does not fit in a Byte is refused when compiled (&HFFFF is -1).
+compiler-exit = 1
+message = {source}(3,7): error:
+message = does not fit in a Byte

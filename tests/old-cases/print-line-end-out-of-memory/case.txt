@@ -1,0 +1,7 @@
+# Print # with the memory nearly full writes its line end or fails with error 7 (T38, 0.0.228): before, the
+# system's line end could not be made without an error reaching Print #, which then wrote its line without a
+# line end, joined to the next one. The exit code is 100000 plus a bit for each check that does not hold.
+compiler-exit = 0
+no-message = yes
+program-exit = 100000
+program-memory-limit = 64

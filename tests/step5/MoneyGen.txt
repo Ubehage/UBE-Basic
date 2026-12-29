@@ -1,0 +1,1 @@
+tests/step5/MoneyGen.bas(48): error: the default value of C does not fit its type

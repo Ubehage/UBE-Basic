@@ -1,0 +1,4 @@
+# The library's list names a module file that is not there (T10.1a, never tested until 0.0.215).
+compiler-exit = 2
+library = lib
+message = Gone.bas" does not exist. (in UBE's library)

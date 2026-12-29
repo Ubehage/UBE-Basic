@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/named-arguments.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Named arguments - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/named-arguments.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Procedures</p>
+<header class="page-head"><h1>Named arguments</h1><div class="metadata"><span class="badge language">Operator</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Pass arguments by parameter name, in any order.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>name parameter:=value [, parameter:=value] ...</code></pre>
+<dl>
+<dt><code>parameter</code></dt><dd>The name of a parameter in the declaration of the procedure.</dd>
+<dt><code>value</code></dt><dd>The value to pass to that parameter.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Named arguments can be written in any order, and <a href="../reference/optional.html">Optional</a> arguments can be omitted.</li>
+<li>Positional arguments can be followed by named arguments. After the first named argument, all others must be named.</li>
+<li>The values are evaluated in the order in which they are written.</li>
+<li>Named arguments can be used with your own procedures, with methods, and with most library functions: <code>Mid(String:=s, Start:=2)</code>. The parameter names are listed on the page of each function.</li>
+<li>Some built-in functions do not accept named arguments, among them <a href="../reference/len.html">Len</a>, <a href="../reference/instr.html">InStr</a>, <a href="../reference/val.html">Val</a>, <a href="../reference/abs.html">Abs</a>, <a href="../reference/int.html">Int</a> and the conversion functions such as <a href="../reference/clng.html">CLng</a>. Named arguments also cannot be used with a <a href="../reference/paramarray.html">ParamArray</a> or in <a href="../reference/raiseevent.html">RaiseEvent</a>.</li>
+<li><code>:=</code> is one operator. With <code>=</code> alone, <code>Times = 2</code> is a comparison, and its result, <code>True</code> or <code>False</code>, is passed.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 evaluates named arguments in the order of the parameters, not in the order in which they are written.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program passes the dimensions of a box by position, by name, and with both combined.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Sub ShowBox(ByVal Length As Double, ByVal Width1 As Double, _
+        Optional ByVal Height As Double = 10, _
+        Optional ByVal Unit As String = "cm")
+    Console.WriteLine Length &amp; " x " &amp; Width1 &amp; " x " &amp; Height &amp; _
+        " " &amp; Unit
+End Sub
+
+Sub Main()
+    Console.Show
+    ShowBox 30, 20, 15, "mm"             ' by position
+    ShowBox Width1:=20, Length:=30       ' by name, in any order
+    ShowBox 30, 20, Unit:="inches"       ' first position, then name
+    Console.WriteLine Replace("a-b-c", "-", "+", Count:=1)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>30 x 20 x 15 mm
+30 x 20 x 10 cm
+30 x 20 x 10 inches
+a+b-c</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/optional.html">Optional</a><a href="../reference/call.html">Call</a><a href="../language/procedures.html">Procedures and arguments</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/paramarray.html">&larr; ParamArray</a><a class="next" href="../reference/ismissing.html">IsMissing &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

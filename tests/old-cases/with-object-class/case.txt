@@ -1,0 +1,8 @@
+# With inside a class: With Me (its fields read and set), With on a Private record field and on an element of a
+# fixed array of records (the record itself is changed), With on a field's object with a method call and an
+# inner With on that object's Nothing field (no error without a member); from a module, With on an object whose
+# field is Set to Nothing inside. The expected output is VB6's (measured 2026-12-12).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

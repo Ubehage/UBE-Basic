@@ -1,0 +1,3 @@
+# An index far beyond any bound is error 9, never wraps around (one beyond 64 bits on the way is error 6).
+compiler-exit = 0
+program-exit = 7

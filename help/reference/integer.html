@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/integer.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Integer - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/integer.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>Integer</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A signed whole number of 16 bits: -32,768 to 32,767.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As Integer
+Dim name%</code></pre>
+<table>
+<tr><td>Values</td><td>Whole numbers from -32,768 to 32,767</td></tr>
+<tr><td>Size</td><td>2 bytes (16 bits)</td></tr>
+<tr><td>Initial value</td><td>0</td></tr>
+<tr><td>Type character</td><td><code>%</code></td></tr>
+<tr><td>Conversion</td><td><a href="../reference/cint.html">CInt</a></td></tr>
+</table>
+<p>For most whole numbers, use <a href="../reference/long.html">Long</a>, which has a larger range and is not slower. Use Integer for large arrays, and for records in files that contain 16-bit numbers.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Assigning a value outside the range raises <a href="../tables/error-numbers.html">error 6</a> (Overflow), and the variable keeps its previous value.</li>
+<li>A number with a fractional part is rounded to the nearest whole number. A fractional part of exactly .5 is rounded to the nearest even number: 2.5 becomes 2 and 3.5 becomes 4. <a href="../reference/int.html">Int</a> and <a href="../reference/fix.html">Fix</a> remove the fractional part instead.</li>
+<li><a href="../language/arithmetic.html">Calculations</a> use 64 bits. The range of Integer applies only when the result is assigned to an Integer variable.</li>
+<li>The same range applies to the return value of a function that is declared <code>As Integer</code>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>With Integer operands, <code>200 * 200</code> is 40000. In VB6, this calculation raises error 6, even if the result is assigned to a Long.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the number of seconds in 24 hours. The product is outside the range of an Integer but can be assigned to a Long.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Hours As Integer, Seconds As Long, TooSmall As Integer
+
+    Console.Show
+    Hours = 24
+    Seconds = Hours * 60 * 60            ' calculated in 64 bits
+    Console.WriteLine Hours &amp; " hours are " &amp; Seconds &amp; " seconds"
+
+    On Error Resume Next
+    TooSmall = Hours * 60 * 60           ' 86400 is out of range: error 6
+    Console.WriteLine "Error " &amp; Err.Number &amp; ": " &amp; Err.Description
+    Console.WriteLine "TooSmall is still " &amp; TooSmall
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>24 hours are 86400 seconds
+Error 6: Overflow
+TooSmall is still 0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/long.html">Long</a><a href="../reference/byte.html">Byte</a><a href="../reference/cint.html">CInt</a><a href="../language/data-types.html">Data types</a><a href="../language/arithmetic.html">Numeric calculations</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/boolean.html">&larr; Boolean</a><a class="next" href="../reference/long.html">Long &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

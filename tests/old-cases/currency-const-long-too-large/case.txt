@@ -1,0 +1,5 @@
+# A Currency too large for a Long constant.
+# VB6 refuses it when compiling (2026-12-11): Overflow.
+compiler-exit = 1
+message = {source}(2,
+message = does not fit in a Long

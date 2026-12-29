@@ -1,0 +1,22 @@
+tests/step4/addressof\AoErrMain.bas(54): error: unknown procedure Nope
+tests/step4/addressof\AoErrMain.bas(58): error: unknown module NoModule
+tests/step4/addressof\AoErrMain.bas(62): error: AoOther has no procedure Nope
+tests/step4/addressof\AoErrMain.bas(66): error: AoOther has no procedure Hidden
+tests/step4/addressof\AoErrMain.bas(70): error: unknown procedure Hidden
+tests/step4/addressof\AoErrMain.bas(74): error: the name Twice is in more than one module; give the module name
+tests/step4/addressof\AoErrMain.bas(78): error: AddressOf needs a procedure of a standard module (as VB6)
+tests/step4/addressof\AoErrMain.bas(82): error: AddressOf cannot give the address of a Declare (as VB6)
+tests/step4/addressof\AoErrMain.bas(86): error: a procedure given with AddressOf can give only a number or a Boolean (GivesString gives a String)
+tests/step4/addressof\AoErrMain.bas(90): error: a procedure given with AddressOf can give only a number or a Boolean (GivesObject gives an AoCls)
+tests/step4/addressof\AoErrMain.bas(94): error: a procedure given with AddressOf takes numbers and Booleans, ByVal or ByRef, and Types without Strings, objects or dynamic arrays (S of TakesString is a String)
+tests/step4/addressof\AoErrMain.bas(98): error: a procedure given with AddressOf takes numbers and Booleans, ByVal or ByRef, and Types without Strings, objects or dynamic arrays (S of TakesStringRef is a String)
+tests/step4/addressof\AoErrMain.bas(102): error: a procedure given with AddressOf takes numbers and Booleans, ByVal or ByRef, and Types without Strings, objects or dynamic arrays (O of TakesObject is an AoCls)
+tests/step4/addressof\AoErrMain.bas(106): error: a procedure given with AddressOf takes numbers and Booleans, ByVal or ByRef, and Types without Strings, objects or dynamic arrays (A of TakesArray is a Long())
+tests/step4/addressof\AoErrMain.bas(110): error: a procedure given with AddressOf takes numbers and Booleans, ByVal or ByRef, and Types without Strings, objects or dynamic arrays (T of TakesStrType is a HasStr)
+tests/step4/addressof\AoErrMain.bas(114): error: AddressOf gives a LongPtr, too big for Long (64-bit: use LongPtr)
+tests/step4/addressof\AoErrMain.bas(118): error: AddressOf gives a LongPtr, too big for Integer (64-bit: use LongPtr)
+tests/step4/addressof\AoErrMain.bas(122): error: AddressOf gives a LongPtr, too big for Boolean (64-bit: use LongPtr)
+tests/step4/addressof\AoErrMain.bas(126): error: AddressOf gives a LongPtr, too big for Long (64-bit: use LongPtr)
+tests/step4/addressof\AoErrMain.bas(130): error: AddressOf needs a procedure of the program
+tests/step4/addressof\AoErrMain.bas(134): error: unknown procedure AoErrMain
+tests/step4/addressof\AoCls.cls(14): error: AddressOf needs a procedure of a standard module (as VB6)

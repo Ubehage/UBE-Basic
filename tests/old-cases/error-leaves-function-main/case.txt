@@ -1,0 +1,4 @@
+# An error that leaves Function Main ends the program with exit code 1 and its message, whatever Main was (0.0.300; before: 42).
+compiler-exit = 0
+program-exit = 1
+program-error = error.txt

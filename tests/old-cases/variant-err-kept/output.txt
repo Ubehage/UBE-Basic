@@ -1,0 +1,4 @@
+after a read: 11
+after an operation: 11 6
+in one statement: 5 11
+a failed read: 13

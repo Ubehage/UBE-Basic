@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-doc-path="library/numbers.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Numeric functions - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#library/numbers.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Numbers</p>
+<header class="page-head"><h1>Numeric functions</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The functions for numbers, by task.</p>
+<!-- body -->
+<section id="overview">
+<p>The table lists the numeric functions by task. Addition (<code>+</code>), subtraction (<code>-</code>), multiplication (<code>*</code>), division (<code>/</code>), whole-number division, remainders and powers are performed by <a href="../language/operators.html">operators</a>.</p>
+<table>
+<tr><th>Task</th><th>Use</th></tr>
+<tr><td>Round to a number of decimal places</td><td><a href="../reference/round.html">Round</a></td></tr>
+<tr><td>Round down to a whole number</td><td><a href="../reference/int.html">Int</a></td></tr>
+<tr><td>Remove the fractional part</td><td><a href="../reference/fix.html">Fix</a></td></tr>
+<tr><td>Round and convert to a whole number type</td><td><a href="../reference/cint.html">CInt</a>, <a href="../reference/clng.html">CLng</a></td></tr>
+<tr><td>Get the absolute value</td><td><a href="../reference/abs.html">Abs</a></td></tr>
+<tr><td>Determine the sign of a number</td><td><a href="../reference/sgn.html">Sgn</a></td></tr>
+<tr><td>Calculate a square root</td><td><a href="../reference/sqr.html">Sqr</a></td></tr>
+<tr><td>Calculate a power or another root</td><td><a href="../reference/power-operator.html">^</a></td></tr>
+<tr><td>Get the remainder of a division</td><td><a href="../reference/mod.html">Mod</a></td></tr>
+<tr><td>Calculate powers of e and logarithms</td><td><a href="../reference/exp.html">Exp</a>, <a href="../reference/log.html">Log</a></td></tr>
+<tr><td>Calculate with angles</td><td><a href="../reference/sin.html">Sin</a>, <a href="../reference/cos.html">Cos</a>, <a href="../reference/tan.html">Tan</a>, <a href="../reference/atn.html">Atn</a></td></tr>
+<tr><td>Get pi, a logarithm to base 10, or an arcsine</td><td><a href="../reference/derived-math.html">Derived math functions</a></td></tr>
+<tr><td>Generate random numbers</td><td><a href="../reference/randomize.html">Randomize</a>, then <a href="../reference/rnd.html">Rnd</a></td></tr>
+<tr><td>Calculate loans and savings</td><td><a href="../library/financial.html">Financial functions</a></td></tr>
+<tr><td>Display a number with a fixed number of decimal places</td><td><a href="../reference/format.html">Format$</a>, <a href="../reference/formatnumber.html">FormatNumber</a></td></tr>
+</table>
+</section>
+<section id="rounding"><h2>Rounding to a whole number</h2>
+<p>The functions differ in how they round negative numbers and values halfway between two whole numbers:</p>
+<table>
+<tr><th>Number</th><th><code>Int</code></th><th><code>Fix</code></th><th><code>Round</code> and <code>CLng</code></th></tr>
+<tr><td>2.3</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>2.5</td><td>2</td><td>2</td><td>2</td></tr>
+<tr><td>3.5</td><td>3</td><td>3</td><td>4</td></tr>
+<tr><td>-2.3</td><td>-3</td><td>-2</td><td>-2</td></tr>
+<tr><td>-2.7</td><td>-3</td><td>-2</td><td>-3</td></tr>
+</table>
+<ul>
+<li><a href="../reference/int.html">Int</a> always rounds down; <a href="../reference/fix.html">Fix</a> always rounds toward zero.</li>
+<li><a href="../reference/round.html">Round</a> without the second argument and <a href="../reference/clng.html">CLng</a> round to the nearest whole number. A value exactly halfway between two whole numbers is rounded to the even one. This method, known as banker's rounding, prevents rounding errors from accumulating in long sums.</li>
+<li>To round halves up, use <code>Int(x + 0.5)</code> for numbers that are not negative. <code>Round(x, 2)</code>, with a number of decimal places, already rounds halves away from zero.</li>
+<li><code>Round</code>, <code>Int</code> and <code>Fix</code> return the type of the argument. <code>CLng</code> returns a <a href="../reference/long.html">Long</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program prints the values of the table above.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Item As Variant
+
+    Console.Show
+    Console.WriteLine "Number   Int   Fix Round  CLng"
+    For Each Item In Array(2.3, 2.5, 3.5, -2.3, -2.7)
+        Console.WriteText Right$(Space$(6) &amp; Item, 6)
+        Console.WriteText Right$(Space$(6) &amp; Int(Item), 6)
+        Console.WriteText Right$(Space$(6) &amp; Fix(Item), 6)
+        Console.WriteText Right$(Space$(6) &amp; Round(Item), 6)
+        Console.WriteLine Right$(Space$(6) &amp; CLng(Item), 6)
+    Next Item
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Number   Int   Fix Round  CLng
+   2.3     2     2     2     2
+   2.5     2     2     2     2
+   3.5     3     3     4     4
+  -2.3    -3    -2    -2    -2
+  -2.7    -3    -2    -3    -3</code></pre>
+</section>
+<section id="accuracy"><h2>Precision</h2>
+<p>The functions use <a href="../reference/double.html">Double</a> values, which have a precision of about 15 significant digits. A Double cannot store fractions such as 0.1 exactly. Therefore, do not compare the result of a calculation with <code>=</code>; test whether the difference is small: <code>Abs(a - b) &lt; 0.000001</code>. For amounts of money, use <a href="../reference/currency.html">Currency</a>; for exact decimal fractions, use <a href="../reference/decimal.html">Decimal</a>.</p>
+<p>The math functions return identical results, to the last digit, on every computer and on both Windows and Linux.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/numbers.html">Lesson: Numbers and calculations</a><a href="../language/arithmetic.html">Numeric calculations</a><a href="../reference/derived-math.html">Derived math functions</a><a href="../language/data-types.html">Data types</a><a href="../migrate/numbers.html">Numeric differences from VB6</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/text-constants.html">&larr; String constants</a><a class="next" href="../reference/abs.html">Abs &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

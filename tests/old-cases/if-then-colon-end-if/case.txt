@@ -1,0 +1,4 @@
+# Then: is a one-line If, so the End If has no block If (VB6: End If without block If).
+compiler-exit = 1
+message = {source}(3,3): error:
+message = End If

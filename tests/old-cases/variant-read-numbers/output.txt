@@ -1,0 +1,23 @@
+ReDim A(Str 3): UBound=3 err=0
+ReDim A(1 To Str 3): UBound=3 err=0
+ReDim A(Dbl 2.5): UBound=2 err=0
+ReDim A(1 To Dbl 2.5): UBound=2 err=0
+ReDim A(Dbl 3.5): UBound=4 err=0
+ReDim A(1 To Dbl 3.5): UBound=4 err=0
+ReDim A(Null): UBound=0 err=94
+ReDim A(1 To Null): UBound=0 err=94
+ReDim A(Str x): UBound=0 err=13
+ReDim A(1 To Str x): UBound=0 err=13
+UBound(A, Str 2)=9 err=0
+UBound(A, Dbl 1.5)=9 err=0
+UBound(A, Null)=-7 err=94
+UBound(A, 3)=-7 err=9
+Err.Raise Str 1000: err=1000
+Err.Raise Dbl 5.5: err=6
+Err.Raise Null: err=94
+Err.Raise Empty: err=5
+Err.Raise Str x: err=13
+Err.Raise True: err=-1
+Poke Str 200: B=200 L=200 PeekLong=200 err=0
+Poke 300: B=1 L=300 PeekLong=300 err=6
+Poke Null: B=1 L=1 PeekLong=1 err=94

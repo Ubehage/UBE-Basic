@@ -1,0 +1,12 @@
+before show: 91
+type Console Console
+C: 91
+C shown
+late object
+after close: 91 kept
+read one
+end True
+color: 5
+nothing: 91
+shown again
+named

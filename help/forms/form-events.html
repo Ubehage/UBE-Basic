@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/form-events.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Form events - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form-events.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
+<header class="page-head"><h1>Form events</h1><div class="metadata"><span class="badge library">Event</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">All events of a form, from Load to Unload.</p>
+<!-- body -->
+<section id="overview">
+<p>An event occurs when the state of a form changes or the user acts on it. To handle an event, write a procedure named <code>Form_</code> followed by the name of the event in the form's module.</p>
+<pre class="syntax"><code>Private Sub Form_Initialize()
+Private Sub Form_Load()
+Private Sub Form_Resize()
+Private Sub Form_Activate()
+Private Sub Form_Deactivate()
+Private Sub Form_Paint()
+Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
+Private Sub Form_Unload(Cancel As Integer)
+Private Sub Form_Terminate()</code></pre>
+<dl>
+<dt><code>Cancel</code></dt><dd>0 when the event occurs. If the procedure sets it to any other value, usually <code>True</code>, the form stays open.</dd>
+<dt><code>UnloadMode</code></dt><dd>The reason why the form is being closed. See <a href="../forms/form-events.html#closing">QueryUnload and Unload</a>.</dd>
+</dl>
+<p>The prefix is always <code>Form_</code>, regardless of the name of the form: <code>Form_Load</code>, not <code>FMain_Load</code>. The parameters must be declared as shown here.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all events on this page work. The events for <a href="../forms/dde.html">DDE</a>, <code>LinkOpen</code>, <code>LinkClose</code>, <code>LinkExecute</code> and <code>LinkError</code>, are not yet implemented: a procedure <code>Form_LinkOpen</code> is accepted but never runs. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="events"><h2>Events</h2>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th><th>Typical use</th></tr></thead>
+<tbody><tr><td><code>Initialize</code></td><td>The form object has been created, before its window exists.</td><td>Assigning initial values to variables.</td></tr>
+<tr><td><code>Load</code></td><td>The window and its controls have been created, but are not visible.</td><td>Filling controls, reading settings.</td></tr>
+<tr><td><code>Resize</code></td><td>The form is shown for the first time, or its size changes, including when it is minimized, maximized or restored.</td><td>Arranging the controls.</td></tr>
+<tr><td><code>Activate</code></td><td>The form becomes the active form of the program.</td><td>Updating the displayed data.</td></tr>
+<tr><td><code>Deactivate</code></td><td>Another form of the program becomes active.</td><td>Completing an operation that was started in this form.</td></tr>
+<tr><td><code>Paint</code></td><td>A part of the window must be redrawn.</td><td><a href="../forms/drawing.html">Drawing on the form</a>.</td></tr>
+<tr><td><code>QueryUnload</code></td><td>The form is requested to close.</td><td>Asking whether to save changes.</td></tr>
+<tr><td><code>Unload</code></td><td>The form is about to be closed.</td><td>Saving data, closing files.</td></tr>
+<tr><td><code>Terminate</code></td><td>The last reference to the form object is released.</td><td>Releasing resources that the object uses.</td></tr>
+</tbody></table>
+<p><a href="../forms/form-life.html">Lifetime of a form</a> describes the order of the events.</p>
+<p>A form also has the events <code>Click</code>, <code>DblClick</code>, <code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code>, <code>GotFocus</code> and <code>LostFocus</code>. They work as for controls: see <a href="../forms/mouse-events.html">Mouse events</a>, <a href="../forms/keyboard-events.html">Keyboard events</a> and <a href="../forms/focus.html">Focus</a>. The mouse events of the form occur in its empty areas and over disabled controls. <code>GotFocus</code> and <code>LostFocus</code> occur only if no control on the form can have the focus.</p>
+<table>
+<thead><tr><th>Other events</th><th>Occur when</th></tr></thead>
+<tbody><tr><td><code>DragOver</code>, <code>DragDrop</code></td><td>A control is dragged over an empty area of the form or dropped on it. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDragOver</code>, <code>OLEDragDrop</code>, <code>OLEStartDrag</code>, <code>OLEGiveFeedback</code>, <code>OLESetData</code>, <code>OLECompleteDrag</code></td><td>Data is dragged between programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code></td><td>The mouse wheel is used, or the pointer enters or leaves the form. Visual Basic 6 does not have these events. See <a href="../forms/system-events.html">Events beyond VB6</a>.</td></tr></tbody></table>
+<p>The names of the event procedures of an <a href="../forms/mdiform.html">MDI form</a> start with <code>MDIForm_</code> instead of <code>Form_</code>.</p>
+</section>
+<section id="closing"><h2>QueryUnload and Unload</h2>
+<table>
+<thead><tr><th><code>UnloadMode</code></th><th>Constant</th><th>Cause</th></tr></thead>
+<tbody><tr><td>0</td><td><code>vbFormControlMenu</code></td><td>The user closes the form with the close button (X), Alt+F4 or the system menu</td></tr>
+<tr><td>1</td><td><code>vbFormCode</code></td><td>The <a href="../forms/unload.html">Unload</a> statement is executed</td></tr>
+<tr><td>2</td><td><code>vbAppWindows</code></td><td>Windows is shutting down or the user is signing out</td></tr>
+<tr><td>3</td><td><code>vbAppTaskManager</code></td><td>Reserved for the Task Manager; does not occur in current versions of Windows</td></tr>
+<tr><td>4</td><td><code>vbFormMDIForm</code></td><td>The <a href="../forms/mdiform.html">MDI form</a> that contains the form is being closed</td></tr>
+<tr><td>5</td><td><code>vbFormOwner</code></td><td>The owner of the form is being closed</td></tr>
+</tbody></table>
+<p>All <code>QueryUnload</code> events occur first: that of the form, then those of the forms it owns. If any of them sets <code>Cancel</code>, no form is closed. Then the <code>Unload</code> events occur, those of the owned forms first. Therefore, ask the user for confirmation in <code>QueryUnload</code>, and save data in <code>Unload</code>.</p>
+<p>If a form stays open because of <code>Cancel</code>, no error is raised in the code that tried to close it.</p>
+<p><code>End</code> terminates the program without these events.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><b>Resize.</b> While the form is minimized, <code>ScaleWidth</code> and <code>ScaleHeight</code> are 0. Check <code>WindowState</code> before you use them in calculations.</li>
+<li><b>Activate and Deactivate</b> refer only to the forms of the program. They do not occur when the user switches to another program and back.</li>
+<li><b>Paint</b> does not occur if <a href="../forms/autoredraw.html">AutoRedraw</a> is <code>True</code>, if a form is only made smaller, or if only a label must be redrawn. <code>Refresh</code> raises it immediately.</li>
+<li><b>Unload Me</b> can be used in <code>Load</code>; <code>Show</code> then raises error 364 (Object was unloaded). In <code>Resize</code> and <code>Paint</code> it raises error 365 (Unable to unload within this context). In <code>Initialize</code>, <code>QueryUnload</code> and <code>Unload</code> it has no effect.</li>
+<li>An event procedure can be called like any other procedure: the statement <code>Form_Resize</code> executes its code.</li>
+<li>A <a href="../objects/classes.html">class module</a> can also handle the events of a form: with <code>Private WithEvents Win As FMain</code>, the event procedures are named <code>Win_Load</code> and so on.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program is a small editor that protects unsaved text. When the window is closed, it asks whether to save the text, but only if the text has changed.</p>
+<p class="file-name">FLetter.frm</p>
+<pre data-example="main" data-file="FLetter.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FLetter
+   Caption         =   "Letter"
+   ClientHeight    =   3300
+   ClientWidth     =   5400
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.TextBox txtLetter
+      Height          =   2220
+      Left            =   240
+      MultiLine       =   -1  'True
+      ScrollBars      =   2
+      TabIndex        =   0
+      Top             =   240
+      Width           =   4920
+   End
+   Begin VB.CommandButton cmdSave
+      Caption         =   "&amp;Save"
+      Height          =   435
+      Left            =   240
+      TabIndex        =   1
+      Top             =   2640
+      Width           =   1500
+   End
+End
+Attribute VB_Name = "FLetter"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Const FILE_NAME As String = "letter.txt"
+Private Changed As Boolean
+
+Private Sub txtLetter_Change()
+    Changed = True
+End Sub
+
+Private Sub cmdSave_Click()
+    Save
+End Sub
+
+Private Sub Save()
+    Open FILE_NAME For Output As #1
+    Print #1, txtLetter.Text
+    Close #1
+    Changed = False
+End Sub
+
+Private Sub Form_QueryUnload(Cancel As Integer, UnloadMode As Integer)
+    If Not Changed Then Exit Sub
+    Select Case MsgBox("Save the letter?", vbYesNoCancel + vbQuestion)
+        Case vbYes: Save
+        Case vbCancel: Cancel = True            ' the window stays open
+    End Select                                  ' No: close without saving
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FLetter.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>If the text has not changed, the window closes immediately. Otherwise a message box with the buttons Yes, No and Cancel appears. Yes writes the file <code>letter.txt</code> in the current folder and closes the window, No closes it without saving, and Cancel keeps it open.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/form-life.html">Lifetime of a form</a> <a href="../forms/form.html">Form</a> <a href="../forms/event-procedures.html">Event procedures of controls</a> <a href="../forms/form-constants.html">Form constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/form.html">&larr; Form</a><a class="next" href="../forms/load.html">Load &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

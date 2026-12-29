@@ -1,0 +1,4 @@
+# Abs of Integer -32768: VB6 overflows (Abs keeps the Integer type); in UBE Abs gives a LongLong, so it is 32768 and fits a Long.
+compiler-exit = 0
+no-message = yes
+program-exit = 32768

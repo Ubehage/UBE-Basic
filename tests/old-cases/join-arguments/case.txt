@@ -1,0 +1,4 @@
+# Join takes 1 or 2 arguments.
+compiler-exit = 1
+message = {source}(4,7): error:
+message = Join takes 1 or 2 arguments

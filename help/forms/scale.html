@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/scale.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Scale members - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/scale.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>Scale members</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Set the units and the origin of the coordinate system, and the current drawing position.</p>
+<!-- body -->
+<section id="overview">
+<p>These members define the units and the origin of the coordinate system of a form, and the current drawing position. For example, a chart of percentages can use coordinates from 0 to 100, and a map can use meters.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>[object.]Scale [(x1, y1)-(x2, y2)]
+[object.]ScaleMode [= unit]
+[object.]ScaleLeft [= x]
+[object.]ScaleTop [= y]
+[object.]ScaleWidth [= width]
+[object.]ScaleHeight [= height]
+[object.]CurrentX [= x]
+[object.]CurrentY [= y]
+[object.]ScaleX(length [, fromScale [, toScale]])
+[object.]ScaleY(length [, fromScale [, toScale]])</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form, <a href="../forms/picturebox.html">PictureBox</a> or the <a href="../forms/printer.html">Printer</a>. If omitted, the form that contains the code.</dd>
+<dt><code>x1, y1</code></dt><dd>The coordinates of the upper left corner of the area.</dd>
+<dt><code>x2, y2</code></dt><dd>The coordinates of the lower right corner.</dd>
+<dt><code>unit</code></dt><dd>0 to 7, for example <code>vbPixels</code>. The default is <code>vbTwips</code> (1). <a href="../forms/coordinates.html#units">Coordinates</a> lists the units.</dd>
+<dt><code>x</code>, <code>y</code></dt><dd>For <code>ScaleLeft</code> and <code>ScaleTop</code>, the coordinates of the left and top edges of the area. For <code>CurrentX</code> and <code>CurrentY</code>, the drawing position.</dd>
+<dt><code>width</code></dt><dd>The width of the area in units. If it is negative, the coordinates increase to the left.</dd>
+<dt><code>height</code></dt><dd>The height of the area in units. If it is negative, the coordinates increase upward.</dd>
+<dt><code>length</code></dt><dd>A length in the unit <code>fromScale</code>.</dd>
+<dt><code>fromScale, toScale</code></dt><dd>The source and target units, 0 to 8. The defaults are <code>vbHimetric</code> and the unit of the object.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Units and origin</h3>
+<ul>
+<li>The coordinates apply to the inner area of the object, without the title bar and the border.</li>
+<li>Setting <code>ScaleMode</code> to 1 to 7 resets the origin to 0 and sets <code>ScaleWidth</code> and <code>ScaleHeight</code> to the size of the area in that unit.</li>
+<li><code>Scale</code> sets all four properties: <code>ScaleLeft</code> to <code>x1</code>, <code>ScaleTop</code> to <code>y1</code>, <code>ScaleWidth</code> to <code>x2 - x1</code> and <code>ScaleHeight</code> to <code>y2 - y1</code>. Without arguments, it resets the unit to twips.</li>
+<li><code>Scale</code> with arguments, and setting <code>ScaleLeft</code>, <code>ScaleTop</code>, <code>ScaleWidth</code> or <code>ScaleHeight</code>, change <code>ScaleMode</code> to 0 (<code>vbUser</code>).</li>
+<li>With <code>ScaleMode</code> 1 to 7, <code>ScaleWidth</code> and <code>ScaleHeight</code> change when the user resizes the form. A custom unit also keeps its size: a form that becomes twice as wide contains twice as many units. If the area must always have the same coordinates, such as 0 to 100, call <code>Scale</code> again in <code>Form_Resize</code>.</li>
+<li>Changing the scale does not change what is already drawn.</li>
+<li><code>ScaleX</code> and <code>ScaleY</code> convert lengths, not positions. They ignore <code>ScaleLeft</code> and <code>ScaleTop</code>.</li>
+<li>All values are of type Single, except <code>ScaleMode</code>, which is an Integer.</li>
+</ul>
+<h3>Vertical axis that increases upward</h3>
+<p>In mathematics and in charts, larger values are usually higher. To obtain such an axis, pass the largest value as the upper coordinate:</p>
+<pre><code>Scale (0, 100)-(100, 0)</code></pre>
+<p>The top edge is now 100 and the bottom edge is 0. This is equivalent to <code>ScaleTop = 100</code> and <code>ScaleHeight = -100</code> for the vertical axis. <code>Top</code> of a control is then the larger of the coordinates of its top and bottom edges, and <code>Height</code> remains positive. <a href="../forms/textwidth-textheight.html">TextHeight</a> returns a negative number.</p>
+<h3>Current position</h3>
+<p><code>CurrentX</code> and <code>CurrentY</code> are the position at which the next <code>Print</code> starts, and also the next <code>Line</code> without a start point. The drawing methods change it:</p>
+<table>
+<thead><tr><th>Method</th><th>Current position after the call</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/line-method.html">Line</a></td><td>The second point.</td></tr>
+<tr><td><a href="../forms/circle.html">Circle</a></td><td>The center.</td></tr>
+<tr><td><a href="../forms/pset-point.html">PSet</a></td><td>The point.</td></tr>
+<tr><td><a href="../forms/print-method.html">Print</a></td><td>The start of the next line, or the end of the text if the statement ends with a semicolon.</td></tr>
+<tr><td><a href="../forms/cls.html">Cls</a></td><td>0, 0.</td></tr>
+</tbody>
+</table>
+<p>The position is stored in whole twips. In other units, the properties can therefore return a slightly different value than you assigned. If you change the scale, the position stays at the same place in the window, and the properties return its new coordinates.</p>
+<h3>Errors</h3>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>380 (Invalid property value)</td><td><code>ScaleMode</code> is not 0 to 7, or <code>ScaleWidth</code> or <code>ScaleHeight</code> is 0.</td></tr>
+<tr><td>11 (Division by zero)</td><td>The width or height passed to <code>Scale</code> is 0.</td></tr>
+<tr><td>5 (Invalid procedure call or argument)</td><td>A unit passed to <code>ScaleX</code> or <code>ScaleY</code> is not 0 to 8.</td></tr>
+<tr><td>6 (Overflow)</td><td>A coordinate is outside the range of a Long when it is converted to twips.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program draws the sine and the cosine of the angles from -180 to 180 degrees. The scale matches the values of the functions, so they can be used as coordinates without conversion. The title bar displays the coordinates of the mouse pointer.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="waves" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FWaves.Show
+End Sub</code></pre>
+<p class="file-name">FWaves.frm</p>
+<pre data-example="waves" data-file="FWaves.frm"><code>VERSION 5.00
+Begin VB.Form FWaves
+   BackColor       =   &amp;H00FFFFFF&amp;
+   Caption         =   "Sine and cosine"
+   ClientHeight    =   3600
+   ClientWidth     =   6000
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FWaves"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Const Radians As Double = 3.14159265358979 / 180
+
+Private Sub Form_Resize()
+    If WindowState = vbMinimized Then Exit Sub
+    ' Degrees horizontally, -1.2 to 1.2 vertically, increasing upward
+    Scale (-180, 1.2)-(180, -1.2)
+    Refresh
+End Sub
+
+Private Sub Form_Paint()
+    Dim Degrees As Long
+
+    ' The axes cross at 0, 0, which is the center of the form
+    Line (-180, 0)-(180, 0), vbButtonShadow
+    Line (0, -1.2)-(0, 1.2), vbButtonShadow
+
+    ' Set the current position, then continue from point to point
+    CurrentX = -180
+    CurrentY = Sin(-180 * Radians)
+    For Degrees = -175 To 180 Step 5
+        Line -(Degrees, Sin(Degrees * Radians)), vbRed
+    Next
+    CurrentX = -180
+    CurrentY = Cos(-180 * Radians)
+    For Degrees = -175 To 180 Step 5
+        Line -(Degrees, Cos(Degrees * Radians)), vbBlue
+    Next
+End Sub
+
+Private Sub Form_MouseMove(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    ' X and Y are in the units of the form, too
+    Caption = Format$(X, "0") &amp; " degrees, value " &amp; Format$(Y, "0.00")
+End Sub</code></pre>
+<p>The window displays two gray axes, a red sine curve and a blue cosine curve. When you move the pointer to the highest point of the red curve, the title displays 90 degrees and the value 1. When you resize the window, the curves are resized with it, because <code>Form_Resize</code> sets the scale again.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/coordinates.html">Coordinates</a><a href="../forms/position.html">Position and size</a><a href="../forms/drawing.html">Drawing on forms</a><a href="../forms/form-events.html">Form events</a><a href="../forms/drawing-constants.html">Drawing constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/coordinates.html">&larr; Coordinates</a><a class="next" href="../forms/line-method.html">Line method &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

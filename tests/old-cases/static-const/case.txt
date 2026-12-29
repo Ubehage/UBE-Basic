@@ -1,0 +1,4 @@
+# Static Const (VB6: Syntax error).
+compiler-exit = 1
+message = {source}(2,10): error:
+message = Const

@@ -1,0 +1,6 @@
+Type=Exe
+Module=EnumUse; EnumUse.bas
+Module=EnumUse2; EnumUse2.bas
+Module=EnumUse3; EnumUse3.bas
+Name="EnumUse"
+Console=Yes

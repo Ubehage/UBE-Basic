@@ -1,0 +1,3 @@
+# A string without its closing quote.
+compiler-exit = 1
+message = {source}(1,21): error:

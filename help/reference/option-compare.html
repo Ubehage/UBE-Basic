@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/option-compare.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Option Compare - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/option-compare.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Module options</p>
+<header class="page-head"><h1>Option Compare</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Sets the default string comparison of a module.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Option Compare Binary
+Option Compare Text</code></pre>
+<dl>
+<dt><code>Binary</code></dt><dd>Comparisons are case-sensitive, and characters are ordered by their <a href="../about/glossary.html#character-code">character codes</a>. This is the default.</dd>
+<dt><code>Text</code></dt><dd>Comparisons are case-insensitive, and strings are ordered alphabetically, as in a dictionary.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The statement applies to the whole module: to <code>=</code>, <code>&lt;</code> and the other <a href="../reference/comparison-operators.html">comparison operators</a>, to <a href="../reference/like.html">Like</a> and to <a href="../reference/select-case.html">Select Case</a>.</li>
+<li>It is also the default for <a href="../reference/instr.html">InStr</a>, <a href="../reference/strcomp.html">StrComp</a>, <a href="../reference/replace.html">Replace</a>, <a href="../reference/split.html">Split</a> and <a href="../reference/filter.html">Filter</a> if their compare argument is omitted.</li>
+<li>To use another method for a single call, pass <code>vbTextCompare</code> or <code>vbBinaryCompare</code> to these functions.</li>
+<li>Accented letters are not equal to the corresponding letters without accents: "e" and "é" differ with both settings.</li>
+<li>Write the statement at the top of the module, before the first procedure, and only once.</li>
+<li><code>Option Compare Database</code> is specific to Microsoft Access and is not supported.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program compares several answers with "yes" and "no". With <code>Option Compare Text</code>, the case of the answers does not matter. The last two lines show how the setting affects <a href="../reference/instr.html">InStr</a>.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+Option Compare Text
+
+Sub Main()
+    Dim Answer As Variant
+
+    Console.Show
+    For Each Answer In Array("yes", "YES", "No", "maybe")
+        Select Case Answer
+        Case "yes": Console.WriteLine Answer &amp; ": we begin"
+        Case "no": Console.WriteLine Answer &amp; ": another time"
+        Case Else: Console.WriteLine Answer &amp; ": please say yes or no"
+        End Select
+    Next Answer
+    Console.WriteLine InStr("Good Morning", "morning")
+    Console.WriteLine InStr(1, "Good Morning", "morning", vbBinaryCompare)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>yes: we begin
+YES: we begin
+No: another time
+maybe: please say yes or no
+6
+0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../language/text-comparison.html">Comparing and sorting strings</a><a href="../reference/strcomp.html">StrComp</a><a href="../reference/like.html">Like</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/option-explicit.html">&larr; Option Explicit</a><a class="next" href="../reference/option-private-module.html">Option Private Module &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

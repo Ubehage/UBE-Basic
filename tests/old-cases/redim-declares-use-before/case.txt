@@ -1,0 +1,4 @@
+# An array declared by ReDim is known from its ReDim's line on (VB6: Variable not defined, measured 2026-12-18).
+source = Program.UBE
+compiler-exit = 1
+message = Program.bas(4,14): error: "Q" is not declared.

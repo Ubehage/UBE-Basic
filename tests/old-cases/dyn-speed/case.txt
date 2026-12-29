@@ -1,0 +1,3 @@
+# 20 million element updates in time (the program has 10 seconds).
+compiler-exit = 0
+program-exit = 1

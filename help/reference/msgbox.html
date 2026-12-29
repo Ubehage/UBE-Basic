@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/msgbox.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MsgBox - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/msgbox.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Messages, sound and color</p>
+<header class="page-head"><h1>MsgBox</h1><div class="metadata"><span class="badge library">Function</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Shows a message box and returns the button that was clicked.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>MsgBox prompt [, buttons] [, title] [, helpFile, context]
+answer = MsgBox(prompt [, buttons] [, title] [, helpFile, context])</code></pre>
+<dl>
+<dt><code>prompt</code></dt><dd>The message to display. Insert <code>vbCrLf</code> to start a new line.</dd>
+<dt><code>buttons</code></dt><dd>The sum of the constants below that specify the buttons, the icon and the default button. If omitted, only an OK button is shown.</dd>
+<dt><code>title</code></dt><dd>The text in the title bar. If omitted, <a href="../reference/app.html">App.Title</a> is used.</dd>
+<dt><code>helpFile, context</code></dt><dd>A help file and the number of a topic in it, for the Help button. Specify both or neither.</dd>
+</dl>
+<aside class="callout"><strong>Not yet implemented on Linux</strong><p>MsgBox works on Windows. Until UBE supports windows on Linux, a program that uses it cannot be built for Linux. In a console program, use the <a href="../reference/console.html">Console object</a>.</p></aside>
+<table>
+<tr><th>Buttons</th><th></th><th>Icon</th><th></th><th>Default button</th><th></th></tr>
+<tr><td><code>vbOKOnly</code></td><td>0</td><td><code>vbCritical</code></td><td>16</td><td><code>vbDefaultButton1</code></td><td>0</td></tr>
+<tr><td><code>vbOKCancel</code></td><td>1</td><td><code>vbQuestion</code></td><td>32</td><td><code>vbDefaultButton2</code></td><td>256</td></tr>
+<tr><td><code>vbAbortRetryIgnore</code></td><td>2</td><td><code>vbExclamation</code></td><td>48</td><td><code>vbDefaultButton3</code></td><td>512</td></tr>
+<tr><td><code>vbYesNoCancel</code></td><td>3</td><td><code>vbInformation</code></td><td>64</td><td><code>vbDefaultButton4</code></td><td>768</td></tr>
+<tr><td><code>vbYesNo</code></td><td>4</td><td></td><td></td><td></td><td></td></tr>
+<tr><td><code>vbRetryCancel</code></td><td>5</td><td></td><td></td><td></td><td></td></tr>
+</table>
+<table>
+<tr><th>Return value</th><th>Value</th><th>Return value</th><th>Value</th></tr>
+<tr><td><code>vbOK</code></td><td>1</td><td><code>vbIgnore</code></td><td>5</td></tr>
+<tr><td><code>vbCancel</code></td><td>2</td><td><code>vbYes</code></td><td>6</td></tr>
+<tr><td><code>vbAbort</code></td><td>3</td><td><code>vbNo</code></td><td>7</td></tr>
+<tr><td><code>vbRetry</code></td><td>4</td><td></td><td></td></tr>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Add one value from each column: <code>vbYesNo + vbQuestion + vbDefaultButton2</code>. <a href="../reference/msgbox-constants.html">MsgBox constants</a> lists all values.</li>
+<li>The message box is <a href="../about/glossary.html#modal">modal</a>: execution stops until it is closed, and the other windows of the program cannot be used in the meantime.</li>
+<li>Enclose the arguments in parentheses if you use the return value. Omit the parentheses if you do not.</li>
+<li>Enter selects the default button. Esc and the Close button of the window select Cancel, or OK if OK is the only button. With <code>vbYesNo</code> and <code>vbAbortRetryIgnore</code> they have no effect, because there is no Cancel button.</li>
+<li>If one of the choices deletes data, make the harmless choice the default, for example with <code>vbDefaultButton2</code>.</li>
+<li>The button labels are in the language of Windows. Ctrl+C copies the text of the message box to the Clipboard.</li>
+<li>If the value for the buttons is invalid, for example 6, only an OK button is shown.</li>
+<li>Specifying <code>helpFile</code> without <code>context</code>, or <code>context</code> without <code>helpFile</code>, raises <a href="../tables/error-numbers.html">error 5</a> (Invalid procedure call or argument). If <code>prompt</code> is Null, <a href="../tables/error-numbers.html">error 94</a> (Invalid use of Null) is raised.</li>
+<li>If the <a href="../compiler/project-files.html">project file</a> contains the line <code>Unattended=1</code>, no message box is shown. The message is written to the log, and the return value is fixed: 6 for <code>vbOKCancel</code>, <code>vbYesNo</code> and <code>vbRetryCancel</code>, 5 for <code>vbYesNoCancel</code> and <code>vbAbortRetryIgnore</code>, and 0 for <code>vbOKOnly</code>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>The message can be longer than 1023 characters and can contain all Unicode characters.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program asks for confirmation before it empties a list. The message box shows a question mark icon and the buttons Yes and No, with No as the default button. A second message box then reports the result.</p>
+<pre data-example="main" data-window><code>Option Explicit
+
+Sub Main()
+    Dim Answer As VbMsgBoxResult
+
+    Answer = MsgBox("Do you want to empty the shopping list?" _
+        &amp; vbCrLf &amp; "This cannot be undone.", _
+        vbYesNo + vbQuestion + vbDefaultButton2, "Shopping list")
+
+    If Answer = vbYes Then
+        MsgBox "The list is empty.", vbInformation, "Shopping list"
+    Else
+        MsgBox "Nothing was changed.", , "Shopping list"
+    End If
+End Sub</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/msgbox-constants.html">MsgBox constants</a><a href="../reference/inputbox.html">InputBox</a><a href="../forms/dialogs.html">Dialog boxes</a><a href="../reference/console.html">Console object</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/console-keys.html">&larr; Console key codes</a><a class="next" href="../reference/msgbox-constants.html">MsgBox constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

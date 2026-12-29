@@ -1,0 +1,6 @@
+# A record copy whose array finds no memory fails with error 7 and leaves that array without elements; the
+# memory comes back and a later copy works.
+compiler-exit = 0
+program-exit = 790
+program-memory-limit = 64
+linux-program-memory-limit = 48

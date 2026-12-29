@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/for-next.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>For...Next - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/for-next.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
+<header class="page-head"><h1>For...Next</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Repeats statements while a counter runs through a range of values.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>For counter = first To last [Step stepSize]
+    [statements]
+    [Exit For]
+    [statements]
+Next [counter]</code></pre>
+<dl>
+<dt><code>counter</code></dt><dd>A numeric variable. Its value changes with each <a href="../about/glossary.html#iteration">iteration</a> of the loop.</dd>
+<dt><code>first</code></dt><dd>The value of <code>counter</code> in the first iteration.</dd>
+<dt><code>last</code></dt><dd>The final value. The loop ends when <code>counter</code> has passed it.</dd>
+<dt><code>stepSize</code></dt><dd>The value added to <code>counter</code> after each iteration. The default is 1. It can be negative.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>With a positive step, the loop continues while <code>counter</code> is less than or equal to <code>last</code>; with a negative step, while it is greater than or equal to <code>last</code>. If this condition is false at the start, the loop body is not executed.</li>
+<li><code>first</code>, <code>last</code> and <code>stepSize</code> are evaluated once, before the first iteration. Later changes to variables used in these expressions do not affect the loop.</li>
+<li>After the loop, <code>counter</code> contains the first value that was past <code>last</code>: 11 after <code>For i = 1 To 10</code>.</li>
+<li><a href="../reference/exit.html">Exit For</a> ends the loop immediately. <code>counter</code> then keeps its value.</li>
+<li>Loops can be nested, each with its own counter. <code>Next j, i</code> ends two loops.</li>
+<li>A step such as 0.1 cannot be stored exactly in a <a href="../reference/double.html">Double</a>, so the loop may execute one iteration fewer than expected. Count with whole numbers and calculate the fractional value in the loop body.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>A loop up to the largest value of the counter's type, such as <code>For b = 0 To 255</code> with a <a href="../reference/byte.html">Byte</a>, ends without raising error 6. The counter keeps the largest value: after the loop, <code>b</code> is 255, not 256.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates how savings grow over five years and then counts down in steps of two.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Count As Long, Saved As Currency
+
+    Console.Show
+    Saved = 1000
+    For Count = 1 To 5                   ' five iterations: 1 to 5
+        Saved = Saved * 1.04            ' four percent interest
+        Console.WriteLine "After year " &amp; Count &amp; ": " &amp; Round(Saved, 2)
+    Next Count
+    Console.WriteLine "Count is now " &amp; Count
+
+    For Count = 6 To 0 Step -2           ' down in steps of two
+        Console.WriteText Count &amp; " "
+    Next Count
+    Console.WriteLine
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>After year 1: 1040
+After year 2: 1081.6
+After year 3: 1124.86
+After year 4: 1169.86
+After year 5: 1216.65
+Count is now 6
+6 4 2 0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/loops.html">Lesson: Loops</a><a href="../reference/for-each.html">For Each...Next</a><a href="../reference/do-loop.html">Do...Loop</a><a href="../reference/exit.html">Exit</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/select-case.html">&larr; Select Case</a><a class="next" href="../reference/for-each.html">For Each...Next &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

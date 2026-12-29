@@ -1,0 +1,6 @@
+# 200000 calls whose String expression fails half-way, each error leaving the procedure: what the statement made is
+# freed every time, so the program stays within 64 MB (each call left 2 KB, 400 MB in all, if it were not) (0.0.300;
+# before: the procedure went on after the failing statement).
+compiler-exit = 0
+program-exit = 100
+program-memory-limit = 64

@@ -1,0 +1,4 @@
+# AscW gives no record: no members after it.
+compiler-exit = 1
+message = {source}(3,19): error:
+message = AscW gives no record

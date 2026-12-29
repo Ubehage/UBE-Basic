@@ -1,0 +1,4 @@
+Name="FormatFns"
+Startup="Sub Main"
+Module=FormatFns; FormatFns.bas
+CondComp="UBE = -1"

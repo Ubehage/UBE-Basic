@@ -1,0 +1,23 @@
+  init k1
+  run k1
+after exit for 1
+  end k1
+  init k2
+  run k2
+after goto out
+  end k2
+  init k3
+  run k3
+  end k3
+  init k4
+  run k4
+  end k4
+  init k5
+  run k5
+  end k5
+again end
+  init k6
+in failed with
+failed with run err 91
+failed with end err 0
+end of main

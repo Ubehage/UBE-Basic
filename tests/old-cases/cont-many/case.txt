@@ -1,0 +1,4 @@
+# 30 continuations in one statement: UBE has no limit (VB6 stops at 24, "Too many line continuations",
+# measured 2026-12-10).
+compiler-exit = 0
+program-exit = 31

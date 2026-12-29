@@ -1,0 +1,4 @@
+# A constant without a type must still fit in a LongLong: here the sum goes beyond 64 bits while it is worked out.
+compiler-exit = 1
+message = {source}(1,31): error:
+message = goes beyond 64 bits

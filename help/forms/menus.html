@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/menus.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Menus on a form - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/menus.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Menus</p>
+<header class="page-head"><h1>Menus on a form</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Create menu bars, submenus and pop-up menus.</p>
+<!-- body -->
+<section id="overview">
+<p>A menu contains commands of the program. Menus are defined in the form file: each item is a <a href="../forms/menu.html">Menu</a> object with its own name. Items that are nested between the <code>Begin</code> and <code>End</code> of another item form its submenu.</p>
+<pre class="syntax"><code>Begin VB.Menu itemName
+   Caption = "text"
+   [Shortcut = key]
+   [Begin VB.Menu itemName
+      ...
+   End]
+End
+
+Private Sub itemName_Click()
+form.PopupMenu menu [, flags] [, x] [, y] [, defaultMenu]</code></pre>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="bar"><h2>Menu bar</h2>
+<p>The outer items form the menu bar at the top of the window. The nested items form the menus that open below them.</p>
+<pre><code>Begin VB.Menu mnuFile
+   Caption         =   "&amp;File"
+   Begin VB.Menu mnuOpen
+      Caption         =   "&amp;Open..."
+      Shortcut        =   ^O
+   End
+   Begin VB.Menu mnuLine
+      Caption         =   "-"
+   End
+   Begin VB.Menu mnuExit
+      Caption         =   "E&amp;xit"
+   End
+End</code></pre>
+<ul>
+<li><code>&amp;</code> precedes the access key of the item, the letter that selects it with the keyboard: Alt+F, then O. F10 also activates the menu bar.</li>
+<li>An item with the caption <code>-</code> is a separator line between groups of items.</li>
+<li><code>Shortcut</code> specifies a key combination that selects the item without opening the menu. <code>^O</code> is Ctrl+O. The key combination is displayed to the right of the item. See <a href="../forms/menu.html#shortcut">Shortcut keys</a>.</li>
+<li>An item of the menu bar without a submenu is a command: a click on it raises <code>Click</code>.</li>
+<li>The nesting depth is not limited, but more than two levels are difficult to use.</li>
+</ul>
+<p>The menu bar is not part of the client area. <code>ClientHeight</code> in the form file and <code>ScaleHeight</code> do not include it. If the menu bar appears or disappears at run time, the size of the window does not change, but <code>ScaleHeight</code> does, and <code>Resize</code> occurs.</p>
+<p>A form with <code>BorderStyle = 0</code> and a menu bar has a title bar as well.</p>
+</section>
+<section id="click"><h2>Handling the Click event</h2>
+<pre><code>Private Sub mnuExit_Click()
+    Unload Me
+End Sub</code></pre>
+<p>An item with a submenu, such as <code>mnuFile</code> or <code>mnuEdit</code>, also has a <code>Click</code> event. It occurs immediately before the submenu opens, and before a shortcut key of the submenu is handled. Use it to enable or disable items or to set check marks:</p>
+<pre><code>Private Sub mnuEdit_Click()
+    mnuCopy.Enabled = (txtNote.SelLength &gt; 0)
+End Sub</code></pre>
+</section>
+<section id="popup"><h2>Pop-up menus</h2>
+<p>A pop-up menu, also called a shortcut menu, opens at the mouse pointer. It is an ordinary menu, often with <code>Visible = 0</code> so that it does not appear on the menu bar. Show it with <code>PopupMenu</code> when the user clicks the right mouse button:</p>
+<pre><code>Private Sub Form_MouseUp(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button = vbRightButton Then PopupMenu mnuEdit
+End Sub</code></pre>
+<dl>
+<dt><code>menu</code></dt><dd>The item whose submenu is displayed.</dd>
+<dt><code>flags</code></dt><dd>The alignment of the menu and the mouse button that selects an item. The default is 0: left-aligned, left mouse button. The values are listed in <a href="../forms/menu-constants.html">Menu constants</a>.</dd>
+<dt><code>x</code>, <code>y</code></dt><dd>The position in the client area of the form, in the units of its <code>ScaleMode</code>. If omitted, the menu opens at the mouse pointer.</dd>
+<dt><code>defaultMenu</code></dt><dd>The item that is displayed in bold.</dd>
+</dl>
+<p>The <code>Click</code> event of <code>menu</code> occurs before the menu opens. <code>PopupMenu</code> does not return until the menu is closed. If the user selects an item, its <code>Click</code> procedure runs before <code>PopupMenu</code> returns.</p>
+<p>The mouse events occur for the control under the pointer. If the menu must also open over a control, call <code>PopupMenu</code> in the <code>MouseUp</code> event of this control too.</p>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody><tr><td>427 (Invalid object type; Menu control required)</td><td><code>menu</code> or <code>defaultMenu</code> is not a <code>Menu</code> object</td></tr>
+<tr><td>428 (Popup menu must have at least one submenu)</td><td><code>menu</code> has no items</td></tr></tbody></table>
+</section>
+<section id="change"><h2>Changing a menu at run time</h2>
+<p>The <code>Caption</code>, <code>Checked</code>, <code>Enabled</code>, <code>Visible</code> and <code>Shortcut</code> properties of an item can be changed at any time. To add items, for example a list of recently opened files, assign an <code>Index</code> to one item in the form file and load further elements of this <a href="../forms/control-arrays.html">control array</a>. The page <a href="../forms/menu.html#example">Menu</a> contains an example.</p>
+<p>In a program with an <a href="../forms/mdiform.html#menus">MDI form</a>, the menu bar of the active child form replaces that of the MDI form.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program rolls two dice. It has a menu bar with two menus, shortcut keys, an item with a check mark, and a pop-up menu.</p>
+<p class="file-name">FDice.frm</p>
+<pre data-example="main" data-file="FDice.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FDice
+   Caption         =   "Dice"
+   ClientHeight    =   1800
+   ClientWidth     =   3900
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblDice
+      Alignment       =   2  'Center
+      BeginProperty Font
+         Name            =   "Arial"
+         Size            =   24
+      EndProperty
+      Height          =   600
+      Left            =   240
+      TabIndex        =   0
+      Top             =   600
+      Width           =   3420
+   End
+   Begin VB.Menu mnuGame
+      Caption         =   "&amp;Game"
+      Begin VB.Menu mnuRoll
+         Caption         =   "&amp;Roll"
+         Shortcut        =   {F5}
+      End
+      Begin VB.Menu mnuClear
+         Caption         =   "&amp;Clear"
+         Shortcut        =   {DEL}
+      End
+      Begin VB.Menu mnuLine
+         Caption         =   "-"
+      End
+      Begin VB.Menu mnuExit
+         Caption         =   "E&amp;xit"
+      End
+   End
+   Begin VB.Menu mnuView
+      Caption         =   "&amp;View"
+      Begin VB.Menu mnuTotal
+         Caption         =   "&amp;Total"
+      End
+   End
+End
+Attribute VB_Name = "FDice"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Die1 As Long, Die2 As Long      ' 0 before the first roll
+
+Private Sub Form_Load()
+    Randomize
+End Sub
+
+' Occurs before the menu opens: Clear needs a roll
+Private Sub mnuGame_Click()
+    mnuClear.Enabled = (Die1 &gt; 0)
+End Sub
+
+Private Sub mnuRoll_Click()
+    Die1 = Int(Rnd * 6) + 1
+    Die2 = Int(Rnd * 6) + 1
+    ShowDice
+End Sub
+
+Private Sub mnuClear_Click()
+    Die1 = 0
+    ShowDice
+End Sub
+
+Private Sub mnuExit_Click()
+    Unload Me
+End Sub
+
+Private Sub mnuTotal_Click()
+    mnuTotal.Checked = Not mnuTotal.Checked
+    ShowDice
+End Sub
+
+Private Sub ShowDice()
+    If Die1 = 0 Then
+        lblDice.Caption = ""
+    ElseIf mnuTotal.Checked Then
+        lblDice.Caption = Die1 &amp; " + " &amp; Die2 &amp; " = " &amp; Die1 + Die2
+    Else
+        lblDice.Caption = Die1 &amp; "  " &amp; Die2
+    End If
+End Sub
+
+' The right mouse button opens the same menu at the pointer
+Private Sub Form_MouseUp(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button = vbRightButton Then PopupMenu mnuGame
+End Sub
+
+Private Sub lblDice_MouseUp(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    If Button = vbRightButton Then PopupMenu mnuGame
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FDice.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>F5 rolls the dice and displays two numbers. "Total" in the "View" menu adds their sum, for example <code>3 + 4 = 7</code>. "Clear" is dimmed until the first roll. The right mouse button opens the "Game" menu at the pointer.</p>
+</section>
+<section id="vb6"><h2>Differences from VB6</h2>
+<ul>
+<li>The nesting depth of menus is not limited.</li>
+<li><code>Shortcut</code> can be read and set at run time.</li>
+<li>An item becomes a separator line if its <code>Caption</code> is set to <code>-</code> at run time, and an ordinary item if another text is assigned.</li>
+<li>All items of a menu can be hidden. In Visual Basic 6, at least one item had to stay visible.</li>
+<li><code>PopupMenu</code> can also be called in the <code>Click</code> event of an item of a pop-up menu.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/menu.html">Menu</a> <a href="../forms/menu-constants.html">Menu constants</a> <a href="../learn/menus-dialogs.html">Lesson: Menus and dialogs</a> <a href="../forms/mouse-events.html">Mouse events and pointer</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/dialogs.html">&larr; Dialog boxes</a><a class="next" href="../forms/menu.html">Menu &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

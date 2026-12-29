@@ -1,0 +1,3 @@
+# VB6 has no [Date] (External name not defined, measured 2026-12-17): a keyword in brackets names only what the program declares.
+compiler-exit = 1
+message = {source}(3,21): error: "Date" is not declared. Declare it with Dim before it is used.

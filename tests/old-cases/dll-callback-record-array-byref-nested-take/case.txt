@@ -1,0 +1,8 @@
+# While a DLL call holds a record or an array ByRef, its callback gives one of their Strings ByRef to another DLL
+# that points it at text of its own (0.0.288): the copy is kept and nothing is freed twice (before the fix:
+# 0xC0000374). An element, a member, an array's record's member; once and in 2000 rounds. CallWindowProcW and
+# RtlMoveMemory; Linux: bsearch and memmove.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

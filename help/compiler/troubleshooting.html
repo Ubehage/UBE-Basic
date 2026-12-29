@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/troubleshooting.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Troubleshooting builds - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/troubleshooting.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Troubleshooting builds</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Missing LLVM, missing standard library and other problems of the installation.</p>
+<!-- body -->
+<section id="overview">
+<p>This page describes problems with the command line, the installation and the files of a project. Their messages begin with <code>ube: error:</code> or come from the <a href="../about/glossary.html#llvm">LLVM</a> tools that <code>ube</code> starts. If the message contains a source file and a line number, see <a href="../compiler/messages.html">Compiler errors and warnings</a> instead.</p>
+<table>
+<tr><th>Message</th><th>See</th></tr>
+<tr><td>'ube' is not recognized, or: command not found</td><td><a href="#ube">The ube command is not found</a></td></tr>
+<tr><td>could not start: llvm-lib, clang, lld-link or ld.lld</td><td><a href="#llvm">LLVM is not found</a></td></tr>
+<tr><td>std-lib was not found</td><td><a href="#stdlib">The standard library is not found</a></td></tr>
+<tr><td>cannot open output file</td><td><a href="#output">The program file cannot be written</a></td></tr>
+<tr><td>... was not found</td><td><a href="#files">A source file is not found</a></td></tr>
+<tr><td>clang failed on ...</td><td><a href="#asm">clang failed</a></td></tr>
+<tr><td>internal error</td><td><a href="#internal">Internal compiler errors</a></td></tr>
+</table>
+</section>
+<section><h2 id="ube">The ube command is not found</h2>
+<p>The folder of the compiler is not in the <code>PATH</code> environment variable. Either type the full path, for example <code>C:\UBE\builds\ube Hello.bas Hello.exe</code>, or add the folder to the <code>PATH</code> as described in <a href="../learn/install.html#path">Install UBE</a>. A change of the <code>PATH</code> does not affect command windows that are already open, so open a new one.</p>
+<p>On Linux, a message about missing permission means that the file is not marked as executable. Run <code>chmod +x ube</code>.</p>
+</section>
+<section><h2 id="llvm">LLVM is not found</h2>
+<pre class="plain"><code>ube: error: could not start: llvm-lib /nologo /machine:x64 ... (Windows error 2)
+ube: error: llvm-lib failed (-1)</code></pre>
+<p>The source code contains no errors, but LLVM, which creates the program file, is not installed or cannot be found. On Windows, UBE searches <code>C:\Program Files\LLVM\bin</code> first and then the folders of the <code>PATH</code>. On Linux, it searches the <code>PATH</code>. The following tools are required:</p>
+<table>
+<tr><th>Target system</th><th>Required LLVM tools</th></tr>
+<tr><td>Windows</td><td><code>clang</code>, <code>llvm-lib</code>, <code>lld-link</code></td></tr>
+<tr><td>Linux</td><td><code>clang</code>, <code>ld.lld</code></td></tr>
+</table>
+<p>To check the installation, run <code>clang --version</code> in a new command window. <a href="../learn/install.html">Install UBE</a> describes how to install LLVM.</p>
+</section>
+<section><h2 id="stdlib">The standard library is not found</h2>
+<pre class="plain"><code>ube: error: std-lib was not found next to the compiler or one folder up</code></pre>
+<p>The compiler was moved or copied without the folder <code>std-lib</code>. This folder must be in the same folder as the compiler or in its parent folder. Copy the whole UBE folder instead of the compiler alone. To make <code>ube</code> available in every folder, change the <code>PATH</code>; do not copy the file.</p>
+</section>
+<section><h2 id="output">The program file cannot be written</h2>
+<pre class="plain"><code>lld-link: error: cannot open output file Ready/Hello.exe:
+    no such file or directory
+ube: error: lld-link failed</code></pre>
+<ul>
+<li>"no such file or directory": the output folder does not exist. Create it first.</li>
+<li>"permission denied": the program is still running, or you do not have permission to write to the folder. End the program and build again.</li>
+</ul>
+</section>
+<section><h2 id="files">A source file is not found</h2>
+<table>
+<tr><th>Message</th><th>Cause and solution</th></tr>
+<tr><td>Hello.bas was not found</td><td>Check the current folder and the file name. Windows can hide file name extensions, so <code>Hello.bas</code> may really be <code>Hello.bas.txt</code>. The <code>dir</code> command shows the full name.</td></tr>
+<tr><td>the project file Shop.ube was not found</td><td>Check the current folder and the file name in the same way.</td></tr>
+<tr><td>the module file .\Prices.bas was not found</td><td>Check the file name in the <a href="../tables/project-lines.html">Module=, Class= or Form= line</a>. It is relative to the folder of the project file. On Linux, uppercase and lowercase letters must match.</td></tr>
+<tr><td>give a .ube, .vbp or .bas file</td><td>The first argument must be the source file, the second the program file.</td></tr>
+<tr><td>a module= line needs "Name; file"</td><td>The semicolon is missing. Write <code>Module=Prices; Prices.bas</code>.</td></tr>
+</table>
+</section>
+<section><h2 id="asm">clang failed</h2>
+<p>If the program contains <a href="../reference/asm.html">Asm</a> blocks, one of the assembly instructions is invalid. The lines above the message show which one. See <a href="../system/assembly.html#mistakes">Assembly in UBE</a>.</p>
+<p>In a program without <code>Asm</code>, this error should not occur. The installed version of LLVM may be too old for the code that UBE generates. UBE has been used with version 18 on Linux and version 23 on Windows. If your version is in this range or newer, treat the message as an <a href="#internal">internal compiler error</a>.</p>
+</section>
+<section><h2 id="internal">Internal compiler errors</h2>
+<pre class="plain"><code>ube: internal error 9: Subscript out of range (please report it)</code></pre>
+<p>This message indicates an error in the compiler, not in your program. To find the code that causes it, remove procedures until the message no longer appears. Include a small program that reproduces the error in your report. In many cases you can avoid the error by writing the code in a different way.</p>
+</section>
+<section><h2 id="other">Problems after a successful build</h2>
+<ul>
+<li><strong>A change has no effect.</strong> Check that the source file is saved, and that you start the new program and not an older one in another folder.</li>
+<li><strong>The program shows no output.</strong> Without <code>Option Console</code> or <code>Console=Yes</code> it is a <a href="../compiler/program-kinds.html">windowed program</a>, which does not write to the command window.</li>
+<li><strong>Error 91 occurs at the first output statement.</strong> Call <code>Console.Show</code> before it.</li>
+<li><strong>A virus scanner blocks the program.</strong> The scanner does not know a program that has just been built.</li>
+<li><strong>The program does not start on Linux.</strong> See <a href="../compiler/linux-target.html">Building for Linux</a>.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/install.html">Lesson: Install UBE</a><a href="../compiler/messages.html">Compiler errors and warnings</a><a href="../compiler/command-line.html">Command line</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/compiler-messages.html">&larr; Common compiler errors</a><a class="next" href="../compiler/version-info.html">Version information &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

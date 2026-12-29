@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/option-explicit.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Option Explicit - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/option-explicit.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Module options</p>
+<header class="page-head"><h1>Option Explicit</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Requires that all variables are declared.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Option Explicit</code></pre>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>With <code>Option Explicit</code>, every variable must be declared with <a href="../reference/dim.html">Dim</a> or a similar statement. An undeclared name is a compiler error.</li>
+<li>Without it, an undeclared name implicitly declares a new local variable of type <a href="../reference/variant.html">Variant</a>, or of the type determined by a <a href="../reference/deftype.html">Def statement</a>. The compiler builds the program but issues a warning: <code>Totl is not declared; it is a new variable of Main</code>.</li>
+<li>The statement applies to the module that contains it. Write it at the top of the module, before the first procedure, and only once.</li>
+</ul>
+<aside class="callout"><strong>Recommendation</strong><p>Use <code>Option Explicit</code> in every module. Misspelled variable names are common errors that are hard to find by reading; with this statement, the compiler reports them.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program contains a misspelled variable name. Because of <code>Option Explicit</code>, the compiler reports an error:</p>
+<pre data-example="main" data-fails="yes"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Price As Currency, Count As Long
+
+    Console.Show
+    Price = 4.5: Count = 3
+    Console.WriteLine "To pay: " &amp; Prise * Count
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Example.bas(9): error: unknown name Prise</code></pre>
+<p>Without <code>Option Explicit</code>, the program is built, and the undeclared variable is treated as 0:</p>
+<pre data-example="without"><code>Option Console
+
+Sub Main()
+    Dim Price As Currency, Count As Long
+
+    Console.Show
+    Price = 4.5: Count = 3
+    Console.WriteLine "To pay: " &amp; Prise * Count
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="without"><code>To pay: 0</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/dim.html">Dim</a><a href="../reference/deftype.html">Def statements</a><a href="../language/scope.html">Scope and lifetime</a><a href="../learn/debugging.html">Lesson: Debugging</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/error-numbers.html">&larr; Error numbers</a><a class="next" href="../reference/option-compare.html">Option Compare &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

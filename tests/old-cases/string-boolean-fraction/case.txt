@@ -1,0 +1,6 @@
+# A String read as a Boolean is True for any number but 0, its fraction too: "0.4" is True (VB6, measured
+# 2026-12-20 with "0,4" on a Danish PC), in a store, a constant, from a Variant and in CBool. Until 0.0.279 the number
+# was rounded to a whole one first, so "0.4" was False.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

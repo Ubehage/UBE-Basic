@@ -1,0 +1,9 @@
+# AddressOf (T42): callbacks from the system itself. Windows: EnumWindows (VB6 measured 2026-12-18: 5 calls, then
+# the callback gives 0), a window procedure set in WNDCLASSW, called by CreateWindowExW, SendMessageW (a
+# message-only window, never shown) and CallWindowProcW, and a SetTimer procedure through a message loop. Linux
+# (no user32): qsort and bsearch of the C library with the program's compare procedures.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt
+linux-source = ProgramLinux.bas
+linux-program-output = output-linux.txt

@@ -1,0 +1,27 @@
+record 0 1
+record read 1 0
+module 0 2
+module read 2 0
+modplain 0 2
+modplain read 2 0
+nested 0 3
+nested read 3 0
+function 0 4
+function read 4 0
+byref 0 100
+byref read 100 0
+field 451 0
+records 0 6
+records read 6 0
+typed 0 7
+typed read 7 0
+arraynest 0 8
+arraynest read 8 0
+three 0 0
+three read 9 0
+threev 0 0
+threev read 20 0
+setchain 0 0
+setchain read Nothing 0
+arraychain 0 11
+arraychain read 11 0

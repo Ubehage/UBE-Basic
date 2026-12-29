@@ -1,0 +1,3 @@
+# Call with an extra pair of parentheses passes a copy (VB6: Call Inc((X)) leaves 1).
+compiler-exit = 0
+program-exit = 1

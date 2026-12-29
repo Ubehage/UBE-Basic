@@ -1,0 +1,3 @@
+# The elements of a String array start empty (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 15

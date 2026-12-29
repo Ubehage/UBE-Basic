@@ -1,0 +1,3 @@
+# A variable as the condition.
+compiler-exit = 0
+program-exit = 2

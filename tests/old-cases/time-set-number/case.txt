@@ -1,0 +1,3 @@
+# Time = a number: VB6 gives error 13 (Type mismatch) when it runs; UBE refuses it when it compiles.
+compiler-exit = 1
+message = {source}(4,10): error: Time is set from a Date or a String, not a number (VB6: Type mismatch).

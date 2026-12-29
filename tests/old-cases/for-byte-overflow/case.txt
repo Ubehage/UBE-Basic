@@ -1,0 +1,3 @@
+# The counter cannot go past 255: error 6 leaves the loop, the counter keeps 255 (VB6: 6 255).
+compiler-exit = 0
+program-exit = 6255

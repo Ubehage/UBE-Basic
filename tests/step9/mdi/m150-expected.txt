@@ -1,0 +1,313 @@
+# VB6 measuring run 2026-12-28 11:55:28, LCID 1030, B150
+## Load FMdi | FMdi.Initialize FMdi.Load
+##    title [Mdi] caption [Mdi] active - state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 False 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 }
+TypeName -> String "FMdi" (len 4)
+TypeOf Is Form, MDIForm -> String "True True" (len 9)
+ActiveForm without children -> error 91 (Object variable or With block variable not set)
+ActiveForm Is Nothing -> Boolean True
+ActiveControl -> error 91 (Object variable or With block variable not set)
+AutoShowChildren, ScrollBars, BackColor, Appearance -> String "True True 8000000C 1" (len 20)
+Enabled, Visible, MousePointer, Moveable, NegotiateToolbars -> String "True False 0 True" (len 17)
+StartUpPosition, LinkMode, LinkTopic, HelpContextID, WhatsThisHelp, RightToLeft -> String "0 0 MDIForm1 0 False False" (len 26)
+MDIForm.Tag -> String "String" (len 6)
+MDIForm.Icon -> String "Picture" (len 7)
+MDIForm.Picture -> String "Picture" (len 7)
+MDIForm.OLEDropMode -> String "Integer" (len 7)
+MDIForm.ScrollBars -> String "Boolean" (len 7)
+MDIForm.Count -> String "Long" (len 4)
+MDIForm.Controls -> String "ControlList" (len 11)
+MDIForm.NegotiateToolbars -> String "Boolean" (len 7)
+MDIForm.MouseIcon -> String "Picture" (len 7)
+ScaleWidth = -> error 383 ('ScaleWidth' property is read-only)
+ScrollBars = -> error 451 (Property let procedure not defined and property get procedure did not return an object)
+StartUpPosition = -> error 451 (Property let procedure not defined and property get procedure did not return an object)
+Show 1 -> error 403 (MDI forms cannot be shown modally)
+PrintForm -> error 438 (Object doesn't support this property or method)
+Refresh -> error 438 (Object doesn't support this property or method)
+Line -> error 438 (Object doesn't support this property or method)
+Cls -> error 438 (Object doesn't support this property or method)
+a second one -> String "Mdi" (len 3)
+Controls.Add of a button -> error 726 (Control 'CommandButton' does not have the align property, so it cannot be placed directly on the MDI form)
+Controls.Add of a picture box -> String "Px" (len 2)
+its Align, Height -> String "1 480" (len 5)
+Align = 0 -> Integer 1
+Container = a child -> error 425 (Invalid object use)
+## after the members | FMdi.Initialize FMdi.Load FMdi.QueryUnload(1) FMdi.Unload FMdi.Terminate FC2.Initialize FC2.Load FMdi.Resize(8940x4890) FC2.Resize(3000x1500) FMdi.Activate FC2.Activate FC2.T1.GotFocus FC2.Paint
+##    title [Mdi] caption [Mdi] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 }
+## FMdi.Show |
+##    title [Mdi] caption [Mdi] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 }
+## Load FC1 | FC1.Initialize FC1.Load FC1.Resize(7140x2745) FC2.T1.LostFocus FC2.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC1] 26,26 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## FC2.Show | FC1.T1.LostFocus FC1.Deactivate FC2.Activate FC2.T1.GotFocus FC2.Paint
+##    title [Mdi] caption [Mdi] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [FC1] 26,26 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 FC2]8 [&2 FC1]0 }
+## FC4.Show | FC4.Initialize FC4.Load FMdi.Resize(8940x5190) FC4.Resize(7140x2745) FC2.T1.LostFocus FC2.Deactivate FC4.Activate FC4.T1.GotFocus FC4.Paint
+##    title [Mdi] caption [Mdi] active FC4 state 0 area 8940x5190
+##     client 0,30 600x350 56000001 200 { [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC1] 26,26 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x5190 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0)
+##    menu none
+## FC5.Caption | FC5.Initialize FC5.Load FMdi.Resize(8940x4890) FC5.Resize(2400x1200) FC4.T1.LostFocus FC4.Deactivate FC5.Activate FC5.T1.GotFocus FC5.Paint
+##    title [Mdi] caption [Mdi] active FC5 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC1] 26,26 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&AFC5]10{ [&B\tF5]0 []3 [&1 FC2]0 [&2 FC1]0 [&3 FC4]0 [&4 FC5]8 }
+## four children | <shot 1>
+FC1.Show 1 -> error 404 (MDI child forms cannot be shown modally)
+FC3.Show 1 -> error 404 (MDI child forms cannot be shown modally)
+## then | FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.QueryUnload(1) FC3.Unload FC5.Paint FC4.Paint
+##    title [Mdi] caption [Mdi] active FC5 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC1] 26,26 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&AFC5]10{ [&B\tF5]0 []3 [&1 FC2]0 [&2 FC1]0 [&3 FC4]0 [&4 FC5]8 }
+## FC1.SetFocus | FC5.T1.LostFocus FC5.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC1] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## FC1.Caption |
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## FC2.Hide |
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 46CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 False 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## FC1.Hide | FC1.T1.LostFocus FC1.Deactivate FC5.Activate FC5.T1.GotFocus FC5.Paint FC4.Paint
+##    title [Mdi] caption [Mdi] active FC5 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 46CB0000 40140 [First] 26,26 492x222 46CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 False 0) FC1(390,390 7380x3330 in 7140x2745 False 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&AFC5]10{ [&B\tF5]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]8 }
+## FC1.Visible = True | FC1.Resize(7140x2745) FC5.T1.LostFocus FC5.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 46CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 False 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## FC2.Show | FC2.Resize(3000x1500) FC1.T1.LostFocus FC1.Deactivate FC2.Activate FC2.T1.GotFocus FC2.Paint
+##    title [Mdi] caption [Mdi] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [First] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## FC1.ZOrder | FC2.T1.LostFocus FC2.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 26,26 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## FC1.ZOrder 1 | FC1.T1.LostFocus FC1.Deactivate FC2.Activate FC2.T1.GotFocus FC2.Paint FC5.Paint FC4.Paint
+##    title [Mdi] caption [Mdi] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [First] 26,26 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(390,390 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## FC1.Move | FC1.Resize(2760x1515) FC1.Paint
+##    title [Mdi] caption [Mdi] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [First] 20,30 200x140 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## FC1.WindowState = 2 | FC1.Resize(8940x4890) FC2.T1.LostFocus FC2.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint
+##    title [Mdi - [First]] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] -8,-31 612x365 57C70000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(-120,-465 9180x5475 in 8940x4890 True 2) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&AFC1]10{ [&B\tF5]0 } []4 []4 []4
+## FC1 maximized | <shot 2>
+## FC2.SetFocus | FC1.Resize(2760x1515) FC2.Resize(8940x4890) FC1.T1.LostFocus FC1.Deactivate FC2.Activate FC2.T1.GotFocus FC2.Paint FC1.Paint
+##    title [Mdi - [FC2]] caption [Mdi] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] -8,-31 612x365 57C30000 40140 [First] 20,30 200x140 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(-120,-465 9180x5475 in 8940x4890 True 2) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 } []4 []4 []4
+## that | <shot 3>
+## FC1.SetFocus | FC2.Resize(3000x1500) FC1.Resize(8940x4890) FC2.T1.LostFocus FC2.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint FC2.Paint
+##    title [Mdi - [First]] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] -8,-31 612x365 57C70000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(-120,-465 9180x5475 in 8940x4890 True 2) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0)
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&AFC1]10{ [&B\tF5]0 } []4 []4 []4
+## FC3.Show | FC3.Load FC1.Resize(2760x1515) FC3.Resize(8940x4890) FC1.T1.LostFocus FC1.Deactivate FC3.Activate FC3.T1.GotFocus FC3.Paint FC1.Paint
+##    title [Mdi - [FC3]] caption [Mdi] active FC3 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC3] -8,-31 612x365 57C70000 40140 [First] 20,30 200x140 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(-120,-465 9180x5475 in 8940x4890 True 2)
+##    menu  []14{ [&Gendan]0 [&Flyt]3 [&Størrelse]3 [M&inimer]0 [&Maksimer]3 []3 [&Luk\tCtrl+F4]0 []3 [&Næste\tCtrl+F6]0 } [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]0 [&5 FC3]8 } []4 []4 []4
+## FC3.WindowState = 0 | FC3.Resize(7140x2745) FC4.Paint
+##    title [Mdi] caption [Mdi] active FC3 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC3] 0,0 492x222 56CF0000 40140 [First] 20,30 200x140 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]0 [&5 FC3]8 }
+## FC1.WindowState = 1 | FC1.Resize(0x0)
+##    title [Mdi] caption [Mdi] active FC3 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 [First] 0,298 160x28 76CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(0,4470 2400x420 in 0x0 True 1) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]0 [&5 FC3]8 }
+## FC1 minimized | <shot 4>
+## FC1.WindowState = 0 | FC1.Resize(2760x1515) FC3.T1.LostFocus FC3.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 20,30 200x140 56CF0000 40140 [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## Bar.Visible = False |
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x5340
+##     client 0,0 600x360 56000001 200 { [First] 20,30 200x140 56CF0000 40140 [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x5340 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## Bar higher |
+##    title [Mdi] caption [Mdi] active FC1 state 0 area 8940x4440
+##     client 0,60 600x300 56000001 200 { [First] 20,30 200x140 56CF0000 40140 [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4440 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## BackColor, Caption |
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 20,30 200x140 56CF0000 40140 [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC4] 52,52 492x222 56CF0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu  [&AFC1]10{ [&B\tF5]0 }
+## yellow | <shot 5>
+## FC4 with its menu | FC1.T1.LostFocus FC1.Deactivate FC4.Activate FC4.T1.GotFocus FC4.Paint
+##    title [Other] caption [Other] active FC4 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC4] 52,52 492x222 56CF0000 40140 [First] 20,30 200x140 56CF0000 40140 [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu  [&AFC4]10{ [&B\tF5]0 }
+## FC4 without its menu | FMdi.Resize(8940x5190)
+##    title [Other] caption [Other] active FC4 state 0 area 8940x5190
+##     client 0,30 600x350 56000001 200 { [FC4] 52,52 492x222 56CF0000 40140 [First] 20,30 200x140 56CF0000 40140 [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x5190 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu none
+## FMdi's menu changed |
+##    title [Other] caption [Other] active FC4 state 0 area 8940x5190
+##     client 0,30 600x350 56000001 200 { [FC4] 52,52 492x222 56CF0000 40140 [First] 20,30 200x140 56CF0000 40140 [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x5190 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu none
+## both changed, FC1 active | FMdi.Resize(8940x4890) FC4.T1.LostFocus FC4.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 20,30 200x140 56CF0000 40140 [FC4] 52,52 492x222 56CF0000 40140 [FC3] 0,0 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(300,450 3000x2100 in 2760x1515 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0)
+##    menu  [&Aha]10{ [&B\tF5]0 }
+## Cascade | FC1.Resize(7140x2745) FC1.Paint FC4.Paint FC3.Paint FC2.Paint
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 78,78 492x222 56CF0000 40140 [FC4] 52,52 492x222 56CF0000 40140 [FC3] 26,26 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(1170,1170 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0)
+##    menu  [&Aha]10{ [&B\tF5]0 }
+## TileHorizontal | FC1.Resize(4230x1860) FC4.Resize(4230x1860) FC3.Resize(4230x1860) FC1.Paint FC4.Paint FC3.Paint FC2.Paint
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 0,0 298x163 56CF0000 40140 [FC4] 0,163 298x163 56CF0000 40140 [FC3] 298,0 298x163 56CF0000 40140 [FC2] 298,163 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(4470,2445 3240x2085 in 3000x1500 True 0) FC1(0,0 4470x2445 in 4230x1860 True 0) FC4(0,2445 4470x2445 in 4230x1860 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(4470,0 4470x2445 in 4230x1860 True 0)
+##    menu  [&Aha]10{ [&B\tF5]0 }
+## TileVertical |
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 0,0 298x163 56CF0000 40140 [FC4] 0,163 298x163 56CF0000 40140 [FC3] 298,0 298x163 56CF0000 40140 [FC2] 298,163 216x139 56CB0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(4470,2445 3240x2085 in 3000x1500 True 0) FC1(0,0 4470x2445 in 4230x1860 True 0) FC4(0,2445 4470x2445 in 4230x1860 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(4470,0 4470x2445 in 4230x1860 True 0)
+##    menu  [&Aha]10{ [&B\tF5]0 }
+## tiled | <shot 6>
+Arrange 7 -> error 5 (Invalid procedure call or argument)
+## the real keys now | FC3.Resize(7140x2745) FC4.Resize(7140x2745) FC1.Resize(7140x2745)
+## Ctrl+F6 | FC1.Paint FC4.Paint FC3.Paint FC2.Paint FC1.KeyDown(17) [117] FMdi.Resize(8940x5190) FC1.T1.LostFocus FC1.Deactivate FC4.Activate FC4.T1.GotFocus FC4.Paint
+## Ctrl+Tab | FC4.KeyDown(17) [9] FMdi.Resize(8940x4890) FC4.T1.LostFocus FC4.Deactivate FC3.Activate FC3.T1.GotFocus FC3.Paint FC1.Paint
+## Shift+Ctrl+Tab | FC3.KeyDown(16) FC3.KeyDown(17) [9] FMdi.Resize(8940x5190) FC3.T1.LostFocus FC3.Deactivate FC4.Activate FC4.T1.GotFocus FC4.Paint
+## FC1.SetFocus | FMdi.Resize(8940x4890)
+## F5, FC1's own | FC4.T1.LostFocus FC4.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint [116] FC1.mnuA.Click FC1.mnuB.Click
+## F8, FMdi's while FC1 has a menu | [119] FC1.KeyDown(119)
+## Ctrl+N, FMdi's while FC1 has a menu | FC1.KeyDown(17) [78] FC1.KeyDown(78)
+## Alt+A, FC1's menu | FC1.KeyDown(18) [65] FC1.KeyDown(65) FC1.mnuA.Click <shot 7> [27] [27]
+## Alt+F, not there | FC1.KeyDown(18) [70] FC1.KeyDown(70) <shot 8> [27] FC1.KeyDown(27) [27] FC1.KeyDown(27)
+## FC2.SetFocus |
+## F5, nobody's | FC1.T1.LostFocus FC1.Deactivate FC2.Activate FC2.T1.GotFocus FC2.Paint [116] FC2.KeyDown(116)
+## F8, FMdi's | [119] mnuWin.Click mnuCasc.Click
+## Ctrl+N | FC2.KeyDown(17) [78] FC2.KeyDown(78) mnuFile.Click mnuNew.Click
+## Alt+W, Down, Down, Enter | FC2.KeyDown(18) [87] FC2.KeyDown(87) mnuWin.Click <shot 9> [40] [40] [13] FMdi.Resize(8940x5190) FC2.T1.LostFocus FC2.Deactivate FC4.Activate FC4.T1.GotFocus FC4.Paint
+## then |
+##    title [Other] caption [Other] active FC4 state 0 area 8940x5190
+##     client 0,30 600x350 56000001 200 { [FC4] 52,52 492x222 56CF0000 40140 [FC2] 0,0 216x139 56CB0000 40140 [First] 78,78 492x222 56CF0000 40140 [FC3] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x5190 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0) FC1(1170,1170 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0)
+##    menu none
+## FC2.SetFocus | FMdi.Resize(8940x4890)
+## Alt+- | FC4.T1.LostFocus FC4.Deactivate FC2.Activate FC2.T1.GotFocus FC2.Paint FC2.KeyDown(18) [189] FC2.KeyDown(189) <shot 10> [27] [27]
+## Ctrl+F4 | FC2.KeyDown(17) [115] FC2.QueryUnload(0) FC2.Unload FMdi.Resize(8940x5190) FC4.Activate FC4.T1.GotFocus FC4.Paint FC3.Paint
+## then |
+##    title [Other] caption [Other] active FC4 state 0 area 8940x5190
+##     client 0,30 600x350 56000001 200 { [FC4] 52,52 492x222 56CF0000 40140 [First] 78,78 492x222 56CF0000 40140 [FC3] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x5190 True 0) FC1(1170,1170 7380x3330 in 7140x2745 True 0) FC4(780,780 7380x3330 in 7140x2745 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0)
+##    menu none
+## a click on the background | [580 350] FMdi.MouseDown(1,8670,4770) FMdi.MouseUp(1,8670,4770) FMdi.Click
+## Btn on the bar | [20 10] FC4.T1.LostFocus Btn.GotFocus Btn.Click
+## FC1.SetFocus | FMdi.Resize(8940x4890)
+## side by side | FC1.Resize(3765x1920) FC4.Resize(3765x1920)
+## a click on FC4's title | Btn.LostFocus FC4.Deactivate FC1.Activate FC1.T1.GotFocus FC1.Paint FC4.Paint FC3.Paint [330 40] FMdi.Resize(8940x5190) FC1.T1.LostFocus FC1.Deactivate FC4.Activate FC4.T1.GotFocus
+## a click on FC1's T1 | [30 60] FMdi.Resize(8940x4890) FC4.T1.LostFocus FC4.Deactivate FC1.Activate FC1.T1.GotFocus
+## a double click on FC1's title | [100 42] <shot 11>
+## then |
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC3] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0)
+##    menu  [&Aha]10{ [&B\tF5]0 }
+## FNorm.Show | FNorm.Load FC1.T1.LostFocus FMdi.Deactivate FNorm.Activate
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC3] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0) FNorm(8880,6540 3240x2085 in 3000x1500 True 0)
+##    menu  [&Aha]10{ [&B\tF5]0 }
+## FMdi.SetFocus | FNorm.Deactivate FMdi.Activate FC1.T1.GotFocus
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC3] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0) FNorm(8880,6540 3240x2085 in 3000x1500 True 0)
+##    menu  [&Aha]10{ [&B\tF5]0 }
+## nine more | FNorm.QueryUnload(1) FNorm.Unload FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC3.Initialize FC3.Load FC3.Resize(7140x2745) FC1.T1.LostFocus FC1.Deactivate FC3.Activate FC3.T1.GotFocus FC3.T1.LostFocus FC3.Deactivate FC3.Activate FC3.T1.GotFocus FC3.T1.LostFocus FC3.Deactivate FC3.Activate FC3.T1.GotFocus FC3.T1.LostFocus FC3.Deactivate FC3.Activate FC3.T1.GotFocus FC3.T1.LostFocus FC3.Deactivate FC3.Activate FC3.T1.GotFocus FC3.T1.LostFocus FC3.Deactivate FC3.Activate FC3.T1.GotFocus FC3.T1.LostFocus FC3.Deactivate FC3.Activate FC3.T1.GotFocus FC3.T1.LostFocus FC3.Deactivate FC3.Activate FC3.T1.GotFocus FC3.T1.LostFocus FC3.Deactivate FC3.Activate FC3.T1.GotFocus FC3.Paint FC3.Paint FC3.Paint FC3.Paint FC3.Paint FC3.Paint FC3.Paint FC3.Paint FC3.Paint
+##    title [Other] caption [Other] active FC3 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [No 9] 104,104 492x222 56CF0000 40140 [No 8] 78,78 492x222 56CF0000 40140 [No 7] 52,52 492x222 56CF0000 40140 [No 6] 26,26 492x222 56CF0000 40140 [No 5] 0,0 492x222 56CF0000 40140 [No 4] 104,104 492x222 56CF0000 40140 [No 3] 78,78 492x222 56CF0000 40140 [No 2] 52,52 492x222 56CF0000 40140 [No 1] 26,26 492x222 56CF0000 40140 [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC3] 26,26 492x222 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0) FC3(780,780 7380x3330 in 7140x2745 True 0) FC3(1170,1170 7380x3330 in 7140x2745 True 0) FC3(1560,1560 7380x3330 in 7140x2745 True 0) FC3(0,0 7380x3330 in 7140x2745 True 0) FC3(390,390 7380x3330 in 7140x2745 True 0) FC3(780,780 7380x3330 in 7140x2745 True 0) FC3(1170,1170 7380x3330 in 7140x2745 True 0) FC3(1560,1560 7380x3330 in 7140x2745 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]8 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC3]0 [&5 No 1]0 }
+## Alt+W | FC3.KeyDown(18) [87] FC3.KeyDown(87) mnuWin.Click <shot 12> [27] [27]
+## gone again | FC3.QueryUnload(1) FC3.Unload FC3.Terminate FC3.QueryUnload(1) FC3.Unload FC3.Terminate FC3.QueryUnload(1) FC3.Unload FC3.Terminate FC3.QueryUnload(1) FC3.Unload FC3.Terminate FC3.QueryUnload(1) FC3.Unload FC3.Terminate FC3.QueryUnload(1) FC3.Unload FC3.Terminate FC3.QueryUnload(1) FC3.Unload FC3.Terminate FC3.QueryUnload(1) FC3.Unload FC3.Terminate FC3.QueryUnload(1) FC3.Unload FC3.Terminate
+## AutoShowChildren = False, Load FC2 | FC3.QueryUnload(1) FC3.Unload FC2.Load FC1.Activate FC1.T1.GotFocus FC1.Paint FC4.Paint
+##    title [Other] caption [Other] active FC1 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 [FC2] 0,0 216x139 46CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC2(0,0 3240x2085 in 3000x1500 False 0)
+##    menu  [&Aha]10{ [&B\tF5]0 }
+## FC2.Show | FC2.Resize(3000x1500) FC1.T1.LostFocus FC1.Deactivate FC2.Activate FC2.T1.GotFocus FC2.Paint
+##    title [Other] caption [Other] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]8 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## FMdi minimized | FMdi.Resize(0x0)
+##    title [Other] caption [Other] active FC2 state 1 area 0x0
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(-480000,-480000 2400x420 in 0x0 True 1) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]8 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## FMdi.Hide | FMdi.Resize(8940x4890)
+##    title [Other] caption [Other] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 False 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]8 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## FMdi.Show | FC2.Paint FC1.Paint FC4.Paint FC5.Paint
+##    title [Other] caption [Other] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]8 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## Unload FMdi, FC1 says no | FMdi.QueryUnload(1) FC1.QueryUnload(4)
+##    title [Other] caption [Other] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]8 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## Unload FMdi, it says no | FMdi.QueryUnload(1)
+##    title [Other] caption [Other] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 [First] 0,0 267x167 56CF0000 40140 [FC4] 273,0 267x167 56CF0000 40140 [FC5] 78,78 160x80 56000000 40040 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC1(0,0 4005x2505 in 3765x1920 True 0) FC4(4095,0 4005x2505 in 3765x1920 True 0) FC5(1170,1170 2400x1200 in 2400x1200 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]8 } [&Window]10{ [&Cascade\tF8]0 []3 [&1 First]0 [&2 FC4]0 [&3 FC5]0 [&4 FC2]8 }
+## Unload FMdi | FMdi.QueryUnload(1) FC1.QueryUnload(4) FC4.QueryUnload(4) FC5.QueryUnload(4) FC2.QueryUnload(4) FC1.Unload FC4.Unload FC5.Unload FC2.Unload FMdi.Unload
+Forms.Count -> Long 1
+## FC2.Show loads it | FMdi.Load FC2.Load FMdi.Resize(8940x4890) FC2.Resize(3000x1500)
+## then | FMdi.Activate FC2.Activate FC2.T1.GotFocus FC2.Paint
+##    title [Mdi] caption [Mdi] active FC2 state 0 area 8940x4890
+##     client 0,30 600x330 56000001 200 { [FC2] 0,0 216x139 56CB0000 40140 }
+##    forms FKeep(-120,-465 11940x8685 in 11700x8100 False 0) FMdi(780,735 9240x6585 in 8940x4890 True 0) FC2(0,0 3240x2085 in 3000x1500 True 0)
+##    menu  [&File]10{ [&New\tCtrl+N]0 } [&Window]10{ [&Cascade\tF8]0 }
+## Unload FMdi | FMdi.QueryUnload(1) FC2.QueryUnload(4) FC2.Unload FMdi.Unload
+# end

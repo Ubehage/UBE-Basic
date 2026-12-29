@@ -1,0 +1,3 @@
+# Not 5 (VB6: -6).
+compiler-exit = 0
+program-exit = -6

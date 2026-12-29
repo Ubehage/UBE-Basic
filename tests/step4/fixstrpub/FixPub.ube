@@ -1,0 +1,5 @@
+Type=Exe
+Module=PubMain; PubMain.bas
+Class=Pub; Pub.cls
+Name="FixPub"
+Console=Yes

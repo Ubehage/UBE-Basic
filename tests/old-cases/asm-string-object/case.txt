@@ -1,0 +1,5 @@
+# Asm (T40): a String variable by name is the address of its characters (as StrPtr gives it); an object
+# variable's is the object's address (as ObjPtr would).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 42

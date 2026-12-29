@@ -1,0 +1,30 @@
+make 3000C6 200 90 95 4 \t   \tabcdefghijklmnopqrst def 1,234abcdefghijklmnopqrst    \r\n  \r\nWorld \r\niiiW \tx-y a1,234 fjord hello hellox-y World\r\nVAV        \r\n\r\nz
+k 35 0 3
+k 39 0 2
+k 9 9 0
+k 65 109 0
+k 8 8 0
+k 8 8 0
+m C7 0 0
+make A00045 0 87 114 1 (a)hellofjordWdefVAV1,234W  \r\n  \r\nahello\r\nVAV def  \t fjordWVAV x-y z
+k 40 0 0
+k 65 32 0
+k 90 26 2
+make 200045 0 132 105 4  VAV \r\n\r\nfive.hello\r\n\r\n  \r\n\r\nToTohelloiii WorldW \r\nahello bc defWWorld z
+k 35 0 3
+k 37 0 0
+k 9 9 0
+k 46 0 0
+k 37 0 1
+k 65 87 0
+k 90 26 2
+make B001C6 0 129 113 4 \r\nWbc a To\r\n\r\n   \r\nbcmmmmiii 1,234x-y \r\nhellohello \t def   \r\nabcdefghijklmnopqrstdefabcdefghijklmnopqrst\r\niii 1,234              \r\nW five.z
+k 35 0 3
+k 8 8 0
+m C7 0 0
+make 200145 0 117 85 1 \r\n1,234       Worldiii\r\nhello \r\n      \r\nTo fjordiii \r\nbcmmmm defW VAV x-yabcdefghijklmnopqrst \t Toz
+k 35 0 3
+k 33 0 0
+k 9 9 0
+k 8 8 0
+k 90 26 2

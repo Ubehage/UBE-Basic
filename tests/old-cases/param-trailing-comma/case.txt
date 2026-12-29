@@ -1,0 +1,4 @@
+# A comma and nothing after it (VB6: syntax error).
+compiler-exit = 1
+message = {source}(4,7): error:
+message = missing

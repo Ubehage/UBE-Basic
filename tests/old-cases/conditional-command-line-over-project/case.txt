@@ -1,0 +1,7 @@
+# The command line's -d goes over the project's CondComp (as VB6's /d over the .vbp), and a module's #Const over
+# both, in that module only (VB6, measured 2026-12-23).
+source = Program.UBE
+arguments = {source} {output} -d A=7
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

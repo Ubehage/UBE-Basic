@@ -1,0 +1,9 @@
+# The cycle collector: 300000 pairs of objects that hold each other (through an object field, a Variant field, a
+# fixed array and a record field, a dynamic array, and an object holding itself), in a job that lets the program
+# commit only 16 MB: without collecting it runs out of memory. Main returns 1 when objects were not made, 2 when
+# fewer than 580000 ended while the program ran (the rest end at its end).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 16
+time-limit = 20000

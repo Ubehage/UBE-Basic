@@ -1,0 +1,4 @@
+# Err.Raise has no value.
+compiler-exit = 1
+message = {source}(3,11): error:
+message = Raise

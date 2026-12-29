@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/index.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Language - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/index.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a></p>
+<header class="page-head"><h1>Language</h1><div class="metadata"><span class="badge ">Overview</span></div></header>
+<p class="lede">The rules of the language, by subject.</p>
+<!-- body -->
+<section id="overview">
+<p>This section describes the language itself: the structure of source code, data types, variables, operators, conditions and loops, procedures, and error handling. The functions, for example for strings, files and dates, are described in the <a href="../library/index.html">Library</a>. If you are new to programming, begin with <a href="../learn/index.html">Learn UBE</a>.</p>
+<p>This program uses most of the basic elements of the language:</p>
+<pre data-example="taste"><code>Option Console                           ' build a console program
+Option Explicit                          ' every variable must be declared
+
+Const Limit = 20                         ' a constant
+
+Sub Main()                               ' execution starts here
+    Dim Reading As Variant, Warm As Long ' variables with a data type
+
+    Console.Show
+    For Each Reading In Array(18.5, 21, 23.4, 19)
+        If Reading &gt; Limit Then          ' a condition
+            Warm = Warm + 1              ' an expression and an assignment
+            Console.WriteLine Reading &amp; " is warm"
+        End If
+    Next Reading
+    Console.WriteLine Share(Warm, 4) &amp; " percent of the days were warm"
+End Sub
+
+Function Share(ByVal Part As Long, ByVal Whole As Long) As Double
+    Share = 100 * Part / Whole           ' sets the return value
+End Function</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="taste"><code>21 is warm
+23.4 is warm
+50 percent of the days were warm</code></pre>
+</section>
+<section><h2 id="subjects">Subjects</h2>
+<!-- children -->
+<dl class="topic-rows">
+<div><dt>Source code</dt><dd><ul>
+<li><a href="../language/source-files.html" title="The structure and encoding of source files.">Source files</a></li>
+<li><a href="../language/names.html" title="The rules for identifiers, and names in square brackets.">Names</a></li>
+<li><a href="../language/qualified-names.html" title="Specify the library or module of a name, as in VBA.Left.">Qualified names</a></li>
+<li><a href="../language/lines.html" title="Continue a statement on the next line, or write several on one line.">Lines and statements</a></li>
+<li><a href="../reference/rem.html" title="Text in the source code that the compiler ignores.">Comments</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../language/labels.html" title="Mark a position in a procedure for GoTo, Resume and Erl.">Labels and line numbers</a></li>
+<li><a href="../language/number-literals.html" title="Decimal, hexadecimal and octal numbers in source code.">Number literals</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../language/text-literals.html" title="Strings in source code, and quotation marks inside them.">String literals</a></li>
+<li><a href="../language/date-literals.html" title="Dates and times in source code, between number signs.">Date literals</a></li>
+</ul></dd></div>
+<div><dt>Data types</dt><dd><ul>
+<li><a href="../language/data-types.html" title="All data types with their size and range, and how to choose one.">Data types</a></li>
+<li><a href="../reference/byte.html" title="An unsigned whole number of 8 bits: 0 to 255.">Byte</a></li>
+<li><a href="../reference/boolean.html" title="True or False.">Boolean</a></li>
+<li><a href="../reference/integer.html" title="A signed whole number of 16 bits: -32,768 to 32,767.">Integer</a></li>
+<li><a href="../reference/long.html" title="A signed whole number of 32 bits: about plus or minus 2.1 billion.">Long</a></li>
+<li><a href="../reference/longlong.html" title="A signed whole number of 64 bits.">LongLong</a></li>
+<li><a href="../reference/longptr.html" title="A signed whole number of the size of a memory address or handle.">LongPtr</a></li>
+<li><a href="../reference/long128.html" title="A signed whole number of 128 bits.">Long128</a></li>
+<li><a href="../reference/single.html" title="A floating-point number of 32 bits, about 7 significant digits.">Single</a></li>
+<li><a href="../reference/double.html" title="A floating-point number of 64 bits, about 15 significant digits.">Double</a></li>
+<li><a href="../reference/currency.html" title="An exact number with four decimal places, for monetary amounts.">Currency</a></li>
+<li><a href="../reference/decimal.html" title="An exact number with up to 28 decimal places.">Decimal</a></li>
+<li><a href="../reference/date-type.html" title="A date and time in one value.">Date</a></li>
+<li><a href="../reference/string-type.html" title="A sequence of characters of variable length.">String</a></li>
+<li><a href="../reference/fixed-string.html" title="A string with a constant number of characters.">Fixed-length String</a></li>
+<li><a href="../reference/object-type.html" title="A reference to an object of any class.">Object</a></li>
+<li><a href="../reference/variant.html" title="A variable that can hold a value of any type.">Variant</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../reference/true-false.html" title="The two Boolean values and their numeric equivalents.">True and False</a></li>
+<li><a href="../reference/empty-null-nothing.html" title="The special values for a missing or unknown value.">Empty, Null, Nothing and Missing</a></li>
+<li><a href="../language/conversions.html" title="When a value is converted implicitly, and how it is rounded.">Conversion rules</a></li>
+<li><a href="../language/values-as-text.html" title="The string form of numbers, dates and Booleans, independent of regional settings.">Conversion to strings</a></li>
+</ul></dd></div>
+<div><dt>Declaring variables</dt><dd><ul>
+<li><a href="../language/variables.html" title="Declare variables and constants, and choose their type and scope.">Variables and constants</a></li>
+<li><a href="../language/scope.html" title="Where a name can be used, and how long a variable exists.">Scope and lifetime</a></li>
+<li><a href="../reference/dim.html" title="Declares variables and arrays.">Dim</a></li>
+<li><a href="../reference/public.html" title="Declares names that are available in all modules.">Public</a></li>
+<li><a href="../reference/private.html" title="Declares names that are available only in their own module.">Private</a></li>
+<li><a href="../reference/static.html" title="Declares local variables that keep their value between calls.">Static</a></li>
+<li><a href="../reference/const.html" title="Declares a named constant.">Const</a></li>
+<li><a href="../reference/type.html" title="Declares a user-defined type (record) that consists of several fields.">Type</a></li>
+<li><a href="../reference/enum.html" title="Declares an enumeration: a set of named whole-number constants.">Enum</a></li>
+<li><a href="../reference/deftype.html" title="Set the default data type of names by their first letter.">Def statements</a></li>
+<li><a href="../tables/type-characters.html" title="Suffixes that specify the data type of a name or a number.">Type characters</a></li>
+</ul></dd></div>
+<div><dt>Arrays</dt><dd><ul>
+<li><a href="../language/arrays.html" title="Declare, fill, copy and pass arrays.">Arrays</a></li>
+<li><a href="../reference/redim.html" title="Allocates a dynamic array or changes its size.">ReDim</a></li>
+<li><a href="../reference/erase.html" title="Clears a fixed array or releases a dynamic array.">Erase</a></li>
+<li><a href="../reference/array.html" title="Returns a Variant that contains an array of the arguments.">Array</a></li>
+<li><a href="../reference/lbound-ubound.html" title="Return the lower and upper bound of an array dimension.">LBound and UBound</a></li>
+<li><a href="../reference/isarray.html" title="Returns True if a variable is an array.">IsArray</a></li>
+<li><a href="../reference/option-base.html" title="Sets the default lower bound of arrays to 0 or 1.">Option Base</a></li>
+</ul></dd></div>
+<div><dt>Assignment</dt><dd><ul>
+<li><a href="../reference/let.html" title="Assigns a value to a variable or property.">Let</a></li>
+<li><a href="../reference/set.html" title="Assigns an object reference to a variable or property.">Set</a></li>
+<li><a href="../reference/lset.html" title="Left-aligns a string within a string variable, or copies one Type to another.">LSet</a></li>
+<li><a href="../reference/rset.html" title="Right-aligns a string within a string variable.">RSet</a></li>
+</ul></dd></div>
+<div><dt>Operators</dt><dd><ul>
+<li><a href="../language/operators.html" title="All operators, and how expressions are evaluated.">Expressions and operators</a></li>
+<li><a href="../tables/precedence.html" title="The order in which operators are evaluated.">Operator precedence</a></li>
+<li><a href="../reference/arithmetic-operators.html" title="Addition, subtraction and multiplication; + also concatenates strings.">+ - *</a></li>
+<li><a href="../reference/division-operator.html" title="Divides two numbers and returns a floating-point result.">/</a></li>
+<li><a href="../reference/integer-division-operator.html" title="Divides two numbers and returns the whole part of the result.">\</a></li>
+<li><a href="../reference/mod.html" title="Returns the remainder of an integer division.">Mod</a></li>
+<li><a href="../reference/power-operator.html" title="Raises a number to a power.">^</a></li>
+<li><a href="../reference/concatenation-operator.html" title="Concatenates two values as strings.">&amp;</a></li>
+<li><a href="../reference/comparison-operators.html" title="Compare numbers, strings and dates.">Comparison operators</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../reference/like.html" title="Compares a string with a pattern.">Like</a></li>
+<li><a href="../reference/is.html" title="Compares two object references.">Is</a></li>
+<li><a href="../reference/typeof.html" title="Tests whether an object is of a class or implements an interface.">TypeOf</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../reference/not.html" title="Logical negation; inverts each bit of a number.">Not</a></li>
+<li><a href="../reference/and.html" title="Logical conjunction; also combines numbers bit by bit.">And</a></li>
+<li><a href="../reference/or.html" title="Logical disjunction; also combines numbers bit by bit.">Or</a></li>
+<li><a href="../reference/xor.html" title="Logical exclusion; also combines numbers bit by bit.">Xor</a></li>
+<li><a href="../reference/eqv.html" title="Logical equivalence; also compares numbers bit by bit.">Eqv</a></li>
+<li><a href="../reference/imp.html" title="Logical implication; also combines numbers bit by bit.">Imp</a></li>
+<li><a href="../language/arithmetic.html" title="The type of a result, overflow and rounding.">Numeric calculations</a></li>
+<li><a href="../language/text-comparison.html" title="Case-sensitive and case-insensitive comparison, and the sort order.">Comparing and sorting strings</a></li>
+<li><a href="../language/null.html" title="How Null propagates through calculations and comparisons.">Null in expressions</a></li>
+</ul></dd></div>
+<div><dt>Conditions and loops</dt><dd><ul>
+<li><a href="../reference/if.html" title="Executes statements depending on a condition.">If...Then...Else</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../reference/select-case.html" title="Executes one of several blocks, depending on a value.">Select Case</a></li>
+<li><a href="../reference/for-next.html" title="Repeats statements while a counter runs through a range of values.">For...Next</a></li>
+<li><a href="../reference/for-each.html" title="Repeats statements for each element of an array or collection.">For Each...Next</a></li>
+<li><a href="../reference/do-loop.html" title="Repeats statements while or until a condition is True.">Do...Loop</a></li>
+<li><a href="../reference/while-wend.html" title="Repeats statements while a condition is True.">While...Wend</a></li>
+<li><a href="../reference/with.html" title="Executes statements that refer to one object or record without repeating its name.">With</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../reference/exit.html" title="Leaves a loop or procedure immediately.">Exit</a></li>
+<li><a href="../reference/goto.html" title="Continues execution at a label in the same procedure.">GoTo</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../reference/gosub.html" title="Executes a subroutine within the same procedure and returns.">GoSub...Return</a></li>
+<li><a href="../reference/on-goto.html" title="Jump to one of several labels, selected by a number.">On...GoTo and On...GoSub</a></li>
+<li><a href="../reference/end.html" title="Terminates the program immediately.">End</a></li>
+<li><a href="../reference/stop.html" title="Terminates the program with a message that names the position.">Stop</a></li>
+</ul></dd></div>
+<div><dt>Procedures</dt><dd><ul>
+<li><a href="../language/procedures.html" title="Declare and call procedures, and pass arguments.">Procedures and arguments</a></li>
+<li><a href="../language/program-start.html" title="The Main procedure, command-line arguments, termination and exit codes.">How a program starts and ends</a></li>
+<li><a href="../reference/sub.html" title="Declares a procedure that does not return a value.">Sub</a></li>
+<li><a href="../reference/function.html" title="Declares a procedure that returns a value.">Function</a></li>
+<li><a href="../reference/call.html" title="Calls a procedure.">Call</a></li>
+<li><a href="../reference/byval-byref.html" title="Pass a copy of an argument, or a reference to the variable.">ByVal and ByRef</a></li>
+<li><a href="../reference/optional.html" title="Declares a parameter that the caller may omit.">Optional</a></li>
+<li><a href="../reference/paramarray.html" title="Declares a parameter that receives any number of arguments as an array.">ParamArray</a></li>
+<li><a href="../reference/named-arguments.html" title="Pass arguments by parameter name, in any order.">Named arguments</a></li>
+<li><a href="../reference/ismissing.html" title="Returns True if an optional argument was omitted.">IsMissing</a></li>
+<li><a href="../reference/property.html" title="Declare a property with Property Get, Let and Set.">Property procedures</a></li>
+</ul></dd></div>
+<div><dt>Errors</dt><dd><ul>
+<li><a href="../language/errors.html" title="How run-time errors are raised, handled and passed to the caller.">How errors work</a></li>
+<li><a href="../reference/on-error.html" title="Enables or disables an error handler.">On Error</a></li>
+<li><a href="../reference/resume.html" title="Continues execution after an error has been handled.">Resume</a></li>
+<li><a href="../reference/err.html" title="Contains information about the last run-time error, and raises errors.">Err object</a></li>
+<li><a href="../reference/lasterror.html" title="Keeps the last error after Err has been cleared.">LastError object</a></li>
+<li><a href="../reference/error-statement.html" title="Raises a run-time error by its number.">Error statement</a></li>
+<li><a href="../reference/error-function.html" title="Returns the message of an error number.">Error function</a></li>
+<li><a href="../reference/erl.html" title="Returns the line number at which the last error occurred.">Erl</a></li>
+<li><a href="../reference/cverr.html" title="Returns a Variant that contains an error value.">CVErr</a></li>
+<li><a href="../reference/iserror.html" title="Returns True if a Variant contains an error value.">IsError</a></li>
+<li><a href="../tables/error-numbers.html" title="All run-time errors with their messages and common causes.">Error numbers</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+<div><dt>Module options</dt><dd><ul>
+<li><a href="../reference/option-explicit.html" title="Requires that all variables are declared.">Option Explicit</a></li>
+<li><a href="../reference/option-compare.html" title="Sets the default string comparison of a module.">Option Compare</a></li>
+<li><a href="../reference/option-private-module.html" title="Limits the public names of a module to its project.">Option Private Module</a></li>
+<li><a href="../reference/option-console.html" title="Builds a program without a project file as a console program.">Option Console</a></li>
+<li><a href="../reference/attribute.html" title="Specifies attributes of a module or member in the source file.">Attribute</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+<li><a href="../tables/attributes.html" title="All attributes and their effect in UBE.">Attribute names</a><span class="dot partial" role="img" aria-label="Partly implemented" title="Partly implemented"></span></li>
+</ul></dd></div>
+<div><dt>Conditional compilation</dt><dd><ul>
+<li><a href="../reference/conditional-if.html" title="Compiles statements depending on a condition.">#If...#End If</a></li>
+<li><a href="../reference/conditional-const.html" title="Defines a constant for #If.">#Const</a></li>
+<li><a href="../tables/compiler-constants.html" title="The predefined compiler constants and their values.">Compiler constants</a></li>
+</ul></dd></div>
+<div><dt>Debugging and assembly</dt><dd><ul>
+<li><a href="../reference/debug.html" title="Prints values and checks assertions in debug builds.">Debug object</a></li>
+<li><a href="../reference/asm.html" title="Inserts assembly instructions into a procedure.">Asm</a></li>
+</ul></dd></div>
+</dl>
+<p class="legend"><i class="dot partial"></i><span>Partly implemented</span></p>
+<!-- /children -->
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/drawing.html">&larr; Drawing on a form</a><a class="next" href="../language/source-files.html">Source files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

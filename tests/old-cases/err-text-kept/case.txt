@@ -1,0 +1,4 @@
+# A raise of the same number keeps the description (Err.Raise Err.Number); another number, a run-time error or On Error end it.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

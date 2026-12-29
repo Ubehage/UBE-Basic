@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/checkbox.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CheckBox - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/checkbox.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
+<header class="page-head"><h1>CheckBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">An option that is on, off or undefined.</p>
+<!-- body -->
+<section id="overview">
+<p>A CheckBox represents an option that is on or off. The user changes it with the mouse or the Space key. Check boxes are independent of each other. If only one of several options can be selected, use an <a href="../forms/optionbutton.html">OptionButton</a> for each.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Value</code></td><td>Integer</td><td>0 unchecked, 1 checked, 2 grayed (undefined). Default: 0.</td></tr>
+<tr><td><code>Caption</code></td><td>String</td><td>The text beside the check box. An <code>&amp;</code> before a letter makes that letter the <a href="../forms/focus.html#alt">access key</a>.</td></tr>
+<tr><td><code>Alignment</code></td><td>Integer</td><td>0: the check box is to the left of the text. 1: to the right. Default: 0.</td></tr>
+<tr><td><code>Style</code></td><td>Integer</td><td>1: the control looks like a button that stays pressed. It can display pictures; see <a href="../forms/picture-buttons.html">Picture buttons</a>. Can be set only in the form file.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Click()</code></td><td><code>Value</code> changes, because the user clicks the control or the program sets a different value.</td></tr>
+</tbody>
+</table>
+<h3>Members shared with other controls</h3>
+<table>
+<thead><tr><th>Members</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Container</code>, <code>hWnd</code></td><td>Identify the control and its container. See <a href="../forms/identity.html">Name, Tag, Parent and Container</a>.</td></tr>
+<tr><td><code>Index</code></td><td>The index of the control in a <a href="../forms/control-arrays.html">control array</a>. See <a href="../forms/index-property.html">Index</a>.</td></tr>
+<tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
+<tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
+<tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code>, <code>Validate</code></td><td>Control the <a href="../about/glossary.html#focus">focus</a> and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>ForeColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. <code>RightToLeft</code> is stored, but has no effect yet. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
+<tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
+<tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
+<tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
+<tr><td><code>OLEDrag</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
+<tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Value</code> is the <a href="../about/glossary.html#default-member">default member</a>. The constants for its values are <code>vbUnchecked</code>, <code>vbChecked</code> and <code>vbGrayed</code>. Any other value raises <a href="../tables/error-numbers.html">error 380</a>.</li>
+<li><code>Value</code> is a number, not a Boolean. Write <code>If chkGift.Value = vbChecked Then</code>. The statement <code>chkGift.Value = True</code> raises error 380 (Invalid property value), because True is converted to -1.</li>
+<li>The user changes the value with a click, with Space, or with Alt and the access key. If the check box is grayed, a click clears it. Further clicks switch between 0 and 1. Only the program can set the value 2.</li>
+<li>Use the value 2 for a mixed state, for example if only some of the selected files are read-only.</li>
+<li><code>Click</code> also occurs when the program changes <code>Value</code>. It does not occur if the assigned value is the same as before.</li>
+<li>The initial <code>Value</code> from the form file does not raise <code>Click</code>.</li>
+<li>With <code>Style</code> 1, only the value 1 is displayed as pressed. The value 2 looks the same as 0.</li>
+<li>If <code>Appearance</code> is 0 and <code>Value</code> is 2, the box is currently not displayed. Use <code>Appearance</code> 1 for a check box that can be grayed.</li>
+<li>If <code>Alignment</code> is set to a value other than 0 or 1, error 380 is raised.</li>
+<li>There is no <code>DblClick</code> event: a double-click changes the value twice.</li>
+<li>A click raises <code>MouseDown</code>, <code>Click</code> and <code>MouseUp</code>, in this order.</li>
+</ul>
+<h3 id="missing">Not yet implemented</h3>
+<p><code>ShowWhatsThis</code> and the <a href="../forms/data-members.html">data binding</a> members (<code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code>). <code>Value</code> will be the property that is <a href="../forms/data-binding.html">bound</a> to a field of a database record.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program selects the folders for a backup. The check box "All folders" selects or clears the other three. It is grayed if only some of them are selected.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FBackup.Show
+End Sub</code></pre>
+<p class="file-name">FBackup.frm</p>
+<pre data-example="main" data-file="FBackup.frm"><code>VERSION 5.00
+Begin VB.Form FBackup
+   Caption         =   "Backup"
+   ClientHeight    =   2400
+   ClientWidth     =   4200
+   StartUpPosition =   2
+   Begin VB.CheckBox chkAll
+      Caption         =   "&amp;All folders"
+      Height          =   300
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3600
+   End
+   Begin VB.CheckBox chkPart
+      Caption         =   "&amp;Documents (310 MB)"
+      Height          =   300
+      Index           =   0
+      Left            =   600
+      TabIndex        =   1
+      Top             =   600
+      Width           =   3240
+   End
+   Begin VB.CheckBox chkPart
+      Caption         =   "&amp;Pictures (820 MB)"
+      Height          =   300
+      Index           =   1
+      Left            =   600
+      TabIndex        =   2
+      Top             =   960
+      Width           =   3240
+   End
+   Begin VB.CheckBox chkPart
+      Caption         =   "&amp;Music (450 MB)"
+      Height          =   300
+      Index           =   2
+      Left            =   600
+      TabIndex        =   3
+      Top             =   1320
+      Width           =   3240
+   End
+   Begin VB.Label lblSize
+      Height          =   300
+      Left            =   240
+      TabIndex        =   4
+      Top             =   1920
+      Width           =   3720
+   End
+End
+Attribute VB_Name = "FBackup"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Busy As Boolean     ' True while the program itself sets a Value
+
+Private Sub Form_Load()
+    chkPart(0).Value = vbChecked
+End Sub
+
+Private Sub chkAll_Click()
+    Dim i As Long
+
+    If Busy Then Exit Sub
+    Busy = True
+    For i = 0 To 2
+        chkPart(i).Value = chkAll.Value
+    Next
+    Busy = False
+    ShowSize
+End Sub
+
+Private Sub chkPart_Click(Index As Integer)
+    If Not Busy Then ShowSize
+End Sub
+
+Private Sub ShowSize()
+    Dim i As Long, Count As Long, Size As Long
+
+    For i = 0 To 2
+        If chkPart(i).Value = vbChecked Then
+            Count = Count + 1
+            Size = Size + Choose(i + 1, 310, 820, 450)
+        End If
+    Next
+    Busy = True
+    Select Case Count
+        Case 0: chkAll.Value = vbUnchecked
+        Case 3: chkAll.Value = vbChecked
+        Case Else: chkAll.Value = vbGrayed      ' only some of them
+    End Select
+    Busy = False
+    lblSize.Caption = "Size of the backup: " &amp; Size &amp; " MB"
+End Sub</code></pre>
+<p>At first, Documents is selected, All folders is grayed, and the size is 310 MB. Select Pictures and Music: All folders is checked, and the size is 1580 MB. A click on All folders then clears all check boxes. The variable <code>Busy</code> is necessary because <code>Click</code> also occurs when the program sets <code>Value</code>.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/optionbutton.html">OptionButton</a><a href="../forms/picture-buttons.html">Picture buttons</a><a href="../forms/control-constants.html">Control constants</a><a href="../forms/visible-enabled.html">Visible and Enabled</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/commandbutton.html">&larr; CommandButton</a><a class="next" href="../forms/optionbutton.html">OptionButton &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

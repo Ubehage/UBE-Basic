@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/mouse-constants.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Mouse and drag constants - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/mouse-constants.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Constants for forms</p>
+<header class="page-head"><h1>Mouse and drag constants</h1><div class="metadata"><span class="badge library">Constants</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Constants for mouse buttons, pointers and dragging.</p>
+<!-- body -->
+<section id="overview">
+<p>These constants are predefined names for the mouse buttons, the shapes of the mouse pointer, and the modes and states of drag-and-drop operations.</p>
+<p>The constants are available on all systems. The forms and controls that use them are not yet implemented on Linux.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>MouseButtonConstants</h3>
+<p>For the argument <code>Button</code> of the <a href="../forms/mouse-events.html">mouse events</a>. In <code>MouseMove</code>, the value is the sum of the constants of all pressed buttons. Test for a button with <code>And</code>: <code>If Button And vbLeftButton Then</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbLeftButton</code></td><td>1</td><td>The left button.</td></tr>
+<tr><td><code>vbRightButton</code></td><td>2</td><td>The right button.</td></tr>
+<tr><td><code>vbMiddleButton</code></td><td>4</td><td>The middle button.</td></tr>
+</tbody>
+</table>
+<h3>MousePointerConstants</h3>
+<p>For the property <code>MousePointer</code> of forms, controls and the <a href="../forms/screen.html">Screen</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbDefault</code></td><td>0</td><td>Default: the shape is determined by the control or the system.</td></tr>
+<tr><td><code>vbArrow</code></td><td>1</td><td>Arrow.</td></tr>
+<tr><td><code>vbCrosshair</code></td><td>2</td><td>Crosshair.</td></tr>
+<tr><td><code>vbIbeam</code></td><td>3</td><td>I-beam, the pointer for text.</td></tr>
+<tr><td><code>vbIconPointer</code></td><td>4</td><td>Arrow (legacy name).</td></tr>
+<tr><td><code>vbSizePointer</code></td><td>5</td><td>Four-headed arrow (legacy name).</td></tr>
+<tr><td><code>vbSizeNESW</code></td><td>6</td><td>Double arrow from top right to bottom left.</td></tr>
+<tr><td><code>vbSizeNS</code></td><td>7</td><td>Vertical double arrow.</td></tr>
+<tr><td><code>vbSizeNWSE</code></td><td>8</td><td>Double arrow from top left to bottom right.</td></tr>
+<tr><td><code>vbSizeWE</code></td><td>9</td><td>Horizontal double arrow.</td></tr>
+<tr><td><code>vbUpArrow</code></td><td>10</td><td>Up arrow.</td></tr>
+<tr><td><code>vbHourglass</code></td><td>11</td><td>Wait pointer: the program is busy.</td></tr>
+<tr><td><code>vbNoDrop</code></td><td>12</td><td>Not allowed: the object cannot be dropped here.</td></tr>
+<tr><td><code>vbArrowHourglass</code></td><td>13</td><td>Arrow with wait symbol: the program is busy but responds to input.</td></tr>
+<tr><td><code>vbArrowQuestion</code></td><td>14</td><td>Arrow with question mark.</td></tr>
+<tr><td><code>vbSizeAll</code></td><td>15</td><td>Four-headed arrow.</td></tr>
+<tr><td><code>vbCustom</code></td><td>99</td><td>The custom pointer in <a href="../forms/mouse-events.html#pointer">MouseIcon</a>.</td></tr>
+</tbody>
+</table>
+<h3>DragModeConstants</h3>
+<p>For the property <code>DragMode</code>. See <a href="../forms/drag-members.html">Drag members</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbManual</code></td><td>0</td><td>Dragging starts when the code calls <code>Drag</code>.</td></tr>
+<tr><td><code>vbAutomatic</code></td><td>1</td><td>Dragging starts when the user presses the mouse button on the control.</td></tr>
+</tbody>
+</table>
+<h3>DragConstants</h3>
+<p>For the method <code>Drag</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbCancel</code></td><td>0</td><td>Cancels the drag operation without dropping.</td></tr>
+<tr><td><code>vbBeginDrag</code></td><td>1</td><td>Starts dragging.</td></tr>
+<tr><td><code>vbEndDrag</code></td><td>2</td><td>Ends dragging and drops the control.</td></tr>
+</tbody>
+</table>
+<p><strong>Name conflict:</strong> without the name of the enumeration, <code>vbCancel</code> refers to the constant of <a href="../reference/msgbox.html">MsgBox</a> for the Cancel button, which has the value 2, not 0. With <code>Drag</code>, write <code>DragConstants.vbCancel</code>.</p>
+<h3>DragOverConstants</h3>
+<p>For the argument <code>State</code> of the events <code>DragOver</code> and <code>OLEDragOver</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbEnter</code></td><td>0</td><td>The mouse pointer has entered the target.</td></tr>
+<tr><td><code>vbLeave</code></td><td>1</td><td>The mouse pointer has left the target.</td></tr>
+<tr><td><code>vbOver</code></td><td>2</td><td>The mouse pointer is moving within the target.</td></tr>
+</tbody>
+</table>
+<h3>OLEDragConstants</h3>
+<p>For the property <code>OLEDragMode</code>. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEDragManual</code></td><td>0</td><td>Dragging starts when the code calls <code>OLEDrag</code>.</td></tr>
+<tr><td><code>vbOLEDragAutomatic</code></td><td>1</td><td>The user can drag the content out of the control; no code is required.</td></tr>
+</tbody>
+</table>
+<h3>OLEDropConstants</h3>
+<p>For the property <code>OLEDropMode</code>.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbOLEDropNone</code></td><td>0</td><td>The control does not accept dropped data.</td></tr>
+<tr><td><code>vbOLEDropManual</code></td><td>1</td><td>The code processes the data in the event <code>OLEDragDrop</code>.</td></tr>
+<tr><td><code>vbOLEDropAutomatic</code></td><td>2</td><td>The control automatically accepts data in the formats that it supports. Only for <code>TextBox</code>, <code>PictureBox</code> and <code>Image</code>.</td></tr>
+</tbody>
+</table>
+<h3>OLEDropEffectConstants</h3>
+<p>For the argument <code>Effect</code> of the OLE drag events, which specifies what happens to the data.</p>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>vbDropEffectNone</code></td><td>0</td><td>The data is not accepted.</td></tr>
+<tr><td><code>vbDropEffectCopy</code></td><td>1</td><td>The data is copied.</td></tr>
+<tr><td><code>vbDropEffectMove</code></td><td>2</td><td>The data is moved.</td></tr>
+<tr><td><code>vbDropEffectScroll</code></td><td>-2147483648</td><td>The target is scrolling. This value is added to one of the others.</td></tr>
+</tbody>
+</table>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/mouse-events.html">Mouse events and pointer</a><a href="../forms/drag-and-drop.html">Drag and drop</a><a href="../forms/screen.html">Screen</a><a href="../tables/key-codes.html">Key codes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/control-constants.html">&larr; Control constants</a><a class="next" href="../forms/drawing-constants.html">Drawing constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

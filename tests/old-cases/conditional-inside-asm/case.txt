@@ -1,0 +1,3 @@
+# A # line inside an Asm block is Asm text, not a directive (agents' decision; VB6 has no Asm).
+compiler-exit = 1
+message = {source}(3,1): error: The character # (U+0023) cannot be used in Asm.

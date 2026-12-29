@@ -1,0 +1,4 @@
+# A constant index outside the bounds is refused.
+compiler-exit = 1
+message = {source}(36,7): error:
+message = outside

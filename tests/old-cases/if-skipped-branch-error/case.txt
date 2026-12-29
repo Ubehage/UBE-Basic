@@ -1,0 +1,3 @@
+# A branch that does not run cannot fail.
+compiler-exit = 0
+program-exit = 1

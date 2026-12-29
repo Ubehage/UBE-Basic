@@ -1,0 +1,30 @@
+Integer Boolean Double Decimal Single LongLong LongLong Long
+Currency String Empty Date Byte Empty String() Long
+Integer Double Long String
+parameters Boolean Integer String True []
+Integer String
+static 1 2 Integer Integer
+static 2 4 Integer Integer
+plain 1 Integer 20000 String Empty True
+UBound 13
+ByRef set String
+each 3 Empty
+for 4 Long
+do 3 6
+with 1 1
+case Empty is 0
+ReDim String() Variant()
+GoSub 7
+plain 1 Integer 20000 String Empty True
+UBound 13
+ByRef set String
+each 3 Empty
+for 4 Long
+do 3 6
+with 1 1
+case Empty is 0
+ReDim String() Variant()
+GoSub 7
+Go To
+j 4
+error 5

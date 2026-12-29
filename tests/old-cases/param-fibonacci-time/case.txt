@@ -1,0 +1,3 @@
+# Fib(30): over a million calls.
+compiler-exit = 0
+program-exit = 40

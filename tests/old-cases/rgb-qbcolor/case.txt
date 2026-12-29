@@ -1,0 +1,7 @@
+# VB6's RGB and QBColor (measured with VB6, 2026-12-16): RGB's values are rounded to Integers (half to even),
+# above 255 count as 255, below 0 are error 5, outside Integer error 6, Null error 94 (held in a Variant: Null
+# written in the call is refused, as for any parameter that is no Variant); QBColor gives QBasic's 16 colors as
+# RGB values, outside 0 to 15 error 5. Both give a Long.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

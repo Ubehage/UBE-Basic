@@ -1,0 +1,3 @@
+# Reading outside the bounds is error 9; the statement is abandoned (X keeps 5).
+compiler-exit = 0
+program-exit = 95

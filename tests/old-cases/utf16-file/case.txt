@@ -1,0 +1,3 @@
+# A UTF-16 file (not supported): a message, no crash.
+compiler-exit = 1
+message = {source}

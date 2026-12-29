@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/clnglng.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CLngLng and CLngPtr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/clnglng.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Conversion</p>
+<header class="page-head"><h1>CLngLng and CLngPtr</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Convert a value to LongLong or LongPtr.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>CLngLng(value)
+CLngPtr(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>A number from -9,223,372,036,854,775,808 to 9,223,372,036,854,775,807, or a string that represents such a number.</dd>
+</dl>
+<p>The two functions are identical, because <a href="../reference/longptr.html">LongPtr</a> is the same type as <a href="../reference/longlong.html">LongLong</a>. Use <code>CLngPtr</code> for addresses and handles, to make the purpose of the value clear.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The value is rounded to the nearest whole number. A value exactly halfway between two whole numbers is rounded to the even one.</li>
+<li>A result outside the range raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). A string that does not represent a number raises error 13 (Type mismatch). Null raises error 94 (Invalid use of Null).</li>
+<li>A hexadecimal string can have up to 16 digits. It is interpreted as a 64-bit value: <code>CLngLng("&amp;HFFFFFFFF")</code> returns 4294967295, whereas <a href="../reference/clng.html">CLng</a> returns -1.</li>
+<li><code>CLngLng</code> converts strings with many digits exactly. <a href="../reference/val.html">Val</a> and <a href="../reference/cdbl.html">CDbl</a> retain only 15 to 17 significant digits.</li>
+<li>Whole numbers do not have to be converted before they are added or multiplied, because UBE calculates with 64 bits. See <a href="../language/arithmetic.html">Numeric calculations</a>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>VB6 does not have these functions. Newer versions of Office (VBA) have functions with the same names.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program converts the size of a disk, which is too large for a Long. It then shows that a Double cannot represent every large whole number exactly.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Size As LongLong
+
+    Console.Show
+    Size = CLngLng("2000398934016")
+    Console.WriteLine "Gigabytes: " &amp; Size \ 1024 \ 1024 \ 1024
+
+    ' Exact with CLngLng, rounded with CDbl
+    Console.WriteLine CLngLng("9007199254740993")
+    Console.WriteLine CLngLng(CDbl("9007199254740993"))
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Gigabytes: 1863
+9007199254740993
+9007199254740992</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/longlong.html">LongLong</a><a href="../reference/longptr.html">LongPtr</a><a href="../reference/clng.html">CLng</a><a href="../reference/clng128.html">CLng128</a><a href="../library/conversion.html">Converting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/clng.html">&larr; CLng</a><a class="next" href="../reference/clng128.html">CLng128 &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,3 @@
+# UBE: an error in a callee without a handler stays there (skipped); the caller's handler is not used, and Err tells.
+compiler-exit = 0
+program-exit = 117

@@ -1,0 +1,3 @@
+# A program's own Sub PokeLong wins.
+compiler-exit = 0
+program-exit = 5

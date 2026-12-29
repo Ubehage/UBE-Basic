@@ -1,0 +1,3 @@
+type = Exe
+MODULE = Module1 ;  Module1.bas
+startup = "Sub Main"

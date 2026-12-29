@@ -1,0 +1,118 @@
+# VB6 measuring run 2026-12-28 10:17:06, LCID 1030, BOle2
+## ---- to BOle2.exe
+## text | complete(1)
+##    dropped, allowed 3
+##    has 1
+##    text "Gr[00FC]n, [0416][20AC]" (len 8)
+## RTF | complete(1)
+##    dropped, allowed 3
+##    has 1 -16639
+##    text "bold" (len 4)
+##    RTF "{\rtf1 bold}" (len 12)
+## DIB | complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+##    picture 8: Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+## bitmap | complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+##    picture 8: Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+## metafile | complete(1)
+##    dropped, allowed 3
+##    has 3
+##    picture 3: Type 2, 1588 x 1058 C0C0C0 C0 C0 C0 C0 C0 C0 C0
+## enhanced metafile | complete(1)
+##    dropped, allowed 3
+##    has 14
+##    picture 14: Type 4, 1632 x 1080 C0C0C0 8000 8000 8000 8000 8000 8000 C0C0C0
+## files | complete(1)
+##    dropped, allowed 3
+##    has 15
+##    2 files
+##    "/tmp/clip/lt/rgb24.bmp" (len 20)
+##    "/a b/c[0416].txt" (len 13)
+## bytes | complete(1)
+##    dropped, allowed 3
+##    has own
+##    bytes 1 0 200 3 4
+## promised text | asked for 1 complete(1)
+##    dropped, allowed 3
+##    has 1
+##    text "late" (len 4)
+## promised files | asked for 15 complete(1)
+##    dropped, allowed 3
+##    has 15
+##    1 files
+##    "/late.txt" (len 11)
+## clear GIF | complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 635 x 423 FF FF 0 33D5CC C0C0C0 C0C0C0 C0C0C0 C0C0C0
+##    picture 8: Type 1, 635 x 423 FF FF 0 33D5CC C0C0C0 C0C0C0 C0C0C0 C0C0C0
+## text box to text box | Txt.change complete(2)
+##    Txt ["absome c" (len 8)]
+##    Source.Txt [text]
+## picture box to picture box | Pic.change complete(2)
+##    Auto Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+##    Source.Pic has 0
+## ---- to VOle2.exe
+## text | complete(1)
+##    dropped, allowed 3
+##    has 1
+##    text "Gr[00FC]n, ?[20AC]" (len 8)
+## RTF | complete(1)
+##    dropped, allowed 3
+##    has 1 -16639
+##    text "bold" (len 4)
+##    RTF "{\rtf1 bold}" (len 12)
+## DIB | complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+##    picture 8: Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+## bitmap | complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+##    picture 8: Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+## metafile | complete(1)
+##    dropped, allowed 3
+##    has 3
+##    picture 3: Type 2, 1588 x 1058 C0C0C0 C0 C0 C0 C0 C0 C0 C0
+## enhanced metafile | complete(1)
+##    dropped, allowed 3
+##    has 14
+##    picture 14: Type 4, 1632 x 1080 C0C0C0 8000 8000 8000 8000 8000 8000 C0C0C0
+## files | complete(1)
+##    dropped, allowed 3
+##    has 15
+##    2 files
+##    "/tmp/clip/lt/rgb24.bmp" (len 20)
+##    "/a b/c?.txt" (len 13)
+## bytes | complete(1)
+##    dropped, allowed 3
+##    has own
+##    bytes 1 0 200 3 4
+## promised text | asked for 1 complete(1)
+##    dropped, allowed 3
+##    has 1
+##    text "late" (len 4)
+## promised files | asked for 15 complete(1)
+##    dropped, allowed 3
+##    has 15
+##    1 files
+##    "/late.txt" (len 11)
+## clear GIF | complete(1)
+##    dropped, allowed 3
+##    has 2 8
+##    picture 2: Type 1, 635 x 423 FF FF 0 33D5CC C0C0C0 C0C0C0 C0C0C0 C0C0C0
+##    picture 8: Type 1, 635 x 423 FF FF 0 33D5CC C0C0C0 C0C0C0 C0C0C0 C0C0C0
+## text box to text box | Txt.change complete(2)
+##    Txt ["absome c" (len 8)]
+##    Source.Txt [text]
+## picture box to picture box | Pic.change complete(2)
+##    Auto Type 1, 979 x 609 FF FF D66F53 2D9B75 84C898 DBF4BA C0C0C0 C0C0C0
+##    Source.Pic has 0
+# end

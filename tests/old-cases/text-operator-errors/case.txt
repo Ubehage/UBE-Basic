@@ -1,0 +1,9 @@
+# Text that is no number in an operator is error 13 and the statement fails, the target keeping its value (owner,
+# 2026-12-20: "Work like VB6"); a number too large is error 6. The String is read at the operator, after the
+# other operand (VB6: F runs before error 13 in "abc" + F()). Strings from functions, &, elements, members and
+# constants. output.txt is VB6's (measured 2026-12-20), but for UBE's text rules (LANGUAGE.md, Strings): "1,5",
+# "(5)" and "5-" are error 13 (VB6 on a Danish PC: 1,5, -5, -5); and a String variable is read where it stands,
+# left to right, so G + Change() reads G before Change sets it (13; VB6 reads G after: 101).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

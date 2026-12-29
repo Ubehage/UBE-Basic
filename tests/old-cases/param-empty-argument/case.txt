@@ -1,0 +1,3 @@
+# An empty argument (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(4,8): error:

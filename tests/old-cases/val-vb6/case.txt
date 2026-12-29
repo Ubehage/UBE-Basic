@@ -1,0 +1,10 @@
+# Val (T19.5c): a port of a VB6 measurement (2026-12-10); the same program ran in VB6 and gave this output (a
+# point for VB6's Danish comma) and the same bits, except where UBE's rules differ on purpose: &H and &O beyond
+# 32 bits keep 64 bits as UBE's numbers do ("&H100000000" is 4294967296, VB6 cuts it to 32 bits: 0), so
+# "&HFFFFFFFFF&" is error 6 as the & says 32 bits; an exponent of billions is error 6 (VB6 wraps it around
+# and gives 0); and 1.448997445238699 is the nearest Double, 3FF72F17F1F49AAD (VB6 one last bit up, AAE,
+# checked with exact arithmetic). Spaces, tabs, LF and CR are skipped anywhere, D is an exponent, -0 stays -0.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

@@ -1,0 +1,3 @@
+# A record cannot be passed ByVal, in a Declare too (VB6: User-defined type may not be passed ByVal).
+compiler-exit = 1
+message = {source}(5,48): error: Value is a record; a record can only be passed ByRef (VB6: User-defined type may not be passed ByVal).

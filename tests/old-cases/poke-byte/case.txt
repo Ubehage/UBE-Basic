@@ -1,0 +1,3 @@
+# PokeByte writes one byte: the second byte of L becomes 2.
+compiler-exit = 0
+program-exit = 512

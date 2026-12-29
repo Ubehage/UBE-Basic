@@ -1,0 +1,6 @@
+# Static variables of procedures in two modules, with the same names: each its own (VB6, measured
+# 2026-12-10); a Public Static Function of another module.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,5 @@
+Type=Exe
+Module=StopThread; StopThread.bas
+Class=Loud; Loud.cls
+Name="StopThread"
+Console=Yes

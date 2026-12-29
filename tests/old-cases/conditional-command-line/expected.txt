@@ -1,0 +1,4 @@
+Debug is 1
+Level is -2
+Big is the largest LongLong
+Unset is 0

@@ -1,0 +1,4 @@
+# Hex$ takes 1 argument.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = Hex$ takes 1 argument

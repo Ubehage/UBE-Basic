@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/put-file.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Put # - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/put-file.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Files</p>
+<header class="page-head"><h1>Put #</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Writes a record or bytes to a file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Put [#]fileNumber, [position], value</code></pre>
+<dl>
+<dt><code>fileNumber</code></dt><dd>The number of a file that is open <code>For Random</code> or <code>For Binary</code>.</dd>
+<dt><code>position</code></dt><dd>The record number or, for a file that is open <code>For Binary</code>, the byte number at which to write. Both start at 1. If omitted, Put writes at the current position, which follows the last Get or Put or was set by <a href="../reference/seek-statement.html">Seek</a>.</dd>
+<dt><code>value</code></dt><dd>The value to write. Its type determines how many bytes are written.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>If you omit <code>position</code>, both commas are still required: <code>Put #1, , Item</code>.</li>
+<li>Put overwrites the existing data at the position. If the position is after the end of the file, the file is extended and the gap is filled with zeros.</li>
+<li>A literal has its own data type: <code>5</code> is an <a href="../reference/integer.html">Integer</a> and takes 2 bytes, <code>5&amp;</code> is a <a href="../reference/long.html">Long</a> and takes 4. To make sure that the size is correct, use a variable or a <a href="../tables/type-characters.html">type character</a>.</li>
+<li>In a file open <code>For Random</code>, a value that is longer than the record raises <a href="../tables/error-numbers.html">error 59</a> (Bad record length). A string takes 2 bytes more than its characters. If the value is shorter than the record, the rest of the record is not changed.</li>
+<li>Objects cannot be written.</li>
+<li>Strings are written in the <a href="../about/glossary.html#ansi">ANSI</a> code page of the computer, with one byte for most characters, as in VB6. See <a href="../library/record-files.html">Record and binary files</a>.</li>
+<li>A <code>position</code> less than 1 raises <a href="../tables/error-numbers.html">error 63</a> (Bad record number). Put also raises <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) if the file is not open, <a href="../tables/error-numbers.html">error 54</a> (Bad file mode) if it is open in another mode, <a href="../tables/error-numbers.html">error 61</a> (Disk full), and <a href="../tables/error-numbers.html">error 70</a> (Permission denied) if another program has locked the record.</li>
+<li>Put writes directly to the file. The data is not buffered, unlike the text written by <a href="../reference/print-file.html">Print #</a>.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program stores the best score for each of three levels in a file with one record per level, and then changes only one of the records.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Type Best
+    Player As String * 10
+    Points As Long
+End Type
+
+Sub Main()
+    Dim Record As Best, Level As Long
+
+    Console.Show
+    Open "scores.dat" For Random As #1 Len = Len(Record)
+    Record.Player = "Nobody"
+    For Level = 1 To 3
+        Put #1, Level, Record
+    Next
+
+    Record.Player = "Maja"
+    Record.Points = 1250
+    Put #1, 2, Record                 ' only record 2 is written
+
+    Seek #1, 1                        ' return to the first record
+    For Level = 1 To 3
+        Get #1, , Record              ' read the next record
+        Console.WriteLine Level &amp; " " &amp; Record.Player &amp; Record.Points
+    Next
+    Console.WriteLine "The file has " &amp; LOF(1) &amp; " bytes"
+    Close #1
+    Kill "scores.dat"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>1 Nobody    0
+2 Maja      1250
+3 Nobody    0
+The file has 42 bytes</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/get-file.html">Get #</a><a href="../library/record-files.html">Record and binary files</a><a href="../reference/open.html">Open</a><a href="../reference/lock-unlock.html">Lock and Unlock</a><a href="../examples/stock-records.html">Inventory with record files</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/get-file.html">&larr; Get #</a><a class="next" href="../reference/seek-statement.html">Seek statement &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

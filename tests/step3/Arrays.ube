@@ -1,0 +1,7 @@
+Type=Exe
+Module=Arrays; Arrays.bas
+Module=ArrBase; ArrBase.bas
+Class=ArrItem; ArrItem.cls
+Class=ArrHolder; ArrHolder.cls
+Name="Arrays"
+Console=Yes

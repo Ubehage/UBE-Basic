@@ -1,0 +1,4 @@
+# String$ with a code below 0 or above 65535 is error 5 (VB6: 6 above 32767, and a negative code keeps its low byte); a count below 0 is error 5; a code beyond a LongLong is error 6.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

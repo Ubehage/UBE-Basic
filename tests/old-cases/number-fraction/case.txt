@@ -1,0 +1,5 @@
+# A number with a fraction is a Double (since 0.0.70; before, it was not supported yet): stored in a Long it is
+# rounded half to even, 1.5 to 2 (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 2

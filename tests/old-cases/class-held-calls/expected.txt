@@ -1,0 +1,32 @@
+== element
+init o1
+run a1
+a1y! 4
+run a1y!
+== temporary
+init o2
+run t
+term t
+init o3
+term ux
+after temps
+== record member
+init o4
+run r1
+r1x? 4
+== lets go while running
+init o5
+dropped, still h1
+term h1
+after held
+init o6
+dropped, still k1
+term k1
+after kept
+== errors
+  91
+  9
+  91
+main end
+term a1y!
+term r1x?

@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/const.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Const - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/const.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Declaring variables</p>
+<header class="page-head"><h1>Const</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Declares a named constant.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>[Public | Private] Const name [As type] = value [, name [As type] = value ...]</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The <a href="../language/names.html">name</a> of the constant.</dd>
+<dt><code>type</code></dt><dd>The <a href="../language/data-types.html">data type</a> of the constant. If omitted, the constant has the type of the value.</dd>
+<dt><code>value</code></dt><dd>A number, a string, a date, or an expression that consists of these and other constants.</dd>
+</dl>
+<p>Use a constant instead of a literal that has a specific meaning. <code>Price * TaxRate</code> is easier to understand than a number, and a new rate requires a change in only one place.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Assigning a value to a constant causes the compiler error "a constant cannot be changed".</li>
+<li>The value is calculated when the program is built. Variables and functions are not allowed, not even <a href="../reference/chr.html">Chr</a> or <a href="../reference/len.html">Len</a>. For special characters such as a line break, use the <a href="../reference/text-constants.html">String constants</a>: <code>Const Gap = vbCrLf &amp; vbCrLf</code>.</li>
+<li>Operators are allowed: <code>Const Mb = 1024 * 1024</code>.</li>
+<li>A constant declared in a procedure is available only there. A constant at the top of a module is Private by default.</li>
+<li>A <a href="../objects/classes.html">class</a> can only have Private constants. Its <a href="../reference/enum.html">Enums</a> can be Public.</li>
+<li>If a number has too many digits to be represented exactly by a numeric literal, write it as a string: <code>Const Big As Decimal = "0.12345678901234567890"</code>.</li>
+<li>For a set of related whole numbers, such as colors or states, use an <a href="../reference/enum.html">Enum</a>.</li>
+<li>The standard library defines many constants; see <a href="../tables/constants.html">Constants by name</a>.</li>
+<li>Constants for <a href="../reference/conditional-if.html">#If</a> are declared with <a href="../reference/conditional-const.html">#Const</a>. They are separate from the constants described here.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program calculates the calories of a breakfast.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Private Const PerSlice = 80              ' calories
+Private Const PerEgg = 75
+Private Const Breakfast = 2 * PerSlice + PerEgg
+
+Sub Main()
+    Const Week As Long = 7               ' available only in Main
+
+    Console.Show
+    Console.WriteLine "One breakfast: " &amp; Breakfast &amp; " calories"
+    Console.WriteLine "In a week:     " &amp; Breakfast * Week
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>One breakfast: 235 calories
+In a week:     1645</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/enum.html">Enum</a><a href="../language/variables.html">Variables and constants</a><a href="../reference/conditional-const.html">#Const</a><a href="../tables/constants.html">Constants by name</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/static.html">&larr; Static</a><a class="next" href="../reference/type.html">Type &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

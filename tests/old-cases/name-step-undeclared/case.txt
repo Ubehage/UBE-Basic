@@ -1,0 +1,4 @@
+# For I = 1 To 5 Step Step without a variable Step: VB6 refuses it (Variable not defined, measured 2026-12-14).
+compiler-exit = 1
+message = {source}(5,23): error:
+message = "Step" is not declared

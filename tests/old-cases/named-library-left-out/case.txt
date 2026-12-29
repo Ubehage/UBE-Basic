@@ -1,0 +1,4 @@
+# Mid's Start cannot be left out with a comma (only InStrRev's and Replace's Optional ones can).
+compiler-exit = 1
+message = {source}(3,18): error:
+message = An argument can be left out only for an Optional parameter of a Sub or Function; give every argument of Mid (VB6: Argument not optional, or Syntax error for an array).

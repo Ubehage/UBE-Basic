@@ -1,0 +1,6 @@
+# A Variant has no members outside the library (0.0.95): it is no record to the program. V.Kind reaches the
+# member Kind of the object it holds (late binding, 0.0.124); an Empty Variant holds none: error 424 (VB6:
+# Object required).
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

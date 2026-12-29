@@ -1,0 +1,47 @@
+  mid axc 0
+1 axc 0
+  mid 123 0
+2 123 0
+  mid 4x6 0
+3 4x6 8 0
+  obj Thing 0
+  deep Thing 0
+4 Thing 0
+  other Nothing 13
+5 Nothing 13
+  five 50 0
+6 50 0
+  five 50 0
+7 50 0
+  five 50 0
+8 50 0
+  byref 10 0
+9 10 0
+  byref v0 0
+10 v0 0
+  whole 7 7
+11 7 0
+  arr 8204 0
+12 8204 2 0
+  arr 3 13
+13 1 13
+  arr 8195 458
+14 1 0 458
+  inner 22 0
+15 22 0
+16 2 3 0
+  five 50 0
+17 3 0
+  five 50 0
+  q 50
+18 50 0
+  five 50 0
+  q 50
+19 50 0
+  obj Thing 0
+  fq Thing 0
+20 Thing 0
+  null 3 94
+21 1 94
+  byval 1 0
+22 1 0

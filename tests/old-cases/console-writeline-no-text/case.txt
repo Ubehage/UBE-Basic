@@ -1,0 +1,5 @@
+# Console.WriteLine with no text writes an empty line, as VB6's Print alone does (until 0.0.230: "takes 1
+# argument").
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

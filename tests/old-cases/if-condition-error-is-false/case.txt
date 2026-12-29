@@ -1,0 +1,3 @@
+# A run-time error in a condition counts as False (UBE; VB6 Resume Next would run Then).
+compiler-exit = 0
+program-exit = 2

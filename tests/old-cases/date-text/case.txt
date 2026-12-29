@@ -1,0 +1,7 @@
+# A String read into a Date (T19.7b): only ISO ("2026-12-11", with " 14:30:05" or " 14:30", or a time alone),
+# the same on every PC (owner, 2026-12-11; VB6 reads by the regional settings). Values as VB6 gave for the same ISO
+# texts (2026-12-11, also 2026-1-5 and spaces around); anything else, and a date or time that does not exist, is
+# error 13 (VB6: Type mismatch for those it cannot read), and the Date keeps its value.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

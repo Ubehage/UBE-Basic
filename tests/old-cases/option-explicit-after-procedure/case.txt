@@ -1,0 +1,3 @@
+# Option Explicit after a procedure: refused, as VB6 (T34).
+compiler-exit = 1
+message = Program.bas(6,1): error: Option Explicit must come before the first Sub or Function; only comments may come after them.

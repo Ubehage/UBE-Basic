@@ -1,0 +1,5 @@
+# A program's own class Console wins over the library's, as a type (Dim C As Console) and as its predeclared
+# object (Console.Hello): Main returns 7 + 70.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 77

@@ -1,0 +1,4 @@
+# A # after a colon is no directive.
+# VB6 (measured 2026-12-23): Line 5 : An # ElseIf, # Else, or # EndIf must be preceded by an # If clause (the build fails)
+compiler-exit = 1
+message = {source}(7,1): error: This #End If has no #If before it (VB6: An #ElseIf, #Else, or #EndIf must be preceded by an #If clause).

@@ -1,0 +1,7 @@
+# Single and Double counters of a For (0.0.79), VB6's output (scratchpad fnm/r14-for, 2026-12-10) but for two
+# differences: a start, end or step too large for the counter, or a counter that grows too large, is error 6
+# and keeps the counter (VB6 stores infinity: owner's For rule, LANGUAGE.md); UBE works out the start before
+# the end and step (VB6 after them, for every counter type; reported). The Step "0.5" test is left out.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

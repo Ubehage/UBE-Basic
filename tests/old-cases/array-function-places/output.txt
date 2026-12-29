@@ -1,0 +1,11 @@
+property 3
+other module 9
+without module 16
+class n1 n2
+class property 4
+member 4
+element member 9
+static 2
+parameter 2 4
+locked 10 2
+fixed 13 3

@@ -1,0 +1,8 @@
+# A callback on a thread of its own assigns to a String that the running DLL call holds ByRef (0.0.288): three
+# threads one after the other on the same String (0.0.287 broke the heap, 0xC0000374), then two at once, each
+# with a String of its own, 3000 rounds (each call gives the DLL a stage of its own). CreateThread and
+# CallWindowProcW; Linux: pthread_create and bsearch.
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

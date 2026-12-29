@@ -1,0 +1,4 @@
+# A folder given as the source.
+source = folder
+compiler-exit = 2
+message = The source "{source}" is a folder, not a file.

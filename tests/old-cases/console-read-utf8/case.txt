@@ -1,0 +1,8 @@
+# Input from a pipe or a file is UTF-8: a byte-order mark at the very start is skipped (later it is a
+# character), a four-byte character is a surrogate pair. Broken input is U+FFFD: a lone FF, a lead byte
+# without its follower (the next byte is read as itself), C0 and a lone 80 (one each), an encoded surrogate
+# ED A0 80 and F4 90 80 80 above U+10FFFF (one for the whole sequence), and input that ends inside a character.
+compiler-exit = 0
+program-exit = 0
+program-input = input.txt
+program-output = expected.txt

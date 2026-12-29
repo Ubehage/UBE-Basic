@@ -1,0 +1,5 @@
+# The owner's example (2026-12-16): "That code does not make any sense. Variables and functions/subs cannot use
+# the same names." A module variable and a Function of one name.
+compiler-exit = 1
+message = {source}(1,5): error:
+message = Ost is already the name of the Function on line 3

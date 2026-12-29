@@ -1,0 +1,4 @@
+# A Long has no members.
+compiler-exit = 1
+message = {source}(3,3): error:
+message = not a module or a record

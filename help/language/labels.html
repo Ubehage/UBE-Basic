@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" data-doc-path="language/labels.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Labels and line numbers - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#language/labels.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Source code</p>
+<header class="page-head"><h1>Labels and line numbers</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Mark a position in a procedure for GoTo, Resume and Erl.</p>
+<!-- body -->
+<section id="overview">
+<p>A label marks a position in a procedure at which execution can continue. Labels are mainly used for error handlers; see <a href="../reference/on-error.html">On Error</a>.</p>
+<pre class="syntax"><code>labelName:
+lineNumber [statement]</code></pre>
+<dl>
+<dt><code>labelName</code></dt><dd>A <a href="../language/names.html">name</a> followed by a colon, at the start of a line.</dd>
+<dt><code>lineNumber</code></dt><dd>A whole number at the start of a line. The colon is not required.</dd>
+</dl>
+<p>The following statements refer to labels: <a href="../reference/goto.html">GoTo</a>, <a href="../reference/gosub.html">GoSub...Return</a>, <a href="../reference/on-goto.html">On...GoTo and On...GoSub</a>, <a href="../reference/on-error.html">On Error</a> and <a href="../reference/resume.html">Resume</a>.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The scope of a label is its procedure. Two procedures can each contain a label <code>Failed</code>, but a statement cannot jump to a label in another procedure.</li>
+<li>Each label must be unique within its procedure. Labels are case-insensitive.</li>
+<li>A label does not interrupt execution: when execution reaches it from the preceding statement, it continues with the next one. For this reason, an <a href="../reference/exit.html">Exit Sub</a> is written before the label of an error handler.</li>
+<li>A statement can follow a label on the same line: <code>Again: n = n + 1</code>.</li>
+<li>Line numbers do not have to be in ascending order, and not every line needs one. In addition to their use as labels, they are returned by <a href="../reference/erl.html">Erl</a>, which returns the last line number that was reached before an error.</li>
+<li>If a statement refers to a label that does not exist, the compiler reports <code>the label Again is not in this procedure</code>.</li>
+</ul>
+<aside class="callout"><strong>Loops instead of jumps</strong><p>Code with many jumps is hard to follow. Where possible, use <a href="../reference/do-loop.html">Do...Loop</a>, <a href="../reference/for-next.html">For...Next</a> and <a href="../reference/exit.html">Exit</a> instead, which show the structure of the program.</p></aside>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program divides a prize between the winners. If an error occurs, execution continues at the label <code>Failed</code>, and the line number identifies the statement that caused it.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Winners As Long, Share As Currency
+
+    Console.Show
+    On Error GoTo Failed
+10  Winners = 4
+20  Share = 1000 / Winners
+    Console.WriteLine "Each of " &amp; Winners &amp; " gets " &amp; Share
+30  Winners = 0
+40  Share = 1000 / Winners           ' raises error 11
+    Console.WriteLine "This line is never reached"
+    Exit Sub                         ' do not run the error handler
+
+Failed:
+    Console.WriteLine "Line " &amp; Erl &amp; ": " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Each of 4 gets 250
+Line 40: Division by zero</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/goto.html">GoTo</a><a href="../reference/on-error.html">On Error</a><a href="../reference/erl.html">Erl</a><a href="../reference/gosub.html">GoSub...Return</a><a href="../language/lines.html">Lines and statements</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/rem.html">&larr; Comments</a><a class="next" href="../language/number-literals.html">Number literals &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

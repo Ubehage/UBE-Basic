@@ -1,0 +1,4 @@
+# Joining keeps UTF-16 halves together (Len 2 + 1).
+compiler-exit = 0
+no-message = yes
+program-exit = 3

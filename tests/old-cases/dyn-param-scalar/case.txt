@@ -1,0 +1,4 @@
+# A variable that is no array (VB6: Type mismatch: array or user-defined type expected).
+compiler-exit = 1
+message = {source}(6,5): error:
+message = Type mismatch

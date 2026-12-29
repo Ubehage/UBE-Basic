@@ -1,0 +1,4 @@
+# Variants as the Mid statement's start, length and value, as VB6 (0.0.100).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

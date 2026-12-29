@@ -1,0 +1,3 @@
+tests/step4/NamedAttr.bas(9): error: UBE_ArgNames needs one name for each parameter of Two, found "First"
+tests/step4/NamedAttr.bas(13): error: UBE_NamedArgs can only be False, found 'True'
+tests/step4/NamedAttr.bas(17): error: UBE_ArgNames needs the names in a string, found '5'

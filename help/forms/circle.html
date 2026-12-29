@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/circle.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Circle - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/circle.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
+<header class="page-head"><h1>Circle</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Draws circles, ellipses and arcs.</p>
+<!-- body -->
+<section id="overview">
+<p>Draws a circle, an ellipse, an arc or a pie slice.</p>
+<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
+<h3>Syntax</h3>
+<pre class="syntax"><code>[object.]Circle [Step](x, y), radius[, [color][, [start][, [end][, aspect]]]]</code></pre>
+<dl>
+<dt><code>object</code></dt><dd>A form, <a href="../forms/picturebox.html">PictureBox</a> or the <a href="../forms/printer.html">Printer</a>. If omitted, the form that contains the code.</dd>
+<dt><code>x, y</code></dt><dd>The center. After <code>Step</code>, it is relative to <code>CurrentX</code>, <code>CurrentY</code>.</dd>
+<dt><code>radius</code></dt><dd>The radius, in horizontal units.</dd>
+<dt><code>color</code></dt><dd>The color of the line. If omitted, <code>ForeColor</code>.</dd>
+<dt><code>start, end</code></dt><dd>The start and end angles of an arc in radians, from -2π to 2π. If both are omitted, the complete circle is drawn. If one is omitted, <code>start</code> is 0 and <code>end</code> is 2π.</dd>
+<dt><code>aspect</code></dt><dd>The ratio of height to width. The default is 1, a circle. 0.5 is a flat ellipse, 2 a tall one.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The angle 0 is on the right, at the 3 o'clock position, and angles increase counterclockwise. A quarter turn is π / 2, about 1.5708. To convert degrees to radians, multiply by 3.14159265 / 180.</li>
+<li>The arc is drawn counterclockwise from <code>start</code> to <code>end</code>.</li>
+<li><strong>Pie slice:</strong> if an angle is negative, a line is also drawn from the center to that end of the arc, and the absolute value is used as the angle. <code>Circle (1000, 1000), 800, , -0.5, -2</code> draws a pie slice. For a line at the angle 0, use a very small negative number such as -0.0001, because 0 has no negative form.</li>
+<li>A complete circle, an ellipse and a pie slice with two negative angles are filled according to <a href="../forms/pens-fills.html">FillStyle and FillColor</a>. An open arc is not filled.</li>
+<li>If <code>aspect</code> is less than 1, <code>radius</code> is half the width. If it is greater than 1, <code>radius</code> is half the height.</li>
+<li>A circle is round even if the horizontal and vertical units differ, because <code>radius</code> is always measured in horizontal units.</li>
+<li>After the call, <code>CurrentX</code> and <code>CurrentY</code> are set to the center.</li>
+<li>If you omit an argument in the middle, keep its comma: <code>Circle (x, y), r, , , , 0.5</code>.</li>
+</ul>
+<table>
+<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<tbody>
+<tr><td>5 (Invalid procedure call or argument)</td><td>An angle is less than -2π or greater than 2π, or <code>radius</code> is negative.</td></tr>
+</tbody>
+</table>
+<h3>Differences from VB6</h3>
+<p>An arc from 0 to 2π is a complete circle. VB6 draws a single point, because both ends of the arc are at the same place.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays the result of a vote as a pie chart. The angle of each slice is proportional to its number of votes, and each slice starts at the angle at which the previous one ended.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="votes" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FVotes.Show
+End Sub</code></pre>
+<p class="file-name">FVotes.frm</p>
+<pre data-example="votes" data-file="FVotes.frm"><code>VERSION 5.00
+Begin VB.Form FVotes
+   AutoRedraw      =   -1  'True
+   BackColor       =   &amp;H00FFFFFF&amp;
+   BorderStyle     =   1  'Fixed Single
+   Caption         =   "Votes for the trip"
+   ClientHeight    =   3300
+   ClientWidth     =   5400
+   FillStyle       =   0  'Solid
+   ScaleMode       =   3  'Pixel
+   StartUpPosition =   2  'CenterScreen
+End
+Attribute VB_Name = "FVotes"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Const FullTurn As Double = 6.283185
+
+Private Sub Form_Load()
+    Dim Places As Variant, Votes As Variant, Colors As Variant
+    Dim Total As Long, k As Long, First As Double, Last As Double
+
+    Places = Array("Museum", "Zoo", "Beach", "Mountains")
+    Votes = Array(6, 9, 14, 3)
+    Colors = Array(vbYellow, vbGreen, vbCyan, RGB(255, 160, 120))
+    For k = 0 To 3
+        Total = Total + Votes(k)
+    Next
+
+    ' 0 cannot be negative, so the first slice starts slightly above it
+    First = 0.0001
+    For k = 0 To 3
+        Last = First + Votes(k) / Total * (FullTurn - 0.0002)
+        FillColor = Colors(k)
+        ' Negative angles draw the lines to the center
+        Circle (110, 110), 90, , -First, -Last
+        First = Last
+
+        ' The legend: a small filled circle and the text beside it
+        Circle (235, 60 + k * 30), 8
+        CurrentX = 252
+        CurrentY = 60 + k * 30 - TextHeight("X") / 2
+        Print Places(k); Votes(k)
+    Next
+End Sub</code></pre>
+<p>The window displays a circle with four colored slices, starting on the right and continuing counterclockwise. Beside it, each destination is listed with its color and its number of votes. Beach has the largest slice.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/line-method.html">Line method</a><a href="../forms/pens-fills.html">Pen and fill properties</a><a href="../forms/shape.html">Shape</a><a href="../forms/scale.html">Scale members</a><a href="../forms/drawing.html">Drawing on forms</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/line-method.html">&larr; Line method</a><a class="next" href="../forms/pset-point.html">PSet and Point &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

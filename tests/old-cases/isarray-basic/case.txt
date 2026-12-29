@@ -1,0 +1,8 @@
+# IsArray (since 0.0.157): True for a whole array (fixed, dynamic before and after ReDim, a ParamArray, an
+# array in a record, the array a Function gives, which is called, also without parentheses), False for an
+# element and every other value, a Variant too; named VarName:=; a statement does nothing. VB6's output
+# (measured 2026-12-13).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

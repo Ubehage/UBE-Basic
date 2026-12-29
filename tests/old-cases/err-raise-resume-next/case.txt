@@ -1,0 +1,9 @@
+# Err.Raise under an active On Error Resume Next goes on with the next statement, Err holding the error, as VB6
+# (owner, 2026-12-20: "With an 'active' On Error Resume Next, go on like VB6. Otherwise, exit the procedure.").
+# output.txt is VB6's (measured 2026-12-20): in a loop, with a source and description, Err.Raise 0 (error 5) and
+# a number that does not fit (6); still active after On Error GoTo -1; off after On Error GoTo 0 or when the On
+# Error statement did not run; inside a handler that is running it leaves the procedure (also after On Error
+# Resume Next there), unless On Error GoTo -1 ended the handling first; a Function goes on and gives its value.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

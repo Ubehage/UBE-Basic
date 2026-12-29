@@ -1,0 +1,4 @@
+# A Variant for a ByRef parameter of another type is refused, with the copy in parentheses as the way (0.0.96).
+compiler-exit = 1
+message = {source}(8,8): error:
+message = ByRef argument type mismatch: N of Bump is a ByRef Long, and this is a Variant. Pass a copy of its value in parentheses: (V).

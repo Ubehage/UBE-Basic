@@ -1,0 +1,4 @@
+# Constants that use each other back and forth between two modules.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 8

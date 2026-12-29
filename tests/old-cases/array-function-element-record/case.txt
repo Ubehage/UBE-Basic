@@ -1,0 +1,5 @@
+# An element of an array of records that a Function gives, used where it is made: VB6 refuses it (measured
+# 2026-12-13).
+compiler-exit = 1
+message = {source}(11,13): error:
+message = Recs gives an array of records; an element of it cannot be used where it is made (VB6: Only user-defined types

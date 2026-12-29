@@ -1,0 +1,5 @@
+# Asm (T40): a constant by name is its value; a label belongs to its block, so two blocks may use the same
+# name, also a block in a procedure that is called in a loop (where LLVM may copy it); ' and ; start comments;
+# Asm and End Asm in any case.
+compiler-exit = 0
+program-exit = 42

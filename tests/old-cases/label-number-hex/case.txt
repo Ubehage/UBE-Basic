@@ -1,0 +1,4 @@
+# A line number has digits only.
+compiler-exit = 1
+message = {source}(2,1): error:
+message = digits

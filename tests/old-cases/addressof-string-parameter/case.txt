@@ -1,0 +1,4 @@
+# AddressOf (T42) of a String parameter is refused with a message.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = X cannot be called by the system: its parameter T is a String. A procedure the system calls takes numbers

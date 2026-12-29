@@ -1,0 +1,3 @@
+# A comparison that is false is 0 (VB6: 0).
+compiler-exit = 0
+program-exit = 0

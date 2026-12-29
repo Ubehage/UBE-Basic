@@ -1,0 +1,5 @@
+# T26: a local record of 1.2 GB and the place for a Function's record of 1.2 GB, without the memory (64 MB): the
+# call fails with error 7 (Out of memory), as for a large local array, never a crash; three times (777).
+compiler-exit = 0
+program-exit = 777
+program-memory-limit = 64

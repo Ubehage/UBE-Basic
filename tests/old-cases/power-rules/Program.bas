@@ -1,0 +1,30 @@
+Option Explicit
+Sub Main()
+  Console.Show
+  Dim I As Integer, L As Long, D As Double, F As Single
+  Console.WriteLine "a " & 2 ^ -1 ^ 2
+  Console.WriteLine "b " & -2 ^ -2
+  Console.WriteLine "c " & 2 * -3 ^ 2
+  Console.WriteLine "d " & 3 ^ 2 ^ 2 & " " & 2 ^ 3 ^ 2
+  Console.WriteLine "e " & 2 ^ --1
+  Console.WriteLine "f " & 2 ^ 3 * 2
+  Console.WriteLine "g " & -3 ^ 2 + 1
+  Console.WriteLine "h " & 2 ^ 3 Mod 3
+  I = 3: L = 2: F = 2
+  Console.WriteLine "i " & I ^ L * 0.1! & " " & F ^ F * 0.1!
+  Console.WriteLine "j " & 1E+200 ^ 0
+  Console.WriteLine "k " & (-8) ^ 3 & " " & (-0.5) ^ 2 & " " & 0 ^ 0.5 & " " & 1 ^ 1E+300
+  Console.WriteLine "v " & 2^3 & " " & 2^-2
+  On Error Resume Next
+  D = -1: D = 10 ^ 309: Console.WriteLine "l " & Err.Number & " " & D: Err.Clear
+  D = -1: D = 2 ^ 1E+300: Console.WriteLine "m " & Err.Number & " " & D: Err.Clear
+  D = -1: D = 0.5 ^ 1E+300: Console.WriteLine "n " & Err.Number & " " & D: Err.Clear
+  D = -1: D = 0 ^ 0: Console.WriteLine "o " & Err.Number & " " & D: Err.Clear
+  D = -1: D = 10 ^ -400: Console.WriteLine "p " & Err.Number & " " & D: Err.Clear
+  D = -1: D = (-2) ^ 0.5: Console.WriteLine "q " & Err.Number & " " & D: Err.Clear
+  D = -1: D = (-2) ^ 1E+300: Console.WriteLine "r " & Err.Number & " " & D: Err.Clear
+  L = -1: L = 2 ^ 40: Console.WriteLine "t " & Err.Number & " " & L: Err.Clear
+  I = -1: I = 2.5 ^ 1: Console.WriteLine "u " & Err.Number & " " & I: Err.Clear
+  D = -1: D = 2 ^ 1024: Console.WriteLine "w " & Err.Number & " " & D: Err.Clear
+  D = -1: D = 0 ^ -1: Console.WriteLine "x " & Err.Number & " " & D: Err.Clear
+End Sub

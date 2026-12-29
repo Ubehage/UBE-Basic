@@ -1,0 +1,3 @@
+# A label inside a With, jumped to from inside it: the With stays set.
+compiler-exit = 0
+program-exit = 42

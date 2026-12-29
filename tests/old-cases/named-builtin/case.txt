@@ -1,0 +1,5 @@
+# A named argument of InStr (VB6: Syntax error, measured 2026-12-13; since 0.0.155 Mid$ and the other functions VB6
+# lets name their arguments take them in UBE too).
+compiler-exit = 1
+message = {source}(7,27): error:
+message = InStr takes its arguments only in order; VB6 does not let them be named (VB6: Syntax error).

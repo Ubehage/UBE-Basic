@@ -1,0 +1,4 @@
+# / divides with a fraction (since 0.0.70; before, it was not supported yet): 6 / 3 is the Double 2.
+compiler-exit = 0
+no-message = yes
+program-exit = 2

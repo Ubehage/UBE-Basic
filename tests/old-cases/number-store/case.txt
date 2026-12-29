@@ -1,0 +1,3 @@
+# Hex numbers stored in variables of each type.
+compiler-exit = 0
+program-exit = 100

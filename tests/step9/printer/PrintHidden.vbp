@@ -1,0 +1,7 @@
+Type=Exe
+Form=HiddenForm.frm
+Module=PrintHidden; PrintHidden.bas
+Startup="Sub Main"
+ExeName32="PrintHidden.exe"
+Name="PrintHiddenForm"
+MajorVer=1

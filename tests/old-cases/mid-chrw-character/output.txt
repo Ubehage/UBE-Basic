@@ -1,0 +1,13 @@
+1: | error 5 97 98 99 | 66 98 99 | 97 66 99 | 97 98 66 | error 5 97 98 99
+2: | error 5 97 98 99 | 66 98 99 | 97 66 99 | 97 98 66 | error 5 97 98 99
+3: | error 5 97 98 99 | 97 98 99 | 97 98 99 | 97 98 99 | error 5 97 98 99
+4: | error 5 97 98 99 | 66 98 99 | 97 66 99 | 97 98 66 | error 5 97 98 99
+5: | error 5 97 98 99 | error 5 97 98 99 | error 5 97 98 99 | error 5 97 98 99 | error 5 97 98 99
+6: | error 5 97 98 99 | 66 98 99 | 97 66 99 | 97 98 66 | error 5 97 98 99
+codes: 97 65535 99 | 97 32768 99 | 97 65535 99 | 97 50000 99
+bad codes: error 5 97 98 99 | error 5 97 98 99 | error 6 97 98 99
+order: error 6 97 98 99 | error 6 97 98 99 | error 5 97 98 99
+empty: error 5 | error 5
+double: 97 66 99 100 | 97 98 99 66
+places: aXc abY Zbc
+loop: ABCDE

@@ -1,0 +1,37 @@
+Const K = vbNullString null
+Const K2 As String = vbNullString null
+Const K3 = vbNullString & "" text
+Const K4 = "" text
+Const KK = K null
+Const K5 = (vbNullString) null
+Const K8 As String = (vbNullString) null
+S = (vbNullString) null
+StrPtr(K) 0
+StrPtr(K4) <> 0 True
+StrPtr(K4) = StrPtr("") True
+Optional = vbNullString null
+Optional = K null
+Format$ empty null
+Format$ Empty null
+Format$ empty, empty null
+Format$ null null
+Format$ 5 ;;; text
+Format empty null
+Format$ Null null
+Command$ 0 text
+Environ$ none text
+Error$ 0 [] null
+Error$ no error [] null
+LCase$ null text
+LTrim$ null text
+RTrim$ null text
+StrReverse null null
+StrReverse empty text
+Right$ null 3 text
+Mid$ null 1 text
+String$ 0 code text
+null & null text
+Join Array() null
+Trim$ Space$ text
+S = Empty text
+CStr(Empty) text

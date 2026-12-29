@@ -1,0 +1,6 @@
+# The Strings of the records Functions return are freed: stored, read, in a With,
+# and left by Err.Raise: half a million rounds in 64 MB.
+compiler-exit = 0
+no-message = yes
+program-exit = 1
+program-memory-limit = 64

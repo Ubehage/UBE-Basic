@@ -1,0 +1,3 @@
+# An #If on the last line, with no line end after it: the #If without #End If is reported at it.
+compiler-exit = 1
+message = {source}(4,1): error: This #If has no #End If

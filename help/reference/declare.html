@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/declare.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Declare - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/declare.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../system/index.html">System calls and memory</a></p>
+<header class="page-head"><h1>Declare</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">Declares a function of a shared library (DLL).</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>[Public | Private] Declare [PtrSafe] [Unicode] Sub name [CDecl] Lib "library" _
+    [Alias "entry"] [([parameters])]
+[Public | Private] Declare [PtrSafe] [Unicode] Function name [CDecl] Lib "library" _
+    [Alias "entry"] [([parameters])] As type</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The name by which the program calls the function. If <code>Alias</code> is omitted, it is also the name of the function in the library.</dd>
+<dt><code>library</code></dt><dd>The file that contains the function: <code>"kernel32"</code>, <code>"C:\Tools\scan.dll"</code>, <code>"libc.so.6"</code>.</dd>
+<dt><code>entry</code></dt><dd>The name of the function in the library, if it differs from <code>name</code>. On Windows it can also be an ordinal number, such as <code>"#12"</code>.</dd>
+<dt><code>parameters</code></dt><dd>As in a <a href="../reference/sub.html">Sub</a>: <code>[ByVal | ByRef] name As type</code>. A parameter declared <code>As Any</code> accepts any type.</dd>
+<dt><code>Unicode</code></dt><dd>Strings are passed as UTF-16, so that no character is lost.</dd>
+</dl>
+<p><a href="../system/passing-values.html">Passing arguments to a DLL</a> lists the UBE equivalent of each C type.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<h3>Placement and names</h3>
+<ul>
+<li><code>Declare</code> is placed at module level, before the first procedure. In a class or a form it must be <code>Private</code>. In a standard module the default is <code>Public</code>.</li>
+<li><code>entry</code> is case-sensitive, and so is <code>name</code> if there is no <code>Alias</code>, because the library is searched for exactly that name.</li>
+</ul>
+<h3>Loading the library</h3>
+<ul>
+<li>The library is loaded at the first call, not when the program starts, and stays loaded. A program can therefore run without the library as long as it does not call any of its functions.</li>
+<li>On Windows, <code>.dll</code> is added if the name has no extension. The library is searched for in the standard search path of Windows.</li>
+<li>On Linux, the name is first used unchanged. If this fails and the name has no extension, UBE tries <code>name.so</code> and <code>libname.so</code>.</li>
+</ul>
+<table>
+<tr><th>Error</th><th>Message</th><th>Cause</th></tr>
+<tr><td>53</td><td>File not found</td><td>The library was not found.</td></tr>
+<tr><td>48</td><td>Error in loading DLL</td><td>The file exists but cannot be loaded, often because it is a 32-bit DLL.</td></tr>
+<tr><td>453</td><td>Specified DLL function not found</td><td>The library does not contain a function with this name.</td></tr>
+<tr><td>452</td><td>Invalid ordinal</td><td>In <code>"#n"</code>, <code>n</code> is not a number from 1 to 65535.</td></tr>
+</table>
+<h3>Errors reported by the function</h3>
+<p>If the function itself fails, no error is raised. Most functions indicate failure through their return value, often 0. <a href="../reference/err.html">Err.LastDllError</a> then contains the reason: a Windows error code, or the value of <code>errno</code> on Linux. Read it immediately after the call.</p>
+<h3>Strings</h3>
+<p>Without <code>Unicode</code>, a <code>ByVal</code> String is passed on Windows in the system <a href="../about/glossary.html#code-page">code page</a>, as required by functions whose name ends in A. With <code>Unicode</code> it is passed as UTF-16, as required by functions whose name ends in W. On Linux, a string is passed as UTF-8 without <code>Unicode</code>, which is what Linux libraries expect. See <a href="../system/passing-values.html#text">Strings</a>.</p>
+<h3>As Any and ByVal in a call</h3>
+<p>A parameter declared <code>As Any</code> receives the address of the argument. Write <code>ByVal</code> before the argument to pass its value instead, for example an address that is stored in a variable:</p>
+<pre class="syntax"><code>CopyMemory Target, Source, 8              ' from the variable Source
+CopyMemory Target, ByVal Address, 8       ' from the memory at Address</code></pre>
+<h3>Not yet implemented</h3>
+<ul>
+<li>An array parameter <code>As Any</code>: <code>(a() As Any)</code> causes the compiler error "an array parameter cannot be As Any". Declare the parameter <code>As Any</code> and pass the first element.</li>
+<li>The library <code>msvbvm60</code> of VB6, with <code>GetMem4</code> and <code>PutMem4</code>, is not available: a call raises error 53. For an alternative, see <a href="../system/memory.html#copy">Copying memory</a>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<ul>
+<li>Programs are 64-bit. Handles, pointers and sizes that were declared <code>As Long</code> must be changed to <a href="../reference/longptr.html">LongPtr</a>. A Long is still 32 bits.</li>
+<li>The DLL must also be 64-bit.</li>
+<li><code>PtrSafe</code> and <code>CDecl</code> are accepted and have no effect.</li>
+<li>A <a href="../reference/paramarray.html">ParamArray</a> is allowed as the last parameter, for C functions with a variable number of arguments. <code>Declare Unicode</code> is new.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program lists the drives of the computer and their types. The Windows function has a string parameter, so the program declares it with <code>Unicode</code> and uses the version whose name ends in W.</p>
+<pre data-example="main" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Declare Unicode Function GetDriveTypeW Lib "kernel32" _
+    (ByVal Root As String) As Long
+
+Function KindOfDrive(ByVal Letter As String) As String
+    Select Case GetDriveTypeW(Letter &amp; ":\")
+        Case 2: KindOfDrive = "can be taken out"
+        Case 3: KindOfDrive = "fixed disk"
+        Case 4: KindOfDrive = "network drive"
+        Case 5: KindOfDrive = "CD or DVD"
+        Case Else: KindOfDrive = ""     ' no such drive
+    End Select
+End Function
+
+Sub Main()
+    Dim i As Long, Letter As String
+
+    Console.Show
+    For i = Asc("A") To Asc("Z")
+        Letter = Chr$(i)
+        If KindOfDrive(Letter) &lt;&gt; "" Then
+            Console.WriteLine Letter &amp; ": " &amp; KindOfDrive(Letter)
+        End If
+    Next i
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>C: fixed disk
+D: fixed disk
+E: fixed disk
+G: CD or DVD</code></pre>
+<p>The output depends on the drives of the computer.</p>
+</section>
+<section id="example-errors"><h2>Example: errors</h2>
+<p>A missing library raises an error that the program can handle. If a function fails, <code>Err.LastDllError</code> contains the reason; here, 3 means that the folder does not exist.</p>
+<pre data-example="errors" data-target="windows"><code>Option Console
+Option Explicit
+
+Private Declare Sub StartScan Lib "scanner99" ()
+Private Declare Unicode Function SetCurrentDirectoryW Lib "kernel32" _
+    (ByVal Path As String) As Long
+
+Sub Main()
+    Console.Show
+    On Error Resume Next
+    StartScan
+    If Err.Number &lt;&gt; 0 Then
+        Console.WriteLine "Error " &amp; Err.Number &amp; ": " &amp; Err.Description
+    End If
+    On Error GoTo 0
+
+    If SetCurrentDirectoryW("C:\no such folder\at all") = 0 Then
+        Console.WriteLine "Windows says no, reason " &amp; Err.LastDllError
+    End If
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="errors"><code>Error 53: File not found
+Windows says no, reason 3</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../system/passing-values.html">Passing arguments to a DLL</a><a href="../system/callbacks.html">Callbacks</a><a href="../reference/addressof.html">AddressOf</a><a href="../reference/varptr.html">VarPtr, StrPtr and ObjPtr</a><a href="../reference/conditional-if.html">#If...#End If</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../system/index.html">&larr; System calls and memory</a><a class="next" href="../system/passing-values.html">Passing arguments to a DLL &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

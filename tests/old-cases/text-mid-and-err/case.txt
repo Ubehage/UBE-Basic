@@ -1,0 +1,8 @@
+# A String as the start or length of the Mid statement, as the value of Err.Number (or Err) and as Err.Raise's
+# number is read as a whole number where it stands, as a store into a LongLong or Long reads it (0.0.280; refused
+# until then). VB6, measured 2026-12-20: Mid$(X, "2") = "ZZ" gives aZZdef, Mid$(X, "2", "1") = "YY" aYcdef, a
+# start "q" or a length "x" error 13 and X unchanged; Err.Number = "5" 5, = "abc" error 13; Err.Raise "7" 7,
+# Err.Raise "x" error 13.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

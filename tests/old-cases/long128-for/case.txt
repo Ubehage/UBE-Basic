@@ -1,0 +1,3 @@
+# A For loop with a Long128 counter up to the largest Long128: the next value does not fit, the loop ends.
+compiler-exit = 0
+program-exit = 8

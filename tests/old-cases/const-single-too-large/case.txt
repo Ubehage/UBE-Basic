@@ -1,0 +1,4 @@
+# Const F As Single = 1E+39: refused when compiling, as VB6 refuses it (0.0.79).
+compiler-exit = 1
+message = {source}(1,21): error:
+message = This is too large for a Single (about 3.4E+38 at most) 

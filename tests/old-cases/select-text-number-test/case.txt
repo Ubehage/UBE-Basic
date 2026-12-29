@@ -1,0 +1,12 @@
+# A String Case item of a Select Case on a number is read as the Select's type where it stands, as a Variant
+# item is (0.0.281; refused until then): a whole number rounded half to even, a Single, Double, Currency, Date (a
+# date's text or a number of days) or Boolean ("True", or a number not 0). VB6, measured 2026-12-20 (scratchpad
+# b281a, b281b): Long 2 matches "2,4", Long 3 not "2,5", Double "2,5", Single 0.1 "0,1", Currency 0 "0,00004",
+# Date "2000-01-02" and "36527", Boolean True "True", "5" and "-1", (X = Y) "True", "5" To "20" and Is > "10" as
+# numbers. Text that is no number is error 13 (beyond 64 bits 6) and, as any failed Case item in UBE, counts as no
+# match, the next item tried (VB6 under Resume Next enters the item's Case). A whole-number Select compares in 128
+# bits, as for numbers (LANGUAGE.md): Integer 2 and "40000", Byte and "-1" are no match without an error (VB6:
+# error 6). UBE's text rules: a point.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

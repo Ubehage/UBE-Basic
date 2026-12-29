@@ -1,0 +1,8 @@
+# Singles and Doubles as text (T19.5b), checked against real VB6 (2026-12-10; this program, with WriteLine
+# printing to a file, gave this output in VB6 with the Danish comma; UBE always writes a point): &, CStr,
+# stored in a String variable, element, record member and Function value, passed to a ByVal String, Strings
+# stored in and passed to Doubles and Singles, Err.Description, Len, Left$ and Mid$ of one.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt
+no-message = yes

@@ -1,0 +1,8 @@
+# Many Withs in a job that lets the program commit only 16 MB: two million With New (each object ends at End
+# With, else Main returns 1), a million With on a Variant whose variable is emptied inside (2), a million With
+# on a Function's record with a String and on a variable's record (3).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 16
+time-limit = 20000

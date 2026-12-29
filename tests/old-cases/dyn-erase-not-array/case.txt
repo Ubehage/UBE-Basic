@@ -1,0 +1,4 @@
+# Erase of a variable that is no array is refused (VB6: Expected array).
+compiler-exit = 1
+message = {source}(3,9): error:
+message = not an array

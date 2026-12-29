@@ -1,0 +1,8 @@
+# Stores into elements of the arrays Functions give, 300000 rounds in 32 MB: Strings (also error 9), Variants,
+# Set of new objects into Variant and object elements (also error 9), an object held elsewhere, Mid$ (error
+# 9 and 5), error 13 from the value. Every object ends (Live 0). The total is VB6's (measured 2026-12-13,
+# the same program with Sub Main).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

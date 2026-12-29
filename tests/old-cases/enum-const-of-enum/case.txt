@@ -1,0 +1,4 @@
+# A Const As an Enum (VB6: Expected: type name).
+compiler-exit = 1
+message = {source}(4,12): error:
+message = is an Enum

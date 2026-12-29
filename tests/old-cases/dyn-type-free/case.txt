@@ -1,0 +1,6 @@
+# The dynamic arrays in records, and the Strings and records in them, are given back when a record is
+# overwritten, when its procedure ends, and by ReDim and Erase of arrays of such records: 1000 rounds of
+# about 3 MB in 64 MB.
+compiler-exit = 0
+program-exit = 1000
+program-memory-limit = 64

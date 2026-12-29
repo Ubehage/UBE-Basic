@@ -1,0 +1,5 @@
+# A file never closed holds all it was given when the program ends (T33 part 1, VB6 measured).
+compiler-exit = 0
+program-exit = 0
+program-file = left.txt left-expected.txt
+program-file = more.txt more-expected.txt

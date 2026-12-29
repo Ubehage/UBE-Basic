@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/filelen.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>FileLen - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/filelen.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Folders and disks</p>
+<header class="page-head"><h1>FileLen</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the size of a file in bytes.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>FileLen(path)</code></pre>
+<dl>
+<dt><code>path</code></dt><dd>The name of a file, with or without a folder.</dd>
+</dl>
+<p>Returns the size in bytes as a <a href="../reference/longlong.html">LongLong</a>. The file does not have to be open.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>While your program is writing to the file, the most recent output may not be included yet. <a href="../reference/lof.html">LOF</a> includes it.</li>
+<li>For a folder, the result is 0.</li>
+<li>Errors: <a href="../tables/error-numbers.html">error 53</a> (File not found), also for an empty name; <a href="../tables/error-numbers.html">error 76</a> (Path not found); and <a href="../tables/error-numbers.html">error 52</a> (Bad file name or number) for a name that contains <code>*</code> or <code>?</code>.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>The result is also correct for files larger than 2 GB. Store it in a LongLong, not in a Long.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays file sizes in bytes, KB or MB, depending on the size.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function SizeText(ByVal Bytes As LongLong) As String
+    Select Case Bytes
+    Case Is &lt; 1024: SizeText = Bytes &amp; " bytes"
+    Case Is &lt; 1048576: SizeText = Round(Bytes / 1024, 1) &amp; " KB"
+    Case Else: SizeText = Round(Bytes / 1048576, 1) &amp; " MB"
+    End Select
+End Function
+
+Sub Main()
+    Dim Mark As Byte
+
+    Console.Show
+    Open "small.dat" For Binary As #1
+    Put #1, 300, Mark                    ' extends the file to 300 bytes
+    Close #1
+    Open "large.dat" For Binary As #1
+    Put #1, 2500000, Mark
+    Close #1
+    Console.WriteLine "small.dat: " &amp; SizeText(FileLen("small.dat"))
+    Console.WriteLine "large.dat: " &amp; SizeText(FileLen("large.dat"))
+    Kill "small.dat"
+    Kill "large.dat"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>small.dat: 300 bytes
+large.dat: 2.4 MB</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/lof.html">LOF</a><a href="../reference/filedatetime.html">FileDateTime</a><a href="../reference/dir.html">Dir</a><a href="../reference/getattr.html">GetAttr</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/kill.html">&larr; Kill</a><a class="next" href="../reference/filedatetime.html">FileDateTime &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

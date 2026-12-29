@@ -1,0 +1,3 @@
+# An address must fit a LongPtr: 2^63 is error 6 (overflow), as an argument that does not fit.
+compiler-exit = 0
+program-exit = 6

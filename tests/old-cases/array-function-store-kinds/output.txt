@@ -1,0 +1,12 @@
+end v
+a set ivnF err 0
+end v
+b set out of range ivnF err 9
+c variant ivnF err 0
+end v
+d variant set ivnF err 0
+e string ivnF err 0
+f mid inFvs err 0
+g mid out of range inFv err 9
+h string out of range ivnF err 9
+done

@@ -1,0 +1,11 @@
+# Objects in the middle of a reference written with dots: X.NextOne.Name, X.Kid.Kid.Name (a Property Get),
+# Top.Name (a module's Get without parentheses), Make("m").Name, Make("n").Show, P.First.NextOne.Name (a
+# record's object), A(1).Kid.NextOne.Name, Me.NextOne.Name and Kid.Value inside the class; stores into them
+# (fields, Property Let, Set), calls with and without arguments, Fresh.Name = "f", Top().Name = "A2". Each object
+# of a chain is kept to the statement's end, also when the value or an argument lets go of it (Cut); Nothing in
+# the middle is error 91.
+# VB6's output, measured 2026-12-12 (with a Console module that writes a file).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

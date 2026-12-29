@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/recursion.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Recursion - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/recursion.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Building programs</p>
+<header class="page-head"><h1>Recursion</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Solve a problem with a procedure that calls itself.</p>
+<!-- body -->
+<section id="overview">
+<p>A procedure can call other procedures, and it can also call itself. This is called <strong>recursion</strong>. It is suitable for problems that contain a smaller problem of the same kind. The following lessons do not depend on this one, so you can also return to it later.</p>
+</section>
+<section><h2 id="down">Base case and recursive step</h2>
+<p>This program counts down to 0 without a loop:</p>
+<pre data-example="down"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    CountDown 3
+End Sub
+
+Sub CountDown(ByVal Number As Long)
+    If Number = 0 Then
+        Console.WriteLine "Go!"
+        Exit Sub
+    End If
+    Console.WriteLine Number
+    CountDown Number - 1
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="down"><code>3
+2
+1
+Go!</code></pre>
+<p>To count down from 3, the procedure prints 3 and then counts down from 2. To count down from 2, it prints 2 and then counts down from 1. Each call has a smaller problem to solve, until the number is 0 and the last call returns without calling itself again.</p>
+<p>Every recursive procedure has these two parts:</p>
+<ul>
+<li><strong>The base case</strong> is solved without a further call. Here it is the number 0.</li>
+<li><strong>The recursive step</strong> calls the procedure with a smaller problem, one that is closer to the base case.</li>
+</ul>
+<p>Each call has its own parameters and local variables. While <code>CountDown 3</code> waits for <code>CountDown 2</code> to return, its <code>Number</code> is still 3. The following program shows this with a statement after the recursive call:</p>
+<pre data-example="back"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Visit 1
+End Sub
+
+Sub Visit(ByVal Floor As Long)
+    Console.WriteLine String$(Floor * 2, " ") &amp; "down to floor " &amp; Floor
+    If Floor &lt; 3 Then Visit Floor + 1
+    Console.WriteLine String$(Floor * 2, " ") &amp; "up from floor " &amp; Floor
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="back"><code>  down to floor 1
+    down to floor 2
+      down to floor 3
+      up from floor 3
+    up from floor 2
+  up from floor 1</code></pre>
+</section>
+<section><h2 id="factorial">Recursive functions</h2>
+<p>In how many orders can five people stand in a line? Any of the 5 can be first, and the other 4 can stand in as many orders as 4 people can. The result for 5 is therefore 5 times the result for 4. In mathematics, this number is called the factorial.</p>
+<pre data-example="factorial"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim People As Long
+
+    Console.Show
+    For People = 1 To 6
+        Console.WriteLine People &amp; ": " &amp; Orders(People) &amp; " orders"
+    Next People
+End Sub
+
+Function Orders(ByVal People As Long) As Double
+    If People &lt;= 1 Then
+        Orders = 1
+    Else
+        Orders = People * Orders(People - 1)
+    End If
+End Function</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="factorial"><code>1: 1 orders
+2: 2 orders
+3: 6 orders
+4: 24 orders
+5: 120 orders
+6: 720 orders</code></pre>
+<p><code>Orders(3)</code> is evaluated as 3 * <code>Orders(2)</code>, which is 3 * 2 * <code>Orders(1)</code>, which is 3 * 2 * 1.</p>
+<p>A loop could calculate this result equally well. The next problem is much harder to solve with a loop.</p>
+</section>
+<section><h2 id="tower">Example: the Tower of Hanoi</h2>
+<p>In this puzzle, three rings are stacked on peg A, with the largest at the bottom. Move them to peg C. Only one ring can be moved at a time, and a larger ring must never be placed on a smaller one. Peg B is available as an intermediate position.</p>
+<p>The recursive solution has three steps: move the two upper rings from A to B, move the largest ring from A to C, and then move the two rings from B to C. Two rings are moved in the same way as three.</p>
+<pre data-example="tower"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    MoveRings 3, "A", "C", "B"
+End Sub
+
+Sub MoveRings(ByVal Count As Long, ByVal From As String, _
+        ByVal Target As String, ByVal Spare As String)
+    If Count = 0 Then Exit Sub
+    MoveRings Count - 1, From, Spare, Target
+    Console.WriteLine "Ring " &amp; Count &amp; " from " &amp; From &amp; " to " &amp; Target
+    MoveRings Count - 1, Spare, Target, From
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="tower"><code>Ring 1 from A to C
+Ring 2 from A to B
+Ring 1 from C to B
+Ring 3 from A to C
+Ring 1 from B to A
+Ring 2 from B to C
+Ring 1 from A to C</code></pre>
+<p>The same three statements solve the puzzle for any number of rings.</p>
+</section>
+<section><h2 id="forever">Infinite recursion</h2>
+<p>If the base case is missing, or the recursive step does not approach it, the procedure calls itself without end. Every active call occupies memory on the <a href="../about/glossary.html#stack">stack</a>. When the stack is full, the program terminates immediately, without a message. If a recursive program terminates unexpectedly, check its base case first. A depth of thousands of nested calls is not a problem.</p>
+</section>
+<section><h2 id="when">Choosing between a loop and recursion</h2>
+<p>Use a loop for a plain repetition. Use recursion if the data consists of smaller parts of the same kind, such as folders that contain folders, a family tree, or nested parentheses in an expression.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Write a function that returns the sum of the digits of a number. The last digit is <code>Number Mod 10</code>, and the remaining digits are <code>Number \ 10</code>.</li>
+<li>Write a function that converts a number to a string of binary digits (0 and 1). The last binary digit is <code>Number Mod 2</code>.</li>
+</ul>
+<details><summary>Answers</summary>
+<pre data-example="answer"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    Console.WriteLine DigitSum(1984)
+    Console.WriteLine Binary1(10)
+    Console.WriteLine Binary1(255)
+End Sub
+
+Function DigitSum(ByVal Number As Long) As Long
+    If Number &lt; 10 Then
+        DigitSum = Number
+    Else
+        DigitSum = Number Mod 10 + DigitSum(Number \ 10)
+    End If
+End Function
+
+Function Binary1(ByVal Number As Long) As String
+    If Number &lt; 2 Then
+        Binary1 = CStr(Number)
+    Else
+        Binary1 = Binary1(Number \ 2) &amp; Number Mod 2
+    End If
+End Function</code></pre>
+<p><a href="../reference/cstr.html">CStr</a> converts a number to a string.</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="answer"><code>22
+1010
+11111111</code></pre>
+</details>
+<p>Next: <a href="../learn/own-types.html">User-defined types and enumerations</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/arrays.html">&larr; Arrays</a><a class="next" href="../learn/own-types.html">User-defined types and enumerations &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

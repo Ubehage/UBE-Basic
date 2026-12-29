@@ -1,0 +1,4 @@
+# A constant As Object (VB6: Expected: type name).
+source = Program.UBE
+compiler-exit = 1
+message = Module1.bas(3,20): error: Object stands for an object; a constant cannot hold an object (VB6: Expected: type name).

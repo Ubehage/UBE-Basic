@@ -1,0 +1,3 @@
+# A number stored in a String becomes its digits (T10.5).
+compiler-exit = 0
+program-exit = 1

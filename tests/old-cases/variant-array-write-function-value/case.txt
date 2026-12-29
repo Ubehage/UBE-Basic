@@ -1,0 +1,5 @@
+# Inside a Function that gives a Variant, F(1) = 5 is not a store into the array the Function's Variant holds
+# (0.0.176): refused with a clear message.
+compiler-exit = 1
+message = {source}(2,3): error:
+message = F(...) = ... inside F would call F

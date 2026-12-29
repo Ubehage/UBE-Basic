@@ -1,0 +1,4 @@
+# Erase gives a dynamic array back (no elements; twice is no error; ReDim Preserve then works) and sets every
+# element of a fixed array to 0; several arrays in one Erase (VB6, measured 2026-12-09).
+compiler-exit = 0
+program-exit = 5

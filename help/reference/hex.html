@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/hex.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hex - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/hex.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Conversion</p>
+<header class="page-head"><h1>Hex</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the hexadecimal form of a whole number.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Hex$(number)
+Hex(number)</code></pre>
+<dl>
+<dt><code>number</code></dt><dd>A whole number. Other numbers are rounded to the nearest whole number, halves to the even one.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The result consists of the digits 0 to 9 and A to F, without the prefix <code>&amp;H</code> and without leading zeros. To pad it to a fixed width, use <code>Right$("0" &amp; Hex$(n), 2)</code>.</li>
+<li><code>CLng("&amp;H" &amp; text)</code> converts the string back to a number. See <a href="../reference/clng.html">CLng</a>.</li>
+<li>For a negative number, the result represents the bits of the value (two's complement). The number of digits depends on the data type:</li>
+</ul>
+<table>
+<tr><th>Type of -1</th><th><code>Hex$</code></th></tr>
+<tr><td>Integer</td><td>FFFF</td></tr>
+<tr><td>Long</td><td>FFFFFFFF</td></tr>
+<tr><td>LongLong</td><td>FFFFFFFFFFFFFFFF</td></tr>
+</table>
+<ul>
+<li>The result of a calculation with whole numbers is a LongLong, so <code>Hex$(a - b)</code> returns 16 digits if the difference is negative. <code>Hex$(CLng(a - b))</code> returns 8.</li>
+<li>A Single or Double outside the range of a <a href="../reference/longlong.html">LongLong</a> raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). A string that does not represent a number raises error 13 (Type mismatch).</li>
+<li>If <code>number</code> is Null, <code>Hex</code> returns Null and <code>Hex$</code> raises error 94 (Invalid use of Null).</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program converts a color to the notation used in web pages, with two hexadecimal digits each for red, green and blue.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Function TwoDigits(ByVal Part As Byte) As String
+    TwoDigits = Right$("0" &amp; Hex$(Part), 2)     ' 7 becomes 07
+End Function
+
+Sub Main()
+    Dim WebColor As String
+
+    Console.Show
+    WebColor = "#" &amp; TwoDigits(255) &amp; TwoDigits(140) &amp; TwoDigits(7)
+    Console.WriteLine "Web color: " &amp; WebColor
+    Console.WriteLine "255 is " &amp; Hex$(255) &amp; ", 256 is " &amp; Hex$(256)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Web color: #FF8C07
+255 is FF, 256 is 100</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/oct.html">Oct</a><a href="../reference/clng.html">CLng</a><a href="../tables/bits-hex.html">Bits and hexadecimal</a><a href="../language/number-literals.html">Number literals</a><a href="../library/conversion.html">Converting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/val.html">&larr; Val</a><a class="next" href="../reference/oct.html">Oct &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

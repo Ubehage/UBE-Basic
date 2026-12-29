@@ -1,0 +1,4 @@
+# Exit For in a Do without a For.
+compiler-exit = 1
+message = {source}(3,5): error:
+message = Exit For

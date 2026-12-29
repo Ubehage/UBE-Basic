@@ -1,0 +1,4 @@
+# Module names in any case (VB6: lower case = 9).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 9

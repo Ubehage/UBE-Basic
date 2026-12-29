@@ -1,0 +1,4 @@
+# Len and LenB of each kind of Variant equal VB6's (T34: the old Len-of-a-Variant message is not reached by any).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

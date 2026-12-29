@@ -1,0 +1,6 @@
+# A Public Enum of another module: its members alone, after the Enum, after the module, after both;
+# the Enum as the type of a variable (also with the module in front) and of a Type member (VB6, measured).
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

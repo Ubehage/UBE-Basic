@@ -1,0 +1,4 @@
+# A member of a type that does not exist.
+compiler-exit = 1
+message = {source}(2,8): error:
+message = no type called

@@ -1,0 +1,3 @@
+# Calls in an expression run left to right (VB6: Count + Count * 10 = 21).
+compiler-exit = 0
+program-exit = 21

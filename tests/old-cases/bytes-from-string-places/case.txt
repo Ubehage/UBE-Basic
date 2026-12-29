@@ -1,0 +1,5 @@
+# An array parameter and an array in a record take a String too; a fixed array passed to the parameter
+# cannot be given new elements: error 10, as ReDim (VB6).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

@@ -1,0 +1,3 @@
+# Three dimensions, every element its own place.
+compiler-exit = 0
+program-exit = 24

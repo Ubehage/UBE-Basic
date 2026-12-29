@@ -1,0 +1,3 @@
+# The text inside the brackets is the name as written: [ X] is not X (VB6: External name not defined, measured 2026-12-17).
+compiler-exit = 1
+message = {source}(4,21): error: " X" is not declared. Declare it with Dim before it is used.

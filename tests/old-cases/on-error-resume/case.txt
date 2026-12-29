@@ -1,0 +1,4 @@
+# VB6: On Error Resume without Next is a syntax error.
+compiler-exit = 1
+message = {source}(2,18): error:
+message = Resume Next

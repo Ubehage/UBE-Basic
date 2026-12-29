@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en" data-doc-path="examples/settings-file.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Settings file - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#examples/settings-file.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../examples/index.html">Example programs</a> / Files and data</p>
+<header class="page-head"><h1>Settings file</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Reads and writes a file of names and values.</p>
+<!-- body -->
+<section id="overview">
+<p>Many programs store their settings in an INI file: a text file with names and values, divided into sections, that users can also edit. Such files usually have the extension <code>.ini</code>. The class in this example reads such a file, returns and changes individual values, and saves the file.</p>
+</section>
+<section id="program"><h2>The program</h2>
+<p class="file-name">SettingsFile.cls</p>
+<pre data-example="main" data-file="SettingsFile.cls"><code>Option Explicit
+
+' Reads and writes a file such as
+'     [window]
+'     width=800
+' Names are not case-sensitive. Group is the name of a section.
+
+Private mFileName As String
+Private mRows As Collection         ' all lines, including comments
+
+Public Sub Load(ByVal FileName As String)
+    Dim FileNo As Integer, Row As String
+
+    mFileName = FileName
+    Set mRows = New Collection
+    If Len(Dir(FileName)) = 0 Then Exit Sub     ' no file yet
+    FileNo = FreeFile
+    Open FileName For Input As #FileNo
+    Do Until EOF(FileNo)
+        Line Input #FileNo, Row
+        mRows.Add Row
+    Loop
+    Close #FileNo
+End Sub
+
+Public Sub Save()
+    Dim FileNo As Integer, Row As Variant
+
+    FileNo = FreeFile
+    Open mFileName For Output As #FileNo
+    For Each Row In mRows
+        Print #FileNo, Row
+    Next Row
+    Close #FileNo
+End Sub
+
+' Returns the value of a name, or Default if the file does not have it
+Public Function Value(ByVal Group As String, ByVal Title As String, _
+                      Optional ByVal Default As String = "") As String
+    Dim Place As Long, Row As String
+
+    Place = Find(Group, Title)
+    If Place = 0 Then
+        Value = Default
+    Else
+        Row = mRows(Place)
+        Value = Trim$(Mid$(Row, InStr(Row, "=") + 1))
+    End If
+End Function
+
+Public Sub Change(ByVal Group As String, ByVal Title As String, _
+                  ByVal NewValue As String)
+    Dim Place As Long, GroupEnd As Long
+
+    Place = Find(Group, Title, GroupEnd)
+    If Place &gt; 0 Then
+        PutBack Place, Title &amp; "=" &amp; NewValue
+    ElseIf GroupEnd &gt; 0 Then                ' the section exists
+        mRows.Add Title &amp; "=" &amp; NewValue, After:=GroupEnd
+    Else                                    ' add a new section at the end
+        If mRows.Count &gt; 0 Then mRows.Add ""
+        mRows.Add "[" &amp; Group &amp; "]"
+        mRows.Add Title &amp; "=" &amp; NewValue
+    End If
+End Sub
+
+' Replaces a line
+Private Sub PutBack(ByVal Place As Long, ByVal Row As String)
+    mRows.Add Row, After:=Place
+    mRows.Remove Place
+End Sub
+
+' Returns the number of the line with this name in this section, or 0.
+' Sets GroupEnd to the last line of the section that is not empty.
+Private Function Find(ByVal Group As String, ByVal Title As String, _
+                      Optional ByRef GroupEnd As Long) As Long
+    Dim i As Long, Row As String, Inside As Boolean, Place As Long
+
+    For i = 1 To mRows.Count
+        Row = Trim$(mRows(i))
+        If Left$(Row, 1) = "[" Then
+            Inside = (LCase$(Row) = "[" &amp; LCase$(Group) &amp; "]")
+            If Inside Then GroupEnd = i
+        ElseIf Inside And Len(Row) &gt; 0 Then
+            GroupEnd = i
+            Place = InStr(Row, "=")
+            If Place &gt; 0 And Left$(Row, 1) &lt;&gt; ";" Then
+                If LCase$(Trim$(Left$(Row, Place - 1))) = LCase$(Title) Then
+                    Find = i
+                    Exit Function
+                End If
+            End If
+        End If
+    Next i
+End Function</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Const FILE_NAME = "game.ini"
+
+Sub Main()
+    Dim Settings As New SettingsFile, Games As Long
+
+    Console.Show
+    WriteExample
+
+    Settings.Load FILE_NAME
+    Console.WriteLine "Player: " &amp; Settings.Value("player", "name")
+    Console.WriteLine "Color:  " &amp; Settings.Value("player", "color", "blue")
+    Games = CLng(Settings.Value("score", "games", "0"))
+    Console.WriteLine "Games:  " &amp; Games
+
+    Settings.Change "score", "games", CStr(Games + 1)   ' existing name
+    Settings.Change "player", "color", "green"          ' new name
+    Settings.Change "sound", "volume", "7"              ' new section
+    Settings.Save
+
+    Console.WriteLine
+    ShowFile
+    Kill FILE_NAME
+End Sub
+
+Sub WriteExample()
+    Open FILE_NAME For Output As #1
+    Print #1, "; You may change this file"
+    Print #1, "[player]"
+    Print #1, "Name = Robin"
+    Print #1,
+    Print #1, "[score]"
+    Print #1, "best=310"
+    Print #1, "games=12"
+    Close #1
+End Sub
+
+Sub ShowFile()
+    Dim Row As String
+
+    Open FILE_NAME For Input As #1
+    Do Until EOF(1)
+        Line Input #1, Row
+        Console.WriteLine Row
+    Loop
+    Close #1
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Player: Robin
+Color:  blue
+Games:  12
+
+; You may change this file
+[player]
+Name = Robin
+color=green
+
+[score]
+best=310
+games=13
+
+[sound]
+volume=7</code></pre>
+</section>
+<section id="how"><h2>How it works</h2>
+<h3>Preserving the file</h3>
+<p>If the class stored only the names and values, saving the file would discard its comments, its empty lines and the order of its entries, which matter to users who edit the file. <code>SettingsFile</code> therefore stores every line and changes only the affected one.</p>
+<h3>Finding an entry</h3>
+<p>Both <code>Value</code> and <code>Change</code> call <code>Find</code> to determine the line that contains a name. <code>Find</code> uses the variable <code>Inside</code> to record whether the current line belongs to the requested section. A line that starts with <code>;</code> is a comment.</p>
+<p><code>Change</code> also needs the position at which to insert a name that does not exist yet. <code>Find</code> returns it through the <a href="../reference/byval-byref.html">ByRef</a> parameter <code>GroupEnd</code>. The parameter is <a href="../reference/optional.html">optional</a>, and <code>Value</code> omits it.</p>
+<h3>Default values</h3>
+<p><code>Value("player", "color", "blue")</code> returns "blue" if the file does not contain a color or does not exist. The program therefore also works the first time it runs, before any settings have been saved.</p>
+<h3>Converting values</h3>
+<p>All values in the file are text. The program converts the value of <code>games</code> to a number and back with <a href="../reference/clng.html">CLng</a> and <a href="../reference/cstr.html">CStr</a>.</p>
+<aside class="callout"><strong>GetSetting and SaveSetting</strong><p>For settings that belong to one user, UBE also provides <a href="../reference/getsetting.html">GetSetting</a> and <a href="../reference/savesetting.html">SaveSetting</a>, which determine the storage location themselves. Use a file of your own if the settings must stay with the program or if users should be able to edit them.</p></aside>
+</section>
+<section id="try"><h2>Try it yourself</h2>
+<ul>
+<li>Add a method <code>Remove</code> that deletes a name from the file.</li>
+<li>Add a function that returns the names of all sections in a <code>Collection</code>.</li>
+<li>Find out what happens if the file contains <code>games=many</code>. Add a <code>Number</code> function to the class that returns the default value in this case.</li>
+</ul>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../library/settings.html">Program settings</a><a href="../reference/collection.html">Collection</a><a href="../learn/first-class.html">Lesson: Your first class</a><a href="../reference/optional.html">Optional</a><a href="../library/text-files.html">Text files</a></div>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../examples/stock-records.html">&larr; Inventory with record files</a><a class="next" href="../examples/shapes.html">Shapes &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

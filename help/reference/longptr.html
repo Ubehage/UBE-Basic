@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/longptr.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>LongPtr - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/longptr.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Data types</p>
+<header class="page-head"><h1>LongPtr</h1><div class="metadata"><span class="badge language">Data type</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">A signed whole number of the size of a memory address or handle.</p>
+<!-- body -->
+<section id="overview"><h2>Syntax</h2>
+<pre class="syntax"><code>Dim name As LongPtr</code></pre>
+<table>
+<tr><td>Values</td><td>A memory address or a handle, stored as a 64-bit whole number</td></tr>
+<tr><td>Size</td><td>8 bytes</td></tr>
+<tr><td>Initial value</td><td>0</td></tr>
+<tr><td>Conversion</td><td><a href="../reference/clnglng.html">CLngPtr</a></td></tr>
+</table>
+<p>LongPtr is used in <a href="../system/index.html">calls to the operating system</a>. A <strong>handle</strong> is a number with which the system identifies a window, a file or a picture.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>LongPtr is another name for <a href="../reference/longlong.html">LongLong</a>, and <a href="../reference/typename.html">TypeName</a> returns "LongLong" for it. The separate name shows that the value is an address or a handle and not a quantity.</li>
+<li><a href="../reference/varptr.html">VarPtr, StrPtr, ObjPtr</a> and <a href="../reference/addressof.html">AddressOf</a> return a LongPtr. The <code>hWnd</code> property of a form is also a LongPtr.</li>
+<li>In a <a href="../reference/declare.html">Declare</a> statement, use LongPtr for every pointer and handle. A <a href="../reference/long.html">Long</a> stores only half of the value, and the program may fail much later in an unrelated place.</li>
+<li>The value 0 usually means "no address" or "no window".</li>
+<li>Addresses can be used in calculations: <code>Address + 4</code> is the address 4 bytes higher.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In VB6, handles and pointers are of type Long. See <a href="../migrate/declares.html">Declare statements in 64-bit programs</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program shows that the elements of an array are stored contiguously in memory. The addresses vary from run to run, but the distance between them does not.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Prices(0 To 9) As Double
+    Dim First As LongPtr, Third As LongPtr
+
+    Console.Show
+    First = VarPtr(Prices(0))            ' address of element 0
+    Third = VarPtr(Prices(2))
+    Console.WriteLine "From element 0 to element 2: " &amp; _
+                      Third - First &amp; " bytes"
+    Console.WriteLine "One element: " &amp; (Third - First) \ 2 &amp; " bytes"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>From element 0 to element 2: 16 bytes
+One element: 8 bytes</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/declare.html">Declare</a><a href="../reference/varptr.html">VarPtr, StrPtr and ObjPtr</a><a href="../reference/longlong.html">LongLong</a><a href="../system/memory.html">Memory layout</a><a href="../migrate/declares.html">Declare statements in 64-bit programs</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/longlong.html">&larr; LongLong</a><a class="next" href="../reference/long128.html">Long128 &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,214 @@
+<!doctype html>
+<html lang="en" data-doc-path="learn/decisions.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Conditional statements - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/decisions.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / First steps</p>
+<header class="page-head"><h1>Conditional statements</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
+<p class="lede">Execute statements depending on a condition with If and Select Case.</p>
+<!-- body -->
+<section id="overview">
+<p>So far, your programs have executed all their statements in the same order every time. A <strong>conditional statement</strong> executes statements only if a condition is true. This lesson introduces the two conditional statements of the language, <code>If</code> and <code>Select Case</code>.</p>
+</section>
+<section><h2 id="if">If and Else</h2>
+<pre data-example="if" data-input="15"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Age As Long
+
+    Console.Show
+    Console.WriteLine "How old are you?"
+    Age = Console.ReadLine
+    If Age &lt; 18 Then
+        Console.WriteLine "A child's ticket costs 8."
+    Else
+        Console.WriteLine "A ticket costs 12."
+    End If
+    Console.WriteLine "Enjoy the film!"
+End Sub</code></pre>
+<p>With the input <code>15</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="if"><code>How old are you?
+A child's ticket costs 8.
+Enjoy the film!</code></pre>
+<p>The expression after <a href="../reference/if.html">If</a> is the <strong>condition</strong>. It is evaluated as True or False. If it is True, the statements between <code>Then</code> and <code>Else</code> are executed; if it is False, the statements between <code>Else</code> and <code>End If</code>. In both cases, execution continues after <code>End If</code>, so the last line is always printed.</p>
+<p><code>Else</code> and its statements are optional. The group of statements between two such keywords is called a <strong>block</strong>. The compiler does not require its indentation, but it makes the structure of the program visible.</p>
+<p>A condition usually compares two values with a <strong>comparison operator</strong>. These operators work with numbers, strings and dates:</p>
+<table>
+<tr><th>Operator</th><th>Meaning</th><th>Operator</th><th>Meaning</th></tr>
+<tr><td><code>=</code></td><td>is equal to</td><td><code>&lt;&gt;</code></td><td>is not equal to</td></tr>
+<tr><td><code>&lt;</code></td><td>is less than</td><td><code>&gt;</code></td><td>is greater than</td></tr>
+<tr><td><code>&lt;=</code></td><td>is less than or equal to</td><td><code>&gt;=</code></td><td>is greater than or equal to</td></tr>
+</table>
+</section>
+<section><h2 id="elseif">ElseIf</h2>
+<p>To choose between more than two blocks, add one or more <code>ElseIf</code> parts. The conditions are evaluated from top to bottom, and only the block of the first true condition is executed:</p>
+<pre data-example="elseif" data-input="21"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Degrees As Double
+
+    Console.Show
+    Console.WriteLine "How warm is it?"
+    Degrees = Val(Console.ReadLine)
+    If Degrees &lt; 0 Then
+        Console.WriteLine "It freezes. Take a hat."
+    ElseIf Degrees &lt; 15 Then
+        Console.WriteLine "Take a coat."
+    ElseIf Degrees &lt; 25 Then
+        Console.WriteLine "A fine day."
+    Else
+        Console.WriteLine "Drink plenty of water."
+    End If
+End Sub</code></pre>
+<p>With the input <code>21</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="elseif"><code>How warm is it?
+A fine day.</code></pre>
+<p>The order of the conditions matters. At 21 degrees, <code>Degrees &lt; 25</code> is the first true condition. At 10 degrees it would also be true, but <code>Degrees &lt; 15</code> precedes it, so only the block of that condition is executed.</p>
+</section>
+<section><h2 id="and">Combining conditions</h2>
+<p>Logical operators combine conditions. <a href="../reference/and.html">And</a> is true if both conditions are true, and <a href="../reference/or.html">Or</a> is true if at least one of them is. <a href="../reference/not.html">Not</a> reverses a condition: true becomes false, and false becomes true.</p>
+<pre data-example="and"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Hour1 As Long, IsSunday As Boolean
+
+    Console.Show
+    Hour1 = 14
+    IsSunday = False
+
+    If Hour1 &gt;= 9 And Hour1 &lt; 17 Then Console.WriteLine "It is daytime."
+    If Hour1 &lt; 9 Or Hour1 &gt;= 17 Then Console.WriteLine "It is early or late."
+    If Hour1 &gt;= 9 And Hour1 &lt; 17 And Not IsSunday Then
+        Console.WriteLine "The shop is open."
+    End If
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="and"><code>It is daytime.
+The shop is open.</code></pre>
+<p>If a block consists of one short statement, you can write it on the same line after <code>Then</code>. This form has no <code>End If</code>.</p>
+<p>Write each comparison in full: <code>If Hour1 &gt;= 9 And &lt; 17</code> is invalid, because <code>&lt;</code> has no value on its left side. Repeat <code>Hour1</code> on both sides of <code>And</code>.</p>
+<p><code>IsSunday</code> is a <a href="../reference/boolean.html">Boolean</a>. Its value is already True or False, so you can use it as a condition directly; <code>IsSunday = True</code> is not necessary.</p>
+</section>
+<section><h2 id="select">Select Case</h2>
+<p>If all conditions test the same value, <a href="../reference/select-case.html">Select Case</a> is easier to read than a series of <code>ElseIf</code> parts:</p>
+<pre data-example="select" data-input="4"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Month1 As Long
+
+    Console.Show
+    Console.WriteLine "Which month (1 to 12)?"
+    Month1 = Val(Console.ReadLine)
+    Select Case Month1
+        Case 2
+            Console.WriteLine "28 days, or 29 in a leap year"
+        Case 4, 6, 9, 11
+            Console.WriteLine "30 days"
+        Case 1 To 12
+            Console.WriteLine "31 days"
+        Case Else
+            Console.WriteLine "There is no such month."
+    End Select
+End Sub</code></pre>
+<p>With the input <code>4</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="select"><code>Which month (1 to 12)?
+30 days</code></pre>
+<p>A <code>Case</code> can specify a single value, several values separated by commas, or a range with <code>To</code>. For a comparison, write <code>Case Is &gt; 100</code>. Only the first matching <code>Case</code> is executed. The range <code>1 To 12</code> can therefore include 2 and 4, because the cases above it have already handled these values. <code>Case Else</code> handles all remaining values.</p>
+</section>
+<section><h2 id="check">Validating input</h2>
+<p>In the <a href="../learn/input.html">previous lesson</a>, invalid input terminated the program. <a href="../reference/isnumeric.html">IsNumeric</a> returns True if a string can be converted to a number. Call it before you use the input:</p>
+<pre data-example="check" data-input="twelve"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Answer As String
+
+    Console.Show
+    Console.WriteLine "How many eggs?"
+    Answer = Console.ReadLine
+    If Not IsNumeric(Answer) Then
+        Console.WriteLine "Please type a number, such as 12."
+    ElseIf Val(Answer) &lt; 1 Then
+        Console.WriteLine "At least one, please."
+    Else
+        Console.WriteLine Val(Answer) &amp; " eggs cost " &amp; Val(Answer) * 0.4
+    End If
+End Sub</code></pre>
+<p>With the input <code>twelve</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="check"><code>How many eggs?
+Please type a number, such as 12.</code></pre>
+<p>The pattern is always the same: read the input into a String, validate it, and only then calculate with it. Commas remain a special case: <code>IsNumeric</code> accepts <code>12,5</code>, but <code>Val</code> stops at the comma and returns 12.</p>
+<aside class="callout"><strong>And and Or evaluate both sides</strong><p><code>And</code> and <code>Or</code> always evaluate both conditions, even if the first one determines the result. <code>If Parts &lt;&gt; 0 And 100 \ Parts &gt; 5 Then</code> therefore still divides by zero if <code>Parts</code> is 0. In such a case, write the second condition in a separate <code>If</code> inside the first.</p></aside>
+</section>
+<section><h2 id="inside">Nested If statements</h2>
+<p>A block can contain further <code>If</code> statements. In this program, the inner condition is evaluated only if <code>People</code> is greater than 0, so the division by zero cannot occur:</p>
+<pre data-example="inside"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim People As Long, Cake As Long
+
+    Console.Show
+    Cake = 12
+    People = 0
+    If People &gt; 0 Then
+        If Cake Mod People = 0 Then
+            Console.WriteLine "Everybody gets " &amp; Cake \ People
+        Else
+            Console.WriteLine "It does not come out even."
+        End If
+    Else
+        Console.WriteLine "Nobody came. More cake for us."
+    End If
+End Sub</code></pre>
+<p class="file-name">Output</p>
+<pre class="output" data-output="inside"><code>Nobody came. More cake for us.</code></pre>
+<p>Each <code>End If</code> belongs to the nearest preceding <code>If</code> that has not been closed. The indentation shows which one it is.</p>
+</section>
+<section><h2 id="try">Try it yourself</h2>
+<ul>
+<li>Read a number and print whether it is even or odd. (What does <code>Number Mod 2</code> return?)</li>
+<li>Read a password, and print "Welcome" or "Wrong password".</li>
+<li>Read a year and print whether it is a leap year. A year is a leap year if it is divisible by 4 but not by 100, or if it is divisible by 400.</li>
+</ul>
+<details><summary>Answer: leap years</summary>
+<pre data-example="leap" data-input="2000"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Year1 As Long
+
+    Console.Show
+    Console.WriteLine "Which year?"
+    Year1 = Val(Console.ReadLine)
+    If Year1 Mod 400 = 0 Then
+        Console.WriteLine Year1 &amp; " is a leap year."
+    ElseIf Year1 Mod 100 = 0 Then
+        Console.WriteLine Year1 &amp; " is not a leap year."
+    ElseIf Year1 Mod 4 = 0 Then
+        Console.WriteLine Year1 &amp; " is a leap year."
+    Else
+        Console.WriteLine Year1 &amp; " is not a leap year."
+    End If
+End Sub</code></pre>
+<p>With the input <code>2000</code>:</p>
+<p class="file-name">Output</p>
+<pre class="output" data-output="leap"><code>Which year?
+2000 is a leap year.</code></pre>
+<p>The variable is called <code>Year1</code> because <a href="../reference/year-month-day.html">Year</a> is a built-in function, and a variable cannot have the name of a built-in function.</p>
+</details>
+<p>Next: <a href="../learn/loops.html">Loops</a>.</p>
+</section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../learn/input.html">&larr; Reading user input</a><a class="next" href="../learn/loops.html">Loops &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

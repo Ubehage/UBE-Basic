@@ -1,0 +1,3 @@
+# The last value given wins.
+compiler-exit = 0
+program-exit = 7

@@ -1,0 +1,5 @@
+# Asm (T44): a block costs what a call costs. A procedure with a block saves no register for it unless the block
+# says Uses (only those) or SaveAll (every register the system keeps): measured as the stack each procedure takes
+# below its caller (rsp read before the call and in the block). Before 0.0.246 every block saved them all (exit 1).
+compiler-exit = 0
+program-exit = 42

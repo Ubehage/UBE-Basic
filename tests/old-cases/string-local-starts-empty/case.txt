@@ -1,0 +1,4 @@
+# A local String starts empty at every call (VB6: 0 and 0).
+compiler-exit = 0
+no-message = yes
+program-exit = 100

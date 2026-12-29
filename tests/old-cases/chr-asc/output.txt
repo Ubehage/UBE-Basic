@@ -1,0 +1,34 @@
+chr 65: [A]
+chr$ 97: [a]
+chr 0: [1 0]
+chr 127: [127]
+chr -1: error 5
+chr 256: [256]
+chr 65.5: [B]
+chr 66.5: [B]
+chr double: [C]
+chr big: error 5
+chr variant: [H]
+chr variant text: [I]
+chr variant x: error 13
+chr null: error 94
+chr$ null: error 94
+chr type: [8]
+asc A: [65]
+asc abc: [97]
+asc empty: error 5
+asc 32767: [32767]
+asc tab: [9]
+asc type: [3]
+asc null: error 94
+asc variant: [66]
+asc variant number: [53]
+asc variant empty: error 5
+chr empty: [1 8]
+chr ascw: [z]
+unicode chr 128: [128]
+unicode chr 8364: [8364]
+unicode chr 65535: [65535]
+unicode chr 65536: error 5
+unicode asc 8364: [8364]
+unicode asc 65535: [65535]

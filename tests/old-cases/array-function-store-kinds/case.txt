@@ -1,0 +1,8 @@
+# Storing into an element of the array a Function gives, the order for every kind of store (VB6 measured
+# 2026-12-13): Set of an object element and of a Variant element (error 9 gives the new object back), a
+# Variant, a String, and Mid$ (the indexes, the call, the value, the element, then Start). The output is
+# VB6's.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

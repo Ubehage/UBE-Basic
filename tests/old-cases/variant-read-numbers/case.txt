@@ -1,0 +1,4 @@
+# Variants as ReDim's bounds, UBound's dimension, Err.Raise's number, Peek and Poke, as VB6 (0.0.101).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

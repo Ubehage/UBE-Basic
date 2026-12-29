@@ -1,0 +1,11 @@
+set [one] 1 UBE_A=one
+overwrite [two] 1 UBE_A=two
+longer [three and more] 1 UBE_A=three and more
+shorter [4] 1 UBE_A=4
+existing [/x] 1
+unset [] 0 none
+putenv [xx] 1 UBE_B=xx
+putenv changed [yy] 1 UBE_B=yy
+putenv shorter [y] 1 UBE_B=y
+putenv longer [yyz] 1 UBE_B=yyz
+putenv removed [] 0 none

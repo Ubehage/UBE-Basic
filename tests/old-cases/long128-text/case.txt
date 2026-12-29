@@ -1,0 +1,4 @@
+# A Long128 as text: CStr, &, a store into a String, a String parameter and Str, at both ends of its range,
+# around 64 bits and with zeros inside (the digits are written 18 at a time).
+compiler-exit = 0
+program-exit = 2047

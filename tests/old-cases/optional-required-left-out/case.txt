@@ -1,0 +1,4 @@
+# VB6: Argument not optional.
+compiler-exit = 1
+message = {source}(5,9): error:
+message = A of P is not Optional, so it cannot be left out; give an argument for it (VB6: Argument not optional)

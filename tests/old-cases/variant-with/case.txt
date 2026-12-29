@@ -1,0 +1,3 @@
+# With of an empty Variant whose block uses no member: no error (VB6 gives 424 only at a member; with-object).
+compiler-exit = 0
+program-exit = 0

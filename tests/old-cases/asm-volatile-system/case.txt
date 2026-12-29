@@ -1,0 +1,5 @@
+# Asm (T44): the volatile registers differ: Linux's System V lets a block change rsi, rdi and xmm6 to xmm15 too,
+# which Windows keeps (a block there names them after Uses). The values around the blocks stay right.
+compiler-exit = 0
+program-exit = 42
+linux-source = ProgramLinux.bas

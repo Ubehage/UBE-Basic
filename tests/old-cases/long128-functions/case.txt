@@ -1,0 +1,7 @@
+# T35's probes as a regression case: 62 functions with a number parameter (StrComp waits for text compare), each
+# given a Long128 and a LongLong of 5 and of 2^40 (the same result but VarType and TypeName), and a Long128 of 2^70
+# (the answer beyond 64 bits, or the error a too-large LongLong gives; Sin, Cos and Tan give 5 as for a Double that
+# large). The 2^70 lines are 0.0.215's results, checked against T35's notes.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

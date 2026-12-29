@@ -1,0 +1,3 @@
+# A comma with nothing after it.
+compiler-exit = 1
+message = {source}(2,17): error:

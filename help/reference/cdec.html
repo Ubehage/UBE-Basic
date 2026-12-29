@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/cdec.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CDec - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/cdec.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Conversion</p>
+<header class="page-head"><h1>CDec</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Converts a value to Decimal.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>CDec(value)</code></pre>
+<dl>
+<dt><code>value</code></dt><dd>A number, or a string that represents a number.</dd>
+</dl>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Returns a <a href="../reference/decimal.html">Decimal</a>, which stores decimal fractions exactly, with up to 28 decimal places and 28 to 29 digits in total.</li>
+<li>Pass numbers with many digits as strings: <code>CDec("0.1234567890123456789")</code>. A numeric literal in the source code is a <a href="../reference/double.html">Double</a>, of which only 15 digits are retained.</li>
+<li>The largest value is 79228162514264337593543950335. A larger number raises <a href="../tables/error-numbers.html">error 6</a> (Overflow). Excess decimal places are rounded.</li>
+<li>In a string, the decimal separator is "." on every computer. A string that does not represent a number raises error 13 (Type mismatch). Null raises error 94 (Invalid use of Null).</li>
+<li>A calculation with a Decimal and a whole number returns a Decimal: <code>CDec(1) / 3</code> has 28 decimal places.</li>
+</ul>
+<h3>Differences from VB6</h3>
+<p>In VB6, a Decimal can be stored only in a Variant. In UBE, <code>Decimal</code> is a separate data type: <code>Dim price As Decimal</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program compares the sum of 0.1 and 0.2 with 0.3, in Double and in Decimal.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Exact As Decimal
+
+    Console.Show
+    Console.WriteLine "Double:  " &amp; (0.1 + 0.2 = 0.3)
+    Exact = CDec("0.1") + CDec("0.2")
+    Console.WriteLine "Decimal: " &amp; (Exact = CDec("0.3"))
+
+    Console.WriteLine "1 / 3 as Double:  " &amp; 1 / 3
+    Console.WriteLine "1 / 3 as Decimal: " &amp; CDec(1) / 3
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Double:  False
+Decimal: True
+1 / 3 as Double:  0.333333333333333
+1 / 3 as Decimal: 0.3333333333333333333333333333</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/decimal.html">Decimal</a><a href="../reference/ccur.html">CCur</a><a href="../reference/cdbl.html">CDbl</a><a href="../reference/clng128.html">CLng128</a><a href="../library/conversion.html">Converting values</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/ccur.html">&larr; CCur</a><a class="next" href="../reference/cdate.html">CDate &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

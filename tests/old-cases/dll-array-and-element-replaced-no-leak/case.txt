@@ -1,0 +1,11 @@
+# A DLL given a whole String array and one of its elements in the same call (F D, D(1), either order) replaces the
+# array (empties it, or puts a SAFEARRAY of its own there) and points the element at a text of its own: the element
+# keeps the array locked, so the call fails with error 10, the array keeps its block and bounds, the DLL's array is
+# given back and the element gets the DLL's text (0.0.288). 100000 rounds of each kind, a module's and a local
+# array, in 32 MB: nothing leaks (without the element's lock, measured with a compiler changed to take none, the
+# array-first order leaked each merged text: 205 MB in 100000 calls). sscanf ("%p %p") is the DLL. Exit 1 when all
+# held. Linux: ProgramLinux.bas, libc's sscanf, the DLL empties the array (no oleaut32).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 1
+program-memory-limit = 32

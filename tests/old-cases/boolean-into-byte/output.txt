@@ -1,0 +1,14 @@
+B=True 255 0
+B=T 255 0
+B=VTrue 255 0
+I=True -1 0
+F=' TRUE ' True 0
+F='TRUE ' True 0
+F=' 1 ' True 0
+F=V' true' True 0
+CByte(T) 255 0
+CInt(T) -1 0
+B=1<2 255 0
+B=Not 0 9 6
+B=N(-1) 9 6
+B=False 0 0

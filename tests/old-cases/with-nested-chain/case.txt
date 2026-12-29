@@ -1,0 +1,7 @@
+# Nested Withs: With MyObject / With .Part (a Property that gives an object) / With .Index(3) (a Function with
+# an argument that gives an object) / .X = 5; and the same with records: With R / With .Inner / With .Cells(3)
+# (an element of an array in the record). Only the third item or cell changes.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/forms-collection.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Forms collection - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/forms-collection.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
+<header class="page-head"><h1>Forms collection</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<p class="lede">All loaded forms of the program.</p>
+<!-- body -->
+<section id="overview">
+<p>The <code>Forms</code> collection contains all loaded forms of the program, visible or not. Use it to process all forms, or to determine which forms are loaded.</p>
+<pre class="syntax"><code>Forms.Count
+Forms(index)
+For Each form In Forms
+    [statements]
+Next [form]</code></pre>
+<dl>
+<dt><code>Count</code></dt><dd>The number of loaded forms, a <code>Long</code>.</dd>
+<dt><code>index</code></dt><dd>The index of the form, from 0 to <code>Count - 1</code>, in the order in which the forms were loaded.</dd>
+<dt><code>form</code></dt><dd>A variable declared <code>As Form</code>, <code>As Object</code> or <code>As Variant</code>.</dd>
+</dl>
+<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li><code>Forms</code> is available in every module. In a program without forms, <code>Forms.Count</code> is 0.</li>
+<li>A form can be accessed only by its index, not by its name. To find a form by name, use <code>For Each</code> and compare the <code>Name</code> property.</li>
+<li>An index outside the range raises error 9 (Subscript out of range).</li>
+<li>Accessing the collection does not load forms. When a form is unloaded, it is removed from the collection, and the index of each form after it decreases by 1.</li>
+<li>Forms can be unloaded in a <code>For Each</code> loop. In a <code>For...Next</code> loop, count down from <code>Forms.Count - 1</code> to 0.</li>
+<li>An <a href="../forms/mdiform.html">MDI form</a> and its child forms are also in the collection.</li>
+<li>Each instance of a form module is a separate form in the collection. Use <code>TypeOf f Is FNote</code> to test the class of a form.</li>
+<li>If the variable is declared <code>As Form</code>, members that belong to a specific form module, such as its controls, are resolved at run time. If the form does not have the member, error 438 is raised.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program can open any number of note windows. One button closes them all.</p>
+<p class="file-name">FNotes.frm</p>
+<pre data-example="main" data-file="FNotes.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FNotes
+   Caption         =   "My notes"
+   ClientHeight    =   1800
+   ClientLeft      =   900
+   ClientTop       =   900
+   ClientWidth     =   4200
+   StartUpPosition =   0  'Manual
+   Begin VB.CommandButton cmdNew
+      Caption         =   "&amp;New note"
+      Height          =   435
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   1740
+   End
+   Begin VB.CommandButton cmdClose
+      Caption         =   "&amp;Close all notes"
+      Height          =   435
+      Left            =   2220
+      TabIndex        =   1
+      Top             =   240
+      Width           =   1740
+   End
+   Begin VB.Label lblOpen
+      Alignment       =   2
+      Caption         =   "No notes yet."
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   1080
+      Width           =   3720
+   End
+End
+Attribute VB_Name = "FNotes"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Made As Long
+
+Private Sub cmdNew_Click()
+    Dim Note As FNote
+
+    Made = Made + 1
+    Set Note = New FNote                        ' a new instance of the form
+    Note.Caption = "Note " &amp; Made
+    Note.Move 900 + Made * 360, 3600 + Made * 360
+    Note.Show
+    lblOpen.Caption = "Open windows: " &amp; Forms.Count
+End Sub
+
+Private Sub cmdClose_Click()
+    CloseNotes
+    lblOpen.Caption = "Open windows: " &amp; Forms.Count
+End Sub
+
+Private Sub CloseNotes()
+    Dim f As Form
+
+    For Each f In Forms
+        If TypeOf f Is FNote Then Unload f      ' but not this window
+    Next f
+End Sub
+
+Private Sub Form_Unload(Cancel As Integer)
+    CloseNotes
+End Sub</code></pre>
+<p class="file-name">FNote.frm</p>
+<pre data-example="main" data-file="FNote.frm"><code>VERSION 5.00
+Begin VB.Form FNote
+   Caption         =   "Note"
+   ClientHeight    =   1800
+   ClientWidth     =   3300
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.TextBox txtNote
+      BackColor       =   &amp;H00C0FFFF&amp;
+      Height          =   1800
+      Left            =   0
+      MultiLine       =   -1  'True
+      TabIndex        =   0
+      Top             =   0
+      Width           =   3300
+   End
+End
+Attribute VB_Name = "FNote"
+Attribute VB_PredeclaredId = True
+Option Explicit</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FNotes.Show
+End Sub</code></pre>
+<p>To build the program, list these files in a project file, as described in <a href="../learn/first-form.html#project">Your first window</a>.</p>
+<p>Each click on "New note" opens a yellow note, slightly below and to the right of the previous one. The label shows the number of all open windows, including the main window: 3 when there are two notes. "Close all notes" closes all windows except the main window.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/form.html">Form</a> <a href="../forms/unload.html">Unload</a> <a href="../forms/controls-collection.html">Controls collection</a> <a href="../reference/for-each.html">For Each...Next</a> <a href="../forms/screen.html">Screen</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/unload.html">&larr; Unload</a><a class="next" href="../forms/mdiform.html">MDIForm &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

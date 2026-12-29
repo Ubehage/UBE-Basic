@@ -1,0 +1,4 @@
+# Loop ending a For (VB6: Loop without Do).
+compiler-exit = 1
+message = {source}(4,3): error:
+message = Loop

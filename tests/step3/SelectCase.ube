@@ -1,0 +1,5 @@
+Type=Exe
+Module=SelectCase; SelectCase.bas
+Class=Cell; ..\step2\Cell.cls
+Name="SelectCase"
+Console=Yes

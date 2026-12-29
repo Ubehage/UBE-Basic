@@ -1,0 +1,4 @@
+# A record passed to a Variant parameter (0.0.95; VB6 refuses it too).
+compiler-exit = 1
+message = {source}(7,29): error:
+message = A record (T) cannot be passed as a Variant

@@ -1,0 +1,4 @@
+# & comes after + and before = (VB6: a & 1 + 2 is a3, 1 + 2 & 3 is 33).
+compiler-exit = 0
+no-message = yes
+program-exit = 1

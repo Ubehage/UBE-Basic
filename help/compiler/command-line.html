@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en" data-doc-path="compiler/command-line.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Command line - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#compiler/command-line.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
+<header class="page-head"><h1>Command line</h1><div class="metadata"><span class="badge ">Tool</span></div></header>
+<p class="lede">The arguments, options and exit codes of the ube command.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>ube source [output] [-target windows | linux] [-d name=number[:name=number]...]
+    [-debug] [-keep]</code></pre>
+<dl>
+<dt><code>source</code></dt><dd>The source to build: a <code>.bas</code> file or a <a href="../compiler/project-files.html">project file</a> (<code>.ube</code> or <code>.vbp</code>).</dd>
+<dt><code>output</code></dt><dd>The program file to create. It can be omitted if the project has an <code>ExeName32=</code> line.</dd>
+<dt><code>-target</code></dt><dd>The operating system for which the program is built. The default is the current system.</dd>
+<dt><code>-d</code></dt><dd>Defines <a href="../reference/conditional-const.html">compiler constants</a> for <code>#If</code> directives.</dd>
+<dt><code>-debug</code></dt><dd>Creates a <a href="../compiler/debug-builds.html">debug build</a>.</dd>
+<dt><code>-keep</code></dt><dd>Keeps the intermediate files and displays their location.</dd>
+</dl>
+<p><code>ube</code> without arguments displays a summary of the syntax.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>Options can appear in any position on the command line and are case-insensitive.</li>
+<li>Enclose file names that contain spaces in quotation marks: <code>ube "My shop.ube"</code>.</li>
+<li>The name of the output file is used exactly as specified. On Windows, include the extension <code>.exe</code>. Linux programs have no extension.</li>
+<li>An existing file with this name is overwritten. The folder must exist.</li>
+<li>When a project is built for Linux, the extension is removed from the name in the project file: <code>ExeName32="Shop.exe"</code> becomes <code>Shop</code>.</li>
+</ul>
+<h3>Compiler constants (-d)</h3>
+<ul>
+<li>The values are whole numbers: <code>-d DEMO=1:LEVEL=3</code>. If <code>-d</code> is specified several times, all definitions apply.</li>
+<li>The constants can be used only in <a href="../reference/conditional-if.html">#If</a> directives, not in ordinary code.</li>
+<li>A constant defined with <code>-d</code> overrides the constant with the same name in the <code>CondComp=</code> line of the project.</li>
+</ul>
+<h3>Exit codes</h3>
+<table>
+<tr><th>Exit code</th><th>Meaning</th></tr>
+<tr><td>0</td><td>The program was built. The last line of the output reports this and the build time.</td></tr>
+<tr><td>1</td><td>The source code contains errors, or a value in the project file is invalid. See <a href="../compiler/messages.html">Compiler errors and warnings</a>.</td></tr>
+<tr><td>2</td><td>The command line is invalid, a file is missing, the project uses a feature that UBE does not yet support, or LLVM failed. See <a href="../compiler/troubleshooting.html">Troubleshooting builds</a>.</td></tr>
+<tr><td>3</td><td>An internal error occurred in the compiler.</td></tr>
+</table>
+<h3>Object files</h3>
+<p>To make later builds faster, the compiler keeps the object files of compiled modules and uses them again when a module has not changed. On Windows they are in the folder <code>%TEMP%\ube-objects</code>, on Linux in <code>~/.cache/ube-objects</code>. Files that have not been used for more than three days are deleted automatically. You can delete the folder at any time; the next build only takes longer.</p>
+<h3>ube.com and ube.exe</h3>
+<p>On Windows, the compiler is provided as two files. The command <code>ube</code> starts <code>ube.com</code>, the console version. <code>ube.exe</code> does not open a console window and is intended for <a href="../compiler/other-tools.html">other programs</a> that start the compiler. On Linux there is only one file, <code>ube</code>.</p>
+</section>
+<section id="example"><h2>Examples</h2>
+<p>These commands build a program and run it:</p>
+<pre class="plain"><code>C:\Work&gt;ube Hello.bas Hello.exe
+ube: made Hello.exe in 1.92 s
+C:\Work&gt;Hello
+Hello</code></pre>
+<p>Compiler constants make it possible to build two editions of a program from one source file:</p>
+<pre data-example="main" data-flags="-d DEMO=1"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    #If DEMO Then
+        Console.WriteLine "Demo edition: three invoices a day"
+    #Else
+        Console.WriteLine "Full edition"
+    #End If
+End Sub</code></pre>
+<p>If it is built with <code>ube Shop.bas Demo.exe -d DEMO=1</code>, the program writes:</p>
+<pre class="output" data-output="main"><code>Demo edition: three invoices a day</code></pre>
+<p>If <code>-d</code> is omitted, <code>DEMO</code> is 0 and the program writes "Full edition".</p>
+<p>These are examples of the messages for an invalid command line:</p>
+<pre class="plain"><code>ube: error: give a .ube, .vbp or .bas file
+ube: error: Nope.bas was not found
+ube: error: unknown option -quiet
+ube: error: unknown target mac
+ube: error: -d: the compiler constant DEMO has no "= value"
+ube: error: name the program to make, or give the project an ExeName32= line</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../compiler/linux-target.html">Building for Linux</a><a href="../tables/compiler-constants.html">Compiler constants</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/index.html">&larr; The compiler</a><a class="next" href="../compiler/project-files.html">Project files &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

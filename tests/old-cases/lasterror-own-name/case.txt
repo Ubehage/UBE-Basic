@@ -1,0 +1,4 @@
+# A program's own variable named LastError wins over UBE's LastError, as for Err (T39, 0.0.220).
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

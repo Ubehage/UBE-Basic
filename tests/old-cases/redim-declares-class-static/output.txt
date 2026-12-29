@@ -1,0 +1,7 @@
+tick t
+tick tt
+tick t
+tick ttt
+tick tt
+plain 1
+plain 1

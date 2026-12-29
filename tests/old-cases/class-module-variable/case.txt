@@ -1,0 +1,6 @@
+# Classes: an object variable of a module, used from another module and with its module in front
+# (Module1.Kept.Name); it ends after Main.
+source = Program.UBE
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

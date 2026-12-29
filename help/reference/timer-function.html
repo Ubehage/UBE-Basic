@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/timer-function.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Timer function - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/timer-function.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Dates and times</p>
+<header class="page-head"><h1>Timer function</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Returns the number of seconds since midnight.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>Timer</code></pre>
+<p>Returns the number of seconds since midnight, with a resolution of one millisecond. At noon, the value is 43200.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>To measure the duration of an operation, store the value of <code>Timer</code> before it and subtract it from the value after it.</li>
+<li>Store the values in <a href="../reference/double.html">Double</a> variables. In an expression and in a Double, <code>Timer</code> has a precision of one millisecond. When it is assigned to a <a href="../reference/single.html">Single</a> or a <a href="../reference/variant.html">Variant</a>, it is converted to Single, which late in the day can represent only steps of about 8 milliseconds.</li>
+<li><code>Timer</code> restarts at 0 at midnight. If a measurement can extend past midnight, add 86400 to a negative result, as the example does.</li>
+<li><code>Timer</code> depends on the system clock, so the value jumps when the clock is set.</li>
+<li>The duration of a very short operation can be below the resolution of <code>Timer</code>. Repeat the operation many times and divide the result by the number of repetitions.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program measures how long it takes to append a character to a string a hundred thousand times. The time varies from run to run.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Started As Double, Seconds As Double, i As Long, Letters As String
+
+    Console.Show
+    Started = Timer
+    For i = 1 To 100000
+        Letters = Letters &amp; "x"
+    Next i
+    Seconds = Timer - Started
+    If Seconds &lt; 0 Then Seconds = Seconds + 86400    ' past midnight
+    Console.WriteLine "Characters: " &amp; Len(Letters)
+    Console.WriteLine "Seconds:    " &amp; Round(Seconds, 3)
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main" data-varies><code>Characters: 100000
+Seconds:    0.552</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../reference/now.html">Now</a><a href="../reference/time-function.html">Time function</a><a href="../learn/speed.html">Lesson: Optimizing a program</a><a href="../reference/randomize.html">Randomize</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/time-statement.html">&larr; Time statement</a><a class="next" href="../reference/dateserial.html">DateSerial &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

@@ -1,0 +1,4 @@
+# Two Elses in a block If.
+compiler-exit = 1
+message = {source}(4,3): error:
+message = Else

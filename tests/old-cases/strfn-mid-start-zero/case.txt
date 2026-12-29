@@ -1,0 +1,4 @@
+# Mid$ starting at 0 or -1 is error 5 (VB6); the statement is abandoned.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

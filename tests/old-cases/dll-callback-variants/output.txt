@@ -1,0 +1,8 @@
+array in a record: gg abc
+array: gg abc
+member: gg abc
+ByRef: gg abc
+array in a record, changed: gg Xggggggggggggggggggg
+array, changed: gg Xggggggggggggggggggg
+member, changed: gg Xggggggggggggggggggg
+ByRef, changed: gg Xggggggggggggggggggg

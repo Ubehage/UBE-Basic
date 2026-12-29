@@ -1,0 +1,8 @@
+# Static (T19.3), as measured with real VB6 (2026-12-10): Static variables keep their values between calls
+# (numbers, Strings, fixed and dynamic arrays, records, String arrays), a Dim beside them starts at 0; a Static
+# Sub or Function keeps all its Dims, but not the Function's value; recursion shares one; each procedure has
+# its own; a Static hides a module variable; one inside an If that never ran still counts; ByRef, For, the
+# word orders Private Static and Static Private, a Static after a colon.
+compiler-exit = 0
+program-exit = 0
+program-output = expected.txt

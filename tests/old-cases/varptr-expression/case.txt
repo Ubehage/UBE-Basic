@@ -1,0 +1,4 @@
+# An expression has no address of its own.
+compiler-exit = 1
+message = {source}(3,17): error:
+message = VarPtr needs a variable

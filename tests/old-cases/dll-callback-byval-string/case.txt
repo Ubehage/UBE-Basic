@@ -1,0 +1,10 @@
+# A String variable, element or member given ByVal to a DLL (also ByVal for As Any) gives the DLL a copy of the call's
+# own, and what the DLL wrote into it goes into the String after the call, in place when the String is still there
+# (StrPtr kept, as for a buffer an API fills); anything else ((S)) goes as a copy made for the call. The DLL keeps
+# its characters across a callback that assigns the String: it reads its copy, and the callback's value stays unless
+# the DLL writes too. 0.0.287 gave the DLL the program's own text: it read freed text and wrote into another String
+# (review rev288d, probe b1).
+linux-source = ProgramLinux.bas
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,4 @@
+# Nothing may follow Resume Next.
+compiler-exit = 1
+message = {source}(2,15): error:
+message = Nothing more

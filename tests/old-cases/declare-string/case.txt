@@ -1,0 +1,3 @@
+# A ByVal String parameter in a Declare compiles since 0.0.94 (Unicode); F is never called.
+compiler-exit = 0
+no-message = yes

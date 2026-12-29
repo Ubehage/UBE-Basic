@@ -1,0 +1,5 @@
+Type=Exe
+Module=GoSubMain; GoSubMain.bas
+Class=Walker; Walker.cls
+Name="GoSub"
+Console=Yes

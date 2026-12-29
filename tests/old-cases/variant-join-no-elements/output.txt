@@ -1,0 +1,14 @@
+Integer() [] 0
+Long() [] 0
+Double() [] 0
+Object() [] 0
+Boolean() [] 0
+String() [] 0
+Variant() [] 0
+V = Integer() [] 0
+Integer(1) [] 5
+Integer() erased [] 0
+fixed Integer(2) [] 5
+Integer(1, 1) [] 5
+String(1, 1) [] 5
+Empty [] 13

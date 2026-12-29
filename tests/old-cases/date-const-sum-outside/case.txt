@@ -1,0 +1,3 @@
+# A Date + a number in a constant is a Date, and must be one (VB6: Overflow when it compiles, measured 2026-12-11).
+compiler-exit = 1
+message = {source}(2,11): error: The value of A is no date: a Date is from 0100-01-01 to 9999-12-31 (VB6: Overflow).

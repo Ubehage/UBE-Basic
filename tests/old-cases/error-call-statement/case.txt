@@ -1,0 +1,3 @@
+# Call Error(5) and Call Error$(5): the text thrown away, as VB6 takes them (measured 2026-12-16).
+compiler-exit = 0
+program-exit = 3

@@ -1,0 +1,4 @@
+# A -d name that is a word of the language is refused (agents' decision).
+arguments = {source} {output} -d If=1
+compiler-exit = 2
+message = In the constants after -d, "If=1", at character 1: If is a word of the language; a constant needs another name.

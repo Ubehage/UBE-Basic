@@ -1,0 +1,38 @@
+== locals order
+init o1
+init o2
+init o3
+locals end
+term o2
+term o3
+term o1
+== replace
+init o4
+init o5
+term o4
+replaced
+term o5
+== copy
+init o6
+x cleared
+term o6
+== left by Err.Raise
+init o7
+term o7
+err 6
+init o8
+term o8
+err 7
+== error in Initialize
+init o9
+init o10
+err 5
+term o9
+== module variables
+init o11
+init o12
+init o13
+end of Main
+term o13
+term o12
+term o11

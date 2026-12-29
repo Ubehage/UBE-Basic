@@ -1,0 +1,6 @@
+# A default may call only the built-in functions VB6 lets it call; Chr is not one (VB6: Constant expression
+# required, measured 2026-12-18). Until 0.0.249 every call was refused, Len too.
+compiler-exit = 1
+message = {source}(1,30): error:
+message = A default value cannot call Chr
+message = Constant expression required

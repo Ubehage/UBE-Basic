@@ -1,0 +1,3 @@
+# A value beyond 64 bits does not fit a LongPtr: error 6.
+compiler-exit = 0
+program-exit = 6

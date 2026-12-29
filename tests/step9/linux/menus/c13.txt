@@ -1,0 +1,10 @@
+2a|track 1000,700,256 T|mv:T.4 w:500 mv:T.6 w:500
+2b|track 1000,900,256 T|mv:T.4 w:500 mv:T.6 w:500
+2c|track 1000,100,256 T|mv:T.4 w:500 mv:T.6 w:500
+2d|track 1732,100,256 T|mv:T.4 w:500 mv:T.6 w:500
+2e|keys|f10 rt rt rt rt dn lf lf dn
+2f|keys|alt 'o dn dn dn|100,100,200,300
+2g|keys|alt 'o dn dn dn rt rt rt rt|100,900,200,170
+2h|keys|f10 dn rt rt|1600,900,200,170
+2i|keys|f10 dn rt rt rt rt|-20,-10,500,170
+2j|keys|f10 dn 'z 's 'e 's 't|100,100,500,170

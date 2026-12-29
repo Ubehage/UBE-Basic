@@ -1,0 +1,4 @@
+# Split without arguments (VB6: Argument not optional).
+compiler-exit = 1
+message = {source}(7,7): error:
+message = Split takes 1 to 4 arguments; 0 are given here.

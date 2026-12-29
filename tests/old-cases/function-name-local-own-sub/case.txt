@@ -1,0 +1,4 @@
+# A local variable named like a Sub of the same module (T34 a7; owner, 2026-12-16: every function anywhere).
+compiler-exit = 1
+message = {source}(5,7): error:
+message = Helper is the name of the Sub on line 1; a variable cannot have a function's name

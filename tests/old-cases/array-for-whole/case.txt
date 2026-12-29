@@ -1,0 +1,4 @@
+# A whole array cannot count.
+compiler-exit = 1
+message = {source}(3,7): error:
+message = array

@@ -1,0 +1,4 @@
+# A String in a Long constant is read as a program reads it, as VB6 reads it (5). Refused before 0.0.235.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

@@ -1,0 +1,3 @@
+# A missing DLL in an If condition: the condition is False.
+compiler-exit = 0
+program-exit = 2

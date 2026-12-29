@@ -1,0 +1,5 @@
+# A program module named Strings, with a StringLength of its own, does not take the place of the library's.
+source = Program.UBE
+compiler-exit = 0
+no-message = yes
+program-exit = 103

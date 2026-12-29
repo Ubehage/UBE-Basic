@@ -1,0 +1,9 @@
+# A String with a number in + - * / ^ and negation is read as a number when the program runs, as in VB6 (owner,
+# 2026-12-20: "Work like VB6"), and the operator works as with a Double: a Double, a Currency for + and - with a
+# Currency (read as one), a Double for * and / with one. Both orders, every number type, spaces, &H, &O, an exponent.
+# output.txt is VB6's (measured 2026-12-20 on a Danish PC), written by hand where VB6 used the PC's settings: UBE
+# writes a point (13.5, VB6 13,5) and reads "2.5" as 2.5 (VB6 there: 25). UBE's own text rules (LANGUAGE.md,
+# Strings): "&HFFFF" is -1 as in a program (VB6 gives 65535 for a Double); Long128 and LongLong are UBE's.
+compiler-exit = 0
+program-exit = 0
+program-output = output.txt

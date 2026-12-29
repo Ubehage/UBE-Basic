@@ -1,0 +1,6 @@
+# A whole array stored into a dynamic one (VB6, measured 2026-12-10): a copy of its own with the same bounds
+# and dimensions; from an array without elements the target has none either; a fixed array works as a value;
+# B = B keeps it.
+compiler-exit = 0
+no-message = yes
+program-exit = 1

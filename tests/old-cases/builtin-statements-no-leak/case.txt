@@ -1,0 +1,4 @@
+# Built-in functions as statements free their Strings, also when they fail (0.0.139).
+compiler-exit = 0
+program-exit = 0
+program-memory-limit = 32
