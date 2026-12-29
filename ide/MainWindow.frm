@@ -2296,6 +2296,16 @@ Public Sub KeepNow()
     Work.KeepTexts mEditNo
 End Sub
 
+' The messages count the lines as the texts are now; the next ones come for these texts.
+Private Sub SettleLines(ByVal Project As ProjectDoc)
+    Dim d As ModuleDoc, k As Long
+    For k = 0 To mMistakes - 1
+        If mMisPath(k) <> "" Then Set d = MistakeDoc(k) Else Set d = Nothing
+        If Not d Is Nothing Then mMisLine(k) = mMisLine(k) + d.HeadMoved
+    Next
+    For Each d In Project.Docs: d.HeadMoved = 0: Next
+End Sub
+
 Private Sub Ticker_Timer()
     Dim said As String, mark As Long, found As Compilation, h As Long, p As ProjectDoc
     On Error GoTo Fault
@@ -2337,6 +2347,7 @@ Private Sub Ticker_Timer()
             mChecked = mEditNo
             Set mCheckedFor = p
             mCheckNo = mCheckNo + 1
+            SettleLines p
             If Not CheckBegin(p, mCheckNo) Then mChecked = -1
         End If
     End If
@@ -2386,7 +2397,7 @@ Public Function TakeMessages(ByVal Said As String, ByVal Show As Boolean) As Lon
         If mMisPath(k) <> "" Then Set d = MistakeDoc(k)
         line = ""
         If Not d Is Nothing Then
-            If d.OpenText() = "" Then line = CStr(mMisLine(k) - d.Buffer.HeadLines): If Val(line) < 1 Then line = ""
+            If d.OpenText() = "" Then line = CStr(mMisLine(k) + d.HeadMoved - d.Buffer.HeadLines): If Val(line) < 1 Then line = ""
             ErrorList.AddRow mMisText(k) & vbTab & d.Name & vbTab & line, 0, 0, IIf(mMisKind(k) = 1, "wrong", ""), "e" & k
         Else
             ErrorList.AddRow mMisText(k) & vbTab & FilePart(mMisPath(k)) & vbTab & IIf(mMisLine(k) > 0, CStr(mMisLine(k)), ""), 0, 0, IIf(mMisKind(k) = 1, "wrong", ""), "e" & k
@@ -2415,7 +2426,7 @@ Private Sub ShowWrongs(ByVal Half As Long)
             If mMisPath(k) <> "" And mMisKind(k) = 1 Then
                 Set d = MistakeDoc(k)
                 If d Is mShown(Half) Then
-                    l = mMisLine(k) - d.Buffer.HeadLines - 1
+                    l = mMisLine(k) + d.HeadMoved - d.Buffer.HeadLines - 1
                     If l >= 0 And l < d.Buffer.Count Then
                         WrongPlace d.Buffer.Item(l), mMisText(k), at, size
                         Code(Half).AddWrong l, at, size, mMisText(k)
@@ -2463,7 +2474,7 @@ Private Sub GoToMistake(ByVal K As Long)
     Set d = MistakeDoc(K)
     If d Is Nothing Then Exit Sub
     If d.OpenText() <> "" Then Exit Sub
-    l = mMisLine(K) - d.Buffer.HeadLines - 1
+    l = mMisLine(K) + d.HeadMoved - d.Buffer.HeadLines - 1
     If l < 0 Then l = 0
     If l < d.Buffer.Count Then WrongPlace d.Buffer.Item(l), mMisText(K), at, size
     GoTo1 d, l, at

@@ -18,6 +18,7 @@ Public Written As String            ' the path as the project file has it
 Public Project As ProjectDoc
 Public IsNew As Boolean             ' it has no file yet
 Public WithEvents Buffer As TextBuffer
+Public HeadMoved As Long                   ' lines that the head has grown since the check that the messages are from
 Public WithEvents Design As Designer        ' of a form, once it was drawn or its file gets another name
 Public DesignFault As String         ' why it cannot be drawn
 Private mSavedHead As String         ' the head as it was read or saved
@@ -106,8 +107,11 @@ Private Sub Design_Fitted()
 End Sub
 
 Private Sub PutHead(ByVal Head As String)
+    Dim n As Long
+    n = Len(Head) - Len(Replace(Head, vbLf, ""))
     Buffer.Head = Head
-    Buffer.HeadLines = Len(Head) - Len(Replace(Head, vbLf, ""))
+    HeadMoved = HeadMoved + n - Buffer.HeadLines
+    Buffer.HeadLines = n
 End Sub
 
 ' Other Attribute lines or, of a class, settings.

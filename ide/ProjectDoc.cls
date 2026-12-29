@@ -206,8 +206,14 @@ End Sub
 
 ' The module got another name or file.
 Public Sub DocMoved(ByVal Doc As ModuleDoc, ByVal NewName As String, ByVal NewPath As String, Optional ByVal IsMoved As Boolean)
-    Dim k As Long
+    Dim k As Long, v As Variant
     k = FindLine(Doc)
+    ' (the project names a form where it starts and where its icon comes from)
+    If NewName <> Doc.Name And Doc.Kind = "form" Then
+        For Each v In Array("Startup", "IconForm")
+            If LCase$(Setting(v)) = LCase$(Doc.Name) Then PutSetting v, NewName, True
+        Next
+    End If
     Doc.Name = NewName
     If NewPath <> Doc.Path Or IsMoved Then Doc.Path = NewPath: Doc.Written = WrittenPath(Folder, NewPath)
     If k >= 0 Then If mLines.Item(k) <> LineOf(Doc) And (Doc.Kind = "module" Or Doc.Kind = "class" Or InStr(mLines.Item(k), Doc.Written) = 0) Then mLines.Change k, 0, k, Len(mLines.Item(k)), LineOf(Doc): Dirty = True
