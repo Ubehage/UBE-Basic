@@ -53,19 +53,13 @@ Private mCopyFrom() As Long             ' and which of the library's it stands f
 Private mCopyOf() As Long               ' what the project's own calls of it reach,
 Private mVersionOf() As Long            ' and those in such another version
 Private mCopiedNames As String          ' "|text|move|": the members of classes that have one, and "|" of a default member
-' The functions of VB6. No variable, constant or member of an Enum of the program has the name of one (CheckNames); it may have that of a function that
-' UBE added (owner, 2026-12-29): the variable is the nearest then, and Information.LastError() the function.
-Private Const VB_FUNCTIONS As String = _
-    " abs array asc ascb ascw atn calendar callbyname cbool cbyte ccur cdate cdbl cdec choose chr chrb chrw cint clng command cos " & _
-    "createobject csng cstr curdir cvar cvdate cverr date dateadd datediff datepart dateserial datevalue day ddb dir doevents environ " & _
-    "eof erl err error exp fileattr filedatetime filelen filter fix format formatcurrency formatdatetime formatnumber formatpercent " & _
-    "forms freefile fv getallsettings getattr getobject getsetting hex hour iif imestatus input inputb instr instrb instrrev int ipmt " & _
-    "irr isarray isdate isempty iserror ismissing isnull isnumeric isobject join lbound lcase left leftb len lenb loadpicture " & _
-    "loadresdata loadrespicture loadresstring loc lof log ltrim macid macscript mid midb minute mirr month monthname now nper npv " & _
-    "objptr oct partition pmt ppmt printers pv qbcolor rate replace rgb right rightb rnd round rtrim second seek sgn shell sin sln " & _
-    "space split sqr str strcomp strconv string strptr strreverse switch syd tan time timer timeserial timevalue trim typename ubound " & _
-    "ucase val varptr vartype weekday weekdayname year "
-Private mAddedNames As String               ' "|lasterror|asca|": the functions that UBE added which the program has variables named after
+' The functions whose names are words of VB6's language: no variable, constant or member of an Enum of the program has the name of one (CheckNames;
+' vb6-lang/measure/m169-variable-names). It may have that of any other function (owner, 2026-12-29): the variable is the nearest then, and Strings.Left()
+' the function. (AddressOf, the 33rd of those words, is none of a function.)
+Private Const KEPT_NAMES As String = _
+    " instr instrb strcomp len lenb lbound ubound abs sgn int fix cbool cbyte ccur cdate cdbl cdec cint clng csng cstr cvar cverr array date " & _
+    "string input inputb seek doevents spc tab "
+Private mAddedNames As String               ' "|left|asca|": the functions that the program has variables named after
 Private mMdiForm As Long                    ' the variable that is the project's MDI form, and 1; 0: there is none
 Private mModCount As Long
 
@@ -952,17 +946,17 @@ Private Function SelfSeen(ByVal M As Long, ByVal Name As String, ByVal FromModul
     SelfSeen = True
 End Function
 
-' No variable, constant or member of an Enum of the program has the name of a function of VB6 or of its own that it can call (01-language.md
+' No variable, constant or member of an Enum of the program has a name of KEPT_NAMES or that of a function of its own that it can call (01-language.md
 ' "Identifiers and type characters").
 ' Free are the members of Types, and all parameters (PartNames).
 Private Sub CheckNames(ByVal Diag As Diagnostics)
     Dim head(0 To 255) As Long, after() As Long, nm() As String, owner() As Long, cnt As Long
     Dim i As Long, n As Long, k As Long, mm As SourceModule, free() As Boolean, w As String, h As Long, what As String, own() As String, added As String
-    added = "|atomicadd|atomicexchange|atomiccompareexchange|"
+    added = "|varptr|strptr|objptr|atomicadd|atomicexchange|atomiccompareexchange|"
     mAddedNames = "|"
-    ReDim after(0 To mProcCount + 20): ReDim nm(0 To mProcCount + 20): ReDim owner(0 To mProcCount + 20)
+    ReDim after(0 To mProcCount + 40): ReDim nm(0 To mProcCount + 40): ReDim owner(0 To mProcCount + 40)
     ' the functions, in chains by NameHash: owner -1 is one that every module sees
-    own = Split("lbound ubound varptr strptr objptr", " ")
+    own = Split(Trim$(KEPT_NAMES), " ")
     For i = 0 To UBound(own)
         cnt = cnt + 1
         nm(cnt) = own(i): owner(cnt) = -1
@@ -971,9 +965,8 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
         k = mProcModule(i)
         If (mMod(k).Flags(mProcNode(i)) And PF_FUNCTION) <> 0 Then
             If mMod(k).IsLibrary Then
-                h = 0
-                If mMod(k).IsClass Or mModInternal(k) Or Not mProcPublic(i) Or mMod(k).ComKind <> 0 Then h = 1
-                If h = 0 Then If InStr(VB_FUNCTIONS, " " & mProcName(i) & " ") = 0 Then h = 1: added = added & mProcName(i) & "|"
+                h = 1
+                If Not (mMod(k).IsClass Or mModInternal(k) Or Not mProcPublic(i) Or mMod(k).ComKind <> 0) Then added = added & mProcName(i) & "|"
             ElseIf mProcKind(i) <> PK_PLAIN Then
                 h = 1               ' (a property of the program)
             Else
@@ -1060,7 +1053,7 @@ Public Sub PartNames()
     If Len(mAddedNames) > 1 Then AddedNames
 End Sub
 
-' A variable or constant may have the name of a function that UBE added (CheckNames). It is what the name means where it can be meant; where only the
+' A variable or constant may have the name of a function of the library (CheckNames). It is what the name means where it can be meant; where only the
 ' function can, the name gets the mark of the library's own.
 Private Sub AddedNames()
     Dim i As Long, p As Long, n As Long, a As Long, last As Long, mm As SourceModule, where As SourceModule, node As Long

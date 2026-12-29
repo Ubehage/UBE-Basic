@@ -1,6 +1,6 @@
-# parameters that have the name of a function
+# parameters and variables that have the name of a function
 startinto $prog
-runto ParamsMain 14
+runto ParamsMain 15
 locals
 ? Left; Left("abc", 2); Left$("abcd", 3); Left ("abc", 1)
 ? Mid; Mid(Mid, 2, 2); Doubled; Doubled(Doubled) + Doubled
@@ -14,8 +14,13 @@ do Tell = Tell + 1: Tell CStr(Tell)
 do Doubled
 watch Doubled(Left)
 watches
-runto ParamsMain 18
+runto ParamsMain 19
 locals
 ? Left; Left("abc", 2); Right(1); Right$("abc", 1); Mid(2)
 ? Mid("abc", 2, 1)
+runto ParamsMain 35
+locals
+? Left; Right; Left("abc", Left); Right("abc", 2); Right$("abc", Right); Mid(Right)
+do Right = Left("23", 1) + Right
+? Right
 go

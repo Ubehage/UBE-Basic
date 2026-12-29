@@ -5824,6 +5824,7 @@ Private Sub GenAssign(ByVal Node As Long)
     ' object.Property(args) = value, Property(args) = value inside its class
     If m.Kind(target) = ND_INDEX Then
         If ChangesCopy(target) Then Exit Sub
+        If IsMidStatement(target) Then GenMidStatement Node: Exit Sub
         If IsVariantIndex(target) Then GenVariantStore target, m.B(Node), False: Exit Sub
         If m.Kind(m.A(target)) = ND_MEMBER Then
             If ModuleOfRef(m.A(m.A(target))) < 0 And Not IsUdtMember(m.A(target)) Then
@@ -5840,9 +5841,8 @@ Private Sub GenAssign(ByVal Node As Long)
         End If
         If IsElementRef(target, True) Then GenPlaceAssign Node: Exit Sub
         If m.Kind(m.A(target)) = ND_NAME Then
-            Select Case LCase$(m.Text(m.A(target)))
-            Case "mid": GenMidStatement Node: Exit Sub
-            Case "midb": GenMidStatement Node: Exit Sub
+            Select Case Unmarked(LCase$(m.Text(m.A(target))))
+            Case "mid", "midb": GenMidStatement Node: Exit Sub
             End Select
         End If
         If Not GenMemStore(target, m.B(Node)) Then Err1 Node, "this cannot be assigned to (it is not an array, nor a property with arguments)"
@@ -7185,7 +7185,7 @@ End Sub
 Private Sub GenMidStatement(ByVal Node As Long)
     Dim target As Long, a As Long, cnt As Long, x As Long, ok As Boolean, rty As Long, rts As String, v As String, fn As String
     target = m.A(Node)
-    fn = IIf(LCase$(m.Text(m.A(target))) = "midb", "MidBAssign", "MidAssign")
+    fn = IIf(Unmarked(LCase$(m.Text(m.A(target)))) = "midb", "MidBAssign", "MidAssign")
     If HasNamedArg(m.B(target)) Then Err1 Node, "the Mid statement takes no named arguments (as VB6)": Exit Sub
     a = m.B(target)
     Do While a <> 0
@@ -7210,6 +7210,25 @@ Private Sub GenMidStatement(ByVal Node As Long)
     If Not ok Then Err1 Node, "the Mid statement needs a String or Variant variable": Exit Sub
     v = GenCall(c.NeedRuntime("Runtime", "Str" & fn), m.B(target), Node, rty, rts, False, "", "", m.B(Node))
 End Sub
+
+' Mid(...) = is the statement also where a variable is named Mid, as in VB6. (VB6 has no elements of an array Mid at all; here they are meant where
+' the statement cannot be: with one index, or a first one that is no text variable.)
+Private Function IsMidStatement(ByVal Target As Long) As Boolean
+    Dim a As Long, x As Long, ty As Long
+    If m.Kind(m.A(Target)) <> ND_NAME Then Exit Function
+    Select Case Unmarked(LCase$(m.Text(m.A(Target))))
+    Case "mid", "midb"
+    Case Else: Exit Function
+    End Select
+    a = m.B(Target)
+    If a = 0 Then Exit Function
+    If m.NextNode(a) = 0 Then Exit Function
+    x = m.A(a)
+    If m.Kind(x) <> ND_NAME And m.Kind(x) <> ND_MEMBER And m.Kind(x) <> ND_INDEX Then Exit Function
+    If OwnProperty(m.A(Target), PK_LET) >= 0 Then Exit Function
+    ty = TypeOfNode(x)
+    IsMidStatement = (ty = TY_STRING Or ty = TY_VARIANT Or c.IsFixStr(ty))
+End Function
 
 Private Function IsPlainVariable(ByVal Expr As Long) As Boolean
     Dim i As Long, amb As Boolean, mi As Long

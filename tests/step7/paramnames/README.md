@@ -7,4 +7,4 @@ Properties, events and Declares, ByRef and ByVal, and as named arguments. Where 
     ube ParamNames.ube ParamNames.com            (on Linux: -target linux, ParamNames)
 
 Expected on both systems: `22 good, 0 wrong`. The same rule in the Immediate window: `tests/step10/debugger/params.txt`. What variables,
-constants and Enum members may still not be called: `tests/step7/NameErr.bas`.
+constants and Enum members may not be called: `tests/step7/NameErr.bas`.
