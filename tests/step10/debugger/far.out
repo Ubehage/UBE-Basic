@@ -1,0 +1,64 @@
+> startinto $prog
+  [step] FarUseMain.Main, line 5
+> into
+  [step] FarUseMain.Main, line 7
+> into
+  [step] FarStart.Main, line 6
+> stack
+  FarStart | Main | 6
+> locals
+  + FarStart =  : FarStart
+> into
+  [step] FarStart.Main, line 7
+> into
+  [step] FarStart.Main, line 8
+> modules
+  FarUseMain
+  Clerk
+  FarStart
+> into
+  [step] FarUseMain.Main, line 8
+> stack
+  FarUseMain | Main | 8
+> locals
+    c =  : Clerk/Clerk
+    n = 0 : Long
+> ? mSum + 1
+  = Run-time error '1000': mSum is not known here
+> into
+  [step] Clerk.Add, line 14
+> over
+  [step] Clerk.Add, line 15
+> over
+  [step] Clerk.Add, line 16
+> ? c.Sum
+  = Run-time error '1000': c is not known here
+> over
+  [step] Clerk.Add, line 17
+> ? c.Sum; n
+  = Run-time error '1000': c is not known here
+> break Clerk 15
+> go
+  [breakpoint] Clerk.Add, line 15
+> stack
+  Clerk | Add | 15
+> do mSum = 100
+> ? Number; Begun
+  =  6  1 
+> out
+  [step] FarUseMain.Main, line 10
+> ? n; c.Sum
+  =  106  106 
+> do c.Add 1
+  [breakpoint] Clerk.Add, line 15
+  (held up)
+> stack
+  Clerk | Add | 15
+> go
+  (the held up statement is finished; it stands at FarUseMain.Main, line 10)
+> ? n; c.Sum
+  =  106  107 
+> clear Clerk 15
+> go
+  Debug.Print: sum 107  106 
+  [ended] exit code 0

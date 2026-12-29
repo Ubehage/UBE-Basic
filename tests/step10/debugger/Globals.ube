@@ -1,0 +1,7 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; DebugBox.ocx
+Module=GlobalsMain; GlobalsMain.bas
+Form=FHost.frm
+Form=FOther.frm
+Startup="Sub Main"
+Name="Globals"

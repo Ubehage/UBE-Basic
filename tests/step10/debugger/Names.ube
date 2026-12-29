@@ -1,0 +1,7 @@
+Type=Exe
+Module=NamesMain; Names.bas
+Class=Thing; Thing.cls
+Class=Shape; Shape.cls
+Startup="Sub Main"
+Name="Names"
+Console=Yes

@@ -1,0 +1,7 @@
+Type=OleExe
+Class=Clerk; Clerk.cls
+Module=FarStart; FarStart.bas
+Startup="Sub Main"
+Name="DebugFar"
+Description="A program of its own for the debugger's tests"
+ExeName32="DebugFar.exe"

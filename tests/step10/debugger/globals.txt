@@ -1,0 +1,52 @@
+# What VB6's Immediate window has for forms: Load, Unload, Forms, App, Screen, Clipboard, New Form; and a control of an OCX made with -debug
+break GlobalsMain 9
+start $prog
+modules
+? Forms.Count; Forms(0).Name
+do Load FOther
+? Forms.Count; Forms(1).Caption
+do Unload FOther
+? Forms.Count
+? FOther.Caption
+? Forms.Count
+do Unload FOther
+do Load FHost.Field(1)
+? FHost.Field.Count; FHost.Field(1).Text; FHost.Field(1).Visible
+do FHost.Field(1).Top = 1400: FHost.Field(1).Visible = True: FHost.Field(1).Text = "one"
+do Unload FHost.Field(1)
+? FHost.Field.Count
+do Load FHost.Field(0)
+? TypeOf FHost.Field(0) Is TextBox; TypeOf FHost.Field(0) Is Label; TypeOf FHost Is Form; TypeOf FHost Is FOther; TypeOf FHost Is Control
+? App.Title; Screen.TwipsPerPixelX > 0; Screen.MousePointer
+do Clipboard.Clear: Clipboard.SetText "copied"
+? Clipboard.GetText
+? New Collection Is Nothing; DoEvents
+? FHost!Box.Total
+into
+into
+stack
+locals
+open Me
+over
+over
+into
+stack
+out
+stack
+break Counter 30
+do More_Click
+go
+? Heard; Me.Total
+break Counter 34
+go
+stack
+? mTotal; By
+? More.Caption
+do mTotal = 50
+clear Counter 34
+run
+sleep 500
+pause
+wait
+? Heard; FHost.Box.Total
+end

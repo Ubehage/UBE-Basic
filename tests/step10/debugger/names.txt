@@ -1,0 +1,63 @@
+# New, TypeOf, As New, With, Declares, and several statements on one line
+startinto $prog
+into
+into
+into
+into
+? n
+into
+into
+into
+into
+into
+into
+? n
+next 25 12
+stack
+over
+? n
+say As New
+locals
+runto NamesMain 32
+? one.Number
+? .Number
+? .A; .B; !x
+do .A = 40: .B = "forty"
+? .A + 1; .B; p.A
+? many(2).Number
+do many(2).Number = 8
+? many(2).Twice; Shared.Number
+locals
+runto NamesMain 35
+? .Number; .Word("first"); one!first; !first; one("first")
+do .Keep "another", "second"
+? !second
+value .Twice
+watch .Number
+watches
+runto NamesMain 39
+? .Twice; .Number; !second
+say New and TypeOf
+do Set any1 = New Thing
+? any1.Number; any1 Is one
+? New Thing Is Nothing
+? TypeOf any1 Is Thing; TypeOf any1 Is Shape; TypeOf any1 Is Object; TypeOf any1 Is Collection
+do Set any1 = New Collection
+do any1.Add 5
+? any1.Count; TypeOf any1 Is Collection; TypeOf any1 Is Thing; Not TypeOf any1 Is Thing
+? TypeOf any1 Is Nonsense
+? TypeOf n Is Thing
+? New Nonsense
+do Set any1 = one
+say Declares
+? AbsOf(-12); TextLength("hello"); LengthAt("hello you")
+do n = 77
+do CopyBytes m, n, 4
+? m
+do CopyBytes m, 5&, 4
+? m
+do CopyBytes ByVal VarPtr(m), ByVal VarPtr(n), 4
+? m
+? VarPtr(n) = VarPtr(m); StrPtr("a") = 0; ObjPtr(one) = ObjPtr(any1)
+? App.EXEName
+go

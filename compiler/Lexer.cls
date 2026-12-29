@@ -23,6 +23,8 @@ Private mSrc As String
 Private mLowSrc As String           ' mSrc in small letters, made when it is first asked for
 Private mLongNames As String        ' arrays and functions declared with ^ so far, in small letters, a blank around each
 Private mPos As Long
+Private mLineAt As Long                ' where the line starts, and the token
+Private mStart As Long
 Private mLen As Long
 Private mLine As Long
 Private mModule As SourceModule
@@ -64,6 +66,7 @@ Public Sub Tokenize(ByVal Module As SourceModule, ByVal Text As String, ByVal Di
     mLongNames = " "
     mLen = Len(Text)
     mPos = 1
+    mLineAt = 1
     mLine = 1
     mAtLineStart = True
     SkipHeader
@@ -137,6 +140,7 @@ End Sub
 
 ' Reads the token (or space, comment, line break) that starts with the character c at mPos.
 Private Sub LexOne(ByVal c As String)
+        mStart = mPos
         Select Case c
         Case " ", vbTab
             mPos = mPos + 1
@@ -333,6 +337,7 @@ Private Sub SkipLineBreak()
         If Mid$(mSrc, mPos, 1) = vbLf Then mPos = mPos + 1
     End If
     mLine = mLine + 1
+    mLineAt = mPos
 End Sub
 
 Private Sub EmitNewline()
@@ -356,7 +361,7 @@ Private Sub Emit(ByVal Kind As Long, ByVal Text As String, ByVal Suffix As Strin
         mAtLineStart = False
         Exit Sub
     End If
-    If Not mSkip Then mModule.AddToken Kind, Text, Suffix, mLine
+    If Not mSkip Then mModule.AddToken Kind, Text, Suffix, mLine, mStart - mLineAt + 1
     mAtLineStart = (Kind = TK_NEWLINE)
 End Sub
 

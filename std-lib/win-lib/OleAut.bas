@@ -241,10 +241,15 @@ Public Function OleOpen(ByVal File As String) As LongLong
     If GetFileAttributesW(StrPtr(path)) <> -1 Then OleOpen = LoadLibraryW(StrPtr(path))
 End Function
 
+#If DebugBuild Then
+Private Declare Function WaitForInputIdle Lib "user32" (ByVal hProcess As LongPtr, ByVal dwMilliseconds As Long) As Long
+Private ServersStarted As String             ' in a debug build: "|file|" of those this program has started
+#End If
+
 ' The ActiveX EXE File beside the program, whose class Clsid, or the one called Class, is wanted: started when it does not run yet, gives its
 ' class factory. &H80040154: there is no such program or class.
 Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Factory As LongLong) As Long
-    Dim path As String, id As Guid, g As Guid, h(0 To 2) As LongLong, si(0 To 12) As LongLong, line As String, since As LongLong, code As Long, hr As Long
+    Dim path As String, id As Guid, g As Guid, h(0 To 2) As LongLong, si(0 To 12) As LongLong, line As String, since As LongLong, code As Long, hr As Long, follow As Boolean
     OleServer = &H80040154
     path = SysExePath()
     If StrComp(Mid$(path, InStrRev(path, "\") + 1), File, vbTextCompare) = 0 Then Exit Function      ' (itself)
@@ -255,12 +260,26 @@ Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Cls
         Clsid = VarPtr(id)
     End If
     g.Lo = 1: g.Hi = IID_TAIL
-    hr = CoGetClassObject(Clsid, 4, 0, VarPtr(g), VarPtr(Factory))        ' (it runs already, or is registered)
-    If hr >= 0 Then OleServer = hr: Exit Function
+#If DebugBuild Then
+    ' (a debugger can only follow what this program has started itself: Windows would start it without the debugger's name)
+    follow = (Environ$("UBE_DEBUG") <> "" And InStr(ServersStarted, "|" & LCase$(File) & "|") = 0)
+#End If
+    If Not follow Then
+        hr = CoGetClassObject(Clsid, 4, 0, VarPtr(g), VarPtr(Factory))        ' (it runs already, or is registered)
+        If hr >= 0 Then OleServer = hr: Exit Function
+    End If
     line = """" & path & """ -Embedding"
     si(0) = 104
     If CreateProcessW(StrPtr(path), StrPtr(line), 0, 0, 0, 0, 0, 0, VarPtr(si(0)), VarPtr(h(0))) = 0 Then Exit Function
     code = CloseHandle(h(1))
+#If DebugBuild Then
+    If follow Then
+        ' (it may stand in a break for as long as the user likes)
+        ServersStarted = ServersStarted & "|" & LCase$(File) & "|"
+        Do While WaitForInputIdle(h(0), 100) = 258
+        Loop
+    End If
+#End If
     since = SysMilliseconds()
     Do
         hr = CoGetClassObject(Clsid, 4, 0, VarPtr(g), VarPtr(Factory))

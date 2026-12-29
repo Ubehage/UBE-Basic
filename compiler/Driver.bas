@@ -421,6 +421,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     If (Proj.RefCount > 0 Or Proj.HostCount > 0 Or mFar <> "" Or Not Server Is Nothing) And Diag.Count = 0 Then AddReferences Proj, mods, n, comp, Diag, Linux, Folder, ShowIn, Whole, Server
     If Diag.Count = 0 Then comp.CheckModuleNames Diag
     If Diag.Count = 0 Then comp.CollectDeclarations Diag
+    If Diag.Count = 0 And Debugging Then comp.AddDeclareCalls
     If Diag.Count = 0 Then comp.DropQualifiers
     If Diag.Count = 0 Then comp.FindBases Diag
     If Diag.Count = 0 Then comp.AddImplicits Diag

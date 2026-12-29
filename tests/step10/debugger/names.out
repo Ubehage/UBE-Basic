@@ -1,0 +1,131 @@
+> startinto $prog
+  [step] NamesMain.Main, line 23
+> into
+  [step] NamesMain.Main, line 25
+> into
+  [step] NamesMain.Main, line 25 column 12
+> into
+  [step] NamesMain.Main, line 25 column 23
+> into
+  [step] NamesMain.Main, line 26
+> ? n
+  =  20 
+> into
+  [step] NamesMain.Main, line 26 column 19
+> into
+  [step] NamesMain.Main, line 26 column 30
+> into
+  [step] NamesMain.Main, line 27
+> into
+  [step] NamesMain.Main, line 27 column 21
+> into
+  [step] NamesMain.Main, line 27 column 32
+> into
+  [step] NamesMain.Main, line 27 column 21
+> ? n
+  =  24 
+> next 25 12
+  next is NamesMain.Main, line 25 column 12
+> stack
+  NamesMain | Main | 25 | 12
+> over
+  [step] NamesMain.Main, line 25 column 23
+> ? n
+  =  25 
+> say As New
+  As New
+> locals
+  + NamesMain =  : NamesMain
+    one = Nothing : Thing
+  + many =  : Thing(1 to 3)
+  + p =  : Pair
+    n = 25 : Long
+    m = 2 : Long
+    any1 = Nothing : Object
+> runto NamesMain 32
+  Debug.Print: a Thing is made
+  [cursor] NamesMain.Main, line 32
+> ? one.Number
+  =  3 
+> ? .Number
+  = Run-time error '438': Pair has no field number
+> ? .A; .B; !x
+  = Run-time error '13': Type mismatch
+> do .A = 40: .B = "forty"
+> ? .A + 1; .B; p.A
+  =  41 forty 40 
+> ? many(2).Number
+  Debug.Print: a Thing is made
+  =  100 
+> do many(2).Number = 8
+> ? many(2).Twice; Shared.Number
+  Debug.Print: a Thing is made
+  =  16  100 
+> locals
+  + NamesMain =  : NamesMain
+  + one =  : Thing/Thing
+  + many =  : Thing(1 to 3)
+  + p =  : Pair
+    n = 5 : Long
+    m = 3 : Long
+    any1 = Nothing : Object
+> runto NamesMain 35
+  [cursor] NamesMain.Main, line 35
+> ? .Number; .Word("first"); one!first; !first; one("first")
+  =  3 a worda worda worda word
+> do .Keep "another", "second"
+> ? !second
+  = another
+> value .Twice
+    .Twice = 6 : Long
+> watch .Number
+  number 1
+> watches
+  1 | 0 | * | * | .Number | 3 | Long | 0
+> runto NamesMain 39
+  [cursor] NamesMain.Main, line 39
+> ? .Twice; .Number; !second
+  =  6  3 another
+> say New and TypeOf
+  New and TypeOf
+> do Set any1 = New Thing
+  Debug.Print: a Thing is made
+> ? any1.Number; any1 Is one
+  =  100 False
+> ? New Thing Is Nothing
+  Debug.Print: a Thing is made
+  = False
+> ? TypeOf any1 Is Thing; TypeOf any1 Is Shape; TypeOf any1 Is Object; TypeOf any1 Is Collection
+  = TrueTrueTrueFalse
+> do Set any1 = New Collection
+> do any1.Add 5
+> ? any1.Count; TypeOf any1 Is Collection; TypeOf any1 Is Thing; Not TypeOf any1 Is Thing
+  =  1 TrueFalseTrue
+> ? TypeOf any1 Is Nonsense
+  = Run-time error '13': nonsense is not known here
+> ? TypeOf n Is Thing
+  = Run-time error '424': Object required
+> ? New Nonsense
+  = Run-time error '429': New cannot make a nonsense here
+> do Set any1 = one
+> say Declares
+  Declares
+> ? AbsOf(-12); TextLength("hello"); LengthAt("hello you")
+  =  12  5  9 
+> do n = 77
+> do CopyBytes m, n, 4
+> ? m
+  =  77 
+> do CopyBytes m, 5&, 4
+> ? m
+  =  5 
+> do CopyBytes ByVal VarPtr(m), ByVal VarPtr(n), 4
+> ? m
+  =  77 
+> ? VarPtr(n) = VarPtr(m); StrPtr("a") = 0; ObjPtr(one) = ObjPtr(any1)
+  = FalseFalseTrue
+> ? App.EXEName
+  = Names
+> go
+  Debug.Print:  7  4  7 
+  [ended] exit code 0

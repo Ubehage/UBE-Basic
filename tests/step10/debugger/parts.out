@@ -44,14 +44,14 @@
 > into
   [step] Adder.Add, line 16
 > into
-  [step] Adder.Add, line 16
+  [step] Adder.Add, line 16 column 23
 > into
   [step] Hearing.Source_Passed, line 11
 > into
   [step] Hearing.Source_Passed, line 12
 > stack
   Hearing | Source_Passed | 12
-  Adder | Add | 16
+  Adder | Add | 16 | 23
   PartsMain | Main | 11
 > locals
   + Me =  : Hearing/Hearing
@@ -118,14 +118,14 @@
   [breakpoint] FDebug.Press_Click, line 40
 > stack
   FDebug | Press_Click | 40
-  FDebug | Tick_Timer | 46
+  FDebug | Tick_Timer | 46 | 24
 > do Press_Click
   [breakpoint] FDebug.Press_Click, line 40
   (held up)
 > stack
   FDebug | Press_Click | 40
   FDebug | Press_Click | 40
-  FDebug | Tick_Timer | 46
+  FDebug | Tick_Timer | 46 | 24
 > go
   (the held up statement is finished; it stands at FDebug.Press_Click, line 40)
 > go

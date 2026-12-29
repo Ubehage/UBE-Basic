@@ -5,7 +5,8 @@ Attribute VB_Name = "DebugTalk"
 '   procedure it called left behind (1: the debugger has seen that error, 2: the error of a class, for the line that called it),
 '   +24 Me, +32 the address of its error mode (0: it has none), +40 of "a handler runs", +48 1 or 2 for its caller's +20,
 '   +56 how deep it is, +64 the addresses of its variables.
-'   The program's table: +0 the map, +8 its size, +16 the number of modules, +24 their tables.
+'   The program's table: +0 the map, +8 its size, +16 the number of modules, +24 their tables, +32 the constants,
+'   +40 what the Immediate window can use of std-lib (CodeGen.WriteDebugGlobals).
 Option Explicit
 
 Public Const DF_AT As Long = 16
@@ -21,9 +22,9 @@ Public Const DP_MODULE As Long = 8           ' a procedure's table: +0 its name
 Public Const DP_VARCOUNT As Long = 32
 Public Const DP_VARS As Long = 40
 Private Const DP_COUNT As Long = 16
-Private Const DP_STATEMENTS As Long = 24     ' for each its line, and 1 it can stop there + 2 first of the line + 256 * its block
+Private Const DP_STATEMENTS As Long = 24     ' for each its line, 1 it can stop there + 2 first of the line + 256 * its block, and its column (0: the first)
 Private Const DP_FLAGS As Long = 48          ' 1 an event's procedure, 2 of a class, 4 a Function
-Private Const DP_BLOCKS As Long = 56
+Private Const DP_BLOCKS As Long = 56         ' for each the one around it, and 1 a With, 2 a SyncLock
 
 Public Const DM_FLAGS As Long = 32           ' a module's table: +0 its name, +8 its file; 1 a class, 2 a form
 Private Const DM_MAP As Long = 16
@@ -36,8 +37,9 @@ Private Const MAP_OVER As Long = 3            ' another part has stopped: a step
 Private Const MAP_THREAD As Long = 4          ' for the two wishes below, and
 Private Const MAP_FRAME As Long = 8           ' the frame a step began in
 ' What stands in the byte MAP_BREAK: 1 break, and between the parts of a program (it and its DLLs):
-Private Const WISH_STEP As Long = 2           ' a step of MAP_THREAD ends in a frame older than MAP_FRAME
+Private Const WISH_STEP As Long = 2           ' a step of MAP_THREAD (0: any) ends in a frame older than MAP_FRAME
 Private Const WISH_HOLD As Long = 4           ' another part has stopped: every thread but MAP_THREAD waits
+Private Const WISH_QUIET As Long = 8          ' the debugger works something out in another process: nothing stops here
 
 Private Const STEP_INTO As Long = 1
 Private Const STEP_OVER As Long = 2
@@ -137,7 +139,31 @@ Public Sub DebugLeave(ByVal F As LongLong, ByVal Failed As Long)
 End Sub
 
 Private Function Statement(ByVal F As LongLong, ByVal At As Long) As LongLong
-    Statement = MemLongLong(MemLongLong(F + 8) + DP_STATEMENTS) + 8 * CLngLng(At)
+    Statement = MemLongLong(MemLongLong(F + 8) + DP_STATEMENTS) + 12 * CLngLng(At)
+End Function
+
+Private Function DebugColumn(ByVal F As LongLong) As Long
+    If F <> 0 Then DebugColumn = MemLong(Statement(F, MemLong(F + DF_AT)) + 8)
+End Function
+
+' The number of the With block around the statement that F is at, or around block After; 0: there is none.
+Public Function DebugWith(ByVal F As LongLong, ByVal After As Long) As Long
+    Dim b As LongLong
+    b = MemLongLong(MemLongLong(F + 8) + DP_BLOCKS)
+    If After = 0 Then DebugWith = MemLong(Statement(F, MemLong(F + DF_AT)) + 4) \ 256 Else DebugWith = MemLong(b + 8 * After)
+    Do While DebugWith <> 0
+        If MemLong(b + 8 * DebugWith + 4) = 1 Then Exit Function
+        DebugWith = MemLong(b + 8 * DebugWith)
+    Loop
+End Function
+
+' The record of what std-lib gives the Immediate window under the name Low (lower case): +8 its kind, +16, +24. 0: nothing.
+Public Function DebugGlobal(ByVal Low As String) As LongLong
+    Dim t As LongLong, k As LongLong
+    t = MemLongLong(Program + 40)
+    For k = 0 To MemLongLong(t) - 1
+        If DebugText(MemLongLong(t + 8 + 32 * k)) = Low Then DebugGlobal = t + 8 + 32 * k: Exit Function
+    Next
 End Function
 
 Public Function DebugLine(ByVal F As LongLong) As Long
@@ -206,6 +232,7 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
         If MemLong(Map + MAP_THREAD) = SysThreadId() Then Exit Do
         SysDebugWait
     Loop
+    If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
     Enter
     If State <> 2 Then Leave: Exit Function
     If SkipFrame = F And SkipAt = MemLong(F + DF_AT) Then
@@ -227,7 +254,7 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
         why = "breakpoint"
     ElseIf (b And 2) <> 0 Then
         why = "cursor"
-    ElseIf wish = WISH_STEP And MemLong(Map + MAP_THREAD) = SysThreadId() And F > MemLongLong(Map + MAP_FRAME) Then
+    ElseIf wish = WISH_STEP And (MemLong(Map + MAP_THREAD) = 0 Or MemLong(Map + MAP_THREAD) = SysThreadId()) And F > MemLongLong(Map + MAP_FRAME) Then
         why = "step"
     ElseIf StepMode <> 0 And StepThread = SysThreadId() Then
         If StepMode = STEP_INTO Then
@@ -264,6 +291,7 @@ End Function
 Public Function DebugFault(ByVal F As LongLong, ByVal P As LongLong, ByVal Status As Long) As Long
     Dim mode As Long, e As ErrBox, n As Long, text As String, was As LongLong
     If Status <> 1 Or State <> 2 Or DebugQuiet <> 0 Then Exit Function
+    If MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
     If MemLong(F + DF_LEFT) = 1 Then MemLongLong(F + DF_TELL) = 1: Exit Function
     mode = MemByte(Map + MAP_ERRORS)
     MemLongLong(F + DF_TELL) = 1
@@ -311,7 +339,7 @@ End Function
 Public Function DebugHalt(ByVal F As LongLong, ByVal P As LongLong, ByVal Why As Long) As Long
     If State <> 2 Then Exit Function
     DebugHalt = -2
-    If DebugQuiet <> 0 Then Exit Function
+    If DebugQuiet <> 0 Or MemByte(Map + MAP_BREAK) = WISH_QUIET Then Exit Function
     Enter
     If State = 2 Then DebugHalt = Stopped(F, IIf(Why = 0, "stop", "assert"), 0, "", 2)
     Leave
@@ -334,7 +362,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
     StepMode = 0
     SkipFrame = 0
     If What = 2 Then Stopped = -2
-    If Not Tell("stop" & vbTab & Why & vbTab & Position(F) & vbTab & CStr(Owner) & vbTab & CStr(Number) & vbTab & DebugField(Text) & vbTab & CStr(F)) Then GoTo Gone
+    If Not Tell("stop" & vbTab & Why & vbTab & Position(F) & vbTab & CStr(Owner) & vbTab & CStr(Number) & vbTab & DebugField(Text) & vbTab & CStr(F) & vbTab & CStr(DebugColumn(F))) Then GoTo Gone
     Do
         If Not SysDebugReceive(Pipe, cmd) Then GoTo Gone
         w = Split(cmd & vbTab & vbTab & vbTab, vbTab)
@@ -346,7 +374,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         Case "pass": What = 0: Exit Do
         Case "end": Stopped = -1: Exit Do
         Case "next"
-            If What <> 3 Then n = NextAt(F, CLng(w(1))) Else n = 0
+            If What <> 3 Then n = NextAt(F, CLng(w(1)), Val(w(2))) Else n = 0
             If n > 0 Then
                 target = n
                 MemLong(F + DF_AT) = n
@@ -398,13 +426,13 @@ Private Sub ClearMap()
     Next
 End Sub
 
-' The statement on line Line that Set Next Statement may go to: 0 none, -1 it is in another block.
-Private Function NextAt(ByVal F As LongLong, ByVal Line As Long) As Long
+' The statement on line Line, at its column Col (0: the first), that Set Next Statement may go to: 0 none, -1 it is in another block.
+Private Function NextAt(ByVal F As LongLong, ByVal Line As Long, ByVal Col As Long) As Long
     Dim p As LongLong, r As LongLong, k As Long
     p = MemLongLong(F + 8)
     For k = 1 To MemLongLong(p + DP_COUNT)
         r = Statement(F, k)
-        If MemLong(r) = Line And (MemLong(r + 4) And 1) <> 0 Then Exit For
+        If MemLong(r) = Line And (MemLong(r + 4) And 1) <> 0 And (Col = 0 Or MemLong(r + 8) = Col) Then Exit For
     Next
     If k > MemLongLong(p + DP_COUNT) Then Exit Function
     If Not MayGo(MemLongLong(p + DP_BLOCKS), MemLong(Statement(F, MemLong(F + DF_AT)) + 4) \ 256, MemLong(r + 4) \ 256) Then NextAt = -1: Exit Function
@@ -548,7 +576,7 @@ Private Function Position(ByVal F As LongLong) As String
     Position = ModuleName(F) & vbTab & ProcName(F) & vbTab & CStr(DebugLine(F))
 End Function
 
-' Parted: with the part's card as a fourth field.
+' Module, procedure, line, column; Parted: with the part's card as a fifth field.
 Private Function StackText(ByVal Thread As String, ByVal Parted As Boolean) As String
     Dim at() As LongLong, owned() As LongLong, n As Long, k As Long, id As Long
     id = Val(Thread)
@@ -556,7 +584,7 @@ Private Function StackText(ByVal Thread As String, ByVal Parted As Boolean) As S
     n = AllFrames(id, at, owned)
     StackText = "stack"
     For k = 0 To n - 1
-        StackText = StackText & vbLf & Position(at(k))
+        StackText = StackText & vbLf & Position(at(k)) & vbTab & CStr(DebugColumn(at(k)))
         If Parted Then StackText = StackText & vbTab & CStr(owned(k))
     Next
 End Function
@@ -614,7 +642,7 @@ Private Sub Connect(ByVal P As LongLong)
     If Pipe = 0 Then State = 1: Leave: Exit Sub
     Program = P
     Card(0) = VarPtr(ListId(0)): Card(1) = VarPtr(ListTop(0)): Card(2) = VarPtr(ListCount): Card(3) = VarPtr(Map): Card(4) = AddressOf DebugRelay
-    text = "hello" & vbTab & CStr(SysDebugProcess()) & vbTab & CStr(MemLongLong(P + 8)) & vbTab & CStr(VarPtr(Card(0)))
+    text = "hello" & vbTab & CStr(SysDebugProcess()) & vbTab & CStr(MemLongLong(P + 8)) & vbTab & CStr(VarPtr(Card(0))) & vbTab & IIf(InStr(1, Command$, "-Embedding", vbTextCompare) > 0, "server", "")
     For k = 0 To MemLongLong(P + 16) - 1
         m = DebugModule(k)
         text = text & vbLf & DebugField(DebugText(MemLongLong(m))) & vbTab & DebugField(DebugText(MemLongLong(m + 8))) & vbTab & CStr(MemLongLong(m + DM_MAP)) & vbTab & _

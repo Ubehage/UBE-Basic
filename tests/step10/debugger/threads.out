@@ -35,12 +35,12 @@
   Debug.Print: roundsTrue 1 
 > pause
 > wait
-  [break] Threads.Endless, line 56
+  [break] Threads.Endless, line 56 column 9
 > stack
-  Threads | Endless | 56
+  Threads | Endless | 56 | 9
   Threads | Main | 27
 > ? n
-  =  1 
+  =  0 
 > do leave = True
 > runto Threads 26
   Debug.Print: out of the loop

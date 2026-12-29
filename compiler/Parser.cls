@@ -1310,6 +1310,7 @@ End Function
 
 Private Function ParseStatement() As Long
     Dim n As Long, w As String, bad As Boolean
+    m.StartCol = m.TokCol(P)
     ' a line number or a label
     If Kind() = TK_LINENUMBER Then
         n = m.NewNode(ND_LABEL, TokLine())
@@ -1945,13 +1946,14 @@ Private Function ParseOnGoTo() As Long
     ParseOnGoTo = n
 End Function
 
-' The line the block of the statement N ends at, for the debugger (Text3 of N).
+' Where the block of the statement N ends, for the debugger (Text3 of N).
 Private Sub NoteEnd(ByVal N As Long)
-    m.Text3(N) = CStr(TokLine())
+    m.Text3(N) = TokLine() & ":" & m.TokCol(P)
 End Sub
 
 Private Function ParseIf() As Long
     Dim n As Long, cond As Long
+    m.StartCol = m.TokCol(P)
     n = m.NewNode(ND_IF, TokLine())
     Advance ' If or ElseIf
     m.A(n) = ParseExpr()
@@ -1997,6 +1999,7 @@ Private Function ParseLineStatements() As Long
         Else
             If Kind() = TK_INTEGER Or Kind() = TK_LINENUMBER Then
                 ' If x Then 100: a GoTo
+                m.StartCol = m.TokCol(P)
                 s = m.NewNode(ND_GOTO, TokLine())
                 m.Text(s) = m.TokText(P)
                 Advance
@@ -2089,6 +2092,7 @@ Private Function ParseSelect() As Long
         End If
         If Not IsWord("case") Then Fail "expected Case or End Select": Exit Function
         If sawElse Then Fail "Case Else must be the last Case": Exit Function
+        m.StartCol = m.TokCol(P)
         cs = m.NewNode(ND_CASE, TokLine())
         Advance ' Case
         If AcceptWord("else") Then

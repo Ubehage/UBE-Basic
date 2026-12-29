@@ -1,0 +1,101 @@
+> break GlobalsMain 9
+> start $prog
+  [breakpoint] GlobalsMain.Main, line 9
+> modules
+  GlobalsMain
+  FHost
+  FOther
+> ? Forms.Count; Forms(0).Name
+  =  1 FHost
+> do Load FOther
+  Debug.Print: FOther is loaded
+> ? Forms.Count; Forms(1).Caption
+  =  2 Other
+> do Unload FOther
+  Debug.Print: FOther is unloaded
+> ? Forms.Count
+  =  1 
+> ? FOther.Caption
+  Debug.Print: FOther is loaded
+  = Other
+> ? Forms.Count
+  =  2 
+> do Unload FOther
+  Debug.Print: FOther is unloaded
+> do Load FHost.Field(1)
+> ? FHost.Field.Count; FHost.Field(1).Text; FHost.Field(1).Visible
+  =  2 zeroFalse
+> do FHost.Field(1).Top = 1400: FHost.Field(1).Visible = True: FHost.Field(1).Text = "one"
+> do Unload FHost.Field(1)
+> ? FHost.Field.Count
+  =  1 
+> do Load FHost.Field(0)
+  = Run-time error '360': Object already loaded
+> ? TypeOf FHost.Field(0) Is TextBox; TypeOf FHost.Field(0) Is Label; TypeOf FHost Is Form; TypeOf FHost Is FOther; TypeOf FHost Is Control
+  = TrueFalseTrueFalseFalse
+> ? App.Title; Screen.TwipsPerPixelX > 0; Screen.MousePointer
+  = GlobalsTrue 0 
+> do Clipboard.Clear: Clipboard.SetText "copied"
+> ? Clipboard.GetText
+  = copied
+> ? New Collection Is Nothing; DoEvents
+  = False 1 
+> ? FHost!Box.Total
+  =  0 
+> into
+  [step] Counter.Count, line 33
+> into
+  [step] Counter.Count, line 34
+> stack
+  Counter | Count | 34
+  GlobalsMain | Main | 9
+> locals
+  + Me =  : Counter/Counter
+    By = 2 : Long
+> open Me
+    mTotal = 0 : Long
+    More =  : CommandButton/CommandButton
+> over
+  [step] Counter.Count, line 35
+> over
+  [step] Counter.Count, line 36
+> into
+  [step] FHost.Box_Counted, line 35
+> stack
+  FHost | Box_Counted | 35
+  Counter | Count | 36
+  GlobalsMain | Main | 9
+> out
+  [step] Counter.Count, line 37
+> stack
+  Counter | Count | 37
+  GlobalsMain | Main | 9
+> break Counter 30
+> do More_Click
+  [breakpoint] Counter.More_Click, line 30
+  (held up)
+> go
+  (the held up statement is finished; it stands at Counter.Count, line 37)
+> ? Heard; Me.Total
+  = Run-time error '1000': Heard is not known here
+> break Counter 34
+> go
+  [breakpoint] Counter.Count, line 34
+> stack
+  Counter | Count | 34
+  GlobalsMain | Main | 10
+> ? mTotal; By
+  =  3  3 
+> ? More.Caption
+  = 3
+> do mTotal = 50
+> clear Counter 34
+> run
+> sleep 500
+> pause
+> wait
+  [break] ., line 0
+> ? Heard; FHost.Box.Total
+  =  53  53 
+> end
+  [ended] exit code 0

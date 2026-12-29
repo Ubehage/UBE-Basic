@@ -19,5 +19,10 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `threads.txt` | Threads | several threads: a step stays on its thread, the others wait, Break in a loop |
 | `parts.txt` | Parts, `part/DebugPart` | a DLL made with `-debug`: one call stack over both, steps into and out of it, events; a form with a Timer |
 | `idle.txt` | Idle | Break while the program waits for an event |
+| `names.txt` | Names | several statements on one line, `New`, `TypeOf`, `As New` variables, `.Name` and `!Name` in With blocks, Declares |
+| `params.txt` | Params | parameters that have the name of a function: which of the two is meant |
+| `globals.txt` | Globals, `box/DebugBox` | `Load`, `Unload`, `Forms`, `App`, `Screen`, `Clipboard`, a new element of a control array; steps into a control made with `-debug` |
+| `far.txt` | FarUse, `far/DebugFar` | an ActiveX EXE that the program starts: steps into it and back, a breakpoint in it (Windows only) |
 
-`part/DebugPart.ube` is built first (`-debug`, to `part/DebugPart.dll`, on Linux `part/DebugPart.so`), and the DLL lies beside the program when it runs.
+The parts are built first, with `-debug`, and lie beside the program when it runs: `part/DebugPart.ube` to `part/DebugPart.dll` (on Linux
+`part/DebugPart.so`), `box/DebugBox.vbp` to `DebugBox.ocx` in this folder (`DebugBox.so`), `far/DebugFar.vbp` to `far/DebugFar.exe`.

@@ -60,6 +60,9 @@ Public ComRoot As Boolean         ' of it the module that others call: all of it
 Public ComFile As String          ' the name of the library's file: the program finds a component beside itself without the registry
 Public MadeToken As Long          ' and the first token and the first node of what was made
 Public FirstMade As Long
+Public StartCol As Long           ' the column of the statement that is parsed
+Private mCol() As Long
+Private mTokCol() As Long
 Private mMadeLine() As Long       ' the lines of the header those lines come from
 
 Private mNotes As String          ' of a class that others see: what its attributes tell about its members (AddNote)
@@ -91,6 +94,7 @@ Private mDefType(0 To 25) As Long ' the type that DefInt A-Z and its kin give a 
 Private Sub Class_Initialize()
     ReDim mTokKind(0 To 1023): ReDim mTokText(0 To 1023): ReDim mTokSuffix(0 To 1023)
     ReDim mTokLine(0 To 1023): ReDim mTokBracket(0 To 1023)
+    ReDim mTokCol(0 To 1023): ReDim mCol(0 To 1023)
     ReDim mKind(0 To 1023): ReDim mLine(0 To 1023): ReDim mText(0 To 1023)
     ReDim mText2(0 To 1023): ReDim mText3(0 To 1023)
     ReDim mA(0 To 1023): ReDim mB(0 To 1023): ReDim mC(0 To 1023): ReDim mD(0 To 1023)
@@ -172,13 +176,13 @@ End Function
 
 ' ---- Tokens ----
 
-Public Sub AddToken(ByVal Kind As Long, ByVal Text As String, ByVal Suffix As String, ByVal LineNo As Long)
+Public Sub AddToken(ByVal Kind As Long, ByVal Text As String, ByVal Suffix As String, ByVal LineNo As Long, ByVal Col As Long)
     If mTokCount > UBound(mTokKind) Then
         Dim n As Long
         n = UBound(mTokKind) * 2 + 1
         ReDim Preserve mTokKind(0 To n): ReDim Preserve mTokText(0 To n)
         ReDim Preserve mTokSuffix(0 To n): ReDim Preserve mTokLine(0 To n)
-        ReDim Preserve mTokBracket(0 To n)
+        ReDim Preserve mTokBracket(0 To n): ReDim Preserve mTokCol(0 To n)
     End If
     If CodeLines > 0 And LineNo > CodeLines Then
         If MadeToken = 0 Then MadeToken = mTokCount
@@ -188,6 +192,7 @@ Public Sub AddToken(ByVal Kind As Long, ByVal Text As String, ByVal Suffix As St
     mTokText(mTokCount) = Text
     mTokSuffix(mTokCount) = Suffix
     mTokLine(mTokCount) = LineNo
+    mTokCol(mTokCount) = Col
     mTokCount = mTokCount + 1
 End Sub
 
@@ -232,6 +237,10 @@ Public Property Get TokSuffix(ByVal i As Long) As String
     TokSuffix = mTokSuffix(i)
 End Property
 
+Public Property Get TokCol(ByVal i As Long) As Long
+    TokCol = mTokCol(i)
+End Property
+
 Public Property Get TokLine(ByVal i As Long) As Long
     TokLine = mTokLine(i)
 End Property
@@ -242,6 +251,7 @@ Public Function NewNode(ByVal Kind As Long, ByVal LineNo As Long) As Long
     If mNodeCount > UBound(mKind) Then
         Dim n As Long
         n = UBound(mKind) * 2 + 1
+        ReDim Preserve mCol(0 To n)
         ReDim Preserve mKind(0 To n): ReDim Preserve mLine(0 To n): ReDim Preserve mText(0 To n)
         ReDim Preserve mText2(0 To n): ReDim Preserve mText3(0 To n)
         ReDim Preserve mA(0 To n): ReDim Preserve mB(0 To n): ReDim Preserve mC(0 To n)
@@ -250,6 +260,7 @@ Public Function NewNode(ByVal Kind As Long, ByVal LineNo As Long) As Long
     End If
     mKind(mNodeCount) = Kind
     mLine(mNodeCount) = LineNo
+    mCol(mNodeCount) = StartCol
     NewNode = mNodeCount
     mNodeCount = mNodeCount + 1
 End Function
@@ -266,6 +277,11 @@ Public Sub MakeMe(ByVal i As Long, ByVal Base As Boolean)
     If Base Then Flags(i) = 1
 End Sub
 
+' Node i, an assignment, becomes a Set.
+Public Sub MakeSet(ByVal i As Long)
+    mKind(i) = ND_SET
+End Sub
+
 ' Node i, a name, becomes Me.Name.
 Public Sub MakeOfMe(ByVal i As Long)
     Dim x As Long
@@ -277,6 +293,15 @@ End Sub
 
 Public Property Get Kind(ByVal i As Long) As Long
     Kind = mKind(i)
+End Property
+
+' The column where the statement of node i starts, for the debugger, and with the line, "line:column".
+Public Property Get NodeCol(ByVal i As Long) As Long
+    NodeCol = mCol(i)
+End Property
+
+Public Property Get NodePlace(ByVal i As Long) As String
+    NodePlace = mLine(i) & ":" & mCol(i)
 End Property
 
 Public Property Get NodeLine(ByVal i As Long) As Long

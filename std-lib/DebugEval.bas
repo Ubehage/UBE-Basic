@@ -1,8 +1,8 @@
 Attribute VB_Name = "DebugEval"
 ' Expressions and statements that the debugger asks for, worked out in the program with the names of a frame (DebugTalk;
 ' compiler/DESIGN.md "The debugger"), and the rows of the Locals window. A record of a variable (CodeGen.DebugEntry), DV_BYTES long:
-' +0 name, +8 type as it is written, +16 its type word (of an array that of the elements), +24 dimensions (0 no array, -1 without bounds of
-' its own), +32 the type info of a Type or class, +40 n of a String * n, +48 the bytes of an element, +56 the bounds (lower, upper),
+' +0 name (".number": what the With block of that number holds), +8 type as it is written, +16 its type word (of an array that of the elements), +24 dimensions (0 no array, -1 without bounds of
+' its own), +32 the type info of a Type or class, +40 n of a String * n or what makes the object of an As New variable, +48 the bytes of an element, +56 the bounds (lower, upper),
 ' +64 the address, or 0 and +72 the place in the object, Type or thread block, +80 DV_ flags, +88 the kind of the elements.
 Option Explicit
 
@@ -22,6 +22,8 @@ Private Const DV_THREAD As Long = 1
 Private Const DV_CONST As Long = 2
 Private Const DV_PRIVATE As Long = 4
 Private Const DV_INLINE As Long = 8
+Private Const DV_NEW As Long = 16
+Private Const DV_HELD As Long = 128
 
 Private Const DM_VARCOUNT As Long = 40
 Private Const DM_VARS As Long = 48
@@ -31,6 +33,11 @@ Private Const DM_TYPECOUNT As Long = 72
 Private Const DM_TYPES As Long = 80          ' type info, name, number of fields, their records
 Private Const DM_CLASS As Long = 88
 Private Const DM_SELF As Long = 104          ' where the object of a predeclared class is
+Private Const DM_NEW As Long = 112           ' what makes an object of the class (0: New does not)
+
+Private Const LR_METHOD As Long = 24         ' in the record of a procedure for Late: its use as a Sub or Function, there the number of parameters and their names
+Private Const LD_PARAMS As Long = 8
+Private Const LD_NAMES As Long = 32
 
 Private Const AD_DIMS As Long = 0
 Private Const AD_BOUNDS As Long = 56
@@ -38,6 +45,7 @@ Private Const AD_BOUNDS As Long = 56
 Private Const VT_STRING As Long = 8
 Private Const VT_OBJECT As Long = 9
 Private Const VT_VARIANT As Long = 12
+Private Const VT_LONGLONG As Long = 20
 Private Const VT_RECORD As Long = 36
 Private Const VT_ARRAY As Long = 8192
 Private Const VT_BYREF As Long = 16384
@@ -47,6 +55,7 @@ Private Const LK_READ As Long = 3
 Private Const LK_LET As Long = 4
 Private Const LK_SET As Long = 8
 
+Private Const BY_VALUE As Long = 5           ' in the unused half of the type word of an argument: it was given with ByVal
 Private Const MOST_ARGS As Long = 32
 Private Const MOST_ROWS As Long = 500        ' elements of an array in one answer
 
@@ -70,6 +79,7 @@ Private Type Reader
     Kind As Long                             ' TK_
     Word As String
     Frame As LongLong
+    Outer As Boolean                         ' the name at hand is no variable: only what can be called is looked for
 End Type
 Private Const TK_END As Long = 0
 Private Const TK_NUMBER As Long = 1
@@ -89,7 +99,8 @@ Private Type Place
     Arr As LongLong                          ' a descriptor made for an array in a Type
     Name As String                           ' a member of Obj, or a procedure of the module Table: not called yet
     Obj As LongLong
-    Table As LongLong
+    Table As LongLong                        ' (of PL_GLOBAL the procedure's record)
+    Maker As LongLong                        ' of an As New variable: makes its object
 End Type
 Private Const PL_NONE As Long = 0
 Private Const PL_VALUE As Long = 1
@@ -99,6 +110,7 @@ Private Const PL_PROCEDURE As Long = 4
 Private Const PL_FUNCTION As Long = 5
 Private Const PL_MODULE As Long = 6
 Private Const PL_ERR As Long = 7             ' the member Name of Err
+Private Const PL_GLOBAL As Long = 8          ' a procedure of std-lib's (Load)
 
 Private Const TB_ERRBYTES As Long = 48       ' the program's Err is there in the thread block (Runtime),
 Private Const TB_ERL As Long = 44            ' and Erl
@@ -273,6 +285,14 @@ End Sub
 Private Sub Operand(R As Reader, ByVal Out As LongLong)
     Dim v As Variant, w As String, p As Place
     w = LCase$(R.Word)
+    If AtOp(R, ".") Or AtOp(R, "!") Then
+        InWith R, p
+        Follow R, p
+        ValueOf R, p, VarPtr(v)
+        LetGo p
+        VarMove Out, VarPtr(v)
+        Exit Sub
+    End If
     Select Case R.Kind
     Case TK_NUMBER: v = NumberOf(R.Word): NextWord R
     Case TK_STRING: v = R.Word: NextWord R
@@ -293,6 +313,8 @@ Private Sub Operand(R As Reader, ByVal Out As LongLong)
         Case "nothing": Set v = Nothing: NextWord R
         Case "null": v = Null: NextWord R
         Case "empty": NextWord R
+        Case "new": NextWord R: MakeNew R, VarPtr(v)
+        Case "typeof": NextWord R: v = TypeOfIs(R)
         Case Else
             Chain R, p
             ValueOf R, p, VarPtr(v)
@@ -345,6 +367,63 @@ Private Function NumberOf(ByVal Word As String) As Variant
     End If
 End Function
 
+' New Class: Out (which holds nothing) gets the object.
+Private Sub MakeNew(R As Reader, ByVal Out As LongLong)
+    Dim low As String, m As LongLong, maker As LongLong, o As LongLong
+    low = ClassWord(R)
+    m = ModuleNamed(low)
+    If m <> 0 Then
+        maker = MemLongLong(m + DM_NEW)
+    Else
+        m = DebugGlobal(low)
+        If m <> 0 Then If MemLongLong(m + 8) = 3 Then maker = MemLongLong(m + 24)
+    End If
+    If maker = 0 Then Err.Raise 429, , "New cannot make a " & low & " here"
+    ObjDefault maker, VarPtr(o), 0
+    MemLongLong(Out + 8) = o
+    MemLongLong(Out) = VT_OBJECT
+End Sub
+
+' The name of a class, in lower case; of Library.Class the class.
+Private Function ClassWord(R As Reader) As String
+    Do
+        If R.Kind <> TK_NAME Then Syntax "expected the name of a class"
+        ClassWord = LCase$(R.Word)
+        NextWord R
+        If Not AtOp(R, ".") Then Exit Do
+        NextWord R
+    Loop
+End Function
+
+' TypeOf object Is Class.
+Private Function TypeOfIs(R As Reader) As Boolean
+    Dim p As Place, v As Variant, low As String, o As LongLong, m As LongLong, ci As LongLong, k As LongLong, number As Long
+    If AtOp(R, ".") Or AtOp(R, "!") Then InWith R, p: Follow R, p Else Chain R, p
+    ValueOf R, p, VarPtr(v)
+    LetGo p
+    If Not AtWord(R, "is") Then Syntax "expected Is"
+    NextWord R
+    low = ClassWord(R)
+    If Not IsObject(v) Then RaiseNumber 424
+    o = MemLongLong(VarPtr(v) + 8)
+    If o = 0 Then RaiseNumber 91
+    If low = "object" Then TypeOfIs = True: Exit Function
+    m = ModuleNamed(low)
+    If m <> 0 Then
+        If MemLongLong(m + DM_CLASS) = 0 Then Err.Raise 13, , low & " is not a class"
+        TypeOfIs = (ObjCast(o, MemLongLong(m + DM_CLASS)) <> 0)
+        Exit Function
+    End If
+    If LCase$(VarTypeText(VarPtr(v))) = low Then TypeOfIs = True: Exit Function
+    If Not ObjForeign(o) Then
+        ci = MemLongLong(MemLongLong(o - MemLongLong(MemLongLong(o) - 8)) - 16)
+        For k = 0 To MemLongLong(ci + 32) - 1
+            If IsName(MemLongLong(ci + 64 + 16 * k), low) Then TypeOfIs = True: Exit Function
+        Next
+        If Not DebugConstant("%" & low, number) Then Err.Raise 13, , low & " is not known here"
+    End If
+End Function
+
 ' ---------------------------------------------------------------- names
 
 Private Sub LetGo(P As Place)
@@ -361,6 +440,8 @@ Private Sub Variable(P As Place, ByVal E As LongLong, ByVal Base As LongLong)
     flags = MemLongLong(E + DV_FLAGS)
     P.Entry = E
     P.Fixed = 0
+    P.Maker = 0
+    If (flags And DV_NEW) <> 0 Then P.Maker = MemLongLong(E + DV_FIXED)
     If (flags And DV_CONST) <> 0 Then
         VarFree VarPtr(P.Held)
         VarCopy VarPtr(P.Held), MemLongLong(E + DV_PLACE)
@@ -370,6 +451,7 @@ Private Sub Variable(P As Place, ByVal E As LongLong, ByVal Base As LongLong)
     at = MemLongLong(E + DV_PLACE)
     If (flags And DV_THREAD) <> 0 Then Base = ThreadBlock
     If at = 0 Then at = Base + MemLongLong(E + DV_AT)
+    If (flags And DV_HELD) <> 0 Then at = MemLongLong(at): If at = 0 Then RaiseNumber 91
     word = MemLongLong(E + DV_WORD)
     dims = MemLongLong(E + DV_DIMS)
     P.Kind = PL_VARIABLE
@@ -384,9 +466,9 @@ Private Sub Variable(P As Place, ByVal E As LongLong, ByVal Base As LongLong)
             ' (an array with bounds of its own is made at its first use)
             If MemLongLong(at) = 0 Then MemLongLong(at) = ArrNew(dims, MemLongLong(E + DV_STRIDE), MemLongLong(E + DV_KIND), MemLongLong(E + DV_INFO), 1, MemLongLong(E + DV_BOUNDS))
         End If
-        P.Fixed = MemLongLong(E + DV_FIXED)
+        If P.Maker = 0 Then P.Fixed = MemLongLong(E + DV_FIXED)
     Else
-        P.Fixed = MemLongLong(E + DV_FIXED)
+        If P.Maker = 0 Then P.Fixed = MemLongLong(E + DV_FIXED)
         If word = VT_VARIANT Then
             ' (a ByRef Variant may be a reference itself)
             If (MemInteger(at) And VT_BYREF) <> 0 Then
@@ -397,6 +479,25 @@ Private Sub Variable(P As Place, ByVal E As LongLong, ByVal Base As LongLong)
     End If
     P.Ref.Word = VT_BYREF + word
     P.Ref.Value = at
+End Sub
+
+' The object of an As New variable is made at its first use.
+Private Sub MadeNow(P As Place)
+    If P.Maker = 0 Or P.Kind <> PL_VARIABLE Then Exit Sub
+    If (P.Ref.Word And &H3FFF) <> VT_OBJECT Then Exit Sub
+    If MemLongLong(P.Ref.Value) = 0 Then ObjDefault P.Maker, P.Ref.Value, 0
+End Sub
+
+' .Name or !Name: P becomes what the With block around the frame's statement holds.
+Private Sub InWith(R As Reader, P As Place)
+    Dim b As Long, t As LongLong, e As LongLong, k As LongLong
+    If R.Frame <> 0 Then b = DebugWith(R.Frame, 0)
+    If b = 0 Then Syntax "there is no With block around " & R.Word
+    t = MemLongLong(R.Frame + 8)
+    e = EntryOf(MemLongLong(t + DP_VARS), MemLongLong(t + DP_VARCOUNT), "." & CStr(b))
+    If e = 0 Then Syntax "the With block is not known"
+    k = (e - MemLongLong(t + DP_VARS)) \ DV_BYTES
+    Variable P, e, MemLongLong(R.Frame + DF_VARS + 8 * k)
 End Sub
 
 ' The record named Name (lower case) of the N at List, or 0.
@@ -474,7 +575,10 @@ End Sub
 ' What the name at hand means, by itself.
 Private Sub Name(R As Reader, P As Place)
     Dim low As String, f As LongLong, t As LongLong, m As LongLong, k As LongLong, e As LongLong, o As LongLong, pass As Long, number As Long
+    Dim calls As Boolean, near As LongLong, nearAt As LongLong
     low = LCase$(R.Word)
+    calls = R.Outer
+    R.Outer = False
     f = R.Frame
     P.Kind = PL_NONE
     P.Name = low
@@ -487,13 +591,17 @@ Private Sub Name(R As Reader, P As Place)
             If IsName(e, low) Then
                 ' (the Function's own name with arguments calls it)
                 If k > 0 Or Mid$(LTrim$(Mid$(R.Text, R.At)), 1, 1) <> "(" Or MemLongLong(e + DV_DIMS) <> 0 Or IsName(t, low) = False Then
-                    Variable P, e, MemLongLong(f + DF_VARS + 8 * k)
-                    Exit Sub
+                    If Not calls Then
+                        If Not Beside(R, e) Then Variable P, e, MemLongLong(f + DF_VARS + 8 * k): Exit Sub
+                        calls = True
+                        near = e
+                        nearAt = MemLongLong(f + DF_VARS + 8 * k)
+                    End If
                 End If
             End If
         Next
         m = MemLongLong(t + DP_MODULE)
-        e = VarOfModule(m, low)
+        If Not calls Then e = VarOfModule(m, low) Else e = 0
         If e <> 0 Then Variable P, e, o: Exit Sub
         If ProcOf(m, low, 0) <> 0 Then P.Kind = PL_PROCEDURE: P.Table = m: P.Obj = o: Exit Sub
         If o <> 0 Then
@@ -507,7 +615,7 @@ Private Sub Name(R As Reader, P As Place)
             m = DebugModule(k)
             If m = 0 Then Exit Do
             If (MemLongLong(m + DM_FLAGS) And 1) = 0 Then
-                e = VarOfModule(m, low)
+                If Not calls Then e = VarOfModule(m, low) Else e = 0
                 If e <> 0 Then
                     If pass = 2 Or (MemLongLong(e + DV_FLAGS) And DV_PRIVATE) = 0 Then Variable P, e, 0: Exit Sub
                 End If
@@ -520,20 +628,42 @@ Private Sub Name(R As Reader, P As Place)
             If m <> 0 Then ModuleOrObject P, m: Exit Sub
             If IsFunction(low) Then P.Kind = PL_FUNCTION: Exit Sub
             If DebugConstant(low, number) Then P.Kind = PL_VALUE: P.Held = number: Exit Sub
+            m = DebugGlobal(low)
+            If m <> 0 Then
+                If MemLongLong(m + 8) = 1 Then P.Kind = PL_GLOBAL: P.Table = MemLongLong(m + 16): Exit Sub
+                If MemLongLong(m + 8) = 2 Then OwnObject P, MemLongLong(m + 16), MemLongLong(m + 24): Exit Sub
+            End If
         End If
     Next
+    If near <> 0 Then Variable P, near, nearAt
 End Sub
 
-' The name of a module, or of a form (its own object).
+' The variable E of the frame cannot be meant by the word at hand: a single value with ( after it, or a value of another type than String with $.
+' Then it is the function that has the name of the parameter (Compilation.PartNames).
+Private Function Beside(R As Reader, ByVal E As LongLong) As Boolean
+    Dim word As Long
+    word = MemLongLong(E + DV_WORD)
+    If word <> VT_STRING And Mid$(R.Text, R.At - 1, 1) = "$" Then Beside = True: Exit Function
+    If MemLongLong(E + DV_DIMS) <> 0 Or word = VT_VARIANT Or word = VT_OBJECT Then Exit Function
+    Beside = (Left$(LTrim$(Mid$(R.Text, R.At)), 1) = "(")
+End Function
+
+' The object at At of a predeclared class; Maker makes it when there is none yet.
+Private Sub OwnObject(P As Place, ByVal At As LongLong, ByVal Maker As LongLong)
+    If MemLongLong(At) = 0 Then ObjDefault Maker, At, 0
+    HoldObject P, MemLongLong(At)
+    P.Kind = PL_VALUE
+End Sub
+
+' The name of a module, or of a form (its own object, which only the Immediate window makes).
 Private Sub ModuleOrObject(P As Place, ByVal M As LongLong)
     Dim at As LongLong
     P.Kind = PL_MODULE
     P.Table = M
     at = MemLongLong(M + DM_SELF)
     If at = 0 Then Exit Sub
-    If MemLongLong(at) = 0 Then Err.Raise 91, , DebugText(MemLongLong(M)) & " is not loaded"
-    HoldObject P, MemLongLong(at)
-    P.Kind = PL_VALUE
+    If MemLongLong(at) = 0 And DebugQuiet <> 0 Then Err.Raise 91, , DebugText(MemLongLong(M)) & " is not loaded"
+    OwnObject P, at, MemLongLong(M + DM_NEW)
 End Sub
 
 ' A name and what follows it: .member, !name, (arguments). What is not called yet stays so at the end.
@@ -558,10 +688,23 @@ Private Sub Follow(R As Reader, P As Place)
             low = LCase$(R.Word)
             NextWord R
             Member P, low
+        ElseIf AtOp(R, "!") Then
+            Bang R, P
         Else
             Exit Do
         End If
     Loop
+End Sub
+
+' P!Name: the element "Name" of what P gives by itself.
+Private Sub Bang(R As Reader, P As Place)
+    Dim x As Variant
+    NextWord R
+    If R.Kind <> TK_NAME Then Syntax "expected a name after !"
+    If P.Kind >= PL_MEMBER Then CallIt P, LK_READ, 0, 0, VarPtr(x): Keep P, VarPtr(x)
+    x = R.Word
+    NextWord R
+    Element P, VarPtr(x), 1
 End Sub
 
 ' The member Low (lower case) of what P is.
@@ -577,6 +720,7 @@ Private Sub Member(P As Place, ByVal Low As String)
     End If
     If P.Kind = PL_FUNCTION And P.Name = "err" Then P.Kind = PL_ERR: P.Name = Low: Exit Sub
     If P.Kind >= PL_MEMBER Then CallIt P, LK_READ, 0, 0, VarPtr(x): Keep P, VarPtr(x)
+    MadeNow P
     If P.Kind = PL_VARIABLE Then v = VarView(VarPtr(P.Ref), VarPtr(b)) Else v = VarPtr(P.Held)
     If P.Kind = PL_VARIABLE And (P.Ref.Word And &H3FFF) = VT_RECORD Then v = VarPtr(P.Ref)
     t = MemInteger(v) And &H3FFF
@@ -613,13 +757,14 @@ Private Sub Keep(P As Place, ByVal V As LongLong)
     VarMove VarPtr(P.Held), V
     P.Kind = PL_VALUE
     P.Fixed = 0
+    P.Maker = 0
     P.Entry = 0
     P.IsLoose = True
 End Sub
 
 ' What P is, called with the N arguments at Args (24 bytes each; of a Let or Set the last is the value).
 Private Sub CallIt(P As Place, ByVal Kind As Long, ByVal Args As LongLong, ByVal N As Long, ByVal Out As LongLong)
-    Dim r As LongLong
+    Dim r As LongLong, texts() As String
     If P.Kind = PL_FUNCTION And P.Name = "err" And N = 0 Then P.Kind = PL_ERR: P.Name = "number"
     Select Case P.Kind
     Case PL_ERR
@@ -635,13 +780,76 @@ Private Sub CallIt(P As Place, ByVal Kind As Long, ByVal Args As LongLong, ByVal
         If r = 0 And Kind = LK_SET Then r = ProcOf(P.Table, P.Name, LK_LET): Kind = LK_LET
         If r = 0 Then Err.Raise 450, , P.Name & " cannot be used so"
         If Kind = LK_METHOD Then Kind = LK_READ
+        If MemLongLong(r + LR_METHOD) <> 0 Then ForDeclare MemLongLong(r + LR_METHOD), Args, N, texts
         LateProc P.Obj, r, Kind, Args, N, Out
+    Case PL_GLOBAL
+        If Kind = LK_LET Or Kind = LK_SET Then RaiseNumber 450
+        LateProc 0, P.Table, LK_READ, Args, N, Out
     Case PL_FUNCTION
+        If P.Name = "varptr" Or P.Name = "strptr" Or P.Name = "objptr" Then AddressOf1 P.Name, Args, N, Out: Exit Sub
         If Kind = LK_LET Or Kind = LK_SET Then RaiseNumber 450
         BuiltIn P.Name, Args, N, Out
     Case Else
         Syntax "a module is no value"
     End Select
+End Sub
+
+' VarPtr, StrPtr and ObjPtr of the argument at Args.
+Private Sub AddressOf1(ByVal Low As String, ByVal Args As LongLong, ByVal N As Long, ByVal Out As LongLong)
+    Dim v As LongLong, b As Box, x As Variant, r As LongLong
+    If N <> 1 Then RaiseNumber 450
+    v = Args
+    If (MemInteger(v) And VT_BYREF) <> 0 Then
+        If Low = "varptr" Then r = MemLongLong(v + 8)
+        v = VarView(v, VarPtr(b))
+    ElseIf Low = "varptr" Then
+        Err.Raise 5, , "VarPtr needs a variable"
+    End If
+    If Low = "objptr" Then If (MemInteger(v) And &H3FFF) <> VT_OBJECT Then RaiseNumber 424
+    If Low = "strptr" Then If (MemInteger(v) And &H3FFF) <> VT_STRING Then RaiseNumber 13
+    If Low <> "varptr" Then r = MemLongLong(v + 8)
+    x = r
+    VarMove Out, VarPtr(x)
+End Sub
+
+' What a Declare takes As Any (Compilation.AddDeclareCalls): the argument becomes the value or an address. Texts keeps the texts in bytes that are
+' given; what is written into them does not come back. D: the use of the procedure.
+Private Sub ForDeclare(ByVal D As LongLong, ByVal Args As LongLong, ByVal N As Long, Texts() As String)
+    Dim k As Long, a As LongLong, nm As String, b As Box, v As LongLong, value As LongLong, plain As Boolean, one As Variant
+    For k = 0 To N - 1
+        a = Args + 24 * CLngLng(k)
+        plain = (MemLong(a + 4) = BY_VALUE)
+        If plain Then MemLong(a + 4) = 0
+        If k < MemLongLong(D + LD_PARAMS) Then nm = DebugText(MemLongLong(MemLongLong(D + LD_NAMES) + 8 * CLngLng(k))) Else nm = ""
+        If InStr(nm, ".") > 0 Then
+            If InStr(nm, ".val") > 0 Then plain = True
+            If (MemInteger(a) And VT_BYREF) <> 0 Then v = VarView(a, VarPtr(b)) Else v = a
+            If (MemInteger(a) And &H3FFF) = VT_RECORD Then
+                value = MemLongLong(a + 8)
+            ElseIf (MemInteger(v) And &H7FFF) = VT_STRING Then
+                ReDim Preserve Texts(0 To N)
+                VarCopy VarPtr(one), v
+                Texts(k) = one & vbNullChar
+                If InStr(nm, ".wide") = 0 Then Texts(k) = StrConv(Texts(k), vbFromUnicode)
+                value = StrPtr(Texts(k))
+            ElseIf plain Then
+                VarCopy VarPtr(one), v
+                If IsObject(one) Then value = MemLongLong(v + 8) Else value = CLngLng(one)
+            ElseIf (MemInteger(a) And VT_BYREF) <> 0 Then
+                value = MemLongLong(a + 8)
+            Else
+                ' (the address of a copy)
+                ReDim Preserve Texts(0 To N)
+                Texts(k) = Space$(4)
+                value = StrPtr(Texts(k))
+                MemLongLong(value) = MemLongLong(a + 8)
+            End If
+            VarFree VarPtr(one)
+            VarFree a
+            MemLongLong(a) = VT_LONGLONG
+            MemLongLong(a + 8) = value
+        End If
+    Next
 End Sub
 
 ' "(" is read: arguments and ")". P is called with them, or its element taken. Before a = that ends the line's left side a call waits (see Assign).
@@ -657,9 +865,9 @@ Private Sub Apply(R As Reader, P As Place)
     End If
 End Sub
 
-' The arguments up to Closing (or the end): variables as references. Gives their number.
+' The arguments up to Closing (or the end): variables as references, what has ByVal before it as a value. Gives their number.
 Private Function Arguments(R As Reader, ByVal V As LongLong, ByVal Closing As String) As Long
-    Dim p As Place, one As Variant, low As String, isRef As Boolean
+    Dim p As Place, one As Variant, low As String, isRef As Boolean, isVal As Boolean
     Do Until R.Kind = TK_END Or AtOp(R, Closing)
         If Arguments >= MOST_ARGS Then Syntax "too many arguments"
         If AtOp(R, ",") Then
@@ -667,13 +875,16 @@ Private Function Arguments(R As Reader, ByVal V As LongLong, ByVal Closing As St
             MemLongLong(V + 24 * Arguments + 8) = &H80020004
         Else
             isRef = False
+            isVal = AtWord(R, "byval")
+            If isVal Then NextWord R
             low = LCase$(R.Word)
             VarFree VarPtr(one)
-            If R.Kind = TK_NAME And InStr("|not|true|false|nothing|null|empty|", "|" & low & "|") = 0 Then
+            If R.Kind = TK_NAME And InStr("|not|true|false|nothing|null|empty|new|typeof|", "|" & low & "|") = 0 Then
                 Dim fresh As Place
                 p = fresh
                 Chain R, p
-                If p.Kind = PL_VARIABLE And p.Fixed = 0 And Not p.IsLoose And p.Arr = 0 Then isRef = (R.Kind = TK_END Or AtOp(R, ",") Or AtOp(R, Closing))
+                MadeNow p
+                If p.Kind = PL_VARIABLE And p.Fixed = 0 And Not p.IsLoose And p.Arr = 0 And Not isVal Then isRef = (R.Kind = TK_END Or AtOp(R, ",") Or AtOp(R, Closing))
                 If isRef Then
                     MemLongLong(V + 24 * Arguments) = p.Ref.Word
                     MemLongLong(V + 24 * Arguments + 8) = p.Ref.Value
@@ -687,6 +898,7 @@ Private Function Arguments(R As Reader, ByVal V As LongLong, ByVal Closing As St
                 Expr R, 0, VarPtr(one)
             End If
             If Not isRef Then VarMove V + 24 * Arguments, VarPtr(one)
+            If isVal Then MemLong(V + 24 * Arguments + 4) = BY_VALUE
         End If
         Arguments = Arguments + 1
         If Not AtOp(R, ",") Then Exit Do
@@ -700,6 +912,7 @@ Private Sub Element(P As Place, ByVal Args As LongLong, ByVal N As Long)
     For k = 0 To N - 1
         list.A(k) = Args + 24 * k
     Next
+    MadeNow P
     If P.Kind = PL_VARIABLE Then v = VarView(VarPtr(P.Ref), VarPtr(b)) Else v = VarPtr(P.Held)
     If (MemInteger(v) And &H3FFF) < VT_ARRAY And (MemInteger(v) And &H3FFF) <> VT_OBJECT Then RaiseNumber 13
     If P.Fixed <> 0 And P.Kind = PL_VARIABLE Then
@@ -726,6 +939,7 @@ Private Sub ValueOf(R As Reader, P As Place, ByVal Out As LongLong)
     Select Case P.Kind
     Case PL_VALUE: VarCopy Out, VarPtr(P.Held)
     Case PL_VARIABLE
+        MadeNow P
         If P.Fixed <> 0 Then
             If (P.Ref.Word And VT_ARRAY) <> 0 Then RaiseNumber 13
             MemLongLong(Out + 8) = StrFromFixed(P.Ref.Value, P.Fixed)
@@ -765,7 +979,8 @@ Failed:
 End Function
 
 Private Function Statement(R As Reader) As String
-    Dim p As Place, v(0 To 32) As Variant, x As Variant, n As Long, isSet As Boolean, isCall As Boolean, at As LongLong, had As Boolean
+    Dim p As Place, v(0 To 32) As Variant, x As Variant, n As Long, isSet As Boolean, isCall As Boolean, had As Boolean, items As Place
+    Dim start As Reader, called As Place
     If R.Kind = TK_END Then Exit Function
     If AtOp(R, "?") Or AtWord(R, "print") Then NextWord R: Statement = Shown(R): Exit Function
     If AtWord(R, "debug") Then
@@ -776,31 +991,34 @@ Private Function Statement(R As Reader) As String
     If AtWord(R, "set") Then isSet = True: NextWord R
     If AtWord(R, "let") Then NextWord R
     If AtWord(R, "call") Then isCall = True: NextWord R
-    If R.Kind <> TK_NAME Then Syntax "a statement cannot start with " & R.Word
-    Name R, p
-    If p.Kind = PL_NONE Then Err.Raise 1000, , R.Word & " is not known here"
-    NextWord R
-    ' names and members; the last pair of parentheses waits until it is known whether a value comes after it
-    Do
-        If AtOp(R, ".") Then
-            If had Then UseArguments p, v, n: had = False
-            NextWord R
-            If R.Kind <> TK_NAME Then Syntax "expected a name after ."
-            at = 0
-            x = LCase$(R.Word)
-            NextWord R
-            Member p, x
-        ElseIf AtOp(R, "(") And (p.Kind < PL_MEMBER Or had Or CloseTo(R)) Then
-            If had Then UseArguments p, v, n: had = False
-            NextWord R
-            n = Arguments(R, VarPtr(v(0)), ")")
-            Need R, ")"
-            had = True
-        Else
-            Exit Do
+    start = R
+    Path R, p, v, n, had
+    If p.Kind = PL_VARIABLE And Not had And Not isSet And Not AtOp(R, "=") And start.Kind = TK_NAME And Mid$(start.Text, start.At, 1) <> "." Then
+        ' (a value is no statement: a procedure with the name of a parameter)
+        start.Outer = True
+        Name start, called
+        If called.Kind >= PL_MEMBER Then
+            LetGo p
+            p = called
+            NextWord start
+            R = start
         End If
-    Loop
-    VarFree VarPtr(x)
+    End If
+    If p.Kind = PL_GLOBAL And p.Name = "load" And Not had And R.Kind = TK_NAME And Not AtWord(R, "new") Then
+        ' Load Name(index) makes a new element of a control array: there is none to give yet
+        Path R, items, v, n, had
+        If had And n = 1 And (R.Kind = TK_END Or AtOp(R, ":")) Then
+            VarMove VarPtr(v(1)), VarPtr(v(0))
+            p.Table = MemLongLong(DebugGlobal("loadelement") + 16)
+            n = 2
+        Else
+            If had Then UseArguments items, v, n
+            n = 1
+        End If
+        ValueOf R, items, VarPtr(v(0))
+        LetGo items
+        had = True
+    End If
     If AtOp(R, "=") And Not isCall Then
         NextWord R
         Expr R, 0, VarPtr(x)
@@ -821,6 +1039,41 @@ Private Function Statement(R As Reader) As String
     End If
     LetGo p
 End Function
+
+' What a statement begins with: names, members and arguments. The last pair of parentheses waits (Had: its N arguments are in V) until it is
+' known whether a value comes after it.
+Private Sub Path(R As Reader, P As Place, V() As Variant, ByRef N As Long, ByRef Had As Boolean)
+    Dim low As String
+    If AtOp(R, ".") Or AtOp(R, "!") Then
+        InWith R, P
+    Else
+        If R.Kind <> TK_NAME Then Syntax "a statement cannot start with " & R.Word
+        Name R, P
+        If P.Kind = PL_NONE Then Err.Raise 1000, , R.Word & " is not known here"
+        NextWord R
+    End If
+    Do
+        If AtOp(R, ".") Then
+            If Had Then UseArguments P, V, N: Had = False
+            NextWord R
+            If R.Kind <> TK_NAME Then Syntax "expected a name after ."
+            low = LCase$(R.Word)
+            NextWord R
+            Member P, low
+        ElseIf AtOp(R, "!") Then
+            If Had Then UseArguments P, V, N: Had = False
+            Bang R, P
+        ElseIf AtOp(R, "(") And (P.Kind < PL_MEMBER Or Had Or CloseTo(R)) Then
+            If Had Then UseArguments P, V, N: Had = False
+            NextWord R
+            N = Arguments(R, VarPtr(V(0)), ")")
+            Need R, ")"
+            Had = True
+        Else
+            Exit Do
+        End If
+    Loop
+End Sub
 
 ' The ( follows the name without a space: arguments in parentheses, not one expression.
 Private Function CloseTo(R As Reader) As Boolean
@@ -846,6 +1099,7 @@ Private Sub Store(P As Place, ByVal X As LongLong, ByVal IsSet As Boolean)
     Dim s As LongLong
     If P.Kind <> PL_VARIABLE Then Err.Raise 5, , "that cannot be changed"
     If P.IsLoose And (MemInteger(VarPtr(P.Held)) And &H3FFF) <> VT_OBJECT Then Err.Raise 5, , "that is a copy, which cannot be changed"
+    If Not IsSet Then MadeNow P
     If P.Fixed <> 0 Then
         If IsSet Then RaiseNumber 424
         If (P.Ref.Word And VT_ARRAY) <> 0 Then RaiseNumber 13
@@ -1052,7 +1306,7 @@ Public Function EvalLocals(ByVal F As LongLong) As String
     End If
     For k = 0 To MemLongLong(t + DP_VARCOUNT) - 1
         e = MemLongLong(t + DP_VARS) + DV_BYTES * k
-        If (MemLongLong(e + DV_FLAGS) And DV_CONST) = 0 Then EvalLocals = EvalLocals & vbLf & RowOf(e, MemLongLong(F + DF_VARS + 8 * k), "")
+        If (MemLongLong(e + DV_FLAGS) And DV_CONST) = 0 And MemInteger(MemLongLong(e)) <> 46 Then EvalLocals = EvalLocals & vbLf & RowOf(e, MemLongLong(F + DF_VARS + 8 * k), "")
     Next
     DebugQuiet = DebugQuiet - 1
     BackErr VarPtr(er), was
@@ -1206,7 +1460,7 @@ Private Function IsFunction(ByVal Low As String) As Boolean
     IsFunction = InStr("|len|lenb|left|right|mid|ltrim|rtrim|trim|space|string|strreverse|chr|chrw|asc|ascw|instr|instrrev|replace|strcomp|format|ucase|lcase|" & _
         "cbool|cbyte|cint|clng|clnglng|csng|ccur|cdec|cdbl|cdate|cstr|cvar|error|fix|int|val|str|hex|oct|abs|sgn|sqr|exp|log|sin|cos|tan|atn|rnd|round|" & _
         "now|date|time|timer|dateserial|timeserial|datevalue|timevalue|year|month|day|hour|minute|second|weekday|dateadd|datediff|datepart|" & _
-        "vartype|typename|isempty|isnull|isnumeric|isdate|isobject|iserror|isarray|lbound|ubound|iif|join|split|array|rgb|qbcolor|err|erl|environ|command|" & _
+        "varptr|strptr|objptr|vartype|typename|isempty|isnull|isnumeric|isdate|isobject|iserror|isarray|lbound|ubound|iif|join|split|array|rgb|qbcolor|err|erl|environ|command|" & _
         "vbcr|vblf|vbcrlf|vbtab|vbnullstring|vbnullchar|", "|" & Low & "|") > 0
 End Function
 

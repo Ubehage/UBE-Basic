@@ -37,8 +37,9 @@ Public Enum DebugWatchKind
     dbgBreakWhenChanged = 2
 End Enum
 
-' A module of the program that is made with -debug: the program itself, or a DLL or control in it.
+' A module of the program that is made with -debug: the program itself, a DLL or control in it, or an ActiveX EXE that it has started.
 Private Type Part
+    Process As Long
     Pipe As LongPtr
     Map As LongPtr
     Card As String                   ' where it keeps what the other parts need to know
@@ -70,6 +71,7 @@ Private Type StopInfo
     Module As String
     Proc As String
     Line As Long
+    Column As Long
     Thread As Long
     Number As Long
     Text As String
@@ -96,6 +98,9 @@ Private mNow As StopInfo
 Private mOuter() As StopInfo         ' the stops whose Execute is not finished
 Private mOuterCount As Long
 Private mExitCode As Long
+Private mIsInto As Boolean           ' the last command was StepInto
+Private mLater() As String           ' stops of other processes while one is looked at: the part's number, a space, the message
+Private mLaterCount As Long
 Private mReply As String
 Private mHasReply As Boolean
 
@@ -106,6 +111,7 @@ Private Sub Class_Initialize()
     ReDim mBreaks(0 To 31)
     ReDim mWatches(0 To 15)
     ReDim mOuter(0 To 7)
+    ReDim mLater(0 To 7)
 End Sub
 
 Private Sub Class_Terminate()
@@ -139,6 +145,7 @@ Private Sub CloseAll()
     mPartCount = 0
     mModCount = 0
     mOuterCount = 0
+    mLaterCount = 0
     PortCleanUp
 End Sub
 
@@ -148,6 +155,7 @@ Public Function Poll() As Boolean
     If mState = dbgNotRunning Then Exit Function
     p = PortAccept(mListener, mName)
     If p <> 0 Then Welcome p: Poll = True
+    If mState = dbgRunning And mLaterCount > 0 Then TakeLater: Poll = True: If mState <> dbgRunning Then Exit Function
     For k = 0 To mPartCount - 1
         Do While mParts(k).Pipe <> 0
             Select Case PortWaiting(mParts(k).Pipe)
@@ -190,17 +198,19 @@ End Function
 
 ' A part of the program has connected: its modules, and what it needs to know from the start.
 Private Sub Welcome(ByVal Pipe As LongPtr)
-    Dim text As String, lines() As String, w() As String, k As Long, p As Long, name As String, bytes As Long
-    If PortClient(Pipe) <> mProcessId Then PortClose Pipe: Exit Sub          ' (a program that it has started itself)
+    Dim text As String, lines() As String, w() As String, k As Long, p As Long, name As String, bytes As Long, id As Long
+    id = PortClient(Pipe)
     If Not PortReceive(Pipe, text) Then PortClose Pipe: Exit Sub
     lines = Split(text, vbLf)
     w = Split(lines(0), vbTab)
     If w(0) <> "hello" Then PortClose Pipe: Exit Sub
+    If id <> mProcessId And w(4) <> "server" Then PortClose Pipe: Exit Sub          ' (a program that it has started itself)
     bytes = CLng(w(2))
     p = mPartCount
     If p > UBound(mParts) Then ReDim Preserve mParts(0 To 2 * p)
     mPartCount = p + 1
     mParts(p).Pipe = Pipe
+    mParts(p).Process = id
     mParts(p).Map = PortMemory(bytes, name)
     mParts(p).Card = w(3)
     mParts(p).First = mModCount
@@ -222,6 +232,8 @@ Private Sub Welcome(ByVal Pipe As LongPtr)
     For k = 0 To mBreakCount - 1
         MarkLine mBreaks(k).Module, mBreaks(k).Line, 1, True, p
     Next
+    ' (a step that leads into it, before it could be told)
+    If mIsInto And mState = dbgRunning Then WishStep p, "0"
     PortSend Pipe, "map" & vbTab & name & vbTab & IIf(mStartInto, "into", "") & vbTab & Field(WatchText())
     mStartInto = False
 End Sub
@@ -234,6 +246,13 @@ Private Sub Hear(ByVal K As Long, ByVal Text As String)
     Case "print"
         RaiseEvent Printed(Plain(w(1)))
     Case "stop"
+        If mState = dbgBreak And mNow.Line <> -1 Then
+            If mLaterCount > UBound(mLater) Then ReDim Preserve mLater(0 To 2 * mLaterCount)
+            mLater(mLaterCount) = K & " " & Text
+            mLaterCount = mLaterCount + 1
+            Exit Sub
+        End If
+        mIsInto = False
         w = Split(Text, vbTab)
         With mNow
             .Part = K
@@ -245,6 +264,7 @@ Private Sub Hear(ByVal K As Long, ByVal Text As String)
             .Number = CLng(w(6))
             .Text = Plain(w(7))
             .Frame = w(8)
+            .Column = CLng(w(9))
         End With
         mState = dbgBreak
         ClearWishes
@@ -271,11 +291,30 @@ Private Sub Hear(ByVal K As Long, ByVal Text As String)
     End Select
 End Sub
 
-' It has stopped in one part: the threads in the others wait, and that part learns where to find them all.
+' The program goes on, and another process stopped in the meantime: it is its turn. (Not when only the command that is done now asked for it.)
+Private Sub TakeLater()
+    Dim text As String, k As Long, part As Long, reason As String
+    text = mLater(0)
+    For k = 1 To mLaterCount - 1
+        mLater(k - 1) = mLater(k)
+    Next
+    mLaterCount = mLaterCount - 1
+    part = Val(text)
+    text = Mid$(text, InStr(text, " ") + 1)
+    reason = Split(text, vbTab)(1)
+    If mParts(part).Pipe = 0 Then Exit Sub
+    If reason = "step" Or reason = "break" Then PortSend mParts(part).Pipe, "go" Else Hear part, text
+End Sub
+
+Private Function IsNear(ByVal K As Long) As Boolean
+    IsNear = (mParts(K).Process = mParts(mNow.Part).Process)
+End Function
+
+' It has stopped in one part: the threads in the others wait, and that part learns where to find them all. (Other processes run on, as in VB6.)
 Private Sub HoldOthers()
     Dim k As Long, a As LongPtr, cards As String
     For k = 0 To mPartCount - 1
-        If mParts(k).Pipe <> 0 Then
+        If mParts(k).Pipe <> 0 And IsNear(k) Then
             cards = cards & " " & mParts(k).Card
             If k <> mNow.Part Then
                 a = mParts(k).Map
@@ -283,32 +322,40 @@ Private Sub HoldOthers()
                 PortSetLong a + 4, mNow.Thread
                 PortSetByte a + 1, 4
             End If
+        ElseIf mParts(k).Pipe <> 0 Then
+            PortSetByte mParts(k).Map + 3, 1           ' (a step that began there is over)
         End If
     Next
     If mPartCount > 1 Then PortSend mParts(mNow.Part).Pipe, "parts" & vbTab & Mid$(cards, 2)
 End Sub
 
+' Part K shall stop at its next statement in a frame older than Frame: on the thread that goes on now, or in another process on any.
+Private Sub WishStep(ByVal K As Long, ByVal Frame As String)
+    Dim a As LongPtr
+    a = mParts(K).Map
+    PortSetLong a + 4, IIf(IsNear(K), mNow.Thread, 0)
+    PortSetLongLong a + 8, IIf(IsNear(K), Frame, "0")
+    PortSetByte a + 1, 2
+End Sub
+
 ' It goes on: the others too. How: "", or how a step may end in one of them.
 Private Sub FreeOthers(ByVal How As String)
-    Dim k As Long, a As LongPtr, yes As Boolean, r() As String, w() As String, mine As String
+    Dim k As Long, yes As Boolean, far As Boolean, r() As String, w() As String, mine As String
     If mPartCount < 2 Then Exit Sub
-    If How = "into" Then yes = True
+    If How = "into" Then yes = True: far = True
     If How = "over" Or How = "out" Then
         ' only when the procedure was called from another part
         r = Split(Rows(Ask("stack" & vbTab & "0" & vbTab & "1")), vbLf)
         If UBound(r) > 1 Then
-            w = Split(r(0), vbTab): mine = w(3)
-            w = Split(r(1), vbTab): yes = (w(3) <> mine)
+            w = Split(r(0), vbTab): mine = w(4)
+            w = Split(r(1), vbTab): yes = (w(4) <> mine)
+        Else
+            far = (mParts(mNow.Part).Process <> mProcessId)              ' (the program that started it may have called it)
         End If
     End If
     For k = 0 To mPartCount - 1
         If k <> mNow.Part And mParts(k).Pipe <> 0 Then
-            a = mParts(k).Map
-            If yes Then
-                PortSetLong a + 4, mNow.Thread
-                PortSetLongLong a + 8, IIf(How = "into", "0", mNow.Frame)
-            End If
-            PortSetByte a + 1, IIf(yes, 2, 0)
+            If IIf(IsNear(k), yes, far) Then WishStep k, IIf(How = "into", "0", mNow.Frame) Else PortSetByte mParts(k).Map + 1, 0
         End If
     Next
 End Sub
@@ -356,6 +403,11 @@ Public Property Get Line() As Long
     Line = mNow.Line
 End Property
 
+' Where in the line the statement begins when it is not the line's first (a = 1: b = 2); 0: it is the first.
+Public Property Get Column() As Long
+    Column = mNow.Column
+End Property
+
 Public Property Get Thread() As Long
     Thread = mNow.Thread
 End Property
@@ -386,6 +438,7 @@ End Sub
 Private Sub GoOn(ByVal What As String)
     NeedBreak
     FreeOthers What
+    mIsInto = (What = "into")
     mState = dbgRunning
     PortSend mParts(mNow.Part).Pipe, What
 End Sub
@@ -419,12 +472,12 @@ Public Function RunTo(ByVal Module As String, ByVal Line As Long) As Boolean
     RunTo = True
 End Function
 
-' Set Next Statement: "" when it is done, else why it cannot be.
-Public Function SetNext(ByVal Line As Long) As String
+' Set Next Statement, to the first statement of the line or the one at Column: "" when it is done, else why it cannot be.
+Public Function SetNext(ByVal Line As Long, Optional ByVal Column As Long) As String
     Dim r As String
     NeedBreak
-    r = Ask("next" & vbTab & Line)
-    If Left$(r, 3) = "ok" & vbTab Then mNow.Line = Line Else SetNext = Mid$(r, 4)
+    r = Ask("next" & vbTab & Line & vbTab & Column)
+    If Left$(r, 3) = "ok" & vbTab Then mNow.Line = Line: mNow.Column = Column Else SetNext = Mid$(r, 4)
 End Function
 
 ' Break (Ctrl+Break): it stops at the next statement of any thread.
@@ -437,7 +490,13 @@ End Sub
 
 ' End: in break mode as the statement End, else the process is ended.
 Public Sub EndProgram()
-    If mState = dbgBreak Then GoOn "end" Else If mState = dbgRunning Then PortKill mProcess
+    If mState = dbgNotRunning Then Exit Sub
+    If mState = dbgBreak Then
+        If mParts(mNow.Part).Process <> mProcessId Then PortKill mProcess
+        GoOn "end"
+    Else
+        PortKill mProcess
+    End If
 End Sub
 
 ' ---------------------------------------------------------------- breakpoints, errors, watches
@@ -579,16 +638,26 @@ Private Function Ask(ByVal What As String) As String
     NeedBreak
     part = mNow.Part
     mHasReply = False
+    HushFar 8
     If Not PortSend(mParts(part).Pipe, What) Then Exit Function
     Do Until mHasReply
         If Not Poll() Then PortSleep 1
         If mState = dbgNotRunning Then Exit Function
         If mParts(part).Pipe = 0 Then Exit Function
     Loop
+    HushFar 0
     Ask = mReply
 End Function
 
-' The Call Stack, the newest first: module, procedure, line.
+' What is worked out may call into other processes: nothing stops there meanwhile (Wish 8).
+Private Sub HushFar(ByVal Wish As Long)
+    Dim k As Long
+    For k = 0 To mPartCount - 1
+        If mParts(k).Pipe <> 0 Then If Not IsNear(k) Then PortSetByte mParts(k).Map + 1, Wish
+    Next
+End Sub
+
+' The Call Stack, the newest first: module, procedure, line, column (0: the line's first statement).
 Public Property Get CallStack(Optional ByVal Thread As Long) As String
     CallStack = Rows(Ask("stack" & vbTab & Thread))
 End Property

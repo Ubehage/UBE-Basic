@@ -53,5 +53,5 @@ End Sub
 
 Private Sub Endless()
     Dim n As Long, leave As Boolean
-    Do Until leave: n = 1: Loop
+    Do: Loop Until leave
 End Sub

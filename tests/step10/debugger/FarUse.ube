@@ -1,0 +1,6 @@
+Type=Exe
+Reference=*\G{7EA4DC70-805E-38BC-AD65-CE28E3764E7E}#1.0#0#far\DebugFar.exe#A program of its own for the debugger's tests
+Module=FarUseMain; FarUseMain.bas
+Startup="Sub Main"
+Name="FarUse"
+Console=Yes

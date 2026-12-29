@@ -1991,16 +1991,16 @@ one part where it ends in another. What is asked about a frame is answered by th
 
 The debugger starts the program with `UBE_DEBUG=<name>` in its environment. Every part (the program, each DLL or control made with `-debug`)
 connects by itself at its first statement: a named pipe on Windows, a socket in a private folder on Linux. The debugger refuses other processes than
-the one it started. Messages are a length (4 bytes) and UTF-16 text: lines, their fields separated by tabs (`\t`, `\n`, `\\` inside a field).
+the one it started and the ActiveX EXEs that one starts. Messages are a length (4 bytes) and UTF-16 text: lines, their fields separated by tabs (`\t`, `\n`, `\\` inside a field).
 
 | From the program | |
 |---|---|
 | `hello` pid, size of the map, then a line for each module: name, file, first byte in the map, kind, and the lines one can stop at | answered with `map` name, or `no` |
-| `stop` reason, module, procedure, line, thread, error number, text, address of the frame | then it waits for commands |
+| `stop` reason, module, procedure, line, thread, error number, text, address of the frame, column | then it waits for commands |
 | `print` text | Debug.Print |
 | `run` | it goes on |
 
-Commands while stopped: `go`, `into`, `over`, `out`, `pass`, `end`, `next` line, `stack` thread, `threads`, `locals` frame, `open` frame expression, `do` frame text (the
+Commands while stopped: `go`, `into`, `over`, `out`, `pass`, `end`, `next` line column, `stack` thread, `threads`, `locals` frame, `open` frame expression, `do` frame text (the
 Immediate window), `value` frame expression, `watch` ..., each answered with one message; `parts` cards has no answer.
 
 **Expressions** are read and worked out in the program by `DebugEval`, with the library's own operators on Variants. A name means: a local, a
@@ -2011,9 +2011,29 @@ of the program (`LibraryConstants`).
 **Watches** that break are looked at before every statement in their module and procedure: "when true" stops at each statement where it is true, "when
 changed" when the value is another than at the last look.
 
-**What it does not do yet:** the statement `.Name` of a With block, `New`, `TypeOf`, `Load`, `Unload`, `Forms`, and calls of Declares in expressions; `As New` variables
-are not created by looking at them; an ActiveX EXE in a process of its own, or another program that is started, is not followed; several statements
-on one line have one breakpoint.
+**Names that need help from the compiler:**
+
+- `.Name` and `!Name`: each With block of a procedure has a hidden variable `.number` in its table (`CodeGen.DebugWith`): the slot with its object, or the
+  address of its Type or Variant. The block around the statement, and those around it, are in the table of blocks.
+- `As New` variables carry what makes their object. An expression that uses one makes it, as the program would; the Locals window does not.
+- `New Class`: a module's table holds what makes an object of the class. Not for classes of a referenced component, unless as `CreateObject` in the program.
+- What std-lib gives (`Load`, `Unload`, `Forms`, `App`, `Screen`, `Clipboard`, `DoEvents`, `MsgBox`, `New Collection` ...): the table `dbg.globals`
+  (`CodeGen.WriteDebugGlobals`); a console program has only `App` and `Collection`. In the Immediate window the name of a form that is not loaded makes it, as in VB6.
+- Declares: each one the program calls gets a hidden procedure `$declare.Name` that calls it (`Compilation.AddDeclareCalls`), so that its arguments are
+  converted as anywhere. `As Any` takes a LongPtr there, which the evaluator makes: the address of a variable, or with `ByVal` the value. A text
+  goes in as a copy; what the Declare writes into it does not come back.
+
+**Several statements on one line** are steps of their own; a breakpoint belongs to the line and stops at its first. The table of statements has a column for
+those that are not the first, `stop` and `stack` give it, and `next` takes it.
+
+**An ActiveX EXE** beside the program is started by the program itself (`OleAut.OleServer`), so it inherits `UBE_DEBUG` and connects too: its `hello`
+says `server`. Under a debugger the first use of its file always starts it, because one that Windows starts through the registry would not know the
+debugger. It is a process of its own: its threads run on while the program stands (VB6 needs a second IDE for it, with the same effect); a step
+leads into it (the wish in its map is for any thread) and out of it again; if it stops while the program is looked at, that stop waits until the program
+goes on. While an expression is worked out nothing stops in the other processes (the map's wish 8).
+
+**What it does not do yet:** `If`, `For` and `Do` on a line of the Immediate window; `Printer` there; `New` of a referenced component's class; a Declare with a ParamArray; an ActiveX EXE that is
+not beside the program, and other programs it starts, are not followed.
 
 ## The standard library
 

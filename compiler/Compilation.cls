@@ -88,6 +88,7 @@ Private mPendLast() As Long
 Private mClassWanted() As Boolean
 Private mClassPending() As Boolean
 Private mModWanted() As Boolean
+Private mDebugMade() As Boolean       ' the module's tables for the debugger are made (also when no code of it is wanted, only a variable or constant)
 Private mSlotCalled() As Boolean        ' per slot: called through the vtable of a variable of that class
 Private mClassFirstField() As Long
 Private mClassFieldCount() As Long
@@ -574,6 +575,110 @@ Public Sub CollectDeclarations(ByVal Diag As Diagnostics)
     If Diag.Count = 0 Then CheckNames Diag
     If Diag.Count = 0 Then CheckMdi Diag
     If Diag.Count = 0 Then AddPredeclared
+End Sub
+
+' In a debug build every Declare that the program calls (but not one with a ParamArray) gets a hidden procedure "$declare.Name" that calls it, for the Immediate window. It takes what the
+' Declare does, but for As Any a LongPtr: the value (parameter "$1.val", ByVal As Any) or the address ("$1.ref"); ".wide" after it: of a Declare Unicode.
+Public Sub AddDeclareCalls()
+    Dim i As Long, k As Long, p As Long, total As Long, found As Boolean, wanted() As Boolean, mm As SourceModule, w As String, before As String
+    total = mProcCount
+    ReDim wanted(0 To total)
+    For i = 0 To mModCount - 1
+        If Debugged(i) Then
+            Set mm = mMod(i)
+            For k = 1 To mm.TokCount - 1
+                If mm.TokKind(k) = TK_IDENT Then
+                    p = mProcHead(NameSlot(LCase$(mm.TokText(k))))
+                    Do While p >= 0
+                        If mProcIsDeclare(p) Then
+                            If Not wanted(p) Then
+                                If mProcName(p) = LCase$(mm.TokText(k)) Then
+                                    before = LCase$(mm.TokText(k - 1))
+                                    If before <> "sub" And before <> "function" Then wanted(p) = True: found = True
+                                End If
+                            End If
+                        End If
+                        p = mProcChain(p)
+                    Loop
+                End If
+            Next
+        End If
+    Next
+    If Not found Then Exit Sub
+    For i = 0 To total - 1
+        If wanted(i) Then If Debugged(mProcModule(i)) Then AddDeclareCall mMod(mProcModule(i)), mProcModule(i), mProcNode(i)
+    Next
+End Sub
+
+Private Sub AddDeclareCall(ByVal Mm As SourceModule, ByVal M As Long, ByVal Decl As Long)
+    Dim pr As Long, p As Long, q As Long, a As Long, x As Long, y As Long, n As Long, lastParam As Long, lastArg As Long, args As Long, nm As String, isAny As Boolean
+    p = Mm.A(Decl)
+    Do While p <> 0
+        If (Mm.Flags(p) And PM_PARAMARRAY) <> 0 Then Exit Sub
+        p = Mm.NextNode(p)
+    Loop
+    pr = Mm.NewNode(ND_PROC, Mm.NodeLine(Decl))
+    nm = "$declare." & Mm.Text(Decl)
+    Mm.Text(pr) = nm
+    Mm.Flags(pr) = Mm.Flags(Decl) And PF_FUNCTION
+    Mm.TypeId(pr) = Mm.TypeId(Decl)
+    Mm.TypeText(pr) = Mm.TypeText(Decl)
+    p = Mm.A(Decl)
+    Do While p <> 0
+        n = n + 1
+        isAny = (Mm.Text2(p) = "any")
+        q = Mm.NewNode(ND_PARAM, Mm.NodeLine(Decl))
+        x = Mm.NewNode(ND_NAME, Mm.NodeLine(Decl))
+        If isAny Then
+            Mm.Text(q) = "$" & n & IIf((Mm.Flags(p) And PM_BYVAL) <> 0, ".val", ".ref") & IIf((Mm.Flags(Decl) And PF_UNICODE) <> 0, ".wide", "")
+            Mm.Flags(q) = PM_BYVAL
+            Mm.TypeId(q) = TY_LONGLONG
+        Else
+            Mm.Text(q) = "$" & n
+            Mm.Flags(q) = Mm.Flags(p)
+            Mm.TypeId(q) = Mm.TypeId(p)
+            Mm.TypeText(q) = Mm.TypeText(p)
+            Mm.Text3(q) = Mm.Text3(p)
+            Mm.A(q) = Mm.A(p)
+        End If
+        Mm.Text(x) = Mm.Text(q)
+        If isAny And (Mm.Flags(p) And PM_BYVAL) = 0 Then
+            y = Mm.NewNode(ND_BYVAL, Mm.NodeLine(Decl))
+            Mm.A(y) = x
+            x = y
+        End If
+        a = Mm.NewNode(ND_ARG, Mm.NodeLine(Decl))
+        Mm.A(a) = x
+        If n = 1 Then Mm.A(pr) = q: args = a Else Mm.NextNode(lastParam) = q: Mm.NextNode(lastArg) = a
+        lastParam = q: lastArg = a
+        p = Mm.NextNode(p)
+    Loop
+    y = Mm.NewNode(ND_NAME, Mm.NodeLine(Decl))
+    Mm.Text(y) = Mm.Text(Decl)
+    If (Mm.Flags(Decl) And PF_FUNCTION) = 0 Then
+        x = Mm.NewNode(ND_CALL, Mm.NodeLine(Decl))
+        Mm.A(x) = y
+        Mm.B(x) = args
+    Else
+        If args <> 0 Then
+            x = Mm.NewNode(ND_INDEX, Mm.NodeLine(Decl))
+            Mm.A(x) = y
+            Mm.B(x) = args
+            y = x
+        End If
+        x = Mm.NewNode(ND_ASSIGN, Mm.NodeLine(Decl))
+        a = Mm.NewNode(ND_NAME, Mm.NodeLine(Decl))
+        Mm.Text(a) = nm
+        Mm.A(x) = a
+        Mm.B(x) = y
+    End If
+    Mm.B(pr) = x
+    p = Mm.A(Mm.RootNode)
+    Do While Mm.NextNode(p) <> 0
+        p = Mm.NextNode(p)
+    Loop
+    Mm.NextNode(p) = pr
+    AddProc nm, M, pr, False, False, PK_PLAIN
 End Sub
 
 ' A class with VB_PredeclaredId = True has an object of its own name, a Public variable As New that is made at its first use
@@ -1180,6 +1285,10 @@ Public Function LibraryConstants() As String
             End If
         End If
     Next
+    ' (and std-lib's classes, for TypeOf: "%name=0")
+    For i = 0 To mModCount - 1
+        If mMod(i).IsClass And mMod(i).IsLibrary And Not mModInternal(i) Then sb.Append "%" & LCase$(mMod(i).ModuleName) & "=0|"
+    Next
     LibraryConstants = sb.ToText()
 End Function
 
@@ -1659,6 +1768,12 @@ End Sub
 Public Sub PlaceDebug()
     Dim i As Long
     ReDim mDebugAt(0 To mModCount)
+    For i = 0 To mProcCount - 1
+        ' (a Declare that gives an object: what its hidden procedure gives is Set)
+        If Left$(mProcName(i), 9) = "$declare." Then
+            If IsClassType(mMod(mProcModule(i)).TypeId(mProcNode(i))) Then mMod(mProcModule(i)).MakeSet mMod(mProcModule(i)).B(mProcNode(i))
+        End If
+    Next
     DebugBytes = 16
     For i = 0 To mModCount - 1
         If Debugged(i) Then
@@ -2151,6 +2266,7 @@ Public Sub StartWants(ByVal Whole As Boolean)
     ReDim mProcWanted(0 To mProcCount): ReDim mProcNext(0 To mProcCount)
     ReDim mPendFirst(0 To mModCount): ReDim mPendLast(0 To mModCount)
     ReDim mClassWanted(0 To mModCount): ReDim mClassPending(0 To mModCount): ReDim mModWanted(0 To mModCount)
+    ReDim mDebugMade(0 To mModCount)
     ReDim mSlotCalled(0 To mSlotCount)
     For i = 0 To mModCount - 1
         mPendFirst(i) = -1: mPendLast(i) = -1
@@ -2204,7 +2320,7 @@ Public Function PendingModules(ByRef Mods() As Long) As Long
     Next
     ReDim Mods(0 To mModCount)
     For i = 0 To mModCount - 1
-        If mPendFirst(i) >= 0 Or mClassPending(i) Then Mods(PendingModules) = i: PendingModules = PendingModules + 1
+        If mPendFirst(i) >= 0 Or mClassPending(i) Or (mModWanted(i) And Debugged(i) And Not mDebugMade(i)) Then Mods(PendingModules) = i: PendingModules = PendingModules + 1
     Next
 End Function
 
@@ -2225,6 +2341,7 @@ End Property
 Public Sub PendingDone(ByVal M As Long)
     mPendFirst(M) = -1: mPendLast(M) = -1
     mClassPending(M) = False
+    mDebugMade(M) = True
 End Sub
 
 Public Property Get ModuleWanted(ByVal M As Long) As Boolean

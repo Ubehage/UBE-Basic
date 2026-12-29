@@ -10,9 +10,9 @@
   Errors | Caught | 42
   Errors | Main | 13
 > pass
-  [error] Account.Saldo, line 28: error -2147221503, a saldo cannot be negative
+  [error] Account.Saldo, line 28 column 26: error -2147221503, a saldo cannot be negative
 > stack
-  Account | Saldo | 28
+  Account | Saldo | 28 | 26
   Errors | Main | 16
 > pass
 Run-time error -2147221503: a saldo cannot be negative
@@ -28,9 +28,9 @@ Run-time error -2147221503: a saldo cannot be negative
 > do Zero = 1
 > go
   Debug.Print: n = 10 
-  [error] Account.Saldo, line 28: error -2147221503, a saldo cannot be negative
+  [error] Account.Saldo, line 28 column 26: error -2147221503, a saldo cannot be negative
 > stack
-  Account | Saldo | 28
+  Account | Saldo | 28 | 26
   Errors | Main | 16
 > ? NewSaldo
   = -1 

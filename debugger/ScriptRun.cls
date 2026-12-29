@@ -9,7 +9,7 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
 ' A script for the debugger: each line is a command, and what it gives is written to the console. $name is a value from the command line.
 '   start file [arguments]   startinto file [arguments] (stops at its first line)   launch file (without waiting)
-'   go   into   over   out   pass   end   runto Module Line   next Line       (all but next wait until it stops again)
+'   go   into   over   out   pass   end   runto Module Line   next Line [Column]       (all but next wait until it stops again)
 '   run (as go, without waiting)   wait [milliseconds]   pause (Break)   sleep milliseconds   kill
 '   break Module Line   clear Module Line   errors unhandled|class|all
 '   stack [thread]   threads   modules   locals   open expression   more N expression   value expression   do statement
@@ -119,8 +119,8 @@ Private Sub Perform(ByVal Text As String)
     Case "runto"
         If mDbg.RunTo(w(1), Val(w(2))) Then WaitNow Else WriteOut "  that line is no statement"
     Case "next"
-        s = mDbg.SetNext(Val(w(1)))
-        If s = "" Then WriteOut "  next is " & mDbg.Module & "." & mDbg.Procedure & ", line " & mDbg.Line Else WriteOut "  no: " & s
+        s = mDbg.SetNext(Val(w(1)), Val(w(2)))
+        If s = "" Then WriteOut "  next is " & mDbg.Module & "." & mDbg.Procedure & ", line " & Here() Else WriteOut "  no: " & s
     Case "break"
         If Not mDbg.SetBreakpoint(w(1), Val(w(2))) Then WriteOut "  that line is no statement"
     Case "clear": mDbg.SetBreakpoint w(1), Val(w(2)), False
@@ -128,7 +128,7 @@ Private Sub Perform(ByVal Text As String)
     Case "errors"
         mDbg.ErrorTrapping = IIf(w(1) = "all", dbgAllErrors, IIf(w(1) = "class", dbgInClassModule, dbgUnhandledErrors))
     Case "frame": mFrame = Val(w(1))
-    Case "stack": WriteRows mDbg.CallStack(Val(w(1)))
+    Case "stack": WriteRows Replace(mDbg.CallStack(Val(w(1))), vbTab & "0" & vbLf, vbLf)
     Case "otherstack": OtherStack
     Case "threads": WriteOut "  " & CountOf(mDbg.Threads) & " threads"
     Case "modules": Modules
@@ -158,6 +158,12 @@ Failed:
     WriteOut "  error " & Err.Number & ": " & Err.Description
 End Sub
 
+' The line, and the column when it is not the line's first statement.
+Private Function Here() As String
+    Here = mDbg.Line
+    If mDbg.Column > 0 Then Here = Here & " column " & mDbg.Column
+End Function
+
 Private Function CountOf(ByVal Text As String) As Long
     CountOf = UBound(Split(Text & " ", vbLf))
 End Function
@@ -171,7 +177,8 @@ Private Sub OtherStack()
         If UBound(w) > 1 Then
             If w(1) = "0" Then
                 s = Split(mDbg.CallStack(Val(w(0))) & vbLf, vbLf)
-                WriteOut "  another thread, begun with " & Replace(Left$(s(UBound(s) - 2), InStrRev(s(UBound(s) - 2), vbTab) - 1), vbTab, " | ")
+                w = Split(s(UBound(s) - 2), vbTab)
+                WriteOut "  another thread, begun with " & w(0) & " | " & w(1)
             End If
         End If
     Next
@@ -210,7 +217,7 @@ End Sub
 
 Private Sub mDbg_Stopped(ByVal Reason As String)
     Dim s As String
-    s = "  [" & Reason & "] " & mDbg.Module & "." & mDbg.Procedure & ", line " & mDbg.Line
+    s = "  [" & Reason & "] " & mDbg.Module & "." & mDbg.Procedure & ", line " & Here()
     If Reason = "error" Then s = s & ": error " & mDbg.ErrorNumber & ", " & mDbg.ErrorText
     If mDbg.ErrorText <> "" And Reason <> "error" Then s = s & " (watch " & mDbg.ErrorText & ")"
     WriteOut s
@@ -224,7 +231,7 @@ Private Sub mDbg_Printed(ByVal Text As String)
 End Sub
 
 Private Sub mDbg_Answered(ByVal Text As String)
-    WriteOut "  (the held up statement is finished; it stands at " & mDbg.Module & "." & mDbg.Procedure & ", line " & mDbg.Line & ")"
+    WriteOut "  (the held up statement is finished; it stands at " & mDbg.Module & "." & mDbg.Procedure & ", line " & Here() & ")"
     WriteShown Text
 End Sub
 

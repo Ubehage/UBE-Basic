@@ -1,0 +1,6 @@
+Type=Control
+UserControl=Counter.ctl
+Startup="(None)"
+ExeName32="DebugBox.ocx"
+Name="DebugBox"
+Description="A control for the debugger's tests"

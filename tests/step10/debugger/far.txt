@@ -1,0 +1,32 @@
+# An ActiveX EXE that the program starts, made with -debug: steps into and out of it (Windows only)
+startinto $prog
+into
+into
+stack
+locals
+into
+into
+modules
+into
+stack
+locals
+? mSum + 1
+into
+over
+over
+? c.Sum
+over
+? c.Sum; n
+break Clerk 15
+go
+stack
+do mSum = 100
+? Number; Begun
+out
+? n; c.Sum
+do c.Add 1
+stack
+go
+? n; c.Sum
+clear Clerk 15
+go

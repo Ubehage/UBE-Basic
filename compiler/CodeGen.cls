@@ -158,6 +158,10 @@ Private mHasGoSub As Boolean
 
 Private mWithPath As String        ' the With and For Each blocks around the statement being made: ".n.m." (numbers)
 ' A record of a variable for the debugger (DebugTalk DV_).
+' What the Immediate window can use of std-lib besides DebugEval's own functions: Module.Procedure, or Class
+Private Const DEBUG_CONSOLE As String = "App Collection"
+Private Const DEBUG_FORMS As String = "Screen Clipboard StdFont StdPicture VBGlobal.Load VBGlobal.Unload VBGlobal.Forms VBGlobal.LoadPicture FormData.LoadElement " & _
+    "Interaction.DoEvents Interaction.Beep Desktop.MsgBox Desktop.InputBox"
 Private Const DEBUG_ENTRY As String = "{ ptr, ptr, i64, i64, ptr, i64, i64, ptr, ptr, i64, i64, i64 }"
 Private Const FIELD_ENTRY As String = "{ ptr, ptr, i64, i64, i64, ptr, i64, i64, ptr }"
 Private mFieldTables As Boolean    ' this module has the tables of WriteFieldTables
@@ -183,6 +187,7 @@ Private mThreadVarsDone As Boolean
 ' ---- the debugger (compiler/DESIGN.md "The debugger")
 Private mDbg As Boolean            ' the procedure being written has the debugger's support
 Private mDbgLine As Long           ' the line of the next statement,
+Private mDbgCol As Long            ' its column,
 Private mDbgStop As Boolean        ' and it is one to stop at
 Private mDbgSeen As Long           ' the line of the last one
 Private mDbgList As TextBuilder    ' the table of the procedure's statements,
@@ -190,6 +195,9 @@ Private mDbgGo As TextBuilder      ' where Set Next Statement may go,
 Private mDbgBlocks As String       ' its With and SyncLock blocks: { the one around it, 1 or 2 }
 Private mDbgBlock As Long
 Private mDbgBlockCount As Long
+Private mDbgWithSlot() As String   ' the hidden variables for its With blocks (DebugWith)
+Private mDbgWithEntry() As String
+Private mDbgWithCount As Long
 Private mDbgLines As TextBuilder   ' all lines of the module that one can stop at
 Private mDbgLineCount As Long
 Private mDbgDone As Boolean
@@ -1388,7 +1396,7 @@ Private Sub GenProc(ByVal Node As Long)
     mResultType = m.TypeId(Node)
     ResetProc
     mHasHandler = HasHandler(m.B(Node))
-    If c.DebugBuild Then mDbg = c.Debugged(mIdx) And (m.FirstMade = 0 Or Node < m.FirstMade)
+    If c.DebugBuild Then mDbg = c.Debugged(mIdx) And (m.FirstMade = 0 Or Node < m.FirstMade) And Left$(m.Text(Node), 1) <> "$"
     CollectLabels m.B(Node)
     If mJumps <> "" Then FindEntered
 
@@ -1456,6 +1464,7 @@ Private Sub ResetProc()
     mDbgBlocks = "{ i32, i32 } zeroinitializer"
     mDbgBlock = 0
     mDbgBlockCount = 1
+    mDbgWithCount = 0
 End Sub
 
 ' Parameter p, number i + 1, of the procedure being written; s is the list of the LLVM parameters.
@@ -1508,7 +1517,7 @@ Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage A
     mBody.AppendLine "body:"
     If mDbg Then
         RuntimeCallNoCheck "DebugEnter", "i64 " & PtrToInt("%dbg.frame")
-        DebugStop CStr(m.NodeLine(Node))
+        DebugStop m.NodePlace(Node)
     End If
     GenBlock m.B(Node)
     If mDbg Then DebugStop m.Text3(Node)
@@ -1597,11 +1606,17 @@ End Sub
 ' ================================================================ the debugger (compiler/DESIGN.md "The debugger")
 ' Only in a debug build, and only in the procedures of the program's own modules.
 
-' The next statement is one to stop at, on line Line ("": it is none).
+' The next statement is one to stop at, at Line, "line:column" ("": it is none).
 Private Sub DebugAt(ByVal Line As String)
     If Not mDbg Or Line = "" Then Exit Sub
     mDbgLine = Val(Line)
+    mDbgCol = Val(Mid$(Line, InStr(Line, ":") + 1))
     mDbgStop = True
+End Sub
+
+Private Sub DebugPlace(ByVal Node As Long)
+    mDbgLine = m.NodeLine(Node)
+    mDbgCol = m.NodeCol(Node)
 End Sub
 
 ' A statement that does nothing, to stop at.
@@ -1621,15 +1636,27 @@ Private Function DebugInto(ByVal Kind As Long) As Long
     mDbgBlockCount = mDbgBlockCount + 1
 End Function
 
+' The block just entered is a With: a hidden variable ".number" for what .Name means in it. Held: Slot holds the address of the Type or Variant,
+' else it is a variable with the object.
+Private Sub DebugWith(ByVal Slot As String, ByVal Ty As Long, ByVal Held As Boolean)
+    Dim n As Long
+    If Not mDbg Then Exit Sub
+    n = mDbgWithCount
+    mDbgWithCount = n + 1
+    ReDim Preserve mDbgWithSlot(0 To n): ReDim Preserve mDbgWithEntry(0 To n)
+    mDbgWithSlot(n) = Slot
+    mDbgWithEntry(n) = DebugEntry("." & mDbgBlock, Ty, m, 0, "null", 0, IIfL(Held, 128, 0))
+End Sub
+
 ' At the start of a statement: its number goes into the frame, and when the map says so DebugStep is asked.
 Private Sub DebugLook()
-    Dim p As String, w As String, b As String, z As String, ask As String, go As String, first As Boolean, info As Long
+    Dim p As String, w As String, b As String, z As String, ask As String, go As String, first As Boolean, info As Long, col As Long
     p = NewTmp(): Emit p & " = getelementptr inbounds i8, ptr %dbg.frame, i64 16"
     Emit "store i64 " & mStmt & ", ptr " & p & ", align 8"
     If mDbgStop Then
         info = 1
         first = (mDbgLine <> mDbgSeen)
-        If first Then info = 3
+        If first Then info = 3 Else col = mDbgCol
         mDbgSeen = mDbgLine
         p = NewTmp(): Emit p & " = load ptr, ptr @dbg.program, align 8"
         w = NewTmp(): Emit w & " = load i16, ptr " & p & ", align 2"
@@ -1656,7 +1683,7 @@ Private Sub DebugLook()
         mDbgGo.Append " i32 " & mStmt & ", label %s." & mStmt
     End If
     mDbgStop = False
-    mDbgList.Append ", { i32, i32 } { i32 " & mDbgLine & ", i32 " & (info + 256 * mDbgBlock) & " }"
+    mDbgList.Append ", { i32, i32, i32 } { i32 " & mDbgLine & ", i32 " & (info + 256 * mDbgBlock) & ", i32 " & col & " }"
 End Sub
 
 Private Sub RuntimeCallAt(ByVal Name As String, ByVal Args As String, ByVal Slot As String)
@@ -1709,6 +1736,13 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
             End If
         End If
     Next
+    For k = 0 To mDbgWithCount - 1
+        mInit.AppendLine "  %dbg.a" & n & " = getelementptr inbounds i8, ptr %dbg.frame, i64 " & (64 + 8 * n)
+        mInit.AppendLine "  store ptr " & mDbgWithSlot(k) & ", ptr %dbg.a" & n & ", align 8"
+        If n > 0 Then list = list & ", "
+        list = list & mDbgWithEntry(k)
+        n = n + 1
+    Next
     mAlloca.AppendLine "  %dbg.frame = alloca [" & (n + 8) & " x i64], align 16"
     mInit.AppendLine "  store i64 0, ptr %dbg.frame, align 16"
     DebugPut 8, "ptr " & info
@@ -1733,7 +1767,7 @@ Private Sub DebugBlocks(ByVal Node As Long, ByVal Sym As String)
         k = OwnField(Left$(nm, at - 1))
         If k >= 0 Then If (c.Module(mIdx).Flags(c.FieldNode(mIdx, k)) And (DF_WITHEVENTS Or DF_CONTROL)) <> 0 Then flags = flags Or 1
     End If
-    mConsts.AppendLine SymRef("dbg.p." & Sym & ".s") & " = internal constant [" & (mStmtCount + 1) & " x { i32, i32 }] [{ i32, i32 } zeroinitializer" & mDbgList.ToText() & "], align 8"
+    mConsts.AppendLine SymRef("dbg.p." & Sym & ".s") & " = internal constant [" & (mStmtCount + 1) & " x { i32, i32, i32 }] [{ i32, i32, i32 } zeroinitializer" & mDbgList.ToText() & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".b") & " = internal constant [" & mDbgBlockCount & " x { i32, i32 }] [" & mDbgBlocks & "], align 8"
     mConsts.AppendLine SymRef("dbg.p." & Sym & ".l") & " = internal constant [" & n & " x " & DEBUG_ENTRY & "] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & ", align 8"
     mConsts.AppendLine info & " = internal constant { ptr, ptr, i64, ptr, i64, ptr, i64, ptr } { ptr " & StringConst(m.Text(Node)) & ", ptr " & SymRef("dbg.m." & m.SymbolName) & _
@@ -1782,9 +1816,10 @@ Private Function CasedIn(ByVal N As Long, ByVal Name As String) As String
 End Function
 
 ' The record of a variable (DEBUG_ENTRY) of type Ty, declared by node Decl of module Cm (0: without bounds of its own); it is at Place + At.
-' Flags: 1 At is in the thread's block, 2 a constant, 4 Private, 8 an array whose elements are there themselves, 16 As New, 32 Static, 64 a control.
+' Flags: 1 At is in the thread's block, 2 a constant, 4 Private, 8 an array whose elements are there themselves, 16 As New (then what makes the object
+' stands where else n of a String * n does), 32 Static, 64 a control, 128 the address is not here but there.
 Private Function DebugEntry(ByVal Name As String, ByVal Ty As Long, ByVal Cm As SourceModule, ByVal Decl As Long, ByVal Place As String, ByVal At As Long, ByVal Flags As Long) As String
-    Dim ety As Long, dims As Long, bounds As String, info As String, fixed As Long, word As Long, lo() As String, cn() As String, k As Long, t As String, kind As String
+    Dim ety As Long, dims As Long, bounds As String, info As String, fixed As Long, maker As String, word As Long, lo() As String, cn() As String, k As Long, t As String, kind As String
     kind = TypeName2(Ty)
     If Left$(kind, 1) = "^" Then kind = Mid$(kind, InStrRev(kind, "^") + 1)      ' (a class of a component)
     ety = Ty: bounds = "null": info = "null"
@@ -1820,8 +1855,14 @@ Private Function DebugEntry(ByVal Name As String, ByVal Ty As Long, ByVal Cm As 
         word = c.VariantWord(ety)
         If word < 0 Then word = 0
     End If
+    maker = CStr(fixed)
+    If (Flags And 16) <> 0 And c.IsClassType(ety) Then maker = PtrToConst(NewSymbol(ety - TY_CLASS))
     DebugEntry = DEBUG_ENTRY & " { ptr " & StringConst(Name) & ", ptr " & StringConst(kind) & ", i64 " & word & ", i64 " & dims & ", ptr " & info & _
-        ", i64 " & fixed & ", i64 " & c.StoreSize(ety) & ", ptr " & bounds & ", ptr " & Place & ", i64 " & At & ", i64 " & Flags & ", i64 " & ElemKind(ety) & " }"
+        ", i64 " & maker & ", i64 " & c.StoreSize(ety) & ", ptr " & bounds & ", ptr " & Place & ", i64 " & At & ", i64 " & Flags & ", i64 " & ElemKind(ety) & " }"
+End Function
+
+Private Function PtrToConst(ByVal Sym As String) As String
+    PtrToConst = "ptrtoint (ptr " & Sym & " to i64)"
 End Function
 
 ' The same for a constant, the ND_DIM Node of the module; "" when it has no value.
@@ -1862,14 +1903,15 @@ End Function
 ' What the debugger knows of the module: its variables, constants, procedures, and the fields of its Types and of the class.
 Private Sub WriteDebugModule()
     Dim i As Long, n As Long, k As Long, vars As String, nv As Long, procs As String, np As Long, types As String, nt As Long, list As String, f As Long
-    Dim sym As String, flags As Long, use As String, place As String, slot As Long, ci As String, own As String
+    Dim sym As String, flags As Long, use As String, place As String, slot As Long, ci As String, own As String, maker As String, nm As String
     sym = "dbg.m." & m.SymbolName
-    ci = "null": own = "null"
+    ci = "null": own = "null": maker = "null"
     If m.IsClass Then
         flags = 1
         If m.FormKind <> "" Then flags = 3
         NeedClassInfo mIdx
         ci = SymRef(m.SymbolName & ".$ci")
+        If Not c.IsControlClass(mIdx) And Not c.IsPageClass(mIdx) And Not c.IsDocClass(mIdx) Then maker = NewSymbol(mIdx)
         For k = 0 To c.ClassFieldCount(mIdx) - 1
             n = c.FieldNode(mIdx, k)
             If (m.Flags(n) And DF_STATIC) = 0 Then
@@ -1899,7 +1941,9 @@ Private Sub WriteDebugModule()
     Next
     For i = 0 To c.ProcCount - 1
         If c.ProcModule(i) = mIdx And Not c.ProcIsDeclare(i) Then
-            If m.FirstMade = 0 Or c.ProcNode(i) < m.FirstMade Then
+            nm = m.Text(c.ProcNode(i))
+            If Left$(nm, 9) = "$declare." Then nm = Mid$(nm, 10): flags = flags Or 4
+            If (m.FirstMade = 0 Or c.ProcNode(i) < m.FirstMade Or (flags And 4) <> 0) And Left$(nm, 1) <> "$" Then
                 use = LateUse(-1, i)
                 If mProcFailed Then Exit Sub
                 k = ProcKindOfNode(c.ProcNode(i))
@@ -1910,9 +1954,10 @@ Private Sub WriteDebugModule()
                 mStrCount = mStrCount + 1
                 list = "@dbg.u." & mStrCount
                 mConsts.AppendLine list & " = internal constant { ptr, ptr, i64, ptr, ptr, ptr, ptr } { ptr null, ptr null, i64 0" & place & " }, align 8"
-                AddEntry procs, np, "{ ptr, i64, i64, ptr } { ptr " & StringConst(m.Text(c.ProcNode(i))) & ", i64 " & k & ", i64 " & _
+                AddEntry procs, np, "{ ptr, i64, i64, ptr } { ptr " & StringConst(nm) & ", i64 " & k & ", i64 " & _
                     IIfL((m.Flags(c.ProcNode(i)) And PF_PUBLIC) = 0, 1, 0) & ", ptr " & list & " }"
             End If
+            flags = flags And 3
         End If
     Next
     For i = 0 To c.UdtCount - 1
@@ -1928,10 +1973,10 @@ Private Sub WriteDebugModule()
                 DebugTable(sym & ".f" & i, f, DEBUG_ENTRY, list) & " }"
         End If
     Next
-    mConsts.AppendLine SymRef(sym) & " = constant { ptr, ptr, i64, i64, i64, i64, ptr, i64, ptr, i64, ptr, ptr, ptr, ptr } { ptr " & StringConst(m.ModuleName) & ", ptr " & _
+    mConsts.AppendLine SymRef(sym) & " = constant { ptr, ptr, i64, i64, i64, i64, ptr, i64, ptr, i64, ptr, ptr, ptr, ptr, ptr } { ptr " & StringConst(m.ModuleName) & ", ptr " & _
         StringConst(m.FileName) & ", i64 " & c.DebugAt(mIdx) & ", i64 0, i64 " & flags & ", i64 " & nv & ", ptr " & DebugTable(sym & ".v", nv, DEBUG_ENTRY, vars) & ", i64 " & np & _
         ", ptr " & DebugTable(sym & ".p", np, "{ ptr, i64, i64, ptr }", procs) & ", i64 " & nt & ", ptr " & DebugTable(sym & ".t", nt, "{ ptr, ptr, i64, ptr }", types) & _
-        ", ptr " & ci & ", ptr " & SymRef(sym & ".n") & ", ptr " & own & " }, align 8"
+        ", ptr " & ci & ", ptr " & SymRef(sym & ".n") & ", ptr " & own & ", ptr " & maker & " }, align 8"
 End Sub
 
 ' The lines of the module that one can stop at: how many, then they.
@@ -1941,6 +1986,45 @@ Private Sub WriteDebugLines()
     mConsts.AppendLine SymRef("dbg.m." & m.SymbolName & ".n") & " = internal constant { i64, [" & mDbgLineCount & " x i32] } { i64 " & mDbgLineCount & _
         ", [" & mDbgLineCount & " x i32] " & t & " }, align 8"
     mOut.AppendLine "@dbg.program = external global ptr, align 8"
+End Sub
+
+' In the file of late binding: what the Immediate window can use of std-lib besides DebugEval's own functions. For each its name, 1 a procedure (its
+' record for Late), 2 an object of its own (where it is, what makes it), 3 a class for New (what makes it).
+Private Sub WriteDebugGlobals()
+    Dim names() As String, w() As String, k As Long, i As Long, n As Long, list As String, mm As Long, pi As Long, use As String, sym As String, slot As Long, place As String
+    names = Split(IIfS(c.ConsoleProgram, DEBUG_CONSOLE, DEBUG_CONSOLE & " " & DEBUG_FORMS), " ")
+    For k = 0 To UBound(names)
+        w = Split(names(k), ".")
+        mm = c.FindModule(w(0), -1)
+        If mm >= 0 Then
+            Set m = c.Module(mm)
+            If UBound(w) = 1 Then
+                pi = -1
+                For slot = PK_PLAIN To PK_GET
+                    If pi < 0 Then pi = c.FindProcKind(w(1), mm, slot)
+                Next
+                If pi >= 0 Then
+                    use = LateUse(-1, pi)
+                    If mProcFailed Then Exit Sub
+                    place = ""
+                    For slot = PK_PLAIN To PK_SET
+                        place = place & ", ptr " & IIfS(slot = ProcKindOfNode(c.ProcNode(pi)), use, "null")
+                    Next
+                    mStrCount = mStrCount + 1
+                    sym = "@dbg.g." & mStrCount
+                    mConsts.AppendLine sym & " = internal constant { ptr, ptr, i64, ptr, ptr, ptr, ptr } { ptr null, ptr null, i64 0" & place & " }, align 8"
+                    AddEntry list, n, "{ ptr, i64, ptr, ptr } { ptr " & StringConst(LCase$(w(1))) & ", i64 1, ptr " & sym & ", ptr null }"
+                End If
+            ElseIf m.IsClass Then
+                sym = "null"
+                For i = 0 To c.VarCount - 1
+                    If c.VarModule(i) = mm Then If c.VarIsSelf(i) Then sym = ModuleVarRef(i): Exit For
+                Next
+                AddEntry list, n, "{ ptr, i64, ptr, ptr } { ptr " & StringConst(LCase$(w(0))) & ", i64 " & IIfL(sym = "null", 3, 2) & ", ptr " & sym & ", ptr " & NewSymbol(mm) & " }"
+            End If
+        End If
+    Next
+    mConsts.AppendLine "@dbg.globals = constant { i64, [" & n & " x { ptr, i64, ptr, ptr }] } { i64 " & n & ", [" & n & " x { ptr, i64, ptr, ptr }] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & " }, align 8"
 End Sub
 
 ' In the entry file: the program's map as it is before a debugger comes, and its modules.
@@ -1957,7 +2041,8 @@ Private Sub WriteDebugProgram()
     mOut.AppendLine "@dbg.first = internal global <{ i8, [" & (c.DebugBytes - 1) & " x i8] }> <{ i8 1, [" & (c.DebugBytes - 1) & " x i8] zeroinitializer }>, align 8"
     mOut.AppendLine "@dbg.modules = internal constant [" & n & " x ptr] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & ", align 8"
     Set mConsts = New TextBuilder
-    mOut.AppendLine "@dbg.program = global { ptr, i64, i64, ptr, ptr } { ptr @dbg.first, i64 " & c.DebugBytes & ", i64 " & n & ", ptr @dbg.modules, ptr " & StringConst(c.LibraryConstants) & " }, align 8"
+    mOut.AppendLine "@dbg.globals = external constant i8"
+    mOut.AppendLine "@dbg.program = global { ptr, i64, i64, ptr, ptr, ptr } { ptr @dbg.first, i64 " & c.DebugBytes & ", i64 " & n & ", ptr @dbg.modules, ptr " & StringConst(c.LibraryConstants) & ", ptr @dbg.globals }, align 8"
     mOut.Append mConsts.ToText()
 End Sub
 
@@ -2100,6 +2185,7 @@ Public Function GenerateLate(ByVal Comp As Compilation, ByVal Names As String, B
         End If
     Next
     WriteFieldTables Names
+    If c.DebugBuild Then WriteDebugGlobals
     mOut.Append mFuncs.ToText()
     mOut.Append mConsts.ToText()
     If mNeedObjHelpers Then mOut.Append ObjHelpers()
@@ -2936,6 +3022,7 @@ Private Sub GenWith(ByVal Node As Long)
     savePath = mWithPath
     mWithPath = mWithPath & Node & "."
     k = DebugInto(1)
+    If mWithObj(w) <> "" Then DebugWith mWithObj(w), ty, False Else DebugWith mWithPtr(w), ty, True
     GenBlock m.B(Node)
     If mDbg Then DebugStop m.Text3(Node): mDbgBlock = k
     mWithPath = savePath
@@ -4048,7 +4135,7 @@ End Sub
 Private Sub GenStatement(ByVal Node As Long)
     AddDefaults Node
     If mDbg Then
-        mDbgLine = m.NodeLine(Node)
+        DebugPlace Node
         mDbgStop = (m.Kind(Node) <> ND_DIM And m.Kind(Node) <> ND_LABEL)
     End If
     Select Case m.Kind(Node)
@@ -4866,7 +4953,7 @@ Private Sub GenDo(ByVal Node As Long)
         End If
         EndStatement
     ElseIf mDbg Then
-        DebugStop CStr(m.NodeLine(Node))
+        DebugStop m.NodePlace(Node)
     End If
     StartBlock lBody
     PushExit mExitDo, mExitDoCount, lExit & "|" & mWithPath
@@ -4975,7 +5062,7 @@ Private Sub GenSelect(ByVal Node As Long)
     Do While cs <> 0
         If m.Flags(cs) = 1 Then
             StartBlock lElse
-            If mDbg Then DebugStop CStr(m.NodeLine(cs))
+            If mDbg Then DebugStop m.NodePlace(cs)
             GenBlock m.B(cs)
         Else
             lBody = NewLabel()
@@ -4992,7 +5079,7 @@ Private Sub GenSelect(ByVal Node As Long)
                 Else
                     lNext = NewLabel()
                 End If
-                If it = m.A(cs) Then DebugAt CStr(m.NodeLine(cs))
+                If it = m.A(cs) Then DebugAt m.NodePlace(cs)
                 BeginStatement
                 mNextTarget(mStmt) = lNext
                 DefaultsIn m.A(it)
