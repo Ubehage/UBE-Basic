@@ -249,6 +249,36 @@ Private Sub MissingEnd()
     End If
 End Sub
 
+' Text: that the block or procedure Node has no End. It is reported here, where the End should be; at the block itself when the text
+' ends here, or when only the procedures made for a form follow.
+Private Sub NoEnd(ByVal Node As Long, ByVal Text As String)
+    If Not mFailed Then
+        If Kind() = TK_EOF Or (AtHeading() And Left$(LowAt(2), 1) = "@") Then
+            mDiag.Add m.FileName, m.NodeLine(Node), Text
+            mFailed = True
+        End If
+    End If
+    Fail Text
+    MissingEnd
+End Sub
+
+' The heading of a procedure, which is never a statement of another one.
+Private Function AtHeading() As Boolean
+    Dim k As Long
+    If Kind() <> TK_IDENT Then Exit Function
+    Select Case Low()
+    Case "public", "private", "friend", "global": k = 1
+    End Select
+    If LowAt(k) = "static" Then k = k + 1
+    Select Case LowAt(k)
+    Case "sub", "function": AtHeading = (KindAt(k) = TK_IDENT And KindAt(k + 1) = TK_IDENT)
+    Case "property"
+        Select Case LowAt(k + 1)
+        Case "get", "let", "set": AtHeading = (KindAt(k + 2) = TK_IDENT)
+        End Select
+    End Select
+End Function
+
 Private Sub SkipNewlines()
     Do While Kind() = TK_NEWLINE Or Kind() = TK_COLON
         Advance
@@ -1259,9 +1289,10 @@ Private Function ParseProc(ByVal isPublic As Boolean, ByVal isFriend As Boolean)
     NoteEnd n
     If IsWord("end") Then
         Advance
-        If Not AcceptWord(endWord) Then Fail "expected End " & endWord
+        If Not AcceptWord(endWord) Then Fail "expected End " & UCase$(Left$(endWord, 1)) & Mid$(endWord, 2)
     Else
-        Fail "expected End " & endWord
+        endWord = UCase$(Left$(endWord, 1)) & Mid$(endWord, 2)
+        NoEnd n, endWord & " " & m.Text(n) & " without End " & endWord
     End If
     ParseProc = n
 End Function
@@ -1280,6 +1311,7 @@ Private Function ParseBlock(ByVal Stop1 As String, ByVal Stop2 As String, ByVal 
         If IsWord("end") And (LowAt(1) = "sub" Or LowAt(1) = "function" Or LowAt(1) = "property") Then
             Exit Do ' a missing End of an inner block; the caller reports it
         End If
+        If AtHeading() Then Exit Do
         mFailed = False
         s = ParseStatement()
         If s <> 0 Then
@@ -1404,8 +1436,7 @@ Private Function ParseStatement() As Long
             Advance
             Advance
         Else
-            Fail "With without End With"
-            MissingEnd
+            NoEnd n, "With without End With"
         End If
         If bad Then mFailed = True Else ParseStatement = n
     Case "synclock"
@@ -1420,8 +1451,7 @@ Private Function ParseStatement() As Long
             Advance
             Advance
         Else
-            Fail "SyncLock without End SyncLock"
-            MissingEnd
+            NoEnd n, "SyncLock without End SyncLock"
         End If
         If bad Then mFailed = True Else ParseStatement = n
     Case "asm"
@@ -1475,7 +1505,7 @@ Private Function ParseStatement() As Long
         EndStatement
         m.B(n) = ParseBlock("wend", "", "", "")
         NoteEnd n
-        ExpectWord "wend"
+        If Not AcceptWord("wend") Then NoEnd n, "While without Wend"
         ParseStatement = n
     Case "exit"
         n = m.NewNode(ND_EXIT, TokLine())
@@ -1983,8 +2013,7 @@ Private Function ParseIf() As Long
         Advance
         Advance
     Else
-        Fail "expected End If"
-        MissingEnd
+        NoEnd n, "If without End If"
     End If
     ParseIf = n
 End Function
@@ -2067,7 +2096,7 @@ Private Sub ParseLoopBody(ByVal N As Long)
             If Not mFailed And IsOp(",") Then Advance: mNextMore = True
         End If
     Else
-        Fail "expected Next"
+        NoEnd N, "For without Next"
     End If
 End Sub
 
@@ -2090,6 +2119,7 @@ Private Function ParseSelect() As Long
             Advance
             Exit Do
         End If
+        If Kind() = TK_EOF Or AtHeading() Then NoEnd n, "Select Case without End Select": Exit Function
         If Not IsWord("case") Then Fail "expected Case or End Select": Exit Function
         If sawElse Then Fail "Case Else must be the last Case": Exit Function
         m.StartCol = m.TokCol(P)
@@ -2129,7 +2159,7 @@ Private Function ParseSelect() As Long
         m.B(cs) = ParseBlock("case", "end select", "", "")
         If lastCase = 0 Then m.B(n) = cs Else m.NextNode(lastCase) = cs
         lastCase = cs
-        If Kind() = TK_EOF Then Fail "expected End Select": Exit Function
+        If Not (IsWord("case") Or (IsWord("end") And LowAt(1) = "select")) Then NoEnd n, "Select Case without End Select": Exit Function
     Loop
     ParseSelect = n
 End Function
@@ -2147,7 +2177,7 @@ Private Function ParseDo() As Long
     EndStatement
     m.B(n) = ParseBlock("loop", "", "", "")
     NoteEnd n
-    If Not AcceptWord("loop") Then Fail "expected Loop": Exit Function
+    If Not AcceptWord("loop") Then NoEnd n, "Do without Loop": Exit Function
     If m.A(n) = 0 Then
         If AcceptWord("while") Then
             m.Flags(n) = DO_WHILE Or DO_TEST_AT_END

@@ -1,0 +1,9 @@
+tests/step4/NoEnds.bas(6): error: Do without Loop, found 'End'
+tests/step4/NoEnds.bas(6): error: Select Case without End Select, found 'End'
+tests/step4/NoEnds.bas(9): error: While without Wend, found 'End'
+tests/step4/NoEnds.bas(12): error: Select Case without End Select, found 'Sub'
+tests/step4/NoEnds.bas(12): error: Sub C without End Sub, found 'Sub'
+tests/step4/NoEnds.bas(14): error: Do without Loop, found 'Static'
+tests/step4/NoEnds.bas(14): error: Sub D without End Sub, found 'Static'
+tests/step4/NoEnds.bas(17): error: For without Next
+tests/step4/NoEnds.bas(16): error: Property F without End Property
