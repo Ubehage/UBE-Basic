@@ -4,5 +4,4 @@ tests/step7/NameErr.bas(9): error: Minute is a function; a member of an Enum can
 tests/step7/NameErr.bas(24): error: Left is a function; a variable cannot have the same name
 tests/step7/NameErr.bas(27): error: Now is a function; a constant cannot have the same name
 tests/step7/NameErr.bas(30): error: Year is a function; a variable cannot have the same name
-tests/step7/NameErr.bas(32): error: Len is a function; a parameter cannot have the same name
 tests/step7/NameErr.bas(35): error: own is a function; a variable cannot have the same name

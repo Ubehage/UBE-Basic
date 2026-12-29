@@ -43,7 +43,7 @@ public-handler: ube: made temp/names/n.exe
 index-handler: Form1.frm(21): error: Command1_Click does not match the event CommandButton.Click (a Sub with the same parameters: as many, the same ByVal/ByRef and types)
 call-handler: ube: made temp/names/n.exe
 withevents-hidden: ube: made temp/names/n.exe
-me-caption-sub: Form1.frm(21): error: Left is a function; a parameter cannot have the same name
+me-caption-sub: ube: made temp/names/n.exe
 control-local-call: ube: made temp/names/n.exe
 own-function-like-std: ube: made temp/names/n.exe
 tag-type: ube: made temp/names/n.exe

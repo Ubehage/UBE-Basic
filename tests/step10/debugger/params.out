@@ -1,0 +1,47 @@
+> startinto $prog
+  [step] ParamsMain.Main, line 21
+> runto ParamsMain 14
+  [cursor] ParamsMain.Both, line 14
+> locals
+    Left = 1.5 : Single
+    Mid = "word" : String
+    Doubled = 4 : Long
+    Tell = 7 : Long
+> ? Left; Left("abc", 2); Left$("abcd", 3); Left ("abc", 1)
+  =  1.5 ababca
+> ? Mid; Mid(Mid, 2, 2); Doubled; Doubled(Doubled) + Doubled
+  = wordor 4  12 
+> do Left = Left + 1
+> ? Left(Mid, Left)
+  = wo
+> do Tell "you"
+  Debug.Print: told you
+> do Tell ("again")
+  Debug.Print: told again
+> do Call Tell("called")
+  Debug.Print: told called
+> do Tell = Tell + 1: Tell CStr(Tell)
+  Debug.Print: told 8
+> ? Tell(1)
+  Debug.Print: told 1
+  = 
+> do Doubled
+  = Run-time error '449': Argument not optional
+> watch Doubled(Left)
+  number 1
+> watches
+  1 | 0 | * | * | Doubled(Left) | 4 | Long | 0
+> runto ParamsMain 18
+  Debug.Print: wo 2.5 o 8 
+  [cursor] ParamsMain.Unused, line 18
+> locals
+    Left = 3 : Long
+  + Right =  : Variant/Variant(0 to 1)
+  + Mid =  : String(1 to 2)
+> ? Left; Left("abc", 2); Right(1); Right$("abc", 1); Mid(2)
+  =  3 abonectwo
+> ? Mid("abc", 2, 1)
+  = Run-time error '13': Type mismatch
+> go
+  Debug.Print:  3 onetwo
+  [ended] exit code 0

@@ -427,6 +427,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     If Diag.Count = 0 Then comp.AddImplicits Diag
     If Diag.Count = 0 Then comp.LinkFaces
     If Diag.Count = 0 Then comp.ResolveTypes Diag
+    If Diag.Count = 0 Then comp.PartNames
     If Diag.Count = 0 Then comp.CheckDeclarations Diag
     If Diag.Count = 0 Then comp.PlaceThreadVars Diag
     If Debugging Then comp.PlaceDebug

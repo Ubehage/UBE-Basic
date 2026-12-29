@@ -1,0 +1,21 @@
+# parameters that have the name of a function
+startinto $prog
+runto ParamsMain 14
+locals
+? Left; Left("abc", 2); Left$("abcd", 3); Left ("abc", 1)
+? Mid; Mid(Mid, 2, 2); Doubled; Doubled(Doubled) + Doubled
+do Left = Left + 1
+? Left(Mid, Left)
+do Tell "you"
+do Tell ("again")
+do Call Tell("called")
+do Tell = Tell + 1: Tell CStr(Tell)
+? Tell(1)
+do Doubled
+watch Doubled(Left)
+watches
+runto ParamsMain 18
+locals
+? Left; Left("abc", 2); Right(1); Right$("abc", 1); Mid(2)
+? Mid("abc", 2, 1)
+go

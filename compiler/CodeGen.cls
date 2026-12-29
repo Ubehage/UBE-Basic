@@ -1469,20 +1469,23 @@ End Sub
 
 ' Parameter p, number i + 1, of the procedure being written; s is the list of the LLVM parameters.
 Private Sub GenParam(ByVal p As Long, ByRef i As Long, ByRef s As String)
+        Dim nm As String
+        nm = m.Text(p)
+        If (m.Flags(p) And PM_BESIDE) <> 0 Then nm = nm & STD_MARK
         i = i + 1
         If (m.Flags(p) And PM_BYVAL) <> 0 And m.TypeId(p) = TY_VARIANT Then
             ' the caller's temporary itself: what it holds belongs to this procedure, which leaves it Empty
             s = s & ", ptr %p" & i
-            AddLocal m.Text(p), TY_VARIANT, "%p" & i, True, 0
+            AddLocal nm, TY_VARIANT, "%p" & i, True, 0
         ElseIf (m.Flags(p) And PM_BYVAL) <> 0 Then
             s = s & ", " & IrType(m.TypeId(p)) & " %p" & i
             ' a ByVal String or object belongs to the procedure (the caller handed it over)
-            AddLocal m.Text(p), m.TypeId(p), LocalSlot(m.Text(p)), Owns(m.TypeId(p)), 0
+            AddLocal nm, m.TypeId(p), LocalSlot(nm), Owns(m.TypeId(p)), 0
             mAlloca.AppendLine "  " & mLSlot(mLCount - 1) & " = alloca " & IrType(m.TypeId(p)) & ", align " & VarAlign(m.TypeId(p))
             mInit.AppendLine "  store " & IrType(m.TypeId(p)) & " %p" & i & ", ptr " & mLSlot(mLCount - 1) & ", align 8"
         Else
             s = s & ", ptr %p" & i
-            AddLocal m.Text(p), m.TypeId(p), "%p" & i, False, 0
+            AddLocal nm, m.TypeId(p), "%p" & i, False, 0
             mLRef(mLCount - 1) = (m.TypeId(p) = TY_VARIANT Or (m.Flags(p) And PM_PARAMARRAY) <> 0)
         End If
 End Sub
@@ -1788,6 +1791,7 @@ End Sub
 Private Function CasedName(ByVal K As Long) As String
     Dim p As Long
     CasedName = mLName(K)
+    If Right$(CasedName, 1) = STD_MARK Then CasedName = Left$(CasedName, Len(CasedName) - 1)
     If LCase$(m.Text(mProc)) = CasedName Then CasedName = m.Text(mProc): Exit Function
     p = m.A(mProc)
     Do While p <> 0

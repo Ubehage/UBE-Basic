@@ -1312,8 +1312,7 @@ operations give error 429. What VB6 does is in `vb6-lang/22-controls-b.md` (m165
 - **Files:** SaveToFile writes 32 bytes (32, the size, the times of making and saving, 0, 0) and a compound file, as VB6. The `.frx` has 24 bytes: 32-bit
   size at 2, the two times at 6 and 14. ReadFromFile knows both, a compound file alone and OLE 1's stream. A bound field gets what Access writes: a head
   with the class (15 1C ...) and OLE 1's stream.
-- **Names of parameters:** VB6 calls those of ObjectMove Left, Top, Width and Height. A parameter of an event procedure may have the name that the event
-  gives it, also when that is a function (`Compilation.NamedByEvent`).
+- **Names of parameters:** VB6 calls those of ObjectMove Left, Top, Width and Height.
 - **Not as VB6:** where OLETypeAllowed forbids an object there is error 31032 or 31024 instead of a message box.
 - **Tested** in `tests/step9/olebox`.
 
@@ -1738,8 +1737,13 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   keeps a mark (`SourceModule.MarkBracket`), so that the parser does not take `[If]` for the word.
 - **Names of functions:** `Compilation.CheckNames` runs once at the end of `CollectDeclarations`. It hashes the names of all
   functions a program sees (built in, std-lib's with its Property Gets, the program's own) and looks up every variable,
-  constant, parameter and Enum member of the program. The rule and what is free: `vb6-lang/01-language.md`, "Identifiers
+  constant and Enum member of the program. The rule and what is free: `vb6-lang/01-language.md`, "Identifiers
   and type characters". std-lib itself is not checked.
+- **Parameters with the name of a function:** `Compilation.PartNames`, when the types are known. Where a use can only mean the function (a single
+  value followed by arguments, a call statement, a type character of another type, named arguments, `.member` of a single value), the
+  parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its
+  name, so nothing that knows functions by name had to change. Callers and named arguments use the name as written. The Immediate window
+  decides the same way (`DebugEval.Beside`). Tested in `tests/step7/paramnames` and `tests/step10/debugger/params.txt`.
 - **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
   type of what it names.
 - **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.

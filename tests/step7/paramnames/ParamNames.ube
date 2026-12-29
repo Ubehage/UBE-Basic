@@ -1,0 +1,8 @@
+Type=Exe
+Module=ParamMain; ParamMain.bas
+Class=Holder; Holder.cls
+Class=Hearer; Hearer.cls
+Startup="Sub Main"
+Console=Yes
+Name="ParamNames"
+ExeName32="ParamNames.exe"

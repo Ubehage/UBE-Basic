@@ -1,0 +1,5 @@
+Type=Exe
+Module=ParamsMain; Params.bas
+Startup="Sub Main"
+Name="Params"
+Console=Yes

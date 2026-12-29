@@ -112,6 +112,7 @@ Public Const PK_SET As Long = 3
 ' Parameter flags
 Public Const PM_BYVAL As Long = 1
 Public Const PM_PARAMARRAY As Long = 2   ' ParamArray X() As Variant
+Public Const PM_BESIDE As Long = 4       ' its procedure also calls a function of the same name (Compilation.PartNames)
 
 ' Do flags
 Public Const DO_WHILE As Long = 1       ' else Until

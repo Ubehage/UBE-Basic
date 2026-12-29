@@ -728,8 +728,8 @@ Private Function SelfSeen(ByVal M As Long, ByVal Name As String, ByVal FromModul
     SelfSeen = True
 End Function
 
-' No variable, constant, parameter or member of an Enum of the program has the name of a function it can call
-' (01-language.md "Identifiers and type characters"). Free are the members of Types and the parameters of Declares and Events.
+' No variable, constant or member of an Enum of the program has the name of a function it can call (01-language.md "Identifiers and type characters").
+' Free are the members of Types, and all parameters (PartNames).
 Private Sub CheckNames(ByVal Diag As Diagnostics)
     Dim head(0 To 255) As Long, after() As Long, nm() As String, owner() As Long, cnt As Long
     Dim i As Long, n As Long, k As Long, mm As SourceModule, free() As Boolean, w As String, h As Long, what As String, own() As String
@@ -770,7 +770,7 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
             ReDim free(0 To mm.NodeCount)
             For n = 1 To mm.NodeCount - 1
                 Select Case mm.Kind(n)
-                Case ND_TYPE, ND_DECLARE, ND_EVENT
+                Case ND_TYPE
                     k = mm.A(n)
                     Do While k <> 0
                         free(k) = True
@@ -779,17 +779,14 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
                 End Select
             Next
             For n = 1 To mm.NodeCount - 1
-                If (mm.Kind(n) = ND_DIM Or mm.Kind(n) = ND_PARAM) And Not free(n) Then
+                If mm.Kind(n) = ND_DIM And Not free(n) Then
                     w = LCase$(mm.Text(n))
                     k = 0
                     If w <> "" Then k = head(NameHash(w))
                     Do While k <> 0
                         If nm(k) = w And (owner(k) = -1 Or owner(k) = i) Then
-                            If mm.Kind(n) = ND_PARAM Then If NamedByEvent(mm, i, n, w) Then Exit Do
                             what = "a variable"
-                            If mm.Kind(n) = ND_PARAM Then
-                                what = "a parameter"
-                            ElseIf (mm.Flags(n) And DF_ENUM) <> 0 Then
+                            If (mm.Flags(n) And DF_ENUM) <> 0 Then
                                 what = "a member of an Enum"
                             ElseIf mm.Text2(n) = "const" Then
                                 what = "a constant"
@@ -805,37 +802,117 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
     Next
 End Sub
 
-' The parameter Node of module M, called Name, is one of an event procedure, and the event itself calls it so: OLE1_ObjectMove(Left As Single, ...).
-Private Function NamedByEvent(ByVal mm As SourceModule, ByVal M As Long, ByVal Node As Long, ByVal Name As String) As Boolean
-    Dim i As Long, k As Long, n As Long, ev As String
-    For i = 0 To mProcCount - 1
-        If mProcModule(i) = M Then
-            k = mm.A(mProcNode(i))
-            Do While k <> 0 And k <> Node
-                k = mm.NextNode(k)
+' A parameter may have the name of a function (owner, 2026-12-29). Where only the function can be meant it is the function, else the parameter. In a
+' procedure that needs both, the parameter gets STD_MARK after its name, for the procedure alone (PM_BESIDE): the function keeps its name, and all
+' that knows functions by their names stays as it is.
+Public Sub PartNames()
+    Dim i As Long, n As Long, p As Long, mm As SourceModule
+    For i = 0 To mModCount - 1
+        Set mm = mMod(i)
+        If Not mm.IsLibrary Then
+            n = mm.A(mm.RootNode)
+            Do While n <> 0
+                If mm.Kind(n) = ND_PROC Then
+                    p = mm.A(n)
+                    Do While p <> 0
+                        If IsCallable(mm.Text(p), i) Then
+                            If PartIn(mm, mm.B(n), p, LCase$(mm.Text(p)), False) Then
+                                mm.Flags(p) = mm.Flags(p) Or PM_BESIDE
+                                PartIn mm, mm.B(n), p, LCase$(mm.Text(p)), True
+                            End If
+                        End If
+                        p = mm.NextNode(p)
+                    Loop
+                End If
+                n = mm.NextNode(n)
             Loop
-            If k = Node Then ev = mProcName(i): Exit For
         End If
     Next
-    ev = Mid$(ev, InStrRev(ev, "_") + 1)
-    If ev = "" Or k = 0 Then Exit Function
-    For i = 0 To mModCount - 1
-        If mMod(i).IsClass Then
-            n = mMod(i).A(mMod(i).RootNode)
-            Do While n <> 0
-                If mMod(i).Kind(n) = ND_EVENT Then
-                    If LCase$(mMod(i).Text(n)) = ev Then
-                        k = mMod(i).A(n)
-                        Do While k <> 0
-                            If LCase$(mMod(i).Text(k)) = Name Then NamedByEvent = True: Exit Function
-                            k = mMod(i).NextNode(k)
-                        Loop
+End Sub
+
+' Code in module M can call something named Name. (What a form inherits: any name.)
+Private Function IsCallable(ByVal Name As String, ByVal M As Long) As Boolean
+    Dim amb As Boolean
+    IsCallable = True
+    If FindProc(Name, M, amb) >= 0 Or amb Then Exit Function
+    If mMod(M).IsClass Then If mClassBase(M) >= 0 Then Exit Function
+    IsCallable = InStr("|lbound|ubound|varptr|strptr|objptr|atomicadd|atomicexchange|atomiccompareexchange|", "|" & LCase$(Name) & "|") > 0
+End Function
+
+' The chain of nodes at Node has a place where Name is the function and not the parameter P. Mark: the places where it is P get the mark.
+Private Function PartIn(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As Long, ByVal Name As String, ByVal Mark As Boolean) As Boolean
+    Dim n As Long, k As Long, found As Boolean
+    Do While Node <> 0
+        n = Node
+        ' (a & b & c ... goes down on the left: no recursion there)
+        Do While n <> 0
+            Select Case mm.Kind(n)
+            Case ND_WITHREF, ND_STR, ND_NUM, ND_GOTO, ND_DIM
+                Exit Do
+            Case ND_NAME
+                If LCase$(mm.Text(n)) = Name Then
+                    If OtherType(mm, n, P) Then
+                        found = True
+                    ElseIf Mark Then
+                        mm.Text(n) = mm.Text(n) & STD_MARK
                     End If
                 End If
-                n = mMod(i).NextNode(n)
-            Loop
-        End If
-    Next
+                Exit Do
+            Case ND_INDEX, ND_CALL, ND_CALLNEW, ND_MEMBER
+                k = mm.A(n)
+                If k <> 0 Then
+                    If mm.Kind(k) = ND_NAME Then
+                        If LCase$(mm.Text(k)) = Name Then
+                            If IsTheFunction(mm, n, P) Then
+                                found = True
+                                If mm.Kind(n) <> ND_MEMBER Then If PartIn(mm, mm.B(n), P, Name, Mark) Then found = True
+                                Exit Do
+                            End If
+                        End If
+                    End If
+                End If
+            End Select
+            If mm.B(n) <> 0 Then If PartIn(mm, mm.B(n), P, Name, Mark) Then found = True
+            If mm.C(n) <> 0 Then If PartIn(mm, mm.C(n), P, Name, Mark) Then found = True
+            If mm.D(n) <> 0 Then If PartIn(mm, mm.D(n), P, Name, Mark) Then found = True
+            If mm.E(n) <> 0 Then If PartIn(mm, mm.E(n), P, Name, Mark) Then found = True
+            n = mm.A(n)
+            If n <> 0 Then If mm.NextNode(n) <> 0 Then If PartIn(mm, n, P, Name, Mark) Then found = True: Exit Do Else Exit Do
+        Loop
+        Node = mm.NextNode(Node)
+    Loop
+    PartIn = found
+End Function
+
+' The type character of the name Node is not that of the parameter P (Left$ where Left is a Single or a Variant).
+Private Function OtherType(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As Long) As Boolean
+    Dim ty As Long
+    If mm.TypeId(Node) = TY_NONE Or mm.TypeId(Node) = TY_UNRESOLVED Then Exit Function
+    ty = mm.TypeId(P)
+    If IsArrayType(ty) Then ty = ElemType(ty)
+    OtherType = (ty <> mm.TypeId(Node))
+End Function
+
+' Node is Name(arguments), a call or Name.member, where Name is also that of the parameter P: only something else can be meant.
+Private Function IsTheFunction(ByVal mm As SourceModule, ByVal Node As Long, ByVal P As Long) As Boolean
+    Dim ty As Long, a As Long
+    IsTheFunction = True
+    If mm.Kind(Node) = ND_CALL Or mm.Kind(Node) = ND_CALLNEW Then Exit Function          ' (a value is no statement)
+    If OtherType(mm, mm.A(Node), P) Then Exit Function
+    ty = mm.TypeId(P)
+    If mm.Kind(Node) = ND_MEMBER Then
+        If IsUdtType(ty) Or IsClassType(ty) Or ty = TY_VARIANT Or IsArrayType(ty) Then IsTheFunction = False
+    ElseIf IsArrayType(ty) Or ty = TY_VARIANT Then
+        ' (indices have no names)
+        a = mm.B(Node)
+        Do While a <> 0
+            If mm.Kind(mm.A(a)) = ND_NAMEDARG Then Exit Function
+            a = mm.NextNode(a)
+        Loop
+        IsTheFunction = False
+    ElseIf IsClassType(ty) Then
+        IsTheFunction = False
+    End If
 End Function
 
 Private Function NameHash(ByVal Name As String) As Long

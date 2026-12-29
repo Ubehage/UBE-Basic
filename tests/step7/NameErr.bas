@@ -1,6 +1,6 @@
 Attribute VB_Name = "NameErr"
-' Names that variables, constants, parameters and Enum members may not have:
-' every procedure here has one error. The messages are in NameErr.txt.
+' Names that variables, constants and Enum members may not have: the procedures here with a variable or constant have
+' one error each. The messages are in NameErr.txt.
 Option Explicit
 Private Const Hex = 1
 Private Second As Long
@@ -8,7 +8,7 @@ Enum Days
     First
     Minute
 End Enum
-' free: the members of a Type, the parameters of a Declare, a procedure's own name
+' free: the members of a Type, parameters, a procedure's own name
 Private Type Moment
     Year As Long
     Left As Long
