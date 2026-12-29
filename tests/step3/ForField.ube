@@ -1,0 +1,5 @@
+Type=Exe
+Module=ForField; ForField.bas
+Class=ForCounter; ForCounter.cls
+Name="ForField"
+Console=Yes

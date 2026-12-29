@@ -5212,9 +5212,8 @@ Private Sub GenFor(ByVal Node As Long)
     BeginStatement
     mNextTarget(mStmt) = lExit
     CheckStarted flag
-    If m.Kind(m.A(Node)) <> ND_NAME Then
-        If Not LValueOf(m.A(Node), vSlot, vTy) Then Exit Sub
-    End If
+    ' (worked out again, also a variable of the class: an error handler can lead here past the line of the For)
+    If Not LValueOf(m.A(Node), vSlot, vTy) Then Exit Sub
     ForAddStep vSlot, vTy, stepSlot, lExit, Node
     tst = ForTest(vSlot, vTy, toSlot, stepSlot)
     EmitTerm "br i1 " & tst & ", label %" & lBody & ", label %" & lExit
@@ -5276,9 +5275,8 @@ Private Sub GenVariantFor(ByVal Node As Long, ByVal Slot As String, ByVal lBody 
     BeginStatement
     mNextTarget(mStmt) = lExit
     CheckStarted flag
-    If m.Kind(m.A(Node)) <> ND_NAME Then
-        If Not LValueOf(m.A(Node), Slot, ty) Then Exit Sub
-    End If
+    ' (worked out again, also a variable of the class: an error handler can lead here past the line of the For)
+    If Not LValueOf(m.A(Node), Slot, ty) Then Exit Sub
     r = RuntimeValue(IIfS(isRef, "VarRefForNext", "VarForNext"), "i64 " & PtrToInt(Slot) & ", i64 " & PtrToInt(limit) & ", i64 " & PtrToInt(inc), "i16")
     tst = NewTmp(): Emit tst & " = icmp ne i16 " & r & ", 0"
     EmitTerm "br i1 " & tst & ", label %" & lBody & ", label %" & lExit
