@@ -6,19 +6,10 @@ Private mGood As Long, mBad As Long
 Private mModel As CodeModel, mDoc As ModuleDoc
 
 Public Sub Main()
-    Dim p As ProjectDoc, missing As String, f As Compilation, said As String, d As ModuleDoc
+    Dim said As String
     Console.Show
-    Set p = New ProjectDoc
-    said = p.Load(FullPath(CurDir$, "tests/step11/ide/demo/Demo.ube"), missing)
-    If said <> "" Then Console.WriteLine said: Exit Sub
-    said = Analyse(p.PlaceForCompiler, PathSeparator() = "/", 4, f)
-    Console.WriteLine said & "analysed"
     Set mModel = New CodeModel
-    Set mModel.Compiled = f
-    For Each d In p.Docs
-        If d.Name = "Names" Then Set mDoc = d
-    Next
-    said = mDoc.OpenText()
+    Look "tests/step11/ide/demo/Demo.ube", "Names"
     Ask "GetTickCount()", "GetTick", "Names.bas(4)"
     Ask "If Size > MOST", "MOST", "Names.bas(5)"
     Ask "If Size > MOST", "Size", "Names.bas(13)"
@@ -56,7 +47,60 @@ Public Sub Main()
     Ask "Debug.Print Left(Left, 1)", "Path", "App.cls"
     Ask "Debug.Print Left(Left, 1)", "Len", "Strings.bas"
     Ask "Set box = FMain", "FMain", "FMain.frm(1)"
+    If Dir$("temp/library/changed/Strings.bas") = "" Then Console.WriteLine "(tests/step10/library/make-copies.sh first: nothing was asked about Library=)" Else Libraries
     Console.WriteLine mGood & " good, " & mBad & " wrong"
+End Sub
+
+' Checks the project File and takes its module Name to ask about. The messages of the check.
+Private Function Look(ByVal File As String, ByVal Name As String) As String
+    Dim p As ProjectDoc, missing As String, f As Compilation, d As ModuleDoc
+    Set p = New ProjectDoc
+    Look = p.Load(FullPath(CurDir$, File), missing)
+    If Look <> "" Then Console.WriteLine Look: Exit Function
+    Look = Analyse(p.PlaceForCompiler, PathSeparator() = "/", 4, f)
+    Console.WriteLine File & ": " & IIf(Look = "", "no messages", Look)
+    For Each d In p.Docs
+        If d.Name = Name Then Set mDoc = d
+    Next
+    missing = mDoc.OpenText()
+    If Not f Is Nothing Then Set mModel.Compiled = f
+End Function
+
+' Projects with a library of their own (Library=, tests/step10/library): the names lead into it; one that does not fit gives a message, and the next check is
+' as good as the first.
+Private Sub Libraries()
+    Dim k As Long
+    For k = 1 To 3
+        Look "tests/step10/library/Copy.ube", "LibUse"
+        AskPath "Space(3)", "Space", "temp/library/changed/Strings.bas"
+        Told "Gone", "was not found", "library/nothing"
+        Told "Old", "has no Runtime.StrConcat", "library/old"
+        Told "Torn", "Strings.bas was not found", "library/torn"
+        Look "tests/step10/library/Normal.ube", "LibUse"
+        AskPath "Space(3)", "Space", "std-lib/Strings.bas"
+    Next
+End Sub
+
+Private Sub Told(ByVal Project As String, ByVal What As String, ByVal Folder As String)
+    Dim s As String
+    s = Replace(Look("tests/step10/library/" & Project & ".ube", "LibUse"), "\", "/")
+    If InStr(s, ": error: ") > 0 And InStr(s, What) > 0 And InStr(s, Folder) > 0 And InStr(s, Project & ".ube(") > 0 Then
+        mGood = mGood + 1
+    Else
+        mBad = mBad + 1
+        Console.WriteLine "WRONG " & Project & ": " & s
+    End If
+End Sub
+
+Private Sub AskPath(ByVal Line As String, ByVal What As String, ByVal Wanted As String)
+    Dim k As Long, c As Long, path As String, at As Long, note As String
+    For k = 0 To mDoc.Buffer.Count - 1
+        c = InStr(mDoc.Buffer.Item(k), Line)
+        If c > 0 Then Exit For
+    Next
+    mModel.Stand mDoc, k
+    If mModel.DefinitionOf(What, k, c, path, at, note) Then path = Replace(FullPath("", path), "\", "/")
+    If Right$(path, Len(Wanted)) = Wanted And at > 1 Then mGood = mGood + 1 Else mBad = mBad + 1: Console.WriteLine "WRONG " & What & ": " & path & "(" & at & "), wanted " & Wanted
 End Sub
 
 ' The name What in the first line that has Line: its definition is to end with Wanted.
