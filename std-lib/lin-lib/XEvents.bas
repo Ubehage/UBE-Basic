@@ -1220,6 +1220,7 @@ Private Sub AddKey(E As Entry, ByVal Vk As Long, ByVal Code As Long, ByVal IsDow
     If ext Then E.L = E.L + &H1000000
     If Not IsDown Then E.L = E.L Or &H80000000^
     If Vk = 230 Then                                                       ' AltGr is Ctrl and Alt
+        E.State = E.State Or 128                                           ' (else KeySeen takes the Ctrl for one that was let go)
         c = E
         c.W = 17: c.Msg = IIf(IsDown, 256, 257): c.L = 1 + 29 * 65536 + IIf(IsDown, 0, &H80000000^)
         Append mInput, mInFirst, mInEnd, c
