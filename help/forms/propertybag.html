@@ -9,7 +9,7 @@
 <p class="lede">Saves and restores the properties of an object.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>As an alternative, write values to a file with <a href="../reference/write-file.html">Write #</a> or <a href="../reference/put-file.html">Put #</a>.</p></aside>
+<aside class="callout"><strong>Partly implemented</strong><p>Persistable classes are not yet supported: storing an object of a class of your program raises error 330. StdFont and StdPicture objects can be stored.</p></aside>
 <p>A PropertyBag stores values under names. A <a href="../forms/usercontrol.html">user control</a> uses it to save and restore its properties. Any program can use it to serialize an object, for example to save it in a file or to send it to another program.</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
@@ -27,7 +27,7 @@
 <li>Pass the same <code>defaultValue</code> for writing and reading. Default values then take no space, and are still returned by <code>ReadProperty</code>.</li>
 <li>Writing a value under an existing name does not replace the first value, and <code>ReadProperty</code> returns the first one. Create a new PropertyBag for a new set of values.</li>
 <li>All simple data types and Byte arrays can be stored. Other arrays are not supported.</li>
-<li>If the stored value is an object, each call of <code>ReadProperty</code> creates a new object with the same contents. Assign it with <code>Set</code>.</li>
+<li>If the stored value is a font, each call of <code>ReadProperty</code> creates a new object with the same properties. Assign it with <code>Set</code>.</li>
 </ul>
 <h3>Saving to a file</h3>
 <pre><code>Dim Bag As New PropertyBag, Bytes() As Byte
@@ -39,8 +39,8 @@ Open "town.dat" For Binary As #1
 Put #1, , Bytes
 Close #1</code></pre>
 <p>To load the file, dimension the array to the size of the file, read it with <a href="../reference/get-file.html">Get #</a>, and assign the array to <code>Contents</code>.</p>
-<h3>Persistable classes</h3>
-<p>An instance of a class can be stored if the class is <strong>persistable</strong>. To make a class persistable, set <code>Persistable = 1</code> at the top of its <code>.cls</code> file. The class then has the events <code>InitProperties</code>, <code>ReadProperties</code> and <code>WriteProperties</code>, like a user control, and saves its values in them. <a href="../forms/stdfont.html">StdFont</a> objects and <code>Nothing</code> can also be stored.</p>
+<h3>Objects</h3>
+<p><a href="../forms/stdfont.html">StdFont</a> and <a href="../forms/stdpicture.html">StdPicture</a> objects and <code>Nothing</code> can be stored. To store an object of a class of your own, write its properties to a second PropertyBag and store the <code>Contents</code> of that one as a Byte array.</p>
 <h3>Errors</h3>
 <table>
 <thead><tr><th>Error</th><th>Cause</th></tr></thead>
@@ -49,12 +49,58 @@ Close #1</code></pre>
 <tr><td>13</td><td>The value assigned to <code>Contents</code> is not a Byte array, or the array is empty.</td></tr>
 <tr><td>327</td><td>There is no value with this name, and <code>defaultValue</code> was omitted.</td></tr>
 <tr><td>328</td><td>The value is an array of a type other than Byte.</td></tr>
-<tr><td>330</td><td>The object is not persistable, for example a <a href="../reference/collection.html">Collection</a>.</td></tr>
+<tr><td>330</td><td>The object cannot be stored, for example a <a href="../reference/collection.html">Collection</a> or an object of a class.</td></tr>
 </tbody>
 </table>
 <h3>Differences from VB6</h3>
-<p>The format of <code>Contents</code> is the same, so UBE and VB6 can read each other's files unless they contain a LongLong. In UBE, classes in standard programs can also be persistable.</p>
-<p><code>PropertyBag_VB5</code> is a legacy version of the object that has the two methods but not <code>Contents</code>.</p>
+<p>The format of <code>Contents</code> is the same, so UBE and VB6 can read each other's files unless they contain a LongLong.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program saves an order in a file and reads it again. The values keep their types.</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Console.Show
+    SaveOrder "order.dat"
+    ShowOrder "order.dat"
+    Kill "order.dat"
+End Sub
+
+Private Sub SaveOrder(ByVal FileName As String)
+    Dim Bag As New PropertyBag, Bytes() As Byte
+
+    Bag.WriteProperty "Customer", "Anna Berg"
+    Bag.WriteProperty "Total", CCur(249.5)
+    Bag.WriteProperty "Ordered", #5/14/2026#
+    Bag.WriteProperty "Copies", 1, 1         ' the default: not stored
+    Bytes = Bag.Contents
+    Open FileName For Binary As #1
+    Put #1, , Bytes
+    Close #1
+End Sub
+
+Private Sub ShowOrder(ByVal FileName As String)
+    Dim Bag As New PropertyBag, Bytes() As Byte
+
+    Open FileName For Binary As #1
+    ReDim Bytes(0 To LOF(1) - 1)
+    Get #1, , Bytes
+    Close #1
+    Bag.Contents = Bytes
+    Console.WriteLine Bag.ReadProperty("Customer")
+    Console.WriteLine CStr(Bag.ReadProperty("Total"))
+    Console.WriteLine TypeName(Bag.ReadProperty("Ordered"))
+    Console.WriteLine Bag.ReadProperty("Copies", 1)
+    Console.WriteLine Bag.ReadProperty("Remark", "(none)")
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Anna Berg
+249.5
+Date
+1
+(none)</code></pre>
+<p><code>Copies</code> had its default value and was therefore not stored. <code>ReadProperty</code> returns the default value that is passed to it.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/own-controls.html">User controls</a><a href="../reference/put-file.html">Put #</a><a href="../objects/classes.html">Class modules</a></div></section>
 <!-- /body -->

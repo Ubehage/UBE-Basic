@@ -28,7 +28,6 @@ array.Count</code></pre>
 <dt><code>LBound</code>, <code>UBound</code></dt><dd>The lowest and the highest index of the array.</dd>
 <dt><code>Count</code></dt><dd>The number of elements.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="file"><h2>Definition in the form file</h2>
 <p>Assign the same name and a different <code>Index</code> to each control:</p>
@@ -92,7 +91,7 @@ lblLine(3).Visible = True</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program displays the seating plan of a small theater. The form file defines only one seat; <code>Form_Load</code> creates the other 23. A click reserves a seat or cancels the reservation.</p>
 <p class="file-name">FSeats.frm</p>
-<pre data-example="main" data-file="FSeats.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FSeats.frm" data-window><code>VERSION 5.00
 Begin VB.Form FSeats
    Caption         =   "Theater"
    ClientHeight    =   3000

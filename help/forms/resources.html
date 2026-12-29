@@ -9,13 +9,27 @@
 <p class="lede">Embed strings, pictures and data in the program file.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read resource files yet. Until it does, store strings and pictures in files in the folder of the program and locate them with <a href="../reference/app.html">App.Path</a>. Pictures can also be part of a <a href="../forms/form-files.html">form</a>: on Windows, the compiler includes the contents of its <code>.frx</code> file in the program.</p></aside>
 <p>A resource file contains strings, pictures and other data that the compiler embeds in the program file. The program can then be distributed as a single file, and the strings of all languages are stored in one place.</p>
 </section>
 <section id="make"><h2>Adding a resource file to a project</h2>
-<p>A resource file has the extension <code>.res</code>. UBE reads the standard Windows format, which resource compilers and resource editors create. A project can have one resource file. Specify it in the <a href="../compiler/project-files.html">project file</a>:</p>
+<p>A resource file has the extension <code>.res</code>. UBE reads the standard Windows format, which resource compilers and resource editors create, on Windows and Linux. A project can have one resource file. Specify it in the <a href="../compiler/project-files.html">project file</a>:</p>
 <pre class="syntax"><code>ResFile32="texts.res"</code></pre>
 <p>The compiler copies the resources into the program. The <code>.res</code> file is not needed at run time.</p>
+<h3>Creating a resource file</h3>
+<p>The resource compiler <code>llvm-rc</code> is part of LLVM, which UBE requires. It creates a <code>.res</code> file from a text file with the extension <code>.rc</code>:</p>
+<pre class="plain"><code>llvm-rc /C 65001 /FO Texts.res Texts.rc</code></pre>
+<p><code>/C 65001</code> specifies that the text file is encoded in UTF-8. The most frequent statements in an <code>.rc</code> file are:</p>
+<table>
+<thead><tr><th>Statement</th><th>Resource</th></tr></thead>
+<tbody>
+<tr><td><code>LANGUAGE 9, 1</code></td><td>The language of the following resources, here English (United States).</td></tr>
+<tr><td><code>STRINGTABLE BEGIN 101 "Welcome" END</code></td><td>Strings with their numbers.</td></tr>
+<tr><td><code>1 BITMAP "logo.bmp"</code></td><td>A bitmap.</td></tr>
+<tr><td><code>APPICON ICON "shop.ico"</code></td><td>An icon.</td></tr>
+<tr><td><code>CHIME SOUNDS "chime.wav"</code></td><td>The contents of a file with a resource type of your own.</td></tr>
+<tr><td><code>PRICES RCDATA BEGIN "Tea;20" END</code></td><td>User-defined data, which can be a file or a list of strings and numbers.</td></tr>
+</tbody>
+</table>
 </section>
 <section id="read"><h2>Reading resources</h2>
 <table>
@@ -42,8 +56,50 @@ Private Const PictureLogo = 1</code></pre>
 <p>Strings are stored in blocks of 16 numbers: 96 to 111, 112 to 127 and so on. The language is selected for a whole block, not for each string. If you translate one string of a block, translate the whole block. A string that is missing in the selected block raises error 326, even if the English block contains it.</p>
 </section>
 <section id="what"><h2>Resources created by the compiler</h2>
-<p>On Windows, the icon and the version information of the program are also resources. The compiler creates them from the project file; they do not require a <code>.res</code> file. Other programs can read all resources of a program, so do not store confidential data in them.</p>
+<p>On Windows, the <a href="../compiler/project-files.html#icon">icon</a> and the version information of the program are also resources. The compiler creates them from the project file; they do not require a <code>.res</code> file. Other programs can read all resources of a program, so do not store confidential data in them.</p>
 <p>On Linux, the resources are also stored in the program file, and the three functions work in the same way.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program reads a string and a table from its resources. Create the resource file first, with the command above, and then build the program.</p>
+<p class="file-name">Texts.rc</p>
+<pre data-example="main" data-file="Texts.rc"><code>#pragma code_page(65001)
+LANGUAGE 9, 1                     // English (United States)
+STRINGTABLE
+BEGIN
+  112 "Good morning"
+  113 "Good night"
+END
+PRICES RCDATA
+BEGIN
+  "Coffee;25\r\n",
+  "Tea;20\r\n"
+END</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+Private Const TextMorning = 112
+Private Const TypeData = 10
+
+Sub Main()
+    Dim Bytes() As Byte, Item As Variant
+
+    Console.Show
+    Console.WriteLine LoadResString(TextMorning)
+    Bytes = LoadResData("PRICES", TypeData)
+    For Each Item In Split(StrConv(Bytes, vbUnicode), vbCrLf)
+        If Item &lt;&gt; "" Then Console.WriteLine Split(Item, ";")(0)
+    Next
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Good morning
+Coffee
+Tea</code></pre>
+<p>List both files in a project file:</p>
+<pre class="plain"><code>Type=Exe
+Module=Main; Main.bas
+ResFile32="Texts.res"
+Startup="Sub Main"
+Name="Shop"
+Console=Yes</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/loadresstring.html">LoadResString</a><a href="../forms/loadrespicture.html">LoadResPicture</a><a href="../forms/loadresdata.html">LoadResData</a><a href="../compiler/project-files.html">Project files</a></div></section>
 <!-- /body -->

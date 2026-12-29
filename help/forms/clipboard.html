@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p>The <code>Clipboard</code> object reads and changes the contents of the system clipboard, through which programs exchange copied text, pictures and files. It is a <a href="../about/glossary.html#predeclared-object">predeclared object</a> that is available in every program for Windows, including programs without forms.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The <code>Clipboard</code> object is not yet available on Linux.</p></aside>
 <table>
 <thead><tr><th>Method</th><th>Description</th></tr></thead>
 <tbody>
@@ -58,7 +57,7 @@ Clipboard.SetText txtNote.SelText</code></pre>
 </table>
 <p>The clipboard is shared by all programs. Change its contents only in response to a user action.</p>
 <h3>Linux</h3>
-<p>The planned implementation for Linux differs as follows:</p>
+<p>On Linux, the following differs:</p>
 <ul>
 <li>Line endings are converted: your program always receives <code>vbCrLf</code>, and other programs receive the Linux line ending.</li>
 <li>The data remains available after the program terminates only if the desktop has a clipboard manager. Most desktops have one.</li>
@@ -75,7 +74,7 @@ Clipboard.SetText txtNote.SelText</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program manages a shopping list. Copy list puts the list on the clipboard with one item per line, so that it can be pasted into an email or a text editor. Paste list adds each line of the text on the clipboard to the list.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="shopping" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="shopping" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FShopping.Show

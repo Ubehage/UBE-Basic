@@ -15,7 +15,6 @@
 <tbody><tr><td>Drag and drop</td><td>A control of the program</td><td>Within the program</td><td><a href="../forms/drag-members.html">Drag members</a></td></tr>
 <tr><td>OLE drag and drop</td><td>Data: text, a picture or file names</td><td>Within the program, and to and from other programs</td><td><a href="../forms/ole-drag-members.html">OLE drag members</a></td></tr>
 </tbody></table>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="within"><h2>Dragging a control</h2>
 <p>The control that is dragged is the <b>source</b>. The form or control under the mouse pointer is the <b>target</b>.</p>
@@ -40,7 +39,7 @@ Private Sub Form_OLEDragDrop(Data As DataObject, Effect As Long, _
     End If
 End Sub</code></pre>
 <p>Text boxes, picture boxes and images support dragging of their content without code. With <code>OLEDragMode</code> and <code>OLEDropMode</code> set to automatic, the user can drag selected text from one text box to another, or to a word processor.</p>
-<p>On Linux, the same events will work with other desktop programs.</p>
+<p>The same events work with other desktop programs on Linux.</p>
 </section>
 <section id="good"><h2>Recommendations</h2>
 <ul>
@@ -51,7 +50,7 @@ End Sub</code></pre>
 <section id="example"><h2>Example</h2>
 <p>In this program, the user sorts waste by dragging each label into one of two bins. The bin under the pointer turns yellow. The <code>Tag</code> property of each label contains the index of the correct bin.</p>
 <p class="file-name">FSort.frm</p>
-<pre data-example="main" data-file="FSort.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FSort.frm" data-window><code>VERSION 5.00
 Begin VB.Form FSort
    Caption         =   "Sort the waste"
    ClientHeight    =   3300

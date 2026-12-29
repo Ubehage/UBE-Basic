@@ -15,7 +15,6 @@
 <dt><code>form</code></dt><dd>The form that is used as the dialog box.</dd>
 <dt><code>owner</code></dt><dd>The form that opens the dialog box, usually <code>Me</code>. The dialog box always stays above it.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="steps"><h2>Showing a dialog box and reading the result</h2>
 <ol>
@@ -55,7 +54,7 @@ StartUpPosition =   1  'CenterOwner</code></pre>
 <section id="example"><h2>Example</h2>
 <p>The main window of this program displays a name, and a dialog box changes it. The function <code>Ask</code> of the dialog box can be used to request any other string as well.</p>
 <p class="file-name">FAsk.frm</p>
-<pre data-example="main" data-file="FAsk.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FAsk.frm" data-window><code>VERSION 5.00
 Begin VB.Form FAsk
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Question"

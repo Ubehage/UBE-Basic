@@ -21,7 +21,6 @@ Private Sub control_Scroll()</code></pre>
 <dt><code>DblClick</code></dt><dd>The object was double-clicked.</dd>
 <dt><code>Scroll</code></dt><dd>The scroll box of a scroll bar is being dragged, or a list was scrolled.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>These events are implemented for Windows. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="change"><h2>Change</h2>
 <table>
@@ -76,7 +75,7 @@ Private Sub control_Scroll()</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This form accepts a message of at most 160 characters and displays how many are left. A click on the greeting inserts it into the message, and a double-click on the counter clears the message.</p>
 <p class="file-name">FMessage.frm</p>
-<pre data-example="main" data-file="FMessage.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FMessage.frm" data-window><code>VERSION 5.00
 Begin VB.Form FMessage
    Caption         =   "Message"
    ClientHeight    =   2700

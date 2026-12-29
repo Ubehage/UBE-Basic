@@ -26,7 +26,6 @@ Set object.MouseIcon = picture</code></pre>
 <dt><code>pointer</code></dt><dd>A value from the <a href="../forms/mouse-events.html#pointer">table below</a>.</dd>
 <dt><code>picture</code></dt><dd>An icon or a cursor, for example from <a href="../forms/loadpicture.html">LoadPicture</a>. It is displayed if <code>MousePointer</code> is <code>vbCustom</code> (99).</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <p>UBE also has events for the mouse wheel and for the pointer entering and leaving an object. See <a href="../forms/system-events.html">Events beyond VB6</a>.</p>
 </section>
 <section id="details"><h2>Details</h2>
@@ -73,7 +72,7 @@ Set object.MouseIcon = picture</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program displays a card that can be moved with the mouse. The title bar shows the position of the pointer on the form.</p>
 <p class="file-name">FCard.frm</p>
-<pre data-example="main" data-file="FCard.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FCard.frm" data-window><code>VERSION 5.00
 Begin VB.Form FCard
    Caption         =   "Drag the card"
    ClientHeight    =   4200

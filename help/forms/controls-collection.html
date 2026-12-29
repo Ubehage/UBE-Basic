@@ -27,7 +27,6 @@ Set control = [form.]Controls.Add(progID, name [, container])
 <dt><code>progID</code></dt><dd>The type of the new control as a string: <code>"VB."</code> and the name of the type, for example <code>"VB.TextBox"</code>.</dd>
 <dt><code>container</code></dt><dd>The <a href="../forms/frame.html">Frame</a> or <a href="../forms/picturebox.html">PictureBox</a> that is to contain the new control. If omitted, the form.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
@@ -78,7 +77,7 @@ End Sub</code></pre>
 <h3>Text boxes with numbered names</h3>
 <p>This form records the hours worked on each day. The Total button accesses the text boxes by a name that contains a number, and the Clear button processes all controls of the form.</p>
 <p class="file-name">FHours.frm</p>
-<pre data-example="main" data-file="FHours.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FHours.frm" data-window><code>VERSION 5.00
 Begin VB.Form FHours
    Caption         =   "Hours this week"
    ClientHeight    =   2160
@@ -218,7 +217,7 @@ End Sub</code></pre>
 <h3>Controls added at run time</h3>
 <p>This task list creates a check box for each task that the user enters, and removes the check boxes of the completed tasks.</p>
 <p class="file-name">FTasks.frm</p>
-<pre data-example="tasks" data-file="FTasks.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="tasks" data-file="FTasks.frm" data-window><code>VERSION 5.00
 Begin VB.Form FTasks
    Caption         =   "Tasks"
    ClientHeight    =   3600

@@ -15,7 +15,7 @@
 <section id="details"><h2>Details</h2>
 <ul>
 <li>In a program that consists of one project, the statement has no effect: <a href="../reference/public.html">Public</a> names remain available in all modules of the project. UBE accepts it so that VB6 modules compile unchanged.</li>
-<li>The statement is intended for projects that expose their procedures to other projects; the public names of the module are then not exposed. UBE cannot build such projects yet. See <a href="../forms/component-projects.html">DLLs, servers and OCX controls</a>.</li>
+<li>The statement is intended for projects that expose their procedures to other projects. The components that UBE builds expose only <a href="../forms/component-projects.html">classes</a>, so the statement has no effect there.</li>
 <li>To make a name unavailable to the other modules of the same project, declare it with <a href="../reference/private.html">Private</a>.</li>
 <li>Write the statement at the top of the module, before the first procedure, and only once.</li>
 </ul>

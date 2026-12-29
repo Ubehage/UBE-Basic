@@ -72,7 +72,7 @@ Assertion failed in Example.Sell, line 8</code></pre>
 <li>Do not call a function with side effects in the condition of <code>Debug.Assert</code>. In a normal build the call is omitted.</li>
 <li>In a normal build, <code>Debug.Print CountAll()</code> still calls <code>CountAll</code>, as in VB6.</li>
 <li><code>-debug</code> affects only these two statements. The rest of the program is compiled in the same way as in a normal build.</li>
-<li>A source-level debugger is not yet implemented.</li>
+<li>To stop a program at a line and inspect its variables, use the <a href="../compiler/debugger.html">debugger</a>. It creates its own build, in which <code>Debug.Print</code> and <code>Debug.Assert</code> also work.</li>
 </ul>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../reference/debug.html">Debug object</a><a href="../compiler/command-line.html">Command line</a></div></section>

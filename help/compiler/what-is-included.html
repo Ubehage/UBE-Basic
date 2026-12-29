@@ -16,13 +16,14 @@
 <p>The size depends on the parts of the library that the program uses. These are the sizes of small programs, built with the version of UBE that this help describes:</p>
 <table>
 <tr><th>Program</th><th>Windows</th><th>Linux</th></tr>
-<tr><td>An empty <code>Sub Main</code></td><td>34 KB</td><td>41 KB</td></tr>
-<tr><td>Writes one line to the console</td><td>35 KB</td><td>53 KB</td></tr>
-<tr><td>Formats a number with <a href="../reference/format.html">Format$</a></td><td>178 KB</td><td>346 KB</td></tr>
-<tr><td>Uses a <a href="../reference/collection.html">Collection</a> and writes a text file</td><td>192 KB</td><td>469 KB</td></tr>
-<tr><td>Displays a <a href="../learn/first-form.html">form</a> with a label and a button</td><td>410 KB</td><td>Not yet implemented</td></tr>
-<tr><td>Draws <a href="../learn/drawing.html">lines, circles and text</a> on a form</td><td>540 KB</td><td>Not yet implemented</td></tr>
+<tr><td>An empty <code>Sub Main</code></td><td>28 KB</td><td>30 KB</td></tr>
+<tr><td>Writes one line to the console</td><td>30 KB</td><td>38 KB</td></tr>
+<tr><td>Formats a number with <a href="../reference/format.html">Format$</a></td><td>173 KB</td><td>312 KB</td></tr>
+<tr><td>Uses a <a href="../reference/collection.html">Collection</a> and writes a text file</td><td>194 KB</td><td>427 KB</td></tr>
+<tr><td>Displays a <a href="../learn/first-form.html">form</a> with a label and a button</td><td>426 KB</td><td>1.5 MB</td></tr>
+<tr><td>Draws <a href="../learn/drawing.html">lines, circles and text</a> on a form</td><td>381 KB</td><td>1.6 MB</td></tr>
 </table>
+<p>Forms need more code on Linux, because the library contains the controls and the drawing functions that Windows provides itself.</p>
 <p>Each library function is included only once, so a program that calls <code>Format$</code> a hundred times is hardly larger than one that calls it twice. Writing your own version of a library function seldom makes the program smaller.</p>
 </section>
 <section><h2 id="how">Selection of the included code</h2>
@@ -35,7 +36,7 @@
 </section>
 <section><h2 id="needs">External requirements</h2>
 <ul>
-<li><strong>System libraries.</strong> On Windows, the DLLs that are part of every installation, such as <code>kernel32.dll</code> and, for windows and message boxes, <code>user32.dll</code>. On Linux, the C library, <code>libc.so.6</code>. See <a href="../platforms/windows.html">UBE on Windows</a> and <a href="../platforms/linux.html">UBE on Linux</a>.</li>
+<li><strong>System libraries.</strong> On Windows, the DLLs that are part of every installation, such as <code>kernel32.dll</code> and, for windows and message boxes, <code>user32.dll</code>. On Linux, the C library, <code>libc.so.6</code>, and, for forms, the X11 library <code>libX11.so.6</code> <code>libfontconfig.so.1</code> and <code>libfreetype.so.6</code>, which are part of every desktop. See <a href="../platforms/windows.html">UBE on Windows</a> and <a href="../platforms/linux.html">UBE on Linux</a>.</li>
 <li><strong>Shared libraries that you call with <a href="../reference/declare.html">Declare</a>.</strong> If a DLL is not part of Windows, distribute it with your program.</li>
 <li><strong>COM components that you use through <a href="../reference/createobject.html">CreateObject</a>.</strong> They must be installed on the computer where the program runs.</li>
 <li><strong>Data files of the program.</strong> Store them in the folder of the program and use <a href="../reference/app.html">App.Path</a> to locate them.</li>

@@ -11,14 +11,19 @@
 <section id="overview">
 <h2>Syntax</h2>
 <pre class="syntax"><code>ube source [output] [-target windows | linux] [-d name=number[:name=number]...]
-    [-debug] [-keep]</code></pre>
+    [-library folder] [-debug] [-keep]
+ube source output -bare [-address number] [-d name=number[:name=number]...]
+    [-keep]</code></pre>
 <dl>
 <dt><code>source</code></dt><dd>The source to build: a <code>.bas</code> file or a <a href="../compiler/project-files.html">project file</a> (<code>.ube</code> or <code>.vbp</code>).</dd>
 <dt><code>output</code></dt><dd>The program file to create. It can be omitted if the project has an <code>ExeName32=</code> line.</dd>
 <dt><code>-target</code></dt><dd>The operating system for which the program is built. The default is the current system.</dd>
 <dt><code>-d</code></dt><dd>Defines <a href="../reference/conditional-const.html">compiler constants</a> for <code>#If</code> directives.</dd>
+<dt><code>-library</code></dt><dd>Uses the <a href="../compiler/changing-library.html">standard library</a> in another folder, relative to the current folder. This option overrides the <code>Library=</code> line of the project.</dd>
 <dt><code>-debug</code></dt><dd>Creates a <a href="../compiler/debug-builds.html">debug build</a>.</dd>
 <dt><code>-keep</code></dt><dd>Keeps the intermediate files and displays their location.</dd>
+<dt><code>-bare</code></dt><dd>Builds a <a href="../compiler/bare-programs.html">program without an operating system</a>: a raw file, or a UEFI program if the name of the output ends in <code>.efi</code>.</dd>
+<dt><code>-address</code></dt><dd>The address at which a raw file is loaded, for example <code>0x7E00</code>.</dd>
 </dl>
 <p><code>ube</code> without arguments displays a summary of the syntax.</p>
 </section>
@@ -41,7 +46,7 @@
 <tr><th>Exit code</th><th>Meaning</th></tr>
 <tr><td>0</td><td>The program was built. The last line of the output reports this and the build time.</td></tr>
 <tr><td>1</td><td>The source code contains errors, or a value in the project file is invalid. See <a href="../compiler/messages.html">Compiler errors and warnings</a>.</td></tr>
-<tr><td>2</td><td>The command line is invalid, a file is missing, the project uses a feature that UBE does not yet support, or LLVM failed. See <a href="../compiler/troubleshooting.html">Troubleshooting builds</a>.</td></tr>
+<tr><td>2</td><td>The command line is invalid, a file is missing, the project uses a feature that UBE does not support, or LLVM failed. See <a href="../compiler/troubleshooting.html">Troubleshooting builds</a>.</td></tr>
 <tr><td>3</td><td>An internal error occurred in the compiler.</td></tr>
 </table>
 <h3>Object files</h3>

@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p>A Timer control raises an event at regular intervals. Use it, for example, to display a clock, to run a small animation or to check periodically whether a file exists. The control is not visible to the user.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -58,7 +57,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program is a stopwatch. The timer updates the display ten times per second, but the time itself is calculated with the <a href="../reference/timer-function.html">Timer function</a>. The display is therefore correct even if an event is delayed.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="main" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FWatch.Show

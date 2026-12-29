@@ -34,11 +34,8 @@ Attribute member.attributeName = value</code></pre>
 <tr><td><code>Attribute Paint.UBE_ArgumentNeeded = True</code></td><td>A call of <code>Paint</code> must specify at least one of its <a href="../reference/optional.html">Optional</a> arguments.</td></tr>
 </table>
 <p>Other attributes are accepted, so that VB6 files compile unchanged, but have no effect.</p>
-<h3>Not yet implemented</h3>
-<ul>
-<li>VB6 marks a public variable as the default member with <code>VB_VarUserMemId</code>, which UBE does not support yet. Write <code>VB_UserMemId = 0</code> after the variable instead.</li>
-<li>The compiler is intended to issue a warning for an unknown attribute name, but does not do so yet. Check the spelling of the names.</li>
-</ul>
+<p>For the procedure attributes that VB6 writes for a Public variable, the names begin with <code>VB_Var</code>. <code>VB_VarUserMemId = 0</code> makes the variable the default member of the class.</p>
+<p>An unknown attribute name has no effect, and the compiler issues a warning, for example <code>the attribute VB_Nonsense is not known; it has no effect</code>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>In this program, the property <code>Text</code> is the default member of the class, so its name can be omitted. Calling <code>Fill</code> without arguments is a compiler error.</p>

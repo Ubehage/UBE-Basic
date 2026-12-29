@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p><code>Printers</code> is the collection of all installed printers. Use it to let the user select a printer or to print on several printers.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The <code>Printers</code> collection is not yet available on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>Printers(index)
 Printers.Count
@@ -36,14 +35,14 @@ Set Archive = Printers(0)
 Archive.Orientation = vbPRORLandscape
 Archive.Print "Copy for the archive"
 Archive.EndDoc</code></pre>
-<p>In the planned implementation for Linux, the collection contains the printers of the printing system CUPS.</p>
+<p>On Linux, the collection contains the printers of the printing system CUPS.</p>
 <h3>Differences from VB6</h3>
 <p>In VB6, the items of the collection can only be read: setting a property raises error 383, and printing raises error 438.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program lists the installed printers and displays information on the selected one. The selected printer becomes the current printer of the program. Nothing is printed.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="select" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="select" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FPrinters.Show

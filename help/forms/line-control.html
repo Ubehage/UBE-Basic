@@ -9,7 +9,6 @@
 <p class="lede">A straight line on a form.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <p>The Line control displays a straight line on a form, for example between two groups of controls. It has no events and cannot have the focus. For lines that the program calculates, use the <a href="../forms/line-method.html">Line method</a>.</p>
 <h3>Properties</h3>
 <table>
@@ -47,7 +46,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program displays a clock. Its three hands are Line controls: <code>X1</code> and <code>Y1</code> are the center of the clock, and a <a href="../forms/timer-control.html">Timer</a> changes only <code>X2</code> and <code>Y2</code>.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="clock" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="clock" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FClock.Show

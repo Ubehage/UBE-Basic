@@ -9,7 +9,6 @@
 <p class="lede">Create components for other programs, and use those of others.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>UBE currently builds only standard programs. A program can create objects of other programs by name, see <a href="../objects/com.html">Using COM objects</a>, and pass its own objects to them at run time, see <a href="../objects/com-out.html">Passing objects to COM</a>.</p></aside>
 <p>A component is a file that provides classes or controls to other programs, which can be written in UBE, VB6, Office macros or a scripting language. This guide describes the types of component projects and how components are used on each operating system.</p>
 </section>
 <section id="kinds"><h2>Project types</h2>
@@ -22,29 +21,125 @@
 <tr><td>ActiveX control</td><td>.ocx</td><td>.so</td><td>Controls for the forms of other programs.</td></tr>
 </tbody>
 </table>
-<p>The project type is specified in the first line of the project file, for example <code>Type=OleDll</code>. See <a href="../compiler/project-files.html">Project files</a>.</p>
+<p>The project type is specified in the first line of the project file: <code>Type=Exe</code>, <code>Type=OleDll</code>, <code>Type=OleExe</code> or <code>Type=Control</code>. See <a href="../compiler/project-files.html">Project files</a>.</p>
 </section>
 <section id="need"><h2>When to use a component</h2>
 <p>If only your own programs use a class or a control, a component is usually unnecessary: add the source file to each project. The compiler includes it in the program, and only one file has to be distributed. Create a component if other developers are to use your classes without the source code, or from another programming language.</p>
 </section>
 <section id="make"><h2>Creating a component</h2>
 <ul>
-<li>Other programs can create instances of every class whose <code>Instancing</code> property is "MultiUse". Classes that are "Private" are not accessible to them.</li>
+<li>Other programs can create instances of every class whose file contains the lines <code>Attribute VB_Creatable = True</code> and <code>Attribute VB_Exposed = True</code>. In Visual Basic 6, this is the value "MultiUse" of the property <code>Instancing</code>. Classes with <code>VB_Exposed = False</code> are private to the component.</li>
 <li>The name of a class in other programs consists of the project name and the class name, such as <code>Shop.Customer</code>. This is the <a href="../about/glossary.html#progid">ProgID</a> for <a href="../reference/createobject.html">CreateObject</a>.</li>
-<li>After you have released a component, do not remove or change its public members. Add new members instead.</li>
+<li>After you have released a component, do not remove or change its public members. Programs that were compiled with the earlier version would no longer work. Building the component again without such a change does not affect them, because its GUIDs are derived from the names and the public members. <code>CompatibleMode</code> is therefore not needed.</li>
+<li><code>Sub Main</code> is optional. In a DLL or OCX, it runs once, before the first object is created. The statement <code>End</code> is not allowed in a DLL or OCX.</li>
+<li>All threads of the calling program share the module-level variables of a DLL. Declare a variable <a href="../reference/perthread.html"><code>PerThread</code></a> if each thread needs its own.</li>
+<li>Public members can use all simple types, strings, Variants, arrays, objects, Collections and public user-defined types. A member that COM cannot represent, for example one with a parameter of the type Long128, is omitted, and the compiler displays a warning.</li>
 <li>A component should display windows only when the calling program requests it.</li>
 </ul>
 </section>
 <section id="install"><h2>Installation and registration</h2>
 <p><strong>UBE programs</strong> search their own folder first. Copy the <code>.dll</code>, <code>.ocx</code> or <code>.so</code> file to the folder of the program; no installation is required.</p>
-<p><strong>Other programs on Windows</strong> locate a component through the <a href="../about/glossary.html#registry">registry</a>. Register a DLL or OCX with <code>regsvr32 shop.dll</code>. An ActiveX EXE registers itself when it is started with <code>/regserver</code>, and removes its registration when it is started with <code>/unregserver</code>. A 64-bit DLL or OCX can be used only by 64-bit programs. An ActiveX EXE can be used by any program.</p>
+<p>In a UBE program, create the objects by name with <a href="../reference/createobject.html">CreateObject</a>, or add the component to the project file to use its classes, constants and events like those of the program; see <a href="../objects/type-libraries.html">Type libraries</a>.</p>
+<p><strong>Other programs on Windows</strong> locate a component through the <a href="../about/glossary.html#registry">registry</a>. The following commands register a component:</p>
+<table>
+<thead><tr><th>Command</th><th>Effect</th></tr></thead>
+<tbody>
+<tr><td><code>regsvr32 shop.dll</code></td><td>Registers a DLL or OCX for all users. Requires administrator rights. <code>regsvr32 /u shop.dll</code> removes the registration.</td></tr>
+<tr><td><code>regsvr32 /n /i:user shop.dll</code></td><td>Registers a DLL or OCX for the current user. Administrator rights are not required. <code>regsvr32 /u /n /i:user shop.dll</code> removes the registration.</td></tr>
+<tr><td><code>shop.exe /regserver</code></td><td>Registers an ActiveX EXE for all users. <code>/unregserver</code> removes the registration.</td></tr>
+<tr><td><code>shop.exe /regserverperuser</code></td><td>Registers an ActiveX EXE for the current user. <code>/unregserverperuser</code> removes the registration.</td></tr>
+</tbody>
+</table>
+<p> A 64-bit DLL or OCX can be used only by 64-bit programs. An ActiveX EXE can be used by any program.</p>
 </section>
-<section id="use"><h2>Using third-party controls</h2>
-<p>On Windows, a form can contain any registered 64-bit OCX control. Its properties and events are used like those of a standard control. 32-bit controls, which include most controls from the time of VB6, cannot be loaded into a 64-bit program.</p>
-<p>OCX controls do not exist on Linux. User controls whose UBE source code is available are supported there.</p>
+<section id="exe"><h2>ActiveX EXE</h2>
+<p>An ActiveX EXE runs as an ordinary program when the user starts it. When another program creates one of its objects, Windows starts it if necessary; <a href="../reference/app.html"><code>App.StartMode</code></a> is then 1. Its objects become available when <code>Sub Main</code> has ended. The program terminates when no form is loaded and no other program holds an object.</p>
+<p>If the file of a class contains <code>MultiUse = 0</code>, a separate process is started for each object. <code>ThreadPerObject</code> and <code>MaxNumberOfThreads</code> are not supported, and the compiler displays a warning.</p>
+</section>
+<section id="controls"><h2>ActiveX controls</h2>
+<p>A project of the type <code>Control</code> creates an <code>.ocx</code> file with all <a href="../forms/usercontrol.html">user controls</a> whose file contains <code>Attribute VB_Exposed = True</code>. Its <a href="../forms/propertypage.html">property pages</a> are included. License keys are not supported.</p>
+</section>
+<section id="use"><h2>Using controls from an OCX file</h2>
+<p>To use the controls of an OCX file, add an <code>Object=</code> line with the GUID of its type library and its file name to the project file. Visual Basic 6 writes this line in project files and form files.</p>
+<pre class="syntax"><code>Object={guid}#version#0; file.ocx</code></pre>
+<p>The compiler reads the file through the registry or from the folder of the project. A form can then contain the control, and its properties, methods and events are used like those of a standard control. The method <code>ShowPropertyPages</code> opens the property pages of the control.</p>
+<ul>
+<li>32-bit controls, which include most controls from the time of VB6, cannot be loaded into a 64-bit program. The compiler displays a warning, and loading the control raises error 339.</li>
+<li>On Linux, only controls that were created with UBE are available: build the control project with <code>-target linux</code> and copy the <code>.so</code> file to the folder of the program. The line in the project file is the same.</li>
+</ul>
 </section>
 <section id="linux"><h2>Components on Linux</h2>
-<p>Linux does not support <a href="../about/glossary.html#com">COM</a>. UBE builds a <a href="../about/glossary.html#shared-library">shared library</a> from a DLL or OCX project, and UBE programs use it as on Windows, including with <code>CreateObject</code>. An ActiveX EXE runs as a standard program. Other programs cannot create its objects; the attempt raises error 429.</p>
+<p>Linux does not support <a href="../about/glossary.html#com">COM</a>. UBE builds a <a href="../about/glossary.html#shared-library">shared library</a> from a DLL or control project, for example <code>Shop.so</code>, and UBE programs use it as on Windows, including with <code>CreateObject</code>. The library must be in the folder of the program or in a library folder of the system. Nothing is registered. A C program can also use it, through the exported function <code>DllGetClassObject</code>.</p>
+<p>An ActiveX EXE project becomes an ordinary program, and the compiler displays a warning. Other programs cannot create its objects; the attempt raises error 429.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This example consists of two projects. <code>Rates.ube</code> creates a component with the class <code>Converter</code>, and <code>Prices.ube</code> is a program that uses it. Build both projects in the same folder:</p>
+<pre class="plain"><code>ube Rates.ube
+ube Prices.ube</code></pre>
+<p class="file-name">Rates.ube</p>
+<pre data-example="main" data-file="Rates.ube"><code>Type=OleDll
+Class=Converter; Converter.cls
+Name="Rates"
+ExeName32="Rates.dll"</code></pre>
+<p class="file-name">Converter.cls</p>
+<pre data-example="main" data-file="Converter.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Converter"
+Attribute VB_Creatable = True
+Attribute VB_Exposed = True
+Option Explicit
+Private PerEuro As Currency
+
+Public Event Converted(ByVal Result As Currency)
+
+Private Sub Class_Initialize()
+    PerEuro = 7.46
+End Sub
+
+Public Property Get Rate() As Currency
+    Rate = PerEuro
+End Property
+
+Public Property Let Rate(ByVal NewRate As Currency)
+    If NewRate &lt;= 0 Then Err.Raise 5
+    PerEuro = NewRate
+End Property
+
+Public Function ToEuro(ByVal Kroner As Currency) As Currency
+    ToEuro = Kroner / PerEuro
+    RaiseEvent Converted(ToEuro)
+End Function</code></pre>
+<p class="file-name">Prices.ube</p>
+<pre data-example="main" data-file="Prices.ube"><code>Type=Exe
+Module=Main; Main.bas
+Startup="Sub Main"
+Name="Prices"
+Console=Yes</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Euro As Object
+
+    Set Euro = CreateObject("Rates.Converter")
+    Console.Show
+    Console.WriteLine TypeName(Euro)
+    Euro.Rate = 7.5
+    Console.WriteLine Euro.ToEuro(150)
+    On Error Resume Next
+    Euro.Rate = -1
+    Console.WriteLine Err.Number &amp; ": " &amp; Err.Description
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Converter
+20
+5: Invalid procedure call or argument</code></pre>
+<p>The component does not have to be registered, because its file is in the folder of the program. The error that the component raises is handled in the program. On Linux, add the option <code>-target linux</code> to both commands; the component is then the file <code>Rates.so</code>.</p>
+<p>After the component has been registered, a script can use it as well:</p>
+<pre><code>Set Euro = CreateObject("Rates.Converter")
+MsgBox Euro.ToEuro(746)</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/own-controls.html">User controls</a><a href="../objects/com.html">Using COM objects</a><a href="../objects/com-out.html">Passing objects to COM</a><a href="../reference/createobject.html">CreateObject</a><a href="../forms/licenses.html">Licenses</a></div></section>
 <!-- /body -->

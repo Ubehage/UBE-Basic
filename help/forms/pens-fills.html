@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p>These properties set the line width, line pattern, color mixing and fill that <a href="../forms/line-method.html">Line method</a>, <a href="../forms/circle.html">Circle</a> and <a href="../forms/pset-point.html">PSet</a> use. They are members of forms, <a href="../forms/picturebox.html">PictureBox</a> and <a href="../forms/printer.html">Printer</a>.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
 <tbody>
@@ -71,7 +70,7 @@
 <section id="example"><h2>Example</h2>
 <p>The user of this program draws rectangles by dragging the mouse. While the mouse button is pressed, a dotted frame shows the size of the rectangle. It is drawn with <code>vbInvert</code>, so that it can be removed without damaging the drawing under it.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="boxes" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="boxes" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FBoxes.Show

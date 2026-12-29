@@ -9,8 +9,8 @@
 <p class="lede">Exchange data with other programs through DDE (legacy).</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler rejects the members for controls. <code>LinkTopic</code> and <code>LinkMode</code> of a form can be set but have no effect. New programs should use <a href="../objects/com.html">COM</a> or files to exchange data.</p></aside>
-<p>Dynamic Data Exchange (DDE) is a legacy protocol through which Windows programs exchange data. UBE will support it for compatibility with existing programs. One program is the source, for example Excel with a cell. The other program displays the data in a control, which is called the destination.</p>
+<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler rejects the members for controls. <code>LinkTopic</code> and <code>LinkMode</code> of a form can be set but have no effect. New programs should use <a href="../objects/com.html">COM</a>, <a href="../forms/sysinfo.html#data">SysInfo.SendData</a> or files to exchange data.</p></aside>
+<p>Dynamic Data Exchange (DDE) is a legacy protocol through which Windows programs exchange data. One program is the source, for example Excel with a cell. The other program displays the data in a control, which is called the destination.</p>
 <pre class="syntax"><code>control.LinkTopic = "application|topic"
 control.LinkItem = item
 control.LinkMode = mode

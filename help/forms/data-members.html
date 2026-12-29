@@ -9,7 +9,6 @@
 <p class="lede">DataField, DataSource, DataMember, DataFormat and DataChanged.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler rejects these members. <a href="../forms/data-binding.html">Data binding</a> describes the current alternatives.</p></aside>
 <p>These members bind a control to a field of a record.</p>
 <pre class="syntax"><code>Set control.DataSource = source
 control.DataField [= fieldName]
@@ -17,11 +16,11 @@ control.DataMember [= memberName]
 control.DataChanged [= boolean]
 Set control.DataFormat = format</code></pre>
 <dl>
-<dt><code>control</code></dt><dd>A text box, label, check box, combo box, list box, picture box or image.</dd>
+<dt><code>control</code></dt><dd>A text box, label, check box, combo box, list box, picture box, image or OLE control, or a <a href="../forms/databindings.html">user control</a> with a bindable property.</dd>
 <dt><code>source</code></dt><dd>The source of the records: a <a href="../forms/data.html">Data</a> control, an ADO Recordset or a class that is a data source.</dd>
 <dt><code>fieldName</code></dt><dd>The name of the field, as a string.</dd>
 <dt><code>memberName</code></dt><dd>The name of a set of records, if the source has several. Empty if the source has only one.</dd>
-<dt><code>format</code></dt><dd>An object that specifies how the value is formatted, for example as a date.</dd>
+<dt><code>format</code></dt><dd>A <a href="../forms/data-format.html">StdDataFormat</a> object, which specifies how the value is formatted, for example as a date.</dd>
 </dl>
 </section>
 <section id="details"><h2>Details</h2>
@@ -29,14 +28,14 @@ Set control.DataFormat = format</code></pre>
 <thead><tr><th>Member</th><th>Notes</th></tr></thead>
 <tbody>
 <tr><td><code>DataSource</code></td><td>A <code>Data</code> control is specified in the form file. In code, assign the source with <code>Set</code>. An object that is not a data source raises error 13 (Type mismatch).</td></tr>
-<tr><td><code>DataField</code></td><td>Each control displays one field. Several controls can display the same field.</td></tr>
+<tr><td><code>DataField</code></td><td>Each control displays one field. Several controls can display the same field. A name that is not in the records raises error 545.</td></tr>
 <tr><td><code>DataChanged</code></td><td>Becomes <code>True</code> when the user or code changes the displayed value. When the source moves to another record, the changed value is saved and the property is reset to <code>False</code>. If you set it to <code>False</code> yourself, the change is not saved.</td></tr>
-<tr><td><code>DataFormat</code></td><td>Requires a Windows component, the Microsoft Data Formatting Object Library. If it is not installed, and on Linux, the property is <code>Nothing</code> and values are converted by the default rules.</td></tr>
+<tr><td><code>DataFormat</code></td><td>Each bound control has a <code>StdDataFormat</code> object. Set its properties, or assign another object with <code>Set</code>, for example to use one format for several controls. Assigning <code>Nothing</code> raises error 5. See <a href="../forms/data-format.html">StdDataFormat</a>.</td></tr>
 </tbody>
 </table>
 <p>If the program changes the field itself, the control displays the new value immediately.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-binding.html">Data binding</a> <a href="../forms/data.html">Data</a> <a href="../forms/databindings.html">DataBindings</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-format.html">StdDataFormat</a> <a href="../forms/data-binding.html">Data binding</a> <a href="../forms/data.html">Data</a> <a href="../forms/databindings.html">DataBindings</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../forms/help-members.html">&larr; Help members</a><a class="next" href="../forms/dde.html">DDE members &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

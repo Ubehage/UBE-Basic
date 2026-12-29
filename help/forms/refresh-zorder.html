@@ -16,7 +16,6 @@ object.ZOrder [position]</code></pre>
 <dt><code>object</code></dt><dd>A form or a control.</dd>
 <dt><code>position</code></dt><dd><code>vbBringToFront</code> (0) or <code>vbSendToBack</code> (1). If omitted, <code>vbBringToFront</code>.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except <code>Refresh</code> of a <code>Label</code>, <code>Image</code>, <code>Shape</code> or <code>Line</code>, which has no effect yet; call <code>Refresh</code> of the container instead. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="refresh"><h2>Refresh</h2>
 <p><code>Refresh</code> is rarely needed. A control whose properties were changed is redrawn after the running procedure has ended. During a long operation this is too late: a label that is supposed to show the progress does not change. <code>Me.Refresh</code> redraws the form and its labels immediately:</p>
@@ -41,7 +40,7 @@ Next i</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This form displays three overlapping cards. A click brings a card to the front, and a right-click sends it to the back.</p>
 <p class="file-name">FCards.frm</p>
-<pre data-example="main" data-file="FCards.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FCards.frm" data-window><code>VERSION 5.00
 Begin VB.Form FCards
    Caption         =   "Three cards"
    ClientHeight    =   3300

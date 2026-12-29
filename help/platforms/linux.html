@@ -13,7 +13,21 @@
 <p>To display the installed version of glibc, run <code>ldd --version</code>.</p>
 </section>
 <section><h2 id="works">Supported features</h2>
-<p>The whole language and the standard library are supported, except for the features that display or control windows. The following are not yet implemented on Linux: <a href="../forms/index.html">forms and controls</a>, <a href="../forms/stdpicture.html">pictures</a>, the <a href="../forms/clipboard.html">Clipboard</a> and the <a href="../forms/printer.html">printer</a>, <a href="../reference/msgbox.html">MsgBox</a>, <a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/appactivate.html">AppActivate</a> and <a href="../reference/sendkeys.html">SendKeys</a>. If a program uses them, the compiler reports an error. Use the <a href="../library/console.html">console</a> for input and output instead.</p>
+<p>The whole language and the standard library are supported, including <a href="../forms/index.html">forms and controls</a>, <a href="../forms/own-controls.html">user controls</a>, <a href="../forms/drawing.html">drawing</a>, <a href="../forms/stdpicture.html">pictures</a>, the <a href="../forms/clipboard.html">Clipboard</a>, <a href="../forms/drag-and-drop.html">drag and drop</a>, <a href="../forms/printing.html">printing</a>, <a href="../reference/msgbox.html">MsgBox</a> and <a href="../reference/inputbox.html">InputBox</a>. The exceptions are features that depend on components of Windows:</p>
+<ul>
+<li><a href="../objects/com.html">COM objects</a> of Windows, such as <code>Scripting.Dictionary</code>. <code>CreateObject</code> raises error 429 for them. It can create objects of the program itself and of <a href="../forms/component-projects.html">components</a> that were built with UBE.</li>
+<li>The records of the <a href="../forms/data.html">Data</a> control and the objects of the <a href="../forms/ole.html">OLE</a> control. The controls exist, but opening a database or an object raises error 429.</li>
+<li>ActiveX EXE projects. They are built as ordinary programs, which cannot provide objects to other programs.</li>
+</ul>
+</section>
+<section><h2 id="desktop">Forms on Linux</h2>
+<ul>
+<li>A program with forms requires a desktop with an X server. On desktops that use Wayland, it runs through XWayland, which is part of these desktops.</li>
+<li>UBE draws the controls itself, in the classic style of Windows and with its standard colors. The window manager draws the title bar and the frame, so the difference between <code>Height</code> and <code>ScaleHeight</code> of a form depends on the desktop.</li>
+<li>If the font of a form is not installed, a similar one is used. <code>MS Sans Serif</code> and <code>Arial</code> are usually replaced by Liberation Sans, whose characters have the same width as those of Arial.</li>
+<li>Printing uses CUPS, the printing system of Linux.</li>
+<li><code>hWnd</code> is the number of the X window, and <code>hDC</code> can be used only with the members of UBE.</li>
+</ul>
 </section>
 <section><h2 id="start">Starting a program</h2>
 <ul>
@@ -40,7 +54,6 @@
 <li><strong>Regional settings</strong> are read from <code>LANG</code> and related environment variables. See <a href="../platforms/locale.html">Regional settings</a>.</li>
 <li><strong><a href="../reference/shell.html">Shell</a></strong> starts Linux programs. The window style is ignored.</li>
 <li><strong>Exit codes</strong> range from 0 to 255.</li>
-<li><strong>Recursion depth:</strong> The <a href="../about/glossary.html#stack">stack</a> of <code>Main</code> is smaller than on Windows, usually 8 MB instead of 16 MB. The stack of a <a href="../reference/callnew.html">thread</a> is 16 MB on both systems.</li>
 <li><strong><a href="../reference/lock-unlock.html">File locks</a></strong> are respected only by other UBE programs. Linux does not enforce them for other programs.</li>
 </ul>
 </section>

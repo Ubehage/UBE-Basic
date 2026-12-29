@@ -100,7 +100,6 @@ End Sub</code></pre>
 <pre class="output" data-output="copy"><code>1.5 as a Single: &amp;H3FC00000
 00 00 C0 3F</code></pre>
 <p>Write <code>ByVal</code> before a variable that contains an address: <code>CopyMemory Bits, ByVal Address, 4</code>. Never overwrite Strings, objects, Variants or dynamic arrays in this way. Two variables would then refer to the same memory, both would free it, and the program would crash.</p>
-<aside class="callout"><strong>Not yet implemented</strong><p>VB6 programs often use <code>GetMem4</code>, <code>PutMem4</code> and similar functions from <code>msvbvm60</code>. In UBE, a call to them raises error 53 (File not found). Use <code>CopyMemory</code> as shown above.</p></aside>
 </section>
 <section><h2 id="vb6">Differences from VB6</h2>
 <ul>

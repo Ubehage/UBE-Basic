@@ -21,7 +21,6 @@ form.KeyPreview [= boolean]</code></pre>
 <dt><code>KeyAscii</code></dt><dd>The <a href="../about/glossary.html#character-code">character code</a>, as returned by <a href="../reference/asc.html">Asc</a>. <code>Chr(KeyAscii)</code> returns the character.</dd>
 <dt><code>KeyPreview</code></dt><dd>If <code>True</code>, each of the three events occurs first for the form and then for the control.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="which"><h2>Choosing an event</h2>
 <ul>
@@ -56,7 +55,7 @@ form.KeyPreview [= boolean]</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This form contains a text box for a number of tickets. The text box accepts only digits, and the Up and Down keys increase and decrease the number.</p>
 <p class="file-name">FTickets.frm</p>
-<pre data-example="main" data-file="FTickets.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FTickets.frm" data-window><code>VERSION 5.00
 Begin VB.Form FTickets
    Caption         =   "Tickets"
    ClientHeight    =   1500

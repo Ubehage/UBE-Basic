@@ -9,7 +9,6 @@
 <p class="lede">A rectangle, circle or rounded rectangle on a form.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <p>A Shape displays a rectangle, an ellipse or a rounded rectangle on a form. It is decorative: it has no events and cannot have the focus: mouse clicks go to the form behind it. For graphics that the program calculates, use the <a href="../forms/drawing.html">drawing methods</a>.</p>
 <h3>Properties</h3>
 <table>
@@ -54,7 +53,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program displays a traffic light. A <a href="../forms/timer-control.html">Timer</a> switches to the next phase every second. The lights are three circles in front of a rounded rectangle.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="light" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="light" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FLight.Show

@@ -10,8 +10,7 @@
 <!-- body -->
 <section id="overview">
 <p>A window of a program is called a <b>form</b>. In this lesson, you create a form, first an empty one and then one with a button that responds to a click.</p>
-<p>A form is defined in a text file. UBE does not have a visual designer yet, so you write this file in a text editor. A few lines are enough for a window, and this lesson explains each of them. You can also use form files that were created with Visual Basic 6; <a href="../forms/controls.html">Overview of controls</a> lists the few controls that are not yet implemented.</p>
-<aside class="callout"><strong>Windows only</strong><p>Forms are not yet implemented on Linux.</p></aside>
+<p>A form is defined in a text file. You write this file in a text editor. A few lines are enough for a window, and this lesson explains each of them. You can also use form files that were created with Visual Basic 6;</p>
 </section>
 <section id="parts"><h2>The files of the program</h2>
 <p>A small console program can consist of one file. A program with a form needs at least three:</p>
@@ -25,7 +24,7 @@
 </section>
 <section id="form"><h2>1. The form</h2>
 <p class="file-name">FHello.frm</p>
-<pre data-example="empty" data-file="FHello.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="empty" data-file="FHello.frm" data-window><code>VERSION 5.00
 Begin VB.Form FHello
    Caption         =   "My first window"
    ClientHeight    =   2400
@@ -72,7 +71,7 @@ ExeName32="Hello.exe"</code></pre>
 <section id="controls"><h2>5. Add a label and a button</h2>
 <p>The elements of a form that display information or accept input are called <b>controls</b>. Each control is defined within the form, between its own <code>Begin</code> and <code>End</code> lines. Change <code>FHello.frm</code> as follows:</p>
 <p class="file-name">FHello.frm</p>
-<pre data-example="hello" data-file="FHello.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="hello" data-file="FHello.frm" data-window><code>VERSION 5.00
 Begin VB.Form FHello
    Caption         =   "My first window"
    ClientHeight    =   2400
@@ -131,7 +130,7 @@ End Sub</code></pre>
 <thead><tr><th>Message</th><th>Cause</th></tr></thead>
 <tbody><tr><td><code>this Begin has no End</code></td><td>An <code>End</code> line is missing in the definition of the form or of a control.</td></tr>
 <tr><td><code>FHello has no Property Let Captoin</code></td><td>The name of a property is misspelled, or the form or control does not have this property.</td></tr>
-<tr><td><code>unknown type Buton</code></td><td>The type of control after <code>VB.</code> is misspelled or not yet implemented.</td></tr>
+<tr><td><code>unknown type Buton</code></td><td>The type of control after <code>VB.</code> is misspelled, or the control belongs to an OCX file that is not named in the project.</td></tr>
 <tr><td><code>the module file ... was not found</code></td><td>The project file lists a file that does not exist.</td></tr>
 </tbody></table>
 <p>If the program compiles but a click has no effect, compare the name before <code>_Click</code> with the name in the <code>Begin</code> line. If they differ, the procedure is an ordinary procedure that is never called, and the compiler does not report this.</p>

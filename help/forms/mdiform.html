@@ -19,7 +19,6 @@ mdiForm.Arrange arrangement</code></pre>
 <dt><code>AutoShowChildren</code></dt><dd><code>True</code>, the default: a child form is shown as soon as it is loaded.</dd>
 <dt><code>arrangement</code></dt><dd>Specifies how <code>Arrange</code> positions the child forms: <code>vbCascade</code> (0) overlapping, <code>vbTileHorizontal</code> (1) one above the other, <code>vbTileVertical</code> (2) side by side. <code>vbArrangeIcons</code> (3) arranges the minimized child forms in rows.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except <code>NegotiateToolbars</code>, which has no effect because the <a href="../forms/ole.html">OLE</a> control is not yet implemented. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="create"><h2>Creating an MDI program</h2>
 <ol>
@@ -79,7 +78,7 @@ mdiForm.Arrange arrangement</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program counts the words of several documents. Each document has its own child form, and the bar at the top shows the number of words in the active one.</p>
 <p class="file-name">FFrame.frm</p>
-<pre data-example="main" data-file="FFrame.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FFrame.frm" data-window><code>VERSION 5.00
 Begin VB.MDIForm FFrame
    Caption         =   "Word counter"
    ClientHeight    =   5400

@@ -9,7 +9,7 @@
 <p class="lede">Build an existing .vbp project with UBE, step by step.</p>
 <!-- body -->
 <section id="overview">
-<p>UBE can build a VB6 project directly: the compiler reads the <code>.vbp</code> file and the <code>.bas</code>, <code>.cls</code>, <code>.frm</code> and <code>.frx</code> files. This page describes how to build an existing project for the first time and check the result. The features that UBE does not yet support are listed at <a href="#missing">the end of the page</a>.</p>
+<p>UBE can build a VB6 project directly: the compiler reads the <code>.vbp</code> file and the <code>.bas</code>, <code>.cls</code>, <code>.frm</code> and <code>.frx</code> files. This page describes how to build an existing project for the first time and check the result. The features that UBE does not support are listed at <a href="#missing">the end of the page</a>.</p>
 </section>
 <section id="copy"><h2>Step 1: Copy the project</h2>
 <p>Copy the whole project folder and work with the copy. Keep the original, so that you can compare the results of both programs in step 6.</p>
@@ -47,11 +47,10 @@ Startup="Sub Main"</code></pre></li>
 <tr><th>Message</th><th>Solution</th></tr>
 <tr><td><code>Left is a function; a variable cannot have the same name</code></td><td>Rename the variable, for example to <code>LeftSide</code>.</td></tr>
 <tr><td><code>AddressOf gives a LongPtr, too big for Long</code></td><td>Declare the variable or parameter <code>As LongPtr</code>. See <a href="../migrate/declares.html">Declare statements in 64-bit programs</a>.</td></tr>
-<tr><td><code>unknown type Data</code>, <code>unknown type OLE</code></td><td>The control is not yet implemented. Remove it from the form.</td></tr>
-<tr><td><code>unknown type MSComctlLib.ListView</code></td><td>The form contains an OCX control. Replace it with a <a href="../forms/controls.html">standard control</a>.</td></tr>
-<tr><td><code>Form1 has no member ShowWhatsThis</code>, <code>unknown procedure LoadResString</code></td><td>The member or function is not yet implemented. Remove the statement.</td></tr>
-<tr><td><code>unknown type Dictionary</code></td><td>Type libraries are not yet supported. Use <code>As Object</code> and <a href="../reference/createobject.html">CreateObject</a>.</td></tr>
-<tr><td><code>UserControl files are not supported yet</code></td><td>Remove this part of the project for now.</td></tr>
+<tr><td><code>unknown type MSComctlLib.ListView</code></td><td>The OCX file in the <code>Object=</code> line was not found or is 32-bit; a warning states which. Use a 64-bit version, or replace the control with a <a href="../forms/controls.html">standard control</a>.</td></tr>
+<tr><td><code>unknown type Dictionary</code></td><td>The type library in the <code>Reference=</code> line was not found. Correct the path, or use <code>As Object</code> and <a href="../reference/createobject.html">CreateObject</a>.</td></tr>
+<tr><td><code>Label1 has no member LinkTopic</code></td><td><a href="../forms/dde.html">DDE</a> is not implemented. Remove the statement.</td></tr>
+<tr><td><code>Designer files are not supported yet</code></td><td>Remove this part of the project.</td></tr>
 <tr><td><code>x is not declared</code> (a warning)</td><td>Declare the variable. Check the spelling first, because the name may be a typing error that VB6 never reported.</td></tr>
 </table>
 <p>The following program works in VB6, but causes the first of these errors in UBE:</p>
@@ -91,16 +90,14 @@ End Sub</code></pre>
 <section id="ube"><h2>Step 7: Create a .ube project file</h2>
 <p>This step is optional, because UBE can continue to use the <code>.vbp</code> file. A <code>.ube</code> file has the same format and can also contain lines that VB6 does not support, such as <code>Console=Yes</code>. See <a href="../compiler/project-files.html">Project files</a>.</p>
 </section>
-<section id="missing"><h2>Not yet supported</h2>
+<section id="missing"><h2>Not supported</h2>
 <ul>
-<li><strong>Forms</strong> are supported only on Windows. All standard controls except <code>Data</code> and <code>OLE</code> are implemented, as are control arrays, menus, MDI forms, drawing, pictures, drag and drop, the Clipboard and the printer.</li>
-<li><strong>OCX controls</strong>, such as ListView, CommonDialog or MSFlexGrid, cause a compiler error. For the dialog boxes of CommonDialog, call the functions of Windows with <a href="../reference/declare.html">Declare</a>.</li>
-<li><strong>Data binding, DDE for controls and What's This help</strong> are not yet implemented.</li>
-<li><strong><code>Reference=</code> and <code>Object=</code> lines</strong> are ignored without a message. A class from such a library is then reported as an unknown type.</li>
-<li><strong><code>ResFile32=</code></strong> is also ignored without a message, so the program does not contain the resources.</li>
-<li><strong>ActiveX DLLs, EXEs and controls</strong> cannot be built. Note that a project with <code>Type=OleDll</code> builds an ordinary program, without a message.</li>
+<li><strong>32-bit OCX controls and DLLs.</strong> A 64-bit program cannot load them. Many controls of VB6, such as ListView, CommonDialog or MSFlexGrid, exist only as 32-bit files. For the dialog boxes of CommonDialog, call the functions of Windows with <a href="../reference/declare.html">Declare</a>. If you have the source code of a control, add its <code>.ctl</code> file to the project instead of the OCX.</li>
+<li><strong>Designers</strong> for data environments, data reports and add-ins.</li>
+<li><strong><a href="../forms/dde.html">DDE</a></strong> and <strong><a href="../forms/licenses.html">license files</a></strong> of controls.</li>
+<li><strong>Binary compatibility</strong> with a component that VB6 built (<code>CompatibleMode=2</code>). Rebuild the programs that use the component.</li>
 </ul>
-<p><a href="../about/status.html">Implementation status</a> lists the state of all features. If a large program requires many missing features, convert the modules and classes that perform calculations first. You can use them in a console program until the other features are available.</p>
+<p><a href="../about/status.html">Implementation status</a> lists the state of all features. If a large program requires many missing features, convert the modules and classes that perform calculations first. You can use them in a console program first.</p>
 </section>
 <section id="try"><h2>Try it yourself</h2>
 <ul>

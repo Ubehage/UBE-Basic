@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p>Draws a circle, an ellipse, an arc or a pie slice.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>[object.]Circle [Step](x, y), radius[, [color][, [start][, [end][, aspect]]]]</code></pre>
 <dl>
@@ -45,7 +44,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program displays the result of a vote as a pie chart. The angle of each slice is proportional to its number of votes, and each slice starts at the angle at which the previous one ended.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="votes" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="votes" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FVotes.Show

@@ -9,7 +9,6 @@
 <p class="lede">A control that is added by its name at run time.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>For the ways to add controls at run time that are already supported, see <a href="../forms/controls-collection.html">Controls collection</a>.</p></aside>
 <p>When a program adds a control by name with <code>Controls.Add</code>, the events of the control are not known at compile time. A variable of the type <code>VBControlExtender</code> receives all of them through a single event, <code>ObjectEvent</code>.</p>
 <pre><code>Private WithEvents Gauge As VBControlExtender
 
@@ -57,6 +56,84 @@ End Sub</code></pre>
 <li>Argument names are case-insensitive.</li>
 <li>If there is no argument with the specified number or name, error -2147352565 is raised.</li>
 </ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The form creates a control of the type <code>Stepper</code> by name and receives its event through <code>ObjectEvent</code>.</p>
+<p class="file-name">FOrder.frm</p>
+<pre data-example="main" data-file="FOrder.frm" data-window><code>VERSION 5.00
+Begin VB.Form FOrder
+   Caption         =   "Order"
+   ClientHeight    =   1200
+   ClientWidth     =   3600
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblState
+      Caption         =   "No plates"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   780
+      Width           =   3120
+   End
+End
+Attribute VB_Name = "FOrder"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private WithEvents Plates As VBControlExtender
+
+Private Sub Form_Load()
+    Set Plates = Controls.Add("Example.Stepper", "stpPlates")
+    Plates.Move 240, 240, 1800, 375
+    Plates.Visible = True
+End Sub
+
+Private Sub Plates_ObjectEvent(Info As EventInfo)
+    If Info.Name &lt;&gt; "Stepped" Then Exit Sub
+    lblState.Caption = Info.EventParameters("NewCount").Value &amp; " plates"
+End Sub</code></pre>
+<p class="file-name">Stepper.ctl</p>
+<pre data-example="main" data-file="Stepper.ctl"><code>VERSION 5.00
+Begin VB.UserControl Stepper
+   ClientHeight    =   375
+   ClientWidth     =   1800
+   ScaleHeight     =   375
+   ScaleWidth      =   1800
+   Begin VB.CommandButton cmdMore
+      Caption         =   "+"
+      Height          =   375
+      Left            =   1320
+      TabIndex        =   1
+      Top             =   0
+      Width           =   480
+   End
+   Begin VB.Label lblCount
+      Caption         =   "0"
+      Height          =   255
+      Left            =   60
+      TabIndex        =   0
+      Top             =   60
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "Stepper"
+Option Explicit
+
+Public Event Stepped(ByVal NewCount As Long)
+
+Public Property Get Count() As Long
+    Count = lblCount.Caption
+End Property
+
+Private Sub cmdMore_Click()
+    lblCount.Caption = Count + 1
+    RaiseEvent Stepped(Count)
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FOrder.Show
+End Sub</code></pre>
+<p>Click the button with the plus sign twice: the label displays "2 plates".</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/controls-collection.html">Controls collection</a><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/licenses.html">Licenses</a><a href="../objects/events.html">Events and event procedures</a></div></section>
 <!-- /body -->

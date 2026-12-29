@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p>Draws a line between two points, or a rectangle that has the two points as opposite corners.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>[object.]Line [[Step](x1, y1)]-[Step](x2, y2)[, [color][, B[F]]]</code></pre>
 <dl>
@@ -49,7 +48,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program draws a chart of the temperatures of seven days. It uses all forms of the method: separate lines for the grid, a rectangle for the frame, connected lines for the curve, and filled rectangles for the points.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="week" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="week" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FWeek.Show

@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p>An Image displays a picture. It needs fewer resources than a <a href="../forms/picturebox.html">PictureBox</a> and can stretch the picture, but it cannot be drawn on, contain other controls or have the focus.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="../forms/image.html#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -40,7 +39,7 @@
 <tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
 <tr><td><code>OLEDrag</code>, <code>OLEDragMode</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
 <tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
-<tr><td><code>ToolTipText</code>, <code>WhatsThisHelpID</code></td><td>Display a tooltip and provide help on the control. The help topic is stored, but has no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>WhatsThisHelpID</code></td><td>Display a tooltip and provide help on the control. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
 </tbody>
 </table>
 </section>
@@ -55,13 +54,13 @@
 <li>The form draws the control itself, so it is always behind the windowed controls. See <a href="../forms/controls.html">Overview of controls</a>.</li>
 <li>Setting <code>BorderStyle</code> to a value other than 0 or 1 raises error 380.</li>
 </ul>
-<h3 id="missing">Not yet implemented</h3>
-<p><code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code>, which bind the control to a field of a database record (<a href="../forms/data-members.html">Data binding members</a>), and <code>ShowWhatsThis</code> (<a href="../forms/help-members.html">Help members</a>).</p>
+<h3>Data binding</h3>
+<p>The members <code>DataField</code>, <code>DataSource</code>, <code>DataMember</code>, <code>DataFormat</code> and <code>DataChanged</code> connect the control to a field of a database record; see <a href="../forms/data-binding.html">Data binding</a>. <code>Picture</code> is the property that is bound.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program displays three small flags. A click on a flag displays it enlarged. The program needs no picture files: it draws each flag in a hidden <a href="../forms/picturebox.html">PictureBox</a> and assigns the drawing to an Image. The small flags are a <a href="../forms/control-arrays.html">control array</a>.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="flags" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="flags" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FFlags.Show

@@ -24,8 +24,7 @@
 <li><code>GoTo</code> can also be written as two words: <code>Go To</code>.</li>
 </ul>
 <aside class="callout"><strong>When to use GoTo</strong><p>Many jumps make a program hard to follow. <a href="../reference/if.html">If</a>, loops, <a href="../reference/exit.html">Exit</a> and procedures express the structure of a program more clearly. <code>GoTo</code> is suitable for skipping the rest of a loop iteration, as in the example below, and is part of <a href="../reference/on-error.html">On Error GoTo</a>.</p></aside>
-<h3>Not yet implemented</h3>
-<p>Jumping from outside into a <a href="../reference/for-next.html">For...Next</a> loop should also be a compiler error, but the compiler does not detect it yet. Avoid such jumps: the end value and the step of the loop are not set, and the loop may never end.</p>
+<p>A jump into a <a href="../reference/for-next.html">For...Next</a> loop from outside is a compiler error, because the end value and the step of the loop would not be set. The same applies to <code>For Each</code>, <code>With</code> and <code>SyncLock</code> blocks.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program calculates the sum of the numbers in a list and skips lines that are empty or contain only a comment.</p>

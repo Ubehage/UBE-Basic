@@ -34,7 +34,6 @@ Private Sub target_OLEDragDrop(Data As DataObject, Effect As Long, _
 <dt><code>DefaultCursors</code></dt><dd><code>True</code> (default) displays the standard pointers for copying, moving and "not allowed". Set it to <code>False</code> to display the pointer in <code>MousePointer</code>.</dd>
 </dl>
 <p>The form and all controls except the scroll bars, <code>Line</code>, <code>Shape</code>, <code>Timer</code> and <code>Menu</code> have <code>OLEDrag</code>, <code>OLEDropMode</code> and the events.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="source"><h2>Events of the source</h2>
 <table>
@@ -80,13 +79,13 @@ Private Sub target_OLEDragDrop(Data As DataObject, Effect As Long, _
 <li>The formats are those of the clipboard: <code>vbCFText</code>, <code>vbCFBitmap</code>, <code>vbCFFiles</code> and others. See <a href="../forms/printer-constants.html">Clipboard and printer constants</a>.</li>
 <li>The Esc key cancels the operation.</li>
 <li>A value of <code>OLEDropMode</code> that the object does not support raises error 380 (Invalid property value). The compiler rejects <code>OLEDragMode</code> for controls that are not in the table above.</li>
-<li>On Linux the events will be the same, and data can be exchanged with other desktop programs. Metafiles and palettes can be exchanged only between UBE programs there.</li>
+<li>The events are the same on Linux, and data can be exchanged with other desktop programs. Palettes cannot be exchanged there.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program contains phrases that can be dragged into a letter. The labels are the source and use the events; the text box accepts text automatically. The phrases can also be dropped in other programs that accept text, such as a word processor.</p>
 <p class="file-name">FPhrases.frm</p>
-<pre data-example="main" data-file="FPhrases.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FPhrases.frm" data-window><code>VERSION 5.00
 Begin VB.Form FPhrases
    Caption         =   "Phrases"
    ClientHeight    =   3300

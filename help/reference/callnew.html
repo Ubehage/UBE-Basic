@@ -29,8 +29,6 @@ Set thread = CallNew procedure[(arguments)]</code></pre>
 <li>The program does not terminate until all its threads have ended. Only <a href="../reference/end.html">End</a> stops running threads.</li>
 <li><code>CallNew</code> is a keyword. It cannot be used as the name of a variable or procedure.</li>
 </ul>
-<h3>Not yet implemented</h3>
-<p>A method call through a variable declared <code>As Object</code> or <code>As Variant</code> causes the compiler error "CallNew needs an object whose class is known". Assign the object to a variable of its class first, or start a small Sub that calls the method.</p>
 <h3>Differences from VB6</h3>
 <p>VB6 has no statement that starts a thread. The syntax of <code>CallNew</code> is that of <a href="../reference/call.html">Call</a>.</p>
 </section>

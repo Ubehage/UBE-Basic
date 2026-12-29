@@ -19,7 +19,6 @@ Form=FMain.frm
 Module=Main; Main.bas
 Startup="Sub Main"
 ExeName32="MyProgram.exe"</code></pre>
-<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="loop"><h2>The message loop</h2>
 <p>The <a href="../about/glossary.html#message-loop">message loop</a> receives messages from Windows, such as mouse clicks and keystrokes, and calls the corresponding event procedures. UBE runs it automatically: it starts when <code>Main</code> returns and a form is loaded, and ends when the last form is unloaded. The program then terminates.</p>
@@ -44,7 +43,7 @@ ExeName32="MyProgram.exe"</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program calculates the sum of one billion square roots and displays its progress. The window can be moved and closed during the calculation.</p>
 <p class="file-name">FProgress.frm</p>
-<pre data-example="main" data-file="FProgress.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FProgress.frm" data-window><code>VERSION 5.00
 Begin VB.Form FProgress
    BorderStyle     =   1
    Caption         =   "Adding square roots"

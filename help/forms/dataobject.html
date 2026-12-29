@@ -32,7 +32,6 @@
 </tbody>
 </table>
 <p>The type of this collection is <code>DataObjectFiles</code>. The source can change it in <code>OLEStartDrag</code> and <code>OLESetData</code>. A target can use it only if <code>GetFormat(vbCFFiles)</code> returns True.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="details"><h2>Details</h2>
 <h3>Accepting files from the file manager</h3>
@@ -52,7 +51,7 @@
 <li>The object is valid only during the event. Do not store a reference to it; copy the data instead.</li>
 <li>The formats are the same as for the <a href="../forms/clipboard.html">Clipboard</a>; see <a href="../forms/printer-constants.html">Clipboard and printer constants</a>. All Unicode characters are preserved.</li>
 <li>Palettes (<code>vbCFPalette</code>) are not supported.</li>
-<li>Data can be exchanged with other programs on Windows. This will also be possible on Linux.</li>
+<li>Data can be exchanged with other programs, on Windows and on Linux.</li>
 </ul>
 </section>
 <section id="errors"><h2>Errors</h2>
@@ -73,7 +72,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program displays the sizes of files that are dropped on its list. <code>OLEDragOver</code> rejects all other data, so the pointer shows a "not allowed" symbol when, for example, text is dragged over the list.</p>
 <p class="file-name">FSizes.frm</p>
-<pre data-example="main" data-file="FSizes.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FSizes.frm" data-window><code>VERSION 5.00
 Begin VB.Form FSizes
    Caption         =   "File sizes"
    ClientHeight    =   3300
@@ -88,7 +87,7 @@ Begin VB.Form FSizes
       Width           =   4920
    End
    Begin VB.Label lblTotal
-      Caption         =   "Drop files from Windows Explorer on the list."
+      Caption         =   "Drop files on the list."
       Height          =   255
       Left            =   240
       TabIndex        =   1

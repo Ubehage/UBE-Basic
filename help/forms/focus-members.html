@@ -26,7 +26,6 @@ Private Sub control_Validate(Cancel As Boolean)</code></pre>
 <dt><code>GotFocus</code>, <code>LostFocus</code></dt><dd>Occur when the control receives the focus or loses it to another control.</dd>
 <dt><code>Validate</code></dt><dd>Occurs when the user is about to leave the control. <code>Cancel = True</code> keeps the focus on it.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="details"><h2>Details</h2>
 <table>
@@ -52,7 +51,7 @@ Private Sub control_Validate(Cancel As Boolean)</code></pre>
 <section id="example"><h2>Example</h2>
 <p>A label at the bottom of this form describes the field that has the focus. The text of a field is selected when the field receives the focus.</p>
 <p class="file-name">FCar.frm</p>
-<pre data-example="main" data-file="FCar.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FCar.frm" data-window><code>VERSION 5.00
 Begin VB.Form FCar
    Caption         =   "Car"
    ClientHeight    =   2100

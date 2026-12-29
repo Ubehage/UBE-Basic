@@ -3,12 +3,13 @@
 #   -Show    print the output of every example, also when it is right
 #   -Fill    write the real output into the page where it differs. Read it afterwards!
 #   -Part 2/5   only the second of five parts, to run the parts at the same time (at most five)
-# The compiler is temp/helpwork/head3/ube.com, or -Compiler. The rules are in help/AUTHORING.md.
+# The compiler is temp/helpwork/head4/ube.com, or -Compiler. The rules are in help/AUTHORING.md.
 param([string[]]$Page = @('*'), [switch]$Show, [switch]$Fill, [string]$Compiler, [string]$Part = '1/1')
 $ErrorActionPreference = 'Stop'
 $repo = (Resolve-Path (Join-Path $PSScriptRoot '..\..')).Path; $help = "$repo\help"
-if (!$Compiler) { $Compiler = "$repo\temp\helpwork\head3\ube.com" }
+if (!$Compiler) { $Compiler = "$repo\temp\helpwork\head4\ube.com" }
 $utf8 = New-Object Text.UTF8Encoding $false
+$llvm = Split-Path (Get-Command clang.exe, 'C:\Program Files\LLVM\bin\clang.exe' -ErrorAction SilentlyContinue | Select-Object -First 1).Source   # for the .rc files
 $mine, $of = $Part.Split('/') | ForEach-Object { [int]$_ }; $number = 0
 $gate = New-Object Threading.Semaphore 4, 4, 'ube-help-compile'   # at most four compiles at a time on this PC
 $ok = 0; $bad = 0; $ran = 0
@@ -42,23 +43,35 @@ foreach ($file in Get-ChildItem $help -Recurse -Filter *.html) {
     $id = "$path [$x]"; $ran++
     $dir = "$repo\temp\helpwork\ex\" + $path.Replace('/','_').Replace('.html','') + "_$x"
     if (Test-Path $dir) { Remove-Item -Recurse -Force $dir }; [void](New-Item -ItemType Directory $dir)
-    $first = $parts[$x][0]
+    $first = $parts[$x][0]; $shown = @()
     if (Attr $first.Tag 'data-file') {
-      $project = "Type=Exe`r`n"
+      # one file for each piece; a project file is written for them unless the example shows one (the last one shown is the program)
+      $project = "Type=Exe`r`n"; $shown = @()
       foreach ($piece in $parts[$x]) {
         $name = Attr $piece.Tag 'data-file'; $base = [IO.Path]::GetFileNameWithoutExtension($name); $code = $piece.Code.Replace("`n","`r`n") + "`r`n"
-        if ($name -like '*.cls') {
-          $project += "Class=$base; $name`r`n"
-          $code = "VERSION 1.0 CLASS`r`nBEGIN`r`n  MultiUse = -1  'True`r`nEND`r`nAttribute VB_Name = ""$base""`r`nAttribute VB_GlobalNameSpace = False`r`nAttribute VB_Creatable = True`r`nAttribute VB_PredeclaredId = False`r`nAttribute VB_Exposed = False`r`n" + $code
-        } elseif ($name -like '*.frm') { $project += "Form=$name`r`n"        } elseif ($name -like '*.bas') { $project += "Module=$base; $name`r`n"; $code = "Attribute VB_Name = ""$base""`r`n" + $code }
+        switch ([IO.Path]::GetExtension($name)) {
+          '.ube' { $shown += $name }
+          '.cls' {
+            $project += "Class=$base; $name`r`n"
+            if ($code -notlike 'VERSION*') { $code = "VERSION 1.0 CLASS`r`nBEGIN`r`n  MultiUse = -1  'True`r`nEND`r`nAttribute VB_Name = ""$base""`r`nAttribute VB_GlobalNameSpace = False`r`nAttribute VB_Creatable = True`r`nAttribute VB_PredeclaredId = False`r`nAttribute VB_Exposed = False`r`n" + $code }
+          }
+          '.bas' { $project += "Module=$base; $name`r`n"; if ($code -notlike 'Attribute VB_Name*') { $code = "Attribute VB_Name = ""$base""`r`n" + $code } }
+          '.frm' { $project += "Form=$name`r`n" }
+          '.ctl' { $project += "UserControl=$name`r`n" }
+          '.pag' { $project += "PropertyPage=$name`r`n" }
+          '.dob' { $project += "UserDocument=$name`r`n" }
+          '.rc' { $project += "ResFile32=""$base.res""`r`n" }
+        }
         [IO.File]::WriteAllText("$dir\$name", $code, $utf8)
+        if ($name -like '*.rc') { [void](Run "$llvm\llvm-rc.exe" "/C 65001 /FO $base.res $name" $dir '' 30) }
       }
       $project += "Startup=""Sub Main""`r`nName=""Example""`r`nConsole=Yes`r`n"
-      $source = 'Example.ube'; [IO.File]::WriteAllText("$dir\$source", $project, $utf8)
+      if ($shown) { $source = $shown[-1] } else { $source = 'Example.ube'; [IO.File]::WriteAllText("$dir\$source", $project, $utf8) }
     } else { $source = 'Example.bas'; [IO.File]::WriteAllText("$dir\$source", $first.Code.Replace("`n","`r`n") + "`r`n", $utf8) }
     $flags = Attr $first.Tag 'data-flags'
     $held = $gate.WaitOne(120000)
-    try { $r = Run $Compiler "$source Example.exe $flags" $dir '' 120 } finally { if ($held) { [void]$gate.Release() } }
+    try { foreach ($s in $shown) { if ($s -ne $source) { $r = Run $Compiler $s $dir '' 120; if ($r.Code) { "FAIL $id : $s does not compile`n$(Norm $r.Text)"; $bad++ } } }
+      $r = Run $Compiler "$source Example.exe $flags" $dir '' 120 } finally { if ($held) { [void]$gate.Release() } }
     $fails = $first.Tag -match '\bdata-fails\b'
     if ($fails) { if ($r.Code -eq 0) { "FAIL $id : compiles, but should not"; $bad++; continue } }
     elseif ($r.Code -ne 0) { "FAIL $id : does not compile`n$(Norm $r.Text)"; $bad++; continue }

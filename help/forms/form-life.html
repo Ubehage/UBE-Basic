@@ -18,7 +18,6 @@
 <tr><td>Unloaded</td><td><code>Unload</code>, or the user closes the window</td><td>Only the object and its variables</td></tr>
 <tr><td>Destroyed</td><td>The last reference to the object is released</td><td>Nothing</td></tr>
 </tbody></table>
-<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="opening"><h2>Showing a form</h2>
 <p>When <code>FMain.Show</code> is executed for a new form, the following events occur in this order:</p>
@@ -57,7 +56,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program logs the events of a form. The buttons of the left window show, hide and unload the form.</p>
 <p class="file-name">FLog.frm</p>
-<pre data-example="main" data-file="FLog.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FLog.frm" data-window><code>VERSION 5.00
 Begin VB.Form FLog
    Caption         =   "The life of a form"
    ClientHeight    =   4200

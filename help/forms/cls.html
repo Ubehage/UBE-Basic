@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p>Clears everything that was drawn or printed on an object at run time.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>[object.]Cls</code></pre>
 <dl>
@@ -31,7 +30,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program displays the path of a ball that is thrown at 30 meters per second. The scroll bar sets the angle. The grid is drawn once, as the background; <code>Cls</code> removes only the previous path.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="throw" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="throw" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FThrow.Show

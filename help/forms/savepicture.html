@@ -9,7 +9,6 @@
 <p class="lede">Saves a picture to a file.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Pictures are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>SavePicture picture, fileName</code></pre>
 <dl>
@@ -47,7 +46,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program records a signature that the user draws with the mouse. Save writes it to the file <code>signature.bmp</code> in the current folder, and then loads the file and displays it.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="signature" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="signature" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FSign.Show

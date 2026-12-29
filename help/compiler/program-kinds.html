@@ -37,7 +37,7 @@ Run-time error 53: File not found</code></pre>
 <p>If the console window closes before you can read the output after a double-click, start the program from a terminal, or add <code>Console.ReadLine</code> at the end of the program.</p>
 </section>
 <section><h2 id="windowed">Windowed programs</h2>
-<pre data-example="windowed" data-window data-target="windows"><code>Option Explicit
+<pre data-example="windowed" data-window><code>Option Explicit
 
 Sub Main()
     MsgBox "Backup finished."
@@ -47,7 +47,7 @@ End Sub</code></pre>
 <p>A windowed program can also use the console. The first call of <code>Console.Show</code> opens a new console window on Windows, even if the program was started from a terminal. If the output is redirected to a file or to another program, it is written there and no window is opened.</p>
 </section>
 <section><h2 id="linux">Linux</h2>
-<p>Linux does not distinguish between the two kinds of programs. Both write to the terminal from which they were started. <a href="../forms/index.html">Forms</a> and message boxes are not yet implemented on Linux.</p>
+<p>Linux does not distinguish between the two kinds of programs. Both write to the terminal from which they were started. On Linux, an unhandled error of a program with forms is also displayed in a message box if its error output is not a terminal or a pipe, for example when the program is started from the desktop.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../library/console.html">Console programs</a><a href="../reference/option-console.html">Option Console</a><a href="../compiler/project-files.html">Project files</a><a href="../language/program-start.html">How a program starts and ends</a></div></section>
 <!-- /body -->

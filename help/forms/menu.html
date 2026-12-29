@@ -21,7 +21,6 @@ Private Sub menu_Click()</code></pre>
 <dt><code>menu</code></dt><dd>The name of the item in the form file.</dd>
 <dt><code>key</code></dt><dd>One of the <a href="../forms/menu-constants.html#details">MenuAccelConstants</a>, or 0 for no shortcut key. The form file uses a different notation; see <a href="#shortcut">Shortcut keys</a>.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except <code>HelpContextID</code> and <code>NegotiatePosition</code>, which have no effect yet. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="members"><h2>Members</h2>
 <table>
@@ -69,7 +68,7 @@ End Sub</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program displays a sign for a door. The "Size" submenu has one item in the form file; <code>Form_Load</code> adds four more. The items are one control array, so a single event procedure handles all sizes.</p>
 <p class="file-name">FSign.frm</p>
-<pre data-example="main" data-file="FSign.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FSign.frm" data-window><code>VERSION 5.00
 Begin VB.Form FSign
    Caption         =   "Door sign"
    ClientHeight    =   1800

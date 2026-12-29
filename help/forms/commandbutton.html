@@ -10,7 +10,6 @@
 <!-- body -->
 <section id="overview">
 <p>A CommandButton starts an action when the user clicks it. Write the action in the event procedure for <code>Click</code>.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -39,14 +38,14 @@
 <tr><td><code>Left</code>, <code>Top</code>, <code>Width</code>, <code>Height</code>, <code>Move</code></td><td>Set the position and size of the control. See <a href="../forms/position.html">Position and size</a>.</td></tr>
 <tr><td><code>Visible</code>, <code>Enabled</code></td><td>Show or hide the control, and enable or disable it. See <a href="../forms/visible-enabled.html">Visible and Enabled</a>.</td></tr>
 <tr><td><code>TabIndex</code>, <code>TabStop</code>, <code>SetFocus</code>, <code>CausesValidation</code>, <code>GotFocus</code>, <code>LostFocus</code></td><td>Control the <a href="../about/glossary.html#focus">focus</a> and the validation of input. See <a href="../forms/focus-members.html">Focus members</a>.</td></tr>
-<tr><td><code>BackColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. <code>RightToLeft</code> is stored, but has no effect yet. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
+<tr><td><code>BackColor</code>, <code>Appearance</code>, <code>RightToLeft</code></td><td>Set the colors and a flat or 3D border. <code>RightToLeft</code> is stored, but has no effect. See <a href="../forms/appearance.html">Colors and borders</a>.</td></tr>
 <tr><td><code>Font</code>, <code>FontName</code>, <code>FontSize</code>, <code>FontBold</code>, <code>FontItalic</code>, <code>FontStrikethru</code>, <code>FontUnderline</code></td><td>Set the font of the text. See <a href="../forms/font-properties.html">Font properties</a>.</td></tr>
 <tr><td><code>MouseDown</code>, <code>MouseMove</code>, <code>MouseUp</code>, <code>MouseWheel</code>, <code>MouseTilt</code>, <code>MouseEnter</code>, <code>MouseLeave</code>, <code>MousePointer</code>, <code>MouseIcon</code></td><td>Report mouse actions and set the shape of the pointer. See <a href="../forms/mouse-events.html">Mouse events and pointer</a>.</td></tr>
 <tr><td><code>KeyDown</code>, <code>KeyPress</code>, <code>KeyUp</code></td><td>Occur when the user presses keys while the control has the focus. See <a href="../forms/keyboard-events.html">Keyboard events</a>.</td></tr>
 <tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
 <tr><td><code>OLEDrag</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
 <tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
-<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics that F1 and What's This help open. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
 </tbody>
 </table>
 </section>
@@ -74,13 +73,11 @@
 <p>If an action is currently not available, set <code>Enabled</code> to False. The text of the button turns gray, and the user cannot activate it. This is clearer than an error message after the click. Set <code>Enabled</code> to True when all requirements are met.</p>
 <h3>Color</h3>
 <p>Windows draws a standard button, so <code>BackColor</code> has an effect only if <code>Style</code> is 1. A button with <code>Style</code> 1 can also have <a href="../forms/picture-buttons.html">pictures</a>; without them, it displays only its caption on the background color. As in VB6, there is no <code>ForeColor</code> property.</p>
-<h3 id="missing">Not yet implemented</h3>
-<p><code>ShowWhatsThis</code>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program counts tickets and displays the total price. Enter adds a ticket, because Add is the default button. Esc closes the window, because Close is the cancel button. The Remove button is disabled while there are no tickets.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="tickets" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="tickets" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FTickets.Show

@@ -21,7 +21,6 @@ form.WhatsThisMode</code></pre>
 <dt><code>text</code></dt><dd>A short description that is displayed when the pointer rests on the control.</dd>
 <dt><code>topic</code></dt><dd>The number of a topic in the help file of the program. 0 means none.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p><code>ToolTipText</code> works on Windows. The members for help files do not open any help yet: <code>HelpContextID</code>, <code>WhatsThisHelpID</code>, <code>WhatsThisHelp</code> and <code>WhatsThisButton</code> can be set, but have no effect or no function, and the compiler rejects <code>ShowWhatsThis</code> and <code>WhatsThisMode</code>. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="tip"><h2>Tooltips</h2>
 <p>The tooltip in <code>ToolTipText</code> is displayed after about half a second. It disappears after some seconds or when the pointer moves on. Use it, for example, to describe a button that shows only a picture.</p>
@@ -34,25 +33,30 @@ form.WhatsThisMode</code></pre>
 </ul>
 </section>
 <section id="f1"><h2>F1</h2>
-<p>This feature is not yet implemented. When the user presses F1, the help file will open at the topic of the control that has the focus. If <code>HelpContextID</code> of the control is 0, the value of its container is used, and so on up to the form. <code>App.HelpFile</code> specifies the help file; see <a href="../reference/app.html">App</a>.</p>
-<p>Until then, handle F1 in <a href="../forms/keyboard-events.html">KeyDown</a> of the form with <code>KeyPreview = True</code> and <code>KeyCode = vbKeyF1</code>.</p>
+<p>When the user presses F1, the help file opens at the topic of the control that has the focus. If <code>HelpContextID</code> of the control is 0, the value of its container is used, and so on up to the form. While a menu is open, the number of the selected menu item is used. If all these numbers are 0, F1 opens nothing.</p>
+<p><code>App.HelpFile</code> specifies the help file; see <a href="../reference/app.html">App</a>.</p>
+<ul>
+<li><strong>Windows:</strong> a <code>.chm</code> file is displayed by HTML Help at the topic. A <code>.hlp</code> file needs WinHelp, which current versions of Windows no longer include.</li>
+<li><strong>Linux:</strong> the desktop opens the file with the program that is assigned to its type. A topic number cannot be passed, so the file opens at its first page.</li>
+</ul>
+<p>The event <a href="../forms/system-events.html">Help</a> occurs before the file is opened, and a procedure for it can display something else instead. You can also handle F1 in <a href="../forms/keyboard-events.html">KeyDown</a>.</p>
 </section>
 <section id="whatsthis"><h2>What's This help</h2>
-<p>This feature is not yet implemented. This legacy kind of help displays the description of a single control in a small window. If <code>WhatsThisHelp = -1</code> is set in the form file, F1 will display the topic specified by <code>WhatsThisHelpID</code> in this way.</p>
+<p>This legacy kind of help displays the description of a single control in a small window. The topic is the control's <code>WhatsThisHelpID</code>. If <code>WhatsThisHelp = -1</code> is set in the form file, F1 also displays this topic for a control whose <code>HelpContextID</code> is 0.</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>WhatsThisButton</code></td><td>If <code>True</code>, the title bar has a question mark button. The user clicks it and then a control. The form must not have minimize and maximize buttons. Can be set only in the form file. The button is displayed, but has no function yet.</td></tr>
+<tr><td><code>WhatsThisButton</code></td><td>If <code>True</code>, the title bar has a question mark button. The user clicks it and then a control. The form must not have minimize and maximize buttons. Can be set only in the form file.</td></tr>
 <tr><td><code>WhatsThisMode</code></td><td>Starts the same mode from code: the next click on a control displays its description.</td></tr>
 <tr><td><code>ShowWhatsThis</code></td><td>Displays the description of a control immediately.</td></tr>
 </tbody>
 </table>
-<p>On Linux, title bars have no such button. The other methods will work there.</p>
+<p>On Linux, title bars have no such button. The other members work there, and open the help file at its first page.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>The buttons of this counter are labeled only with symbols, so each has a tooltip. The tooltip of the third button also states the current value and is updated with it.</p>
 <p class="file-name">FCounter.frm</p>
-<pre data-example="main" data-file="FCounter.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FCounter.frm" data-window><code>VERSION 5.00
 Begin VB.Form FCounter
    Caption         =   "Visitors"
    ClientHeight    =   1500

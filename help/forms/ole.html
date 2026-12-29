@@ -9,7 +9,6 @@
 <p class="lede">Displays an object of another program on a form.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>If a form file contains this control, the compiler reports the error <code>unknown type OLE</code>. To use a document of another program now, access its objects from code with <a href="../reference/createobject.html">CreateObject</a>. They are not displayed on your form.</p></aside>
 <p>An OLE control displays an object of another program on a form, such as an Excel worksheet, a drawing or a Word document. The control shows an image of the object. When the user activates the object, the program that created it does the editing.</p>
 <p>The object is either <strong>embedded</strong>, which means that your program stores its data, or <strong>linked</strong>, which means that the data stays in its own file, where other programs can change it.</p>
 <h3>Creating an object</h3>
@@ -127,6 +126,7 @@
 <tr><td>31004</td><td>The control contains no object.</td></tr>
 <tr><td>31021</td><td><code>Action</code> was set to an invalid value.</td></tr>
 <tr><td>31023</td><td>The class is unknown.</td></tr>
+<tr><td>31024, 31032</td><td><code>OLETypeAllowed</code> does not permit an object of this type.</td></tr>
 <tr><td>31031</td><td>The file to link to does not exist.</td></tr>
 <tr><td>31039</td><td>The file to embed does not exist.</td></tr>
 </tbody>
@@ -149,6 +149,63 @@
 </table>
 <h3>Linux</h3>
 <p>OLE does not exist on Linux. A form can contain the control, and the control keeps its settings, but <code>OLEType</code> is 3 and <code>object</code> is Nothing. Every operation that requires an object raises error 429.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program embeds a text file in an OLE control. The control contains a copy of the file, so the file itself can be deleted. Because text files do not have an OLE server, Windows creates an object of the class <code>Package</code>, which displays an icon and the file name.</p>
+<p class="file-name">FAttach.frm</p>
+<pre data-example="main" data-file="FAttach.frm" data-window data-target="windows"><code>VERSION 5.00
+Begin VB.Form FAttach
+   Caption         =   "Attachment"
+   ClientHeight    =   2100
+   ClientWidth     =   3600
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.OLE oleFile
+      Height          =   1200
+      Left            =   240
+      SizeMode        =   3  'Zoom
+      TabIndex        =   0
+      Top             =   240
+      Width           =   1800
+   End
+   Begin VB.CommandButton cmdOpen
+      Caption         =   "&amp;Open"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   1
+      Top             =   1560
+      Width           =   1200
+   End
+   Begin VB.Label lblClass
+      Height          =   255
+      Left            =   2160
+      TabIndex        =   2
+      Top             =   240
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "FAttach"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    Open App.Path &amp; "\notes.txt" For Output As #1
+    Print #1, "Water the plants."
+    Close #1
+    oleFile.CreateEmbed App.Path &amp; "\notes.txt"
+    Kill App.Path &amp; "\notes.txt"        ' the control has its own copy
+    lblClass.Caption = oleFile.Class
+End Sub
+
+Private Sub cmdOpen_Click()
+    oleFile.DoVerb vbOLEPrimary
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FAttach.Show
+End Sub</code></pre>
+<p>Click Open, or double-click the icon: the program that is associated with text files opens the copy.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/ole-constants.html">OLE constants</a><a href="../reference/createobject.html">CreateObject</a><a href="../objects/com.html">Using COM objects</a><a href="../forms/clipboard.html">Clipboard</a><a href="../forms/picturebox.html">PictureBox</a></div></section>
 <!-- /body -->

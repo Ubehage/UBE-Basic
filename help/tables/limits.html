@@ -70,7 +70,6 @@
 </section>
 <section id="stack"><h2>Stack size</h2>
 <p>Each procedure call requires memory for its local variables. This memory is taken from the <a href="../about/glossary.html#stack">stack</a>, which has room for about 100000 nested calls of small procedures. This is sufficient for normal <a href="../learn/recursion.html">recursion</a>. A recursive procedure without a condition that ends the recursion fills the stack.</p>
-<aside class="callout"><strong>Not yet implemented</strong><p>A stack overflow is meant to raise error 28 (Out of stack space). Currently the program terminates immediately, without a message. If a program terminates in this way, look for a procedure that calls itself endlessly.</p></aside>
 </section>
 <section id="vb6"><h2>Differences from VB6</h2>
 <p>The following VB6 limits do not apply to UBE:</p>

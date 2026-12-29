@@ -10,7 +10,7 @@
 <!-- body -->
 <section id="overview">
 <p>Every <code>Picture</code>, <code>Image</code>, <code>Icon</code> and <code>MouseIcon</code> property refers to a <code>StdPicture</code>, which stores the picture in memory. <a href="../forms/loadpicture.html">LoadPicture</a>, the <a href="../forms/clipboard.html">Clipboard</a> and the <code>Image</code> property of a form return one.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except <code>SaveAsFile</code> and <code>SetHdc</code>. Pictures are not yet implemented on Linux.</p></aside>
+<aside class="callout"><strong>Partly implemented</strong><p>All features on this page work, except <code>SaveAsFile</code> and <code>SetHdc</code>.</p></aside>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
 <tbody>
@@ -57,18 +57,18 @@ HighPixels = ScaleY(Logo.Height, vbHimetric, vbPixels)</code></pre>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
 <tr><td><code>KeepOriginalFormat</code></td><td>Boolean: if True, <a href="../forms/savepicture.html">SavePicture</a> writes the bytes of the original file. If False (default), it writes a JPEG, GIF or PNG picture as a bitmap.</td></tr>
-<tr><td><code>SaveAsFile</code></td><td>Not yet implemented. Writes the picture to a stream, in the format of the file if its original bytes were kept.</td></tr>
+<tr><td><code>SaveAsFile</code></td><td>Not implemented. Writes the picture to a stream, in the format of the file if its original bytes were kept.</td></tr>
 <tr><td><code>Attributes</code></td><td>Long: the sum of 1 (can be scaled without loss) and 2 (has transparent areas).</td></tr>
 <tr><td><code>SelectPicture</code>, <code>CurDC</code></td><td><code>SelectPicture</code> selects the bitmap into a device context, which makes it the target of the Windows drawing functions. <code>CurDC</code> returns the <code>hDC</code> into which it is selected.</td></tr>
 <tr><td><code>PictureChanged</code></td><td>Notifies the object that other code has drawn on its bitmap. <code>SavePicture</code> then saves the changed pixels instead of the original file.</td></tr>
-<tr><td><code>SetHdc</code></td><td>Not yet implemented. Used by the container of the picture.</td></tr>
+<tr><td><code>SetHdc</code></td><td>Not implemented. Used by the container of the picture.</td></tr>
 </tbody>
 </table>
-<p>In the planned implementation for Linux, <code>Handle</code> can be used only with the members of UBE, not with functions of the system.</p>
+<p>On Linux, <code>Handle</code> can be used only with the members of UBE, not with functions of the system.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program displays the type and the size in pixels of three pictures: a new object, an empty picture and a bitmap. The program writes the bitmap file itself and deletes it at the end.</p>
-<pre data-example="kinds" data-target="windows"><code>Option Console
+<pre data-example="kinds"><code>Option Console
 Option Explicit
 
 Sub Main()
