@@ -1,0 +1,6 @@
+Type=Exe
+Form=FPieces.frm
+Module=Start; Start.bas
+Startup="Sub Main"
+ExeName32="Pieces.exe"
+Name="Pieces"

@@ -619,7 +619,7 @@ Private Sub ReadToolbox(ByVal Value As String)
     If p < 2 Or Left$(Value, 1) <> """" Then Exit Sub
     f = Mid$(Value, 2, p - 2)
     If PathSeparator() = "/" Then f = Replace(f, "\", "/")
-    If Not FileExists(mFolder & f) Then Exit Sub
+    If Not FileExists(PieceAt(mFolder & f)) Then Exit Sub
     p = mDataCount
     made = FrxValue("ToolboxBitmap", Value)
     If mDataCount > p Then mToolData = p
@@ -632,8 +632,8 @@ Private Sub ReadPages(ByVal Value As String)
     If q < 2 Or Left$(Value, 1) <> """" Then Exit Sub
     f = Mid$(Value, 2, q - 2)
     If PathSeparator() = "/" Then f = Replace(f, "\", "/")
-    If Not FileExists(mFolder & f) Then Bad "the file " & f & " is missing (PropertyPages is in it)": Exit Sub
-    If mFrx <> f Then mFrxSize = ReadBytesFile(mFolder & f, mFrxBytes): mFrx = f
+    If Not FileExists(PieceAt(mFolder & f)) Then Bad "the file " & f & " is missing (PropertyPages is in it)": Exit Sub
+    If mFrx <> f Then mFrxSize = ReadBytesFile(PieceAt(mFolder & f), mFrxBytes): mFrx = f
     at = Val("&H" & Trim$(Mid$(Value, q + 2)) & "&")
     n = FrxNumber(at, 4)
     p = at + 4
@@ -817,8 +817,8 @@ Private Function FrxValue(ByVal Name As String, ByVal Value As String) As String
     at = Val("&H" & s & "&")
     If PathSeparator() = "/" Then f = Replace(f, "\", "/")
     If mFrx <> f Or f = "" Then
-        If Not FileExists(mFolder & f) Then Bad "the file " & f & " is missing (" & Name & " is in it)": Exit Function
-        mFrxSize = ReadBytesFile(mFolder & f, mFrxBytes)
+        If Not FileExists(PieceAt(mFolder & f)) Then Bad "the file " & f & " is missing (" & Name & " is in it)": Exit Function
+        mFrxSize = ReadBytesFile(PieceAt(mFolder & f), mFrxBytes)
         mFrx = f
     End If
     If isText Then

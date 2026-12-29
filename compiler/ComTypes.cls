@@ -272,6 +272,20 @@ Public Sub AddHost(ByVal Value As String, ByVal Place As String)
     End If
 End Sub
 
+' The controls that forms can have, for a designer: "Library.Class|..."
+Public Function HostClasses() As String
+    Dim k As Long, i As Long, t As Long
+    For k = 0 To mLibCount - 1
+        If mLibHosts(k) Then
+            For i = 0 To mLib(k).TypeCount - 1
+                t = mLibFirst(k) + i
+                ' (&H10: hidden)
+                If mType(t).Kind = TKIND_COCLASS And (mType(t).Flags And (FLAG_CONTROL Or &H10)) = FLAG_CONTROL Then HostClasses = HostClasses & mLib(k).LibName & "." & mType(t).Name & "|"
+            Next
+        End If
+    Next
+End Function
+
 Private Function BaseOf(ByVal File As String) As String
     BaseOf = File
     If InStrRev(File, ".") > 0 Then BaseOf = Left$(File, InStrRev(File, ".") - 1)

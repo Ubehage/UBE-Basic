@@ -49,6 +49,9 @@ Private mJobCount As Long
 Private mOverPath() As String
 Private mOverText() As String
 Private mOverCount As Long
+Private mInPath() As String               ' files with bytes (.frx) that are read from another place
+Private mInOther() As String
+Private mInCount As Long
 Private mCheck As Boolean
 Private mQuiet As Boolean
 Private mSaid As String
@@ -185,9 +188,34 @@ Private Sub TakeTexts(ByVal Path As String)
     lines = Split(ReadTextFile(Path), vbLf)
     For k = 0 To UBound(lines)
         p = InStr(lines(k), vbTab)
-        If p > 0 Then PutText Left$(lines(k), p - 1), ReadTextFile(Mid$(lines(k), p + 1))
+        If Right$(lines(k), 6) = vbTab & "bytes" Then
+            PutFile Left$(lines(k), p - 1), Mid$(lines(k), p + 1, Len(lines(k)) - p - 6)
+        ElseIf p > 0 Then
+            PutText Left$(lines(k), p - 1), ReadTextFile(Mid$(lines(k), p + 1))
+        End If
     Next
 End Sub
+
+' From now on the file Path, that a form keeps its pictures and lists in, is read from Other.
+Public Sub PutFile(ByVal Path As String, ByVal Other As String)
+    If mInCount = 0 Then
+        ReDim mInPath(0 To 7): ReDim mInOther(0 To 7)
+    ElseIf mInCount > UBound(mInPath) Then
+        ReDim Preserve mInPath(0 To 2 * mInCount): ReDim Preserve mInOther(0 To 2 * mInCount)
+    End If
+    mInPath(mInCount) = Path
+    mInOther(mInCount) = Other
+    mInCount = mInCount + 1
+End Sub
+
+' Where the file Path is read from.
+Public Function PieceAt(ByVal Path As String) As String
+    Dim k As Long
+    For k = 0 To mInCount - 1
+        If mInPath(k) = Path Then PieceAt = mInOther(k): Exit Function
+    Next
+    PieceAt = Path
+End Function
 
 ' From now on the file Path has the text Text for the compiler.
 Public Sub PutText(ByVal Path As String, ByVal Text As String)
@@ -202,7 +230,7 @@ Public Sub PutText(ByVal Path As String, ByVal Text As String)
 End Sub
 
 Public Sub ForgetTexts()
-    mOverCount = 0
+    mOverCount = 0: mInCount = 0
 End Sub
 
 Public Function SourceThere(ByVal Path As String) As Boolean
