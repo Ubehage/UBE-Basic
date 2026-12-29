@@ -1,0 +1,5 @@
+Type=Exe
+Module=Threads; Threads.bas
+Startup="Sub Main"
+Name="Threads"
+Console=Yes

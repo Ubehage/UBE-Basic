@@ -1,0 +1,31 @@
+> launch $prog
+> sleep 1500
+> pause
+> wait
+  [break] ., line 0
+> stack
+> locals
+> ? Shown; FIdle.Caption
+  =  1 Idle
+> ? Caption
+  = Run-time error '1000': Caption is not known here
+> do FIdle.Caption = "Looked at"
+> next 8
+  no: that line is not a statement of the procedure
+> break FIdle 29
+> do FIdle.Press.Value = True
+  [breakpoint] FIdle.Press_Click, line 29
+  (held up)
+> stack
+  FIdle | Press_Click | 29
+> go
+  (the held up statement is finished; it stands at ., line 0)
+> run
+> sleep 300
+> pause
+> wait
+  [break] ., line 0
+> ? FIdle.Caption
+  = Looked at
+> end
+  [ended] exit code 0

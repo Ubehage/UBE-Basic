@@ -1,0 +1,6 @@
+Type=OleDll
+Class=Adder; Adder.cls
+Startup="(None)"
+Name="DebugPart"
+Description="A part for the debugger's tests"
+ExeName32="DebugPart.dll"

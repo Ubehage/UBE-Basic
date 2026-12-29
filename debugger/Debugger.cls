@@ -41,6 +41,7 @@ End Enum
 Private Type Part
     Pipe As LongPtr
     Map As LongPtr
+    Card As String                   ' where it keeps what the other parts need to know
     First As Long                    ' its modules in mMods
     Count As Long
 End Type
@@ -72,6 +73,7 @@ Private Type StopInfo
     Thread As Long
     Number As Long
     Text As String
+    Frame As String
 End Type
 
 Private mState As DebugState
@@ -173,13 +175,14 @@ End Function
 
 ' Until the program stops or has ended, but at most Milliseconds. False: it is still running.
 Public Function Wait(ByVal Milliseconds As Long) As Boolean
-    Dim rest As Long
-    rest = Milliseconds
+    Dim begun As Double, passed As Double
+    begun = Timer
     Do While mState = dbgRunning
         If Not Poll() Then
-            If rest <= 0 Then Exit Function
+            passed = Timer - begun
+            If passed < 0 Then passed = passed + 86400          ' (midnight)
+            If passed * 1000 >= Milliseconds Then Exit Function
             PortSleep 1
-            rest = rest - 1
         End If
     Loop
     Wait = True
@@ -199,6 +202,7 @@ Private Sub Welcome(ByVal Pipe As LongPtr)
     mPartCount = p + 1
     mParts(p).Pipe = Pipe
     mParts(p).Map = PortMemory(bytes, name)
+    mParts(p).Card = w(3)
     mParts(p).First = mModCount
     mParts(p).Count = UBound(lines)
     For k = 1 To UBound(lines)
@@ -240,25 +244,73 @@ Private Sub Hear(ByVal K As Long, ByVal Text As String)
             .Thread = CLng(w(5))
             .Number = CLng(w(6))
             .Text = Plain(w(7))
+            .Frame = w(8)
         End With
         mState = dbgBreak
         ClearWishes
+        HoldOthers
         RaiseEvent Stopped(mNow.Reason)
     Case "run"
-        mState = dbgRunning
-        RaiseEvent Resumed
+        ' (when a step has led into another part, that part's stop may have been heard first)
+        If K = mNow.Part Then
+            mState = dbgRunning
+            RaiseEvent Resumed
+        End If
     Case Else
         ' the answer to a command
         If (w(0) = "shown" Or w(0) = "error") And mOuterCount > 0 And mState = dbgRunning Then
             mOuterCount = mOuterCount - 1
             mNow = mOuter(mOuterCount)
             mState = dbgBreak
+            HoldOthers
             RaiseEvent Answered(ShownText(Text))
         Else
             mReply = Text
             mHasReply = True
         End If
     End Select
+End Sub
+
+' It has stopped in one part: the threads in the others wait, and that part learns where to find them all.
+Private Sub HoldOthers()
+    Dim k As Long, a As LongPtr, cards As String
+    For k = 0 To mPartCount - 1
+        If mParts(k).Pipe <> 0 Then
+            cards = cards & " " & mParts(k).Card
+            If k <> mNow.Part Then
+                a = mParts(k).Map
+                PortSetByte a + 3, 1
+                PortSetLong a + 4, mNow.Thread
+                PortSetByte a + 1, 4
+            End If
+        End If
+    Next
+    If mPartCount > 1 Then PortSend mParts(mNow.Part).Pipe, "parts" & vbTab & Mid$(cards, 2)
+End Sub
+
+' It goes on: the others too. How: "", or how a step may end in one of them.
+Private Sub FreeOthers(ByVal How As String)
+    Dim k As Long, a As LongPtr, yes As Boolean, r() As String, w() As String, mine As String
+    If mPartCount < 2 Then Exit Sub
+    If How = "into" Then yes = True
+    If How = "over" Or How = "out" Then
+        ' only when the procedure was called from another part
+        r = Split(Rows(Ask("stack" & vbTab & "0" & vbTab & "1")), vbLf)
+        If UBound(r) > 1 Then
+            w = Split(r(0), vbTab): mine = w(3)
+            w = Split(r(1), vbTab): yes = (w(3) <> mine)
+        End If
+    End If
+    For k = 0 To mPartCount - 1
+        If k <> mNow.Part And mParts(k).Pipe <> 0 Then
+            a = mParts(k).Map
+            If yes Then
+                PortSetLong a + 4, mNow.Thread
+                PortSetLongLong a + 8, IIf(How = "into", "0", mNow.Frame)
+            End If
+            PortSetByte a + 1, IIf(yes, 2, 0)
+        End If
+    Next
 End Sub
 
 ' It has stopped: Run To Cursor and wishes to break are over.
@@ -332,16 +384,8 @@ Private Sub NeedBreak()
 End Sub
 
 Private Sub GoOn(ByVal What As String)
-    Dim k As Long, others As Boolean
     NeedBreak
-    ' a step may lead into another part, or out of this one
-    others = (What = "into")
-    If What = "over" Or What = "out" Then others = (InStr(CallStack, vbLf) = Len(CallStack))
-    If others Then
-        For k = 0 To mPartCount - 1
-            If k <> mNow.Part And mParts(k).Pipe <> 0 Then PortSetByte mParts(k).Map + 1, 1
-        Next
-    End If
+    FreeOthers What
     mState = dbgRunning
     PortSend mParts(mNow.Part).Pipe, What
 End Sub
@@ -589,6 +633,7 @@ Public Function Execute(ByVal Text As String, Optional ByVal Frame As Long, Opti
     Loop
     mOuterCount = mOuterCount - 1
     mNow = mOuter(mOuterCount)
+    HoldOthers
     Execute = ShownText(mReply)
 End Function
 

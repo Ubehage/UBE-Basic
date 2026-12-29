@@ -180,6 +180,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ' (-d goes over CondComp)
     Dim libConsts As CondTable, userConsts As CondTable
     Set libConsts = PredefinedConsts(Linux)
+    If Debugging Then libConsts.SetConst "DebugBuild", CK_BOOLEAN, -1, ""          ' (only std-lib sees it)
     Set userConsts = PredefinedConsts(Linux)
     msg = userConsts.AddList(proj.CondComp)
     If msg <> "" Then WriteLine "ube: error: the project's CondComp: " & msg: Compile = 2: Exit Function

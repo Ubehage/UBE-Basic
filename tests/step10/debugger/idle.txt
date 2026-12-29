@@ -1,0 +1,21 @@
+# Break while no code runs: break mode without a statement
+launch $prog
+sleep 1500
+pause
+wait
+stack
+locals
+? Shown; FIdle.Caption
+? Caption
+do FIdle.Caption = "Looked at"
+next 8
+break FIdle 29
+do FIdle.Press.Value = True
+stack
+go
+run
+sleep 300
+pause
+wait
+? FIdle.Caption
+end

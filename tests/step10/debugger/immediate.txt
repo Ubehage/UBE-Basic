@@ -10,6 +10,7 @@ start $prog
 ? c.Count, c("key"), c.Item(1).Owner
 ? Twice(21), Deep(5), Steps.Twice(2)
 ? a Is Nothing; none Is Nothing; TypeName(a); TypeName(v); IsNull(v(2))
+? vbRed; vbFriday; vbKeyF1; "a" & vbTab & "b"
 do i = 41 + 1
 do s = "changed " & i
 do p.Name = "abcdefg": p.Y = 1 / 4

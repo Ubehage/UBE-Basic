@@ -478,6 +478,9 @@ End Function
 Public Sub NextMessage()
     Dim msg(0 To 5) As LongLong           ' MSG: window at 0, message at 8, wParam at 16, lParam at 24
     If Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) = 0 Then
+#If DebugBuild Then
+        If DebugIdle() Then Exit Sub
+#End If
         Win32.WaitMessage
     Else
         MessageTaken 0, VarPtr(msg(0))

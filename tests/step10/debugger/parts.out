@@ -1,0 +1,133 @@
+> break PartsMain 7
+> break Adder 15
+> start $prog
+  [breakpoint] PartsMain.Main, line 7
+> modules
+  PartsMain
+  FDebug
+  Hearing
+> go
+  [breakpoint] Adder.Add, line 15
+> stack
+  Adder | Add | 15
+  PartsMain | Main | 10
+> locals
+  + Me =  : Adder/Adder
+    N = 5 : Long
+> open Me
+    mSum = 5 : Long
+> ? mSum + 1
+  =  6 
+> clear Adder 15
+> over
+  [step] Adder.Add, line 16
+> over
+  [step] Adder.Add, line 17
+> over
+  [step] PartsMain.Main, line 11
+> into
+  [step] Adder.Add, line 13
+> into
+  [step] Adder.Add, line 14
+> into
+  [step] Adder.Add, line 15
+> stack
+  Adder | Add | 15
+  PartsMain | Main | 11
+> frame 1
+> locals
+    a =  : Adder/Adder
+  + h =  : Hearing/Hearing
+> ? h.Heard + 1; a Is h.Source
+  =  1 True
+> frame 0
+> into
+  [step] Adder.Add, line 16
+> into
+  [step] Adder.Add, line 16
+> into
+  [step] Hearing.Source_Passed, line 11
+> into
+  [step] Hearing.Source_Passed, line 12
+> stack
+  Hearing | Source_Passed | 12
+  Adder | Add | 16
+  PartsMain | Main | 11
+> locals
+  + Me =  : Hearing/Hearing
+    Sum = 11 : Long
+> into
+  [step] Hearing.Source_Passed, line 13
+> into
+  [step] Adder.Add, line 17
+> into
+  [step] PartsMain.Main, line 12
+> break FDebug 35
+> break Adder 20
+> over
+  [breakpoint] Adder.Sum, line 20
+> stack
+  Adder | Sum | 20
+  PartsMain | Main | 12
+> out
+  Debug.Print: sum 11  11 
+  [step] PartsMain.Main, line 13
+> over
+  [breakpoint] FDebug.Form_Load, line 35
+> over
+  [step] FDebug.Form_Load, line 36
+> stack
+  FDebug | Form_Load | 36
+  PartsMain | Main | 13
+> ? Me.Caption; Press.Caption
+  = DebuggedPress
+> over
+  [step] FDebug.Form_Load, line 37
+> over
+  [step] PartsMain.Main, line 14
+> ? Caption
+  = Run-time error '1000': Caption is not known here
+> into
+  [step] FDebug.Tick_Timer, line 44
+> stack
+  FDebug | Tick_Timer | 44
+> into
+  [step] FDebug.Tick_Timer, line 45
+> locals
+  + Me =  : FDebug/FDebug
+> open Me
+    mTicks = 0 : Long
+    mPresses = 0 : Long
+    Tick =  : Timer/Timer
+    Press =  : CommandButton/CommandButton
+> do Press.Caption = "Changed"
+> do BackColor = vbYellow
+> ? BackColor = vbYellow
+  = True
+> ? Press.Caption; Tick.Interval
+  = Changed 20 
+> into
+  [step] FDebug.Tick_Timer, line 46
+> into
+  [step] FDebug.Tick_Timer, line 47
+> stack
+  FDebug | Tick_Timer | 47
+> do mTicks = 5
+> break FDebug 40
+> go
+  [breakpoint] FDebug.Press_Click, line 40
+> stack
+  FDebug | Press_Click | 40
+  FDebug | Tick_Timer | 46
+> do Press_Click
+  [breakpoint] FDebug.Press_Click, line 40
+  (held up)
+> stack
+  FDebug | Press_Click | 40
+  FDebug | Press_Click | 40
+  FDebug | Tick_Timer | 46
+> go
+  (the held up statement is finished; it stands at FDebug.Press_Click, line 40)
+> go
+  Debug.Print: unload 6  2 
+  [ended] exit code 0

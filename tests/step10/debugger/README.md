@@ -16,3 +16,8 @@ here is a script, the `.out` beside it is what must be printed. The programs are
 | `errors.txt` | Errors | break on an error, correct and go on, Set Next Statement, Stop, Debug.Assert |
 | `traps.txt` | Errors | Break on All Errors, Break in Class Module, Break on Unhandled Errors |
 | `watches.txt` | Steps | watch expressions, break when true, break when changed |
+| `threads.txt` | Threads | several threads: a step stays on its thread, the others wait, Break in a loop |
+| `parts.txt` | Parts, `part/DebugPart` | a DLL made with `-debug`: one call stack over both, steps into and out of it, events; a form with a Timer |
+| `idle.txt` | Idle | Break while the program waits for an event |
+
+`part/DebugPart.ube` is built first (`-debug`, to `part/DebugPart.dll`, on Linux `part/DebugPart.so`), and the DLL lies beside the program when it runs.

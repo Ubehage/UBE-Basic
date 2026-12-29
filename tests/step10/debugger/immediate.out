@@ -19,6 +19,8 @@
   =  42            6             4 
 > ? a Is Nothing; none Is Nothing; TypeName(a); TypeName(v); IsNull(v(2))
   = FalseTrueAccountVariant()True
+> ? vbRed; vbFriday; vbKeyF1; "a" & vbTab & "b"
+  =  255  6  112 a	b
 > do i = 41 + 1
 > do s = "changed " & i
 > do p.Name = "abcdefg": p.Y = 1 / 4

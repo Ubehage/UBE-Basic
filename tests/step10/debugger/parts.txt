@@ -1,0 +1,63 @@
+# A DLL made with -debug, a class that hears its events, a form
+break PartsMain 7
+break Adder 15
+start $prog
+modules
+go
+stack
+locals
+open Me
+? mSum + 1
+clear Adder 15
+over
+over
+over
+into
+into
+into
+stack
+frame 1
+locals
+? h.Heard + 1; a Is h.Source
+frame 0
+into
+into
+into
+into
+stack
+locals
+into
+into
+into
+break FDebug 35
+break Adder 20
+over
+stack
+out
+over
+over
+stack
+? Me.Caption; Press.Caption
+over
+over
+? Caption
+into
+stack
+into
+locals
+open Me
+do Press.Caption = "Changed"
+do BackColor = vbYellow
+? BackColor = vbYellow
+? Press.Caption; Tick.Interval
+into
+into
+stack
+do mTicks = 5
+break FDebug 40
+go
+stack
+do Press_Click
+stack
+go
+go

@@ -1,0 +1,49 @@
+> break Threads 32
+> in Threads Work
+> start $prog
+  [breakpoint] Threads.Worker, line 32
+> threads
+  4 threads
+> ? Number > 0; Mine = Number * 10
+  = TrueFalse
+> stack
+  Threads | Worker | 32
+> clearall
+> over
+  [step] Threads.Worker, line 33
+> stack
+  Threads | Worker | 33
+> runto Threads 19
+  [cursor] Threads.Main, line 19
+> ? Ready > 0
+  = True
+> threads
+  4 threads
+> otherstack
+  another thread, begun with Threads | Worker
+  another thread, begun with Threads | Worker
+  another thread, begun with Threads | Worker
+> runto Threads 21
+  [cursor] Threads.Main, line 21
+> stack
+  Threads | Main | 21
+> break Threads 25
+> go
+  [breakpoint] Threads.Main, line 25
+> run
+> sleep 300
+  Debug.Print: roundsTrue 1 
+> pause
+> wait
+  [break] Threads.Endless, line 56
+> stack
+  Threads | Endless | 56
+  Threads | Main | 27
+> ? n
+  =  1 
+> do leave = True
+> runto Threads 26
+  Debug.Print: out of the loop
+  [ended] exit code 0
+> go
+  error 5: the program is not in break mode

@@ -1165,6 +1165,24 @@ Public Function FindVarQualified(ByVal ModuleIndex As Long, ByVal Name As String
     FindVarQualified = -1
 End Function
 
+' The language's own numeric constants (vbRed and so on), for the debugger's expressions: "|name=value|name=value|", names in lower case.
+Public Function LibraryConstants() As String
+    Dim i As Long, v As String, ty As Long, mm As SourceModule, sb As TextBuilder
+    Set sb = New TextBuilder
+    sb.Append "|"
+    For i = 0 To mVarCount - 1
+        If mVarIsConst(i) Then
+            Set mm = mMod(mVarModule(i))
+            If mm.IsLibrary And (mm.Flags(mVarNode(i)) And DF_ENUM) <> 0 Then
+                If ConstValue(mm, mVarNode(i), v, ty, 0) Then
+                    If ty = TY_LONG Then sb.Append LCase$(mm.Text(mVarNode(i))) & "=" & v & "|"
+                End If
+            End If
+        End If
+    Next
+    LibraryConstants = sb.ToText()
+End Function
+
 ' The program's constants and default values that no code has asked for, and its properties whose Get, Let and Set do not fit together
 ' (as VB6: Definitions of property procedures for the same property are inconsistent).
 Public Sub CheckDeclarations(ByVal Diag As Diagnostics)

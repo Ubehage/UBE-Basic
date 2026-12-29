@@ -32,6 +32,12 @@ Private Const DM_LINES As Long = 96
 Private Const MAP_LOOK As Long = 0
 Private Const MAP_BREAK As Long = 1
 Private Const MAP_ERRORS As Long = 2
+Private Const MAP_OVER As Long = 3            ' another part has stopped: a step of this one is over
+Private Const MAP_THREAD As Long = 4          ' for the two wishes below, and
+Private Const MAP_FRAME As Long = 8           ' the frame a step began in
+' What stands in the byte MAP_BREAK: 1 break, and between the parts of a program (it and its DLLs):
+Private Const WISH_STEP As Long = 2           ' a step of MAP_THREAD ends in a frame older than MAP_FRAME
+Private Const WISH_HOLD As Long = 4           ' another part has stopped: every thread but MAP_THREAD waits
 
 Private Const STEP_INTO As Long = 1
 Private Const STEP_OVER As Long = 2
@@ -57,6 +63,9 @@ Public PerThread DebugQuiet As Long          ' the debugger works something out:
 Private State As Long                        ' 0 it has not looked for a debugger yet, 1 there is none, 2 there is one
 Private Pipe As LongLong
 Private Program As LongLong
+Private Card(0 To 4) As LongLong             ' for the other parts: where ListId, ListTop, ListCount and Map are, and DebugRelay
+Private Cards() As LongLong                  ' the parts' cards, while a thread is stopped
+Private CardCount As Long
 Private Map As LongLong
 Private TalkLock As LongLong
 Private Owner As Long                        ' the thread that has the lock, and how often
@@ -152,6 +161,17 @@ Public Function DebugModule(ByVal K As LongLong) As LongLong
     If K < MemLongLong(Program + 16) Then DebugModule = MemLongLong(MemLongLong(Program + 24) + 8 * K)
 End Function
 
+' The value of one of the language's numeric constants (vbRed). False: there is none of that name (Low, in lower case).
+Public Function DebugConstant(ByVal Low As String, Value As Long) As Boolean
+    Dim all As String, k As Long
+    all = DebugText(MemLongLong(Program + 32))
+    k = InStr(all, "|" & Low & "=")
+    If k = 0 Then Exit Function
+    k = k + Len(Low) + 2
+    Value = CLng(Mid$(all, k, InStr(k, all, "|") - k))
+    DebugConstant = True
+End Function
+
 ' ---------------------------------------------------------------- the lock
 
 Private Sub Enter()
@@ -178,10 +198,14 @@ End Sub
 ' Before a statement, when the map says that there may be something: 0 go on, -1 end the program, else the number of the
 ' statement to go on with.
 Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
-    Dim why As String, r As LongLong, info As Long, m As LongLong, b As Long, more As String
+    Dim why As String, r As LongLong, info As Long, m As LongLong, b As Long, more As String, wish As Long
     If DebugQuiet <> 0 Then Exit Function
     If State = 0 Then Connect P
     If State = 1 Then MemByte(MemLongLong(P)) = 0: Exit Function
+    Do While MemByte(Map + MAP_BREAK) = WISH_HOLD
+        If MemLong(Map + MAP_THREAD) = SysThreadId() Then Exit Do
+        SysDebugWait
+    Loop
     Enter
     If State <> 2 Then Leave: Exit Function
     If SkipFrame = F And SkipAt = MemLong(F + DF_AT) Then
@@ -195,12 +219,16 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
         m = MemLongLong(MemLongLong(F + 8) + DP_MODULE)
         b = MemByte(Map + MemLongLong(m + DM_MAP) + MemLong(r))
     End If
-    If MemByte(Map + MAP_BREAK) <> 0 Then
+    If MemByte(Map + MAP_OVER) <> 0 Then MemByte(Map + MAP_OVER) = 0: StepMode = 0
+    wish = MemByte(Map + MAP_BREAK)
+    If wish = 1 Then
         why = "break"
     ElseIf (b And 1) <> 0 Then
         why = "breakpoint"
     ElseIf (b And 2) <> 0 Then
         why = "cursor"
+    ElseIf wish = WISH_STEP And MemLong(Map + MAP_THREAD) = SysThreadId() And F > MemLongLong(Map + MAP_FRAME) Then
+        why = "step"
     ElseIf StepMode <> 0 And StepThread = SysThreadId() Then
         If StepMode = STEP_INTO Then
             why = "step"
@@ -215,6 +243,21 @@ Public Function DebugStep(ByVal F As LongLong, ByVal P As LongLong) As Long
     If why = "" And more <> "" Then why = "watch"
     If why <> "" Then DebugStep = Stopped(F, why, 0, more, 0)
     Leave
+End Function
+
+' The thread of the forms has nothing to do and would wait: with a debugger it looks here for a wish to break instead (there is no
+' statement then; the newest procedure, if there is one, waits in a Show or a DoEvents). False: there is none, wait.
+Public Function DebugIdle() As Boolean
+    Dim r As Long
+    If State <> 2 Then Exit Function
+    DebugIdle = True
+    If MemByte(Map + MAP_BREAK) = 1 And DebugQuiet = 0 Then
+        Enter
+        If State = 2 And MemByte(Map + MAP_BREAK) = 1 Then r = Stopped(Top, "break", 0, "", 3)
+        Leave
+        If r = -1 Then End
+    End If
+    SysDebugWait
 End Function
 
 ' An error on its way out of a statement: 0 it goes to the handler or the caller, else as DebugStep.
@@ -280,16 +323,18 @@ Public Function DebugShown(ByVal Text As String) As Boolean
     DebugShown = Tell("print" & vbTab & DebugField(Text))
 End Function
 
-' The thread stops at F, and does what the debugger says until it shall go on. What: 0 before a statement, 1 an error, 2 in a Stop.
+' The thread stops at F, and does what the debugger says until it shall go on. What: 0 before a statement, 1 an error, 2 in a Stop, 3 while it
+' waits for an event (F may be 0).
 Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number As Long, ByVal Text As String, ByVal What As Long) As Long
     Dim cmd As String, w() As String, was As Long, target As Long, n As Long
     MemByte(Map + MAP_BREAK) = 0
+    CardCount = 0
     was = Halted
     Halted = 1
     StepMode = 0
     SkipFrame = 0
     If What = 2 Then Stopped = -2
-    If Not Tell("stop" & vbTab & Why & vbTab & Position(F) & vbTab & CStr(Owner) & vbTab & CStr(Number) & vbTab & DebugField(Text)) Then GoTo Gone
+    If Not Tell("stop" & vbTab & Why & vbTab & Position(F) & vbTab & CStr(Owner) & vbTab & CStr(Number) & vbTab & DebugField(Text) & vbTab & CStr(F)) Then GoTo Gone
     Do
         If Not SysDebugReceive(Pipe, cmd) Then GoTo Gone
         w = Split(cmd & vbTab & vbTab & vbTab, vbTab)
@@ -301,7 +346,7 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
         Case "pass": What = 0: Exit Do
         Case "end": Stopped = -1: Exit Do
         Case "next"
-            n = NextAt(F, CLng(w(1)))
+            If What <> 3 Then n = NextAt(F, CLng(w(1))) Else n = 0
             If n > 0 Then
                 target = n
                 MemLong(F + DF_AT) = n
@@ -309,18 +354,17 @@ Private Function Stopped(ByVal F As LongLong, ByVal Why As String, ByVal Number 
             Else
                 Tell "no" & vbTab & IIf(n = 0, "that line is not a statement of the procedure", "that line is in a With or SyncLock block that is not entered, or outside the one that is")
             End If
-        Case "stack": Tell StackText(w(1))
+        Case "parts": SetCards w(1)
+        Case "stack": Tell StackText(w(1), w(2) <> "")
         Case "threads": Tell ThreadText()
-        Case "locals": Tell EvalLocals(FrameAt(w(1)))
-        Case "open": Tell EvalOpen(FrameAt(w(1)), PlainText(w(2)), CLngLng(w(3)))
-        Case "value": Tell EvalValue(FrameAt(w(1)), PlainText(w(2)))
-        Case "do": Tell EvalDo(FrameAt(w(1)), PlainText(w(2)))
+        Case "locals", "open", "value", "do": AskFrame w(1), cmd
         Case "watch": SetWatches PlainText(w(1)): Tell "ok"
         Case Else: Tell "no" & vbTab & "unknown: " & DebugField(w(0))
         End Select
     Loop
     StepThread = Owner
-    StepDepth = MemLongLong(F + DF_DEPTH)
+    If What = 3 And StepMode <> 0 Then StepMode = STEP_INTO
+    If F <> 0 Then StepDepth = MemLongLong(F + DF_DEPTH)
     If Stopped <> -1 Then
         If target = 0 And What = 1 Then target = MemLong(F + DF_AT)          ' the statement is tried again
         If target <> 0 Then
@@ -338,6 +382,9 @@ Gone:
     State = 1
     StepMode = 0
     WatchCount = 0
+    For n = 0 To CardCount - 1
+        If Cards(n) <> VarPtr(Card(0)) Then MemByte(MemLongLong(MemLongLong(Cards(n) + 24)) + MAP_BREAK) = 0
+    Next
     MemByte(Map + MAP_LOOK) = 1              ' (each DebugStep clears the map it was called for)
     MemLongLong(Program) = Map
     ClearMap
@@ -418,34 +465,100 @@ End Function
 
 ' ---------------------------------------------------------------- what the debugger asks
 
-' The frame number K (0 the newest) of the thread that is stopped.
-Private Function FrameAt(ByVal K As String) As LongLong
-    Dim n As Long
-    FrameAt = Top
-    For n = 1 To Val(K)
-        If MemLongLong(FrameAt) = 0 Then Exit For
-        FrameAt = MemLongLong(FrameAt)
+' The parts of the program, as the debugger tells them at a stop: their cards.
+Private Sub SetCards(ByVal Text As String)
+    Dim w() As String, k As Long
+    w = Split(Text, " ")
+    CardCount = 0
+    ReDim Cards(0 To UBound(w) + 1)
+    For k = 0 To UBound(w)
+        Cards(k) = CLngLng(w(k))
+        CardCount = CardCount + 1
     Next
+End Sub
+
+' The frames of a thread in every part, the newest first: At(0 to Count - 1), and the card of the part each belongs to. (The stack grows
+' downwards on every system UBE knows: the newest has the lowest address.)
+Private Function AllFrames(ByVal Thread As Long, At() As LongLong, Owned() As LongLong) As Long
+    Dim c As Long, k As Long, j As Long, n As Long, f As LongLong, a As LongLong
+    ReDim At(0 To 63)
+    ReDim Owned(0 To 63)
+    If CardCount = 0 Then SetCards CStr(VarPtr(Card(0)))
+    SysLockEnter ListLock
+    For c = 0 To CardCount - 1
+        a = Cards(c)
+        f = 0
+        For k = 0 To MemLong(MemLongLong(a + 16)) - 1
+            If MemLong(MemLongLong(a) + 4 * CLngLng(k)) = Thread Then f = MemLongLong(MemLongLong(MemLongLong(a + 8) + 8 * CLngLng(k))): Exit For
+        Next
+        Do While f <> 0
+            If n > UBound(At) Then ReDim Preserve At(0 To 2 * n): ReDim Preserve Owned(0 To 2 * n)
+            j = n
+            Do While j > 0
+                If At(j - 1) < f Then Exit Do
+                At(j) = At(j - 1): Owned(j) = Owned(j - 1)
+                j = j - 1
+            Loop
+            At(j) = f: Owned(j) = a
+            n = n + 1
+            f = MemLongLong(f)
+        Loop
+    Next
+    SysLockLeave ListLock
+    AllFrames = n
+End Function
+
+' A command about the frame number K (0 the newest) of the thread that is stopped: the part that has it answers. (A part's strings are
+' its own: another could not free them.)
+Private Sub AskFrame(ByVal K As String, ByVal Cmd As String)
+    Dim at() As LongLong, owned() As LongLong, n As Long, i As Long, done As Long
+    n = AllFrames(Owner, at, owned)
+    If n = 0 Then Answer 0, Cmd: Exit Sub
+    i = Val(K)
+    If i >= n Then i = n - 1
+    If owned(i) = VarPtr(Card(0)) Then Answer at(i), Cmd Else done = ComCall(MemLongLong(owned(i) + 32), -1, at(i), MemLongLong(VarPtr(Cmd)))
+End Sub
+
+Private Sub Answer(ByVal F As LongLong, ByVal Cmd As String)
+    Dim w() As String
+    w = Split(Cmd & vbTab & vbTab & vbTab, vbTab)
+    Select Case w(0)
+    Case "locals": Tell EvalLocals(F)
+    Case "open": Tell EvalOpen(F, PlainText(w(2)), CLngLng(w(3)))
+    Case "value": Tell EvalValue(F, PlainText(w(2)))
+    Case "do": Tell EvalDo(F, PlainText(w(2)))
+    End Select
+End Sub
+
+' The same for another part, on whose behalf this thread is stopped. Cmd: its string. (Called by address, as a C function.)
+Public Function DebugRelay(ByVal F As LongLong, ByVal Cmd As LongLong) As Long
+    Dim was As Long
+    If State <> 2 Then Exit Function
+    Enter
+    was = Halted
+    Halted = 1
+    Answer F, DebugText(Cmd)
+    Halted = was
+    Leave
+    DebugRelay = 1
 End Function
 
 Private Function Position(ByVal F As LongLong) As String
+    If F = 0 Then Position = vbTab & vbTab & "0": Exit Function
     Position = ModuleName(F) & vbTab & ProcName(F) & vbTab & CStr(DebugLine(F))
 End Function
 
-Private Function StackText(ByVal Thread As String) As String
-    Dim f As LongLong, k As Long, id As Long
+' Parted: with the part's card as a fourth field.
+Private Function StackText(ByVal Thread As String, ByVal Parted As Boolean) As String
+    Dim at() As LongLong, owned() As LongLong, n As Long, k As Long, id As Long
     id = Val(Thread)
     If id = 0 Then id = Owner
-    SysLockEnter ListLock
-    For k = 0 To ListCount - 1
-        If ListId(k) = id Then f = MemLongLong(ListTop(k)): Exit For
-    Next
+    n = AllFrames(id, at, owned)
     StackText = "stack"
-    Do While f <> 0
-        StackText = StackText & vbLf & Position(f)
-        f = MemLongLong(f)
-    Loop
-    SysLockLeave ListLock
+    For k = 0 To n - 1
+        StackText = StackText & vbLf & Position(at(k))
+        If Parted Then StackText = StackText & vbTab & CStr(owned(k))
+    Next
 End Function
 
 Private Function ThreadText() As String
@@ -500,7 +613,8 @@ Private Sub Connect(ByVal P As LongLong)
     If name <> "" Then Pipe = SysDebugOpen(name)
     If Pipe = 0 Then State = 1: Leave: Exit Sub
     Program = P
-    text = "hello" & vbTab & CStr(SysDebugProcess()) & vbTab & CStr(MemLongLong(P + 8))
+    Card(0) = VarPtr(ListId(0)): Card(1) = VarPtr(ListTop(0)): Card(2) = VarPtr(ListCount): Card(3) = VarPtr(Map): Card(4) = AddressOf DebugRelay
+    text = "hello" & vbTab & CStr(SysDebugProcess()) & vbTab & CStr(MemLongLong(P + 8)) & vbTab & CStr(VarPtr(Card(0)))
     For k = 0 To MemLongLong(P + 16) - 1
         m = DebugModule(k)
         text = text & vbLf & DebugField(DebugText(MemLongLong(m))) & vbTab & DebugField(DebugText(MemLongLong(m + 8))) & vbTab & CStr(MemLongLong(m + DM_MAP)) & vbTab & _

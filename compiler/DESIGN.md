@@ -1963,7 +1963,7 @@ Every procedure of the program's own modules (not std-lib's, not what the compil
 - Its code is not optimized (`noinline optnone`): the time to compile stays small, and every variable is where its record says.
 
 **The map** is a piece of memory the debugger shares with the program: +0 "look at every statement" (the program's: a step or a watch is on), +1 a wish to
-break (Ctrl+Break), +2 the error mode, then from +16 a byte for each line of each module: 1 a breakpoint, 2 Run To Cursor. So breakpoints can be
+break (Ctrl+Break), +2 the error mode, +3 to +15 what the parts of a program need of each other, then from +16 a byte for each line of each module: 1 a breakpoint, 2 Run To Cursor. So breakpoints can be
 set and Break pressed while the program runs, with no thread of the debugger's in it. Until a debugger is there it is a constant piece
 of the program, whose first byte makes the first statement look for one.
 
@@ -1979,6 +1979,14 @@ Break on All Errors: every one. After it Continue runs the statement again (VB6)
 **Threads.** One thread talks at a time, under a lock. While it is stopped every other thread waits at its next statement. A step
 belongs to its thread; when it leaves the thread's last procedure, the next statement on that thread stops (the next event, as VB6).
 
+**Break while no code runs.** In a `-debug` program with a debugger the forms' loop looks at the map instead of only waiting (`DebugIdle`; std-lib sees the
+constant `DebugBuild`). It stops there with no statement: the Immediate window works on what modules and forms hold, as in VB6.
+
+**Parts.** A program and each DLL or control made with `-debug` have a DebugTalk of their own and connect on their own. When one stops, the debugger
+marks the maps of the others: their threads wait, except the one that stopped. It also gives the one that stopped the others' cards (`Card`: where their
+lists of threads are). Frames are compared by address (the stack grows down), which gives one call stack over all parts, and tells a step that began in
+one part where it ends in another. What is asked about a frame is answered by the part that made it (`DebugRelay`): strings belong to a part.
+
 ### The conversation
 
 The debugger starts the program with `UBE_DEBUG=<name>` in its environment. Every part (the program, each DLL or control made with `-debug`)
@@ -1988,16 +1996,24 @@ the one it started. Messages are a length (4 bytes) and UTF-16 text: lines, thei
 | From the program | |
 |---|---|
 | `hello` pid, size of the map, then a line for each module: name, file, first byte in the map, kind, and the lines one can stop at | answered with `map` name, or `no` |
-| `stop` reason, module, procedure, line, thread, error number, text | then it waits for commands |
+| `stop` reason, module, procedure, line, thread, error number, text, address of the frame | then it waits for commands |
 | `print` text | Debug.Print |
 | `run` | it goes on |
 
 Commands while stopped: `go`, `into`, `over`, `out`, `pass`, `end`, `next` line, `stack` thread, `threads`, `locals` frame, `open` frame expression, `do` frame text (the
-Immediate window), `value` frame expression, `watch` ..., each answered with one message.
+Immediate window), `value` frame expression, `watch` ..., each answered with one message; `parts` cards has no answer.
 
 **Expressions** are read and worked out in the program by `DebugEval`, with the library's own operators on Variants. A name means: a local, a
 member of Me, something of the module, something Public of another module, a function of the language. `?` or Print shows, `a = b`
-and `Set a = b` store, a name with arguments calls; breakpoints work in what the Immediate window calls. Arguments that are variables go ByRef.
+and `Set a = b` store, a name with arguments calls; breakpoints work in what the Immediate window calls. Arguments that are variables go ByRef. The language's numeric constants (vbRed) are in one text
+of the program (`LibraryConstants`).
+
+**Watches** that break are looked at before every statement in their module and procedure: "when true" stops at each statement where it is true, "when
+changed" when the value is another than at the last look.
+
+**What it does not do yet:** the statement `.Name` of a With block, `New`, `TypeOf`, `Load`, `Unload`, `Forms`, and calls of Declares in expressions; `As New` variables
+are not created by looking at them; an ActiveX EXE in a process of its own, or another program that is started, is not followed; several statements
+on one line have one breakpoint.
 
 ## The standard library
 

@@ -473,7 +473,7 @@ End Sub
 
 ' What the name at hand means, by itself.
 Private Sub Name(R As Reader, P As Place)
-    Dim low As String, f As LongLong, t As LongLong, m As LongLong, k As LongLong, e As LongLong, o As LongLong, pass As Long
+    Dim low As String, f As LongLong, t As LongLong, m As LongLong, k As LongLong, e As LongLong, o As LongLong, pass As Long, number As Long
     low = LCase$(R.Word)
     f = R.Frame
     P.Kind = PL_NONE
@@ -519,6 +519,7 @@ Private Sub Name(R As Reader, P As Place)
             m = ModuleNamed(low)
             If m <> 0 Then ModuleOrObject P, m: Exit Sub
             If IsFunction(low) Then P.Kind = PL_FUNCTION: Exit Sub
+            If DebugConstant(low, number) Then P.Kind = PL_VALUE: P.Held = number: Exit Sub
         End If
     Next
 End Sub
@@ -1037,11 +1038,12 @@ End Sub
 ' The rows of a frame: Me or the module, then its variables.
 Public Function EvalLocals(ByVal F As LongLong) As String
     Dim t As LongLong, k As LongLong, e As LongLong, b As Box, er As ErrBox, m As LongLong, was As LongLong
+    EvalLocals = "rows"
+    If F = 0 Then Exit Function
     was = PutErr(VarPtr(er))
     DebugQuiet = DebugQuiet + 1
     t = MemLongLong(F + 8)
     m = MemLongLong(t + DP_MODULE)
-    EvalLocals = "rows"
     If MemLongLong(F + DF_ME) <> 0 Then
         b.Word = VT_OBJECT: b.Value = MemLongLong(F + DF_ME)
         EvalLocals = EvalLocals & vbLf & Row("Me", VarPtr(b), DebugText(MemLongLong(m)), "Me")

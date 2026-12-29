@@ -356,3 +356,11 @@ Public Sub PortSetByte(ByVal Address As LongPtr, ByVal Value As Long)
     b = Value
     CopyMemory Address, VarPtr(b), 1
 End Sub
+
+Public Sub PortSetLong(ByVal Address As LongPtr, ByVal Value As Long)
+    CopyMemory Address, VarPtr(Value), 4
+End Sub
+
+Public Sub PortSetLongLong(ByVal Address As LongPtr, ByVal Value As LongLong)
+    CopyMemory Address, VarPtr(Value), 8
+End Sub

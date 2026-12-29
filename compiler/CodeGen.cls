@@ -1784,7 +1784,9 @@ End Function
 ' The record of a variable (DEBUG_ENTRY) of type Ty, declared by node Decl of module Cm (0: without bounds of its own); it is at Place + At.
 ' Flags: 1 At is in the thread's block, 2 a constant, 4 Private, 8 an array whose elements are there themselves, 16 As New, 32 Static, 64 a control.
 Private Function DebugEntry(ByVal Name As String, ByVal Ty As Long, ByVal Cm As SourceModule, ByVal Decl As Long, ByVal Place As String, ByVal At As Long, ByVal Flags As Long) As String
-    Dim ety As Long, dims As Long, bounds As String, info As String, fixed As Long, word As Long, lo() As String, cn() As String, k As Long, t As String
+    Dim ety As Long, dims As Long, bounds As String, info As String, fixed As Long, word As Long, lo() As String, cn() As String, k As Long, t As String, kind As String
+    kind = TypeName2(Ty)
+    If Left$(kind, 1) = "^" Then kind = Mid$(kind, InStrRev(kind, "^") + 1)      ' (a class of a component)
     ety = Ty: bounds = "null": info = "null"
     If c.IsArrayType(Ty) Then
         ety = c.ElemType(Ty)
@@ -1818,7 +1820,7 @@ Private Function DebugEntry(ByVal Name As String, ByVal Ty As Long, ByVal Cm As 
         word = c.VariantWord(ety)
         If word < 0 Then word = 0
     End If
-    DebugEntry = DEBUG_ENTRY & " { ptr " & StringConst(Name) & ", ptr " & StringConst(TypeName2(Ty)) & ", i64 " & word & ", i64 " & dims & ", ptr " & info & _
+    DebugEntry = DEBUG_ENTRY & " { ptr " & StringConst(Name) & ", ptr " & StringConst(kind) & ", i64 " & word & ", i64 " & dims & ", ptr " & info & _
         ", i64 " & fixed & ", i64 " & c.StoreSize(ety) & ", ptr " & bounds & ", ptr " & Place & ", i64 " & At & ", i64 " & Flags & ", i64 " & ElemKind(ety) & " }"
 End Function
 
@@ -1954,7 +1956,9 @@ Private Sub WriteDebugProgram()
     Next
     mOut.AppendLine "@dbg.first = internal global <{ i8, [" & (c.DebugBytes - 1) & " x i8] }> <{ i8 1, [" & (c.DebugBytes - 1) & " x i8] zeroinitializer }>, align 8"
     mOut.AppendLine "@dbg.modules = internal constant [" & n & " x ptr] " & IIfS(n = 0, "zeroinitializer", "[" & list & "]") & ", align 8"
-    mOut.AppendLine "@dbg.program = global { ptr, i64, i64, ptr } { ptr @dbg.first, i64 " & c.DebugBytes & ", i64 " & n & ", ptr @dbg.modules }, align 8"
+    Set mConsts = New TextBuilder
+    mOut.AppendLine "@dbg.program = global { ptr, i64, i64, ptr, ptr } { ptr @dbg.first, i64 " & c.DebugBytes & ", i64 " & n & ", ptr @dbg.modules, ptr " & StringConst(c.LibraryConstants) & " }, align 8"
+    mOut.Append mConsts.ToText()
 End Sub
 
 ' ================================================================ late binding (compiler/DESIGN.md "Late binding")

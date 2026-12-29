@@ -1,0 +1,5 @@
+Type=Exe
+Module=Idle; Idle.bas
+Form=FIdle.frm
+Startup="Sub Main"
+Name="Idle"

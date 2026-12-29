@@ -1,0 +1,8 @@
+Type=Exe
+Reference=*\G{5398E4A2-3E8B-359F-94BC-07CD5513E6C7}#1.0#0#part\DebugPart.dll#A part for the debugger's tests
+Module=PartsMain; PartsMain.bas
+Form=FDebug.frm
+Class=Hearing; Hearing.cls
+Startup="Sub Main"
+Name="Parts"
+Console=Yes

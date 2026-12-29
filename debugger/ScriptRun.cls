@@ -162,13 +162,18 @@ Private Function CountOf(ByVal Text As String) As Long
     CountOf = UBound(Split(Text & " ", vbLf))
 End Function
 
-' The stacks of the threads that have not stopped themselves (their numbers differ from run to run).
+' The threads that have not stopped themselves, by the procedure each began with (where they are differs from run to run).
 Private Sub OtherStack()
-    Dim r() As String, w() As String, k As Long
+    Dim r() As String, w() As String, s() As String, k As Long
     r = Split(mDbg.Threads, vbLf)
     For k = 0 To UBound(r)
         w = Split(r(k), vbTab)
-        If UBound(w) > 1 Then If w(1) = "0" Then WriteOut "  another thread:": WriteRows mDbg.CallStack(Val(w(0)))
+        If UBound(w) > 1 Then
+            If w(1) = "0" Then
+                s = Split(mDbg.CallStack(Val(w(0))) & vbLf, vbLf)
+                WriteOut "  another thread, begun with " & Replace(Left$(s(UBound(s) - 2), InStrRev(s(UBound(s) - 2), vbTab) - 1), vbTab, " | ")
+            End If
+        End If
     Next
 End Sub
 

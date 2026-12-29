@@ -1,0 +1,27 @@
+# Several threads: stops on each, stepping stays on one, Break
+break Threads 32
+in Threads Work
+start $prog
+threads
+? Number > 0; Mine = Number * 10
+stack
+clearall
+over
+stack
+runto Threads 19
+? Ready > 0
+threads
+otherstack
+runto Threads 21
+stack
+break Threads 25
+go
+run
+sleep 300
+pause
+wait
+stack
+? n
+do leave = True
+runto Threads 26
+go
