@@ -600,6 +600,10 @@ Private Sub ReadProperty(ByVal Line As String, ByVal IsForm As Boolean, ByVal Ow
         If IsControl And IsForm Then ReadPages v: Exit Sub
     Case "_extentx", "_extenty", "_version"
         Exit Sub                                   ' what a component writes about itself
+    Case "lockcontrols", "palette"
+        Exit Sub                                   ' for the designer; for screens of 256 colours
+    Case "linkitem", "linkmode", "linktimeout", "linktopic", "negotiate"
+        If Not IsForm Then Exit Sub                ' of DDE; of the bars of an OLE object
     Case "datasource"
         nm = "DataSourceName": mJoins = True
     Case "scalewidth", "scaleheight", "scaleleft", "scaletop"
