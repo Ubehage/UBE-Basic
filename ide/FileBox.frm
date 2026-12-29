@@ -103,6 +103,7 @@ Private mFolder As String, mSaving As Boolean, mAnswer As String, mPatterns() As
 
 Public Function Ask(ByVal Title As String, ByVal Saving As Boolean, ByVal Filter As String, ByVal InFolder As String, ByVal Name As String) As String
     Dim w() As String, k As Long
+    mAnswer = ""                              ' (a form keeps its variables when it is unloaded)
     Caption = Title
     mSaving = Saving
     TakeIt.Caption = IIf(Saving, "Save", "Open")
@@ -115,6 +116,7 @@ Public Function Ask(ByVal Title As String, ByVal Saving As Boolean, ByVal Filter
     If FolderExists(InFolder) Then mFolder = InFolder Else mFolder = CurDir$
     FilterList.ListIndex = 0
     NameText.Text = Name
+    NameText.SelLength = Len(Name)
     Show vbModal, MainWindow
     Ask = mAnswer
 End Function
@@ -126,7 +128,7 @@ Private Sub Fill()
     f = Dir$(JoinPath(mFolder, "*"), vbDirectory)
     Do While f <> ""
         If Left$(f, 1) <> "." Then
-            isFolder = (GetAttr(JoinPath(mFolder, f)) And vbDirectory) <> 0
+            isFolder = FolderExists(JoinPath(mFolder, f))
             fits = isFolder
             If Not fits Then
                 For Each p In Split(mPatterns(FilterList.ListIndex), ";")
@@ -195,7 +197,7 @@ Private Sub TakeIt_Click()
     e = Mid$(Split(mPatterns(FilterList.ListIndex) & ";", ";")(0), 3)
     If mSaving Then
         If Extension(f) = "" And e <> "*" Then f = f & "." & e
-        If Not FolderExists(FolderPart(f)) Then MsgBox FolderPart(f) & " was not found.", vbExclamation, IDE_NAME: Exit Sub
+        If Not FolderExists(FolderPart(f)) Then If Not MadeFolder(FolderPart(f)) Then Exit Sub
         If FileExists(f) Then If MsgBox(FilePart(f) & " exists already. Replace it?", vbQuestion + vbYesNo, IDE_NAME) <> vbYes Then Exit Sub
     Else
         If Not FileExists(f) And e <> "*" And Extension(f) = "" Then f = f & "." & e
@@ -204,6 +206,16 @@ Private Sub TakeIt_Click()
     mAnswer = f
     Hide
 End Sub
+
+Private Function MadeFolder(ByVal Path As String) As Boolean
+    If MsgBox("The folder " & Path & " does not exist. Make it?", vbQuestion + vbYesNo, IDE_NAME) <> vbYes Then Exit Function
+    On Error GoTo Failed
+    MkDir Path
+    MadeFolder = True
+    Exit Function
+Failed:
+    MsgBox Path & ": " & Err.Description, vbExclamation, IDE_NAME
+End Function
 
 Private Sub LeaveIt_Click()
     Hide

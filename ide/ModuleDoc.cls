@@ -86,7 +86,9 @@ Public Property Get Dirty() As Boolean
 End Property
 
 Public Function Save() As String
-    Dim enc As Long
+    Dim enc As Long, n As Long, k As Long
+    n = Buffer.Count - 1: k = Len(Buffer.Item(n))
+    If Dirty And k > 0 Then Buffer.Change n, k, n, k, vbCrLf                         ' (as VB6: a file ends with a line end)
     enc = Buffer.Encoding
     Save = SaveText(Path, FileText(), enc)
     If Save = "" Then Buffer.Encoding = enc: Buffer.Saved: IsNew = False

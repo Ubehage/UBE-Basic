@@ -117,6 +117,7 @@ Private mTaken As Boolean
 
 ' W: expression, kind, module, procedure; as the user leaves them. False: cancelled.
 Public Function Ask(ByRef W() As String, ByVal IsEdit As Boolean) As Boolean
+    mTaken = False                            ' (a form keeps its variables when it is unloaded)
     If IsEdit Then Caption = "Edit Watch"
     Expression.Text = W(0)
     KindOf(Val(W(1))).Value = True

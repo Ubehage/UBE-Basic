@@ -121,6 +121,7 @@ Private mTaken As Boolean
 ' The first line of the procedure and what ends it, with vbLf between them; "": cancelled. Of a property: its Get and its Let.
 Public Function Ask() As String
     Dim v As String, n As String
+    mTaken = False                            ' (a form keeps its variables when it is unloaded)
     Show vbModal, MainWindow
     If Not mTaken Then Exit Function
     v = IIf(ScopeOf(0).Value, "Public ", "Private ")

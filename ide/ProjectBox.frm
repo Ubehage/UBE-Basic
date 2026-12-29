@@ -247,6 +247,7 @@ Private mTaken As Boolean
 ' Shows the settings and changes those that the user changes. False: nothing was changed.
 Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     Dim d As ModuleDoc, k As Long, s As String, kinds() As String, was As Boolean
+    mTaken = False                            ' (a form keeps its variables when it is unloaded)
     If Project Is Nothing Then Exit Function
     Caption = Project.Name & " - " & Caption
     kinds = Split("Exe|OleExe|OleDll|Control", "|")

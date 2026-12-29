@@ -474,7 +474,7 @@ Begin VB.Form MainWindow
          Tag             =   "split"
       End
       Begin VB.Menu ViewDo
-         Caption         =   "Dar&k Colours"
+         Caption         =   "D&ark Colours"
          Index           =   14
          Tag             =   "dark"
       End
@@ -2286,7 +2286,13 @@ Private Function BinaryOf(ByVal Kind As String) As String
 End Function
 
 Private Function FolderForNew(ByVal Project As ProjectDoc) As String
-    If Project.Path <> "" Then FolderForNew = FolderPart(Project.Path) Else FolderForNew = GetSetting("UBE", "Window", "Folder", UserFolder())
+    Dim d As ModuleDoc
+    If Project.Path <> "" Then FolderForNew = FolderPart(Project.Path): Exit Function
+    ' (one of a new project was saved already: next to it)
+    For Each d In Project.Docs
+        If Not d.IsNew Then FolderForNew = FolderPart(d.Path): Exit Function
+    Next
+    FolderForNew = GetSetting("UBE", "Window", "Folder", UserFolder())
 End Function
 
 Private Function UserFolder() As String

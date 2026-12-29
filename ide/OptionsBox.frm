@@ -222,6 +222,7 @@ Private mTaken As Boolean
 ' Changes the options (IdeMain). False: cancelled.
 Public Function Ask() As Boolean
     Dim k As Long
+    mTaken = False                            ' (a form keeps its variables when it is unloaded)
     SyntaxBox.Value = Abs(OptSyntaxBox): NeedDeclare.Value = Abs(OptDeclare): Members.Value = Abs(OptMembers): Params.Value = Abs(OptParams)
     Tips.Value = Abs(OptTips): Numbers.Value = Abs(OptNumbers): DarkLooks.Value = Abs(OptDark)
     TabText.Text = CStr(OptTab): PointText.Text = CStr(OptPoints)
