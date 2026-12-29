@@ -1,0 +1,24 @@
+# Break on All Errors, Break in Class Module
+errors all
+start $prog
+do Zero = 1
+go
+stack
+pass
+stack
+pass
+stack
+pass
+end
+errors class
+start $prog
+do Zero = 1
+go
+stack
+? NewSaldo
+errors unhandled
+pass
+end
+errors unhandled
+start $prog
+pass

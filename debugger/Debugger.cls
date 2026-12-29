@@ -1,0 +1,637 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Debugger"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' The engine of the source-level debugger (compiler/DESIGN.md "The debugger"): it starts a program made with -debug and gives an IDE
+' all that VB6's break mode does. Everything happens on the caller's thread: Poll, called often (from a Timer), looks for what
+' the program has said and raises the events; Wait does so until the program stops or ends.
+' Modules are named as in the program; lines count from 1. Lists are texts: rows end with vbLf, their fields with vbTab.
+Option Explicit
+
+Public Event Stopped(ByVal Reason As String)     ' break, breakpoint, cursor, step, watch, error, stop, assert
+Public Event Resumed()
+Public Event Printed(ByVal Text As String)       ' Debug.Print
+Public Event Answered(ByVal Text As String)      ' what an Execute that a breakpoint held up shows in the end
+Public Event Ended(ByVal ExitCode As Long)
+
+Public Enum DebugErrorMode
+    dbgUnhandledErrors = 0
+    dbgInClassModule = 1
+    dbgAllErrors = 2
+End Enum
+
+Public Enum DebugState
+    dbgNotRunning = 0
+    dbgRunning = 1
+    dbgBreak = 2
+End Enum
+
+Public Enum DebugWatchKind
+    dbgWatchValue = 0
+    dbgBreakWhenTrue = 1
+    dbgBreakWhenChanged = 2
+End Enum
+
+' A module of the program that is made with -debug: the program itself, or a DLL or control in it.
+Private Type Part
+    Pipe As LongPtr
+    Map As LongPtr
+    First As Long                    ' its modules in mMods
+    Count As Long
+End Type
+Private Type ModuleInfo
+    Name As String
+    File As String
+    At As Long                       ' where its lines are in the map
+    Lines As String                  ' " 3 4 7 ": those one can stop at
+    Part As Long
+End Type
+Private Type BreakLine
+    Module As String
+    Line As Long
+End Type
+Private Type WatchInfo
+    Id As Long
+    Text As String
+    Kind As DebugWatchKind
+    Module As String
+    Proc As String
+End Type
+' Where the program stands; an Execute that calls into the program puts one aside.
+Private Type StopInfo
+    Part As Long
+    Reason As String
+    Module As String
+    Proc As String
+    Line As Long
+    Thread As Long
+    Number As Long
+    Text As String
+End Type
+
+Private mState As DebugState
+Private mName As String
+Private mListener As LongPtr
+Private mProcess As LongPtr
+Private mProcessId As Long
+Private mStartInto As Boolean
+Private mParts() As Part
+Private mPartCount As Long
+Private mMods() As ModuleInfo
+Private mModCount As Long
+Private mBreaks() As BreakLine
+Private mBreakCount As Long
+Private mWatches() As WatchInfo
+Private mWatchCount As Long
+Private mLastWatch As Long
+Private mErrors As DebugErrorMode
+Private mNow As StopInfo
+Private mOuter() As StopInfo         ' the stops whose Execute is not finished
+Private mOuterCount As Long
+Private mExitCode As Long
+Private mReply As String
+Private mHasReply As Boolean
+
+Private Sub Class_Initialize()
+    Randomize
+    ReDim mParts(0 To 7)
+    ReDim mMods(0 To 31)
+    ReDim mBreaks(0 To 31)
+    ReDim mWatches(0 To 15)
+    ReDim mOuter(0 To 7)
+End Sub
+
+Private Sub Class_Terminate()
+    If mState <> dbgNotRunning Then PortKill mProcess
+    CloseAll
+End Sub
+
+' ---------------------------------------------------------------- the program
+
+' Starts the program File. StepInto: it stops at its first line. False: it cannot be started.
+Public Function Start(ByVal File As String, Optional ByVal Arguments As String, Optional ByVal Folder As String, Optional ByVal StepInto As Boolean) As Boolean
+    If mState <> dbgNotRunning Then Err.Raise 5, "Debugger", "a program is being debugged already"
+    CloseAll
+    mStartInto = StepInto
+    mName = PortName()
+    mListener = PortListen(mName)
+    If mListener = 0 Then Err.Raise 75, "Debugger", "the debugger cannot make its pipe"
+    mProcess = PortStart(File, Arguments, Folder, mName, mProcessId)
+    If mProcess = 0 Then CloseAll: Exit Function
+    mState = dbgRunning
+    Start = True
+End Function
+
+Private Sub CloseAll()
+    Dim k As Long
+    For k = 0 To mPartCount - 1
+        PortClose mParts(k).Pipe
+    Next
+    PortClose mListener
+    mListener = 0
+    mPartCount = 0
+    mModCount = 0
+    mOuterCount = 0
+    PortCleanUp
+End Sub
+
+' Looks once for what has happened, and raises the events. True: something had.
+Public Function Poll() As Boolean
+    Dim k As Long, p As LongPtr, text As String, code As Long
+    If mState = dbgNotRunning Then Exit Function
+    p = PortAccept(mListener, mName)
+    If p <> 0 Then Welcome p: Poll = True
+    For k = 0 To mPartCount - 1
+        Do While mParts(k).Pipe <> 0
+            Select Case PortWaiting(mParts(k).Pipe)
+            Case -1
+                PortClose mParts(k).Pipe
+                mParts(k).Pipe = 0
+                If mState = dbgBreak And mNow.Part = k Then mState = dbgRunning
+            Case 0: Exit Do
+            Case Else
+                If PortReceive(mParts(k).Pipe, text) Then Hear k, text: Poll = True
+                If mState = dbgNotRunning Then Exit Function
+            End Select
+        Loop
+    Next
+    If Not Poll Then
+        If PortEnded(mProcess, code) Then
+            mState = dbgNotRunning
+            mExitCode = code
+            CloseAll
+            Poll = True
+            RaiseEvent Ended(code)
+        End If
+    End If
+End Function
+
+' Until the program stops or has ended, but at most Milliseconds. False: it is still running.
+Public Function Wait(ByVal Milliseconds As Long) As Boolean
+    Dim rest As Long
+    rest = Milliseconds
+    Do While mState = dbgRunning
+        If Not Poll() Then
+            If rest <= 0 Then Exit Function
+            PortSleep 1
+            rest = rest - 1
+        End If
+    Loop
+    Wait = True
+End Function
+
+' A part of the program has connected: its modules, and what it needs to know from the start.
+Private Sub Welcome(ByVal Pipe As LongPtr)
+    Dim text As String, lines() As String, w() As String, k As Long, p As Long, name As String, bytes As Long
+    If PortClient(Pipe) <> mProcessId Then PortClose Pipe: Exit Sub          ' (a program that it has started itself)
+    If Not PortReceive(Pipe, text) Then PortClose Pipe: Exit Sub
+    lines = Split(text, vbLf)
+    w = Split(lines(0), vbTab)
+    If w(0) <> "hello" Then PortClose Pipe: Exit Sub
+    bytes = CLng(w(2))
+    p = mPartCount
+    If p > UBound(mParts) Then ReDim Preserve mParts(0 To 2 * p)
+    mPartCount = p + 1
+    mParts(p).Pipe = Pipe
+    mParts(p).Map = PortMemory(bytes, name)
+    mParts(p).First = mModCount
+    mParts(p).Count = UBound(lines)
+    For k = 1 To UBound(lines)
+        w = Split(lines(k), vbTab)
+        If mModCount > UBound(mMods) Then ReDim Preserve mMods(0 To 2 * mModCount)
+        With mMods(mModCount)
+            .Name = Plain(w(0))
+            .File = Plain(w(1))
+            .At = CLng(w(2))
+            .Lines = w(4) & " "
+            .Part = p
+        End With
+        mModCount = mModCount + 1
+    Next
+    If mParts(p).Map = 0 Then PortSend Pipe, "no": Exit Sub
+    PortSetByte mParts(p).Map + 2, mErrors
+    For k = 0 To mBreakCount - 1
+        MarkLine mBreaks(k).Module, mBreaks(k).Line, 1, True, p
+    Next
+    PortSend Pipe, "map" & vbTab & name & vbTab & IIf(mStartInto, "into", "") & vbTab & Field(WatchText())
+    mStartInto = False
+End Sub
+
+' What part K says.
+Private Sub Hear(ByVal K As Long, ByVal Text As String)
+    Dim w() As String
+    w = Split(Text & vbTab, vbTab)
+    Select Case w(0)
+    Case "print"
+        RaiseEvent Printed(Plain(w(1)))
+    Case "stop"
+        w = Split(Text, vbTab)
+        With mNow
+            .Part = K
+            .Reason = w(1)
+            .Module = w(2)
+            .Proc = w(3)
+            .Line = CLng(w(4))
+            .Thread = CLng(w(5))
+            .Number = CLng(w(6))
+            .Text = Plain(w(7))
+        End With
+        mState = dbgBreak
+        ClearWishes
+        RaiseEvent Stopped(mNow.Reason)
+    Case "run"
+        mState = dbgRunning
+        RaiseEvent Resumed
+    Case Else
+        ' the answer to a command
+        If (w(0) = "shown" Or w(0) = "error") And mOuterCount > 0 And mState = dbgRunning Then
+            mOuterCount = mOuterCount - 1
+            mNow = mOuter(mOuterCount)
+            mState = dbgBreak
+            RaiseEvent Answered(ShownText(Text))
+        Else
+            mReply = Text
+            mHasReply = True
+        End If
+    End Select
+End Sub
+
+' It has stopped: Run To Cursor and wishes to break are over.
+Private Sub ClearWishes()
+    Dim k As Long, j As Long, n As Long, a As LongPtr, w() As String
+    For k = 0 To mPartCount - 1
+        If mParts(k).Pipe <> 0 Then PortSetByte mParts(k).Map + 1, 0
+    Next
+    For k = 0 To mModCount - 1
+        If mParts(mMods(k).Part).Pipe <> 0 Then
+            w = Split(Trim$(mMods(k).Lines), " ")
+            For j = 0 To UBound(w)
+                a = mParts(mMods(k).Part).Map + mMods(k).At + CLng(w(j))
+                n = PortByte(a)
+                If (n And 2) <> 0 Then PortSetByte a, n And 1
+            Next
+        End If
+    Next
+End Sub
+
+Public Property Get State() As DebugState
+    State = mState
+End Property
+
+Public Property Get ExitCode() As Long
+    ExitCode = mExitCode
+End Property
+
+' Where it stands, and why (in break mode).
+Public Property Get Reason() As String
+    Reason = mNow.Reason
+End Property
+
+Public Property Get Module() As String
+    Module = mNow.Module
+End Property
+
+Public Property Get Procedure() As String
+    Procedure = mNow.Proc
+End Property
+
+Public Property Get Line() As Long
+    Line = mNow.Line
+End Property
+
+Public Property Get Thread() As Long
+    Thread = mNow.Thread
+End Property
+
+Public Property Get ErrorNumber() As Long
+    ErrorNumber = mNow.Number
+End Property
+
+' The description of the error, or the number of the watch.
+Public Property Get ErrorText() As String
+    ErrorText = mNow.Text
+End Property
+
+' The modules it knows: name, file.
+Public Property Get Modules() As String
+    Dim k As Long
+    For k = 0 To mModCount - 1
+        Modules = Modules & mMods(k).Name & vbTab & mMods(k).File & vbLf
+    Next
+End Property
+
+' ---------------------------------------------------------------- going on
+
+Private Sub NeedBreak()
+    If mState <> dbgBreak Then Err.Raise 5, "Debugger", "the program is not in break mode"
+End Sub
+
+Private Sub GoOn(ByVal What As String)
+    Dim k As Long, others As Boolean
+    NeedBreak
+    ' a step may lead into another part, or out of this one
+    others = (What = "into")
+    If What = "over" Or What = "out" Then others = (InStr(CallStack, vbLf) = Len(CallStack))
+    If others Then
+        For k = 0 To mPartCount - 1
+            If k <> mNow.Part And mParts(k).Pipe <> 0 Then PortSetByte mParts(k).Map + 1, 1
+        Next
+    End If
+    mState = dbgRunning
+    PortSend mParts(mNow.Part).Pipe, What
+End Sub
+
+Public Sub Continue()
+    GoOn "go"
+End Sub
+
+Public Sub StepInto()
+    GoOn "into"
+End Sub
+
+Public Sub StepOver()
+    GoOn "over"
+End Sub
+
+Public Sub StepOut()
+    GoOn "out"
+End Sub
+
+' After an error: the program gets it (its handler, or the end), instead of trying the statement again.
+Public Sub PassError()
+    GoOn "pass"
+End Sub
+
+' Run To Cursor. False: that line is no statement.
+Public Function RunTo(ByVal Module As String, ByVal Line As Long) As Boolean
+    NeedBreak
+    If Not MarkLine(Module, Line, 2, True, -1) Then Exit Function
+    GoOn "go"
+    RunTo = True
+End Function
+
+' Set Next Statement: "" when it is done, else why it cannot be.
+Public Function SetNext(ByVal Line As Long) As String
+    Dim r As String
+    NeedBreak
+    r = Ask("next" & vbTab & Line)
+    If Left$(r, 3) = "ok" & vbTab Then mNow.Line = Line Else SetNext = Mid$(r, 4)
+End Function
+
+' Break (Ctrl+Break): it stops at the next statement of any thread.
+Public Sub Break()
+    Dim k As Long
+    For k = 0 To mPartCount - 1
+        If mParts(k).Pipe <> 0 Then PortSetByte mParts(k).Map + 1, 1
+    Next
+End Sub
+
+' End: in break mode as the statement End, else the process is ended.
+Public Sub EndProgram()
+    If mState = dbgBreak Then GoOn "end" Else If mState = dbgRunning Then PortKill mProcess
+End Sub
+
+' ---------------------------------------------------------------- breakpoints, errors, watches
+
+' Sets or clears the bit Bit of a line, in part Part or (-1) in all that have the module. False: no part has a statement there.
+Private Function MarkLine(ByVal Module As String, ByVal Line As Long, ByVal Bit As Long, ByVal IsOn As Boolean, ByVal Part As Long) As Boolean
+    Dim k As Long, a As LongPtr, n As Long
+    For k = 0 To mModCount - 1
+        If LCase$(mMods(k).Name) = LCase$(Module) And (Part < 0 Or Part = mMods(k).Part) Then
+            If mParts(mMods(k).Part).Pipe <> 0 And InStr(mMods(k).Lines, " " & Line & " ") > 0 Then
+                a = mParts(mMods(k).Part).Map + mMods(k).At + Line
+                n = PortByte(a)
+                If IsOn Then n = n Or Bit Else n = n And Not Bit
+                PortSetByte a, n
+                MarkLine = True
+            End If
+        End If
+    Next
+End Function
+
+' Sets or clears a breakpoint, also while the program runs or before it is started. False: the program is there, and has no
+' statement on that line.
+Public Function SetBreakpoint(ByVal Module As String, ByVal Line As Long, Optional ByVal IsOn As Boolean = True) As Boolean
+    Dim k As Long, j As Long
+    SetBreakpoint = True
+    If mPartCount > 0 Then SetBreakpoint = MarkLine(Module, Line, 1, IsOn, -1)
+    For k = 0 To mBreakCount - 1
+        If LCase$(mBreaks(k).Module) = LCase$(Module) And mBreaks(k).Line = Line Then Exit For
+    Next
+    If IsOn Then
+        If k < mBreakCount Or Not SetBreakpoint Then Exit Function
+        If mBreakCount > UBound(mBreaks) Then ReDim Preserve mBreaks(0 To 2 * mBreakCount)
+        mBreaks(mBreakCount).Module = Module
+        mBreaks(mBreakCount).Line = Line
+        mBreakCount = mBreakCount + 1
+    ElseIf k < mBreakCount Then
+        For j = k To mBreakCount - 2
+            mBreaks(j) = mBreaks(j + 1)
+        Next
+        mBreakCount = mBreakCount - 1
+    End If
+End Function
+
+Public Sub ClearBreakpoints()
+    Do While mBreakCount > 0
+        SetBreakpoint mBreaks(0).Module, mBreaks(0).Line, False
+    Loop
+End Sub
+
+' Which errors stop the program (VB6: Tools, Options, General, Error Trapping).
+Public Property Get ErrorTrapping() As DebugErrorMode
+    ErrorTrapping = mErrors
+End Property
+
+Public Property Let ErrorTrapping(ByVal Mode As DebugErrorMode)
+    Dim k As Long
+    mErrors = Mode
+    For k = 0 To mPartCount - 1
+        If mParts(k).Pipe <> 0 Then PortSetByte mParts(k).Map + 2, Mode
+    Next
+End Property
+
+' A watch: its number. Module and Procedure "*": wherever the program is. Set in break mode or before the start.
+Public Function AddWatch(ByVal Expression As String, Optional ByVal Kind As DebugWatchKind, Optional ByVal Module As String = "*", _
+    Optional ByVal Procedure As String = "*") As Long
+    If mState = dbgRunning Then NeedBreak
+    If mWatchCount > UBound(mWatches) Then ReDim Preserve mWatches(0 To 2 * mWatchCount)
+    mLastWatch = mLastWatch + 1
+    AddWatch = mLastWatch
+    With mWatches(mWatchCount)
+        .Id = mLastWatch
+        .Text = Expression
+        .Kind = Kind
+        .Module = Module
+        .Proc = Procedure
+    End With
+    mWatchCount = mWatchCount + 1
+    TellWatches
+End Function
+
+Public Sub RemoveWatch(ByVal Id As Long)
+    Dim k As Long, j As Long
+    If mState = dbgRunning Then NeedBreak
+    For k = 0 To mWatchCount - 1
+        If mWatches(k).Id = Id Then
+            For j = k To mWatchCount - 2
+                mWatches(j) = mWatches(j + 1)
+            Next
+            mWatchCount = mWatchCount - 1
+            Exit For
+        End If
+    Next
+    TellWatches
+End Sub
+
+' The rows of the Watches window: number, kind, module, procedure, expression, value, type, 1 when it can be opened.
+Public Function Watches(Optional ByVal Frame As Long) As String
+    Dim k As Long, r As String, w() As String, ok As Boolean
+    For k = 0 To mWatchCount - 1
+        With mWatches(k)
+            Watches = Watches & .Id & vbTab & .Kind & vbTab & .Module & vbTab & .Proc & vbTab & .Text & vbTab
+            ok = False
+            If mState = dbgBreak Then
+                ok = (.Module = "*" Or LCase$(.Module) = LCase$(mNow.Module)) And (.Proc = "*" Or LCase$(.Proc) = LCase$(mNow.Proc))
+            End If
+            If ok Then
+                r = Value(.Text, Frame)
+                w = Split(r & vbTab & vbTab & vbTab, vbTab)
+                If Left$(r, 1) = "<" Then Watches = Watches & r & vbTab & vbTab & "0" & vbLf Else Watches = Watches & w(1) & vbTab & w(2) & vbTab & w(3) & vbLf
+            Else
+                Watches = Watches & "<Out of context>" & vbTab & "Empty" & vbTab & "0" & vbLf
+            End If
+        End With
+    Next
+End Function
+
+' Those that may stop the program, as it wants them.
+Private Function WatchText() As String
+    Dim k As Long
+    For k = 0 To mWatchCount - 1
+        With mWatches(k)
+            If .Kind <> dbgWatchValue Then
+                If WatchText <> "" Then WatchText = WatchText & vbLf
+                WatchText = WatchText & .Id & vbTab & .Kind & vbTab & .Module & vbTab & .Proc & vbTab & .Text
+            End If
+        End With
+    Next
+End Function
+
+Private Sub TellWatches()
+    If mState = dbgBreak Then Ask "watch" & vbTab & Field(WatchText())
+End Sub
+
+' ---------------------------------------------------------------- what the windows show
+
+' The answer to a command, "" when the program has gone.
+Private Function Ask(ByVal What As String) As String
+    Dim part As Long
+    NeedBreak
+    part = mNow.Part
+    mHasReply = False
+    If Not PortSend(mParts(part).Pipe, What) Then Exit Function
+    Do Until mHasReply
+        If Not Poll() Then PortSleep 1
+        If mState = dbgNotRunning Then Exit Function
+        If mParts(part).Pipe = 0 Then Exit Function
+    Loop
+    Ask = mReply
+End Function
+
+' The Call Stack, the newest first: module, procedure, line.
+Public Property Get CallStack(Optional ByVal Thread As Long) As String
+    CallStack = Rows(Ask("stack" & vbTab & Thread))
+End Property
+
+' The threads that run code of the program: number, 1 for the one that stopped, module, procedure, line.
+Public Property Get Threads() As String
+    Threads = Rows(Ask("threads"))
+End Property
+
+' The Locals window for the procedure number Frame of the call stack: name, value, type, 1 when it can be opened, and what Members wants for that.
+Public Property Get Locals(Optional ByVal Frame As Long) As String
+    Locals = Rows(Ask("locals" & vbTab & Frame))
+End Property
+
+' What is inside a row that can be opened: the same fields. A last row "..." with 2 says From which number it goes on (its last field).
+Public Property Get Members(ByVal Expression As String, Optional ByVal Frame As Long, Optional ByVal From As Long) As String
+    Members = Rows(Ask("open" & vbTab & Frame & vbTab & Field(Expression) & vbTab & From))
+End Property
+
+' A value as a row (Quick Watch, and the tip at the mouse), or <why it has none>.
+Public Function Value(ByVal Expression As String, Optional ByVal Frame As Long) As String
+    Value = Rows(Ask("value" & vbTab & Frame & vbTab & Field(Expression)))
+    If Right$(Value, 1) = vbLf Then Value = Left$(Value, Len(Value) - 1)
+End Function
+
+' A line of the Immediate window: what it shows. IsHeld: a breakpoint in what it calls has stopped it; the rest comes with Answered.
+Public Function Execute(ByVal Text As String, Optional ByVal Frame As Long, Optional IsHeld As Boolean) As String
+    Dim part As Long
+    NeedBreak
+    part = mNow.Part
+    IsHeld = False
+    If mOuterCount > UBound(mOuter) Then ReDim Preserve mOuter(0 To 2 * mOuterCount)
+    mOuter(mOuterCount) = mNow
+    mOuterCount = mOuterCount + 1
+    mHasReply = False
+    mNow.Line = -1
+    If Not PortSend(mParts(part).Pipe, "do" & vbTab & Frame & vbTab & Field(Text)) Then Exit Function
+    Do Until mHasReply
+        If Not Poll() Then PortSleep 1
+        If mState = dbgNotRunning Then Exit Function
+        If mNow.Line <> -1 And Not mHasReply Then IsHeld = True: Exit Function
+    Loop
+    mOuterCount = mOuterCount - 1
+    mNow = mOuter(mOuterCount)
+    Execute = ShownText(mReply)
+End Function
+
+Private Function ShownText(ByVal Reply As String) As String
+    Dim w() As String
+    w = Split(Reply & vbTab & vbTab & vbTab, vbTab)
+    If w(0) = "shown" Then ShownText = Plain(w(1)) Else ShownText = Plain(w(3)) & "Run-time error '" & w(1) & "': " & Plain(w(2)) & vbCrLf
+End Function
+
+' The rows of an answer, or <the error>.
+Private Function Rows(ByVal Reply As String) As String
+    Dim w() As String
+    If Reply = "" Then Exit Function
+    If Left$(Reply, 6) = "error" & vbTab Then
+        w = Split(Reply, vbTab)
+        Rows = "<" & Plain(w(2)) & ">"
+    ElseIf InStr(Reply, vbLf) > 0 Then
+        Rows = Mid$(Reply, InStr(Reply, vbLf) + 1) & vbLf
+    End If
+End Function
+
+' ---------------------------------------------------------------- texts in messages (as DebugTalk's)
+
+Private Function Field(ByVal Text As String) As String
+    Text = Replace(Text, "\", "\\")
+    Text = Replace(Text, vbTab, "\t")
+    Text = Replace(Text, vbCr, "\r")
+    Field = Replace(Text, vbLf, "\n")
+End Function
+
+' A field as it was, for whoever shows it.
+Public Function Plain(ByVal Text As String) As String
+    Dim k As Long, c As String
+    If InStr(Text, "\") = 0 Then Plain = Text: Exit Function
+    k = 1
+    Do While k <= Len(Text)
+        c = Mid$(Text, k, 1)
+        If c = "\" Then
+            k = k + 1
+            c = Mid$(Text, k, 1)
+            If c = "t" Then c = vbTab Else If c = "n" Then c = vbLf Else If c = "r" Then c = vbCr
+        End If
+        Plain = Plain & c
+        k = k + 1
+    Loop
+End Function

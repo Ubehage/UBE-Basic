@@ -1,0 +1,33 @@
+# Errors, Stop, Debug.Assert, Set Next Statement
+start $prog
+? Err.Number; Err.Description
+stack
+do Zero = 2
+go
+? Err.Number, a.Saldo
+next 17
+into
+go
+go
+? k
+do k = 4
+next 24
+into
+go
+next 23
+go
+next 30
+into
+? n
+next 8
+next 34
+into
+next 12
+runto Errors 27
+errors all
+runto Errors 32
+next 13
+go
+stack
+errors unhandled
+pass

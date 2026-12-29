@@ -1,0 +1,52 @@
+# Breakpoints and steps, the call stack and the variables
+break Steps 31
+break Steps 2
+startinto $prog
+modules
+break Steps 25
+into
+into
+into
+into
+into
+into
+into
+locals
+stack
+out
+over
+over
+clear Steps 31
+break Steps 50
+go
+into
+into
+clear Steps 50
+runto Steps 59
+locals
+open p
+open p.Marks
+open list
+open v
+open Steps
+runto Steps 65
+into
+over
+over
+stack
+locals
+open Me
+open Me.mHistory
+frame 1
+locals
+open a
+runto Steps 82
+into
+into
+locals
+open P
+stack
+runto Steps 91
+break Steps 32
+stack
+go

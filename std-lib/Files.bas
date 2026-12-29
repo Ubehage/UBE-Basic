@@ -685,7 +685,7 @@ Public Sub DebugPrint(ByVal Codes As LongLong, ByVal Items As LongLong, ByVal Co
         If at > 0 Then col = Len(one) - at Else col = col + Len(one)
     Next
     DebugColumn = col
-    SysDebugText s
+    If Not DebugShown(s) Then SysDebugText s
     SysLockLeave DebugLock
     PiecesFree all, Count
     Exit Sub

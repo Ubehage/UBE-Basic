@@ -1,0 +1,47 @@
+> errors all
+> start $prog
+  [error] Errors.Main, line 11: error 11, Division by zero
+> do Zero = 1
+> go
+  Debug.Print: n = 10 
+  [error] Errors.Inner, line 53: error 9, Subscript out of range
+> stack
+  Errors | Inner | 53
+  Errors | Caught | 42
+  Errors | Main | 13
+> pass
+  [error] Account.Saldo, line 28: error -2147221503, a saldo cannot be negative
+> stack
+  Account | Saldo | 28
+  Errors | Main | 16
+> pass
+Run-time error -2147221503: a saldo cannot be negative
+  [ended] exit code 1
+> stack
+  error 5: the program is not in break mode
+> pass
+  error 5: the program is not in break mode
+> end
+> errors class
+> start $prog
+  [error] Errors.Main, line 11: error 11, Division by zero
+> do Zero = 1
+> go
+  Debug.Print: n = 10 
+  [error] Account.Saldo, line 28: error -2147221503, a saldo cannot be negative
+> stack
+  Account | Saldo | 28
+  Errors | Main | 16
+> ? NewSaldo
+  = -1 
+> errors unhandled
+> pass
+Run-time error -2147221503: a saldo cannot be negative
+  [ended] exit code 1
+> end
+> errors unhandled
+> start $prog
+  [error] Errors.Main, line 11: error 11, Division by zero
+> pass
+Run-time error 11: Division by zero
+  [ended] exit code 1

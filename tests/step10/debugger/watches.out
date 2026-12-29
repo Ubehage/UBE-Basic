@@ -1,0 +1,41 @@
+> watch i * 2
+  number 1
+> in Steps Main
+> whentrue Total > 5
+  number 2
+> start $prog
+  [watch] Steps.Main, line 32 (watch 2)
+> watches
+  1 | 0 | * | * | i * 2 | 4 | Long | 0
+  2 | 1 | Steps | Main | Total > 5 | True | Boolean | 0
+> unwatch 2
+> in * *
+> whenchanged Total
+  number 3
+> in Steps Sum
+> whentrue k = 2
+  number 4
+> whenchanged N
+  number 5
+> in * *
+> go
+  [watch] Steps.Main, line 32 (watch 3)
+> go
+  [watch] Steps.Sum, line 83 (watch 4)
+> watches
+  1 | 0 | * | * | i * 2 | <i is not known here> |  | 0
+  3 | 2 | * | * | Total | 12 | Long | 0
+  4 | 1 | Steps | Sum | k = 2 | True | Boolean | 0
+  5 | 2 | Steps | Sum | N | 2 | Long | 0
+> unwatch 3
+> go
+  [watch] Steps.Sum, line 84 (watch 4)
+> watches
+  1 | 0 | * | * | i * 2 | <i is not known here> |  | 0
+  4 | 1 | Steps | Sum | k = 2 | True | Boolean | 0
+  5 | 2 | Steps | Sum | N | 2 | Long | 0
+> unwatch 4
+> unwatch 5
+> go
+  Debug.Print: end of four 12 
+  [ended] exit code 0

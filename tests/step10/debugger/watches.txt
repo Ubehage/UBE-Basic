@@ -1,0 +1,22 @@
+# Watches: values, break when true, break when changed
+watch i * 2
+in Steps Main
+whentrue Total > 5
+start $prog
+watches
+unwatch 2
+in * *
+whenchanged Total
+in Steps Sum
+whentrue k = 2
+whenchanged N
+in * *
+go
+go
+watches
+unwatch 3
+go
+watches
+unwatch 4
+unwatch 5
+go

@@ -1,0 +1,6 @@
+Type=Exe
+Module=Steps; Steps.bas
+Class=Account; Account.cls
+Startup="Sub Main"
+Name="Steps"
+Console=Yes

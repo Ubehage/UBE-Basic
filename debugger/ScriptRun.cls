@@ -1,0 +1,228 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "ScriptRun"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = True
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' A script for the debugger: each line is a command, and what it gives is written to the console. $name is a value from the command line.
+'   start file [arguments]   startinto file [arguments] (stops at its first line)   launch file (without waiting)
+'   go   into   over   out   pass   end   runto Module Line   next Line       (all but next wait until it stops again)
+'   run (as go, without waiting)   wait [milliseconds]   pause (Break)   sleep milliseconds   kill
+'   break Module Line   clear Module Line   errors unhandled|class|all
+'   stack [thread]   threads   modules   locals   open expression   more N expression   value expression   do statement
+'   frame N: the procedure of the call stack that locals, open, value and do are for
+'   watch expression   whentrue expression   whenchanged expression   in Module Procedure (for the next watches; in * *)   unwatch N   watches
+'   say text   # a remark
+Option Explicit
+
+Private WithEvents mDbg As Debugger
+Attribute mDbg.VB_VarHelpID = -1
+Private mFrame As Long
+Private mModule As String
+Private mProc As String
+Private mLimit As Long
+Private mOver As Boolean
+
+Private Sub Class_Initialize()
+    Set mDbg = New Debugger
+    mModule = "*": mProc = "*"
+    mLimit = 20000
+End Sub
+
+Public Sub Play(ByVal CommandLine As String)
+    Dim args() As String, k As Long, text As String, lines() As String, one As String, b() As Byte, n As Long
+    args = Split(Trim$(CommandLine), " ")
+    If UBound(args) < 0 Then WriteOut "DebugScript script-file [name=value ...]": Exit Sub
+    n = FreeFile
+    Open args(0) For Binary Access Read As #n
+    ReDim b(0 To LOF(n) - 1)
+    Get #n, , b
+    Close #n
+    text = StrConv(b, vbUnicode)
+    lines = Split(Replace(text, vbCr, ""), vbLf)
+    For k = 0 To UBound(lines)
+        one = Trim$(lines(k))
+        If one <> "" And Left$(one, 1) <> "#" Then
+            For n = 1 To UBound(args)
+                If InStr(args(n), "=") > 0 Then one = Replace(one, "$" & Left$(args(n), InStr(args(n), "=") - 1), Mid$(args(n), InStr(args(n), "=") + 1))
+            Next
+            WriteOut "> " & Trim$(lines(k))
+            Perform one
+            If mOver Then Exit For
+        End If
+    Next
+    If mDbg.State <> dbgNotRunning Then
+        WriteOut "(the script ends, and the program with it)"
+        mDbg.EndProgram
+        mDbg.Wait 5000
+    End If
+End Sub
+
+Private Sub WriteOut(ByVal Text As String)
+    Console.WriteLine Text
+End Sub
+
+' The rows of a list, two spaces in.
+Private Sub WriteRows(ByVal Text As String)
+    Dim r() As String, w() As String, k As Long, j As Long, s As String
+    r = Split(Text, vbLf)
+    For k = 0 To UBound(r)
+        If r(k) <> "" Then
+            w = Split(r(k), vbTab)
+            s = " "
+            For j = 0 To UBound(w)
+                s = s & IIf(j = 0, " ", " | ") & mDbg.Plain(w(j))
+            Next
+            WriteOut s
+        End If
+    Next
+End Sub
+
+Private Sub WaitNow()
+    If Not mDbg.Wait(mLimit) Then
+        WriteOut "  (still running after " & mLimit & " ms)"
+        mOver = True
+    End If
+End Sub
+
+Private Sub Perform(ByVal Text As String)
+    Dim w() As String, rest As String, isHeld As Boolean, s As String, stopped As Boolean
+    On Error GoTo Failed
+    w = Split(Text & "   ", " ")
+    rest = Trim$(Mid$(Text, Len(w(0)) + 1))
+    Select Case LCase$(w(0))
+    Case "start", "startinto"
+        If Not mDbg.Start(w(1), Trim$(Mid$(rest, Len(w(1)) + 1)), , LCase$(w(0)) = "startinto") Then WriteOut "  cannot start " & w(1): mOver = True: Exit Sub
+        WaitNow
+    Case "launch"
+        If Not mDbg.Start(w(1), Trim$(Mid$(rest, Len(w(1)) + 1))) Then WriteOut "  cannot start " & w(1): mOver = True
+    Case "go": mDbg.Continue: WaitNow
+    Case "into": mDbg.StepInto: WaitNow
+    Case "over": mDbg.StepOver: WaitNow
+    Case "out": mDbg.StepOut: WaitNow
+    Case "pass": mDbg.PassError: WaitNow
+    Case "end": mDbg.EndProgram: WaitNow
+    Case "kill": mDbg.EndProgram: WaitNow
+    Case "run": mDbg.Continue
+    Case "wait"
+        If Val(w(1)) = 0 Then
+            WaitNow
+        ElseIf Not mDbg.Wait(Val(w(1))) Then
+            WriteOut "  (running)"
+        End If
+    Case "pause": mDbg.Break
+    Case "sleep": mDbg.Wait Val(w(1))
+    Case "limit": mLimit = Val(w(1))
+    Case "runto"
+        If mDbg.RunTo(w(1), Val(w(2))) Then WaitNow Else WriteOut "  that line is no statement"
+    Case "next"
+        s = mDbg.SetNext(Val(w(1)))
+        If s = "" Then WriteOut "  next is " & mDbg.Module & "." & mDbg.Procedure & ", line " & mDbg.Line Else WriteOut "  no: " & s
+    Case "break"
+        If Not mDbg.SetBreakpoint(w(1), Val(w(2))) Then WriteOut "  that line is no statement"
+    Case "clear": mDbg.SetBreakpoint w(1), Val(w(2)), False
+    Case "clearall": mDbg.ClearBreakpoints
+    Case "errors"
+        mDbg.ErrorTrapping = IIf(w(1) = "all", dbgAllErrors, IIf(w(1) = "class", dbgInClassModule, dbgUnhandledErrors))
+    Case "frame": mFrame = Val(w(1))
+    Case "stack": WriteRows mDbg.CallStack(Val(w(1)))
+    Case "otherstack": OtherStack
+    Case "threads": WriteOut "  " & CountOf(mDbg.Threads) & " threads"
+    Case "modules": Modules
+    Case "locals": WriteLocals mDbg.Locals(mFrame)
+    Case "open": WriteLocals mDbg.Members(rest, mFrame)
+    Case "more": WriteLocals mDbg.Members(Trim$(Mid$(rest, Len(w(1)) + 1)), mFrame, Val(w(1)))
+    Case "value": WriteLocals mDbg.Value(rest, mFrame)
+    Case "do", "?", "print"
+        If LCase$(w(0)) <> "do" Then rest = Text
+        s = mDbg.Execute(rest, mFrame, isHeld)
+        If isHeld Then
+            WriteOut "  (held up)"
+        Else
+            WriteShown s
+        End If
+    Case "in": mModule = w(1): mProc = w(2)
+    Case "watch": WriteOut "  number " & mDbg.AddWatch(rest, dbgWatchValue, mModule, mProc)
+    Case "whentrue": WriteOut "  number " & mDbg.AddWatch(rest, dbgBreakWhenTrue, mModule, mProc)
+    Case "whenchanged": WriteOut "  number " & mDbg.AddWatch(rest, dbgBreakWhenChanged, mModule, mProc)
+    Case "unwatch": mDbg.RemoveWatch Val(w(1))
+    Case "watches": WriteRows mDbg.Watches(mFrame)
+    Case "say": WriteOut "  " & rest
+    Case Else: WriteOut "  unknown command"
+    End Select
+    Exit Sub
+Failed:
+    WriteOut "  error " & Err.Number & ": " & Err.Description
+End Sub
+
+Private Function CountOf(ByVal Text As String) As Long
+    CountOf = UBound(Split(Text & " ", vbLf))
+End Function
+
+' The stacks of the threads that have not stopped themselves (their numbers differ from run to run).
+Private Sub OtherStack()
+    Dim r() As String, w() As String, k As Long
+    r = Split(mDbg.Threads, vbLf)
+    For k = 0 To UBound(r)
+        w = Split(r(k), vbTab)
+        If UBound(w) > 1 Then If w(1) = "0" Then WriteOut "  another thread:": WriteRows mDbg.CallStack(Val(w(0)))
+    Next
+End Sub
+
+Private Sub Modules()
+    Dim r() As String, k As Long
+    r = Split(mDbg.Modules, vbLf)
+    For k = 0 To UBound(r)
+        If r(k) <> "" Then WriteOut "  " & Left$(r(k), InStr(r(k), vbTab) - 1)
+    Next
+End Sub
+
+' name = value : type, with + before what can be opened.
+Private Sub WriteLocals(ByVal Text As String)
+    Dim r() As String, w() As String, k As Long
+    If Left$(Text, 1) = "<" Then WriteOut "  " & Text: Exit Sub
+    r = Split(Text, vbLf)
+    For k = 0 To UBound(r)
+        w = Split(r(k), vbTab)
+        If UBound(w) >= 3 Then
+            WriteOut IIf(w(3) = "1", "  + ", "    ") & mDbg.Plain(w(0)) & " = " & mDbg.Plain(w(1)) & " : " & mDbg.Plain(w(2))
+        End If
+    Next
+End Sub
+
+Private Sub WriteShown(ByVal Text As String)
+    Dim r() As String, k As Long
+    r = Split(Text, vbCrLf)
+    For k = 0 To UBound(r)
+        If k < UBound(r) Or r(k) <> "" Then WriteOut "  = " & r(k)
+    Next
+End Sub
+
+' ---------------------------------------------------------------- what the debugger tells
+
+Private Sub mDbg_Stopped(ByVal Reason As String)
+    Dim s As String
+    s = "  [" & Reason & "] " & mDbg.Module & "." & mDbg.Procedure & ", line " & mDbg.Line
+    If Reason = "error" Then s = s & ": error " & mDbg.ErrorNumber & ", " & mDbg.ErrorText
+    If mDbg.ErrorText <> "" And Reason <> "error" Then s = s & " (watch " & mDbg.ErrorText & ")"
+    WriteOut s
+    mFrame = 0
+End Sub
+
+Private Sub mDbg_Printed(ByVal Text As String)
+    If Right$(Text, 2) = vbCrLf Then Text = Left$(Text, Len(Text) - 2)
+    If Right$(Text, 1) = vbLf Then Text = Left$(Text, Len(Text) - 1)
+    WriteOut "  Debug.Print: " & Text
+End Sub
+
+Private Sub mDbg_Answered(ByVal Text As String)
+    WriteOut "  (the held up statement is finished; it stands at " & mDbg.Module & "." & mDbg.Procedure & ", line " & mDbg.Line & ")"
+    WriteShown Text
+End Sub
+
+Private Sub mDbg_Ended(ByVal ExitCode As Long)
+    WriteOut "  [ended] exit code " & ExitCode
+End Sub

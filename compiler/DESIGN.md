@@ -1921,9 +1921,83 @@ code 0, on any thread (the whole program ends), also under an error handler.
   and OK (seen side by side with VB6's). On Linux, the error output.
 - The parser makes an `ND_END` node with Flags 1; the code calls `Runtime.StopMessage`, then does what
   End does (status 2).
-- In the debugger (later) Stop will break instead.
+- In a `-debug` program with a debugger Stop breaks instead (see "The debugger").
 - Tested in `tests/step4/stop/`: StopTest and StopThread by the test runs; StopGui (no console) by
   hand, its box seen and OK pressed, exit code 0.
+
+## The debugger
+
+The source-level debugger has two halves: support that the compiler puts into a `-debug` program, and an engine (`debugger/`) that
+starts such a program and talks to it. The IDE will use the engine; `debugger/DebugScript.ube` is a console program that drives it from a script.
+
+### Why support in the program, not PDB and DWARF
+
+Two ways were compared on the merits.
+
+| What break mode needs | Debug information (CodeView/PDB, DWARF) read by a debugger of our own | Support compiled into `-debug` programs |
+|---|---|---|
+| The same on every system | two formats, two interfaces (Windows' debug functions, ptrace), a third for macOS | one design; only the pipe differs |
+| Breakpoints, steps | machine code is changed and single-stepped; a line is a guess where statements were merged | the compiler knows its statements: exact |
+| Set Next Statement | the instruction pointer is moved; the temporaries of the statement leak or break | a jump that the compiler made (as Resume's), refused where it cannot be right |
+| Locals, watches | the debugger must know every layout of the library (Variant, String, array, object) from outside | the program's own library reads and converts them |
+| Expressions, assignments, calls in the Immediate window | a thread is hijacked to call into the program | an ordinary call by name (Late), on the thread that stopped |
+| Break on All, in Class Module, on Unhandled Errors | errors are statuses, not exceptions: nothing for a system debugger to see | the error block of every statement asks |
+| Forms, DLLs, controls | the same | the same: every part talks for itself |
+| A normal build | not touched | not touched: nothing of it is made without `-debug` |
+| Its price | none for the program | a debug build is larger and slower; it cannot stop inside the system's or std-lib's code (neither could VB6) |
+
+The second is better in all that VB6's break mode does, and is the one built. Without a debugger a `-debug` program runs as before
+(Debug.Print to the system's debug output, Debug.Assert and Stop with their messages).
+
+### In the program
+
+Every procedure of the program's own modules (not std-lib's, not what the compiler makes from a form's header) has, in a debug build:
+
+- **A frame** on its stack, linked to its caller's: which procedure, the statement it is at, Me, where its error mode is, and the address of each local.
+  `DebugTalk.DebugEnter` and `DebugLeave` keep the list; its head is a PerThread variable.
+- **Tables**, constants in the module's own file: the statements with their lines, and names, types and places of variables, constants, procedures
+  (with an adapter as late binding has), and the fields of its Types and classes. A record of a variable (DV_ in DebugTalk) is the same for all of them.
+- **A look before every statement** that VB6 would stop at: a word of the map (below) and the byte of its line. When both are 0 it goes on;
+  else `DebugStep` decides, and may give the number of another statement to go on with (Set Next Statement).
+- **A look in the error block** (`DebugFault`), before the error goes to a handler or the caller.
+- Its code is not optimized (`noinline optnone`): the time to compile stays small, and every variable is where its record says.
+
+**The map** is a piece of memory the debugger shares with the program: +0 "look at every statement" (the program's: a step or a watch is on), +1 a wish to
+break (Ctrl+Break), +2 the error mode, then from +16 a byte for each line of each module: 1 a breakpoint, 2 Run To Cursor. So breakpoints can be
+set and Break pressed while the program runs, with no thread of the debugger's in it. Until a debugger is there it is a constant piece
+of the program, whose first byte makes the first statement look for one.
+
+**Where it stops**, as VB6: the first line of a procedure, every statement, ElseIf, each Case line, End If, Loop, Next, Wend, End With, End Select,
+End Sub. Declarations, labels and Else are passed over. (VB6's own stops are known from use, not measured: that needs its IDE.) Set Next Statement goes to
+any statement of the procedure except into or out of a SyncLock and into a With from outside; a loop entered so gives error 92 at its end, as a GoTo.
+
+**Errors.** Break on Unhandled Errors: an error stops where it happens unless a procedure on the way up to the event handler (or Main) has
+an active handler; one inside a class stops at the line that called into the class. Break in Class Module: also in the class.
+Break on All Errors: every one. After it Continue runs the statement again (VB6), Step the same, and "pass" gives the error to the program
+(VB6's Alt+F5).
+
+**Threads.** One thread talks at a time, under a lock. While it is stopped every other thread waits at its next statement. A step
+belongs to its thread; when it leaves the thread's last procedure, the next statement on that thread stops (the next event, as VB6).
+
+### The conversation
+
+The debugger starts the program with `UBE_DEBUG=<name>` in its environment. Every part (the program, each DLL or control made with `-debug`)
+connects by itself at its first statement: a named pipe on Windows, a socket in a private folder on Linux. The debugger refuses other processes than
+the one it started. Messages are a length (4 bytes) and UTF-16 text: lines, their fields separated by tabs (`\t`, `\n`, `\\` inside a field).
+
+| From the program | |
+|---|---|
+| `hello` pid, size of the map, then a line for each module: name, file, first byte in the map, kind, and the lines one can stop at | answered with `map` name, or `no` |
+| `stop` reason, module, procedure, line, thread, error number, text | then it waits for commands |
+| `print` text | Debug.Print |
+| `run` | it goes on |
+
+Commands while stopped: `go`, `into`, `over`, `out`, `pass`, `end`, `next` line, `stack` thread, `threads`, `locals` frame, `open` frame expression, `do` frame text (the
+Immediate window), `value` frame expression, `watch` ..., each answered with one message.
+
+**Expressions** are read and worked out in the program by `DebugEval`, with the library's own operators on Variants. A name means: a local, a
+member of Me, something of the module, something Public of another module, a function of the language. `?` or Print shows, `a = b`
+and `Set a = b` store, a name with arguments calls; breakpoints work in what the Immediate window calls. Arguments that are variables go ByRef.
 
 ## The standard library
 

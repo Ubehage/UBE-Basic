@@ -1,0 +1,67 @@
+> start $prog
+  [error] Errors.Main, line 11: error 11, Division by zero
+> ? Err.Number; Err.Description
+  =  11 Division by zero
+> stack
+  Errors | Main | 11
+> do Zero = 2
+> go
+  Debug.Print: n = 5 
+  [error] Errors.Main, line 16: error -2147221503, a saldo cannot be negative
+> ? Err.Number, a.Saldo
+  = -2147221503    5 
+> next 17
+  next is Errors.Main, line 17
+> into
+  [step] Account.Saldo, line 23
+> go
+  Debug.Print: saldo 5 
+  Debug.Print: after 9 
+  [assert] Errors.Main, line 24
+> go
+  [stop] Errors.Main, line 27
+> ? k
+  =  6 
+> do k = 4
+> next 24
+  next is Errors.Main, line 24
+> into
+  [step] Errors.Main, line 25
+> go
+  [stop] Errors.Main, line 27
+> next 23
+  next is Errors.Main, line 23
+> go
+  [assert] Errors.Main, line 24
+> next 30
+  no: that line is in a With or SyncLock block that is not entered, or outside the one that is
+> into
+  [step] Errors.Main, line 25
+> ? n
+  =  5 
+> next 8
+  next is Errors.Main, line 8
+> next 34
+  next is Errors.Main, line 34
+> into
+  Debug.Print: end 5  27 
+  [step] Errors.Main, line 35
+> next 12
+  next is Errors.Main, line 12
+> runto Errors 27
+  Debug.Print: n = 5 
+  [error] Errors.Main, line 16: error -2147221503, a saldo cannot be negative
+> errors all
+> runto Errors 32
+  [error] Account.Saldo, line 28: error -2147221503, a saldo cannot be negative
+> next 13
+  no: that line is not a statement of the procedure
+> go
+  [error] Account.Saldo, line 28: error -2147221503, a saldo cannot be negative
+> stack
+  Account | Saldo | 28
+  Errors | Main | 16
+> errors unhandled
+> pass
+Run-time error -2147221503: a saldo cannot be negative
+  [ended] exit code 1

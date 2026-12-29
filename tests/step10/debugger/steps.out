@@ -1,0 +1,153 @@
+> break Steps 31
+> break Steps 2
+> startinto $prog
+  [step] Steps.Main, line 24
+> modules
+  Steps
+  Account
+> break Steps 25
+  that line is no statement
+> into
+  [step] Steps.Main, line 28
+> into
+  [step] Steps.Main, line 29
+> into
+  [step] Steps.Main, line 30
+> into
+  [breakpoint] Steps.Main, line 31
+> into
+  [step] Steps.Twice, line 74
+> into
+  [step] Steps.Twice, line 76
+> into
+  [step] Steps.Twice, line 77
+> locals
+  + Steps =  : Steps
+    N = 1 : Long
+    Twice = 0 : Long
+    calls = 1 : Integer
+> stack
+  Steps | Twice | 77
+  Steps | Main | 31
+> out
+  [step] Steps.Main, line 32
+> over
+  [breakpoint] Steps.Main, line 31
+> over
+  [step] Steps.Main, line 32
+> clear Steps 31
+> break Steps 50
+> go
+  [breakpoint] Steps.Main, line 50
+> into
+  [step] Steps.Main, line 51
+> into
+  [step] Steps.Main, line 52
+> clear Steps 50
+> runto Steps 59
+  [cursor] Steps.Main, line 59
+> locals
+  + Steps =  : Steps
+    i = 2 : Long
+    s = "four" : String
+    d = 4 : Double
+  + v =  : Variant/Variant(0 to 2)
+  + p =  : Point
+    c = Nothing : Collection
+    a = Nothing : Account
+    none = Nothing : Account
+  + list =  : Integer(1 to 2, 0 to 1)
+> open p
+    X = 7 : Long
+    Y = 0.5 : Double
+    Name = "abc  " : String * 5
+  + Marks =  : Integer(1 to 3)
+> open p.Marks
+    (1) = 0 : Integer
+    (2) = 22 : Integer
+    (3) = 0 : Integer
+> open list
+    (1, 0) = 0 : Integer
+    (1, 1) = 0 : Integer
+    (2, 0) = 0 : Integer
+    (2, 1) = 21 : Integer
+> open v
+    (0) = 1 : Variant/Integer
+    (1) = "two" : Variant/String
+    (2) = Null : Variant/Null
+> open Steps
+    Total = 12 : Long
+    mNames =  : String()
+  + mFixed =  : Long(0 to 2)
+  + Spot =  : Point
+    Own = 0 : Long
+> runto Steps 65
+  [cursor] Steps.Main, line 65
+> into
+  [step] Account.Deposit, line 17
+> over
+  [step] Account.Deposit, line 18
+> over
+  [step] Account.Deposit, line 19
+> stack
+  Account | Deposit | 19
+  Steps | Main | 65
+> locals
+  + Me =  : Account/Account
+    Amount = 20 : Currency
+> open Me
+    Owner = "Ann" : String
+    mSaldo = 120 : Currency
+  + mHistory =  : Currency(1 to 4)
+    mCount = 1 : Integer
+> open Me.mHistory
+    (1) = 100 : Currency
+    (2) = 0 : Currency
+    (3) = 0 : Currency
+    (4) = 0 : Currency
+> frame 1
+> locals
+  + Steps =  : Steps
+    i = 2 : Long
+    s = "four" : String
+    d = 4 : Double
+  + v =  : Variant/Variant(0 to 2)
+  + p =  : Point
+    c = Nothing : Collection
+  + a =  : Account/Account
+    none = Nothing : Account
+  + list =  : Integer(1 to 2, 0 to 1)
+> open a
+    Owner = "Ann" : String
+    mSaldo = 120 : Currency
+  + mHistory =  : Currency(1 to 4)
+    mCount = 1 : Integer
+> runto Steps 82
+  [cursor] Steps.Sum, line 82
+> into
+  [step] Steps.Sum, line 83
+> into
+  [step] Steps.Sum, line 84
+> locals
+  + Steps =  : Steps
+  + P =  : Point
+    N = 2 : Long
+    Sum = 0 : Double
+    k = 1 : Long
+> open P
+    X = 7 : Long
+    Y = 0.5 : Double
+    Name = "abc  " : String * 5
+  + Marks =  : Integer(1 to 3)
+> stack
+  Steps | Sum | 84
+  Steps | Main | 69
+> runto Steps 91
+  Debug.Print: end of four 12 
+  [cursor] Steps.Finish, line 91
+> break Steps 32
+> stack
+  Steps | Finish | 91
+  Steps | Main | 71
+> go
+  [ended] exit code 0

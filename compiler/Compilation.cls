@@ -33,6 +33,8 @@ Public IsComponent As Boolean          ' a library is made, whose Public classes
 Public LooksAtStart As Boolean         ' LookForCom: a font or picture may go to an object of another program or come from one (FarLooks)
 Public CreatesByName As Boolean        ' LookForCom: the program calls CreateObject or GetObject
 Public HasPages As Boolean             ' LookForCom: property pages can be opened (compiler/DESIGN.md "Property pages")
+Public DebugBytes As Long             ' the size of the debugger's map
+Private mDebugAt() As Long            ' and where the lines of each module start in it
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks
 Public ConsoleProgram As Boolean
 Public DefaultsTakeArgs As Boolean      ' a class of the program has a default member with parameters
@@ -1634,6 +1636,30 @@ Public Sub PlaceThreadVars(ByVal Diag As Diagnostics)
     If Not PlaceNext(off, 0, 8) Then Exit Sub
     ThreadBytes = off
 End Sub
+
+' Where the lines of each module of the program are in the debugger's map (compiler/DESIGN.md "The debugger").
+Public Sub PlaceDebug()
+    Dim i As Long
+    ReDim mDebugAt(0 To mModCount)
+    DebugBytes = 16
+    For i = 0 To mModCount - 1
+        If Debugged(i) Then
+            mDebugAt(i) = DebugBytes
+            If mMod(i).TokCount > 0 Then DebugBytes = DebugBytes + mMod(i).TokLine(mMod(i).TokCount - 1)
+            If mMod(i).CodeLines > 0 Then DebugBytes = mDebugAt(i) + mMod(i).CodeLines
+            DebugBytes = DebugBytes + 2
+        End If
+    Next
+End Sub
+
+Public Function DebugAt(ByVal M As Long) As Long
+    DebugAt = mDebugAt(M)
+End Function
+
+' The debugger sees module M: one of the program's own.
+Public Function Debugged(ByVal M As Long) As Boolean
+    Debugged = DebugBuild And Not mMod(M).IsLibrary And mMod(M).ComKind = 0
+End Function
 
 Public Property Get VarThreadAt(ByVal i As Long) As Long
     VarThreadAt = mVarThreadAt(i)

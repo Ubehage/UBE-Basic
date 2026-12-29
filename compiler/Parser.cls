@@ -1256,6 +1256,7 @@ Private Function ParseProc(ByVal isPublic As Boolean, ByVal isFriend As Boolean)
     mProcWord = endWord
     If (m.Flags(n) And PF_PROPGET) <> 0 Then mProcWord = "get"
     m.B(n) = ParseBlock("end " & endWord, "", "", "")
+    NoteEnd n
     If IsWord("end") Then
         Advance
         If Not AcceptWord(endWord) Then Fail "expected End " & endWord
@@ -1397,6 +1398,7 @@ Private Function ParseStatement() As Long
         mWithCount = mWithCount + 1
         m.B(n) = ParseBlock("end with", "", "", "")
         mWithCount = mWithCount - 1
+        NoteEnd n
         If IsWord("end") And LowAt(1) = "with" Then
             Advance
             Advance
@@ -1412,6 +1414,7 @@ Private Function ParseStatement() As Long
         bad = mFailed
         EndStatement
         m.B(n) = ParseBlock("end synclock", "", "", "")
+        NoteEnd n
         If IsWord("end") And LowAt(1) = "synclock" Then
             Advance
             Advance
@@ -1470,6 +1473,7 @@ Private Function ParseStatement() As Long
         m.A(n) = ParseExpr()
         EndStatement
         m.B(n) = ParseBlock("wend", "", "", "")
+        NoteEnd n
         ExpectWord "wend"
         ParseStatement = n
     Case "exit"
@@ -1941,6 +1945,11 @@ Private Function ParseOnGoTo() As Long
     ParseOnGoTo = n
 End Function
 
+' The line the block of the statement N ends at, for the debugger (Text3 of N).
+Private Sub NoteEnd(ByVal N As Long)
+    m.Text3(N) = CStr(TokLine())
+End Sub
+
 Private Function ParseIf() As Long
     Dim n As Long, cond As Long
     n = m.NewNode(ND_IF, TokLine())
@@ -1959,12 +1968,15 @@ Private Function ParseIf() As Long
     m.B(n) = ParseBlock("elseif", "else", "end if", "")
     If IsWord("elseif") Then
         m.C(n) = ParseIf()   ' the ElseIf chain ends at the same End If
+        m.Text3(n) = m.Text3(m.C(n))
+        m.Text3(m.C(n)) = ""
         ParseIf = n
         Exit Function
     ElseIf AcceptWord("else") Then
         EndStatement
         m.C(n) = ParseBlock("end if", "", "", "")
     End If
+    NoteEnd n
     If IsWord("end") And LowAt(1) = "if" Then
         Advance
         Advance
@@ -2039,6 +2051,7 @@ Private Sub ParseLoopBody(ByVal N As Long)
     If mFailed Then Exit Sub
     EndStatement
     m.E(N) = ParseBlock("next", "", "", "")
+    NoteEnd N
     If mNextMore And Kind() <> TK_IDENT And Not IsLead() Then
         mNextMore = False
         Fail "expected the variable of a For"
@@ -2069,6 +2082,7 @@ Private Function ParseSelect() As Long
     Do
         SkipNewlines
         If IsWord("end") And LowAt(1) = "select" Then
+            NoteEnd n
             Advance
             Advance
             Exit Do
@@ -2128,6 +2142,7 @@ Private Function ParseDo() As Long
     End If
     EndStatement
     m.B(n) = ParseBlock("loop", "", "", "")
+    NoteEnd n
     If Not AcceptWord("loop") Then Fail "expected Loop": Exit Function
     If m.A(n) = 0 Then
         If AcceptWord("while") Then

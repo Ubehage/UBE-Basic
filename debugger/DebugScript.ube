@@ -1,0 +1,9 @@
+Type=Exe
+Module=DebugScript; DebugScript.bas
+Class=ScriptRun; ScriptRun.cls
+Class=Debugger; Debugger.cls
+Module=DebugPort; DebugPort.bas
+Startup="Sub Main"
+ExeName32="DebugScript.exe"
+Name="DebugScript"
+Console=Yes

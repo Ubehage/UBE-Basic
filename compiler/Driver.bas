@@ -288,6 +288,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             Next
             If comp.HasPages Then late = late & comp.LookNames()
             late = late & comp.BoundNames()
+            If comp.DebugBuild Then late = late & "*|"          ' the debugger may ask for every member
             If comp.ComLevel = 2 Then late = late & "@|"        ' other programs may call every member of the program's objects
             names = late & classes
             If late = "" Or names = lateFor Then Exit Do
@@ -426,6 +427,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     If Diag.Count = 0 Then comp.ResolveTypes Diag
     If Diag.Count = 0 Then comp.CheckDeclarations Diag
     If Diag.Count = 0 Then comp.PlaceThreadVars Diag
+    If Debugging Then comp.PlaceDebug
     If Diag.Count = 0 Then comp.LookForLocks
     If Diag.Count = 0 Then comp.LookForCom
 End Function

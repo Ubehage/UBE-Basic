@@ -765,6 +765,18 @@ Public Function VarEachObject(ByVal V As LongLong) As LongLong
     If VarEachObject = 0 Then RaiseNumber 91
 End Function
 
+' The procedure with the record R (CodeGen.WriteDebugModule), a member of the object at P or of a standard module (0); the arguments as LateByName's.
+Public Sub LateProc(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long, ByVal Args As LongLong, ByVal N As Long, ByVal Out As LongLong)
+    Dim s As Places, k As Long
+    If N > ROOM Then RaiseNumber 450
+    For k = 0 To N - 1
+        s.A(k) = Args + 24 * k
+    Next
+    If P <> 0 Then P = StartOf(P)
+    If Kind = LK_LET Or Kind = LK_SET Then N = N - 1
+    Invoke P, R, Kind, VarPtr(s), N, 0, 0, Out, 0
+End Sub
+
 ' ---------------------------------------------------------------- CallByName
 
 ' Name in lower case, and Written as the program gives it; Args: the N arguments (Variants or references, 24 bytes each) one after the other.

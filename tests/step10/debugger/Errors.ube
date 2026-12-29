@@ -1,0 +1,6 @@
+Type=Exe
+Module=Errors; Errors.bas
+Class=Account; Account.cls
+Startup="Sub Main"
+Name="Errors"
+Console=Yes
