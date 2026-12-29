@@ -195,7 +195,7 @@ Private Function FrxTexts(ByVal Address As LongLong) As String()
         If k > 0 Then
             ReDim b(0 To k - 1)
             MemCopy VarPtr(b(0)), p + 2, k
-            t(i) = StrConv(b, vbUnicode)
+            t(i) = LettersOf(b)
         End If
         p = p + 2 + k
     Next

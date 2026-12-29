@@ -484,14 +484,54 @@ Public Function PictureData(ByVal At As LongLong) As StdPicture
     Set PictureData = PictureOf(At + 8, MemLongLong(At), 0, 0, 0)
 End Function
 
-' A text in a .frx: At has its length, and then its characters in the code page of the PC that wrote it.
+' A text in a .frx: At has its length, and then its characters (LettersOf).
 Public Function TextData(ByVal At As LongLong) As String
     Dim b() As Byte, n As LongLong
     n = MemLongLong(At)
     If n = 0 Then Exit Function
     ReDim b(0 To n - 1)
     MemCopy VarPtr(b(0)), At + 8, n
-    TextData = StrConv(b, vbUnicode)
+    TextData = LettersOf(b)
+End Function
+
+' The text of a form's file: in the code page of the PC, as VB6 writes it, or in UTF-8, as the IDE writes letters that the code page does not have.
+' A text that can be read as UTF-8 is UTF-8, as in the source files themselves.
+Public Function LettersOf(ByRef Bytes() As Byte) As String
+    Dim i As Long, n As Long, k As Long, c As Long, u As Long, most As Long, isWide As Boolean
+    most = UBound(Bytes) + 1
+    If most = 0 Then Exit Function
+    LettersOf = Space$(most)
+    Do While i < most
+        c = Bytes(i)
+        i = i + 1
+        Select Case c
+        Case Is < &H80: k = 0
+        Case &HC2 To &HDF: k = 1: c = c And 31
+        Case &HE0 To &HEF: k = 2: c = c And 15
+        Case &HF0 To &HF4: k = 3: c = c And 7
+        Case Else: GoTo Plain
+        End Select
+        If k > 0 Then isWide = True
+        If i + k > most Then GoTo Plain
+        For k = k To 1 Step -1
+            u = Bytes(i)
+            If (u And &HC0) <> &H80 Then GoTo Plain
+            c = c * 64 + (u And 63)
+            i = i + 1
+        Next
+        If c >= &H10000 Then
+            If c > &H10FFFF Then GoTo Plain
+            c = c - &H10000
+            n = n + 1
+            Mid$(LettersOf, n, 1) = ChrW$(&HD800& + c \ 1024)
+            c = &HDC00& + (c And 1023)
+        End If
+        n = n + 1
+        Mid$(LettersOf, n, 1) = ChrW$(c)
+    Loop
+    If isWide Then LettersOf = Left$(LettersOf, n): Exit Function
+Plain:
+    LettersOf = StrConv(Bytes, vbUnicode)
 End Function
 
 ' The same bytes.

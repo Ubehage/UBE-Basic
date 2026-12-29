@@ -1,0 +1,7 @@
+Type=Exe
+Form=FLetters.frm
+Module=Letters; Letters.bas
+Startup="Sub Main"
+ExeName32="Letters.exe"
+Name="LettersTest"
+Console=Yes
