@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 ' mouse means, and Selected is whether an item is checked.
 Option Explicit
 Inherits BoxList
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Private Const BOX_WIDE As Long = 15      ' the check box and the room around it
 Private Const BOX_END As Long = 13       ' where the box ends
@@ -41,6 +42,18 @@ Friend Sub Build()
     MakeBox IIf(mSorted, 2, 0) Or IIf(mWhole, 0, 256) Or IIf(mStyle = 1, 8, 0), mStyle = 1     ' LBS_SORT, LBS_NOINTEGRALHEIGHT, LBS_MULTIPLESEL
     TakeFirst
 End Sub
+
+Friend Property Get BoundValue() As Variant
+    BoundValue = ItemText(Current())
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Text = TextOfField(NewValue)
+End Property
+
+Friend Property Get ClickAlters() As Boolean
+    ClickAlters = True
+End Property
 
 Friend Property Get IsMulti() As Boolean
     IsMulti = SelectKind > 0 Or mStyle = 1

@@ -92,7 +92,7 @@ Label.BackColor -> Long -2147483633
 Label.BackStyle -> Integer 1
 Label.BorderStyle -> Integer 0
 Label.ForeColor -> Long -2147483630
-Label.DataField -> error 438 (Object doesn't support this property or method)
+Label.DataField -> String "" (len 0)
 Label.DragMode -> Integer 0
 Label.Enabled -> Boolean True
 Label.LinkItem -> error 438 (Object doesn't support this property or method)

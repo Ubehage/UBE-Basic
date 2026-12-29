@@ -1876,6 +1876,11 @@ Public Function SinkInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid A
     Next
 End Function
 
+Public Sub ComTrouble(ByVal E As LongLong)
+    Tell E
+    ErrClear
+End Sub
+
 ' The thread's error as an EXCEPINFO at E (0: the caller does not want to know).
 Private Sub Tell(ByVal E As LongLong)
     Dim n As Long, s As String

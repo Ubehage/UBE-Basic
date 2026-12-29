@@ -22,6 +22,8 @@ Public Function NewControl(ByVal ProgID As String) As Control
     Case "vb.vscrollbar": Set NewControl = New VScrollBar
     Case "vb.timer": Set NewControl = New Timer
     Case "sysinfo.sysinfo", "sysinfo.sysinfo.1", "sysinfolib.sysinfo": Set NewControl = New SysInfo
+    Case "vb.data": Set NewControl = New Data
+    Case "vb.ole": Set NewControl = New OLE
     Case "vb.shape": Set NewControl = New Shape
     Case "vb.line": Set NewControl = New Line
     Case Else

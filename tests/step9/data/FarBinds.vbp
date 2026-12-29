@@ -1,0 +1,12 @@
+Type=Exe
+Object={00000000-0000-0000-0000-000000000000}#1.0#0; UbeMeters.ocx
+Class=Cell; Cell.cls
+Class=Rows; Rows.cls
+UserControl=Giver.ctl
+Form=FarBinds.frm
+Module=FarMain; FarMain.bas
+Module=DataLog; DataLog.bas
+Startup="Sub Main"
+Name="FarBinds"
+Title="FarBinds"
+ExeName32="FarBinds.exe"

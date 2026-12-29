@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' VB6's TextBox (vb6-lang/21-controls-a.md "TextBox"): Windows' edit control.
 Option Explicit
 Inherits Control
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Change()
 ' (VB6 has none of these.) The user asks for it by key or menu; and the text was scrolled.
@@ -42,6 +43,14 @@ Friend Sub CopyFrom(ByVal Other As Control)
     mText = o.Text: mAlign = o.Alignment: mBorder = o.BorderStyle: mMulti = o.MultiLine: mBars = o.ScrollBars
     mHideSel = o.HideSelection: mLocked = o.Locked: mMax = o.MaxLength: mSecret = o.PasswordChar
 End Sub
+
+Friend Property Get BoundValue() As Variant
+    BoundValue = TextNow()
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Text = TextOfField(NewValue)
+End Property
 
 Friend Property Get OleKind() As Long
     OleKind = 1
@@ -79,7 +88,7 @@ Friend Sub LooksChanged()
 End Sub
 
 Friend Sub Notify(ByVal Code As Long)
-    If Code = 768 And Not mQuiet Then RaiseEvent Change       ' EN_CHANGE
+    If Code = 768 And Not mQuiet Then Altered: RaiseEvent Change       ' EN_CHANGE
 End Sub
 
 ' Cut, Copy, Paste, Undo: True when the program does not want it.
@@ -188,6 +197,7 @@ Public Property Let Text(ByVal NewText As String)
     mQuiet = True
     Win32.SetWindowTextW Handle, StrPtr(NewText & "")
     mQuiet = False
+    Altered
     RaiseEvent Change
 End Property
 
@@ -240,6 +250,7 @@ Public Property Let SelText(ByVal NewText As String)
     mQuiet = True
     Win32.SendMessageW Handle, 194, 1, StrPtr(NewText & "")                       ' EM_REPLACESEL
     mQuiet = False
+    Altered
     RaiseEvent Change
 End Property
 

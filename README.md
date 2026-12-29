@@ -69,7 +69,7 @@ under development: expect changes, and don't rely on it for important work yet.
 | The language: types, arrays, classes, events, error handling, files, conditional compilation | Works |
 | VB6's functions for text, numbers, dates, money, files and settings | Works |
 | Threads (`CallNew`, `SyncLock`, `PerThread`) and inline assembly (`Asm`) | Works |
-| Forms, menus, MDI, the standard controls, drawing, printing, clipboard, drag and drop | Works, except the Data and OLE controls |
+| Forms, menus, MDI, the standard controls, drawing, printing, clipboard, drag and drop | Works |
 | UserControls inside a program | Works |
 | COM on Windows: `CreateObject`, references to type libraries, events | Works |
 | ActiveX DLLs, on Linux as `.so` libraries | Works |
@@ -78,6 +78,9 @@ under development: expect changes, and don't rely on it for important work yet.
 | Using ActiveX controls on forms: 64-bit ones on Windows, UBE's own on both systems | Works |
 | Property pages, with a dialog for running programs (`ShowPropertyPages`) | Works, without the page for data formats |
 | User documents (ActiveX documents), each in a window of the program: `UserDocument1.Show` | Works |
+| Data binding: `DataSource`, `DataField`, classes and controls as data sources | Works, without `DataFormat` |
+| The Data control (Windows, with a database engine that has DAO; error 429 without one) | Works; not yet tried with the Access Database Engine |
+| The OLE container (Windows) | Works |
 | IDE and debugger | Not yet |
 | macOS | Not yet |
 

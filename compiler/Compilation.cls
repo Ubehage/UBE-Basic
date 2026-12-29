@@ -678,6 +678,7 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
                     If w <> "" Then k = head(NameHash(w))
                     Do While k <> 0
                         If nm(k) = w And (owner(k) = -1 Or owner(k) = i) Then
+                            If mm.Kind(n) = ND_PARAM Then If NamedByEvent(mm, i, n, w) Then Exit Do
                             what = "a variable"
                             If mm.Kind(n) = ND_PARAM Then
                                 what = "a parameter"
@@ -696,6 +697,39 @@ Private Sub CheckNames(ByVal Diag As Diagnostics)
         End If
     Next
 End Sub
+
+' The parameter Node of module M, called Name, is one of an event procedure, and the event itself calls it so: OLE1_ObjectMove(Left As Single, ...).
+Private Function NamedByEvent(ByVal mm As SourceModule, ByVal M As Long, ByVal Node As Long, ByVal Name As String) As Boolean
+    Dim i As Long, k As Long, n As Long, ev As String
+    For i = 0 To mProcCount - 1
+        If mProcModule(i) = M Then
+            k = mm.A(mProcNode(i))
+            Do While k <> 0 And k <> Node
+                k = mm.NextNode(k)
+            Loop
+            If k = Node Then ev = mProcName(i): Exit For
+        End If
+    Next
+    ev = Mid$(ev, InStrRev(ev, "_") + 1)
+    If ev = "" Or k = 0 Then Exit Function
+    For i = 0 To mModCount - 1
+        If mMod(i).IsClass Then
+            n = mMod(i).A(mMod(i).RootNode)
+            Do While n <> 0
+                If mMod(i).Kind(n) = ND_EVENT Then
+                    If LCase$(mMod(i).Text(n)) = ev Then
+                        k = mMod(i).A(n)
+                        Do While k <> 0
+                            If LCase$(mMod(i).Text(k)) = Name Then NamedByEvent = True: Exit Function
+                            k = mMod(i).NextNode(k)
+                        Loop
+                    End If
+                End If
+                n = mMod(i).NextNode(n)
+            Loop
+        End If
+    Next
+End Function
 
 Private Function NameHash(ByVal Name As String) As Long
     NameHash = (AscW(Name) * 7& + AscW(Right$(Name, 1)) * 31& + Len(Name)) And 255
@@ -1619,6 +1653,8 @@ Public Sub LookForCom()
                     Case "font", "stdfont", "picture", "stdpicture", "ifontdisp", "ipicturedisp", "loadpicture", "image", "icon": looks = True
                     End Select
                 End If
+                ' (the OLE container and the Data control have objects of other programs)
+                If level < 2 Then If OwnsOthers(mMod(i).TypeId(n)) Then level = 2
                 If mMod(i).Kind(n) = ND_NAME Or mMod(i).Kind(n) = ND_MEMBER Then
                     Select Case LCase$(mMod(i).Text(n))
                     Case "createobject", "getobject": level = 2: CreatesByName = True
@@ -1652,6 +1688,14 @@ Public Sub LookForCom()
     ComLevel = level
     LooksAtStart = looks And (mHasCom Or CreatesByName) And level = 2
 End Sub
+
+Private Function OwnsOthers(ByVal Ty As Long) As Boolean
+    Dim s As SourceModule
+    If IsArrayType(Ty) Then Ty = ElemType(Ty)
+    If Not IsClassType(Ty) Then Exit Function
+    Set s = mMod(Ty - TY_CLASS)
+    If s.IsLibrary Then OwnsOthers = (s.ModuleName = "OLE" Or s.ModuleName = "Data")
+End Function
 
 Private Function MayGiveObject(ByVal Ty As Long) As Boolean
     If IsArrayType(Ty) Then Ty = ElemType(Ty)
@@ -1764,6 +1808,14 @@ Public Function LookNames() As String
     Dim i As Long
     For i = 0 To mModCount - 1
         LookNames = LookNames & mMod(i).LookNames
+    Next
+End Function
+
+' The properties of UserControls that std-lib's data binding uses by name.
+Public Function BoundNames() As String
+    Dim i As Long
+    For i = 0 To mModCount - 1
+        BoundNames = BoundNames & mMod(i).BoundNames
     Next
 End Function
 
@@ -2499,6 +2551,8 @@ Private Sub AddEvent(ByVal M As Long, ByVal Node As Long, ByVal Diag As Diagnost
     p = FindEvent(M, mm.Text(Node))
     ' (a UserControl's own event may have the name of one that it gets, and that of an ActiveX control the name of one that it does not show)
     If p >= 0 Then If IsControlClass(M) Or mm.ComKind = 5 Then If Not EventIsOwn(M, p) Then p = -1
+    ' (and one of std-lib's that of a hidden one: Validate of the Data control)
+    If p >= 0 Then If EventHidden(M, p) And Not EventIsOwn(M, p) Then p = -1
     If p >= 0 Then
         Diag.Add mm.FileName, mm.NodeLine(Node), "the event " & mm.Text(Node) & " is declared twice"
         Exit Sub

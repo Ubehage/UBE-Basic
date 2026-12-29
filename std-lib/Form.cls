@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' VB6's Form (vb6-lang/20-forms.md). A form module extends it: the compiler writes @props and @make from the header of the .frm.
 Option Explicit
 Inherits Visual
+Hides DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Load()
 Public Event Unload(Cancel As Integer)
@@ -79,6 +80,7 @@ Private mOthers As LongLong       ' Runtime.OthersAtModal's
 Private mBackTo As LongLong       ' the window that was active before it was shown modally
 Private mFocused As LongLong      ' the control that has the focus, or gets it with the form
 Private mBoard As Board           ' the controls without a window, the mouse, painting
+Private mOwnMenus As Boolean      ' NegotiateMenus False
 Private mMenus As MenuBar         ' Nothing for a form without menus
 Private mTitled As Boolean        ' BorderStyle 0, but it has a menu bar: that needs a title
 Private mIcon As StdPicture
@@ -242,7 +244,14 @@ End Sub
 ' It is made: Load.
 Friend Sub Begins()
     RaiseEvent Load
+    OpenData
     If mState = 2 Then If mShowFirst Or ShowsItself Then ShowNow
+End Sub
+
+' The Data controls on it open their databases.
+Friend Sub OpenData()
+    Dim k As Long
+    If DataProc <> 0 And mState = 2 Then k = ComCall(DataProc, -1, ObjPtr(Me), 1, 0)
 End Sub
 
 Friend Property Get HostIsOpen() As Boolean
@@ -305,7 +314,7 @@ End Property
 Friend Sub TellControls()
     Dim c As Control
     mTold = True
-    If ControlProc = 0 Then Exit Sub               ' (there is no UserControl)
+    If ControlProc = 0 And DataProc = 0 Then Exit Sub               ' (there is no UserControl and no Data control)
     For Each c In mList
         c.Appear
     Next
@@ -503,6 +512,7 @@ End Sub
 Friend Function AskUnload(ByVal Mode As Integer) As Boolean
     Dim no As Integer, f As Form
     If mState <> 2 Then AskUnload = True: Exit Function
+    If DataProc <> 0 Then If ComCall(DataProc, -1, ObjPtr(Me), 2, 0) <> 0 Then Exit Function
     mState = 3
     RaiseEvent QueryUnload(no, Mode)
     If no = 0 Then
@@ -569,6 +579,7 @@ Friend Sub TearDown()
     For i = mList.Count To 1 Step -1
         Set c = mList(i)
         c.FormGone
+        c.BindEnd
         If c.ByCode Then mList.Remove i
     Next
     If back <> 0 Then If Win32.IsWindowVisible(back) <> 0 Then Win32.SetActiveWindow back
@@ -874,6 +885,7 @@ Friend Sub DropControl(ByVal Box As Control)
         If c.BoxAddress = ObjPtr(Box) Then FormError 365
     Next
     Box.Vanish
+    Box.BindEnd
     If mFocused = ObjPtr(Box) Then mFocused = 0
     For i = 1 To mList.Count
         If mList(i) Is Box Then mList.Remove i: Exit For
@@ -1691,6 +1703,12 @@ Public Property Let LinkMode(ByVal NewMode As Integer)
 End Property
 
 Friend Property Let NegotiateMenus(ByVal NewValue As Boolean)
+    mOwnMenus = Not NewValue
+End Property
+
+' An object that is active in place may put its menus into the bar: only a form with a bar has room for them.
+Friend Property Get SharesMenus() As Boolean
+    If Not mOwnMenus And Not mMenus Is Nothing Then SharesMenus = mMenus.IsSeen
 End Property
 
 Public Property Get WhatsThisButton() As Boolean

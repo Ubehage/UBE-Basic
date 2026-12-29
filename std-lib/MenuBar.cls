@@ -77,6 +77,16 @@ Public Property Get ListHandle() As LongLong
 End Property
 
 ' The menu Handle opens: Click of what it belongs to, which may still change its items.
+Friend Function Has(ByVal Handle As LongLong) As Boolean
+    Dim i As Long, m As Menu
+    For i = 0 To mCount - 1
+        If mItems(i) <> 0 Then
+            Set m = ControlAt(mItems(i))
+            If Not m.Row Is Nothing Then If m.Row.Handle = Handle Then Has = True: Exit Function
+        End If
+    Next
+End Function
+
 Public Sub Opening(ByVal Handle As LongLong)
     Dim i As Long, m As Menu
     For i = 0 To mCount - 1

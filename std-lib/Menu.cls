@@ -24,6 +24,7 @@ Private mChecked As Boolean
 Private mKeys As Long             ' Shortcut
 Private mWindows As Boolean       ' WindowList
 Private mId As Long               ' its number in the form's MenuBar
+Private mPlaceAmong As Long       ' NegotiatePosition
 Private mRow As MenuRow           ' the items under it, or Nothing
 
 Friend Sub Reset()
@@ -237,6 +238,12 @@ Friend Property Let WindowList(ByVal NewValue As Boolean)
 End Property
 
 Friend Property Let NegotiatePosition(ByVal NewPlace As Long)
+    mPlaceAmong = NewPlace
+End Property
+
+' Where it stands among the menus of an object that is active in place on its form: 0 nowhere, 1 left, 2 in the middle, 3 right.
+Friend Property Get PlaceAmong() As Long
+    PlaceAmong = mPlaceAmong
 End Property
 
 ' The keys of a shortcut as the menu shows them.

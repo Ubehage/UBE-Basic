@@ -961,8 +961,29 @@ Private Sub WriteHost(ByVal T As Long)
     Set mForward = Nothing
     all.Append "Friend Function [@about]() As String" & vbLf & "[@about] = """ & mType(T).Guid & "|" & mLibFile(mTypeLib(T)) & "|" & _
         mLib(mTypeLib(T)).LibName & "." & mType(T).Name & """" & vbLf & "End Function" & vbLf & s
+    s = BindablesOf(d)
+    If s <> "" Then all.Append "Friend Function [@binds]() As String" & vbLf & "[@binds] = """ & s & """" & vbLf & "End Function" & vbLf
     AddOut mType(T).Name & "@", all.ToText(), T, mTypeLib(T)
     mOutHost(mOutCount - 1) = True
+End Sub
+
+' The properties of interface T that can show a field of a record, the default one first: "name|name|".
+Private Function BindablesOf(ByVal T As Long) As String
+    Dim f() As TlbFunc, p() As TlbParam, v() As TlbVar, i As Long
+    If T < 0 Then Exit Function
+    mLib(mTypeLib(T)).ReadParts T - mLibFirst(mTypeLib(T)), mType(T), f, p, v
+    For i = 0 To mType(T).FuncCount - 1
+        If f(i).Invoke = 2 Then OneBindable f(i).Name, f(i).Flags, BindablesOf
+    Next
+    For i = 0 To mType(T).VarCount - 1
+        If v(i).Kind = 3 Then OneBindable v(i).Name, v(i).Flags, BindablesOf
+    Next
+End Function
+
+' (FUNCFLAG_FBINDABLE is 4, FUNCFLAG_FDEFAULTBIND &H20.)
+Private Sub OneBindable(ByVal Name As String, ByVal Flags As Long, ByRef Names As String)
+    If (Flags And 4) = 0 Or InStr(1, "|" & Names, "|" & Name & "|", vbTextCompare) > 0 Then Exit Sub
+    If (Flags And &H20) <> 0 Then Names = Name & "|" & Names Else Names = Names & Name & "|"
 End Sub
 
 ' The component's own library: of every class the functions for others and a class that calls an object of others, and what ComServer wrote.

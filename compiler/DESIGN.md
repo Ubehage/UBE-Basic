@@ -1266,6 +1266,57 @@ exists any more: each document runs in a window of the program, the same on both
 - **Menus** of a document are in its window while it is seen: the frame answers `HasMenus`, `Shortcut` and `BarShown` with the document's.
 - **Tested** in `tests/step9/documents`.
 
+## Data binding
+
+`DataSource`, `DataField`, `DataMember` and `DataChanged` of a control, and the `DataBindings` of a UserControl or ActiveX control. What VB6 does is in
+`vb6-lang/23-components.md`.
+
+- **DataBinding.cls:** one object for each property that shows a field. A control without a field has none. `FormData.BindProc` and `DataProc` are the
+  hooks through which controls and forms tell what happens; the first DataBinding and the first Data control set them, so other programs hold nothing.
+- **Feed.cls:** records whose current one is shown. It holds its DataBindings by address, and they hold it. `Feeds.FeedOf` makes one of a Data control,
+  an ADO Recordset, or what a data source gives.
+- **Writing back:** when the record moves, not when the focus does. DataChanged = False drops the change. The program's own recordsets
+  tell nothing by themselves: after each message and each DoEvents the Feed looks whether the record is another one.
+- **The program's classes:** the compiler lets a class with DataSourceBehavior or DataBindingBehavior extend `DataSourceClass`, `DataBoundClass` or
+  `BoundClass`; `SourcePart` keeps the DataMembers and what GetDataMember gave. A UserControl has the same through `UserControl.cls`.
+- **ActiveX controls** (`HostBinds.bas`): the type information names the bindable properties, IPropertyNotifySink tells of changes.
+- **Not yet:** DataFormat (the compiler warns; the field is shown as CStr writes it), OLE DB providers.
+- **Tested** in `tests/step9/data`.
+
+## The Data control
+
+`Data.cls` is the four buttons and the properties, `DataSet.cls` the recordset. What VB6 does is in `vb6-lang/22-controls-b.md`; it was measured with
+m79 and m164.
+
+- **The engine** is DAO, made by its name `DAO.DBEngine.120`. Where that is not, also on Linux, every open gives error 429: from code as an
+  error, at the start through the Error event.
+- **Data1.Recordset** (`DataSets.bas`) is an object with the table that DAO describes for its Recordset. Each member calls the same one of DAO's object.
+  Those that leave or change the record go between `DataSet.Before` (Validate, writing back) and `After` (the controls, Reposition), so moving by code and
+  by the buttons give the same events. DAO's object must know that interface; one that does not is only used by names.
+- **Not as VB6:** a move that Validate changed to another one also gives Reposition; at BOF and EOF the controls are empty after a button too; DAO's own
+  error number comes for a missing table.
+- **Tested** in `tests/step9/data`, with the DAO 3.6 that is part of Windows, in a process of its own. The Access Database Engine has not been tried.
+
+## The OLE container
+
+`OLE.cls` is the control, the same source on both systems. `win-lib/OleBox.bas` is all that calls OLE; the one in `lin-lib` says that there is none, and
+operations give error 429. What VB6 does is in `vb6-lang/22-controls-b.md` (m165, m166).
+
+- **COM:** a program with a variable of the class OLE or Data has COM (`Compilation.OwnsOthers`), as those hold objects of other programs.
+- **The site** is one block with IOleClientSite, IAdviseSink, IOleInPlaceSite and IOleInPlaceFrame. It has its own count, and outlives the control when the
+  object still holds it. What the sink hears becomes Updated at the next message, not in the middle of the server's work.
+- **Drawing:** OleDraw, or a metafile for `Picture`. While the object is open in its own window the control is hatched.
+- **In place:** the object's window is a child of the control. The form's menus with a NegotiatePosition are put together with the object's
+  (`BfMenus`). `OleBox.GuestMenu` sends the messages of the object's menus to its window: with OleSetMenuDescriptor
+  the commands came to the form. Toolbars of the object are refused. `BoxKey` lets the object take keys first, as `HostKey` does for ActiveX controls.
+- **Files:** SaveToFile writes 32 bytes (32, the size, the times of making and saving, 0, 0) and a compound file, as VB6. The `.frx` has 24 bytes: 32-bit
+  size at 2, the two times at 6 and 14. ReadFromFile knows both, a compound file alone and OLE 1's stream. A bound field gets what Access writes: a head
+  with the class (15 1C ...) and OLE 1's stream.
+- **Names of parameters:** VB6 calls those of ObjectMove Left, Top, Width and Height. A parameter of an event procedure may have the name that the event
+  gives it, also when that is a function (`Compilation.NamedByEvent`).
+- **Not as VB6:** where OLETypeAllowed forbids an object there is error 31032 or 31024 instead of a message box.
+- **Tested** in `tests/step9/olebox`.
+
 ## Inheritance
 
 VB6's forms and controls extend classes of its own. UBE's do the same, so the compiler knows inheritance. It is internal: a std-lib
@@ -1412,7 +1463,8 @@ What a form does is fixed in vb6-lang `20` to `22`; what names mean inside a for
   8. Components (`23`), type libraries. UserControls inside a program with AsyncRead, PropertyBag, Hyperlink and Licenses are done (see
      "UserControls"; `tests/step9/usercontrol`, m80 to m83 and m158 to m160), and so are using type libraries ("References") and the
      ActiveX DLL on both systems ("Components"), ActiveX EXE, making OCX ("ActiveX controls") and
-     hosting them ("Hosting ActiveX controls"), property pages ("Property pages") and user documents ("User documents"). Next: the Data and OLE controls.
+     hosting them ("Hosting ActiveX controls"), property pages ("Property pages"), user documents ("User documents"), "Data binding",
+     "The Data control" and "The OLE container".
 
 ### Waiting for another process
 

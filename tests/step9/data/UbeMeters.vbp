@@ -1,0 +1,9 @@
+Type=Control
+UserControl=Meter.ctl
+Startup="(None)"
+ExeName32="UbeMeters.ocx"
+Name="UbeMeters"
+Description="UBE test controls that show fields"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

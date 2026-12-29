@@ -136,14 +136,14 @@ VB.FileListBox -> String ", Visible False, Enabled True, TabIndex 28, place 0 0 
 VB.Shape -> String ", Visible False, place 0 0 1200 480, Tag , in FArr" (len 50)
 VB.Line -> String ", Visible False, Tag , in FArr" (len 30)
 VB.Image -> String ", Visible False, Enabled True, place 0 0 1200 480, Tag , in FArr" (len 64)
-VB.Data -> String "" (len 0)
-VB.OLE -> String "" (len 0)
+VB.Data -> String ", Visible False, Enabled True, place 0 0 1140 240, Tag , in FArr" (len 64)
+VB.OLE -> String ", Visible False, Enabled True, TabIndex 29, place 0 0 3000 1125, Tag , in FArr" (len 78)
 Controls("Dyn") -> String "Dyn" (len 3)
 FArr!Dyn -> String "Dyn" (len 3)
-Controls.Remove "Dyn" -> Long 35
+Controls.Remove "Dyn" -> Long 37
 again -> error 730 (Control 'Dyn' not found)
 Remove "Plain" -> error 729 (Controls.Remove can only remove controls added with Controls.Add)
-Remove an object -> Long 34
+Remove an object -> Long 36
 Remove 0 -> error 729 (Controls.Remove can only remove controls added with Controls.Add)
 Remove an array -> error 729 (Controls.Remove can only remove controls added with Controls.Add)
 events:  -> Empty

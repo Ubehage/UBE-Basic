@@ -14,7 +14,7 @@ Inherits UserControl
 Hides InitProperties ReadProperties WriteProperties Show Hide EnterFocus ExitFocus AccessKeyPress AmbientChanged HitTest
 Hides AsyncReadProgress AsyncReadComplete Resize Extender Ambient Parent ContainedControls ParentControls PropertyPages EventsFrozen Size
 Hides BorderStyle AccessKeys BackStyle MaskColor MaskPicture ClipBehavior HitBehavior AsyncRead CancelAsyncRead Hyperlink PropertyChanged
-Hides CanPropertyChange
+Hides CanPropertyChange GetDataMember DataMembers DataMemberChanged
 Shows Caption HelpContextID
 
 Public Event SelectionChanged()

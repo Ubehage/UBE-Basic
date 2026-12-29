@@ -103,6 +103,7 @@ End Sub
 ' Handles waiting messages and lets other programs run; the number of visible forms.
 Public Function DoEvents() As Integer
     SysDoEvents
+    If FormMessage <> 0 Then ObjDefault FormMessage, 0, 0
     DoEvents = VisibleForms
 End Function
 

@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits Windowless
 Hides OLEDragMode
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Change()
 
@@ -33,6 +34,14 @@ Friend Sub CopyFrom(ByVal Other As Control)
     Set o = Other
     mCaption = o.Caption: mAlign = o.Alignment: mAuto = o.AutoSize: mWrap = o.WordWrap: mSolid = o.BackStyle: mBorder = o.BorderStyle: mAccess = o.UseMnemonic
 End Sub
+
+Friend Property Get BoundValue() As Variant
+    BoundValue = mCaption
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Caption = TextOfField(NewValue)
+End Property
 
 Friend Function AccessText() As String
     If mAccess Then AccessText = mCaption
@@ -118,7 +127,7 @@ Public Property Let Caption(ByVal NewCaption As String)
     If NewCaption = mCaption Then Exit Property
     mCaption = NewCaption
     LooksChanged
-    If Not IsRaw Then RaiseEvent Change
+    If Not IsRaw Then Altered: RaiseEvent Change
 End Property
 
 Public Property Get Alignment() As Integer

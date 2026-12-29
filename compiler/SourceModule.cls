@@ -34,6 +34,7 @@ Public DefaultField As String     ' a class's variable marked as its default mem
 Public FormKind As String         ' of a form: the class of std-lib that it extends (Form, MDIForm, UserControl, PropertyPage, UserDocument), else ""
 Public PageNames As String        ' of a UserControl: its property pages, with | between them
 Public LookNames As String        ' and its properties that the standard pages use, by name: in small letters, with | after each
+Public BoundNames As String       ' and those that can show a field of a record, in the same way
 Public FormData As FormFile       ' of a form: what its header has in .frx files
 Public CodeLines As Long          ' of a form: the lines of its file; those after them were made from its header (FormFile)
 Public ComKind As Long           ' written from a type library (ComTypes): 1 its constants, Types and functions, 2 one of its classes, 3 what a class of the program implements;
@@ -138,6 +139,28 @@ Public Function TakeOuter(ByVal Control As String) As String
     For k = 0 To 15: mMadeLine(k) = 1: Next
     TakeOuter = vbLf & "Inherits [~VBControlExtender]" & vbLf & "Friend Function [@inner]() As [~UserControl]" & vbLf & _
         "Set [@inner] = New [" & Control & "]" & vbLf & "End Function" & vbLf
+End Function
+
+' A class module with DataSourceBehavior or DataBindingBehavior in its header extends one of std-lib's that has what these add (std-lib/BoundClass.cls).
+' Text: its file; the result is the source to compile.
+Public Function TakeBehaviors(ByVal Text As String) As String
+    Dim lines() As String, i As Long, w As String, gives As Boolean, binds As Boolean, k As Long
+    TakeBehaviors = Text
+    If InStr(1, Left$(Text, 1000), "Data", vbTextCompare) = 0 Then Exit Function
+    lines = Split(Replace(Left$(Text, 1000), vbCr, ""), vbLf)
+    For i = 0 To UBound(lines)
+        w = UCase$(Replace(Replace(lines(i), " ", ""), vbTab, ""))
+        If w = "END" Then Exit For
+        If w Like "DATASOURCEBEHAVIOR=[1-9]*" Then gives = True
+        If w Like "DATABINDINGBEHAVIOR=[1-9]*" Then binds = True
+    Next
+    If i > UBound(lines) Or Not (gives Or binds) Then Exit Function
+    FormKind = "Class"
+    If Right$(Text, 1) <> vbLf Then Text = Text & vbCrLf
+    CodeLines = Len(Text) - Len(Replace(Text, vbLf, ""))
+    ReDim mMadeLine(0 To 1)
+    mMadeLine(0) = 1: mMadeLine(1) = 1
+    TakeBehaviors = Text & "Inherits [~" & IIf(gives And binds, "BoundClass", IIf(gives, "DataSourceClass", "DataBoundClass")) & "]" & vbCrLf
 End Function
 
 ' The line of the file that line LineNo of the source stands for.

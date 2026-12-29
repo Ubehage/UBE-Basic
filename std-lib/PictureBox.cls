@@ -12,6 +12,7 @@ Option Explicit
 Inherits Control
 Shows ScaleMode ScaleLeft ScaleTop ScaleWidth ScaleHeight ScaleX ScaleY Scale CurrentX CurrentY DrawMode DrawStyle DrawWidth FillStyle FillColor
 Shows FontTransparent AutoRedraw HasDC hDC Line Circle PSet Point Cls [@Print] TextWidth TextHeight Picture Image PaintPicture
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Change()
 Public Event Paint()
@@ -100,6 +101,14 @@ Friend Property Set OlePicture(ByVal NewPicture As StdPicture)
     Set Picture = NewPicture
 End Property
 
+Friend Property Get BoundValue() As Variant
+    BoundValue = FieldOfPicture(Picture)
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Set Picture = PictureOfField(NewValue)
+End Property
+
 Friend Property Get IsContainer() As Boolean
     IsContainer = True
 End Property
@@ -123,6 +132,7 @@ Friend Sub PictureSet()
     If IsRaw Then Exit Sub
     If mAuto Then Fit
     If Handle <> 0 Then Win32.UpdateWindow Handle              ' (it is seen, and Paint comes, before Change)
+    Altered
     RaiseEvent Change
 End Sub
 

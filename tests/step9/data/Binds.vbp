@@ -1,0 +1,14 @@
+Type=Exe
+Class=Cell; Cell.cls
+Class=Rows; Rows.cls
+Class=People; People.cls
+Class=Person; Person.cls
+UserControl=Giver.ctl
+UserControl=Meter.ctl
+Form=Binds.frm
+Module=BindMain; BindMain.bas
+Module=DataLog; DataLog.bas
+Startup="Sub Main"
+Name="Binding"
+Title="Binds"
+ExeName32="Binds.exe"

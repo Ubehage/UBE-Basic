@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' VB6's ComboBox (vb6-lang/21-controls-a.md "ComboBox").
 Option Explicit
 Inherits DropList
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Change()
 Public Event DropDown()
@@ -48,6 +49,22 @@ Friend Sub Build()
     If mLocked Then ShowLocked
 End Sub
 
+Friend Property Get BoundValue() As Variant
+    BoundValue = TextNow()
+End Property
+
+' (With Style 2 a text that is no item shows none.)
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Dim i As Long
+    If mStyle <> 2 Or Handle = 0 Then Text = TextOfField(NewValue): Exit Property
+    i = FindItem(TextOfField(NewValue))
+    If i <> Current() Then MakeCurrent i: RaiseClick
+End Property
+
+Friend Property Get ClickAlters() As Boolean
+    ClickAlters = True
+End Property
+
 Friend Property Get OleKind() As Long
     OleKind = 3
 End Property
@@ -83,6 +100,7 @@ Friend Sub RaiseDropDown()
 End Sub
 
 Friend Sub RaiseChange()
+    Altered
     RaiseEvent Change
 End Sub
 

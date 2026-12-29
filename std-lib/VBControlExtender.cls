@@ -29,6 +29,83 @@ Private mCancel As Boolean
 Private mThick As Boolean         ' Ambient.DisplayAsDefault
 Private mAlign As Long
 Private mRank As Long
+Private mBinds As DataBindings
+Private mBindField As String      ' DataField, DataSource and DataMember in the .frm
+Private mBindSource As String
+Private mBindMember As String
+
+' ---------------------------------------------------------------- data binding
+
+' The bindable properties, "name|name", the default one first; a UserControl has them from its .ctl, one of another program from its library.
+Friend Function BindNames() As String
+    BindNames = mInside.BindNames
+End Function
+
+Friend Function AllBindings() As DataBindings
+    If mBinds Is Nothing Then
+        Set mBinds = New DataBindings
+        mBinds.Start ObjPtr(Me), BindNames()
+    End If
+    Set AllBindings = mBinds
+End Function
+
+Friend Function MakeBound() As DataBinding
+    If AllBindings.Count = 0 Then RaiseNumber 438
+    Set MakeBound = AllBindings.Item(1)
+End Function
+
+Friend Property Get Bound() As DataBinding
+    If mBinds Is Nothing Then Exit Property
+    If mBinds.Count > 0 Then Set Bound = mBinds.Item(1)
+End Property
+
+Friend Sub Unbind()
+    If mBinds Is Nothing Then Exit Sub
+    mBinds.Leave
+    Set mBinds = Nothing
+End Sub
+
+Friend Sub BindAs(ByVal Other As Visual)
+    Dim o As VBControlExtender
+    Set o = Other
+    If o.IsBound Then AllBindings.CopyOf o.AllBindings
+End Sub
+
+Friend Property Get IsBound() As Boolean
+    IsBound = Not mBinds Is Nothing
+End Property
+
+Friend Sub PropertyAltered(ByVal Name As String)
+    Dim b As DataBinding
+    If mBinds Is Nothing Then Exit Sub
+    Set b = mBinds.Named(Name)
+    If Not b Is Nothing Then b.Altered
+End Sub
+
+' (A name in the .frm: the properties are known once the control inside is there.)
+Friend Sub JoinSource(ByVal On1 As Form)
+    If mBindField <> "" Or mBindSource <> "" Then
+        If AllBindings.Count > 0 Then MakeBound.DataMember = mBindMember: MakeBound.DataSourceName = mBindSource: MakeBound.DataField = mBindField
+    End If
+    If Not mBinds Is Nothing Then mBinds.Join On1
+End Sub
+
+Friend Function FeedFor(ByVal Member As String) As Feed
+    Set FeedFor = FeedOf(Me, Member)
+End Function
+
+Friend Sub BindFirst(ByVal Name As String, ByVal Value As String)
+    Select Case Name
+    Case "DataField": mBindField = Value
+    Case "DataSource": mBindSource = Value
+    Case "DataMember": mBindMember = Value
+    End Select
+End Sub
+
+Public Property Get DataBindings() As DataBindings
+    Ready
+    Set DataBindings = AllBindings()
+End Property
 
 ' ---------------------------------------------------------------- for std-lib: its life
 
@@ -44,6 +121,7 @@ Friend Sub ResetExtender()
     ResetShared vbButtonText, vbButtonFace
     Set mInside = Nothing
     Set mKept = New PropertyBag
+    mBindField = "": mBindSource = "": mBindMember = ""
     mNew = False: mTold = False: mDefault = False: mCancel = False: mThick = False: mAlign = 0: mRank = 0
     MakeInside = AddressOf Components.InsideNeeded
     ControlProc = AddressOf Components.ControlMessage
@@ -105,6 +183,8 @@ Friend Sub SettleInside()
     Dim c As UserControl
     Set c = mInside
     If mNew Then c.RaiseInit Else c.RaiseRead mKept
+    If Handle = 0 Then Exit Sub
+    c.OpenData
     If Handle = 0 Then Exit Sub
     c.SizeFirst
     If Handle = 0 Or Not OwnShown Or c.InvisibleAtRuntime Then Exit Sub

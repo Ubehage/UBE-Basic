@@ -71,6 +71,7 @@ Private WithEvents mFont As StdFont
 Private mSurface As Canvas        ' what is drawn on it, from the first use on
 Private mMouseIcon As StdPicture
 Private mDrops As Long            ' OLEDropMode
+Private mBound As DataBinding     ' Nothing: it shows no field of a record
 
 Private Sub Class_Terminate()
     If mBrush <> 0 Then Win32.DeleteObject mBrush
@@ -88,6 +89,7 @@ Friend Sub ResetShared(ByVal ForeColor As Long, ByVal BackColor As Long)
     Set mFont = New StdFont
     Set mMouseIcon = Nothing
     mDrops = 0
+    BindEnd
 End Sub
 
 ' The same from another one (Load of a control array's element).
@@ -100,7 +102,116 @@ Friend Sub CopyShared(ByVal Other As Visual)
     mFont.Take Other.OwnFont
     Set mMouseIcon = Other.IconNow
     mDrops = Other.OLEDropMode
+    If BindProc <> 0 Then BindSays 2, ObjPtr(Other)
 End Sub
+
+' ---------------------------------------------------------------- data binding (compiler/DESIGN.md "Data binding")
+
+' It shows no field any more: it begins anew, or is gone.
+Friend Sub BindEnd()
+    If BindProc <> 0 Then BindSays 4, 0
+End Sub
+
+Private Sub BindSays(ByVal What As Long, ByVal Other As LongLong)
+    Dim k As Long
+    k = ComCall(BindProc, -1, ObjPtr(Me), What, Other)
+End Sub
+
+Friend Property Get Bound() As DataBinding
+    Set Bound = mBound
+End Property
+
+Friend Function MakeBound() As DataBinding
+    If mBound Is Nothing Then Set mBound = New DataBinding: mBound.Start ObjPtr(Me), ""
+    Set MakeBound = mBound
+End Function
+
+Friend Sub Unbind()
+    If mBound Is Nothing Then Exit Sub
+    mBound.Leave
+    Set mBound = Nothing
+End Sub
+
+' It shows the same field as Other, the first element of its array.
+Friend Sub BindAs(ByVal Other As Visual)
+    If Not Other.Bound Is Nothing Then MakeBound.CopyOf Other.Bound
+End Sub
+
+Friend Sub JoinSource(ByVal On1 As Form)
+    If Not mBound Is Nothing Then mBound.Join On1
+End Sub
+
+' The records that it gives, Nothing: it is no source.
+Friend Function FeedFor(ByVal Member As String) As Feed
+End Function
+
+' The value that shows the field: Empty for no record, Null for a field without one.
+Friend Property Get BoundValue() As Variant
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+End Property
+
+' A Click means that this value is another one.
+Friend Property Get ClickAlters() As Boolean
+End Property
+
+Friend Sub PropertyAltered(ByVal Name As String)
+End Sub
+
+Friend Sub Altered()
+    If BindProc <> 0 Then BindSays 0, 0
+End Sub
+
+' (Of the .frm.)
+Friend Property Let DataSourceName(ByVal NewName As String)
+    MakeBound.DataSourceName = NewName
+End Property
+
+Public Property Get DataSource() As Object
+    Ready
+    If Not Bound Is Nothing Then Set DataSource = Bound.DataSource
+End Property
+
+Public Property Set DataSource(ByVal NewSource As Object)
+    Ready
+    If Not NewSource Is Nothing Or Not Bound Is Nothing Then Set MakeBound.DataSource = NewSource
+End Property
+
+Public Property Get DataField() As String
+    Ready
+    If Not Bound Is Nothing Then DataField = Bound.DataField
+End Property
+
+Public Property Let DataField(ByVal NewField As String)
+    Ready
+    If NewField <> "" Or Not Bound Is Nothing Then MakeBound.DataField = NewField
+End Property
+
+Public Property Get DataMember() As String
+    Ready
+    If Not Bound Is Nothing Then DataMember = Bound.DataMember
+End Property
+
+Public Property Let DataMember(ByVal NewMember As String)
+    Ready
+    If NewMember <> "" Or Not Bound Is Nothing Then MakeBound.DataMember = NewMember
+End Property
+
+' The user or the program changed the value: it is written when another record becomes the current one.
+Public Property Get DataChanged() As Boolean
+    Ready
+    If Not Bound Is Nothing Then DataChanged = Bound.DataChanged
+End Property
+
+Public Property Let DataChanged(ByVal NewChanged As Boolean)
+    Ready
+    If Not Bound Is Nothing Then Bound.DataChanged = NewChanged
+End Property
+
+Public Property Get DataFormat() As Object
+    Ready
+End Property
 
 ' A control without a window that stood on it is gone.
 Friend Sub BoxGone(ByVal Address As LongLong)
@@ -370,6 +481,7 @@ Friend Sub DropBrush()
 End Sub
 
 Friend Sub RaiseClick()
+    If BindProc <> 0 Then BindSays 1, 0
     RaiseEvent Click
 End Sub
 

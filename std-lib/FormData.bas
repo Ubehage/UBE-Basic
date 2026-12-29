@@ -28,7 +28,14 @@ Public DownloadProc As LongLong           ' Downloads.DownloadsHere, from the fi
 Public ControlProc As LongLong            ' Components.ControlMessage, from the first UserControl on
 Public CarryProc As LongLong              ' Carriers.CarryFocus, from the first ActiveX control on that others have
 Public Carried As Long                    ' how many of those there are
+Public BindProc As LongLong               ' Feeds.BindTell, from the first control on that shows a field of a record
+Public NoteProc As LongLong               ' HostBinds.NoteEnd, from the first ActiveX control on that shows a field
+Public DataProc As LongLong               ' Feeds.DataTell, from the first Data control on
 Public HostProc As LongLong               ' Hosts.HostKey, from the first ActiveX control on a form on
+Public MenuFrame As LongLong              ' the form that has menus of the object of an OLE container now, and
+Public MenuProc As LongLong               ' OleBox.GuestMenu, which looks for messages that are for those, and
+Public MenuResult As LongLong             ' what it answers
+Public BoxProc As LongLong                ' OleBox.BoxKey, from the first OLE container on that has had an object
 Public AccessNow As Long                  ' the letter of Control.AccessPressed
 Private mPath() As LongLong               ' the UserControls that mFocus is in (VBControlExtender), the outermost first
 Private mPathCount As Long
@@ -161,6 +168,11 @@ Public Function IconOrNone(ByVal Icon As StdPicture) As StdPicture
 End Function
 
 ' The errors that only forms and controls give, with their texts.
+' The text that shows the value of a field: none for no value, and for bytes.
+Public Function TextOfField(ByVal Value As Variant) As String
+    If Not (IsNull(Value) Or IsArray(Value)) Then TextOfField = CStr(Value)
+End Function
+
 Public Sub FormError(ByVal Number As Long, Optional ByVal Name As String)
     Dim s As String
     Select Case Number
@@ -386,6 +398,9 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
     If OleProc <> 0 Then
         If Msg = 513 Or Msg = 2 Then If Win32.CallWindowProcW(OleProc, hWnd, Msg, W, L) <> 0 Then Exit Function      ' (2: WM_DESTROY)
     End If
+    If MenuFrame <> 0 Then
+        If hWnd = MenuFrame Then If Win32.CallWindowProcW(MenuProc, hWnd, Msg, W, L) <> 0 Then WindowProc = MenuResult: Exit Function
+    End If
     Set v = VisualOf(hWnd)
     If v Is Nothing Then
         If hWnd = MainWindow And MainWindow <> 0 Then
@@ -469,10 +484,14 @@ Public Sub NextMessage()
     End If
 End Sub
 
-' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first).
+' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first). Msg 0: DoEvents is done.
 Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
     Dim k As Long
     If GuiThread = Win32.GetCurrentThreadId() Then
+        If Msg = 0 Then
+            If DataProc <> 0 Then k = ComCall(DataProc, -1, 0, 3, 0)
+            Exit Function
+        End If
         If Not KeyDone(Msg) Then
             Win32.TranslateMessage Msg
             Win32.DispatchMessageW Msg
@@ -481,9 +500,11 @@ Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As 
         Select Case MemLong(Msg + 8)
         Case 256 To 265, 512 To 526, 577 To 590
             If HostProc <> 0 Then k = ComCall(HostProc, -1, 0, 0)
+            If BoxProc <> 0 Then k = ComCall(BoxProc, -1, 0, 0)
             FocusMoves
         End Select
-    Else
+        If DataProc <> 0 Then k = ComCall(DataProc, -1, 0, 3, 0)
+    ElseIf Msg <> 0 Then
         Win32.TranslateMessage Msg
         Win32.DispatchMessageW Msg
     End If
@@ -494,6 +515,7 @@ Public Function KeyGiven(ByVal Msg As LongLong) As Boolean
     Dim k As Long
     KeyGiven = KeyDone(Msg)
     If HostProc <> 0 Then k = ComCall(HostProc, -1, 0, 0)
+    If BoxProc <> 0 Then k = ComCall(BoxProc, -1, 0, 0)
     FocusMoves
 End Function
 
@@ -502,6 +524,7 @@ Private Function KeyDone(ByVal Msg As LongLong) As Boolean
     Dim h As LongLong
     h = MemLongLong(Msg)
     If HostProc <> 0 Then If ComCall(HostProc, -1, Msg, VarPtr(h)) <> 0 Then KeyDone = True: Exit Function
+    If BoxProc <> 0 Then If ComCall(BoxProc, -1, Msg, VarPtr(h)) <> 0 Then KeyDone = True: Exit Function
     KeyDone = KeyTaken(Msg, h, MemLong(Msg + 8), MemLongLong(Msg + 16))
 End Function
 

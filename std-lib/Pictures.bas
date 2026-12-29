@@ -490,6 +490,25 @@ Public Function DataBytes(ByVal At As LongLong) As Variant
     DataBytes = b
 End Function
 
+' The picture that a field of a database holds: the bytes of a picture file; and those of a picture.
+Public Function PictureOfField(ByVal Value As Variant) As StdPicture
+    Dim b() As Byte
+    If VarType(Value) = vbArray + vbByte Then
+        b = Value
+        On Error GoTo None
+        If UBound(b) >= 0 Then Set PictureOfField = PictureOf(VarPtr(b(0)), UBound(b) + 1, 0, 0, 0): Exit Function
+    End If
+None:
+    Set PictureOfField = NoPicture()
+End Function
+
+Public Function FieldOfPicture(ByVal Shown As StdPicture) As Variant
+    Dim b() As Byte
+    If Shown.IsEmpty Then FieldOfPicture = Null: Exit Function
+    Shown.FileBytes b
+    FieldOfPicture = b
+End Function
+
 Public Function NoPicture() As StdPicture
     Set NoPicture = PictureOf(0, 0, 0, 0, 0)
 End Function

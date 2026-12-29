@@ -12,7 +12,7 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits UserControl
 Hides AccessKeyPress AmbientChanged HitTest Extender Ambient ContainedControls ParentControls PropertyPages EventsFrozen Size
-Hides BorderStyle AccessKeys BackStyle MaskColor MaskPicture ClipBehavior HitBehavior CanPropertyChange
+Hides BorderStyle AccessKeys BackStyle MaskColor MaskPicture ClipBehavior HitBehavior CanPropertyChange GetDataMember DataMembers DataMemberChanged
 Shows Show PrintForm
 
 Public Event Scroll()

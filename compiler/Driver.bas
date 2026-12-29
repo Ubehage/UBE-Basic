@@ -287,6 +287,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
                 If comp.ClassWanted(i) Then classes = classes + 1
             Next
             If comp.HasPages Then late = late & comp.LookNames()
+            late = late & comp.BoundNames()
             If comp.ComLevel = 2 Then late = late & "@|"        ' other programs may call every member of the program's objects
             names = late & classes
             If late = "" Or names = lateFor Then Exit Do
@@ -620,6 +621,7 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
         sm.Predeclared = ff.Predeclared
         sm.PageNames = ff.PageNames
         sm.LookNames = ff.LookNames
+        sm.BoundNames = ff.BoundNames
         If ff.IsControl And Proj.OffersControls Then
             sm.Exposed = ff.Exposed
             sm.NotCreatable = ff.NotCreatable
@@ -627,6 +629,7 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
         End If
         sm.TakeMadeLines ff
     End If
+    If sm.IsClass And Not sm.IsLibrary And Not Proj.ModForm(i) And Not Proj.ModOuter(i) Then text = sm.TakeBehaviors(text)
     Set lx = New Lexer
     lx.Tokenize sm, text, Diag, Consts
     Set ps = New Parser

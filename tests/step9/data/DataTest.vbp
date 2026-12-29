@@ -1,0 +1,8 @@
+Type=Exe
+Form=DataForm.frm
+Module=DataMain; DataMain.bas
+Module=DataLog; DataLog.bas
+Startup="Sub Main"
+Name="DataTest"
+Title="DataTest"
+ExeName32="DataTest.exe"

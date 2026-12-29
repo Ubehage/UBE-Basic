@@ -37,6 +37,10 @@ Friend Sub ReadFrom(ByVal Foreign As LongLong, ByVal Twin As DataObject)
     mMode = 2
 End Sub
 
+Friend Property Get Foreign() As LongLong
+    Foreign = mForeign
+End Property
+
 ' A target's: the drag has left it or is over.
 Friend Sub Finish()
     mMode = 0

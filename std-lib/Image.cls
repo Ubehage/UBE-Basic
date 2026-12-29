@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits Windowless
 Hides BackColor ForeColor Font FontName FontSize FontBold FontItalic FontUnderline FontStrikethru TabIndex RightToLeft
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Private mPicture As StdPicture
 Private mStretch As Boolean
@@ -21,6 +22,14 @@ Friend Sub Reset()
     Set mPicture = NoPicture()
     mStretch = False: mBorder = 0
 End Sub
+
+Friend Property Get BoundValue() As Variant
+    BoundValue = FieldOfPicture(mPicture)
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Set Picture = PictureOfField(NewValue)
+End Property
 
 Friend Property Get TakesTab() As Boolean
 End Property
@@ -87,7 +96,7 @@ End Property
 Public Property Set Picture(ByVal NewPicture As StdPicture)
     Ready
     If NewPicture Is Nothing Then Set mPicture = NoPicture() Else Set mPicture = NewPicture.Still()
-    If Not IsRaw Then Fit
+    If Not IsRaw Then Fit: Altered
     Redraw
 End Property
 

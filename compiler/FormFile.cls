@@ -23,6 +23,7 @@ Public IsDocument As Boolean     ' it is a UserDocument's file (.dob)
 Public DocNames As String        ' "name|name|": the program's UserDocuments
 Public PageNames As String       ' of a UserControl: its property pages, with | between them
 Public LookNames As String       ' and its properties that the standard pages show: in small letters, with | after each
+Public BoundNames As String      ' and those that can show a field of a record, in the same way
 Public OwnPages As String        ' "|name|name|": and its property pages, in small letters
 Public OwnControls As String     ' "|name|name|": the program's UserControls
 Public HostLines As String       ' the Object= lines of its header, a line each: the number of the line, a blank, what it says
@@ -60,6 +61,7 @@ Private mSetCount As Long
 Private mNames As String            ' the names of the controls, "|" after each
 Private mArrays As String           ' those of the control arrays, each with "=" and its class
 Private mElements As String      ' the elements of control arrays so far: |Name(Index)| of each
+Private mJoins As Boolean           ' a control has a DataSource
 Private mArrayNew As String         ' and the lines of @new for them
 
 Private Sub Class_Initialize()
@@ -223,6 +225,8 @@ Private Sub ReadForm()
     Out "With " & IIf(IsControl Or IsPage Or IsDocument, BaseClass, "Me"), first
     Out ".OwnName = """ & nm & """", first
     ReadItems "Me", True, 0
+    If mJoins Then Make "[~Feeds].JoinAll Me"
+    If IsControl Then ReadBinds first
     Out "End With", first
     Out "End Sub", first
     Out "Friend Sub [@make]()", first
@@ -417,6 +421,68 @@ Private Function KindOf(ByVal Class As String) As Long
     If IsOwn(Class) Then KindOf = 1 Else If InStr(Class, ".") > 0 Then KindOf = 2
 End Function
 
+' The properties of a UserControl that can show a field: those whose Attribute Name.VB_MemberFlags says that they are bindable (4), the default one
+' (20, hexadecimal) first.
+Private Sub ReadBinds(ByVal First As Long)
+    Dim i As Long, w As String, nm As String, n As Long, front As String, rest As String
+    For i = mAt To UBound(mLines)
+        w = Trim$(Replace(mLines(i), vbTab, " "))
+        If LCase$(w) Like "attribute *.vb_memberflags*=*""*""" Then
+            nm = Trim$(Mid$(w, 11, InStr(w, ".") - 11))
+            n = Val("&H" & Mid$(w, InStr(w, """") + 1))
+            If (n And &H20) <> 0 Then front = nm & "|" Else If (n And 4) <> 0 Then rest = rest & nm & "|"
+        End If
+    Next
+    BoundNames = LCase$(front & rest)
+    If front & rest <> "" Then Out ".BindNames = """ & front & rest & """", First
+End Sub
+
+' BeginProperty DataBindings ... of a UserControl or an ActiveX control: for each bound property a block with its name, field, source and member.
+Private Sub ReadBindings()
+    Dim ln As String, depth As Long, start As Long, p As Long, v As String, had(0 To 3) As String, k As Long
+    start = mAt + 1
+    For k = 0 To 3: had(k) = """""": Next
+    Do
+        mAt = mAt + 1
+        If mAt > UBound(mLines) Then mAt = UBound(mLines): mDiag.Add mFile, start, "this BeginProperty has no EndProperty": Exit Sub
+        ln = Trim$(Replace(mLines(mAt), vbTab, " "))
+        If LCase$(ln) = "endproperty" Then
+            If had(0) <> """""" And had(2) <> """""" Then
+                Make ".AllBindings.FromFile " & had(0) & ", " & had(1) & ", " & had(2) & ", " & had(3)
+                mJoins = True
+            End If
+            For k = 0 To 3: had(k) = """""": Next
+            If depth = 0 Then Exit Sub
+            depth = depth - 1
+        ElseIf LCase$(Left$(ln, 14)) = "beginproperty " Then
+            depth = depth + 1
+        Else
+            p = InStr(ln, "=")
+            If p > 1 Then
+                v = WithoutRemark(Trim$(Mid$(ln, p + 1)))
+                Select Case LCase$(Trim$(Left$(ln, p - 1)))
+                Case "propertyname": had(0) = v
+                Case "datafield": had(1) = v
+                Case "datasource": had(2) = v
+                Case "datamember": had(3) = v
+                End Select
+            End If
+        End If
+    Loop
+End Sub
+
+' BeginProperty DataFormat: Microsoft's component for it has no 64-bit version.
+Private Sub SkipFormat()
+    Dim ln As String, depth As Long
+    mDiag.Warn mFile, mAt + 1, "DataFormat is not possible in 64-bit programs: the field is shown as CStr writes it"
+    Do While mAt < UBound(mLines)
+        mAt = mAt + 1
+        ln = LCase$(Trim$(Replace(mLines(mAt), vbTab, " ")))
+        If Left$(ln, 14) = "beginproperty " Then depth = depth + 1
+        If ln = "endproperty" Then If depth = 0 Then Exit Sub Else depth = depth - 1
+    Loop
+End Sub
+
 ' A property of a UserControl: what every control has is set, all others go into the bag that its ReadProperties gets.
 ' (An ActiveX control also gets what VB6 wrote about it: _ExtentX, _Version and such.)
 Private Sub ReadKept(ByVal Line As String, ByVal Kept As Long)
@@ -428,6 +494,11 @@ Private Sub ReadKept(ByVal Line As String, ByVal Kept As Long)
     If Kept < 3 And InStr(" left top width height tabindex tabstop tag tooltiptext visible helpcontextid whatsthishelpid causesvalidation dragicon dragmode index " & _
         "align default cancel negotiate ", " " & LCase$(nm) & " ") > 0 Then ReadProperty Line, False, True: Exit Sub
     v = WithoutRemark(Trim$(Mid$(Line, p + 1)))
+    If Kept < 3 And InStr(" datafield datasource datamember ", " " & LCase$(nm) & " ") > 0 Then
+        Make ".BindFirst """ & nm & """, " & v
+        If LCase$(nm) = "datasource" Then mJoins = True
+        Exit Sub
+    End If
     If InStr(1, v, ".frx"":", vbTextCompare) > 0 Then
         If Kept > 1 Then v = FrxBytes(nm, v) Else v = FrxValue("", v)
     ElseIf v = "" Then
@@ -454,6 +525,8 @@ End Function
 Private Sub ReadKeptBlock(ByVal Name As String, ByVal Kept As Long)
     Dim start As Long, ln As String
     start = mAt + 1
+    If LCase$(Name) Like "dataformat*" Then SkipFormat: Exit Sub
+    If LCase$(Name) Like "databindings*" Then ReadBindings: Exit Sub
     If Kept > 1 And InStr(Name, "{") > 0 And InStr(1, Name, "{0BE35203-8F91-11CE-9DE3-00AA004BB851}", vbTextCompare) = 0 Then
         Make "With .KeepObject(""" & Left$(Name, InStr(Name & " ", " ") - 1) & """, """ & Mid$(Name, InStr(Name, "{"), 38) & """)"
         Do
@@ -501,6 +574,8 @@ Private Sub ReadProperty(ByVal Line As String, ByVal IsForm As Boolean, ByVal Ow
         If IsControl And IsForm Then ReadPages v: Exit Sub
     Case "_extentx", "_extenty", "_version"
         Exit Sub                                   ' what a component writes about itself
+    Case "datasource"
+        nm = "DataSourceName": mJoins = True
     Case "scalewidth", "scaleheight", "scaleleft", "scaletop"
         If Not OwnScale Then Exit Sub
     End Select
@@ -622,6 +697,7 @@ End Function
 ' BeginProperty Font ... EndProperty: the properties of an object that the control has.
 Private Sub ReadPropertyBlock(ByVal Name As String, ByVal IsForm As Boolean)
     Dim ln As String, start As Long
+    If LCase$(Name) Like "dataformat*" Then SkipFormat: Exit Sub
     start = mAt + 1
     If InStr(Name, " ") > 0 Then Name = Left$(Name, InStr(Name, " ") - 1)
     If IsForm Then Out "With ." & Name, start Else Make "With ." & Name
@@ -716,6 +792,13 @@ Private Function FrxValue(ByVal Name As String, ByVal Value As String) As String
     Case "list": FrxValue = FrxList(Name, f, at, ".FirstItems "): Exit Function
     Case "itemdata": FrxValue = FrxList(Name, f, at, ".FirstData "): Exit Function
     End Select
+    If LCase$(Name) = "oleobjectblob" Then
+        ' the object of an OLE container: a head of 24 bytes (that size, the length of the rest, two times, 0) and a file of OLE's
+        n = FrxNumber(at + 2, 4)
+        If FrxNumber(at, 2) <> 24 Or n < 0 Or at + 24 + n > mFrxSize Then Bad "the object of the OLE container is not in " & f: Exit Function
+        FrxValue = "[~Pictures].DataBytes([@Data](" & AddData(at, n + 24) & "))"
+        Exit Function
+    End If
     If Name = "{bytes}" Then
         n = FrxNumber(at, 4)
         If n < 0 Or n > mFrxSize - at - 4 Then Bad "the data are not in " & f: Exit Function

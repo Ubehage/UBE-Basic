@@ -25,6 +25,14 @@ Public Property Get Handle() As LongLong
     Handle = mHandle
 End Property
 
+Public Property Get Count() As Long
+    Count = mCount
+End Property
+
+Public Function Item(ByVal I As Long) As Menu
+    Set Item = ControlAt(mList(I))
+End Function
+
 ' How many are visible.
 Public Property Get Seen() As Long
     Dim i As Long, n As Long

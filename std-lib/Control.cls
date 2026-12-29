@@ -12,6 +12,7 @@ Option Explicit
 Inherits Visual
 Hides ScaleMode ScaleLeft ScaleTop ScaleWidth ScaleHeight ScaleX ScaleY Scale CurrentX CurrentY DrawMode DrawStyle DrawWidth FillStyle FillColor
 Hides FontTransparent AutoRedraw HasDC hDC Line Circle PSet Point Cls [@Print] TextWidth TextHeight Picture Image PaintPicture
+Hides DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Validate(Cancel As Boolean)
 
@@ -196,8 +197,12 @@ End Property
 Friend Sub OleTaken()
 End Sub
 
+' An OLE container (OleKind 5) is offered the data Source of another program (an IDataObject). What is done with it.
+Friend Function OleDropped(ByVal Source As LongLong, ByVal Keys As Long, ByVal May As Long, ByVal Drops As Boolean) As Long
+End Function
+
 Friend Property Get DropsAlone() As Boolean
-    DropsAlone = (OleKind = 1 Or OleKind = 4)
+    DropsAlone = (OleKind = 1 Or OleKind >= 4)
 End Property
 
 ' A mouse button is held that went down on it.

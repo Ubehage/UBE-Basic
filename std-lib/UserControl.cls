@@ -28,6 +28,7 @@ Public Event AmbientChanged(PropertyName As String)
 Public Event HitTest(X As Single, Y As Single, HitResult As Integer)
 Public Event AsyncReadProgress(AsyncProp As AsyncProperty)
 Public Event AsyncReadComplete(AsyncProp As AsyncProperty)
+Public Event GetDataMember(DataMember As String, Data As Object)
 
 Private mOuter As LongLong        ' what its form sees of it (VBControlExtender), from the end of Initialize on: only then events reach the form
 Private mSite As LongLong         ' the same from the start on
@@ -53,6 +54,9 @@ Private mPageCount As Long
 Private mLooks As String          ' for the standard ones among them
 Private mMaps As String
 Private mReads As Collection      ' its transfers (Downloads.bas)
+Private mSourcing As Boolean      ' DataSourceBehavior is not 0
+Private mPart As SourcePart
+Private mBindable As String       ' its bindable properties
 Private mCarrier As Form          ' of an ActiveX control that another program has: the form it is on (Carrier.cls)
 
 ' ---------------------------------------------------------------- for std-lib: its life
@@ -541,6 +545,29 @@ Friend Property Let DataBindingBehavior(ByVal NewValue As Integer)
 End Property
 
 Friend Property Let DataSourceBehavior(ByVal NewValue As Integer)
+    mSourcing = (NewValue <> 0)
+End Property
+
+Friend Property Get GivesData() As Boolean
+    GivesData = mSourcing
+End Property
+
+Friend Property Get Gives() As SourcePart
+    If mPart Is Nothing Then Set mPart = New SourcePart
+    Set Gives = mPart
+End Property
+
+Friend Function AskMember(ByVal Member As String) As Object
+    RaiseEvent GetDataMember(Member, AskMember)
+End Function
+
+' What the .ctl says (FormFile.ReadBinds).
+Friend Property Get BindNames() As String
+    BindNames = mBindable
+End Property
+
+Friend Property Let BindNames(ByVal NewNames As String)
+    mBindable = NewNames
 End Property
 
 ' ---------------------------------------------------------------- the members
@@ -799,10 +826,21 @@ End Property
 
 ' A property has another value: a designer would save it.
 Public Sub PropertyChanged(Optional ByVal PropertyName As Variant)
-    Dim name As String
+    Dim name As String, k As Long
     If mOuter = 0 Then Exit Sub
     If Not IsMissing(PropertyName) Then name = PropertyName
+    If BindProc <> 0 And name <> "" Then k = ComCall(BindProc, -1, mSite, 3, StrPtr(name))
     Outside().HasChanged name
+End Sub
+
+' What it can give as a data source, and that something of that is another thing now.
+Public Property Get DataMembers() As DataMembers
+    Ready
+    Set DataMembers = Gives.Members
+End Property
+
+Public Sub DataMemberChanged(ByVal DataMember As String)
+    Gives.Again Me, DataMember
 End Sub
 
 Public Function CanPropertyChange(ByVal PropertyName As String) As Boolean

@@ -35,6 +35,9 @@ Private mMisc As Long             ' OLEMISC_
 Private mOurs As Boolean          ' UBE made it: it is active only while it is seen, so that its Show and Hide come when they should
 Private mWide As Long             ' the size that it was told, in pixels
 Private mHigh As Long
+Private mNote As LongLong         ' what the control tells of its properties that show fields (HostBinds.NoteNew)
+Private mBindList As String       ' these, and their numbers
+Private mBindIds As String
 Private mGoing As Boolean         ' it is getting the focus
 
 ' ---------------------------------------------------------------- what the compiler writes in the classes that extend this one
@@ -42,6 +45,10 @@ Private mGoing As Boolean         ' it is getting the focus
 ' "CLSID|file|Library.Class"; the first two are empty when the compiler did not find the control.
 Friend Function [@about]() As String
     [@about] = "||" & mClass
+End Function
+
+' Its bindable properties (ComTypes.BindablesOf).
+Friend Function [@binds]() As String
 End Function
 
 ' Its events: to the handlers, or (Nothing) not any more.
@@ -60,6 +67,29 @@ Friend Function [@face](ByVal Lo As LongLong, ByVal Hi As LongLong) As LongLong
     End If
     [@face] = mFace
 End Function
+
+' ---------------------------------------------------------------- data binding
+
+Friend Function BindNames() As String
+    Dim n As Variant
+    If mObj = 0 Then Exit Function
+    mBindList = [@binds]
+    If mClass <> "" Then mBindList = BindableOf(mDisp)
+    For Each n In Split(mBindList, "|")
+        If n <> "" Then mBindIds = mBindIds & NumberOf(mDisp, n) & "|"
+    Next
+    BindNames = mBindList
+    If mNote = 0 And mBindList <> "" Then mNote = NoteNew(ObjPtr(Me), mObj): NoteProc = AddressOf HostBinds.NoteEnd
+End Function
+
+' The control says that its property with that number has another value (-1: any may have).
+Friend Sub IdChanged(ByVal Id As Long)
+    Dim names() As String, ids() As String, i As Long
+    names = Split(mBindList, "|"): ids = Split(mBindIds, "|")
+    For i = 0 To UBound(names) - 1
+        If Id = -1 Or Val(ids(i)) = Id Then PropertyAltered names(i)
+    Next
+End Sub
 
 ' ---------------------------------------------------------------- its life
 
@@ -226,6 +256,7 @@ Friend Sub Closing()
     Dim p As LongLong, hr As Long
     If mMade Then
         mMade = False
+        If mNote <> 0 Then hr = ComCall(NoteProc, -1, mNote): mNote = 0
         Part1
         If mPlace <> 0 Then
             p = mPlace

@@ -134,7 +134,7 @@ End Property
 ' Others see class module M.
 Private Function IsSeen(ByVal M As Long) As Boolean
     With c.Module(M)
-        IsSeen = .IsClass And .Exposed And Not .IsLibrary And (.FormKind = "" Or (mControls And c.IsControlClass(M)))
+        IsSeen = .IsClass And .Exposed And Not .IsLibrary And (.FormKind = "" Or .FormKind = "Class" Or (mControls And c.IsControlClass(M)))
     End With
 End Function
 

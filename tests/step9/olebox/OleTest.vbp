@@ -1,0 +1,8 @@
+Type=Exe
+Form=BoxForm.frm
+Module=BoxMain; BoxMain.bas
+Module=DataLog; ../data/DataLog.bas
+Startup="Sub Main"
+Name="OleTest"
+Title="OleTest"
+ExeName32="OleTest.exe"

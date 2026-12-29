@@ -1,0 +1,193 @@
+VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+END
+Attribute VB_Name = "Feed"
+Attribute VB_GlobalNameSpace = False
+Attribute VB_Creatable = False
+Attribute VB_PredeclaredId = False
+Attribute VB_Exposed = False
+' Records whose current one is shown in controls (compiler/DESIGN.md "Data binding"): those of a Data control, or an ADO Recordset. The DataBindings
+' that show them hold it; it knows them only by their addresses.
+Option Explicit
+
+Private mSet As Object            ' the recordset itself, Nothing: there is none
+Private mList() As LongLong
+Private mCount As Long
+Private mSink As LongLong         ' of an ADO Recordset: what gets its events (Feeds.SinkNew)
+Private mBusy As Boolean          ' it is being written to
+Public IsDirect As Boolean        ' an object of the program's own, which tells of no moves: what a control changes goes into the field at once
+Private mKey As LongLong          ' the recordset's IUnknown, to find it again
+
+Private Sub Class_Terminate()
+    If mSink <> 0 Then Feeds.SinkEnd mSink
+    If mKey <> 0 Then Feeds.Forget ObjPtr(Me)
+End Sub
+
+' ---------------------------------------------------------------- what shows them
+
+Friend Sub Add(ByVal One As LongLong)
+    If mCount = 0 Then ReDim mList(0 To 7) Else If mCount > UBound(mList) Then ReDim Preserve mList(0 To 2 * mCount)
+    mList(mCount) = One
+    mCount = mCount + 1
+End Sub
+
+Friend Sub Drop(ByVal One As LongLong)
+    Dim i As Long, k As Long
+    For i = 0 To mCount - 1
+        If mList(i) <> One Then mList(k) = mList(i): k = k + 1
+    Next
+    mCount = k
+End Sub
+
+Private Function BindingAt(ByVal At As LongLong) As DataBinding
+    ObjAddRef At
+    MemLongLong(VarPtr(BindingAt)) = At
+End Function
+
+' (While their values come a program may do anything to them.)
+Private Function Kept(ByVal One As LongLong) As Boolean
+    Dim i As Long
+    For i = 0 To mCount - 1
+        If mList(i) = One Then Kept = True: Exit Function
+    Next
+End Function
+
+' All of them (OnlyUnchanged: not those whose value waits to be written) get the current record.
+' Blank: one whose field does not exist gets none, instead of error 545.
+Friend Sub ShowAll(Optional ByVal OnlyUnchanged As Boolean, Optional ByVal Blank As Boolean)
+    Dim all() As LongLong, n As Long, i As Long, here As Boolean, b As DataBinding
+    If mCount = 0 Or mSet Is Nothing Then Exit Sub
+    all = mList
+    n = mCount
+    here = HasRecord
+    For i = 0 To n - 1
+        If Kept(all(i)) Then
+            Set b = BindingAt(all(i))
+            If Not (OnlyUnchanged And b.DataChanged) Then b.ShowRecord here, Blank
+        End If
+    Next
+End Sub
+
+' What shows them shows those of Other from now on.
+Friend Sub MoveTo(ByVal Other As Feed)
+    Dim all() As LongLong, n As Long, i As Long
+    If mCount = 0 Then Exit Sub
+    all = mList
+    n = mCount
+    For i = 0 To n - 1
+        Set BindingAt(all(i)).Feed = Other
+    Next
+End Sub
+
+Friend Property Get AnyChanged() As Boolean
+    Dim i As Long
+    For i = 0 To mCount - 1
+        If BindingAt(mList(i)).DataChanged Then AnyChanged = True: Exit Property
+    Next
+End Property
+
+' What changed is not written.
+Friend Sub Forget()
+    Dim i As Long
+    For i = 0 To mCount - 1
+        BindingAt(mList(i)).DataChanged = False
+    Next
+End Sub
+
+' What changed goes into the current record's fields. Into: another recordset that stands on it.
+Friend Sub WriteAll(Optional ByVal Into As Object)
+    Dim all() As LongLong, n As Long, i As Long, b As DataBinding, was As Object, code As Long, from As String, what As String
+    If mCount = 0 Then Exit Sub
+    all = mList
+    n = mCount
+    Set was = mSet
+    mBusy = True
+    On Error GoTo Failed
+    If Not Into Is Nothing Then Set mSet = Into
+    For i = 0 To n - 1
+        If Kept(all(i)) Then
+            Set b = BindingAt(all(i))
+            If b.DataChanged Then b.WriteRecord
+        End If
+    Next
+    Set mSet = was
+    mBusy = False
+    Exit Sub
+Failed:
+    code = Err.Number: from = Err.Source: what = Err.Description
+    Set mSet = was
+    mBusy = False
+    Err.Raise code, from, what
+End Sub
+
+' ---------------------------------------------------------------- the records
+
+Friend Property Get Records() As Object
+    Set Records = mSet
+End Property
+
+Friend Property Set Records(ByVal NewSet As Object)
+    Set mSet = NewSet
+End Property
+
+Friend Property Get Key() As LongLong
+    Key = mKey
+End Property
+
+' It is that of an ADO Recordset, which tells of its moves.
+Friend Sub Follow(ByVal Records1 As Object, ByVal Identity As LongLong)
+    Set mSet = Records1
+    mKey = Identity
+    mSink = Feeds.SinkNew(ObjPtr(Me), ObjPtr(mSet))
+End Sub
+
+Friend Property Get IsOpen() As Boolean
+    IsOpen = Not mSet Is Nothing
+End Property
+
+' There is a current one: also a new one that is not saved yet.
+Friend Property Get HasRecord() As Boolean
+    On Error GoTo None
+    If mSet Is Nothing Then Exit Property
+    HasRecord = Not (mSet.BOF Or mSet.EOF)
+    If Not HasRecord Then HasRecord = (mSet.EditMode = 2)
+None:
+End Property
+
+' V is the field Name of the current one. False: the record was deleted. Error 545: there is no such field.
+Friend Function Take(ByVal Name As String, ByRef V As Variant) As Boolean
+    Dim f As Object, b As Boolean
+    On Error GoTo Unknown
+    Set f = mSet.Fields(Name)
+    On Error GoTo Gone
+    V = f.Value
+    Take = True
+Gone:
+    Exit Function
+Unknown:
+    b = Feeds.NoField(Name)
+End Function
+
+Friend Property Let Value(ByVal Name As String, ByVal NewValue As Variant)
+    mSet.Fields(Name).Value = NewValue
+End Property
+
+' ---- what an ADO Recordset tells (Feeds.SinkInvoke). False: the move is not to be.
+
+Friend Function Leaving() As Boolean
+    Leaving = True
+    If mBusy Then Exit Function
+    If Not AnyChanged Then Exit Function
+    On Error GoTo Failed
+    If HasRecord Then WriteAll
+    Forget
+    Exit Function
+Failed:
+    Leaving = False
+End Function
+
+Friend Sub Arrived(ByVal All As Boolean)
+    If mBusy Then Exit Sub
+    ShowAll Not All
+End Sub

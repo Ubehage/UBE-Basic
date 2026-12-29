@@ -11,6 +11,7 @@ Attribute VB_Exposed = False
 Option Explicit
 Inherits Button
 Hides DblClick
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Private mValue As Long            ' vbUnchecked, vbChecked, vbGrayed
 Private mSide As Long             ' Alignment: 1 is the box on the right
@@ -26,6 +27,25 @@ Friend Sub CopyFrom(ByVal Other As Control)
     Set o = Other
     mValue = o.Value: mSide = o.Alignment
 End Sub
+
+Friend Property Get BoundValue() As Variant
+    If mValue = 2 Then BoundValue = Null Else BoundValue = CInt(mValue)
+End Property
+
+' (Null: it is gray.)
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    If IsNull(NewValue) Then
+        Value = 2
+    ElseIf VarType(NewValue) = vbInteger Or VarType(NewValue) = vbLong Or VarType(NewValue) = vbByte Then
+        If NewValue >= 0 And NewValue <= 2 Then Value = NewValue Else Value = 1
+    Else
+        Value = -CLng(CBool(NewValue))
+    End If
+End Property
+
+Friend Property Get ClickAlters() As Boolean
+    ClickAlters = True
+End Property
 
 Friend Sub Build()
     MakeButton 5 Or IIf(mSide = 1, 32, 0) Or IIf(OwnAppearance = 0, &H8000&, 0)            ' BS_3STATE, BS_LEFTTEXT, BS_FLAT

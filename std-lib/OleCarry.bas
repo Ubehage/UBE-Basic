@@ -371,6 +371,11 @@ Private Function Automatic(ByVal V As Visual, ByVal D As DataObject, P() As Long
     Dim c As Control, h As LongLong, q(0 To 1) As Long, n As Long, k As Long
     Set c = V
     h = c.Handle
+    If c.OleKind = 5 Then
+        Automatic = c.OleDropped(D.Foreign, Keys, May, Drops)
+        If Automatic <> 0 And Not Drops Then ShowFrame c Else HideMark
+        Exit Function
+    End If
     If c.OleKind = 1 Then
         If Not D.Has(1) Then HideMark: Exit Function
         If (Win32.GetWindowLongPtrW(h, -16) And 2048) <> 0 Then HideMark: Exit Function           ' ES_READONLY
