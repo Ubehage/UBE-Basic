@@ -1,0 +1,16 @@
+Type=Exe
+Module=Host; ..\..\..\host\windows\HostWin.bas
+Module=Types; ..\..\..\compiler\Types.bas
+Module=DecimalText; ..\..\..\compiler\DecimalText.bas
+Module=SoftFloat; ..\..\..\compiler\SoftFloat.bas
+Module=DateText; ..\..\..\compiler\DateText.bas
+Class=TextBuilder; ..\..\..\compiler\TextBuilder.cls
+Module=IdeFiles; ..\..\..\ide\IdeFiles.bas
+Module=ControlBook; ..\..\..\ide\ControlBook.bas
+Class=FormItem; ..\..\..\ide\FormItem.cls
+Class=FormTree; ..\..\..\ide\FormTree.cls
+Class=FormBin; ..\..\..\ide\FormBin.cls
+Module=Heads; Heads.bas
+Startup="Sub Main"
+Name="Heads"
+Console=Yes
