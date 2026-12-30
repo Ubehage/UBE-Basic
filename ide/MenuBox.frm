@@ -2,14 +2,14 @@ VERSION 5.00
 Begin VB.Form MenuBox 
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Menu Editor"
-   ClientHeight    =   6330
+   ClientHeight    =   6930
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   7050
    KeyPreview      =   -1  'True
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   6330
+   ScaleHeight     =   6930
    ScaleWidth      =   7050
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
@@ -157,31 +157,31 @@ Begin VB.Form MenuBox
       Left            =   1680
       TabIndex        =   3
       Top             =   600
-      Width           =   3900
+      Width           =   5190
    End
    Begin VB.TextBox CaptionText 
       Height          =   315
       Left            =   1680
       TabIndex        =   1
       Top             =   180
-      Width           =   3900
+      Width           =   5190
    End
    Begin VB.CommandButton LeaveIt 
       Cancel          =   -1  'True
       Caption         =   "Cancel"
-      Height          =   360
-      Left            =   5730
+      Height          =   390
+      Left            =   5490
       TabIndex        =   25
-      Top             =   600
-      Width           =   1140
+      Top             =   6360
+      Width           =   1380
    End
    Begin VB.CommandButton TakeIt 
       Caption         =   "OK"
-      Height          =   360
-      Left            =   5730
+      Height          =   390
+      Left            =   4020
       TabIndex        =   24
-      Top             =   150
-      Width           =   1140
+      Top             =   6360
+      Width           =   1380
    End
    Begin VB.Label Label6 
       Caption         =   "Negotiate&Position:"
@@ -248,6 +248,7 @@ Private mWrong As String, mWrongProp As String
 
 Public Sub Edit(ByVal Plan As Designer)
     Dim w() As String, k As Long
+    Dress Me
     Set mMenus = New MenuPlan
     mMenus.Take Plan
     If mMenus.Count = 0 Then mMenus.Insert 0, 0

@@ -59,7 +59,7 @@ Private mRowHigh As Long, mTitleHigh As Long, mRows As Long
 Private mBar As BarPart, mPress As Long, mFocused As Boolean, mFilling As Boolean, mEditing As Long, mSizing As Long
 
 Private Sub UserControl_Initialize()
-    UserControl.Font.Name = UI_FACE: UserControl.Font.Size = UI_POINTS
+    UserControl.Font.Name = UiFace: UserControl.Font.Size = UiPoints
     Set mBar = New BarPart
     ReDim mText(0 To 63): ReDim mLevel(0 To 63): ReDim mState(0 To 63): ReDim mIcon(0 To 63): ReDim mKey(0 To 63): ReDim mTint(0 To 63): ReDim mButton(0 To 63)
     ReDim mHeads(0 To 7): ReDim mParts(0 To 7)
@@ -497,7 +497,7 @@ Public Sub StartEdit(ByVal Index As Long)
     mFilling = True
     mEditing = Index
     x1 = ColumnX(EditColumn) + IIf(HasSwatch(Index), Dp(18), 0)
-    Editor.Font.Name = UI_FACE: Editor.Font.Size = UI_POINTS
+    Editor.Font.Name = UiFace: Editor.Font.Size = UiPoints
     Editor.BackColor = cPaper: Editor.ForeColor = cInk
     Editor.Text = RowText(Index, EditColumn)
     mFilling = False

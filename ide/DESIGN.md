@@ -27,7 +27,11 @@ debugger's engine are modules inside the IDE: no dll, nothing to install but LLV
 VB6's ANSI files, UTF-8 with and without a mark, CRLF and LF, a missing last line end. A letter that the ANSI code page does not have makes the file UTF-8,
 which UBE reads (VB6 does not).
 The head of a file (VERSION, the controls of a form, the Attribute lines that follow) is not shown, as in VB6; line numbers count from the first
-line that is seen. The compiler and the debugger count in the file; `HeadLines` is the difference.
+line that is seen. The compiler and the debugger count in the file; `FileLine` and `LineAt` go from one to the other.
+
+The `Attribute` lines of members (`Attribute Value.VB_Description = ...`) are not shown either, as in VB6. They hang on the last line of the statement that they
+follow (`TextBuffer.Notes`) and go with it: when lines are moved, cut, copied, pasted inside the IDE, undone and saved. When a member gets another name, its lines get it
+too. Such lines in a text that comes from elsewhere are hidden the moment they are pasted. `HidesNotes` switches all this on; it is off for a text that is no module.
 
 All changes go through `TextBuffer.Change` (a range of text replaced by another), which is also what undo and redo repeat. Marks (bookmarks,
 breakpoints) belong to the line and move with it.
@@ -179,7 +183,7 @@ the sizes are sent when the button is let go. The new pictures of 100 controls a
 ### Procedure Attributes and DataFormat
 
 `NotesBox.frm` (Tools, Procedure Attributes) has VB6's fields: description, help context, and under Advanced the ID, the page and category in Properties, hiding and data binding. `ProcNotes` reads
-and writes them as the member's `Attribute` lines in the text, so undo takes them back. They are seen in the editor.
+and writes them as the member's hidden `Attribute` lines (see "Texts"), so undo takes them back.
 
 `DataFormat` in Properties opens std-lib's own page for it (`FormatCase.ctl` is a control that has nothing but this page), and `Designer.SetFormat` writes the block of lines that VB6 writes. A general format has no lines.
 
@@ -213,6 +217,20 @@ Behind the window:
 - `MakeJob` starts the IDE's own program a second time as the compiler (`-ube ...`) and reads what it says from a file; there can be several at once. `Checker` checks on a thread.
 - `Assist` helps while writing: the list after a dot, the parameters of a call, the ends of blocks, the object and event lists. It asks `CodeModel` and
   `NameBook`, which read the last good check.
+
+### Looks
+
+The IDE is built with `VisualStyles=1`: Windows gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:
+
+- **Font.** All panes and dialogs have the font that Windows uses for messages (`UiFace`, `UiPoints`; on Linux DejaVu Sans). The dialogs are laid out for 9
+  points; when the user has made the text of Windows larger, `Dress` makes every place and size of the dialog larger by as much.
+- **Spacing.** 180 twips around and between groups, 90 between buttons; the buttons of a dialog stand in one row at the bottom, the last one at the right.
+- **Dark theme.** Windows has dark controls (themes `DarkMode_Explorer` and `DarkMode_CFD`), menus and title bars from version 1809, but gives them only to the
+  windows that ask; `Dress` asks and sets the colours of `Theme`. The menu bar has no dark drawing: the IDE draws it, in the two messages (145 and 146) that Windows
+  sends for it. The system's message box has no dark form, so `MsgBox` in `Looks` shows `SayBox` in the dark theme and the system's otherwise. An older Windows shows the
+  dark colours with light title bars and menus.
+- **The form that is designed** has the look that its program will have, not that of the IDE: without `VisualStyles=1` in its project the designer takes the theme
+  away from each of its controls (`MakeClassic`). Project Properties has a check box for that line.
 
 ## Nothing is lost
 

@@ -239,6 +239,11 @@ Public Function Message(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongL
     Case 307, 308, 312                             ' WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSTATIC
         Set c = ControlOf(L)
         If Not c Is Nothing Then Result = c.Colors(W): Message = True
+    Case 309                                       ' WM_CTLCOLORBTN: what shows round the corners of a button is what it stands on
+        If ProjectStyled = 0 Then Exit Function
+        If Not StylesOn(L) Then Exit Function
+        Set c = ControlOf(L)
+        If Not c Is Nothing Then Result = VisualAt(c.BoxAddress).BackBrush(): Message = True
     Case 311                                       ' WM_CTLCOLORSCROLLBAR
         If StylesOn(L) Then Exit Function
         Result = Win32.GetSysColorBrush(20)        ' COLOR_BTNHIGHLIGHT: Windows draws an edge around the track then

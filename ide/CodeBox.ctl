@@ -1014,9 +1014,12 @@ Public Sub Cut()
 End Sub
 
 Public Sub Copy()
+    Dim l1 As Long, c1 As Long, l2 As Long, c2 As Long
     If Not HasSelection Then Exit Sub
     Clipboard.Clear
     Clipboard.SetText SelText
+    Range l1, c1, l2, c2
+    CutShown = SelText: CutWhole = mBuffer.FullPart(l1, c1, l2, c2)
 End Sub
 
 Public Sub Paste()
@@ -1024,6 +1027,8 @@ Public Sub Paste()
     If Not Clipboard.GetFormat(vbCFText) Then Exit Sub
     t = Clipboard.GetText()
     If t = "" Then Exit Sub
+    ' (the clipboard has what is seen; what is hidden with it comes along)
+    If t = CutShown Then t = CutWhole
     mBuffer.StopTyping
     mBuffer.BeginGroup
     Put1 t, False
@@ -1558,7 +1563,7 @@ End Sub
 ' Moves (or copies) the selected text to where the mouse let go of it.
 Private Sub DropText(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal C2 As Long, ByVal Keep As Boolean)
     Dim t As String, dl As Long, dc As Long
-    t = mBuffer.Part(L1, C1, L2, C2)
+    t = mBuffer.FullPart(L1, C1, L2, C2)
     dl = mDropL: dc = mDropC
     mBuffer.BeginGroup
     If Not Keep Then

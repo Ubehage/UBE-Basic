@@ -91,7 +91,7 @@ Private mTyping As Long                   ' counts, so that the letters of one v
 Private mBusy As Boolean
 
 Private Sub UserControl_Initialize()
-    UserControl.Font.Name = UI_FACE: UserControl.Font.Size = UI_POINTS
+    UserControl.Font.Name = UiFace: UserControl.Font.Size = UiPoints
     ReDim mRowName(0 To 0): ReDim mRowKind(0 To 0): ReDim mRowValues(0 To 0)
     mClosedRow = -1
     Rows.SetColumns "Property|Value", "45|55", False
@@ -328,6 +328,12 @@ Private Sub Arrange()
     h = ScaleHeight - t - FootHigh()
     If h < 1 Then h = 1
     Rows.Move 0, t, ScaleWidth, h
+End Sub
+
+' With other colours or another font.
+Public Sub Looks()
+    Draw
+    Rows.Draw
 End Sub
 
 Public Sub Draw()
@@ -633,7 +639,7 @@ Private Sub OpenFor(ByVal Index As Long)
         mOpen = DROP_VALUES
         Drop.SetFocus
     Case PK_LINES, PK_ITEMS, PK_DATA
-        Lines1.Font.Name = UI_FACE: Lines1.Font.Size = UI_POINTS
+        Lines1.Font.Name = UiFace: Lines1.Font.Size = UiPoints
         Lines1.BackColor = cPaper: Lines1.ForeColor = cInk
         Lines1.Text = mDesign.LinesOf(mDesign.Lead, mRowName(Index))
         PlaceDrop Lines1, Dp(160), 6
@@ -821,7 +827,7 @@ End Sub
 
 Private Sub DrawPad()
     Dim k As Long, x As Long, y As Long, a As Long, now1 As Long, isIt As Boolean
-    ColorPad.Font.Name = UI_FACE: ColorPad.Font.Size = UI_POINTS
+    ColorPad.Font.Name = UiFace: ColorPad.Font.Size = UiPoints
     ColorPad.BackColor = cPaper
     ColorPad.Line (0, 0)-(ColorPad.ScaleWidth, TitleHigh()), cFace, BF
     a = ColorPad.ScaleWidth \ 2

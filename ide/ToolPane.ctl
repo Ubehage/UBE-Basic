@@ -28,7 +28,7 @@ Private mChosen As Long, mHot As Long, mLast As Long
 Private mTop As Long                      ' rows above the first one that is seen
 
 Private Sub UserControl_Initialize()
-    UserControl.Font.Name = UI_FACE: UserControl.Font.Size = UI_POINTS
+    UserControl.Font.Name = UiFace: UserControl.Font.Size = UiPoints
     mHot = -1: mLast = -1
     SetTools "", "", False
 End Sub

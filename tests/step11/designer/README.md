@@ -93,5 +93,6 @@ UserControls (`Pair` has two of `Meter` on it), a property page, a user document
 | `number` | Number, two decimal places, the sample 1234.50 |
 | `taken` | `DataFormat` in Properties is "(Custom)" |
 | `notes` | Procedure Attributes for `Value`, with the part that Advanced opens |
-| `written` | the longer description in the `Attribute` line of the code |
-| `undone` | the old one |
+| `written` | the code without a line of `Attribute` |
+| `again` | Procedure Attributes opened once more: the new description |
+| `undone` | and after Undo: the old one |

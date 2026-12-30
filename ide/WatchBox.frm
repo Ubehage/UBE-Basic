@@ -119,6 +119,7 @@ Private mTaken As Boolean
 Public Function Ask(ByRef W() As String, ByVal IsEdit As Boolean) As Boolean
     mTaken = False                            ' (a form keeps its variables when it is unloaded)
     If IsEdit Then Caption = "Edit Watch"
+    Dress Me
     Expression.Text = W(0)
     KindOf(Val(W(1))).Value = True
     EveryWhere.Value = IIf(W(2) = "*", vbChecked, vbUnchecked)

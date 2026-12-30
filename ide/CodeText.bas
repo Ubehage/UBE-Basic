@@ -2,6 +2,9 @@ Attribute VB_Name = "CodeText"
 ' A line of source text in pieces: for the colours of the editor and for tidying (ide/DESIGN.md "The editor").
 Option Explicit
 
+Public CutShown As String                 ' the last text that was cut or copied, and the same with the hidden Attribute lines
+Public CutWhole As String
+
 Public Const PC_NAME As Long = 1
 Public Const PC_WORD As Long = 2          ' a word of the language
 Public Const PC_NUMBER As Long = 3
@@ -502,6 +505,54 @@ Public Function ProcStart(ByVal Text As String, Optional ByRef Name As String) A
     Case "property": If w(1) = "get" Or w(1) = "let" Or w(1) = "set" Then ProcStart = w(0) & " " & w(1): Name = NameIn(Text, w(2))
     End Select
     If Name = "" Then ProcStart = ""
+End Function
+
+' Attribute Name.Something = Value, which the editor does not show (TextBuffer): Name, or "" for another line. At: where Name begins.
+Public Function NoteName(ByVal Text As String, Optional ByRef At As Long) As String
+    Dim p As Long, a As Long
+    If InStr(1, Text, "attribute ", vbTextCompare) = 0 Then Exit Function
+    a = Len(Text) - Len(LTrim$(Text)) + 1
+    If LCase$(Mid$(Text, a, 10)) <> "attribute " Then Exit Function
+    a = a + 10
+    Do While Mid$(Text, a, 1) = " "
+        a = a + 1
+    Loop
+    p = InStr(a, Text, ".")
+    If p <= a Then Exit Function
+    If InStr(p, Text, "=") = 0 Or InStr(Mid$(Text, a, p - a), " ") > 0 Then Exit Function
+    At = a
+    NoteName = Mid$(Text, a, p - a)
+End Function
+
+' The only member that a statement declares: a procedure, an event or one variable; "" for none or several.
+Public Function MemberIn(ByVal Text As String) As String
+    Dim p() As Piece, n As Long, k As Long, w As String, depth As Long, nm As String
+    If ProcStart(Text, nm) <> "" Then MemberIn = nm: Exit Function
+    If InStr(1, Text, "event", vbTextCompare) = 0 And InStr(1, Text, "public", vbTextCompare) = 0 Then Exit Function
+    n = Pieces(Text, p)
+    If n < 2 Then Exit Function
+    w = LCase$(Mid$(Text, p(0).At, p(0).Size))
+    If w = "public" Then
+        w = LCase$(Mid$(Text, p(1).At, p(1).Size))
+        k = 1
+        If w = "event" Or w = "withevents" Or w = "perthread" Then k = 2
+    ElseIf w = "event" Then
+        k = 1
+    Else
+        Exit Function
+    End If
+    If k >= n Or InStr(" const enum type declare ", " " & w & " ") > 0 Then Exit Function
+    nm = Mid$(Text, p(k).At, p(k).Size)
+    If w <> "event" Then
+        For k = k + 1 To n - 1
+            w = Mid$(Text, p(k).At, p(k).Size)
+            If w = "(" Then depth = depth + 1
+            If w = ")" Then depth = depth - 1
+            If w = "," And depth = 0 Then Exit Function
+        Next
+    End If
+    If Len(nm) > 1 And InStr("%&!#@$", Right$(nm, 1)) > 0 Then nm = Left$(nm, Len(nm) - 1)
+    MemberIn = nm
 End Function
 
 Private Function NameIn(ByVal Text As String, ByVal Low As String) As String
