@@ -36,7 +36,7 @@ Public Function ChangeProblem(ByVal Buffer As TextBuffer, ByVal Kind As String, 
                 was = TypeText(Buffer, name, True)
                 If was <> "" And was <> TypeText(Buffer, name, False) Then ChangeProblem = "the Type " & name & " has changed"
             Else
-                ChangeProblem = Differs(Declared(text, False, HasDefs(Buffer)), KeptOfModule(Buffer), IIf(Kind = "module", "", "a variable of a class or form is new, and there may be objects of it: "))
+                ChangeProblem = Differs(Declared(text, False, HasDefs(Buffer)), KeptOfModule(Buffer), IIf(StartWords(text, 2) Like "* withevents", "a WithEvents variable is new, and there may be objects without it: ", ""))
             End If
         End If
         k = j + 1

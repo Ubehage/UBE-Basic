@@ -1,0 +1,17 @@
+> start $prog
+  [stop] Crowd.Main, line 14
+> go
+  Debug.Print: hits 24000 
+  [stop] Crowd.Main, line 14
+> insert Target.cls 13 Private mNew As Long, mWide As Double
+> change Target.cls 16     AtomicAdd mNew, 1: If mWide = 0 Then mWide = 0.5
+> change Target.cls 20     Hits = mNew + mWide * 2
+> patch $make $hereCrowd.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: hits 27000 
+  [stop] Crowd.Main, line 14
+> go
+  Debug.Print: hits 51000 
+  [ended] exit code 0
+> end

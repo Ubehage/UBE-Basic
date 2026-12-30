@@ -670,7 +670,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ' (compiler/DESIGN.md "Only what is used")
 #If UBE Then
     Dim noFit As String, level As Long
-    If mPatch <> "" Then noFit = comp.FitTo(ReadTextFile(EditFolder(0) & "abilities.txt")): level = comp.ComLevel
+    If mPatch <> "" Then noFit = comp.FitTo(ReadTextFile(EditFolder(0) & "abilities.txt")): level = comp.ComLevel: If noFit = "" Then noFit = comp.ShapeFault
 #End If
     comp.StartWants Whole Or mOwnLib
     If comp.ComLevel < 2 And Not mCheck Then
@@ -832,7 +832,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             files = files + 1
         End If
 #If UBE Then
-        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, "", comp.Places, comp.Moved, imports, True)
+        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, "", comp.Places, comp.Moved, imports, comp.ShapeText, comp.IsComponent, True)
 #End If
         If mPatch = "" Then Compile = BuildLinux(work, llFiles, files, imports, OutputPath, comp.IsComponent)
     Else
@@ -841,7 +841,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             res.WriteRes resFile
         End If
 #If UBE Then
-        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, resFile, comp.Places, comp.Moved, imports, False)
+        If mPatch <> "" Then Compile = BuildPatch(work, llFiles, files, resFile, comp.Places, comp.Moved, imports, comp.ShapeText, comp.IsComponent, False)
 #End If
         If mPatch = "" Then Compile = BuildWindows(work, llFiles, files, imports, OutputPath, comp.ConsoleProgram, resFile, comp.IsComponent And Not comp.OutOfProcess)
     End If
@@ -850,6 +850,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         KeepTexts 0, llFiles, files, resFile
         WriteTextFile EditFolder(0) & "places.txt", comp.DebugBytes & "|" & (comp.DebugBytes + MAP_ROOM)
         WriteTextFile EditFolder(0) & "abilities.txt", comp.Abilities
+        WriteTextFile EditFolder(0) & "shapes.txt", comp.ShapeText
         WriteTextFile EditFolder(0) & "paths.txt", mPaths
     End If
 #End If
@@ -924,7 +925,11 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.ConsoleProgram = Proj.Console
     comp.DebugBuild = Debugging
     comp.Edits = (mEdit <> "" And Debugging)
-    If mPatch <> "" Then comp.Moved = mMoved
+    If mPatch <> "" Then
+        comp.Moved = mMoved
+        comp.PatchNumber = UBound(Split(mPatch, ",")) + 1
+        comp.Shapes = ReadTextFile(EditFolder(comp.PatchNumber - 1) & "shapes.txt")
+    End If
 
     comp.IsComponent = Proj.Component
     comp.IsLive = mLive
@@ -1629,7 +1634,7 @@ End Sub
 
 ' Makes the library with the procedures that have changed, and says its name: "patch file", or "patch none".
 Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByVal Count As Long, ByVal ResFile As String, ByVal Places As String, ByVal Moved As String, _
-    ByVal Imports As String, ByVal Linux As Boolean) As Long
+    ByVal Imports As String, ByVal Shapes As String, ByVal Component As Boolean, ByVal Linux As Boolean) As Long
     Dim a() As String, n As Long, k As Long, names As String, maps As String, why As String, files() As String, made As Long, objs As String, out As String, cmd As String, rc As Long
     Dim b() As Byte, c() As Byte, size As Long, libs As String
     a = Split(mPatch, ",")
@@ -1651,7 +1656,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
         Else
             k = -1
         End If
-        If k <> size Then BuildPatch = NoPatch("its resources have changed"): Exit Function
+        If k <> size Then BuildPatch = NoPatch(IIf(Component, "what other programs see of it, or its resources, have changed", "its resources have changed")): Exit Function
     End If
     why = MakePatch(names, Places, Moved, EditFolder(n - 1), Work & PathSeparator(), maps, mPatch, Linux, Imports, files, made)
     If why <> "" Then BuildPatch = NoPatch(why): Exit Function
@@ -1679,6 +1684,7 @@ Private Function BuildPatch(ByVal Work As String, ByRef LlFiles() As String, ByV
     rc = RunTool(cmd)
     If rc <> 0 Then BuildPatch = NoPatch(Failure(IIf(Linux, "ld.lld", "lld-link"), rc)): Exit Function
     KeepTexts n, LlFiles, Count, ResFile
+    WriteTextFile EditFolder(n) & "shapes.txt", Shapes
     Say "patch " & out
 End Function
 #End If

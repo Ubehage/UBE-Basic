@@ -169,7 +169,8 @@ Private Sub Restarts()
     Asks "module", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", ""
     Asks "module", "Dim A As Long, _/    B As Long", "Dim A As Long, _/    B As Byte", 1, "", "the declaration of b has changed"
     Asks "module", "Const A = 1/Declare Sub S Lib ""x"" (ByVal A As Long)", "Const A = 2/Declare Sub S Lib ""x"" (ByVal A As Integer)", 1, "", ""
-    Asks "class", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", "a variable of a class or form is new, and there may be objects of it: b"
+    Asks "class", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", ""
+    Asks "class", "Dim A As Long", "Private WithEvents B As Bell/Dim A As Long", 0, "", "a WithEvents variable is new, and there may be objects without it: b"
     Asks "class", "Dim A As Long", "Dim A As Long ' the first", 0, "", ""
     Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Integer/End Type", 1, "", "the Type T has changed"
     Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Long  ' how far/End Type", 1, "", ""
@@ -188,7 +189,7 @@ Private Sub Restarts()
     Asks "module", "Sub S()/X = 1/End Sub", "Sub S()/X = 2/End Sub", 1, "|s|", ""
     Asks "module", "Sub S()/Static X/End Sub", "Sub S()/Static X As Long/End Sub", 1, "|s|", "the declaration of x has changed"
     For Each v In Array("Dim", "Dim A As", "Type", "Sub", "Sub (", "Private", "Dim ,", "Dim A(", "Dim )", "Static", "Dim A As New", "'", "End Type", "Dim A As String *")
-        Asks "class", "", CStr(v), 0, "|s|", IIf(InStr(v, " A") > 0 And v <> "Dim A(", "a variable of a class or form is new, and there may be objects of it: a", "")
+        Asks "class", "", CStr(v), 0, "|s|", ""
     Next
 End Sub
 

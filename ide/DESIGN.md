@@ -282,7 +282,7 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 A program that is stopped takes no messages. The IDE must therefore never wait for one of its windows. When it stops, the program allows the debugger to
 come to the front (`SysDebugYield`), and `AppActivate` joins the input of another program only when that one answers.
 
-## Changing code in break mode (stages 1 to 4 are built)
+## Changing code in break mode (stages 1 to 5 are built)
 
 Code can be changed while the program is stopped, and it goes on with the changed code, as in VB6. The patch is made by the compiler and taken by the library and the
 debugger's engine (`compiler/DESIGN.md` "Changing code in break mode"); what the IDE does is in "In the IDE" below. The rest is the plan, which rests on trials.
@@ -303,7 +303,7 @@ F5 compiles with `-edit` into the folder `edit-<process>-<n>` beside the other w
   and carries out the command when the patch is in. Ctrl+Break cancels, the program stays stopped. Mistakes are listed and the program stays stopped.
 - **The Immediate window** makes the patch only for a line that names a procedure of the project; when it cannot be made, the line runs the code as it was, and says so.
 - **Leaving a line** (`ChangeCheck`): the declarations of the line are compared, by their text, with what the program has. Only what is certain asks here, as in VB6: a variable or a
-  member of a Type with another type, a new variable of a class or form, and in a procedure on a call stack another type of a local, a parameter or the result.
+  member of a Type with another type, a new WithEvents variable of a class or form, and in a procedure on a call stack another type of a local, a parameter or the result.
   OK ends the program and keeps the change; Cancel takes back what was changed in the line (`CodeBox.TakeBack`). The key that left the line is not carried out then.
 - **All else** is found by the compiler when the program goes on. `ChangeBox` says why, and has Restart, Go On without the Changes (every module gets the text that the program has,
   as one step for Undo), and Cancel.
@@ -355,10 +355,11 @@ marked (1) or (2); "not known" means that neither says it.
 | A Type or an Enum | asks (1) | a Type asks: variables of the old shape exist. An Enum is taken |
 | A new Static local | Microsoft names adding one as an example that asks (for VBA) | in a module taken, in a class as a new field |
 | A Static local gets another type | not known | asks |
-| A new Private variable in a class or form (objects exist) | not known for classes | taken (stage 5), until then asks |
+| A new Private variable in a class or form (objects exist) | not known for classes | taken; it starts at zero in every object. So is a Public one, and one that is gone |
 | Declare | not known | taken: a Declare is code of its module |
-| Implements, Event, WithEvents, a Public member of a class | Public ones ask (1) | asks |
-| A new handler for an event | not known | taken when the event can reach it (stage 5), until then asks |
+| A new Public member of a class, or one that is gone | asks (1) | taken; asks when another class implements the class |
+| Implements, Event, a new WithEvents variable, or one that is gone | asks (1) | asks |
+| A new handler for an event, Class_Initialize or Class_Terminate; one that is gone | not known | taken: the objects that exist call it from then on. A few events that a program must be started for ask (`compiler/DESIGN.md`) |
 | Option Base, Compare, Explicit; `#Const` | not known | taken when only code changes by it, else asks |
 | Project properties, references, a new module, a form's design | the designer is locked | asks; the designer stays locked |
 
@@ -420,7 +421,7 @@ In a debug build an object therefore has one more hidden field, the address of i
 the object's end frees them. This costs 8 bytes for each object of a debug build.
 
 Handlers: std-lib leaves out the code for events that nobody handles (`[@Handled]`), and a class's table of handlers is constant. For a new handler the entry is written
-like a jump. For an event that std-lib left out there is no caller. Choice for stage 5, after measuring: a debug build contains them all, or such a handler asks.
+like a jump. For an event that std-lib left out there is no caller: the build of F5 therefore contains them, except a few that change what a program does.
 
 ### Threads and parts
 
@@ -464,7 +465,7 @@ Each is finished, tested on both systems and committed before the next. The test
 After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
 must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
 
-**Where the work stands (2026-12-30).** Stages 1 to 4 are done and seen on both systems. Known limits:
+**Where the work stands (2026-12-30).** Stages 1 to 4 are done and seen on both systems; of stage 5 the classes, forms and threads. Known limits:
 
 - A caller, or another thread, that stands at the end of a Then part may miss lines newly added there.
 - A loop with no counterpart in the new text goes on, and its Next gives error 92.

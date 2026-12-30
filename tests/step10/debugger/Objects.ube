@@ -1,0 +1,8 @@
+Type=Exe
+Module=Objects; Objects.bas
+Class=Vessel; Vessel.cls
+Class=Bell; Bell.cls
+Class=Coin; Coin.cls
+Startup="Sub Main"
+Name="Objects"
+Console=Yes

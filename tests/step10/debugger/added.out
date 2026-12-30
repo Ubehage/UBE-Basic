@@ -168,7 +168,7 @@
   [stop] Changes.Main, line 38
 > insert ChangeMe.cls 13 Private mMore As Long
 > patch $make $hereChanges.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: the variable mMore is new, and objects of the class may exist
+  changed
 > remove ChangeMe.cls 13
 > insert Changes.bas 18 Private PerThread mEach As Long
 > patch $make $hereChanges.ube $prog -library $lib -edit e
@@ -181,6 +181,6 @@
 > insert ChangeMe.cls 14 End Sub
 > insert ChangeMe.cls 14 Public Sub Offer()
 > patch $make $hereChanges.ube $prog -library $lib -edit e
-  ubec: the running program cannot be changed: the members or variables of ChangeMe have changed
+  changed
 > end
   [ended] exit code 0

@@ -47,6 +47,7 @@ Private Type Part
     Card As String                   ' where it keeps what the other parts need to know
     First As Long                    ' its modules in mMods
     Count As Long
+    Bases As String                  ' PatchBases
 End Type
 Private Type ModuleInfo
     Name As String
@@ -102,7 +103,7 @@ Private mOuter() As StopInfo         ' the stops whose Execute is not finished
 Private mOuterCount As Long
 Private mExitCode As Long
 Private mIsInto As Boolean           ' the last command was StepInto
-Private mBases As String             ' PatchBases
+
 Private mLater() As String           ' stops of other processes while one is looked at: the part's number, a space, the message
 Private mLaterCount As Long
 Private mReply As String
@@ -130,7 +131,7 @@ Public Function Start(ByVal File As String, Optional ByVal Arguments As String, 
     If mState <> dbgNotRunning Then Err.Raise 5, "Debugger", "a program is being debugged already"
     CloseAll
     mStartInto = StepInto
-    mBases = ""
+
     mName = PortName()
     mListener = PortListen(mName)
     If mListener = 0 Then Err.Raise 75, "Debugger", "the debugger cannot make its pipe"
@@ -223,6 +224,7 @@ Private Sub Welcome(ByVal Pipe As LongPtr)
     mParts(p).Bytes = bytes
     mParts(p).MapName = name
     mParts(p).Card = w(3)
+    mParts(p).Bases = ""
     mParts(p).First = mModCount
     mParts(p).Count = UBound(lines)
     For k = 1 To UBound(lines)
@@ -513,41 +515,70 @@ End Sub
 
 ' ---------------------------------------------------------------- changed code (compiler/DESIGN.md "Changing code in break mode")
 
-' For the compiler's -patch: where the program lies, and each library that ApplyPatch gave it. "": it is not made with -edit.
-Public Function PatchBases() As String
-    Dim r As String
+' Which part of the program has the module of the file SourceFile, in the process that has stopped; "": the part that has stopped. -1: none has it (now).
+Private Function PartOf(ByVal SourceFile As String) As Long
+    Dim k As Long
+    PartOf = mNow.Part
+    If SourceFile = "" Then Exit Function
+    For k = 0 To mModCount - 1
+        If mParts(mMods(k).Part).Pipe <> 0 And IsNear(mMods(k).Part) Then If SameFile(mMods(k).File, SourceFile) Then PartOf = mMods(k).Part: Exit Function
+    Next
+    PartOf = -1
+End Function
+
+Private Function SameFile(ByVal A As String, ByVal B As String) As Boolean
+#If Win32 Then
+    SameFile = (LCase$(Replace(A, "/", "\")) = LCase$(Replace(B, "/", "\")))
+#Else
+    SameFile = (A = B)
+#End If
+End Function
+
+' The question to a part: the one that has stopped passes it on.
+Private Function AskPart(ByVal Part As Long, ByVal What As String) As String
+    If Part <> mNow.Part Then What = "at" & vbTab & mParts(Part).Card & vbTab & What
+    AskPart = Ask(What)
+End Function
+
+' For the compiler's -patch: where the program lies, and each library that ApplyPatch gave it. "": it is not made with -edit. A DLL or control that the
+' program uses is changed by itself: SourceFile is the file of one of its modules, as the compiler had it. "": also when the program has not loaded it.
+Public Function PatchBases(Optional ByVal SourceFile As String) As String
+    Dim r As String, p As Long
     NeedBreak
-    If mBases = "" Then
-        r = Ask("base")
-        If Left$(r, 3) = "ok" & vbTab Then mBases = Mid$(r, 4)
+    p = PartOf(SourceFile)
+    If p < 0 Then Exit Function
+    If mParts(p).Bases = "" Then
+        r = AskPart(p, "base")
+        If Left$(r, 3) = "ok" & vbTab Then mParts(p).Bases = Mid$(r, 4)
     End If
-    PatchBases = mBases
+    PatchBases = mParts(p).Bases
 End Function
 
 ' The program takes the library File, which the compiler made with -patch: "" when it is done, else why it cannot be. Breakpoints stay on the lines with
-' their numbers: whoever knows how the lines moved sets them anew.
-Public Function ApplyPatch(ByVal File As String) As String
-    Dim r As String, rows() As String, w() As String, k As Long, j As Long, name As String
+' their numbers: whoever knows how the lines moved sets them anew. SourceFile: as PatchBases.
+Public Function ApplyPatch(ByVal File As String, Optional ByVal SourceFile As String) As String
+    Dim r As String, rows() As String, w() As String, k As Long, j As Long, name As String, p As Long
     NeedBreak
-    If PatchBases() = "" Then ApplyPatch = "the program is not made for changes": Exit Function
-    r = Ask("patch" & vbTab & Field(File))
+    If PatchBases(SourceFile) = "" Then ApplyPatch = "the program is not made for changes": Exit Function
+    p = PartOf(SourceFile)
+    r = AskPart(p, "patch" & vbTab & Field(File))
     If Left$(r, 3) <> "ok" & vbTab Then ApplyPatch = Plain(Mid$(r, 4)): Exit Function
     rows = Split(r, vbLf)
     w = Split(rows(0), vbTab)
-    mBases = mBases & "," & w(1)
-    mNow.Line = CLng(w(2)): mNow.Column = CLng(w(3))
+    mParts(p).Bases = mParts(p).Bases & "," & w(1)
+    If p = mNow.Part Then mNow.Line = CLng(w(2)): mNow.Column = CLng(w(3))
     ' the lines of the changed modules are elsewhere in the map: the breakpoints move there
     For k = 1 To UBound(rows)
         w = Split(rows(k), vbTab)
         name = Plain(w(0))
         For j = 0 To mBreakCount - 1
-            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, False, mNow.Part
+            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, False, p
         Next
         For j = 0 To mModCount - 1
-            If mMods(j).Part = mNow.Part And mMods(j).Name = name Then mMods(j).Slots = " " & w(1) & " "
+            If mMods(j).Part = p And mMods(j).Name = name Then mMods(j).Slots = " " & w(1) & " "
         Next
         For j = 0 To mBreakCount - 1
-            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, True, mNow.Part
+            If LCase$(mBreaks(j).Module) = LCase$(name) Then MarkLine name, mBreaks(j).Line, 1, True, p
         Next
     Next
 End Function

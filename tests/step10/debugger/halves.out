@@ -1,0 +1,44 @@
+> start $prog
+  Debug.Print: sum 1 
+  [stop] HalvesMain.Main, line 11
+> change part/Adder.cls 14     mSum = mSum + N * 10
+> patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+  changed
+> break Adder 14
+> go
+  [breakpoint] Adder.Add, line 14
+> stack
+  Adder | Add | 14
+  HalvesMain | Main | 9
+> change HalvesMain.bas 10         Debug.Print "sum, changed"; a.Sum; k
+> patchof HalvesMain.bas $make $hereHalves.ube $prog -library $lib -edit e
+  changed
+> change part/Adder.cls 10 Private mSum As Long, mTimes As Long
+> change part/Adder.cls 15     mTimes = mTimes + 1: mSum = mSum + mTimes
+> patch $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+  changed
+> value mTimes
+    mTimes = 0 : Long
+> clear Adder 14
+> go
+  Debug.Print: sum, changed 22  2 
+  [stop] HalvesMain.Main, line 11
+> go
+  Debug.Print: sum, changed 54  3 
+  [stop] HalvesMain.Main, line 11
+> change HalvesMain.bas 10         Debug.Print "again"; a.Sum
+> patch $make $hereHalves.ube $prog -library $lib -edit e
+  changed
+> change part/Adder.cls 14     mSum = mSum - 1
+> patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+  changed
+> go
+  Debug.Print: again 56 
+  [stop] HalvesMain.Main, line 11
+> change part/Adder.cls 19 Public Property Get Sum() As Double
+> patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+  ubec: the running program cannot be changed: what other programs see of it, or its resources, have changed
+> do k = 8
+> go
+  [ended] exit code 0
+> end

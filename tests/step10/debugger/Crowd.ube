@@ -1,0 +1,6 @@
+Type=Exe
+Module=Crowd; Crowd.bas
+Class=Target; Target.cls
+Startup="Sub Main"
+Name="Crowd"
+Console=Yes
