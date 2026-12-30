@@ -65,10 +65,8 @@ and leave the original intact. The std-lib is only editable as its own project."
 - *Copying a changed procedure into the project.* `MayChangeLibrary` is where it will begin. Private helpers of the library's module, memory access that is
   refused outside std-lib, and methods of classes need a design in the compiler first. Who uses the copy: "I will say only in the project's own code. If the user
   wants to globally change something for one project, then they can make a copy of the library." (owner, 2026-12-29)
-- *Making and choosing a copy of the library for one project:* a
-  setting for `Library=` in the project's properties, and in the menu Project a command that copies std-lib into a folder of the user's choice, never over an existing one, and
-  writes the line. The copy can then be edited in its tabs, as it is the user's own. Until then the line is written by hand, and it stays as it is when a
-  project is saved, as every line that the IDE does not know.
+- *Making a copy of the library for one project:* a command in the menu Project that copies std-lib into a folder of the user's choice, never over an existing one, and
+  writes the line `Library=`. The copy can then be edited in its tabs, as it is the user's own. A copy that exists already is chosen in Project Properties.
 
 ## The designer
 
@@ -128,12 +126,32 @@ move an item, and deleting an item that has a submenu keeps the submenu.
 On the form a menu opens with a click as in the running program, and a click on an item goes to its `Click` procedure. The title, the menu bar and the menus have the system's colours, not the IDE's:
 they are part of the form.
 
+### UserControls, property pages and user documents
+
+They have the same designer as a form, with another class at the top of the tree. `ControlBook` has their properties, and a new one starts as VB6's template does. What differs:
+
+- They have no frame and no title. `Width` and `Height` are lines of the file and follow the size that is drawn.
+- The toolbox (`HostBook.OwnTools`) offers the project's own UserControls, each with its `ToolboxBitmap`; not the one that is being drawn, nor one that has it inside.
+  `OLE` stands on forms only, as in VB6.
+- `PropertyPages` is a list of names in the file, kept in the `.ctx`. `PagesBox.frm` ("Connect Property Pages") shows VB6's standard pages and the project's own in one list
+  with check marks; the arrows, or Alt and the arrow keys, change the order.
+
+`MinWidth` and `MinHeight` of a user document are not in Properties: VB6 refuses them in a file. They are set in code.
+
 ### What it does as VB6
 
 Selecting (click, Shift or Ctrl and click, a frame drawn around them, Tab), the last one chosen being the one the others follow; moving and sizing by the mouse on a grid of 120 twips (Tools, Options: Align to Grid,
 the grid's size, whether it is seen), Ctrl+arrow keys to move and Shift+arrow keys to size by a step of the grid; drawing with a tool of the toolbox, a double click on the tool for one in the middle, Ctrl and click
 to keep the tool; drawing into a `Frame` or a `PictureBox`; pasting into the box that is selected; the question about a control array when a copy has the same name; `TabIndex` without gaps;
 Lock Controls; F4 for the properties; a double click for the procedure of the default event. Renaming a control does not change the code (VB6), and its procedures become ordinary ones.
+
+## The project file
+
+`ProjectDoc` keeps the lines of a project as they are, as the designer does with a form's: one that did not change is written back as it was, and one that the IDE does not know stays. A new
+line goes where VB6 has it. Project Properties (`ProjectBox.frm`) has VB6's pages General and Make, with Version Information; an emptied value takes its line away.
+
+What only UBE knows (`Console=`, `Library=` ...) stands among the other lines in a `.ube`. In a `.vbp` it goes into the section `[UBE]` at the end of the file, because VB6 refuses such
+lines elsewhere. Save As moves the lines when it changes the kind of file.
 
 ## The windows
 

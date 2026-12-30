@@ -10,6 +10,7 @@ Console programs, for either system; run them in the repository's root.
     ube tests/step11/designer/Heads.ube Heads.com
     ube tests/step11/designer/Every.ube Every.com
     ube tests/step11/designer/Menus.ube Menus.com
+    ube tests/step11/designer/Parts.ube Parts.com
 
 | Program | What it does | Expected |
 |-----|-----|-----|
@@ -17,6 +18,7 @@ Console programs, for either system; run them in the repository's root.
 | `Heads <folder>` | reads every form below the folder and writes it again, once from its lines and once from the values alone | 0 wrong; "not written by VB6's rules" are forms that were written by hand |
 | `Every <folder> <bitmap> <icon>` | writes forms with every property of every class, each with another value than its default: `Every.vbp`, `EveryOcx.vbp`, `EveryDll.vbp` | VB6 builds all three and leaves no `.log` file beside a form; UBE checks `Every` and `EveryOcx` without a message (they need a `Sub Main` first) |
 | `Menus [folder]` | the menu editor without its window: insert, delete, move, shift, names, what VB6 refuses, and the form that comes of it. With a folder it leaves `Menus.vbp` there | 48 good, 0 wrong; VB6 and UBE build `Menus.vbp` |
+| `Parts [folder]` | the designers of UserControls, property pages and user documents: what a new one has, its properties, `PropertyPages`, the toolbox bitmap, the size in the head, which controls may stand on it. With a folder it leaves `Parts.vbp` there, a control project | 39 good, 0 wrong; VB6 and UBE build `Parts.vbp` |
 
 `../texts/check.sh` tests the compiler's `-texts` with a `.frx` that is not saved; `../texts/Letters.ube` tests the letters of a `.frx` ("6 good, 0 wrong"; it needs a screen).
 
@@ -50,3 +52,18 @@ the first time. Click into the IDE first if it is not in front. A picture is tak
 | `form` | the menu Tools open on the form: Options... with Ctrl+T, a line, Grid with a check mark |
 | `shortcut` | `mnuToolsOptions` in Properties, the list of Shortcut open at Ctrl+T; the form's code has a tab |
 | `run` | the running program with the same menu open |
+
+`parts-windows.txt` and `parts-linux.txt` do it for UserControls, property pages and user documents, with `meters/Meters.ube` freshly opened. That project is a program with two
+UserControls (`Pair` has two of `Meter` on it), a property page, a user document and a form that shows them:
+
+| Picture | What it must show |
+|-----|-----|
+| `meter` | the project with its folders User Controls, Property Pages and User Documents |
+| `form` | `FMeters` with a box for each control; at the end of the toolbox the project's own controls, `Meter` with its bitmap |
+| `page` | a new `PropertyPage1` with a control drawn on it; OLE is grey in the toolbox |
+| `document` | a new `UserDocument1`, its properties at the right |
+| `pages` | a new `UserControl1`; "Connect Property Pages" with two pages checked, the second one moved up |
+| `taken` | the two names at `PropertyPages` in Properties |
+| `make` | Project Properties, the page Make, with "Ube's Works" as the Company Name |
+| `run` | the program: Fuel 65 %, high 80 %, low 20 % |
+| `opened` | the user document in a window of its own: 60 % |
