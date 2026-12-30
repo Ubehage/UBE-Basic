@@ -2,20 +2,19 @@
 <html lang="en" data-doc-path="forms/licenses.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Licenses - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/licenses.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/licenses.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>Licenses</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Licenses</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">License keys for controls that require a license.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>The keys can be read and stored in the collection. When the program creates a third-party control, its license key is not passed to the control yet. Controls that are created with UBE do not check a license.</p></aside>
-<p>Some commercial controls require a license key before a program can create them by name. <code>Licenses</code> is the collection of these keys. User controls that are part of your program do not require a key.</p>
+<p>A control in an OCX file can require a license key before a program can create it. <code>Licenses</code> is the collection of the keys that <a href="../forms/controls-collection.html"><code>Controls.Add</code></a> passes to such controls. User controls that are part of your program do not require a key.</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>Licenses.Add(progId [, licenseKey])</code></td><td>Adds the license key of a control and returns it as a String. <code>progId</code> is the <a href="../about/glossary.html#progid">ProgID</a> of the control.</td></tr>
-<tr><td><code>Licenses(index)</code></td><td>Returns one item, by number or by the ProgID of the control.</td></tr>
+<tr><td><code>Licenses.Add(progId [, licenseKey])</code></td><td>Adds the license key of a control and returns it as a String. <code>progId</code> is the <a href="../about/glossary.html#progid">ProgID</a> of the control. Without <code>licenseKey</code>, the key is read from the license on this computer.</td></tr>
+<tr><td><code>Licenses(index)</code></td><td>Returns one item, by number or by the ProgID of the control. The numbers start at 0.</td></tr>
 <tr><td><code>Licenses.Count</code></td><td>Long: the number of items.</td></tr>
 <tr><td><code>Licenses.Remove index</code></td><td>Removes an item.</td></tr>
 <tr><td><code>Licenses.Clear</code></td><td>Removes all items.</td></tr>
@@ -30,23 +29,92 @@
 </tbody>
 </table>
 </section>
-<section id="details"><h2>Details</h2>
-<p>If a control is placed on a form at design time, its license key is included in the program. <code>Licenses</code> is needed only for a control that the program creates at run time:</p>
+<section id="use"><h2>Using a licensed control</h2>
+<p>If a control is placed on a form at design time, the compiler includes its license key in the program, and the program runs on every computer. The license must be available on the computer where the program is built. Otherwise, the compiler displays a warning, and creating the control raises error 747 on computers without the license.</p>
+<p><code>Licenses</code> is needed only for a control that the program creates at run time and that is not on any of its forms:</p>
 <ol>
-<li>On the computer where the licensed control is installed, call <code>Licenses.Add("Maker.Control")</code> without a key. It returns the license key. Note it down.</li>
+<li>On a computer that has the license, call <code>Licenses.Add("Maker.Control")</code> without a key. It returns the license key.</li>
 <li>In the program, call <code>Licenses.Add "Maker.Control", "the key"</code> before <code>Controls.Add</code>.</li>
 </ol>
+<p><code>Licenses.Add</code> does not check a key that you specify. A wrong key raises error 747 in <code>Controls.Add</code>. On a computer that has the license, <code>Controls.Add</code> succeeds without <code>Licenses.Add</code>.</p>
 <table>
-<thead><tr><th>Error</th><th>Cause</th></tr></thead>
+<thead><tr><th>Error</th><th>Raised by</th><th>Cause</th></tr></thead>
 <tbody>
-<tr><td>711</td><td>There is no control with this ProgID, or it is a user control of the program itself.</td></tr>
-<tr><td>732</td><td>The collection already contains a key for this control.</td></tr>
-<tr><td>734</td><td>The control does not require a license key.</td></tr>
+<tr><td>9</td><td><code>Licenses(index)</code>, <code>Remove</code></td><td>There is no item with this number or ProgID.</td></tr>
+<tr><td>429</td><td><code>CreateObject</code></td><td>The control requires a license that this computer does not have.</td></tr>
+<tr><td>711</td><td><code>Licenses.Add</code></td><td>There is no control with this ProgID, or it is a user control of the program itself.</td></tr>
+<tr><td>732</td><td><code>Licenses.Add</code></td><td>The collection already contains a key for this control.</td></tr>
+<tr><td>733</td><td><code>Licenses.Add</code></td><td>The control is on a form of the program, which therefore already contains the key.</td></tr>
+<tr><td>734</td><td><code>Licenses.Add</code></td><td>No key was specified, and the control does not require one or this computer does not have the license.</td></tr>
+<tr><td>747</td><td><code>Controls.Add</code>, loading a form</td><td>The key is missing or wrong, and this computer does not have the license.</td></tr>
 </tbody>
 </table>
-<p>ActiveX controls do not exist on Linux, so every ProgID raises error 711.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/vbcontrolextender.html">VBControlExtender</a><a href="../forms/controls-collection.html">Controls collection</a><a href="../forms/component-projects.html">DLLs, servers and OCX controls</a></div></section>
+<section id="create"><h2>Creating a licensed control</h2>
+<p>Add this line to the project file of an <a href="../forms/component-projects.html#controls">ActiveX control</a>:</p>
+<pre class="plain"><code>RequireLicenseKey=Yes</code></pre>
+<p>The first build creates a random key and writes it to a license file beside the control, for example <code>Stamps.vbl</code> for <code>Stamps.ocx</code>. The key applies to all controls of the project.</p>
+<ul>
+<li>Keep the license file. Later builds read the key from it: from the folder of the control, the folder of the project or the folder of the file in <a href="../forms/component-projects.html#compatible"><code>CompatibleEXE32</code></a>. Without the file, the next build creates a new key, and programs with the earlier key can no longer create the control.</li>
+<li>Give the license file only to developers who are to use the control in their programs. Do not distribute it with a program.</li>
+</ul>
+<p>A computer has the license in either of these cases:</p>
+<ul>
+<li>The license file is in the same folder as the control. This is not possible in VB6.</li>
+<li>On Windows: the key is in the <a href="../about/glossary.html#registry">registry</a>. The license file has the format of VB6, which <code>regedit</code> can import: <code>regedit Stamps.vbl</code>. This requires administrator rights.</li>
+</ul>
+<p>The control does not contain the key itself, only a hash value with which it checks a key. A program that uses the control does contain the key, so a license key is not protection against a determined attacker.</p>
+</section>
+<section id="linux"><h2>Linux</h2>
+<p>Licensed controls work in the same way in <code>.so</code> files. The license file beside the control is the only way to provide the license, because Linux has no registry.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This example consists of two projects. <code>Stamps.ube</code> creates a control that requires a license, and <code>ShowKey.ube</code> is a program that reads its key. Build both projects in the same folder:</p>
+<pre class="plain"><code>ubec Stamps.ube
+ubec ShowKey.ube</code></pre>
+<p class="file-name">Stamps.ube</p>
+<pre data-example="main" data-file="Stamps.ube"><code>Type=Control
+UserControl=Stamp.ctl
+Name="Stamps"
+ExeName32="Stamps.ocx"
+RequireLicenseKey=Yes</code></pre>
+<p class="file-name">Stamp.ctl</p>
+<pre data-example="main" data-file="Stamp.ctl"><code>VERSION 5.00
+Begin VB.UserControl Stamp
+   ClientHeight    =   600
+   ClientWidth     =   1800
+End
+Attribute VB_Name = "Stamp"
+Attribute VB_Creatable = True
+Attribute VB_Exposed = True
+Option Explicit
+
+Private Sub UserControl_Paint()
+    Print "PAID"
+End Sub</code></pre>
+<p class="file-name">ShowKey.ube</p>
+<pre data-example="main" data-file="ShowKey.ube"><code>Type=Exe
+Module=Main; Main.bas
+Startup="Sub Main"
+Name="ShowKey"
+Console=Yes</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    Dim Key As String
+
+    Console.Show
+    Key = Licenses.Add("Stamps.Stamp")          ' reads the key of this computer
+    Console.WriteLine "The key has " &amp; Len(Key) &amp; " letters"
+    Console.WriteLine Licenses(0).ProgId &amp; ", " &amp; Licenses.Count &amp; " item"
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>The key has 32 letters
+Stamps.Stamp, 1 item</code></pre>
+<p>The first command also creates the license file <code>Stamps.vbl</code>. If you delete this file, <code>Licenses.Add</code> raises error 734.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/component-projects.html">DLLs, servers and OCX controls</a><a href="../forms/controls-collection.html">Controls collection</a><a href="../forms/vbcontrolextender.html">VBControlExtender</a><a href="../tables/project-lines.html">Project file lines</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../forms/vbcontrolextender.html">&larr; VBControlExtender</a><a class="next" href="../forms/ole-types.html">OLE types &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

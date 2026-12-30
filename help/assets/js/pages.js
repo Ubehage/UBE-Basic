@@ -498,6 +498,7 @@ window.UBE_PAGES = [
 "forms/component-constants.html",
 "forms/own-controls.html",
 "forms/usercontrol.html",
+"forms/transparent-controls.html",
 "forms/ambientproperties.html",
 "forms/contained-controls.html",
 "forms/propertybag.html",

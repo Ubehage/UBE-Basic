@@ -77,7 +77,7 @@ CompatibleEXE32="released\Shop.dll"</code></pre>
 <p>By default, all objects are created on one thread. The lines <code>ThreadPerObject</code> and <code>MaxNumberOfThreads</code> of the project file distribute them to several threads: see <a href="../forms/exe-threads.html">Threads in an ActiveX EXE</a>.</p>
 </section>
 <section id="controls"><h2>ActiveX controls</h2>
-<p>A project of the type <code>Control</code> creates an <code>.ocx</code> file with all <a href="../forms/usercontrol.html">user controls</a> whose file contains <code>Attribute VB_Exposed = True</code>. Its <a href="../forms/propertypage.html">property pages</a> are included. License keys are not supported.</p>
+<p>A project of the type <code>Control</code> creates an <code>.ocx</code> file with all <a href="../forms/usercontrol.html">user controls</a> whose file contains <code>Attribute VB_Exposed = True</code>. Its <a href="../forms/propertypage.html">property pages</a> are included. To require a license key, add the line <code>RequireLicenseKey=Yes</code>: see <a href="../forms/licenses.html#create">Licenses</a>.</p>
 </section>
 <section id="use"><h2>Using controls from an OCX file</h2>
 <p>To use the controls of an OCX file, add an <code>Object=</code> line with the GUID of its type library and its file name to the project file. Visual Basic 6 writes this line in project files and form files.</p>
