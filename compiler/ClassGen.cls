@@ -68,6 +68,7 @@ Public Function Generate(ByVal Gen As CodeGen, ByVal Comp As Compilation, ByVal 
     ' the classes it extends start where the object starts
     b = c.ClassBase(M)
     Do While b >= 0
+        cg.WantClass b
         cg.NeedClassInfo b
         If entries <> "" Then entries = entries & ", "
         entries = entries & "{ ptr, i64 } { ptr " & Sym(c.Module(b).SymbolName & ".$ci") & ", i64 0 }"
