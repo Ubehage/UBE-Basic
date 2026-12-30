@@ -17,11 +17,11 @@ Private Const FADF_OWNERS As Integer = &HE00      ' elements that SafeArrayDestr
 ' ---------------------------------------------------------------- text
 
 Public Function SysNarrowEncode(ByVal Source As LongLong, ByVal Units As LongLong, ByVal Dest As LongLong, ByVal Room As LongLong) As LongLong
-    SysNarrowEncode = SysAnsiEncode(Source, Units, Dest, Room)
+    SysNarrowEncode = SysPageEncode(0, Source, Units, Dest, Room)
 End Function
 
 Public Function SysNarrowDecode(ByVal Source As LongLong, ByVal Bytes As LongLong, ByVal Dest As LongLong) As LongLong
-    SysNarrowDecode = SysAnsiDecode(Source, Bytes, Dest)
+    SysNarrowDecode = SysPageDecode(0, Source, Bytes, Dest)
 End Function
 
 ' Memory for a text of Bytes bytes that the callee may free or replace (0: none left).

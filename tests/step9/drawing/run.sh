@@ -7,7 +7,7 @@ same() { if [ "$2" = new ]; then cp $T/$1.txt $D/expected/$1.txt; echo "$1 writt
 for m in m136-drawing m138-pictures m139-boxes m140-frx m141-fonts m144-control-arrays m145-frx-lists m146-lists; do
   rm -rf $T/$m; mkdir -p $T/$m
   for f in $M/$m/*; do case $f in *.exe|*.OBJ|*.txt|*.log|*/drawing.bmp|*/pictures.bmp) ;; *) cp $f $T/$m/;; esac; done
-  "$U" $T/$m/*.vbp $T/$m/t.exe < /dev/null 2>&1 | grep -v "made"
+  "$U" $T/$m/*.vbp $T/$m/t.exe -set VisualStyles=0 < /dev/null 2>&1 | grep -v "made"
   timeout 100 $T/$m/t.exe < /dev/null | tr -d '\r' | sed -E "s/'[A-Z]:[^']*temp.drawing/'.../" > $T/$m.txt
   same $m "$2"
 done

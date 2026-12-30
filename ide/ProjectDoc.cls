@@ -21,7 +21,8 @@ Private mTop As Long                ' where the sections begin (or the end),
 Private mOwn As Long                ' and where a new line of the section [UBE] goes; -1: there is no such section
 
 ' UBE's own keys, that VB6 does not know; and VB6's in the order in which it writes them, as far as the IDE changes them.
-Private Const OWN_KEYS As String = "|console|bare|address|library|librarycopy|visualstyles|"
+Private Const OWN_KEYS As String = "|console|bare|address|library|librarycopy|visualstyles|manifest|executionlevel|uiaccess|dpiawareness|gdiscaling|longpathaware|activecodepage|heaptype|" & _
+    "highresolutionscrolling|printerdriverisolation|disablewindowfiltering|"
 Private Const VB_ORDER As String = "|type|reference|object|form|module|class|usercontrol|propertypage|userdocument|resfile32|iconform|startup|helpfile|title|exename32|path32|command32|name|helpcontextid|" & _
     "description|compatiblemode|majorver|minorver|revisionver|autoincrementver|serversupportfiles|versioncomments|versioncompanyname|versionfiledescription|versionlegalcopyright|" & _
     "versionlegaltrademarks|versionproductname|condcomp|compilationtype|optimizationtype|startmode|unattended|"

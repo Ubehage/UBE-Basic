@@ -5,3 +5,4 @@ Startup="Sub Main"
 ExeName32="Classic.exe"
 Name="Classic"
 Title="Classic"
+VisualStyles=0

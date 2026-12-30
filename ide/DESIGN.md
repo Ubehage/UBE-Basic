@@ -220,7 +220,7 @@ Behind the window:
 
 ### Looks
 
-The IDE is built with `VisualStyles=1`: Windows gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:
+The IDE is built with the manifest that UBE gives every program: Windows gives its controls the look of today. `Looks.bas` does the rest, and every dialog calls `Dress` before it is filled:
 
 - **Font.** All panes and dialogs have the font that Windows uses for messages (`UiFace`, `UiPoints`; on Linux DejaVu Sans). The dialogs are laid out for 9
   points; when the user has made the text of Windows larger, `Dress` makes every place and size of the dialog larger by as much.
@@ -231,7 +231,7 @@ The IDE is built with `VisualStyles=1`: Windows gives its controls the look of t
   dark colours with light title bars and menus.
 - **Message boxes** are the system's own (`MsgBox`) and the same in both themes; so is the box of a run-time error (`ErrorBox`, that has buttons of its own). The owner,
   2026-12-30: "If the system doesn't have a dark MessageBox of its own, then that is the system's fault and default."
-- **The form that is designed** has the look that its program will have, not that of the IDE: without `VisualStyles=1` in its project the designer takes the theme
+- **The form that is designed** has the look that its program will have, not that of the IDE: with `VisualStyles=0` in its project the designer takes the theme
   away from each of its controls (`MakeClassic`). Project Properties has a check box for that line.
 
 ## Nothing is lost

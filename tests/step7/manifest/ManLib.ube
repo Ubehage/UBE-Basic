@@ -1,0 +1,5 @@
+Type=OleDll
+Class=Thing; Thing.cls
+Startup="(None)"
+Name="ManLib"
+ExeName32="ManLib.dll"

@@ -50,7 +50,10 @@ Private mCopyPlace() As String
 Public OlderPath As String       ' CompatibleEXE32=: the older component whose numbers this one keeps, "": there is none,
 Public OlderPlace As String      ' the line that names it: "file(line)",
 Public OlderMode As Long         ' and CompatibleMode=: 1 its library's and classes', 2 so that programs made for it go on running
-Public VisualStyles As Boolean   ' VisualStyles=1: the controls have the look of today's Windows (Driver, ResFile)
+Public VisualStyles As Boolean   ' the controls have the look of today's Windows (VisualStyles=0: the classic one; Driver, ResFile)
+Public StylesAsked As Boolean    ' there is a line VisualStyles=
+Public ManifestPath As String    ' Manifest=file: the program's manifest; "none": it has none
+Private mManName(0 To 15) As String, mManValue(0 To 15) As String, mManCount As Long     ' the other lines of the manifest
 Public Bare As Boolean           ' Bare=Yes: a program without an operating system, as the option -bare,
 Public Address As String         ' and Address=: the one it is made for, as the option -address
 Public Warnings As String        ' the same for warnings
@@ -78,6 +81,7 @@ Private mInternal As String       ' of the project file that is read: the module
 Private mOutFolder As String
 
 Private Sub Class_Initialize()
+    VisualStyles = True
     ReDim mModName(0 To 15): ReDim mModPath(0 To 15): ReDim mModLibrary(0 To 15): ReDim mModInternal(0 To 15)
     ReDim mModClass(0 To 15): ReDim mModForm(0 To 15): ReDim mModOuter(0 To 15): ReDim mModPage(0 To 15): ReDim mModDoc(0 To 15)
     ReDim mRef(0 To 15): ReDim mRefPlace(0 To 15)
@@ -249,7 +253,7 @@ End Sub
 ' LibraryCopy=Strings.bas; Strings.bas (UBE: the library's file, and the project's with changed procedures of it)
 ' CompatibleEXE32="old.dll"   CompatibleMode="0", "1" or "2" (a component: compiler/DESIGN.md)
 ' Bare=Yes   Address=&H100000 (UBE: a program without an operating system)
-' VisualStyles=1 (UBE: Windows' controls with its present look, and not the classic one)
+' VisualStyles=0 (UBE: Windows' controls with the classic look, and not the present one), and the other lines of the manifest (ManifestSetting)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
@@ -339,7 +343,14 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             Console = (LCase$(Unquote(Value)) = "yes")
             If Not Console And LCase$(Unquote(Value)) <> "no" Then Fault Path, Index, "Console takes Yes (a console program) or No (a windowed one), not " & Unquote(Value)
         End If
-    Case "visualstyles": If Not IsLibrary Then VisualStyles = (Val(Value) <> 0)
+    Case "visualstyles": If Not IsLibrary Then VisualStyles = (Val(Value) <> 0): StylesAsked = True
+    Case "manifest"
+        If Not IsLibrary Then
+            ManifestPath = Unquote(Value)
+            If LCase$(ManifestPath) <> "none" Then ManifestPath = PathFrom(ManifestPath, Folder)
+        End If
+    Case "executionlevel", "uiaccess", "dpiawareness", "gdiscaling", "longpathaware", "activecodepage", "heaptype", "highresolutionscrolling", "printerdriverisolation", "disablewindowfiltering"
+        If Not IsLibrary Then TakeManifest Path, Index, Name, Unquote(Value)
     Case "bare"
         If Not IsLibrary Then
             Bare = (LCase$(Unquote(Value)) = "yes")
@@ -435,6 +446,17 @@ Public Sub TakeSettings(ByVal Module As SourceModule)
     EndLines Module.FileName, folder, mCount, False
 End Sub
 
+' The option -set Name=Value, number Index + 1 of them: it goes over the project's line. Files are found from the current folder.
+Public Sub TakeOption(ByVal Index As Long, ByVal Text As String)
+    Dim p As Long, nm As String
+    p = InStr(Text, "=")
+    If p > 0 Then nm = Trim$(Left$(Text, p - 1))
+    Select Case Mid$(SettingLine(LCase$(nm)), 2)
+    Case "exename32", "path32": Fault "-set", Index, "the output is given as the second file name, not with -set " & nm
+    Case Else: TakeSetting "-set", Index, nm, Unquote(Trim$(Mid$(Text, p + 1))), True, ""
+    End Select
+End Sub
+
 Private Sub TakeSetting(ByVal Path As String, ByVal Index As Long, ByVal Name As String, ByVal Value As String, ByVal IsText As Boolean, ByVal Folder As String)
     Dim line As String, parts() As String, k As Long, msg As String
     Const VERSION_RULE As String = "VERSION takes one to three numbers from 0 to 32767 in quotation marks: #Set VERSION=""2.5.7"""
@@ -504,7 +526,9 @@ Private Function SettingLine(ByVal Name As String) As String
     Case "exename": SettingLine = "texename32"
     Case "majorver", "minorver", "revisionver", "maxnumberofthreads", "compatiblemode": SettingLine = "n" & Name
     Case "major", "minor", "revision": SettingLine = "n" & Name & "ver"
-    Case "unattended", "threadperobject", "visualstyles": SettingLine = "y" & Name
+    Case "unattended", "threadperobject", "visualstyles", "uiaccess", "gdiscaling", "longpathaware", "highresolutionscrolling", "printerdriverisolation", "disablewindowfiltering"
+        SettingLine = "y" & Name
+    Case "manifest", "executionlevel", "dpiawareness", "activecodepage", "heaptype": SettingLine = "t" & Name
     Case "version", "console", "bare", "address", "type": SettingLine = "a" & Name
     Case "module", "class", "form", "usercontrol", "propertypage", "userdocument", "designer", "iconform": SettingLine = "-"
     Case "autoincrementver", "serversupportfiles", "compilationtype", "optimizationtype", "favorpentiumpro", "codeviewdebuginfo", "noaliasing", "boundscheck", _
@@ -556,6 +580,56 @@ Private Sub AddCopy(ByVal Path As String, ByVal Index As Long, ByVal Value As St
     mCopyPlace(CopyCount) = Path & "(" & CStr(Index + 1) & ")"
     CopyCount = CopyCount + 1
 End Sub
+
+' ---- the manifest
+
+' ExecutionLevel=requireAdministrator and the like: the lines have the names of the elements in Windows' manifest.
+Private Sub TakeManifest(ByVal Path As String, ByVal Index As Long, ByVal Name As String, ByVal Value As String)
+    Dim allowed As String, words() As String, k As Long, found As String
+    Select Case LCase$(Name)
+    Case "executionlevel": allowed = "asInvoker|highestAvailable|requireAdministrator"
+    Case "dpiawareness": allowed = "unaware|system|perMonitor|perMonitorV2"
+    Case "heaptype": allowed = "SegmentHeap"
+    Case "activecodepage"
+        ' (UTF-8, Legacy, or the name of a language, as da-DK)
+        If Value = "" Then Fault Path, Index, Name & " takes UTF-8, Legacy or the name of a language, for example da-DK": Exit Sub
+        For k = 1 To Len(Value)
+            If Not (Mid$(Value, k, 1) Like "[-A-Za-z0-9]") Then Fault Path, Index, Name & " takes UTF-8, Legacy or the name of a language, not " & Value: Exit Sub
+        Next
+        found = Value
+    Case Else
+        If Val(Value) <> 0 Then found = "true" Else found = ""
+    End Select
+    If allowed <> "" Then
+        words = Split(allowed, "|")
+        For k = 0 To UBound(words)
+            If LCase$(words(k)) = LCase$(Value) Then found = words(k)
+        Next
+        If found = "" Then Fault Path, Index, Name & " takes " & Replace(allowed, "|", ", ") & ", not " & Value: Exit Sub
+    End If
+    For k = 0 To mManCount - 1
+        If mManName(k) = LCase$(Name) Then mManValue(k) = found: Exit Sub
+    Next
+    mManName(mManCount) = LCase$(Name)
+    mManValue(mManCount) = found
+    mManCount = mManCount + 1
+End Sub
+
+' What the project says for the line Name (small letters) of the manifest, as the manifest has it; "": nothing.
+Public Function ManifestSetting(ByVal Name As String) As String
+    Dim k As Long
+    For k = 0 To mManCount - 1
+        If mManName(k) = Name Then ManifestSetting = mManValue(k)
+    Next
+End Function
+
+' The project has lines for a manifest that the compiler makes.
+Public Property Get HasManifestLines() As Boolean
+    Dim k As Long
+    For k = 0 To mManCount - 1
+        If mManValue(k) <> "" Then HasManifestLines = True
+    Next
+End Property
 
 Private Sub Warning(ByVal Path As String, ByVal Index As Long, ByVal Text As String)
     Warnings = Warnings & Path & "(" & CStr(Index + 1) & "): warning: " & Text & vbLf

@@ -60,6 +60,7 @@ Private mInCount As Long
 Private mCheck As Boolean
 Private mQuiet As Boolean
 Private mSaid As String
+Private mSets() As String, mSetCount As Long      ' the options -set
 Private mLive As Boolean              ' the program shows its controls to the IDE's designer (std-lib's Lives.bas)
 Private mBare As Boolean              ' the program that is made has no operating system
 Private mLog As String                ' the file for the messages, "": the console
@@ -110,6 +111,13 @@ Public Sub RunCommand(ByVal Line As String)
             If i >= argCount Then Usage "-d needs compiler constants, for example -d DEBUG=1:TRACE=-1": Exit Sub
             If defines <> "" Then defines = defines & ":"
             defines = defines & args(i)
+        ElseIf LCase$(a) = "-set" Then
+            i = i + 1
+            If i >= argCount Then Usage "-set needs a line of a project file, for example -set VisualStyles=0": Exit Sub
+            If InStr(args(i), "=") < 2 Then Usage "-set takes Name=Value, not " & args(i): Exit Sub
+            ReDim Preserve mSets(0 To mSetCount)
+            mSets(mSetCount) = args(i)
+            mSetCount = mSetCount + 1
         ElseIf LCase$(a) = "-library" Then
             i = i + 1
             If i >= argCount Then Usage "-library needs the folder of a standard library": Exit Sub
@@ -170,7 +178,7 @@ End Function
 
 Private Sub Usage(ByVal Problem As String)
     If Problem <> "" Then Say "ubec: error: " & Problem
-    Say "usage: ubec <project.ube | project.vbp | module.bas> [output] [-target windows|linux] [-d A=1:B=2] [-library folder] [-debug] [-keep]"
+    Say "usage: ubec <project.ube | project.vbp | module.bas> [output] [-target windows|linux] [-d A=1:B=2] [-library folder] [-set Name=Value] [-debug] [-keep]"
     Say "       ubec <project or module> <output, .efi for a UEFI program> -bare [-address 0x100000] [-d A=1:B=2] [-keep]"
     EndProcess 2
 End Sub
@@ -340,11 +348,34 @@ End Function
 
 ' ---------------------------------------------------------------- the compilation
 
+' Which manifest the program gets, and so whether its controls have the look of today: that of the .res file decides alone, as with VB6, then the
+' file of the line Manifest=, then the project's lines (ResFile.AddManifest). Gives "" or an error.
+Private Function PickManifest(ByVal Proj As ProjectFile, ByVal Res As ResourceList, ByVal Linux As Boolean) As String
+    Dim styled As Boolean, asked As Boolean
+    asked = Proj.StylesAsked And Proj.VisualStyles
+    If Proj.Component And Not Proj.OutOfProcess And Not Linux And Proj.ManifestPath = "" And Proj.HasManifestLines Then
+        Say "ubec: warning: this library gets the settings of the program that uses it: the lines for its manifest, other than VisualStyles, have no effect"
+    End If
+    If Res.HasManifest(styled) Then
+        If asked And Not styled Then Say Proj.ResPath & ": warning: the manifest in this file has no common controls 6: VisualStyles has no effect"
+        If Proj.ManifestPath <> "" Or Proj.HasManifestLines Then Say Proj.ResPath & ": warning: the manifest in this file is used: the project's own lines for a manifest have no effect"
+        Proj.VisualStyles = styled
+    ElseIf LCase$(Proj.ManifestPath) = "none" Then
+        Proj.VisualStyles = False
+    ElseIf Proj.ManifestPath <> "" And Not Linux Then
+        If Not FileExists(Proj.ManifestPath) Then PickManifest = "ubec: error: the manifest " & Proj.ManifestPath & " was not found": Exit Function
+        styled = Res.StyledText(ReadTextFile(Proj.ManifestPath))
+        If asked And Not styled Then Say Proj.ManifestPath & ": warning: this manifest has no common controls 6: VisualStyles has no effect"
+        If Proj.HasManifestLines Then Say Proj.ManifestPath & ": warning: this manifest is used as it is: the project's other lines for a manifest have no effect"
+        Proj.VisualStyles = styled
+    End If
+End Function
+
 Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, ByVal Linux As Boolean, _
     ByVal Keep As Boolean, ByVal Defines As String, ByVal Debugging As Boolean, ByVal Whole As Boolean, ByVal Library As String, _
     ByVal Bare As Boolean, ByVal Address As String, ByVal Target As Boolean) As Long
     Dim proj As ProjectFile, libRoot As String, msg As String, i As Long, ext As String
-    Dim comp As Compilation, diag As Diagnostics, n As Long, res As ResourceList, styled As Boolean
+    Dim comp As Compilation, diag As Diagnostics, n As Long, res As ResourceList
     Set proj = New ProjectFile
     Set res = New ResourceList
     ext = LCase$(Mid$(InputPath, InStrRev(InputPath, ".") + 1))
@@ -358,18 +389,18 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Else
         Say "ubec: error: give a .ube, .vbp or .bas file": Compile = 2: Exit Function
     End If
+    For i = 0 To mSetCount - 1
+        proj.TakeOption i, mSets(i)
+    Next
     If proj.Warnings <> "" Then Say Left$(proj.Warnings, Len(proj.Warnings) - 1)
     If proj.Faults <> "" Then Say Left$(proj.Faults, Len(proj.Faults) - 1): Compile = 1: Exit Function
     If proj.ResPath <> "" Then
         msg = res.Load(proj.ResPath)
         If msg = "" Then msg = res.Sort()
         If msg <> "" Then Say ResFault(InputPath, proj, msg): Compile = 1: Exit Function
-        ' a manifest in the .res file decides, as with VB6
-        If res.HasManifest(styled) Then
-            If proj.VisualStyles And Not styled Then Say proj.ResPath & ": warning: the manifest in this file has no common controls 6: VisualStyles has no effect"
-            proj.VisualStyles = styled
-        End If
     End If
+    msg = PickManifest(proj, res, Linux)
+    If msg <> "" Then Say msg: Compile = 1: Exit Function
     If proj.Name = "" Then proj.Name = BaseName(InputPath)
     If mLive Then proj.Component = False: proj.OutOfProcess = False: proj.OffersControls = False: proj.Console = False: proj.Bare = False
     If OutputPath = "" Then

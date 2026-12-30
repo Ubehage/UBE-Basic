@@ -8,7 +8,8 @@ Private Declare Function MultiByteToWideChar Lib "kernel32" (ByVal CodePage As L
 Private Declare Function WideCharToMultiByte Lib "kernel32" (ByVal CodePage As Long, ByVal dwFlags As Long, _
     ByVal lpWideCharStr As LongPtr, ByVal cchWideChar As Long, ByVal lpMultiByteStr As LongPtr, _
     ByVal cbMultiByte As Long, ByVal lpDefaultChar As LongPtr, ByVal lpUsedDefaultChar As LongPtr) As Long
-Private Declare Function IsDBCSLeadByte Lib "kernel32" (ByVal TestChar As Byte) As Long
+Private Declare Function IsDBCSLeadByteEx Lib "kernel32" (ByVal CodePage As Long, ByVal TestChar As Byte) As Long
+Private Declare Function GetACP Lib "kernel32" () As Long
 Private Declare Function GetLocaleInfoEx Lib "kernel32" (ByVal lpLocaleName As LongPtr, ByVal LCType As Long, _
     ByVal lpLCData As LongPtr, ByVal cchData As Long) As Long
 
@@ -70,16 +71,26 @@ Public Function SysUserDecode(ByVal Source As LongLong, ByVal Bytes As LongLong,
     SysUserDecode = SysPageDecode(SysUserPage(), Source, Bytes, Dest)
 End Function
 
-' ---------------------------------------------------------------- the system's ANSI code page
+' ---------------------------------------------------------------- the ANSI code page of what is in files
+
+' The system's. When that is UTF-8 (a manifest with ActiveCodePage=UTF-8, or the user's setting) the one of the user's language: files made before
+' stay readable, and texts in records keep their length in bytes.
+Private Function FilePage() As Long
+    FilePage = GetACP()
+    If FilePage <> 65001 Then Exit Function
+    FilePage = SysUserPage()
+    If FilePage = 0 Or FilePage = 65001 Then FilePage = 1252
+End Function
 
 ' Fills 256 units at Table with the characters of the bytes; -1 for a byte that starts a character of two.
 Public Sub SysAnsiTable(ByVal Table As LongLong)
-    Dim k As Long, b As Byte
+    Dim k As Long, b As Byte, page As Long
+    page = FilePage()
     For k = 0 To 255
         b = k
-        If IsDBCSLeadByte(b) <> 0 Then
+        If IsDBCSLeadByteEx(page, b) <> 0 Then
             MemInteger(Table + k * 2) = -1
-        ElseIf MultiByteToWideChar(0, 0, VarPtr(b), 1, Table + k * 2, 1) = 0 Then
+        ElseIf MultiByteToWideChar(page, 0, VarPtr(b), 1, Table + k * 2, 1) = 0 Then
             MemInteger(Table + k * 2) = 63
         End If
     Next
@@ -90,13 +101,13 @@ Public Function SysAnsiPair(ByVal First As Long, ByVal Second As Long) As Long
     Dim b(0 To 1) As Byte, u As Integer
     b(0) = First
     b(1) = Second
-    If MultiByteToWideChar(0, 8, VarPtr(b(0)), 2, VarPtr(u), 1) = 1 Then SysAnsiPair = u And &HFFFF&
+    If MultiByteToWideChar(FilePage(), 8, VarPtr(b(0)), 2, VarPtr(u), 1) = 1 Then SysAnsiPair = u And &HFFFF&
 End Function
 
 Public Function SysAnsiEncode(ByVal Source As LongLong, ByVal Units As LongLong, ByVal Dest As LongLong, ByVal Room As LongLong) As LongLong
-    SysAnsiEncode = SysPageEncode(0, Source, Units, Dest, Room)
+    SysAnsiEncode = SysPageEncode(FilePage(), Source, Units, Dest, Room)
 End Function
 
 Public Function SysAnsiDecode(ByVal Source As LongLong, ByVal Bytes As LongLong, ByVal Dest As LongLong) As LongLong
-    SysAnsiDecode = SysPageDecode(0, Source, Bytes, Dest)
+    SysAnsiDecode = SysPageDecode(FilePage(), Source, Bytes, Dest)
 End Function
