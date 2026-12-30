@@ -1,0 +1,8 @@
+Type=Exe
+Form=Texts.frm
+Module=TextsMain; TextsMain.bas
+Module=Inputs; ../../events/Inputs.bas
+Startup="Sub Main"
+ExeName32="Texts.exe"
+Name="Texts1"
+Console=Yes

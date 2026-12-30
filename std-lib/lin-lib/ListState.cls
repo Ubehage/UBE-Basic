@@ -29,7 +29,7 @@ Private mWide As Long             ' the width of a column
 Private mLetter As Long           ' the average width of a letter
 Private mExtent As Long           ' LB_SETHORIZONTALEXTENT
 Private mWasWide As Boolean      ' it was set
-Private mX As Long                ' how far it is scrolled to the right
+Private mX As Long                ' how far it is scrolled to the right; from right to left: to the left
 Private mTop As Long
 Private mSel As Long              ' the chosen item, or -1; where several can be, the one that was chosen last
 Private mCaret As Long
@@ -161,6 +161,8 @@ Friend Function Message(ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongL
             If Not mDrops Then Refresh             ' (one that drops is set right when it opens)
         End If
         If L <> 0 Then Win32.InvalidateRect mWnd, 0, 1
+    Case 125                                       ' WM_STYLECHANGED: it may turn to the other side
+        If W = -20 Then Bars: DrawAgain
     Case 49: Message = mFont                       ' WM_GETFONT
     Case 135                                       ' WM_GETDLGCODE
         Message = 129                              ' the arrows and letters
@@ -228,14 +230,14 @@ Private Function ListMessage(ByVal Msg As Long, ByVal W As LongLong, ByVal L As 
         Else
             Bars
             ClientSize wide, high
-            If (mStyle And &H100000) <> 0 Or mExtent <= wide Then Across mX
+            If (mStyle And &H100000) <> 0 Or mExtent <= wide Then Across LeftOff()
             ClampTop
         End If
         ListMessage = 0
     Case &H195: ListMessage = 0: If mColumns And W > 0 Then mWide = W: Settle
     Case &H197: If W = 0 Or (W > 0 And W < n) Then GoTop W: ListMessage = 0
     Case &H198
-        If W >= -1 And (W < n Or W = 0) Then ItemPlace W, r: r(0) = r(0) + mX: r(2) = r(2) + mX: ListMessage = -CLng(IsSeen(W))
+        If W >= -1 And (W < n Or W = 0) Then ItemPlace W, r: r(0) = r(0) + LeftOff(): r(2) = r(2) + LeftOff(): ListMessage = -CLng(IsSeen(W))
         MemCopy L, VarPtr(r(0)), 16
     Case &H199: If W >= 0 And W < n Then ListMessage = MemLongLong(mItems.Item(W) + 8)
     Case &H19A
@@ -558,6 +560,22 @@ Private Sub ClientSize(ByRef Wide As Long, ByRef High As Long)
     Wide = r(2): High = r(3)
 End Sub
 
+' The texts are at the right, and so is the first column (WS_EX_RIGHT).
+Private Function FromRight() As Boolean
+    FromRight = (Win32.GetWindowLongPtrW(mWnd, -20) And &H1000) <> 0
+End Function
+
+' What is seen begins so far right of the left end of the items.
+Private Function LeftOff() As Long
+    Dim w As Long, h As Long
+    LeftOff = mX
+    If mColumns Then Exit Function
+    If Not FromRight() Then Exit Function
+    ClientSize w, h
+    LeftOff = 0
+    If (mStyle And &H100000) <> 0 And mItems.Count > 0 Then LeftOff = LargerOf(mExtent - w - mX, 0)
+End Function
+
 ' How many items fit wholly under each other, at least 1; and how many columns.
 Private Function Rows() As Long
     Dim w As Long, h As Long
@@ -603,10 +621,13 @@ Private Sub ItemPlace(ByVal At As Long, R() As Long)
     ClientSize w, h
     If mColumns Then
         k = Rows()
-        R(0) = (At \ k - mTop \ k) * mWide: R(2) = R(0) + mWide
+        R(0) = (At \ k - mTop \ k) * mWide
+        If FromRight() Then R(0) = w - mWide - R(0)
+        R(2) = R(0) + mWide
         R(1) = (At Mod k) * mHigh
     Else
-        R(0) = -mX: R(2) = w
+        R(0) = -LeftOff(): R(2) = w
+        If (mStyle And &H100000) <> 0 Then If FromRight() Then R(2) = R(0) + LargerOf(mExtent, w)
         If mDraws < 2 Then
             R(1) = (At - mTop) * mHigh
         Else
@@ -643,6 +664,7 @@ Private Function Hit(ByVal X As Long, ByVal Y As Long, ByRef Outside As Long) As
     If mDraws = 2 Then i = Fitting(mTop, 1, Y) Else i = Y \ mHigh
     If mColumns Then
         If i >= Rows() Then i = Rows() - 1: Outside = 1
+        If FromRight() Then X = LargerOf(w - X, 0)
         i = i + (X \ mWide) * Rows()
     End If
     i = i + mTop
@@ -666,7 +688,7 @@ Private Sub Sized()
     If Fit() Then Exit Sub
     GoTop mTop
     If mQuiet And Not mColumns And mItems.Count > 0 Then BarDown Else Bars
-    Across mX
+    Across LeftOff()
     CaretAgain
     If mColumns Then DrawAgain
 End Sub
@@ -720,15 +742,22 @@ Private Sub BarDown()
 End Sub
 
 Private Sub BarAcross()
-    Dim w As Long, h As Long
+    Dim w As Long, h As Long, at As Long
     If (mStyle And &H100000) = 0 Then Exit Sub
     ClientSize w, h
     If mColumns Then
-        TellBar 0, LargerOf(mItems.Count - 1, 0) \ Rows(), ColumnsShown(), mTop \ Rows()
+        at = mTop \ Rows()
+        If FromRight() Then at = LargerOf(ColumnsOff() - at, 0)
+        TellBar 0, LargerOf(mItems.Count - 1, 0) \ Rows(), ColumnsShown(), at
     ElseIf mExtent > 0 Or mWasWide Or (mStyle And &H201000) <> &H200000 Then
-        TellBar 0, LargerOf(mExtent - 1, 0), w, mX
+        TellBar 0, LargerOf(mExtent - 1, 0), w, LeftOff()
     End If
 End Sub
+
+' How many columns are not in the window.
+Private Function ColumnsOff() As Long
+    ColumnsOff = LargerOf(LargerOf(mItems.Count - 1, 0) \ Rows() + 1 - ColumnsShown(), 0)
+End Function
 
 Private Sub TellBar(ByVal Which As Long, ByVal Last As Long, ByVal Page As Long, ByVal Place As Long)
     Dim s(0 To 6) As Long                          ' SCROLLINFO
@@ -811,6 +840,10 @@ Private Sub ScrollAcross(ByVal Code As Long, ByVal Place As Long)
     Dim w As Long, h As Long, x As Long, k As Long
     If mColumns Then
         k = Rows()
+        If FromRight() Then
+            If Code = 4 Or Code = 5 Then GoTop (ColumnsOff() - BarPlace(0, Place)) * k: Exit Sub
+            If Code < 8 Then Code = Code Xor 1
+        End If
         Select Case Code
         Case 0: GoTop mTop - k
         Case 1: GoTop mTop + k
@@ -823,7 +856,7 @@ Private Sub ScrollAcross(ByVal Code As Long, ByVal Place As Long)
         Exit Sub
     End If
     ClientSize w, h
-    x = mX
+    x = LeftOff()
     Select Case Code
     Case 0: x = x - mLetter
     Case 1: x = x + mLetter
@@ -838,10 +871,12 @@ Private Sub ScrollAcross(ByVal Code As Long, ByVal Place As Long)
     Across x
 End Sub
 
+' X: how far what is seen begins right of the left end.
 Private Sub Across(ByVal X As Long)
     Dim w As Long, h As Long
     ClientSize w, h
     If mItems.Count = 0 Then Exit Sub
+    If FromRight() Then X = LargerOf(mExtent - w, 0) - X
     If X > mExtent - w Then X = mExtent - w
     If X < 0 Then X = 0
     If X = mX Then Exit Sub
@@ -872,7 +907,7 @@ Private Function Wheel(ByVal W As LongLong) As LongLong
     ElseIf mColumns Then
         If (style And &H100000) <> 0 Then GoTop mTop - lines * Rows()
     ElseIf (style And &H100000) <> 0 Then
-        Across mX - lines * mLetter
+        Across LeftOff() - lines * mLetter
     End If
 End Function
 
@@ -894,7 +929,9 @@ Private Sub Again(ByVal At As Long)
     If mQuiet Then mStale = True: Exit Sub
     If Not IsSeen(At) Then Exit Sub
     ItemPlace At, r
-    If mColumns And (mMulti > 0 Or (mStyle And &H80) <> 0) Then r(2) = &H7FFF& ' (its text goes on in the next columns)
+    If mColumns And (mMulti > 0 Or (mStyle And &H80) <> 0) Then      ' (its text goes on in the next columns)
+        If FromRight() Then r(0) = -&H7FFF& Else r(2) = &H7FFF&
+    End If
     Win32.InvalidateRect mWnd, VarPtr(r(0)), 1
 End Sub
 
@@ -923,7 +960,7 @@ Private Sub PaintAll(ByVal Given As LongLong)
         ClientSize w, h
         For i = mTop To mItems.Count - 1
             ItemPlace i, r
-            If mColumns Then If r(0) >= w Then Exit For
+            If mColumns Then If r(0) >= w Or r(2) <= 0 Then Exit For
             If Not mColumns Then If r(1) >= h Then Exit For
             DrawOne dc, i, r, brush
         Next
@@ -963,7 +1000,7 @@ End Sub
 
 Private Sub DrawOne(ByVal Dc As LongLong, ByVal At As Long, R() As Long, ByVal Ground As LongLong)
     Dim s As LongLong, n As Long, back As Long, fore As Long, shown As Boolean, off As Boolean, columnTabs As Boolean
-    Dim size As LongLong, brush As LongLong, saved As Long, x As Long
+    Dim size As LongLong, brush As LongLong, saved As Long, x As Long, align As Long, origin As Long
     If mDraws > 0 Then LetDraw Dc, At, R: Exit Sub
     s = MemLongLong(mItems.Item(At))
     shown = Lit(At)
@@ -986,19 +1023,25 @@ Private Sub DrawOne(ByVal Dc As LongLong, ByVal At As Long, R() As Long, ByVal G
     End If
     n = StrLenB(s) \ 2
     x = R(0) + IIf(mColumns, 0, 2)
-    If (Win32.GetWindowLongPtrW(mWnd, -20) And &H1000) <> 0 Then                    ' WS_EX_RIGHT
+    align = Win32.SetTextAlign(Dc, IIf((Win32.GetWindowLongPtrW(mWnd, -20) And &H2000) <> 0, 256, 0))       ' WS_EX_RTLREADING, TA_RTLREADING
+    If FromRight() Then
         Win32.GetTextExtentPoint32W Dc, s, n, VarPtr(size)
         x = R(2) - MemLong(VarPtr(size)) - IIf(mColumns, 0, 2)
+    End If
+    origin = R(0)
+    If (mStyle And &H80) <> 0 And Win32.GetTextAlign(Dc) = 256 Then      ' (then TabbedTextOut goes to the left from x on)
+        If FromRight() Then origin = R(2): x = R(2) - IIf(mColumns, 0, 2)
     End If
     If n > 0 Then
         If mColumns And mMulti = 0 And (mStyle And &H80) = 0 Then saved = Win32.SaveDC(Dc): Win32.IntersectClipRect Dc, R(0), R(1), R(2), R(3)
         If (mStyle And &H80) <> 0 Then
-            Win32.TabbedTextOutW Dc, x, R(1), s, n, mTabCount, mTabs, R(0)
+            Win32.TabbedTextOutW Dc, x, R(1), s, n, mTabCount, mTabs, origin
         Else
             Win32.TextOutW Dc, x, R(1), s, n
         End If
         If mColumns And mMulti = 0 And (mStyle And &H80) = 0 Then Win32.RestoreDC Dc, saved
     End If
+    Win32.SetTextAlign Dc, align
     If shown Then Win32.SetBkColor Dc, back
     If shown Or off Then Win32.SetTextColor Dc, fore
     If mHasFocus And At = mCaret Then Dots Dc, R
@@ -1047,6 +1090,7 @@ Private Function KeyDown(ByVal Key As Long) As LongLong
             Win32.PostMessageW mWnd, 276, IIf(Key = 37, 0, 1), 0
             Exit Function
         End If
+        If mColumns Then If FromRight() Then Key = 76 - Key
         If Not mColumns Then
             at = Stepped(Key - 38)
         ElseIf Key = 37 Then

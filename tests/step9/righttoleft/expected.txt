@@ -1,0 +1,109 @@
+== without: form False 0
+T1 False 0 0
+T2 False 0 0
+T3 False 0 0
+T4 False 0 0
+L1 False
+L2 False
+L3 False
+C1 False 0 0
+K1 False 0 0
+K2 False 0 0
+K3 False 0 0
+O1 False 0 0
+O2 False 0 0
+F1 False 0 0
+B1 False 0 0
+B2 False 0 0
+B3 False 0 0
+M1 False 0 0
+M2 False 0 0
+M3 False 0 0
+H1 False 0 0
+V1 False 0 0
+P1 False 0 0
+scrolled: 5001 5000 5001 0
+clicked: 0True 0True
+kept: text one. combo. 1 1 12 True
+== in the .frm: form True 3000
+T1 True 6000 0
+T2 True 6000 0
+T3 True 6000 0
+T4 True 6000 0
+L1 True
+L2 True
+L3 True
+C1 True 2000 0
+K1 True 2000 200
+K2 True 2000 200
+K3 True 2000 0
+O1 True 2000 200
+O2 True 2000 200
+F1 True 2000 200
+B1 True 7000 0
+B2 True 7000 0
+B3 True 7000 0
+M1 True 7000 0
+M2 True 7000 0
+M3 True 7000 0
+H1 True 0 0
+V1 True 0 0
+P1 True 0 0
+scrolled: 4999 5000 4999 0
+clicked: 0False 0True
+kept: text one. combo. 1 1 12 True
+== turned: form True 3000
+T1 True 6000 0
+T2 True 6000 0
+T3 True 6000 0
+T4 True 6000 0
+L1 True
+L2 True
+L3 True
+C1 True 2000 0
+K1 True 2000 200
+K2 True 2000 200
+K3 True 2000 0
+O1 True 2000 200
+O2 True 2000 200
+F1 True 2000 200
+B1 True 7000 0
+B2 True 7000 0
+B3 True 7000 0
+M1 True 7000 0
+M2 True 7000 0
+M3 True 7000 0
+H1 True 0 0
+V1 True 0 0
+P1 True 0 0
+scrolled: 4999 5000 4999 0
+clicked: 0True 0False
+kept: text one. combo. 1 1 12 True
+== and back: form False 0
+T1 False 0 0
+T2 False 0 0
+T3 False 0 0
+T4 False 0 0
+L1 False
+L2 False
+L3 False
+C1 False 0 0
+K1 False 0 0
+K2 False 0 0
+K3 False 0 0
+O1 False 0 0
+O2 False 0 0
+F1 False 0 0
+B1 False 0 0
+B2 False 0 0
+B3 False 0 0
+M1 False 0 0
+M2 False 0 0
+M3 False 0 0
+H1 False 0 0
+V1 False 0 0
+P1 False 0 0
+scrolled: 5001 5000 5001 0
+clicked: 0True 0True
+kept: text one. combo. 1 1 12 True
+end

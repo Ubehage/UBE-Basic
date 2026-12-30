@@ -457,10 +457,10 @@ Public Sub MenuBox(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal
     MenuFill Dc, X + 1, Y + 1, Wide - 2, High - 2, 29
 End Sub
 
-' Text in the middle of a line. Hard: without gray pixels.
+' Text in the middle of a line, from X on. Hard: without gray pixels. FromRight: it ends at X and goes from right to left.
 Public Sub MenuWrite(ByVal Dc As LongLong, ByVal Text As String, ByVal X As Long, ByVal Y As Long, ByVal High As Long, ByVal Ink As Long, _
-        ByVal Hard As Boolean, ByVal WithKeys As Boolean, ByVal Bold As Boolean)
-    Dim t(0 To 14) As Long, old As LongLong, font As LongLong, at As Long
+        ByVal Hard As Boolean, ByVal WithKeys As Boolean, ByVal Bold As Boolean, Optional ByVal FromRight As Boolean)
+    Dim t(0 To 14) As Long, old As LongLong, font As LongLong, at As Long, align As Long
     If Len(Text) = 0 Then Exit Sub
     Text = Plain(Text, at)
     font = MenuFont(Bold, Hard)
@@ -469,21 +469,26 @@ Public Sub MenuWrite(ByVal Dc As LongLong, ByVal Text As String, ByVal X As Long
     Win32.SetTextColor Dc, Win32.GetSysColor(Ink)
     Win32.GetTextMetricsW Dc, VarPtr(t(0))
     Y = Y + (High - 1 - t(0)) \ 2
+    If FromRight Then X = X - Extent(Dc, Text): align = Win32.SetTextAlign(Dc, 256)               ' TA_RTLREADING
     Win32.TextOutW Dc, X, Y, StrPtr(Text), Len(Text)
-    If WithKeys And at > 0 Then MenuFill Dc, X + Extent(Dc, Left$(Text, at - 1)), Y + t(1) + 1, Extent(Dc, Mid$(Text, at, 1)), 1, Ink
+    If WithKeys And at > 0 Then MenuFill Dc, X + PlaceOfChar(Dc, StrPtr(Text), Len(Text), at - 1), Y + t(1) + 1, Extent(Dc, Mid$(Text, at, 1)), 1, Ink
+    If FromRight Then align = Win32.SetTextAlign(Dc, align)
     Win32.SelectObject Dc, old
     Win32.DeleteObject font
 End Sub
 
 ' A sign in a field Wide x High: 1 a check mark, 2 a dot, 3 the arrow of a menu under an item, 4 and 5 the arrows up and down of a menu that is
 ' higher than the screen, 6 and 7 these when there is nothing more; 8 to 11 the signs of a window's own menu: close, restore, maximize, minimize;
-' 12 to 14 those of the buttons in the bar: close, restore, minimize.
+' 12 to 14 those of the buttons in the bar: close, restore, minimize; 15 the arrow 3 to the left.
 Public Sub MenuMark(ByVal Dc As LongLong, ByVal Which As Long, ByVal X As Long, ByVal Y As Long, ByVal Wide As Long, ByVal High As Long, _
         ByVal Ink As Long)
     Select Case Which
     Case 1: DrawCheck Dc, X + Wide \ 3, Y + (High - Wide * 7 \ 15 + 1) \ 2, Wide * 7 \ 15, Ink
     Case 2: DrawDot Dc, X + Wide * 6 \ 15, Y + (High - Wide * 6 \ 15 + 1) \ 2 - 1, Wide * 6 \ 15, Ink
-    Case 3: DrawArrow Dc, X + Wide * 4 \ 15, Y + (High - Wide * 7 \ 15 + 1) \ 2 - 1, Wide * 4 \ 15, Ink
+    Case 3, 15
+        X = X + Wide * 4 \ 15
+        If Which = 15 Then X = X + Wide - 2 * (Wide * 4 \ 15) - 1
+        DrawArrow Dc, X, Y + (High - Wide * 7 \ 15 + 1) \ 2 - 1, Wide * 4 \ 15, IIf(Which = 15, -1, 1), Ink
     Case 4: DrawRoof Dc, X + Wide \ 5, Y + High \ 2 - 3, Wide * 5 \ 15, 1, Ink
     Case 5: DrawRoof Dc, X + Wide \ 5, Y + High \ 2 - 1, Wide * 5 \ 15, -1, Ink
     Case 6: MenuMark Dc, 4, X + 1, Y + 1, Wide, High, 20: MenuMark Dc, 4, X, Y, Wide, High, 16
@@ -545,10 +550,11 @@ Private Sub DrawDot(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVa
     Next
 End Sub
 
-Private Sub DrawArrow(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Size As Long, ByVal Ink As Long)
+' Its high side stands at X, its point on the side Way.
+Private Sub DrawArrow(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal Size As Long, ByVal Way As Long, ByVal Ink As Long)
     Dim i As Long
     For i = 0 To Size - 1
-        MenuFill Dc, X + i, Y + i, 1, 2 * (Size - i) - 1, Ink
+        MenuFill Dc, X + i * Way, Y + i, 1, 2 * (Size - i) - 1, Ink
     Next
 End Sub
 

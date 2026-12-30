@@ -1,0 +1,13 @@
+Public Declare Function SetWindowRgn Lib "user32" (ByVal hWnd As LongPtr, ByVal hRgn As LongPtr, ByVal bRedraw As Long) As Long
+Public Declare Function CreateCaret Lib "user32" (ByVal hWnd As LongPtr, ByVal hBitmap As LongPtr, ByVal nWidth As Long, ByVal nHeight As Long) As Long
+Public Declare Function DestroyCaret Lib "user32" () As Long
+Public Declare Function SetCaretPos Lib "user32" (ByVal X As Long, ByVal Y As Long) As Long
+Public Declare Function ShowCaret Lib "user32" (ByVal hWnd As LongPtr) As Long
+Public Declare Function HideCaret Lib "user32" (ByVal hWnd As LongPtr) As Long
+Public Declare Function GetTextExtentExPointW Lib "gdi32" (ByVal hDC As LongPtr, ByVal lpszString As LongPtr, ByVal cchString As Long, ByVal nMaxExtent As Long, ByVal lpnFit As LongPtr, ByVal lpnDx As LongPtr, ByVal lpSize As LongPtr) As Long
+Public Declare Function GetCharWidthInfo Lib "gdi32" (ByVal hDC As LongPtr, ByVal lpInfo As LongPtr) As Long
+Public Declare Function GetWindowDC Lib "user32" (ByVal hWnd As LongPtr) As LongPtr
+Public Declare Function MonitorFromPoint Lib "user32" (ByVal Point As LongLong, ByVal dwFlags As Long) As LongPtr
+Public Declare Function GetMonitorInfoW Lib "user32" (ByVal hMonitor As LongPtr, ByVal lpmi As LongPtr) As Long
+Public Declare Function SetTextAlign Lib "gdi32" (ByVal hDC As LongPtr, ByVal a As Long) As Long
+Public Declare Function GetTextAlign Lib "gdi32" (ByVal hDC As LongPtr) As Long

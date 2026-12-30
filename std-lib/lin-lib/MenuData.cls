@@ -35,6 +35,14 @@ Public Property Get Item(ByVal At As Long) As MenuItem
     If At >= 0 And At < mCount Then Set Item = mItems(At)
 End Property
 
+' Its texts go from right to left; in a menu that opens the first column stands at the right and all else is mirrored too (MFT_RIGHTORDER).
+Public Property Get FromRight() As Boolean
+    Dim i As Long
+    For i = 0 To mCount - 1
+        If (mItems(i).Kind And &H2000) <> 0 Then FromRight = True: Exit For
+    Next
+End Property
+
 Public Property Get Wide() As Long
     Wide = mWide
 End Property
@@ -80,7 +88,16 @@ Public Sub LayOut()
         LayColumn dc, first, i - 1, x
         first = i
     Loop
+    If FromRight Then TurnRound
     Win32.ReleaseDC 0, dc
+End Sub
+
+' All places are counted from the other side.
+Private Sub TurnRound()
+    Dim i As Long
+    For i = 0 To mCount - 1
+        mItems(i).X = mWide - mItems(i).X - mItems(i).Wide
+    Next
 End Sub
 
 Private Sub LayColumn(ByVal Dc As LongLong, ByVal First As Long, ByVal Last As Long, ByVal X As Long)
@@ -161,6 +178,7 @@ Public Sub Paint(ByVal Dc As LongLong, ByVal X As Long, ByVal Y As Long, ByVal C
         Set it = mItems(i)
         If (it.Kind And &H20) <> 0 And i > 0 Then
             at = X + it.X - MenuEdge()
+            If FromRight Then at = X + it.X + it.Wide + MenuEdge() - 2
             MenuFill Dc, at, Y, 1, mHigh, 16                          ' COLOR_3DSHADOW, COLOR_3DHILIGHT
             MenuFill Dc, at + 1, Y, 1, mHigh, 20
         End If
@@ -187,15 +205,18 @@ End Sub
 
 Private Sub WriteItem(ByVal Dc As LongLong, ByVal It As MenuItem, ByVal X As Long, ByVal Y As Long, ByVal Ink As Long, _
         ByVal Hard As Boolean, ByVal WithKeys As Boolean)
-    Dim w As Long, at As Long, isBold As Boolean
+    Dim w As Long, at As Long, keysAt As Long, isBold As Boolean
     w = Win32.GetSystemMetrics(71)
     isBold = (It.State And &H1000) <> 0
-    If (It.State And 8) <> 0 Then MenuMark Dc, IIf((It.Kind And &H200) <> 0, 2, 1), X, Y, w, It.High, Ink      ' MFT_RADIOCHECK
+    If (It.State And 8) <> 0 Then
+        MenuMark Dc, IIf((It.Kind And &H200) <> 0, 2, 1), X + IIf(FromRight, It.Wide - w, 0), Y, w, It.High, Ink      ' MFT_RADIOCHECK
+    End If
     If It.HasSign Then MenuMark Dc, It.Picture, X + w + 1, Y, SIGN_WIDE, It.High, Ink
-    at = X + It.TextAt
-    MenuWrite Dc, It.Title, at, Y, It.High, Ink, Hard, WithKeys, isBold
-    MenuWrite Dc, It.Keys, at + It.KeysAt, Y, It.High, Ink, Hard, WithKeys, isBold
-    If It.Under <> 0 Then MenuMark Dc, 3, X + It.Wide - w, Y, w, It.High, Ink
+    at = X + It.TextAt: keysAt = at + It.KeysAt
+    If FromRight Then at = X + It.Wide - It.TextAt: keysAt = at - It.KeysAt
+    MenuWrite Dc, It.Title, at, Y, It.High, Ink, Hard, WithKeys, isBold, FromRight
+    MenuWrite Dc, It.Keys, keysAt, Y, It.High, Ink, Hard, WithKeys, isBold, FromRight
+    If It.Under <> 0 Then MenuMark Dc, IIf(FromRight, 15, 3), X + IIf(FromRight, 0, It.Wide - w), Y, w, It.High, Ink
 End Sub
 
 ' The icon and the buttons of a maximized MDI child. (The button to minimize touches the next one.)
@@ -242,6 +263,7 @@ Public Sub PaintBar(ByVal Dc As LongLong, ByVal Wide As Long, ByVal High As Long
             ink = 16
         End If
         If it.Picture <> 0 Then PaintPicture Dc, it, i = Pressed
-        MenuWrite Dc, it.Text, it.X + MenuUnit() + 1, it.Y, it.High, ink, ink = 16, WithKeys, (it.State And &H1000) <> 0
+        MenuWrite Dc, it.Text, it.X + IIf(FromRight, it.Wide - MenuUnit() - 1, MenuUnit() + 1), it.Y, it.High, ink, ink = 16, WithKeys, _
+            (it.State And &H1000) <> 0, FromRight
     Next
 End Sub

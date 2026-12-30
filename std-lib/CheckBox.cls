@@ -47,6 +47,10 @@ Friend Property Get ClickAlters() As Boolean
     ClickAlters = True
 End Property
 
+Friend Property Get SideKind() As Long
+    If OwnStyle = 0 Then SideKind = &H200
+End Property
+
 Friend Sub Build()
     MakeButton 5& Or IIf(mSide = 1, 32, 0) Or IIf(OwnAppearance = 0, &H8000&, 0)            ' BS_3STATE, BS_LEFTTEXT, BS_FLAT
     ShowValue
