@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' Timer, from GLib's loop: it counts from the end of its event.
 Option Explicit
 Inherits GtkControl
+Hides DragMode DragIcon Drag DragOver DragDrop
 Hides BackColor ForeColor Font FontName FontSize FontBold FontItalic FontUnderline FontStrikethru RightToLeft
 Hides Container Left Top Width Height Move Visible TabIndex TabStop CausesValidation SetFocus ZOrder Refresh MousePointer
 Hides HelpContextID WhatsThisHelpID ToolTipText Click DblClick GotFocus LostFocus KeyDown KeyPress KeyUp MouseDown MouseMove MouseUp MouseWheel MouseTilt

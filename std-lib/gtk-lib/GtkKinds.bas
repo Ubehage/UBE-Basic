@@ -48,6 +48,28 @@ Public Function GtkAndOthers(ByVal Others As Collection) As Collection
     Next
 End Function
 
+' Screen.MousePointer is another one.
+Public Sub GtkPointers()
+    Dim f As GtkForm
+    If GtkForms Is Nothing Then Exit Sub
+    For Each f In GtkForms
+        f.PutPointers
+    Next
+End Sub
+
+' Screen.ActiveForm: of both sets the form that is active or was so last.
+Public Function GtkOrOther(ByVal Other As Form) As Object
+    If GtkLast <> 0 Then Set GtkOrOther = GtkFormAt(GtkLast) Else Set GtkOrOther = Other
+End Function
+
+Public Function GtkOrOtherControl(ByVal Other As Form) As Object
+    If GtkLast <> 0 Then
+        Set GtkOrOtherControl = GtkFormAt(GtkLast).ActiveControl
+    ElseIf Not Other Is Nothing Then
+        Set GtkOrOtherControl = Other.ActiveControl
+    End If
+End Function
+
 Public Sub GtkTurn()
     If GtkThread <> 0 Then If GtkThread = SysThreadId() Then GtkSys.GuestTurn
 End Sub
@@ -64,6 +86,14 @@ Public Function NewGtkControl(ByVal ProgID As String) As GtkControl
     Case "vb.gtkcombobox": Set NewGtkControl = New GtkComboBox
     Case "vb.gtkhscrollbar": Set NewGtkControl = New GtkHScrollBar
     Case "vb.gtkvscrollbar": Set NewGtkControl = New GtkVScrollBar
+    Case "vb.gtkpicturebox": Set NewGtkControl = New GtkPictureBox
+    Case "vb.gtkimage": Set NewGtkControl = New GtkImage
+    Case "vb.gtkmenu": Set NewGtkControl = New GtkMenu
+    Case "vb.gtkshape": Set NewGtkControl = New GtkShape
+    Case "vb.gtkline": Set NewGtkControl = New GtkLine
+    Case "vb.gtkdrivelistbox": Set NewGtkControl = New GtkDriveListBox
+    Case "vb.gtkdirlistbox": Set NewGtkControl = New GtkDirListBox
+    Case "vb.gtkfilelistbox": Set NewGtkControl = New GtkFileListBox
     Case "vb.gtktimer": Set NewGtkControl = New GtkTimer
     End Select
 End Function

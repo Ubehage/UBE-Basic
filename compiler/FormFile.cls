@@ -233,7 +233,7 @@ Private Sub ReadForm()
     Out "With " & IIf(IsControl Or IsPage Or IsDocument, BaseClass, "Me"), first
     Out ".OwnName = """ & nm & """", first
     ReadItems "Me", True, 0
-    If mJoins Then Make "[~Feeds].JoinAll Me"
+    If mJoins And Not mGtk Then Make "[~Feeds].JoinAll Me"            ' (there is no Data control among GTK's)
     If IsControl Then ReadBinds first
     Out "End With", first
     Out "End Sub", first

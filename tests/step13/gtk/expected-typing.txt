@@ -1,0 +1,45 @@
+-- a form without a control for the keys
+True
+GBare KeyDown 65 0
+GBare KeyPress 97
+GBare KeyUp 65 0
+GBare KeyDown 113 0
+GBare KeyUp 113 0
+GBare KeyDown 16 1
+GBare KeyDown 9 1
+GBare KeyUp 9 1
+GBare KeyUp 16 0
+GBare True
+-- Screen
+GTyping Text1
+Text1 GotFocus
+FOwn Command1
+Text1 LostFocus
+GTyping Deactivate
+FOwn
+Text1 GotFocus
+GTyping True GtkTextBox
+-- characters that the program changes
+Text1 KeyPress 97
+Text1 Change 65
+Text1 KeyPress 49
+Text1 Change 65 49
+Text1 KeyPress 8
+Text1 Change 65
+Text1 KeyPress 98
+Text1 Change 66
+Text1 LostFocus
+Combo1 Change A
+Combo1 Change AB
+AB 2
+Text2 KeyPress 99
+Text2 Change 99
+Text2 KeyPress 13
+Text2 Change 99 13 10
+-- Screen.MousePointer
+True
+True True 2 0
+True
+True
+True
+Forms 0

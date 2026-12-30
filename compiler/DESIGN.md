@@ -1979,7 +1979,31 @@ place of a window: Windows and X11 have, so on Linux GTK always uses X11 (`gdk_s
 own frame (`GTK_CSD=0`), so that they look like the others there and have the sizes that a Form has. There a visible window is sized by Windows (`GtkSys.PutExtent`):
 GTK 4.24 gives its widgets the size of `gtk_window_set_default_size`, but leaves such a window as it is, and goes back to that at the next change.
 
-**Fonts and colors** are the theme's until the program sets one: then the control gets a style sheet of its own. FontName and FontSize give GTK's font, not MS Sans Serif 8.
+**Fonts and colors** are the theme's until the program sets one: then the control gets a style sheet of its own. Style sheets hand font and text color down to all that stands in a
+widget, VB does not: those of a form or picture box are only for what is drawn on it, those of a frame for its label (`InkPart`). FontName and FontSize give GTK's font, not MS Sans Serif 8.
+
+**Drawing** (`GtkForm`, `GtkPictureBox`): `GtkPainter` inherits Visual, as Printer does, and has the library's Canvas; so PSet, Line, Circle, Print, PaintPicture, Point, AutoRedraw and the
+scales are the same code as for the other set. It draws on a bitmap in memory. At most once in a turn of the loop its bits go to GTK as a texture, in a GtkPicture that is the lowest
+widget of the area (`FloorOf`). What a program draws through `hDC` is seen after the next statement that draws, or Refresh.
+**StdPictures** become textures with alpha (`GtkPictures.TextureOf`): drawn once on black and once on white; the difference says how solid each pixel is, for every kind of picture.
+`GtkShape` and `GtkLine` are drawn in the same way. GTK cannot mix them with what is below: of DrawMode only 1, 11, 13 and 16 do what they do in VB6, the others draw as 13.
+
+**Menus** are GMenu models (`GtkMenuRow`, one for each menu) and actions, shown by a GtkPopoverMenuBar above the form's area; its height is added to the window's, the area keeps its size. Each menu's
+Click comes when it opens, before its items are filled in. Changes are collected until the next turn of the loop. The chosen item's Click comes after the menu is closed. PopupMenu
+waits in a loop of its own until then. When a menu closes, GTK gives the keys to its title; the control with the focus gets them back (`KeysBack`), once more a moment later for Windows.
+
+**Keys.** KeyPress needs the character before GTK's widget has it: `TypedText` gives every key to an input context of its own (gtk_im_context_simple), so that a dead key gives nothing, and with
+the next one a single character. A character that the program changes is put into the text by the control (`TakeCharacter`). Without a control that can have the focus the keys are
+the form's.
+
+**Data binding** is the library's: `GtkBinding` inherits DataBinding and says how the value of one of these controls is read and set. There is no Data control in this set: a source is an object
+that the program gives (an ADO Recordset, a class or a UserControl that is a data source). A DataSource named in the .frm is kept, but has nobody to answer.
+
+**Drag and drop** inside the program (DragMode, Drag, DragOver, DragDrop) is in `GtkDrags.bas`; the pointer shows it (DragIcon, or a hand that holds), there is no outline.
+Once a gesture of GTK has taken a press, only that one hears of the mouse until the button is up: its signals `update` and `end` say where the dragged control is.
+
+**Both sets in one program:** Screen.ActiveForm and ActiveControl are Objects in such a program, and give the form of either set that has the focus or had it last; Screen.MousePointer
+is for both. A GtkForm gets Deactivate, and its control LostFocus, when a form of the other set becomes the active one.
 
 **Threads.** GTK may be called only by the thread that started it: the first one that uses a GtkForm. A public member of a class of gtk-lib that is called on another thread is
 carried to that one and answered from there. There is to be one mechanism for that, the one that forms of the other set get (section "Threads" when that work is merged), with GTK's
@@ -2003,24 +2027,20 @@ libraries, offer their source, and let the user replace the files, which is so w
 | Linux: until it is seen | 46-56 ms | 596-1156 ms |
 | Linux: memory (resident) | 12 MB | 124 MB |
 
-**Stages:** 1 the loop, form, label, buttons, check and option boxes, frame, text box, timer; 2 list and combo boxes; 3 scroll bars; 4 picture box and image; 5 menus; 6 the rest (file, folder and drive
-lists, shape and line, drag and drop, data binding); 7 the designer and the IDE; 8 calls from other threads. The tests are in `tests/step13/gtk`.
+**Stages:** 1 the loop, form, label, buttons, check and option boxes, frame, text box, timer; 2 list and combo boxes; 3 scroll bars; 4 picture box and image; 5 menus; 6 drive, folder and
+file lists, shape and line, drag and drop, data binding; 7 the designer and the IDE; 8 calls from other threads. The tests are in `tests/step13/gtk`.
 
-**State (2026-12-30):** stages 1, 2 and 3 are written and pass their tests on both systems. The owner still has to choose the names of the classes, the title bar and the font without a
+**State (2026-12-30):** stages 1 to 6 are written and pass their tests on both systems. The owner still has to choose the names of the classes, the title bar and the font without a
 setting; each is in one place: the names of the classes in `GtkKinds.bas` and `GtkLib.ube`, `GtkSys.BeforeStart` (`GTK_CSD`), and the style sheet in `GtkData.bas`.
 
 Known gaps:
-- A form's Icon is not shown; menus are not there yet (GtkForm has the places for them: `Menus`, `BarChanged`).
-- Characters made with dead keys give Change, but no KeyPress. Choosing the same item again in a DropDown list gives no Click.
-- Screen.ActiveForm and ActiveControl know only the other set. On Linux a form of that set that is shown after a GtkForm does not come before it.
-- GtkListBox has no Columns and no IntegralHeight.
-- On Windows a selected item of a window that is not the active one is white on light gray, which is hard to read: GTK's own style there.
+- Choosing the same item again in a DropDown list gives no Click.
+- On Linux a form of the other set that is shown after a GtkForm does not come before it.
+- GtkListBox has no Columns and no IntegralHeight. MousePointer 99 and MouseIcon are not there; buttons have no Picture.
+- Drag and drop between programs (OLEDrag...) is not there.
+- Of a menu DefaultMenu is not bold in PopupMenu, WindowList is accepted and does nothing (GtkForm has no MDI).
 
-How to go on:
-- *Stage 4, picture box and image:* a class of gtk-lib that inherits Visual, as Printer does, can use the library's Canvas in memory (AutoRedraw) on both systems; its bits go to GTK as a
-  GdkMemoryTexture (alpha 255, rows from the top), at most once for each turn of the loop. So all of PSet, Line, Circle, Print and PaintPicture is there without a second writing.
-- *Stage 5, menus:* a GtkPopoverMenuBar, or buttons with popovers, above the form's area in `BoxWidget`; its height goes to `BarHeight`, so that the area keeps its size.
-- At each stage: programs without the set the same to the byte (`cmp`, both systems), the seed, the fixed point, the three test programs.
+At each stage: programs without the set the same to the byte (`cmp`, both systems), the seed, the fixed point, the test programs.
 
 ## Dates
 

@@ -11,10 +11,23 @@ Attribute VB_Ext_KEY = "Fixed", "MultiSelect Sorted Style"
 ' ListBox. With Style 1 each item has a check box, and Selected is whether it is checked.
 Option Explicit
 Inherits GtkListBase
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Public Event ItemCheck(Item As Long)
 
 Private mStyle As Long
+
+Friend Property Get BoundValue() As Variant
+    BoundValue = ItemText(Current())
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Text = TextOfField(NewValue)
+End Property
+
+Friend Property Get ClickAlters() As Boolean
+    ClickAlters = True
+End Property
 
 Friend Sub Reset()
     ResetList

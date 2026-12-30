@@ -12,6 +12,8 @@ Public Enum GtkSignals
     sgRelease
     sgBroken
     sgMove
+    sgDragMove            ' the same two while something is dragged: they come from what took the press
+    sgDragDrop
     sgEnter
     sgLeave
     sgWheel
@@ -35,11 +37,20 @@ Public Enum GtkSignals
     sgOpened
     sgTimer
     sgSized
+    sgDraw                ' what is drawn on it is to be shown (GtkPainter)
+    sgMapped
+    sgPointer             ' GTK gave a text another pointer
+    sgMenuOpens
+    sgMenuCloses
+    sgLeft                ' a form of the other set is the active one now
+    sgMenusStale          ' GtkMenuBar.Ask
 End Enum
 
 Public GtkForms As Collection            ' the loaded forms, in the order of loading
 Public GtkActive As LongLong             ' the active form, an address, or 0
+Public GtkLast As LongLong               ' the active form or the one that was it last, when no form of the other set was it later (Screen.ActiveForm)
 Public GtkFocus As LongLong              ' the control with the focus, or 0
+Public GtkPressed As LongLong            ' where a mouse button went down that is still held
 Public GtkModal As LongLong              ' the newest form shown modally, or 0
 Public GtkThread As LongLong             ' the thread that called GTK first: only that one may
 Private mStarted As Boolean
@@ -47,6 +58,11 @@ Private mCell As LongLong                ' the key under which a widget knows it
 Private mNames As Long
 Private mFonts As String                 ' GTK's own font: its name and its size in points
 Private mSize As Double
+Private mTyping As LongLong              ' puts characters together from dead keys, for KeyPress
+Private mTyped As String                 ' what it made
+Private mKeyEvent As LongLong            ' the event of the key whose signal is answered now
+Private mLeft As LongLong                ' what the timer of GtkLeft is told with
+Private mLeftId As Long
 Private mHoldWas As LongLong             ' Runtime.OthersAtModal before GTK
 
 ' ---------------------------------------------------------------- the start
@@ -68,7 +84,7 @@ Public Sub GtkStart()
     gtk_css_provider_load_from_data css, U(".ube button, .ube entry, .ube checkbutton, .ube scrolledwindow, .ube scrollbar, .ube dropdown > button { min-height: 0; min-width: 0; } " & _
         ".ube button { padding: 0 4px; } .ube entry { padding: 0 6px; } .ube checkbutton { padding: 0; } .ube frame > label { margin: 0 6px; } " & _
         ".ube .plain { border: none; box-shadow: none; outline: none; background: none; border-radius: 0; } " & _
-        ".ube listview > row { padding: 1px 4px; min-height: 0; } .ubelist > contents { padding: 0; } .ube textview { padding: 2px 4px; } .ube .edged { border: 1px solid alpha(currentColor, 0.4); }"), -1
+        ".ube listview > row { padding: 1px 4px; min-height: 0; } .ube listview > row:selected { background-color: @theme_selected_bg_color; color: @theme_selected_fg_color; } .ubelist > contents { padding: 0; } .ube textview { padding: 2px 4px; } .ube .edged { border: 1px solid alpha(currentColor, 0.4); }"), -1
     gtk_style_context_add_provider_for_display gdk_display_get_default(), css, 600
     If g_main_context_acquire(0) = 0 Then Err.Raise 5, , "GTK's work belongs to another thread"
     If FormMessage = 0 Then FormMessage = AddressOf PlainMessage
@@ -200,6 +216,7 @@ Private Function OnPlace(ByVal Controller As LongPtr, ByVal X As Double, ByVal Y
 End Function
 
 Private Function OnKey(ByVal Controller As LongPtr, ByVal Symbol As Long, ByVal Code As Long, ByVal State As Long, ByVal Data As LongPtr) As Long
+    mKeyEvent = gtk_event_controller_get_current_event(Controller)
     OnKey = Tell(Data, Symbol, Code, State, 0, 0)
 End Function
 
@@ -222,18 +239,70 @@ Private Function OnTime(ByVal Data As LongPtr) As Long
     OnTime = Tell(Data, 0, 0, 0, 0, 0)
 End Function
 
+' The characters that the key of this signal gives; none for a dead key, and with the next key both come as one. GTK's own widgets do the same for
+' themselves, but tell it only when the text is there. To be asked before the program's code runs: the event is gone after it.
+Public Function TypedText(ByVal Symbol As Long, ByVal State As Long) As String
+    Dim ch As Long, ctrl As Boolean, grow As Long
+    ctrl = (State And 4) <> 0 And (State And &H2000&) = 0
+    If Not ctrl And mKeyEvent <> 0 Then
+        If mTyping = 0 Then
+            mTyping = gtk_im_context_simple_new()
+            grow = g_signal_connect_data(mTyping, U("commit"), AddressOf OnTyped, 0, 0, 0)
+        End If
+        mTyped = ""
+        If gtk_im_context_filter_keypress(mTyping, mKeyEvent) <> 0 Then TypedText = mTyped: Exit Function
+    End If
+    Select Case Symbol
+    Case &HFF0D&, &HFF8D&: ch = 13
+    Case &HFF1B&: ch = 27
+    Case &HFF08&: ch = 8
+    Case &HFF09&: ch = 9
+    Case Else
+        ch = gdk_keyval_to_unicode(Symbol)
+        ' the character: also for Ctrl and a letter, as Windows has it
+        If ctrl Then If (ch Or 32) >= 97 And (ch Or 32) <= 122 Then ch = ch And 31 Else ch = 0
+    End Select
+    If ch > 0 And ch < 65536 Then TypedText = ChrW$(IIf(ch > 32767, ch - 65536, ch))
+End Function
+
+Private Sub OnTyped(ByVal Context As LongPtr, ByVal Text As LongPtr, ByVal Data As LongPtr)
+    mTyped = mTyped & GtkText(Text)
+End Sub
+
+' A dead key before this counts no more.
+Public Sub ForgetTyping()
+    If mTyping <> 0 Then gtk_im_context_reset mTyping
+End Sub
+
 ' A timer of GLib's loop for Owner; TimeEnds with its number and block ends it.
-Public Function TimeStart(ByVal Owner As LongLong, ByVal Every As Long, ByRef Block As LongLong) As Long
+Public Function TimeStart(ByVal Owner As LongLong, ByVal Every As Long, ByRef Block As LongLong, Optional ByVal What As GtkSignals = sgTimer) As Long
     Block = SysAlloc(16)
     If Block = 0 Then RaiseNumber 7
     MemLongLong(Block) = Owner
-    MemLongLong(Block + 8) = sgTimer
+    MemLongLong(Block + 8) = What
     TimeStart = g_timeout_add(Every, AddressOf OnTime, Block)
 End Function
 
 Public Sub TimeEnds(ByVal Id As Long, ByVal Block As LongLong)
     Id = g_source_remove(Id)
     SysFree Block
+End Sub
+
+' A form of the other set has the focus now. The GtkForm that was the active one hears it in the loop, as those hear theirs.
+Public Sub GtkLeft()
+    GtkLast = 0
+    If GtkActive <> 0 And mLeft = 0 Then mLeftId = TimeStart(GtkActive, 0, mLeft, sgLeft)
+End Sub
+
+Public Sub LeftFree()
+    SysFree mLeft
+    mLeft = 0
+End Sub
+
+' The form at Address goes.
+Public Sub LeftEnds(ByVal Address As LongLong)
+    If mLeft = 0 Then Exit Sub
+    If MemLongLong(mLeft) = Address Then TimeEnds mLeftId, mLeft: mLeft = 0
 End Sub
 
 ' ---- widgets that hold others at the places that the program gives them

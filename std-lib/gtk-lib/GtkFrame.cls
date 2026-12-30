@@ -31,6 +31,10 @@ Friend Sub CopyFrom(ByVal Other As GtkControl)
     mText = o.Caption: mBorder = o.BorderStyle
 End Sub
 
+Friend Function InkPart() As String
+    InkPart = " > frame > label"
+End Function
+
 Friend Property Get IsContainer() As Boolean
     IsContainer = True
 End Property

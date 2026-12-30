@@ -1,0 +1,35 @@
+Resize 7500 4500 bar 7500
+Picture3 Change 510 510
+-- places
+0 7500 7470 Bar1
+158 98 3 2370
+480 480 1440 3
+-- drawn
+FFFF FF0000 CD0032 -1
+0 True True True
+FF00 C0FFFF
+1 1
+2 2
+C0FFFF 0
+3 FFFFFF FF00
+FF00 FFFF00
+FF00FF FFFFFF
+-- sizes
+Picture2 Resize 1470 1470
+Resize 8100 4500 bar 7500
+1 8100
+10 100 0 6.666667E-02
+Picture2 Resize 10.20408 102.0408
+1470
+-- pictures
+1 158 98
+Picture3 Change 2400 1500
+2370 1470
+0 2370
+DrawWidth: 380 Invalid property value
+ScaleMode: 380 Invalid property value
+PaintPicture: 481 Invalid picture
+Icon: 380 Invalid property value
+-- speed
+True
+Forms 0

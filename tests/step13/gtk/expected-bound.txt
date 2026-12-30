@@ -1,0 +1,42 @@
+-- fields
+asked for Men
+Adam/5/1/Adam/Adam/0
+asked for Men
+Bob/6/0/Bob/Bob/1
+asked for Men
+Alan False Adam
+Alanx
+Boolean False
+5 Points
+asked for Men
+6
+asked for Men
+8
+asked for Men
+6.00
+asked for Women
+Eve
+DataSource: 13 Type mismatch
+DataField: 545 Unable to bind to field or DataMember: 'Nix'
+True Eve
+-- DragMode 1
+Command1 DragOver Command1 0
+Command1 DragOver Command1 1
+GBound DragOver Command1 0
+GBound DragOver Command1 1
+Picture1 DragOver Command1 0
+Picture1 DragDrop Command1 True True
+-- Drag in MouseDown
+Picture1 MouseDown
+Picture1 DragOver Picture1 0
+Picture1 DragOver Picture1 1
+GBound DragOver Picture1 0
+GBound DragDrop Picture1 True True
+-- given up
+Picture1 MouseDown
+Picture1 DragOver Picture1 0
+Picture1 DragOver Picture1 1
+GBound DragOver Picture1 0
+Picture1 MouseUp
+Command1 Click
+Forms 0

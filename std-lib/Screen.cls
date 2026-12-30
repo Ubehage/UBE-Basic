@@ -51,6 +51,15 @@ Private Sub ListFonts()
 End Sub
 
 ' The program's form that is active or was so last, and its control with the focus; Nothing when there is none.
+#If GtkControls Then
+Public Property Get ActiveForm() As Object
+    Set ActiveForm = GtkOrOther(FormWithFocus())
+End Property
+
+Public Property Get ActiveControl() As Object
+    Set ActiveControl = GtkOrOtherControl(FormWithFocus())
+End Property
+#Else
 Public Property Get ActiveForm() As Form
     Set ActiveForm = FormWithFocus()
 End Property
@@ -60,6 +69,7 @@ Public Property Get ActiveControl() As Control
     Set f = FormWithFocus()
     If Not f Is Nothing Then Set ActiveControl = f.ActiveControl
 End Property
+#End If
 
 Public Property Get MousePointer() As Integer
     MousePointer = ScreenPointer
@@ -69,6 +79,9 @@ Public Property Let MousePointer(ByVal NewPointer As Integer)
     If (NewPointer < 0 Or NewPointer > 15) And NewPointer <> 99 Then RaiseNumber 380
     ScreenPointer = NewPointer
     ShowPointer
+#If GtkControls Then
+    GtkPointers
+#End If
 End Property
 
 Public Property Get MouseIcon() As StdPicture

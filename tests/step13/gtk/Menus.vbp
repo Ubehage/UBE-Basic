@@ -1,0 +1,6 @@
+Type=Exe
+Form=GMenus.frm
+Module=Menus; Menus.bas
+Startup="Sub Main"
+Name="Menus"
+GtkControls=1

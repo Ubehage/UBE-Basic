@@ -43,6 +43,7 @@ Public Declare Sub gtk_widget_set_direction Lib "~gtk" (ByVal widget As LongPtr,
 Public Declare Sub gtk_widget_realize Lib "~gtk" (ByVal widget As LongPtr)
 Public Declare Function gtk_widget_pick Lib "~gtk" (ByVal widget As LongPtr, ByVal x As Double, ByVal y As Double, ByVal flags As Long) As LongPtr
 Public Declare Function gtk_widget_get_scale_factor Lib "~gtk" (ByVal widget As LongPtr) As Long
+Public Declare Function gdk_cursor_new_from_texture Lib "~gtk" (ByVal texture As LongPtr, ByVal x As Long, ByVal y As Long, ByVal otherwise As LongPtr) As LongPtr
 Public Declare Function gdk_cursor_new_from_name Lib "~gtk" (ByVal name As LongPtr, ByVal otherwise As LongPtr) As LongPtr
 
 Public Declare Function gtk_box_new Lib "~gtk" (ByVal way As Long, ByVal spacing As Long) As LongPtr
@@ -85,6 +86,12 @@ Public Declare Function gtk_event_controller_focus_new Lib "~gtk" () As LongPtr
 Public Declare Function gtk_event_controller_scroll_new Lib "~gtk" (ByVal flags As Long) As LongPtr
 Public Declare Sub gtk_event_controller_set_propagation_phase Lib "~gtk" (ByVal controller As LongPtr, ByVal phase As Long)
 Public Declare Function gtk_event_controller_get_current_event_state Lib "~gtk" (ByVal controller As LongPtr) As Long
+Public Declare Function gtk_event_controller_get_current_event Lib "~gtk" (ByVal controller As LongPtr) As LongPtr
+Public Declare Function gtk_im_context_simple_new Lib "~gtk" () As LongPtr
+Public Declare Function gtk_im_context_filter_keypress Lib "~gtk" (ByVal context As LongPtr, ByVal ev As LongPtr) As Long
+Public Declare Sub gtk_im_context_reset Lib "~gtk" (ByVal context As LongPtr)
+Public Declare Sub gtk_entry_reset_im_context Lib "~gtk" (ByVal entry As LongPtr)
+Public Declare Sub gtk_text_view_reset_im_context Lib "~gtk" (ByVal view As LongPtr)
 Public Declare Function gdk_keyval_to_unicode Lib "~gtk" (ByVal key As Long) As Long
 
 Public Declare Function gtk_label_new Lib "~gtk" (ByVal text As LongPtr) As LongPtr
@@ -184,6 +191,11 @@ Public Declare Function gtk_widget_activate_action_variant Lib "~gtk" (ByVal wid
 Public Declare Function g_variant_new_uint32 Lib "~glib" (ByVal value As Long) As LongPtr
 Public Declare Function gtk_drop_down_new Lib "~gtk" (ByVal model As LongPtr, ByVal expression As LongPtr) As LongPtr
 Public Declare Function gtk_drop_down_get_selected Lib "~gtk" (ByVal list As LongPtr) As Long
+Public Declare Sub gtk_drop_down_set_factory Lib "~gtk" (ByVal list As LongPtr, ByVal factory As LongPtr)
+Public Declare Sub gtk_widget_set_margin_start Lib "~gtk" (ByVal widget As LongPtr, ByVal margin As Long)
+Public Declare Function gtk_image_new Lib "~gtk" () As LongPtr
+Public Declare Sub gtk_image_set_pixel_size Lib "~gtk" (ByVal image As LongPtr, ByVal size As Long)
+Public Declare Sub gtk_image_set_from_paintable Lib "~gtk" (ByVal image As LongPtr, ByVal paintable As LongPtr)
 Public Declare Sub gtk_drop_down_set_selected Lib "~gtk" (ByVal list As LongPtr, ByVal at As Long)
 Public Declare Function gtk_menu_button_new Lib "~gtk" () As LongPtr
 Public Declare Sub gtk_menu_button_set_popover Lib "~gtk" (ByVal button As LongPtr, ByVal popover As LongPtr)
@@ -213,6 +225,46 @@ Public Declare Sub gtk_adjustment_configure Lib "~gtk" (ByVal a As LongPtr, ByVa
 Public Declare Function gtk_adjustment_get_value Lib "~gtk" (ByVal a As LongPtr) As Double
 Public Declare Sub gtk_adjustment_set_value Lib "~gtk" (ByVal a As LongPtr, ByVal value As Double)
 Public Declare Function gtk_scrollbar_new Lib "~gtk" (ByVal way As Long, ByVal a As LongPtr) As LongPtr
+
+Public Declare Function gtk_picture_new Lib "~gtk" () As LongPtr
+Public Declare Sub gtk_picture_set_paintable Lib "~gtk" (ByVal picture As LongPtr, ByVal paintable As LongPtr)
+Public Declare Function gtk_widget_get_mapped Lib "~gtk" (ByVal widget As LongPtr) As Long
+Public Declare Function gtk_widget_get_style_context Lib "~gtk" (ByVal widget As LongPtr) As LongPtr
+Public Declare Function gtk_style_context_lookup_color Lib "~gtk" (ByVal context As LongPtr, ByVal name As LongPtr, ByVal color As LongPtr) As Long
+Public Declare Function gdk_memory_texture_new Lib "~gtk" (ByVal wide As Long, ByVal high As Long, ByVal format As Long, ByVal bytes As LongPtr, ByVal stride As LongPtr) As LongPtr
+Public Declare Sub gdk_toplevel_set_icon_list Lib "~gtk" (ByVal toplevel As LongPtr, ByVal list As LongPtr)
+Public Declare Function g_malloc Lib "~glib" (ByVal size As LongPtr) As LongPtr
+Public Declare Function g_bytes_new_take Lib "~glib" (ByVal data As LongPtr, ByVal size As LongPtr) As LongPtr
+Public Declare Sub g_bytes_unref Lib "~glib" (ByVal bytes As LongPtr)
+Public Declare Function g_list_append Lib "~glib" (ByVal list As LongPtr, ByVal thing As LongPtr) As LongPtr
+Public Declare Sub g_list_free Lib "~glib" (ByVal list As LongPtr)
+
+Public Declare Function g_menu_new Lib "~gio" () As LongPtr
+Public Declare Sub g_menu_remove_all Lib "~gio" (ByVal menu As LongPtr)
+Public Declare Sub g_menu_append_item Lib "~gio" (ByVal menu As LongPtr, ByVal item As LongPtr)
+Public Declare Sub g_menu_append_section Lib "~gio" (ByVal menu As LongPtr, ByVal label As LongPtr, ByVal section As LongPtr)
+Public Declare Function g_menu_item_new Lib "~gio" (ByVal label As LongPtr, ByVal action As LongPtr) As LongPtr
+Public Declare Sub g_menu_item_set_attribute_value Lib "~gio" (ByVal item As LongPtr, ByVal name As LongPtr, ByVal value As LongPtr)
+Public Declare Sub g_menu_item_set_submenu Lib "~gio" (ByVal item As LongPtr, ByVal menu As LongPtr)
+Public Declare Function g_simple_action_group_new Lib "~gio" () As LongPtr
+Public Declare Sub g_action_map_add_action Lib "~gio" (ByVal group As LongPtr, ByVal action As LongPtr)
+Public Declare Function g_simple_action_new Lib "~gio" (ByVal name As LongPtr, ByVal kind As LongPtr) As LongPtr
+Public Declare Function g_simple_action_new_stateful Lib "~gio" (ByVal name As LongPtr, ByVal kind As LongPtr, ByVal state As LongPtr) As LongPtr
+Public Declare Sub g_simple_action_set_enabled Lib "~gio" (ByVal action As LongPtr, ByVal isOn As Long)
+Public Declare Function g_variant_new_string Lib "~glib" (ByVal text As LongPtr) As LongPtr
+Public Declare Function g_variant_new_boolean Lib "~glib" (ByVal value As Long) As LongPtr
+Public Declare Function g_type_check_instance_is_a Lib "~gobject" (ByVal thing As LongPtr, ByVal kind As LongPtr) As Long
+Public Declare Function gtk_popover_menu_get_type Lib "~gtk" () As LongPtr
+Public Declare Function gtk_popover_menu_bar_new_from_model Lib "~gtk" (ByVal model As LongPtr) As LongPtr
+Public Declare Function gtk_popover_menu_new_from_model_full Lib "~gtk" (ByVal model As LongPtr, ByVal flags As Long) As LongPtr
+Public Declare Sub gtk_popover_set_pointing_to Lib "~gtk" (ByVal popover As LongPtr, ByVal place As LongPtr)
+Public Declare Sub gtk_popover_popup Lib "~gtk" (ByVal popover As LongPtr)
+Public Declare Sub gtk_popover_popdown Lib "~gtk" (ByVal popover As LongPtr)
+Public Declare Sub gtk_widget_insert_action_group Lib "~gtk" (ByVal widget As LongPtr, ByVal name As LongPtr, ByVal group As LongPtr)
+Public Declare Sub gtk_widget_set_parent Lib "~gtk" (ByVal widget As LongPtr, ByVal parent As LongPtr)
+Public Declare Function gdk_display_get_default_seat Lib "~gtk" (ByVal display As LongPtr) As LongPtr
+Public Declare Function gdk_seat_get_pointer Lib "~gtk" (ByVal seat As LongPtr) As LongPtr
+Public Declare Function gdk_surface_get_device_position Lib "~gtk" (ByVal surface As LongPtr, ByVal device As LongPtr, ByVal x As LongPtr, ByVal y As LongPtr, ByVal mask As LongPtr) As Long
 
 Public Declare Function g_signal_connect_data Lib "~gobject" (ByVal instance As LongPtr, ByVal signal As LongPtr, ByVal handler As LongPtr, _
     ByVal data As LongPtr, ByVal destroy As LongPtr, ByVal flags As Long) As LongLong
@@ -284,10 +336,27 @@ Public Function U(ByRef Text As String) As LongLong
 End Function
 
 Public Function GtkText(ByVal Text As LongLong) As String
-    Dim n As LongLong
+    Dim n As LongLong, p As LongLong, d As LongLong, i As LongLong, c As Long, k As Long
     If Text = 0 Then Exit Function
     Do While MemByte(Text + n) <> 0: n = n + 1: Loop
     If n = 0 Then Exit Function
     GtkText = String$(n, 32)
-    GtkText = Left$(GtkText, SysPageDecode(65001, Text, n, StrPtr(GtkText)))
+    p = StrPtr(GtkText): d = p
+    ' (GTK's texts are always whole UTF-8)
+    Do While i < n
+        c = MemByte(Text + i): i = i + 1
+        If c >= 192 Then
+            If c >= 240 Then k = 3: c = c And 7 Else If c >= 224 Then k = 2: c = c And 15 Else k = 1: c = c And 31
+            For k = k To 1 Step -1
+                c = c * 64 Or (MemByte(Text + i) And 63): i = i + 1
+            Next
+        End If
+        If c > 65535 Then
+            c = c - 65536
+            MemInteger(d) = (c \ 1024) - 10240: d = d + 2                 ' &HD800
+            c = 56320 + (c And 1023)
+        End If
+        MemInteger(d) = IIf(c > 32767, c - 65536, c): d = d + 2
+    Loop
+    GtkText = Left$(GtkText, (d - p) \ 2)
 End Function

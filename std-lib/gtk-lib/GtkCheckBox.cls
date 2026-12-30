@@ -10,12 +10,32 @@ Attribute VB_Exposed = False
 ' CheckBox. Value: 0 no, 1 yes, 2 grayed. Style 1: a button that stays down.
 Option Explicit
 Inherits GtkButtonBase
+Shows DataSource DataField DataMember DataChanged DataFormat
 Hides DblClick
 
 Private mValue As Long
 Private mStyle As Long
 Private mAlign As Long
 Private mQuiet As Boolean
+
+Friend Property Get BoundValue() As Variant
+    If mValue = 2 Then BoundValue = Null Else BoundValue = CInt(mValue)
+End Property
+
+' (Null: it is gray.)
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    If IsNull(NewValue) Then
+        Value = 2
+    ElseIf VarType(NewValue) = vbInteger Or VarType(NewValue) = vbLong Or VarType(NewValue) = vbByte Then
+        If NewValue >= 0 And NewValue <= 2 Then Value = NewValue Else Value = 1
+    Else
+        Value = -CLng(CBool(NewValue))
+    End If
+End Property
+
+Friend Property Get ClickAlters() As Boolean
+    ClickAlters = True
+End Property
 
 Friend Sub Reset()
     ResetButton

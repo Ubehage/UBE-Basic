@@ -13,11 +13,13 @@ Attribute VB_Ext_KEY = "Unread", "ClientHeight ClientLeft ClientTop ClientWidth"
 ' the compiler writes @props and @make from the header of the .frm.
 Option Explicit
 Inherits GtkVisual
+Hides DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Load()
 Public Event Unload(Cancel As Integer)
 Public Event QueryUnload(Cancel As Integer, UnloadMode As Integer)
 Public Event Resize()
+Public Event Paint()
 Public Event Activate()
 Public Event Deactivate()
 
@@ -54,7 +56,9 @@ Private mHolds As Long            ' how many forms and boxes it waits for
 Private mFocused As LongLong      ' the control that has the focus, or gets it with the form
 Private mScales As Scales
 Private mIcon As StdPicture
-Private mMenus As Object          ' GtkMenuBar, or Nothing
+Private mMenus As GtkMenuBar      ' or Nothing
+Private mDocks As Long            ' how many controls have been aligned
+Private mDocking As Boolean
 
 Private Sub Class_Initialize()
     Set mList = New Collection
@@ -113,6 +117,10 @@ Friend Function FormOf() As GtkForm
     If mState <> 0 Then Set FormOf = Me
 End Function
 
+Friend Function InkPart() As String
+    InkPart = "-"
+End Function
+
 Friend Property Get StyledWidget() As LongLong
     StyledWidget = mBox
 End Property
@@ -132,6 +140,8 @@ Private Sub LoadNow()
     GtkForms.Put Me
     [@make]
     If Not mMenus Is Nothing Then mMenus.Fill
+    DockAll
+    StartPainter
     RenumberTabs 0, -1
     ShowDefaults
     On Error GoTo 0
@@ -179,6 +189,7 @@ Private Sub MakeWindow()
     c = gtk_event_controller_key_new()
     gtk_event_controller_set_propagation_phase c, 1
     Listen c, "key-pressed", ObjPtr(Me), sgFormKey, 4
+    Listen c, "key-released", ObjPtr(Me), sgKeyUp, 4
     gtk_widget_add_controller w, c
     c = gtk_gesture_click_new()
     gtk_gesture_single_set_button c, 0
@@ -208,13 +219,30 @@ Friend Property Get BoxWidget() As LongLong
     BoxWidget = mBox
 End Property
 
-Friend Property Get Menus() As Object
+Friend Property Get Menus() As GtkMenuBar
     Set Menus = mMenus
 End Property
 
-Friend Property Set Menus(ByVal NewBar As Object)
-    Set mMenus = NewBar
-End Property
+' The same; made when there is none.
+Friend Function BarNow() As GtkMenuBar
+    If mMenus Is Nothing Then Set mMenus = New GtkMenuBar: mMenus.Start ObjPtr(Me)
+    Set BarNow = mMenus
+End Function
+
+' Screen.MousePointer is another one.
+Friend Sub PutPointers()
+    Dim c As GtkControl
+    If Widget = 0 Then Exit Sub
+    PutPointer
+    For Each c In mList
+        c.PutPointer
+    Next
+End Sub
+
+' The menus are closed.
+Friend Sub KeysBack()
+    If mFocused <> 0 Then GtkControlAt(mFocused).TakeFocus
+End Sub
 
 ' The menu bar has another height now.
 Friend Sub BarChanged()
@@ -246,10 +274,14 @@ End Sub
 Friend Sub TearDown()
     Dim w As LongLong, i As Long, c As GtkControl, f As GtkForm
     w = Widget
+    If Not mMenus Is Nothing Then mMenus.Finish
     If mShown Then VisibleForms = VisibleForms - 1
     mShown = False
     EndModal
     If GtkActive = ObjPtr(Me) Then GtkActive = 0
+    If GtkLast = ObjPtr(Me) Then GtkLast = 0
+    LeftEnds ObjPtr(Me)
+    GtkDragLeaves ObjPtr(Me)
     For i = mList.Count To 1 Step -1
         Set c = mList.At(i)
         If GtkFocus = ObjPtr(c) Then GtkFocus = 0
@@ -278,6 +310,7 @@ Friend Sub ShowNow()
     h = Handle
     If mBorder <> 0 Then GtkSys.PutBoxes h, IIf(mBoxed, 1, 0) Or IIf(mMin And mBorder <= 2, 2, 0) Or IIf(mMax And mBorder <= 2, 4, 0), mBar And mBorder < 4
     GtkSys.PutBar Widget, mBar And mBorder < 4
+    PutIcon Widget, Icon
     If Not mTold Then PutSize
     If mWinState = 1 Then gtk_window_minimize Widget
     If mWinState = 2 Then gtk_window_maximize Widget
@@ -296,6 +329,7 @@ Friend Sub ShowNow()
     End If
     If mPlaced Then GtkSys.PutPlace h, ToPixels(mFirstX), ToPixels(mFirstY)
     If Not mTold Then FocusFirst
+    GtkLast = ObjPtr(Me)                                          ' (Screen knows it at once, as in VB6)
     gtk_window_present Widget
     If mPlaced Then GtkSys.PutPlace h, ToPixels(mFirstX), ToPixels(mFirstY)
     If Not mTold Then
@@ -327,9 +361,11 @@ Private Sub AreaIs(ByVal Wide As Long, ByVal High As Long)
     If Wide <> UnitsOf(mFirstW) Then mFirstW = TwipsOf(Wide)
     If High <> UnitsOf(mFirstH) Then mFirstH = TwipsOf(High)
     mScales.SetArea mFirstW, mFirstH
+    If HasPainter Then Painter.Sized
     mBusy = mBusy + 1
     RaiseEvent Resize
     mBusy = mBusy - 1
+    DockAll
 End Sub
 
 Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As Long)
@@ -338,10 +374,68 @@ Friend Sub PutPlaces(ByVal What As GtkSignals, ByVal Wide As Long, ByVal High As
     AreaIs Wide, High
     GtkSys.LeaveCode w
     If mArea = 0 Then Exit Sub
+    If HasPainter Then Painter.PutFloor
     For Each c In mList
         If c.BoxAddress = ObjPtr(Me) Then c.PutCell
     Next
 End Sub
+
+Friend Sub AreaPixels(ByRef Wide As Long, ByRef High As Long)
+    Wide = UnitsOf(mFirstW) * GtkSys.GtkScale(): High = UnitsOf(mFirstH) * GtkSys.GtkScale()
+End Sub
+
+Friend Property Get WantsPaint() As Boolean
+    If [@Handled]("GtkForm", "Paint") Then WantsPaint = True
+End Property
+
+Friend Sub RaisePaint()
+    mBusy = mBusy + 1
+    RaiseEvent Paint
+    mBusy = mBusy - 1
+End Sub
+
+' The controls that keep to an edge get their places: first those at the top and the bottom, in the order in which they were aligned.
+Friend Sub DockAll()
+    Dim c As GtkControl, x1 As Long, y1 As Long, x2 As Long, y2 As Long, pass As Long, order() As LongLong, n As Long, i As Long
+    If mDocking Or Widget = 0 Then Exit Sub
+    ReDim order(0 To mList.Count)
+    For Each c In mList
+        If c.BoxAddress = ObjPtr(Me) And c.DockedAt <> 0 Then
+            i = n
+            Do While i > 0
+                If GtkControlAt(order(i - 1)).DockRank <= c.DockRank Then Exit Do
+                order(i) = order(i - 1)
+                i = i - 1
+            Loop
+            order(i) = ObjPtr(c)
+            n = n + 1
+        End If
+    Next
+    If n = 0 Then Exit Sub
+    mDocking = True
+    x2 = mFirstW: y2 = mFirstH
+    For pass = 1 To 2
+        For i = 0 To n - 1
+            Set c = GtkControlAt(order(i))
+            Select Case c.DockedAt
+            Case 1
+                If pass = 1 Then c.Dock x1, y1, x2 - x1, c.TwipsHeight: If c.OwnShown Then y1 = y1 + c.TwipsHeight
+            Case 2
+                If pass = 1 Then c.Dock x1, y2 - c.TwipsHeight, x2 - x1, c.TwipsHeight: If c.OwnShown Then y2 = y2 - c.TwipsHeight
+            Case 3
+                If pass = 2 Then c.Dock x1, y1, c.TwipsWidth, y2 - y1: If c.OwnShown Then x1 = x1 + c.TwipsWidth
+            Case 4
+                If pass = 2 Then c.Dock x2 - c.TwipsWidth, y1, c.TwipsWidth, y2 - y1: If c.OwnShown Then x2 = x2 - c.TwipsWidth
+            End Select
+        Next
+    Next
+    mDocking = False
+End Sub
+
+Friend Function NextDock() As Long
+    mDocks = mDocks + 1
+    NextDock = mDocks
+End Function
 
 ' ---- modal forms, and boxes that all wait for
 
@@ -551,7 +645,13 @@ Friend Sub ShowDefaults()
 End Sub
 
 ' A key before the control with the focus gets it: 1: nobody else is to have it.
-Private Function FormKey(ByVal Symbol As Long, ByVal State As Long) As Boolean
+Private Function PressMenu(ByVal Key As Long, ByVal Shift As Long) As Boolean
+    Dim b As GtkMenuBar                                           ' (its Click may unload the form)
+    Set b = mMenus
+    PressMenu = b.Shortcut(Key, Shift)
+End Function
+
+Private Function FormKey(ByVal Symbol As Long, ByVal Code As Long, ByVal State As Long) As Boolean
     Dim s As Integer, c As GtkControl, was As GtkControl
     If mHolds > 0 Then FormKey = True: Exit Function
     s = ShiftIn(State)
@@ -567,7 +667,10 @@ Private Function FormKey(ByVal Symbol As Long, ByVal State As Long) As Boolean
         End If
         Set c = NextStop(mFocused, (s And 1) <> 0, False)
         FormKey = True
-        If c Is Nothing Then Exit Function
+        If c Is Nothing Then
+            If was Is Nothing Then KeyGoes Symbol, Code, State             ' (a key of the form then)
+            Exit Function
+        End If
         If MayLeave(c) Then gtk_window_set_focus_visible Widget, 1: c.TakeFocus
     Case &HFF0D&, &HFF8D&                                         ' Enter
         If s <> 0 Then Exit Function
@@ -583,25 +686,41 @@ Private Function FormKey(ByVal Symbol As Long, ByVal State As Long) As Boolean
         FormKey = True
         If c.CanFocus() Then If MayLeave(c) Then c.Press
     Case Else
-        If Not mMenus Is Nothing Then FormKey = mMenus.Shortcut(Symbol, s)
+        If Not mMenus Is Nothing Then FormKey = PressMenu(KeyCodeOf(Symbol, Code), s)
     End Select
 End Function
 
 Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
-    Dim f As GtkForm, v As GtkVisual
+    Dim f As GtkForm, v As GtkVisual, m As GtkMenuBar
     Select Case What
+    Case sgMenuOpens, sgMenuCloses, sgMenusStale
+        Set m = mMenus
+        If What = sgMenuOpens Then m.Opening A Else If What = sgMenuCloses Then m.Closing A Else m.Flush
     Case sgClose
         Signal = 1
         If mHolds = 0 Then UnloadNow vbFormControlMenu
     Case sgActive
-        If gtk_window_is_active(Widget) = 0 Or GtkActive = ObjPtr(Me) Then Exit Function
+        If gtk_window_is_active(Widget) = 0 Then Exit Function
+        GtkLast = ObjPtr(Me)
+        If GtkActive = ObjPtr(Me) Then Exit Function
         Set f = GtkFormAt(GtkActive)
         GtkActive = ObjPtr(Me)
         If Not f Is Nothing Then f.RaiseDeactivate
         If Widget <> 0 Then RaiseEvent Activate
         If Widget <> 0 And GtkActive = ObjPtr(Me) Then If mFocused <> 0 Then GtkControlAt(mFocused).Signal sgFocus, 0, 0, 0, 0, 0
+    Case sgLeft
+        LeftFree
+        If GtkLast <> 0 Or GtkActive <> ObjPtr(Me) Then Exit Function
+        GtkActive = 0
+        Set v = GtkAt(GtkFocus)
+        GtkFocus = 0
+        If Not v Is Nothing Then v.RaiseLostFocus
+        RaiseDeactivate
     Case sgFormKey
-        If FormKey(A, C) Then Signal = 1
+        ' (without a control that has the focus the keys are the form's own)
+        If FormKey(A, B, C) Then Signal = 1 Else If mFocused = 0 And Widget <> 0 Then If KeyGoes(A, B, C) Then Signal = 1
+    Case sgKeyUp
+        If mFocused = 0 Then RaiseKeyUp KeyCodeOf(A, B), ShiftIn(C)
     Case sgFormPress
         ' a click on another control: Validate may keep the focus where it is
         Set v = OwnerOf(gtk_widget_pick(mArea, X, Y, 0))
@@ -660,6 +779,30 @@ Private Sub PutOwner(ByVal Owner As Object)
     If Owner Is Nothing Then Exit Sub
     If Not TypeOf Owner Is GtkForm Then Exit Sub
     If Not Owner Is Me Then gtk_window_set_transient_for Widget, GtkFormAt(ObjPtr(Owner)).Widget
+End Sub
+
+' DefaultMenu is taken, but GTK shows no item bold.
+Public Sub PopupMenu(ByVal Menu As Object, Optional Flags As Variant, Optional X As Variant, Optional Y As Variant, Optional DefaultMenu As Variant)
+    Dim p(0 To 1) As Double, k As Long, b As GtkMenuBar, m As GtkMenu, s As LongLong, a As Double, c As Double
+    Ready
+    If Menu Is Nothing Then FormError 427
+    If Not TypeOf Menu Is GtkMenu Then FormError 427
+    If Not IsMissing(DefaultMenu) Then If Not TypeOf DefaultMenu Is GtkMenu Then FormError 427
+    Set m = Menu
+    m.Ready
+    If Not IsMissing(Flags) Then k = Flags
+    If mShown Then
+        s = gtk_native_get_surface(Widget)
+        gdk_surface_get_device_position s, gdk_seat_get_pointer(gdk_display_get_default_seat(gdk_display_get_default())), VarPtr(p(0)), VarPtr(p(1)), 0
+        gtk_native_get_surface_transform Widget, VarPtr(a), VarPtr(c)
+        s = gtk_widget_translate_coordinates(Widget, mArea, p(0) - a, p(1) - c, VarPtr(p(0)), VarPtr(p(1)))
+    End If
+    If Not IsMissing(X) Then p(0) = UnitsOf(mScales.TwipsX(CSng(X)))
+    If Not IsMissing(Y) Then p(1) = UnitsOf(mScales.TwipsY(CSng(Y)))
+    If Not mShown Then Exit Sub
+    Set b = GtkFormAt(m.FormAddress).Menus
+    If m.FormAddress <> ObjPtr(Me) Then RaiseNumber 5
+    b.OpenPopup m, k, p(0), p(1)
 End Sub
 
 Public Sub Hide()
@@ -881,78 +1024,22 @@ End Property
 
 Public Property Get Icon() As StdPicture
     Ready
+    If mIcon Is Nothing Then
+        Set mIcon = New StdPicture
+        mIcon.TakeIcon ProgramIcon(), 32
+    End If
     Set Icon = mIcon
 End Property
 
-' (GTK takes the icon of a window from the program itself.)
 Public Property Set Icon(ByVal NewIcon As StdPicture)
     Ready
-    Set mIcon = NewIcon
+    Set mIcon = IconOrNone(NewIcon)
+    If mShown Then PutIcon Widget, mIcon
 End Property
 
 Public Property Let Icon(ByVal NewIcon As StdPicture)
     Set Icon = NewIcon
 End Property
-
-Public Property Get ScaleMode() As Integer
-    Ready
-    ScaleMode = mScales.Mode
-End Property
-
-Public Property Let ScaleMode(ByVal NewMode As Integer)
-    Ready
-    mScales.Mode = NewMode
-End Property
-
-Public Property Get ScaleLeft() As Single
-    Ready
-    ScaleLeft = mScales.OriginX
-End Property
-
-Public Property Let ScaleLeft(ByVal V As Single)
-    Ready
-    mScales.OriginX = V
-End Property
-
-Public Property Get ScaleTop() As Single
-    Ready
-    ScaleTop = mScales.OriginY
-End Property
-
-Public Property Let ScaleTop(ByVal V As Single)
-    Ready
-    mScales.OriginY = V
-End Property
-
-Public Property Get ScaleWidth() As Single
-    Ready
-    ScaleWidth = mScales.SizeX
-End Property
-
-Public Property Let ScaleWidth(ByVal V As Single)
-    Ready
-    mScales.SizeX = V
-End Property
-
-Public Property Get ScaleHeight() As Single
-    Ready
-    ScaleHeight = mScales.SizeY
-End Property
-
-Public Property Let ScaleHeight(ByVal V As Single)
-    Ready
-    mScales.SizeY = V
-End Property
-
-Public Function ScaleX(ByVal Width As Single, Optional FromScale As Variant, Optional ToScale As Variant) As Single
-    Ready
-    ScaleX = mScales.Convert(Width, FromScale, ToScale, False)
-End Function
-
-Public Function ScaleY(ByVal Height As Single, Optional FromScale As Variant, Optional ToScale As Variant) As Single
-    Ready
-    ScaleY = mScales.Convert(Height, FromScale, ToScale, True)
-End Function
 
 Public Sub SetFocus()
     Ready
@@ -962,6 +1049,7 @@ End Sub
 
 Public Sub Refresh()
     Ready
+    If HasPainter Then Painter.PaintNow
     gtk_widget_queue_draw Widget
 End Sub
 

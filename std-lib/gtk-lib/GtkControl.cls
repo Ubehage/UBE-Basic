@@ -12,6 +12,9 @@ Attribute VB_Ext_KEY = "Fixed", "Index"
 ' the widget draws outside of it, when the theme needs more room than there is.
 Option Explicit
 Inherits GtkVisual
+Hides ScaleMode ScaleLeft ScaleTop ScaleWidth ScaleHeight ScaleX ScaleY Scale CurrentX CurrentY DrawMode DrawStyle DrawWidth FillStyle FillColor
+Hides DataSource DataField DataMember DataChanged DataFormat
+Hides FontTransparent AutoRedraw HasDC hDC Line Circle PSet Point Cls [@Print] TextWidth TextHeight Picture Image PaintPicture
 
 Public Event Validate(Cancel As Boolean)
 
@@ -33,6 +36,8 @@ Private mElement As Long          ' its Index in a control array and 1; 0 when i
 Private mByCode As Boolean        ' made by Load or Controls.Add
 Private mGone As Boolean          ' and unloaded again
 Private mTip As String
+Private mDrag As Integer          ' DragMode
+Private mDragIcon As StdPicture
 
 ' ---------------------------------------------------------------- for std-lib
 
@@ -44,6 +49,8 @@ Friend Sub Attach(ByVal Box As GtkVisual, ByVal ControlName As String)
     OwnName = ControlName
     mX = 0: mY = 0: mW = 0: mH = 0
     mShown = True: mStop = True: mValidates = True: mAsking = False: mTopic = 0: mGone = False: mTip = ""
+    mDrag = 0
+    Set mDragIcon = Nothing
     Reset
     GtkFormAt(mForm).AddControl Me
     If TakesTab Then mTab = GtkFormAt(mForm).TabCount - 1
@@ -106,6 +113,9 @@ End Sub
 Friend Sub FormGone()
     Widget = 0
     mCell = 0
+    GtkDragLeaves ObjPtr(Me)
+    If GtkPressed = ObjPtr(Me) Then GtkPressed = 0
+    Unbind
     Ended
     If mByCode Then mGone = True
 End Sub
@@ -175,7 +185,10 @@ Friend Sub CopyControl(ByVal Other As GtkControl)
     CopyShared Other
     mX = Other.TwipsLeft: mY = Other.TwipsTop: mW = Other.TwipsWidth: mH = Other.TwipsHeight
     mStop = Other.TabStop: mValidates = Other.CausesValidation: mTopic = Other.WhatsThisHelpID: mTip = Other.ToolTipText
+    mDrag = Other.DragMode
+    Set mDragIcon = Other.DragPicture
     mShown = False
+    If Not Other.Bound Is Nothing Then MakeBound.CopyOf Other.Bound
 End Sub
 
 ' What Controls.Add gives it.
@@ -234,6 +247,21 @@ Friend Property Get Place() As LongLong
 End Property
 
 Friend Sub PlaceChanged()
+    PlaceIsNew
+End Sub
+
+' The edge of its form that it keeps to, and its rank among those.
+Friend Property Get DockedAt() As Long
+End Property
+
+Friend Property Get DockRank() As Long
+End Property
+
+Friend Sub Dock(ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
+    PutSize X, Y, IIf(W < 0, 0, W), IIf(H < 0, 0, H)
+End Sub
+
+Friend Sub PlaceIsNew()
     If mCell = 0 Then Exit Sub
     GtkAt(mBox).PlacesChanged
     gtk_widget_queue_allocate mCell
@@ -331,6 +359,51 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     Signal = ControlSignal(What, A, B, C, X, Y)
 End Function
 
+Friend Property Get DragsSelf() As Boolean
+    DragsSelf = mDrag = 1
+End Property
+
+Friend Property Get DragPicture() As StdPicture
+    Set DragPicture = mDragIcon
+End Property
+
+Public Property Get DragMode() As Integer
+    Ready
+    DragMode = mDrag
+End Property
+
+Public Property Let DragMode(ByVal NewMode As Integer)
+    Ready
+    If NewMode < 0 Or NewMode > 1 Then RaiseNumber 380
+    mDrag = NewMode
+End Property
+
+Public Property Get DragIcon() As StdPicture
+    Ready
+    If mDragIcon Is Nothing Then Set mDragIcon = NoPicture()
+    Set DragIcon = mDragIcon
+End Property
+
+Public Property Set DragIcon(ByVal NewIcon As StdPicture)
+    Ready
+    Set mDragIcon = IconOrNone(NewIcon)
+End Property
+
+Public Property Let DragIcon(ByVal NewIcon As StdPicture)
+    Set DragIcon = NewIcon
+End Property
+
+' Action 0: give up; 1: it goes with the mouse from now on; 2: it falls where the mouse is.
+Public Sub Drag(Optional ByVal Action As Integer = 1)
+    Ready
+    Select Case Action
+    Case 0: GtkDragEnd
+    Case 1: GtkDragStart Me, IIf(GtkPressed <> 0, GtkPressed, ObjPtr(Me))
+    Case 2: GtkDropHere
+    Case Else: RaiseNumber 5
+    End Select
+End Sub
+
 Friend Function ControlSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As LongLong, ByVal C As LongLong, ByVal X As Double, ByVal Y As Double) As Long
     Dim old As GtkControl
     Select Case What
@@ -339,6 +412,7 @@ Friend Function ControlSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByV
         If GtkFocus = ObjPtr(Me) Or GtkActive <> mForm Then Exit Function            ' (the form tells it when it becomes the active one)
         Set old = GtkControlAt(GtkFocus)
         GtkFocus = ObjPtr(Me)
+        ForgetTyping
         If Not old Is Nothing Then old.RaiseLostFocus
         If Widget <> 0 And GtkFocus = ObjPtr(Me) Then RaiseGotFocus
     Case sgBlur
@@ -451,6 +525,13 @@ Public Sub Move(ByVal Left As Single, Optional Top As Variant, Optional Width As
     PutSize x, y, w, h
 End Sub
 
+Friend Sub ShownChanged()
+End Sub
+
+Friend Property Let OwnShown(ByVal NewValue As Boolean)
+    mShown = NewValue
+End Property
+
 Friend Property Get OwnShown() As Boolean
     OwnShown = mShown
 End Property
@@ -464,6 +545,7 @@ Public Property Let Visible(ByVal NewVisible As Boolean)
     Ready
     If NewVisible = mShown Then Exit Property
     mShown = NewVisible
+    ShownChanged
     If mCell = 0 Then Exit Property
     If Not mShown Then LeaveFocus
     gtk_widget_set_visible mCell, -CLng(mShown)
@@ -541,5 +623,6 @@ End Sub
 
 Public Sub Refresh()
     Ready
+    If HasPainter Then Painter.PaintNow
     If Widget <> 0 Then gtk_widget_queue_draw Widget
 End Sub

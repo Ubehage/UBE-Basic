@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' Label. It cannot have the focus; the letter with a line below it gives that to the next control.
 Option Explicit
 Inherits GtkControl
+Shows DataSource DataField DataMember DataChanged DataFormat
 Hides KeyDown KeyPress KeyUp GotFocus LostFocus Validate CausesValidation SetFocus TabStop
 
 Public Event Change()
@@ -21,6 +22,14 @@ Private mBackStyle As Long
 Private mBorder As Long
 Private mWraps As Boolean
 Private mMnemonic As Boolean
+
+Friend Property Get BoundValue() As Variant
+    BoundValue = mText
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Caption = TextOfField(NewValue)
+End Property
 
 Friend Sub Reset()
     ResetShared vbButtonText, vbButtonFace
@@ -102,6 +111,7 @@ Public Property Let Caption(ByVal NewCaption As String)
     mText = NewCaption
     If IsRaw Then Exit Property
     PutText
+    Altered
     RaiseEvent Change
 End Property
 

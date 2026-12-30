@@ -6792,7 +6792,7 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
         CalleeRef = SymRef(c.ProcSymbol(Pi))
     End If
     If pm.IsLibrary And Not m.IsLibrary Then
-        If pm.ModuleName = "Visual" And Args <> 0 Then
+        If (pm.ModuleName = "Visual" Or pm.ModuleName = "GtkVisual") And Args <> 0 Then
             If m.Text3(m.A(Args)) <> "draw" Then
                 Select Case pm.Text(pn)
                 Case "Line", "Scale": Err1 Node, pm.Text(pn) & " needs its places as (x1, y1)-(x2, y2)": Exit Function

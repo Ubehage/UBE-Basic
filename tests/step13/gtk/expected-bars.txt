@@ -11,7 +11,6 @@ Form Click
 Label1 Click
 Label1 Click
 Label1 DblClick
-Label1 Click
 Text1 MouseUp 1
 Text1 Click
 List1 MouseUp 1

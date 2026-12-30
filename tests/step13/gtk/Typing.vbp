@@ -1,0 +1,8 @@
+Type=Exe
+Form=GTyping.frm
+Form=GBare.frm
+Form=FOwn.frm
+Module=Typing; Typing.bas
+Startup="Sub Main"
+Name="Typing"
+GtkControls=1

@@ -10,6 +10,7 @@ Attribute VB_Exposed = False
 ' TextBox: GtkEntry, with MultiLine GtkTextView.
 Option Explicit
 Inherits GtkControl
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Change()
 
@@ -29,6 +30,14 @@ Private mTyped As Boolean         ' a key of a character or Ctrl+V went down and
 Private mLength As LongLong       ' of the text at the last Change
 Private mOwed As Long             ' a Change that waits for what comes in place of the selected text: GLib's timer, and what it is told with
 Private mBlock As LongLong
+
+Friend Property Get BoundValue() As Variant
+    BoundValue = TextNow()
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Text = TextOfField(NewValue)
+End Property
 
 Friend Sub Reset()
     ResetShared vbWindowText, vbWindowBackground
@@ -171,6 +180,14 @@ Private Sub Insert(ByVal Text As String)
     End If
 End Sub
 
+Friend Sub ForgetKeys()
+    If mMulti Then gtk_text_view_reset_im_context mView Else gtk_entry_reset_im_context Widget
+End Sub
+
+Friend Property Get InkWidget() As LongLong
+    If mMulti Then InkWidget = mView Else InkWidget = gtk_editable_get_delegate(Widget)
+End Property
+
 Friend Sub TakeCharacter(ByVal Character As Long)
     If mLocked Then Exit Sub
     If Character = 13 Then If mMulti Then Character = 10 Else Exit Sub
@@ -194,6 +211,7 @@ Private Sub Changed()
     End If
     mLength = n
     DropOwed
+    Altered
     RaiseEvent Change
 End Sub
 
@@ -208,6 +226,7 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
     ElseIf What = sgTimer Then
         mOwed = 0                                               ' (it ends with this answer)
         SysFree mBlock
+        Altered
         RaiseEvent Change
     Else
         If What = sgKeyDown Then mTyped = (A >= 32 And A < 65280) Or A > 65535
@@ -229,6 +248,7 @@ Public Property Let Text(ByVal NewText As String)
     mQuiet = True                                               ' (GTK tells twice: the old text went, the new one came)
     PutAll NewText
     mQuiet = False
+    Altered
     RaiseEvent Change
 End Property
 
@@ -282,6 +302,7 @@ Public Property Let SelText(ByVal NewText As String)
     mQuiet = True
     Insert NewText
     mQuiet = False
+    Altered
     RaiseEvent Change
 End Property
 

@@ -1,0 +1,45 @@
+Resize 6000 3000
+6000 3000 True
+13 GtkMenu GMenus 14 61
+-- by keys
+mnuFile Click
+mnuNew Click
+Text1
+mnuFile Click
+mnuExit Click
+mnuView Click
+mnuBar Click False
+mnuView Click
+mnuSize Click
+mnuBig Click
+mnuFile Click
+z
+-- shortcuts
+mnuFile Click
+mnuNew Click
+mnuFile Click
+mnuRecent Click 0
+mnuView Click
+mnuSize Click
+mnuBig Click
+mnuFile Click
+-- by code
+True 0 2
+mnuFile Click
+mnuRecent Click 1
+1
+Resize 6000 higher
+Resize 6000 3000
+-- popup
+mnuPopup Click
+mnuPaste Click
+chosen
+mnuPopup Click
+not chosen
+Checked: 387 'Checked' property can't be set on this control
+Shortcut: 387 'Shortcut' property can't be set on this control
+Caption: 395 Cannot use separator bar as menu name for this control
+PopupMenu: 428 Popup menu must have at least one submenu
+Text1: 427 Invalid object type; Menu control required
+Unload: 362 Can't unload controls created at design time
+Forms 0

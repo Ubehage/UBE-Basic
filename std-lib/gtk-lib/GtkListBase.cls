@@ -93,9 +93,7 @@ Friend Function MakeView() As LongLong
         gtk_single_selection_set_autoselect mChoice, 0
         gtk_single_selection_set_can_unselect mChoice, 0
     End If
-    f = gtk_signal_list_item_factory_new()
-    Listen f, "setup", me_, sgSetup, 1
-    Listen f, "bind", me_, sgBind, 1
+    f = MakeRows()
     mView = gtk_list_view_new(mChoice, f)
     w = gtk_scrolled_window_new()
     gtk_scrolled_window_set_overlay_scrolling w, 0
@@ -113,7 +111,21 @@ Friend Property Get View() As LongLong
     View = mView
 End Property
 
-' A widget for a row: a label, with a box to be checked before it.
+' What makes the widgets of the rows, and fills them.
+Friend Function MakeRows() As LongLong
+    MakeRows = gtk_signal_list_item_factory_new()
+    Listen MakeRows, "setup", ObjPtr(Me), sgSetup, 1
+    Listen MakeRows, "bind", ObjPtr(Me), sgBind, 1
+End Function
+
+' Its rows have pictures: which one (GtkPictures.ListIcon), and how far from the edge.
+Friend Property Get HasIcons() As Boolean
+End Property
+
+Friend Sub IconFor(ByVal At As Long, ByRef Icon As Long, ByRef Inset As Long)
+End Sub
+
+' A widget for a row: a label, with a box to be checked or a picture before it.
 Private Sub SetUp(ByVal Row As LongLong)
     Dim c As LongLong, l As LongLong, b As LongLong
     l = gtk_label_new(0)
@@ -127,13 +139,19 @@ Private Sub SetUp(ByVal Row As LongLong)
         Listen b, "toggled", ObjPtr(Me), sgToggled
         gtk_box_append c, b
         gtk_box_append c, l
+    ElseIf HasIcons Then
+        c = gtk_box_new(0, 5)
+        b = gtk_image_new()
+        gtk_image_set_pixel_size b, 16
+        gtk_box_append c, b
+        gtk_box_append c, l
     End If
     g_object_set_data c, U("ube-row"), Row
     gtk_list_item_set_child Row, c
 End Sub
 
 Private Sub Bind(ByVal Row As LongLong)
-    Dim c As LongLong, at As Long
+    Dim c As LongLong, at As Long, icon As Long, inset As Long
     at = gtk_list_item_get_position(Row)
     If at < 0 Or at >= mCount Then Exit Sub
     c = gtk_list_item_get_child(Row)
@@ -142,6 +160,12 @@ Private Sub Bind(ByVal Row As LongLong)
         mHushed = mHushed + 1
         gtk_check_button_set_active c, mCheck(at)
         mHushed = mHushed - 1
+        c = gtk_widget_get_next_sibling(c)
+    ElseIf HasIcons Then
+        c = gtk_widget_get_first_child(c)
+        IconFor at, icon, inset
+        gtk_image_set_from_paintable c, ListIcon(icon)
+        gtk_widget_set_margin_start c, inset
         c = gtk_widget_get_next_sibling(c)
     End If
     gtk_label_set_text c, U(mText(at) & "")
@@ -263,6 +287,23 @@ End Property
 
 Friend Sub Hush(ByVal Yes As Boolean)
     mHushed = mHushed + IIf(Yes, 1, -1)
+End Sub
+
+Friend Property Get DataAt(ByVal At As Long) As LongLong
+    DataAt = mData(At)
+End Property
+
+Friend Property Let DataAt(ByVal At As Long, ByVal NewData As LongLong)
+    mData(At) = NewData
+End Property
+
+Friend Sub EmptyList()
+    Dim n As Long
+    n = mThere
+    mCount = 0: mNow = -1
+    Splice 0, n, "", False
+    ReDim mText(0 To 15): ReDim mData(0 To 15): ReDim mCheck(0 To 15)
+    mNew = -1
 End Sub
 
 ' All items are GTK's too.
@@ -460,7 +501,7 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
     Case sgPress
         mWasOn = False
         ListSignal = ControlSignal(What, A, B, C, X, Y)
-        If A <> 1 Or mView = 0 Or Widget = 0 Then Exit Function
+        If ListSignal <> 0 Or A <> 1 Or mView = 0 Or Widget = 0 Then Exit Function
         i = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
         If i < 0 Then Exit Function
         If mKind = 1 Then
@@ -472,20 +513,32 @@ Friend Function ListSignal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal 
             Picked
             ListSignal = 1
         Else
-            mWasOn = mKind = 0 And i = Current()
+            If (B And 1) = 0 Then Exit Function
+            If mKind = 0 Then mWasOn = i = Current() Else mWasOn = ShiftIn(C) = 0 And IsOnlyOne(i)
         End If
     Case sgRelease
         ListSignal = ControlSignal(What, A, B, C, X, Y)
         If Not mWasOn Or Widget = 0 Then Exit Function
         mWasOn = False
         If HasChecks Then Exit Function
-        If RowOf(gtk_widget_pick(PickedFrom, X, Y, 0)) = Current() Then Picked        ' (GTK is silent about an item that is chosen again)
+        i = RowOf(gtk_widget_pick(PickedFrom, X, Y, 0))
+        If i = Current() And i >= 0 Then Picked                     ' (GTK is silent about an item that is chosen again)
     Case sgKeyDown
         ListSignal = ControlSignal(What, A, B, C, X, Y)
         If ListSignal = 0 And mView <> 0 Then If ListKey(KeyCodeOf(A, B), ShiftIn(C), gdk_keyval_to_unicode(A)) Then ListSignal = 1
     Case Else
         ListSignal = ControlSignal(What, A, B, C, X, Y)
     End Select
+End Function
+
+' Item At is chosen and no other one.
+Private Function IsOnlyOne(ByVal At As Long) As Boolean
+    Dim i As Long
+    If Not IsChosen(At) Then Exit Function
+    For i = 0 To mCount - 1
+        If i <> At Then If IsChosen(i) Then Exit Function
+    Next
+    IsOnlyOne = True
 End Function
 
 ' The widget that the mouse's place counts from.
@@ -564,12 +617,12 @@ Private Function RowHigh() As Double
     If mBar <> 0 And mThere > 0 Then RowHigh = gtk_adjustment_get_upper(mBar) / mThere
 End Function
 
-Private Function TopNow() As Long
+Friend Function TopNow() As Long
     If mTopAsked >= 0 Then TopNow = mTopAsked: Exit Function
     If RowHigh() > 1 Then TopNow = Int(gtk_adjustment_get_value(mBar) / RowHigh() + 0.5)
 End Function
 
-Private Sub PutTop(ByVal At As Long)
+Friend Sub PutTop(ByVal At As Long)
     Flush
     If RowHigh() > 1 Then gtk_adjustment_set_value mBar, At * RowHigh() Else mTopAsked = At
 End Sub
@@ -629,13 +682,8 @@ Public Sub RemoveItem(ByVal Index As Long)
 End Sub
 
 Public Sub Clear()
-    Dim n As Long
     Ready
-    n = mThere
-    mCount = 0: mNow = -1
-    Splice 0, n, "", False
-    ReDim mText(0 To 15): ReDim mData(0 To 15): ReDim mCheck(0 To 15)
-    mNew = -1
+    EmptyList
 End Sub
 
 Public Property Get ItemData(ByVal Index As Long) As LongPtr

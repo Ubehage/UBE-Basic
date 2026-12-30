@@ -12,6 +12,7 @@ Attribute VB_Ext_KEY = "Fixed", "Sorted Style"
 ' the list below it (1).
 Option Explicit
 Inherits GtkListBase
+Shows DataSource DataField DataMember DataChanged DataFormat
 
 Public Event Change()
 Public Event DropDown()
@@ -23,6 +24,21 @@ Private mEntry As LongLong
 Private mButton As LongLong       ' Style 0: GtkMenuButton, and the list that it opens
 Private mList As LongLong
 Private mQuiet As Boolean
+
+Friend Property Get BoundValue() As Variant
+    BoundValue = Words()
+End Property
+
+Friend Property Let BoundValue(ByVal NewValue As Variant)
+    Dim i As Long
+    If mStyle <> 2 Or Widget = 0 Then Text = TextOfField(NewValue): Exit Property
+    i = FindItem(TextOfField(NewValue))
+    If i <> Current() Then MakeCurrent i: RaiseClick
+End Property
+
+Friend Property Get ClickAlters() As Boolean
+    ClickAlters = True
+End Property
 
 Friend Sub Reset()
     ResetList
@@ -105,6 +121,34 @@ Friend Function BackParts() As String
     BackParts = IIf(mStyle = 2, " > button", " entry")
 End Function
 
+Friend Sub ForgetKeys()
+    If mEntry <> 0 Then gtk_entry_reset_im_context mEntry
+End Sub
+
+Friend Property Get InkWidget() As LongLong
+    If mEntry <> 0 Then InkWidget = gtk_editable_get_delegate(mEntry)
+End Property
+
+Friend Sub TakeCharacter(ByVal Character As Long)
+    Dim a As Long, b As Long
+    If mEntry = 0 Or mLocked Or Character < 32 Then Exit Sub
+    mQuiet = True
+    If gtk_editable_get_selection_bounds(mEntry, VarPtr(a), VarPtr(b)) <> 0 Then gtk_editable_delete_text mEntry, a, b Else a = gtk_editable_get_position(mEntry)
+    gtk_editable_insert_text mEntry, U(ChrW$(IIf(Character > 32767, Character - 65536, Character))), -1, VarPtr(a)
+    gtk_editable_set_position mEntry, a
+    mQuiet = False
+    Typed
+End Sub
+
+' The user changed the text: one of one's own is no item.
+Private Sub Typed()
+    Hush True
+    MakeCurrent -1
+    Hush False
+    Altered
+    RaiseEvent Change
+End Sub
+
 Private Sub PutLock()
     If mEntry <> 0 Then gtk_editable_set_editable mEntry, IIf(mLocked, 0, 1)
 End Sub
@@ -145,11 +189,7 @@ Friend Function Signal(ByVal What As GtkSignals, ByVal A As LongLong, ByVal B As
         End If
         RaiseEvent DropDown
     Case sgChanged
-        If mQuiet Then Exit Function
-        Hush True
-        MakeCurrent -1                                              ' (a text of one's own is no item)
-        Hush False
-        RaiseEvent Change
+        If Not mQuiet Then Typed
     Case sgSelected
         If IsHushed Then Exit Function
         If mButton <> 0 Then gtk_menu_button_popdown mButton
@@ -207,6 +247,7 @@ Public Property Let Text(ByVal NewText As String)
     If NewText = Words() Then Exit Property
     PutWords NewText
     MakeCurrent -1
+    Altered
     RaiseEvent Change
 End Property
 
@@ -263,6 +304,7 @@ Public Property Let SelText(ByVal NewText As String)
     s = Words()
     PutWords Strings.Left$(s, a) & NewText & Mid$(s, b + 1)
     Mark a + Len(NewText), a + Len(NewText)
+    Altered
     RaiseEvent Change
 End Property
 
