@@ -366,7 +366,7 @@ Friend Sub MakeWindow(ByVal Class As String, ByVal Style As Long, ByVal ExStyle 
     If mShown Then Style = Style Or &H10000000                                   ' WS_VISIBLE
     If Not IsOn Then Style = Style Or &H8000000                                  ' WS_DISABLED
     If OwnRight Then Style = Style Or SideKind()
-    If Bares > 0 Then If Not BareFormOf(Me) Is Nothing Then FormError 724
+    If [@Handled]("@CARRY", "") Then If Bares > 0 Then If Not BareFormOf(Me) Is Nothing Then FormError 724
     h = Win32.CreateWindowExW(ExStyle Or SideNow(), StrPtr(Class), StrPtr(Text), Style Or &H44000000, ToPixels(mX), ToPixels(mY), ToPixels(mW), ToPixels(mH), _
         VisualAt(mBox).Handle, 0, SysInstance(), 0)                               ' WS_CHILD, WS_CLIPSIBLINGS
     If h = 0 Then RaiseNumber 7
@@ -595,6 +595,7 @@ End Sub
 Friend Sub PutWindow(ByVal High As Long)
     If Handle = 0 Then Exit Sub
     Win32.SetWindowPos Handle, 0, ToPixels(mX), ToPixels(mY), ToPixels(mW), High, 20     ' SWP_NOZORDER, SWP_NOACTIVATE
+    If [@Handled]("@CARRY", "") Then If Shapeds > 0 Then ShapeStale VisualAt(mBox)
 End Sub
 
 Friend Sub PutSize(ByVal X As Long, ByVal Y As Long, ByVal W As Long, ByVal H As Long)
@@ -639,6 +640,7 @@ Friend Sub PutShown()
     If Handle = 0 Then Exit Sub
     If Not mShown Then LeaveFocus
     If mShown Then Win32.ShowWindow Handle, 8 Else Win32.ShowWindow Handle, 0
+    If [@Handled]("@CARRY", "") Then If Shapeds > 0 Then ShapeStale VisualAt(mBox)
     If DockedAt <> 0 Then FormObject(mForm).DockAll
 End Sub
 

@@ -45,6 +45,20 @@ Private mHasIt As Boolean         ' the container has the focus for it
 Private mWant As LongLong         ' the window here that is to get it then
 Private mCaught As LongLong       ' the one that has all of the mouse,
 Private mUnder As LongLong        ' and the one that the mouse was on last
+Private mShaped As Boolean        ' BackStyle 0, and it has a window in its container ("Controls that let their container show"):
+Private mWants As Boolean         ' it is to be painted, and its shape to be found, again;
+Private mDrawn As Boolean         ' something was drawn into its picture outside Paint;
+Private mShaping As Boolean
+Private mPicture As Shadow        ' what it looks like, on a color that nothing else has:
+Private mKey As Long              ' this
+Private mRects() As Long          ' its shape, 4 Longs for each rectangle
+Private mRectCount As Long
+Private mRegion As LongLong       ' and as a region in the container (ShapeWindow)
+#If Linux Then
+Private mKids As String           ' the windows on it that are not drawn into its picture, and their places: these now,
+Private mKidsWere As String       ' and these when they were painted last
+#End If
+Private mShapeCode As Long        ' the message that tells UBE's own container
 
 ' ---------------------------------------------------------------- its life
 
@@ -88,6 +102,7 @@ Friend Sub CloseWindow(ByVal Window As LongLong)
     Carried = Carried - 1
     mAt = 0
     Dress
+    LookAgain
     LetGo mPlace: LetGo mFrame: LetGo mDoc: LetGo mClient: LetGo mControlSite: LetGo mAmbient: LetGo mView
     For i = 0 To 15: LetGo mSinks(i): Next
     Win32.DestroyWindow Window
@@ -457,6 +472,7 @@ Friend Function GoPlace(ByVal Acts As Boolean, Optional ByVal ByTab As Boolean) 
             If Not mBare Then Win32.SetParent Handle, h
             TakePlace VarPtr(pos(0))
             If Not WasShown Then TellControls Else mBox.Appear
+            If Not mBare Then Reshape True
             If mBare Then Bare BareSpoil, 0, 0 Else Win32.ShowWindow Handle, 8     ' SW_SHOWNA
         End If
         If mClient <> 0 Then k = ComCall(mClient, 6)                      ' ShowObject
@@ -508,6 +524,7 @@ Friend Sub LeavePlace()
     p = mPlace
     Dress
     mPlace = 0
+    LookAgain
     If Handle <> 0 And Not wasBare Then
         Win32.ShowWindow Handle, 0
         Win32.SetParent Handle, MainWindow
@@ -517,7 +534,7 @@ Friend Sub LeavePlace()
     LetGo mFrame: LetGo mDoc
 End Sub
 
-' ---------------------------------------------------------------- active without a window ("Controls without a window"): Windowless, or BackStyle 0
+' ---------------------------------------------------------------- active without a window ("Controls without a window"): Windowless
 
 Friend Property Get IsBare() As Boolean
     IsBare = mBare
@@ -607,6 +624,224 @@ Friend Sub Bare(ByVal What As BareAsks, ByVal H As LongLong, ByVal P As LongLong
             k = ComCall(mPlace, 24, dc)
         End If
     End Select
+End Sub
+
+' ---------------------------------------------------------------- BackStyle 0 with a window: that has the shape of what is drawn
+
+' Is it so (now)?
+Private Sub LookAgain()
+    Dim is1 As Boolean
+    If mAt <> 0 And mPlace <> 0 And Not mBare Then is1 = Inside().SeesThrough
+    If is1 = mShaped Then Exit Sub
+    mShaped = is1
+    Shapeds = Shapeds + IIf(is1, 1, -1)
+    mWants = is1
+    mDrawn = False
+    Set mPicture = Nothing
+    mRectCount = -1
+    If is1 Then
+        If mShapeCode = 0 Then mShapeCode = Win32.RegisterWindowMessageW(StrPtr("UbeShape"))
+    ElseIf Handle <> 0 Then
+        PutShape
+    End If
+End Sub
+
+' The window H here is drawn into the picture: it is the control's own, or that of a UserControl with BackStyle 0 which stands on such a one.
+Friend Function ShapeHas(ByVal H As LongLong) As Boolean
+    If Not mShaped Or mAt = 0 Then Exit Function
+    Do Until H = Inside().Handle
+        If H = 0 Then Exit Function
+        If Not IsGlass(H) Then Exit Function
+        H = Win32.GetParent(H)
+    Loop
+    ShapeHas = (H <> 0)
+End Function
+
+Private Function IsGlass(ByVal H As LongLong) As Boolean
+    Dim v As Visual
+    Set v = VisualOf(H)
+    If v Is Nothing Then Exit Function
+    If TypeOf v Is UserControl Then IsGlass = v.SeesThrough
+End Function
+
+Friend Sub Reshape(ByVal Now1 As Boolean)
+    Dim was As Boolean, k As Long, all() As String
+    was = mShaped
+    LookAgain
+    If Not mShaped Then Exit Sub
+    If Not Now1 Or mShaping Then
+        If Not mWants Or Not was Then mWants = True: k = Win32.PostMessageW(Handle, 32774, 0, 0)
+        Exit Sub
+    End If
+    If mWants Then
+        mWants = False
+        MakePicture
+    ElseIf Not mDrawn Then
+        Exit Sub
+    End If
+    mDrawn = False
+    If mShaped And Not mPicture Is Nothing Then FindShape: ShowPicture Inside().Handle, 0, 0
+#If Linux Then
+    ' (nothing is painted where the shape was not yet)
+    If mKids = mKidsWere Then Exit Sub
+    mKidsWere = mKids
+    all = Split(mKids, " ")
+    For k = 0 To UBound(all) - 1 Step 3
+        Win32.RedrawWindow CLngLng(all(k)), 0, 0, 1157                      ' RDW_INVALIDATE, RDW_ERASE, RDW_ALLCHILDREN, RDW_FRAME
+    Next
+#End If
+End Sub
+
+Friend Function ShapeDc(ByVal Dc As LongLong) As LongLong
+    Dim k As Long
+    If Not mShaped Or mPicture Is Nothing Then Exit Function
+    If Dc <> 0 Then
+        If Dc = mPicture.Dc Then ShapeDc = Dc
+        Exit Function
+    End If
+    ShapeDc = mPicture.Dc
+    If Not mDrawn And Not mShaping Then mDrawn = True: k = Win32.PostMessageW(Handle, 32774, 0, 0)
+End Function
+
+' Paints all of it on the color of its container, but for one bit: so what is painted is known, and the edges of letters look right.
+Private Sub MakePicture()
+    Dim r(0 To 3) As Long, brush As LongLong, h As LongLong
+    h = Inside().Handle
+    Win32.GetClientRect h, VarPtr(r(0))
+    If r(2) <= 0 Or r(3) <= 0 Then Set mPicture = Nothing: Exit Sub
+    mShaping = True
+#If Linux Then
+    mKids = ""
+#End If
+    Set mPicture = New Shadow
+    mPicture.Start r(2), r(3)
+    brush = Win32.CreateSolidBrush(RealColor(Told(-701, vbButtonFace)) Xor 65536)
+    Win32.FillRect mPicture.Dc, VarPtr(r(0)), brush
+    Win32.DeleteObject brush
+    mKey = MemLong(mPicture.Bits) And &HFFFFFF
+    Inside().PaintNow mPicture.Dc
+    If mAt <> 0 And Handle <> 0 Then AddWindows h, 0, 0
+    mShaping = False
+End Sub
+
+' What has a window of its own on the window H, which is at X, Y of the picture: all of it belongs to the shape.
+Private Sub AddWindows(ByVal H As LongLong, ByVal X As Long, ByVal Y As Long)
+    Dim k As LongLong, a(0 To 3) As Long, p(0 To 1) As Long, w As Long, i As Long, brush As LongLong
+    k = Win32.GetWindow(H, 5)
+    If k <> 0 Then k = Win32.GetWindow(k, 1)
+    Do While k <> 0
+        If (Win32.GetWindowLongPtrW(k, -16) And &H10000000) <> 0 Then
+            Win32.GetWindowRect k, VarPtr(a(0))
+            p(0) = a(0): p(1) = a(1)
+            Win32.ScreenToClient H, VarPtr(p(0))
+            If IsGlass(k) Then
+                w = a(2) - a(0)
+                If w > 0 And a(3) > a(1) Then PaintTree k, mPicture.Dc, X + p(0), Y + p(1), 0, 0
+                AddWindows k, X + p(0), Y + p(1)
+            Else
+                a(2) = a(2) - a(0) + p(0) + X: a(3) = a(3) - a(1) + p(1) + Y
+                a(0) = p(0) + X: a(1) = p(1) + Y
+#If Linux Then
+                mKids = mKids & k & " " & a(0) & "," & a(1) & " " & a(2) & "," & a(3) & " "
+#End If
+                brush = Win32.CreateSolidBrush(RealColor(Told(-701, vbButtonFace)))
+                Win32.FillRect mPicture.Dc, VarPtr(a(0)), brush
+                Win32.DeleteObject brush
+            End If
+        End If
+        k = Win32.GetWindow(k, 3)
+    Loop
+End Sub
+
+' The rectangles of what is not mKey in the picture; the window gets that shape when it is another one.
+Private Sub FindShape()
+    Dim r() As Long, n As Long, x As Long, y As Long, w As Long, h As Long, from As Long, p As LongLong, i As Long, k As Long, last As Long, first As Long
+    Dim o(0 To 3) As Long, c(0 To 1) As Long, a(0 To 3) As Long, same As Boolean
+    w = mPicture.Wide: h = mPicture.High
+    p = mPicture.Bits
+    ReDim r(0 To 255)
+    ' (a border around it)
+    Win32.GetWindowRect Inside().Handle, VarPtr(o(0))
+    Win32.ClientToScreen Inside().Handle, VarPtr(c(0))
+    c(0) = c(0) - o(0): c(1) = c(1) - o(1)
+    o(2) = o(2) - o(0): o(3) = o(3) - o(1)
+    If c(0) > 0 Or c(1) > 0 Then
+        For i = 0 To 3
+            a(0) = IIf(i = 3, c(0) + w, 0): a(1) = IIf(i = 1, c(1) + h, 0)
+            a(2) = IIf(i = 2, c(0), o(2)): a(3) = IIf(i = 0, c(1), o(3))
+            For k = 0 To 3: r(n * 4 + k) = a(k): Next
+            n = n + 1
+        Next
+    End If
+    last = n
+    For y = 0 To h - 1
+        first = n
+        x = 0
+        Do While x < w
+            If (MemLong(p + x * 4^) And &HFFFFFF) = mKey Then
+                x = x + 1
+            Else
+                from = x
+                Do While x < w
+                    If (MemLong(p + x * 4^) And &HFFFFFF) = mKey Then Exit Do
+                    x = x + 1
+                Loop
+                If n * 4 + 3 > UBound(r) Then ReDim Preserve r(0 To n * 8 + 7)
+                r(n * 4) = from + c(0): r(n * 4 + 1) = y + c(1): r(n * 4 + 2) = x + c(0): r(n * 4 + 3) = y + 1 + c(1)
+                n = n + 1
+            End If
+        Loop
+        p = p + w * 4^
+        ' (the same as in the row above: those become higher)
+        same = (n - first = first - last And n > first)
+        For i = 0 To n - first - 1
+            If Not same Then Exit For
+            same = (r((first + i) * 4) = r((last + i) * 4) And r((first + i) * 4 + 2) = r((last + i) * 4 + 2) And r((last + i) * 4 + 3) = y + c(1))
+        Next
+        If same Then
+            For i = last To first - 1: r(i * 4 + 3) = y + 1 + c(1): Next
+            n = first
+        Else
+            last = first
+        End If
+    Next
+    same = (n = mRectCount)
+    For i = 0 To n * 4 - 1
+        If Not same Then Exit For
+        same = (r(i) = mRects(i))
+    Next
+    If same Then Exit Sub
+    mRects = r
+    mRectCount = n
+    PutShape
+End Sub
+
+Private Sub PutShape()
+    Dim at As LongLong
+    If mRectCount > 0 Then at = VarPtr(mRects(0))
+    If mAround <> 0 And mShapeCode <> 0 Then Win32.SendMessageW mAround, mShapeCode, mRectCount, at
+    ShapeWindow Handle, mRectCount, at, mRegion
+End Sub
+
+' The picture, of which the window H has what is at X, Y.
+Private Sub ShowPicture(ByVal H As LongLong, ByVal X As Long, ByVal Y As Long)
+    Dim dc As LongLong, r(0 To 3) As Long, k As LongLong, p(0 To 1) As Long
+    Win32.GetClientRect H, VarPtr(r(0))
+    dc = Win32.GetDC(H)
+    Win32.BitBlt dc, 0, 0, r(2), r(3), mPicture.Dc, X, Y, &HCC0020
+    Win32.ReleaseDC H, dc
+    k = Win32.GetWindow(H, 5)
+    Do While k <> 0
+        If (Win32.GetWindowLongPtrW(k, -16) And &H10000000) <> 0 Then
+            If IsGlass(k) Then
+                p(0) = 0: p(1) = 0
+                Win32.ClientToScreen k, VarPtr(p(0))
+                Win32.ScreenToClient H, VarPtr(p(0))
+                ShowPicture k, X + p(0), Y + p(1)
+            End If
+        End If
+        k = Win32.GetWindow(k, 2)
+    Loop
 End Sub
 
 ' The focus of the container is the control's now. Other: the window that had it.
@@ -810,7 +1045,19 @@ End Sub
 
 ' Tab came to it from the container: its first control, or with Shift its last.
 Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
+    Dim ps(0 To 8) As LongLong
     If mBare And Msg = 275 Then If W = BARE_TIMER Then LookForMouse: OnMessage = True: Exit Function
+    If mShaped Then
+        Select Case Msg
+        Case 32774: Reshape True: OnMessage = True: Exit Function          ' WM_APP + 6
+        Case 132: Result = -1: OnMessage = True: Exit Function              ' WM_NCHITTEST: what the control does not want is for the container
+        Case 20: Result = 1: OnMessage = True: Exit Function                ' WM_ERASEBKGND
+        Case 15                                                             ' WM_PAINT
+            Win32.BeginPaint Handle, VarPtr(ps(0)): Win32.EndPaint Handle, VarPtr(ps(0))
+            OnMessage = True
+            Exit Function
+        End Select
+    End If
     If Msg = 7 Then
         If Win32.GetKeyState(9) < 0 And mBox.CanFocus() Then mBox.Enter Win32.GetKeyState(16) < 0: OnMessage = True: Exit Function
     ElseIf Msg = 130 Then                          ' WM_NCDESTROY: the container's window is gone, and this one with it

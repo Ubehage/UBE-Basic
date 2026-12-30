@@ -29,6 +29,7 @@ Public ControlProc As LongLong            ' Components.ControlMessage, from the 
 Public CarryProc As LongLong              ' Carriers.CarryFocus, from the first ActiveX control on that others have
 Public Carried As Long                    ' how many of those there are
 Public PerThread Bares As Long            ' how many of those have no window in their container (Carrier.GoPlace)
+Public PerThread Shapeds As Long          ' how many of those have a window of the shape of what is drawn (Carrier.Reshape)
 Public PerThread BareFocus As LongLong    ' the window in such a one that has the focus, while the container has it for the control
 Public BindProc As LongLong               ' Feeds.BindTell, from the first control on that shows a field of a record
 Public NoteProc As LongLong               ' HostBinds.NoteEnd, from the first ActiveX control on that shows a field
@@ -301,12 +302,69 @@ Public Function BareFormOf(ByVal V As Visual) As Form
     If f.IsBare Then Set BareFormOf = f
 End Function
 
+' The same for one with BackStyle 0 whose window has the shape of what is drawn, when V is drawn in that.
+Public Function ShapedFormOf(ByVal V As Visual) As Form
+    Dim f As Form
+    If Shapeds = 0 Then Exit Function
+    Set f = V.FormOf()
+    If f Is Nothing Then Exit Function
+    Set f = f.RealForm()
+    If f.ShapeHas(V.Ground) Then Set ShapedFormOf = f
+End Function
+
+' What stands on V was moved, shown or hidden.
+Public Sub ShapeStale(ByVal V As Visual)
+    Dim f As Form
+    Set f = ShapedFormOf(V)
+    If Not f Is Nothing Then f.Reshape False
+End Sub
+
+' The region of the rectangles number First to Last at At (4 Longs each), moved by X, Y.
+Public Function ShapeRegion(ByVal At As LongLong, ByVal First As Long, ByVal Last As Long, ByVal X As Long, ByVal Y As Long) As LongLong
+    Dim other As LongLong, p As LongLong
+    If First > Last Then ShapeRegion = Win32.CreateRectRgn(0, 0, 0, 0): Exit Function
+    If First = Last Then
+        p = At + First * 16^
+        ShapeRegion = Win32.CreateRectRgn(MemLong(p) + X, MemLong(p + 4) + Y, MemLong(p + 8) + X, MemLong(p + 12) + Y)
+        Exit Function
+    End If
+    ShapeRegion = ShapeRegion(At, First, (First + Last) \ 2, X, Y)
+    other = ShapeRegion(At, (First + Last) \ 2 + 1, Last, X, Y)
+    Win32.CombineRgn ShapeRegion, ShapeRegion, other, 2                      ' RGN_OR
+    Win32.DeleteObject other
+End Function
+
+' The window H gets the shape of the N rectangles at At (N below 0: all of it again). Was is the region that it had before, as this kept it (0: all);
+' what it does not cover any more is painted by what is behind it.
+Public Sub ShapeWindow(ByVal H As LongLong, ByVal N As Long, ByVal At As LongLong, ByRef Was As LongLong)
+    Dim r(0 To 3) As Long, p(0 To 1) As Long, all As LongLong, old As LongLong
+    Win32.GetWindowRect H, VarPtr(r(0))
+    p(0) = r(0): p(1) = r(1)
+    Win32.ScreenToClient Win32.GetParent(H), VarPtr(p(0))
+    all = Win32.CreateRectRgn(p(0), p(1), p(0) + r(2) - r(0), p(1) + r(3) - r(1))
+    old = Was
+    If old = 0 Then old = all
+    If N < 0 Then
+        Was = 0
+        Win32.SetWindowRgn H, 0, 1
+    Else
+        Was = ShapeRegion(At, 0, N - 1, p(0), p(1))
+        Win32.SetWindowRgn H, ShapeRegion(At, 0, N - 1, 0, 0), 0             ' (the system has that now)
+        Win32.CombineRgn old, old, Was, 4                                   ' RGN_DIFF
+        Win32.RedrawWindow Win32.GetParent(H), 0, old, 133                  ' RDW_INVALIDATE, RDW_ERASE, RDW_ALLCHILDREN
+    End If
+    If old <> all Then Win32.DeleteObject old
+    Win32.DeleteObject all
+End Sub
+
 Public Sub GiveFocus(ByVal hWnd As LongLong)
     Dim v As Visual, f As Form
-    If Bares > 0 Then
-        Set v = VisualOf(hWnd)
-        If Not v Is Nothing Then Set f = BareFormOf(v)
-        If Not f Is Nothing Then f.Bare BareWant, hWnd, 0: Exit Sub
+    If [@Handled]("@CARRY", "") Then
+        If Bares > 0 Then
+            Set v = VisualOf(hWnd)
+            If Not v Is Nothing Then Set f = BareFormOf(v)
+            If Not f Is Nothing Then f.Bare BareWant, hWnd, 0: Exit Sub
+        End If
     End If
     Win32.SetFocus hWnd
 End Sub
@@ -896,7 +954,7 @@ End Function
 ' Windows will say when the mouse leaves the window (WM_MOUSELEAVE).
 Public Sub AskLeave(ByVal hWnd As LongLong)
     Dim t(0 To 2) As LongLong                      ' TRACKMOUSEEVENT
-    If Bares > 0 Then If Not BareFormOf(VisualOf(hWnd)) Is Nothing Then Exit Sub          ' (Carrier sees to that)
+    If [@Handled]("@CARRY", "") Then If Bares > 0 Then If Not BareFormOf(VisualOf(hWnd)) Is Nothing Then Exit Sub          ' (Carrier sees to that)
     t(0) = 24 + 2 * 4294967296^: t(1) = hWnd       ' TME_LEAVE
     Win32.TrackMouseEvent VarPtr(t(0))
 End Sub
@@ -904,7 +962,7 @@ End Sub
 ' The mouse is on Target now, at a place of that window: Windows is to say when it rests (WM_MOUSEHOVER). It does so once each time it rests.
 Public Sub HoverMove(ByVal hWnd As LongLong, ByVal Target As LongLong, ByVal X As Long, ByVal Y As Long)
     Dim t(0 To 2) As LongLong                      ' TRACKMOUSEEVENT
-    If Bares > 0 Then If Not BareFormOf(VisualOf(hWnd)) Is Nothing Then Exit Sub
+    If [@Handled]("@CARRY", "") Then If Bares > 0 Then If Not BareFormOf(VisualOf(hWnd)) Is Nothing Then Exit Sub
     If Target = mHover Then If mHoverWaits Or (Abs(X - mHoverX) <= 4 And Abs(Y - mHoverY) <= 4) Then Exit Sub
     mHover = Target
     mHoverWaits = True

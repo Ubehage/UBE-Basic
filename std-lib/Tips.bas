@@ -16,12 +16,14 @@ End Sub
 Public Sub TipMouse(ByVal hWnd As LongLong, ByVal Box As LongLong, ByVal Text As String, ByVal Msg As Long, ByVal W As LongLong, ByVal L As LongLong)
     Dim m(0 To 5) As LongLong, p(0 To 1) As LongLong, f As Form
     If Text = "" And mText = "" Then Exit Sub
-    If Bares > 0 Then
-        Set f = BareFormOf(VisualAt(Box))
-        If Not f Is Nothing Then
-            p(0) = hWnd: p(1) = L
-            f.Bare BareTip, hWnd, VarPtr(p(0))
-            hWnd = p(0): L = p(1)
+    If [@Handled]("@CARRY", "") Then
+        If Bares > 0 Then
+            Set f = BareFormOf(VisualAt(Box))
+            If Not f Is Nothing Then
+                p(0) = hWnd: p(1) = L
+                f.Bare BareTip, hWnd, VarPtr(p(0))
+                hWnd = p(0): L = p(1)
+            End If
         End If
     End If
     If hWnd <> mWnd Or Box <> mBox Or Text <> mText Then

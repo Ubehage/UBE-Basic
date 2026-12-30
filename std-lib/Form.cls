@@ -289,6 +289,17 @@ End Property
 Friend Sub Bare(ByVal What As BareAsks, ByVal H As LongLong, ByVal P As LongLong)
 End Sub
 
+' ... or it has one with the shape of what is drawn: the window H is drawn into that; it is to be found again (Now1: at once, if it has to be);
+' its picture as a context (Dc 0), or whether Dc is that.
+Friend Function ShapeHas(ByVal H As LongLong) As Boolean
+End Function
+
+Friend Sub Reshape(ByVal Now1 As Boolean)
+End Sub
+
+Friend Function ShapeDc(ByVal Dc As LongLong) As LongLong
+End Function
+
 ' All that is on it without a window of its own is painted into Dc.
 Friend Sub PaintBare(ByVal Dc As LongLong)
     mBoard.PaintInto Dc

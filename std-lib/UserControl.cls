@@ -218,6 +218,7 @@ Friend Sub ImageSize(ByRef Wide As Long, ByRef High As Long)
 End Sub
 
 Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean
+    Dim f As Form, ps(0 To 8) As LongLong
     If mSolid = 0 Then
         Select Case Msg
         Case 132                                   ' WM_NCHITTEST
@@ -228,7 +229,19 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
         Case 71: If (MemLong(L + 32) And 3) <> 3 Then Spoil 0, True                                 ' WM_WINDOWPOSCHANGED
         End Select
     End If
-    If Bares > 0 And Msg = 71 Then If Not BareFormOf(Me) Is Nothing Then BareFormOf(Me).Bare BareSpoil, 0, 0     ' WM_WINDOWPOSCHANGED
+    If [@Handled]("@CARRY", "") Then
+        If Shapeds > 0 And Msg = 15 And mSolid = 0 Then
+            Set f = ShapedFormOf(Me)
+            If Not f Is Nothing Then
+                Win32.BeginPaint Handle, VarPtr(ps(0)): Win32.EndPaint Handle, VarPtr(ps(0))
+                f.Reshape False
+                f.Reshape True
+                OnMessage = True
+                Exit Function
+            End If
+        End If
+    End If
+    If [@Handled]("@CARRY", "") Then If Bares > 0 And Msg = 71 Then If Not BareFormOf(Me) Is Nothing Then BareFormOf(Me).Bare BareSpoil, 0, 0     ' WM_WINDOWPOSCHANGED
     Select Case Msg
     Case 32772                                     ' WM_APP + 4: see OpenContext
         PutShadow
@@ -311,12 +324,14 @@ End Sub
 Friend Sub Spoil(ByVal R As LongLong, ByVal Back As Boolean, Optional ByVal Kids As Boolean)
     Dim f As Form
     If Handle = 0 Then Exit Sub
-    If Bares > 0 Then
-        Set f = BareFormOf(Me)
-        If Not f Is Nothing Then
-            If Not mShape Is Nothing Then mShape.Unsee
-            f.Bare BareSpoil, Handle, R
-            Exit Sub
+    If [@Handled]("@CARRY", "") Then
+        If Bares > 0 Then
+            Set f = BareFormOf(Me)
+            If Not f Is Nothing Then
+                If Not mShape Is Nothing Then mShape.Unsee
+                f.Bare BareSpoil, Handle, R
+                Exit Sub
+            End If
         End If
     End If
     If mSolid <> 0 Then
@@ -324,14 +339,28 @@ Friend Sub Spoil(ByVal R As LongLong, ByVal Back As Boolean, Optional ByVal Kids
         Exit Sub
     End If
     mShape.Unsee
+    If [@Handled]("@CARRY", "") Then
+        If Shapeds > 0 Then
+            Set f = ShapedFormOf(Me)
+            If Not f Is Nothing Then f.Reshape False: Exit Sub
+        End If
+    End If
     SpoilBehind Handle, R, Box()
 End Sub
 
 Friend Sub UpdateNow()
     Dim f As Form
-    If Bares > 0 Then
-        Set f = BareFormOf(Me)
-        If Not f Is Nothing Then f.Bare BareNow, Handle, 0: Exit Sub
+    If [@Handled]("@CARRY", "") Then
+        If Bares > 0 Then
+            Set f = BareFormOf(Me)
+            If Not f Is Nothing Then f.Bare BareNow, Handle, 0: Exit Sub
+        End If
+    End If
+    If [@Handled]("@CARRY", "") Then
+        If Shapeds > 0 Then
+            Set f = ShapedFormOf(Me)
+            If Not f Is Nothing Then f.Reshape True: Exit Sub
+        End If
     End If
     If mSolid = 0 And Handle <> 0 Then Box().UpdateNow
     If Handle <> 0 Then Win32.UpdateWindow Handle
@@ -349,6 +378,7 @@ Private Sub Reshape()
     Else
         Set mShape = Nothing
     End If
+    If Not mCarrier Is Nothing Then mCarrier.Reshape False
     If Handle <> 0 Then Win32.InvalidateRect Handle, 0, 1: Spoil 0, True
 End Sub
 
@@ -389,7 +419,8 @@ Friend Function OpenContext() As LongLong
     Dim r(0 To 3) As Long, k As Long, f As Form
     Set f = BareFormOf(Me)
     If f Is Nothing Then
-        OpenContext = Win32.GetDC(Handle)
+        If Not mCarrier Is Nothing Then OpenContext = mCarrier.ShapeDc(0)
+        If OpenContext = 0 Then OpenContext = Win32.GetDC(Handle)
     Else
         ' (it is put back when the program waits next, not after each line that is drawn)
         If mShadow Is Nothing Then
@@ -407,6 +438,7 @@ End Function
 Friend Sub CloseContext(ByVal Dc As LongLong)
     If Clips() Then Win32.SelectClipRgn Dc, 0
     If Not mShadow Is Nothing Then If Dc = mShadow.Dc Then Exit Sub
+    If Not mCarrier Is Nothing Then If mCarrier.ShapeDc(Dc) <> 0 Then Exit Sub
     Win32.ReleaseDC Handle, Dc
 End Sub
 

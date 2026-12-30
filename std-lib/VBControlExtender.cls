@@ -184,7 +184,7 @@ Friend Sub Build()
         Win32.GetWindowRect Handle, VarPtr(r(0))
         PutSize TwipsLeft, TwipsTop, ToTwips(r(2) - r(0)), ToTwips(r(3) - r(1))
     End If
-    If Bares > 0 Then If Not BareFormOf(Me) Is Nothing Then If c.MayBeBare Then c.GoBare True Else FormError 724
+    If [@Handled]("@CARRY", "") Then If Bares > 0 Then If Not BareFormOf(Me) Is Nothing Then If c.MayBeBare Then c.GoBare True Else FormError 724
     PlaceChanged
     c.ReadArea
     If c.InvisibleAtRuntime Then FormObject(FormAddress).LessTabs

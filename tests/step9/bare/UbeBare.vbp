@@ -4,6 +4,7 @@ UserControl=Ring.ctl
 UserControl=Pad.ctl
 UserControl=Halves.ctl
 UserControl=Nest.ctl
+UserControl=Glass.ctl
 Startup="(None)"
 ExeName32="UbeBare.ocx"
 Name="UbeBare"

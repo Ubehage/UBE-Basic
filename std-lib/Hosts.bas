@@ -20,6 +20,7 @@ Private FrameTable(0 To 14) As LongLong     ' 3: IOleInPlaceFrame
 Private AmbientTable(0 To 6) As LongLong    ' 4: IDispatch with the ambient properties
 Private BagTable(0 To 4) As LongLong
 Private TellTable(0 To 6) As LongLong
+Public ShapeCode As Long                    ' the message with which a control tells the shape of its window
 
 ' TypeName of a control that the compiler did not know (Controls.Add): that of its class.
 Public Function TypeNameOf(ByVal This As LongLong, ByVal Text As LongLong) As Long
@@ -35,6 +36,7 @@ End Function
 Public Sub HostsReady()
     Dim t As LongLong, k As Long
     If SiteTable(0) <> 0 Then Exit Sub
+    ShapeCode = Win32.RegisterWindowMessageW(StrPtr("UbeShape"))
     OleWindows
     LooksReady
     For k = 0 To 4

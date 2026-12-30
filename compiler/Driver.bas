@@ -637,12 +637,29 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             ' (and its ActiveX controls ask their place on the form, and the form, by name)
             If hosts Then late = late & asks
             names = late & classes
-            If late = "" Or names = lateFor Then Exit Do
+            If late = "" Or names = lateFor Then
+                If Not comp.NeedsCom Or comp.ComLevel = 2 Or mCheck Then Exit Do
+                ' something of the library that is in the program needs COM: all is made again, with it (compiler/DESIGN.md "COM")
+                comp.TakeCom
+                For i = 0 To n - 1
+                    If Not mGens(i) Is Nothing Then mGens(i).LetGo
+                    Set mGens(i) = Nothing
+                    Set mDiags(i) = New Diagnostics
+                Next
+                comp.StartWants Whole
+                Set gen = New CodeGen
+                lateText = gen.GenerateEntry(comp, mainProc, New Diagnostics, True)
+                gen.GiveWants
+                names = ""
+                hosts = False
+            End If
             lateFor = names
-            Set gen = New CodeGen
-            Set lateDiag = New Diagnostics
-            lateText = gen.GenerateLate(comp, "|" & late, lateDiag)
-            gen.GiveWants
+            If names <> "" Then
+                Set gen = New CodeGen
+                Set lateDiag = New Diagnostics
+                lateText = gen.GenerateLate(comp, "|" & late, lateDiag)
+                gen.GiveWants
+            End If
         End If
     Loop
     If mCheck Then

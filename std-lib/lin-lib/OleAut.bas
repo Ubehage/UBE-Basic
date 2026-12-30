@@ -229,6 +229,7 @@ End Function
 ' The component File ("name.dll", as on Windows, is name.so here): beside the program, whatever the case of the letters, else where the
 ' system keeps its libraries. 0: there is none.
 Public Function OleOpen(ByVal File As String) As LongLong
+    If [@Others](0) Then Exit Function
     Dim folder As String, nm As String, list As LongLong, attr As Long, k As Long, found As String, share As LongLong
     If InStr(File, "/") > 0 Then Exit Function
     Select Case LCase$(Right$(File, 4))

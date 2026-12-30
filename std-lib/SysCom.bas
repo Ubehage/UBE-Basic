@@ -777,6 +777,7 @@ End Function
 
 ' The object P as interface Iid, counted; 0 when it has none.
 Public Function SysComQuery(ByVal P As LongLong, ByVal Iid As LongLong) As LongLong
+    If [@Others](0) Then Exit Function
     If ComCall(P, 0, Iid, VarPtr(SysComQuery)) < 0 Then SysComQuery = 0
 End Function
 

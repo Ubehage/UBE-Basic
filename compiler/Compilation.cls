@@ -30,6 +30,7 @@ Private Const OWN_PAGE As String = "PropertyPage"        ' and that of a propert
 Private Const OWN_DOC As String = "UserDocument"         ' and of a document's
 Public ComLevel As Long                ' LookForCom: 0 the program has nothing to do with COM; 1 a variable may hold an object of another
                                        ' program; 2 other programs may call its objects too
+Public NeedsCom As Boolean             ' something that was made gets or asks objects as COM has them (CodeGen.NeedCom)
 Public ComAtStart As Boolean           ' LookForCom: what the program declares may need COM, which is made ready before Main
 Public OwnPerThread As Boolean         ' each thread has its own copy of all the program's module variables (ProjectFile.ServerThreads)
 Public OutOfProcess As Boolean         ' (IsComponent too) it is a program of its own, not a library
@@ -44,6 +45,7 @@ Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes a
 Public ConsoleProgram As Boolean
 Public DefaultsTakeArgs As Boolean      ' a class of the program has a default member with parameters
 Public Project As ProjectFile
+Private mLooks As Boolean               ' LookForCom: the program names a font or a picture
 Private mHasCom As Boolean              ' it has classes and constants of type libraries (compiler/DESIGN.md "References")
 
 Private mMod() As SourceModule
@@ -101,7 +103,7 @@ Private Const MAX_FIXLEN As Long = 536870911  ' the longest String * n: 1 GB of 
 Private mClassReady As Boolean
 
 ' What of std-lib goes into the program (compiler/DESIGN.md "Only what is used"): kinds of wants
-Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4
+Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4, WANT_COM As Long = 5
 Private mProcWanted() As Boolean
 Private mProcNext() As Long             ' the next procedure of the module's list of those still to be made, or -1
 Private mPendFirst() As Long
@@ -2253,24 +2255,19 @@ Public Property Get VarThreadAt(ByVal i As Long) As Long
     VarThreadAt = mVarThreadAt(i)
 End Property
 
-' The program may lock an object: it has a SyncLock, or names Mutex.
-' What the program has to do with COM (compiler/DESIGN.md "COM"); on Linux nothing.
+' What the program's own code has to do with COM (compiler/DESIGN.md "COM"). What the library needs shows when it is made: NeedsCom.
 Public Sub LookForCom()
-    Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String, looks As Boolean, binds As Boolean
+    Dim i As Long, n As Long, p As Long, level As Long, mm As SourceModule, lib As String
     For i = 0 To mModCount - 1
         If Not mMod(i).IsLibrary Then
             If (IsComponent Or IsLive) And mMod(i).PageNames <> "" Then HasPages = True
             For n = 1 To mMod(i).NodeCount - 1
                 If Not HasPages Then HasPages = (LCase$(mMod(i).Text(n)) = "showpropertypages")
-                ' (a BindingCollection asks its objects for connection points and the numbers of their members)
-                If Not binds Then binds = IsBinder(mMod(i).TypeId(n))
-                If Not looks Then
+                If Not mLooks Then
                     Select Case LCase$(mMod(i).Text(n))
-                    Case "font", "stdfont", "picture", "stdpicture", "ifontdisp", "ipicturedisp", "loadpicture", "image", "icon": looks = True
+                    Case "font", "stdfont", "picture", "stdpicture", "ifontdisp", "ipicturedisp", "loadpicture", "image", "icon": mLooks = True
                     End Select
                 End If
-                ' (the OLE container and the Data control have objects of other programs)
-                If level < 2 Then If OwnsOthers(mMod(i).TypeId(n)) Then level = 2
                 If mMod(i).Kind(n) = ND_NAME Or mMod(i).Kind(n) = ND_MEMBER Then
                     Select Case LCase$(mMod(i).Text(n))
                     Case "createobject", "getobject": level = 2: CreatesByName = True
@@ -2301,29 +2298,22 @@ Public Sub LookForCom()
     Next
     ' (on Linux a Declare gets no objects of others: only UBE's components have them)
     If TargetLinux And Not (mHasCom Or IsComponent Or CreatesByName) Then level = 0
-    If binds Then level = 2
     ComLevel = level
-    LooksAtStart = looks And (mHasCom Or CreatesByName) And level = 2
+    LooksAtStart = mLooks And (mHasCom Or CreatesByName) And level = 2
 End Sub
 
-Private Function OwnsOthers(ByVal Ty As Long) As Boolean
-    Dim s As SourceModule
-    If IsArrayType(Ty) Then Ty = ElemType(Ty)
-    If Not IsClassType(Ty) Then Exit Function
-    Set s = mMod(Ty - TY_CLASS)
-    If s.IsLibrary Then OwnsOthers = (s.ModuleName = "OLE" Or s.ModuleName = "Data")
-End Function
-
-Private Function IsBinder(ByVal Ty As Long) As Boolean
-    If IsArrayType(Ty) Then Ty = ElemType(Ty)
-    If IsClassType(Ty) Then IsBinder = mMod(Ty - TY_CLASS).IsLibrary And mMod(Ty - TY_CLASS).ModuleName = "BindingCollection"
-End Function
+' What was made needs COM (NeedsCom): it is made again with it.
+Public Sub TakeCom()
+    ComLevel = 2
+    LooksAtStart = mLooks
+End Sub
 
 Private Function MayGiveObject(ByVal Ty As Long) As Boolean
     If IsArrayType(Ty) Then Ty = ElemType(Ty)
     MayGiveObject = (Ty = TY_VARIANT Or IsClassType(Ty))
 End Function
 
+' The program may lock an object: it has a SyncLock, or names Mutex.
 Public Sub LookForLocks()
     Dim i As Long, n As Long
     If IsLive Then HasLocks = True: HasThreads = True
@@ -2802,6 +2792,8 @@ Public Sub Take(ByVal Kind As Long, ByVal At As Long)
         mModWanted(At) = True
     Case WANT_SLOT
         mSlotCalled(At) = True
+    Case WANT_COM
+        NeedsCom = True
     End Select
 End Sub
 
@@ -3290,6 +3282,8 @@ Public Function EventHandled(ByVal ClassName As String, ByVal Name As String) As
     EventHandled = True
     If mWhole Then Exit Function
     If ClassName = "@COM" Then EventHandled = (ComLevel > 0): Exit Function          ' (the program has to do with COM)
+    If ClassName = "@FACES" Then EventHandled = (mHasCom Or IsComponent): Exit Function   ' (it knows interfaces of others)
+    If ClassName = "@CARRY" Then EventHandled = IsComponent: Exit Function           ' (other programs may have its controls: Carrier)
     If ClassName = "@KEPT" Then                                                       ' (it has a class with Persistable = 1)
         EventHandled = False
         For i = 0 To mModCount - 1

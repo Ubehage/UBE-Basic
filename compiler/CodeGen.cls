@@ -217,7 +217,7 @@ Private mSeenProc() As Boolean     ' noted before
 Private mSeenSlot() As Boolean
 Private mSeenModule() As Boolean
 Private mSeenClass() As Boolean
-Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4
+Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4, WANT_COM As Long = 5
 
 ' ================================================================ what is used (compiler/DESIGN.md "Only what is used")
 
@@ -5229,6 +5229,10 @@ Private Function GenCondition(ByVal Node As Long) As String
     GenCondition = t
 End Function
 
+Private Function IsForeignTest(ByVal Node As Long) As Boolean
+    If m.Kind(Node) = ND_INDEX Then IsForeignTest = (LCase$(m.Text(m.A(Node))) = "objforeign")
+End Function
+
 Private Sub GenIf(ByVal Node As Long)
     Dim cond As String, lThen As String, lElse As String, lEnd As String, hasElse As Boolean, k As Long, lastLine As String
     If m.IsLibrary And m.Kind(m.A(Node)) = ND_INDEX Then
@@ -5239,6 +5243,12 @@ Private Sub GenIf(ByVal Node As Long)
             If c.EventHandled(m.Text(m.A(k)), m.Text(m.A(m.NextNode(k)))) Then GenBlock m.B(Node) Else GenBlock m.C(Node)
             Exit Sub
         End If
+    End If
+    If m.IsLibrary And c.ComLevel = 0 Then
+        ' (no object is of another program: neither is what would only be done with one)
+        k = m.A(Node)
+        If IsForeignTest(k) Then GenBlock m.C(Node): Exit Sub
+        If m.Kind(k) = ND_UNARY Then If LCase$(m.Text(k)) = "not" And IsForeignTest(m.A(k)) Then GenBlock m.B(Node): Exit Sub
     End If
     lThen = NewLabel(): lElse = NewLabel(): lEnd = NewLabel()
     hasElse = (m.C(Node) <> 0)
@@ -12330,6 +12340,9 @@ Private Function EvalIndex(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot 
             If Not m.FormData Is Nothing Then Ty = TY_LONGLONG: EvalIndex = PtrToInt(FrxConst(Val(m.Text(m.A(m.B(Node)))))): Exit Function
         Case "objforeign"
             If m.IsLibrary Then EvalIndex = EvalForeign(Node, Ty): Exit Function
+        Case "@others"
+            ' std-lib: this procedure gets objects of other programs
+            If m.IsLibrary Then NeedCom: Ty = TY_BOOLEAN: EvalIndex = "0": Exit Function
         Case "comcall"
             If m.IsLibrary Then EvalIndex = EvalComCall(Node, Ty): Exit Function
         End Select
@@ -13332,6 +13345,7 @@ Private Function EvalComCall(ByVal Node As Long, ByRef Ty As Long) As String
         v = Eval(m.A(a), t, ts)
         If mProcFailed Then Exit Function
         If k = 1 And v = "-1" Then fn = obj
+        If k = 1 And v = "0" And m.ModuleName <> "SysCom" Then NeedCom        ' (an object is asked for an interface: it may be the program's own)
         If k < 2 Or Not (t = TY_SINGLE Or t = TY_DOUBLE Or t = TY_DATE) Then v = Convert(v, t, TY_LONGLONG, Node): t = TY_LONGLONG
         If mProcFailed Then Exit Function
         If k = 0 Then
@@ -13351,6 +13365,11 @@ Private Function EvalComCall(ByVal Node As Long, ByRef Ty As Long) As String
     Loop
     EvalComCall = NewTmp(): Emit EvalComCall & " = call i32 " & fn & "(" & args & ")"
 End Function
+
+' What is made needs COM (compiler/DESIGN.md "COM", what a program pays).
+Private Sub NeedCom()
+    If c.ComLevel < 2 Then Want WANT_COM, mIdx
+End Sub
 
 ' AtomicAdd(Target, Value), AtomicExchange(Target, Value), AtomicCompareExchange(Target, New, Comparand)
 Private Function EvalAtomic(ByVal Node As Long, ByVal Name As String, ByRef Ty As Long) As String

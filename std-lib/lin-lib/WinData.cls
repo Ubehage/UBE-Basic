@@ -46,6 +46,7 @@ Public IsPlacing As Boolean          ' SetWindowPos activates it
 Public NoDraw As Boolean          ' WM_SETREDRAW 0
 Public Going As Boolean           ' it is being destroyed
 
+Public Shape As RectList          ' SetWindowRgn: from its outer corner on; Nothing: all of it
 Public HasGuest As Boolean        ' a window of another module is in it (Embeds)
 
 ' A top window:

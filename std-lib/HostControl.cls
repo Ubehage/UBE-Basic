@@ -44,6 +44,7 @@ Private mView As LongLong         ' and IViewObjectEx, or IViewObject
 Private mSeesAll As Boolean       ' it is that Ex
 Private mGlass As Boolean         ' what is behind it shows
 Private mMouseIn As Boolean
+Private mRegion As LongLong       ' it has BackStyle 0 and a window: the shape that this one has too, in what it stands on (0: all of it)
 
 ' ---------------------------------------------------------------- what the compiler writes in the classes that extend this one
 
@@ -584,6 +585,11 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
         OnMessage = NativeMessage(Msg, W, L, Result)
         If Not mGoing Then GoInside 0
         If mBare <> 0 And Win32.GetFocus() = Handle Then Pass Msg, W, L, Result
+    Case ShapeCode                                                          ' (Carrier.PutShape)
+        ShapeWindow Handle, W, L, mRegion
+        Result = 1: OnMessage = True
+    Case 132                                                                ' WM_NCHITTEST: HTTRANSPARENT where the control does not want it
+        If mRegion <> 0 Then Result = -1: OnMessage = True Else OnMessage = NativeMessage(Msg, W, L, Result)
     Case 513                                                                ' WM_LBUTTONDOWN: only while it is not active
         If FormOf().MayLeave(Me) And CanFocus() Then GoInside 0
         OnMessage = True

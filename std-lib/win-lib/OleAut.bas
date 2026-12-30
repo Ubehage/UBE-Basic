@@ -205,6 +205,7 @@ End Function
 
 ' A new object of the registered class Clsid.
 Public Function OleCreate(ByVal Clsid As LongLong, ByVal Out As LongLong) As Long
+    If [@Others](0) Then Exit Function
     Dim g As Guid
     g.Hi = IID_TAIL
     OleCreate = CoCreateInstance(Clsid, 0, 5, VarPtr(g), Out)
@@ -212,11 +213,13 @@ End Function
 
 ' The object of the class Clsid that a running program shows.
 Public Function OleActive(ByVal Clsid As LongLong, ByVal Out As LongLong) As Long
+    If [@Others](0) Then Exit Function
     OleActive = GetActiveObject(Clsid, 0, Out)
 End Function
 
 ' A new object of the class called Class on the computer Server.
 Public Function OleCreateThere(ByVal Class As String, ByVal Server As String, ByRef Obj As LongLong) As Long
+    If [@Others](0) Then Exit Function
     Dim id As Guid, g As Guid, info As Trouble, q(0 To 2) As LongLong
     If CLSIDFromProgIDEx(StrPtr(Class), VarPtr(id)) < 0 Then RaiseNumber 463
     info.Source = StrPtr(Server)         ' a COSERVERINFO is smaller than a Trouble, and its name is at the same place
@@ -229,6 +232,7 @@ End Function
 
 ' The object that the text Name names (a moniker, a file).
 Public Function OleBind(ByVal Name As String, ByRef Obj As LongLong) As Long
+    If [@Others](0) Then Exit Function
     Dim bc As LongLong, mk As LongLong, eaten As LongLong, g As Guid
     OleBind = CreateBindCtx(0, VarPtr(bc))
     If OleBind < 0 Then Exit Function
@@ -242,6 +246,7 @@ End Function
 
 ' The component in the file File beside the program, 0: it is not there. (Other DLLs are not loaded.)
 Public Function OleOpen(ByVal File As String) As LongLong
+    If [@Others](0) Then Exit Function
     Dim path As String
     If LCase$(Right$(File, 4)) <> ".dll" And LCase$(Right$(File, 4)) <> ".ocx" Then Exit Function
     path = SysExePath()
@@ -258,6 +263,7 @@ Private ServersStarted As String             ' in a debug build: "|file|" of tho
 ' The ActiveX EXE File beside the program, whose class Clsid, or the one called Class, is wanted: started when it does not run yet, gives its
 ' class factory. &H80040154: there is no such program or class.
 Public Function OleServer(ByVal File As String, ByVal Class As String, ByVal Clsid As LongLong, ByRef Factory As LongLong) As Long
+    If [@Others](0) Then Exit Function
     Dim path As String, id As Guid, g As Guid, h(0 To 2) As LongLong, si(0 To 12) As LongLong, line As String, since As LongLong, code As Long, hr As Long, follow As Boolean
     OleServer = &H80040154
     path = SysExePath()
@@ -343,6 +349,7 @@ End Function
 
 ' The class factory of the class Clsid as the interface Iid.
 Public Function OleFactory(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    If [@Others](0) Then Exit Function
     OleFactory = CoGetClassObject(Clsid, 5, 0, Iid, Out)
 End Function
 

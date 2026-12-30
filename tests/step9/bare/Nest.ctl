@@ -7,6 +7,7 @@ Begin VB.UserControl Nest
    ScaleHeight     =   100
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   200
+   Windowless      =   -1  'True
    Begin UbeBare.Ring Ring1
       Height          =   1500
       Left            =   0
@@ -45,7 +46,7 @@ Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Option Explicit
-' Another control without a window on it, and what never has one. BackStyle 0 alone, without Windowless.
+' Another control without a window on it, and what never has one.
 Public Event Click(ByVal On1 As String)
 Private mTicks As Long
 
