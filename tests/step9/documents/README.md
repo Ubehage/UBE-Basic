@@ -11,6 +11,8 @@ a test machine: leave its mouse and keyboard alone, and let no other window be i
     ube DocsDll.vbp Papers.dll
     ube DocsExe.vbp Papers.exe
     ube InPapers.bas InPapers.exe
+    ube OnlyDocs.vbp OnlyDocs.dll
+    ube UseDocs.bas UseDocs.exe
 
 On Linux: `-target linux`, with `UbeKnobs.so` and `Papers.so`. The components lie beside the programs. Each program writes what it found to a text file
 with its name, and its documents leave their `.vbd` files there.
@@ -22,5 +24,6 @@ with its name, and its documents leave their `.vbd` files there.
 | `Knobs` | an ActiveX control on a document, also scrolled; a number and a font that are saved | 7 good, 0 wrong, on both systems |
 | `Knobs print` | Windows with a printer: PrintForm of the scrolled document | the whole document is on the page |
 | `InPapers` | documents inside an ActiveX DLL (`Papers.dll`), an ActiveX EXE (`Papers.exe`, after `/regserver`) or a `Papers.so` | 5 good, 0 wrong in `Papers.txt` |
+| `UseDocs` | an ActiveX DLL with nothing but a document (`OnlyDocs.dll`, `OnlyDocs.so`); its window is there for 3 seconds | `UseDocs.txt`: the texts, then error 438 twice, `done` |
 
 Look at the screen as well: the menus and the buttons above the document, the scroll bars, and the message box about the file.

@@ -1,9 +1,12 @@
-# Variables with the names of functions that UBE added
+# Variables with the names of functions
 
-`AscA`, `ChrA`, `CLng128`, `CLngLng`, `CLngPtr`, `LastError`, `AtomicAdd`, `AtomicExchange` and `AtomicCompareExchange` are not VB6's, so a program for
-VB6 may have variables, constants or members of an Enum of those names. The program's is the nearest. The function is meant where only it can be
-(`AscA("A")` beside a Long `AscA`, `AtomicAdd n, 3`) and with its module's name: `Information.LastError()`, `VBA.AscA("C")`.
+A program may have variables, constants or members of an Enum with the names of functions, as in VB6. The program's is the nearest. The function is
+meant where only it can be (`Left(s, 2)` beside a Long `Left`) and with its module's name: `Strings.Left(s, 2)`, `VBA.Left(s, 2)`.
 
     ube AddedNames.bas AddedNames.com            (on Linux: -target linux, AddedNames)
+    ube FunctionNames.bas FunctionNames.com
 
-Expected on both systems: `AddedNames.expected`. The names of VB6's own functions stay refused: `tests/step7/NameErr.bas`.
+- `AddedNames`: functions that UBE added (`AscA`, `CLngLng`, `LastError`, `AtomicAdd` ...). Expected on both systems: `AddedNames.expected`.
+- `FunctionNames`: VB6's own (`Left`, `Mid` beside the Mid statement, `Format`, `Time`, `Error`, `IIf` ...). Expected on both: `23 good, 0 wrong`.
+
+The 32 names that VB6 refuses, and those of the program's own functions, stay refused: `tests/step7/NameErr.bas`.

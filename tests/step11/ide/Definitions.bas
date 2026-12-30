@@ -47,6 +47,11 @@ Public Sub Main()
     Ask "Debug.Print Left(Left, 1)", "Path", "App.cls"
     Ask "Debug.Print Left(Left, 1)", "Len", "Strings.bas"
     Ask "Set box = FMain", "FMain", "FMain.frm(1)"
+    Ask "Right = Trim", "Right", "Names.bas(36)"
+    Ask "Right = Trim", "Trim", "Names.bas(6)"
+    Ask "Print Right(Trim(", "Right(", "Strings.bas"
+    Ask "Print Right(Trim(", "Trim(", "Strings.bas"
+    Ask "Print Right(Trim(", "Right)", "Names.bas(36)"
     If Dir$("temp/library/changed/Strings.bas") = "" Then Console.WriteLine "(tests/step10/library/make-copies.sh first: nothing was asked about Library=)" Else Libraries
     Console.WriteLine mGood & " good, " & mBad & " wrong"
 End Sub

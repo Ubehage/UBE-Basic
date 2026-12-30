@@ -156,6 +156,8 @@ Private mHelpText As String
 Private mHelpFile As String
 Private mHelpContext As Long
 Public OfControls As Boolean      ' it describes ActiveX controls
+Public ForWire As Boolean         ' it is for the marshaller alone: an array of a class counts as one of IDispatch (DESIGN.md "Arrays of classes")
+Public HasLists As Boolean        ' it has arrays of classes
 Private mLibs() As LibraryUse
 Private mLibCount As Long
 Private mTypes() As NewType
@@ -749,7 +751,13 @@ Private Sub ReadDesc(ByRef Text As String, ByRef At As Long, ByVal Writing As Bo
     Select Case c
         Case "*", "S"
             If c = "S" Then At = At + 3 Else At = At + 1        ' "SA("
-            ReadDesc Text, At, Writing, inner
+            If c = "S" And Mid$(Text, At, 2) = "*<" Then HasLists = True: k = 1
+            If k = 1 And ForWire Then
+                At = InStr(At, Text, ">") + 1
+                ReadDesc "9", k, Writing, inner
+            Else
+                ReadDesc Text, At, Writing, inner
+            End If
             If c = "S" Then Expect Text, At, ")"
             W.Extra = 8 + inner.Extra
             W.Dims = inner.Dims

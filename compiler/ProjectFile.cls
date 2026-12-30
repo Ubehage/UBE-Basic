@@ -47,6 +47,9 @@ Public CopyCount As Long         ' the LibraryCopy= lines: the library's file, t
 Private mCopyFrom() As String
 Private mCopyTo() As String
 Private mCopyPlace() As String
+Public OlderPath As String       ' CompatibleEXE32=: the older component whose numbers this one keeps, "": there is none,
+Public OlderPlace As String      ' the line that names it: "file(line)",
+Public OlderMode As Long         ' and CompatibleMode=: 1 its library's and classes', 2 so that programs made for it go on running
 Public Bare As Boolean           ' Bare=Yes: a program without an operating system, as the option -bare,
 Public Address As String         ' and Address=: the one it is made for, as the option -address
 Public Warnings As String        ' the same for warnings
@@ -70,9 +73,8 @@ Private mModPage() As Boolean
 Private mModDoc() As Boolean
 Private mCount As Long
 
-Private mInternal As String       ' of the project file that is read: the modules of its Internal=, its Path32= and the line of CompatibleMode=2
+Private mInternal As String       ' of the project file that is read: the modules of its Internal= and its Path32=
 Private mOutFolder As String
-Private mCompatLine As Long
 
 Private Sub Class_Initialize()
     ReDim mModName(0 To 15): ReDim mModPath(0 To 15): ReDim mModLibrary(0 To 15): ReDim mModInternal(0 To 15)
@@ -244,13 +246,14 @@ End Sub
 ' Form=path, UserControl=path, PropertyPage=path, UserDocument=path (the name is in the file)   ResFile32="file.res" (of two such lines the last counts, as in VB6)
 ' Library=folder (UBE: the standard library for this project)
 ' LibraryCopy=Strings.bas; Strings.bas (UBE: the library's file, and the project's with changed procedures of it)
+' CompatibleEXE32="old.dll"   CompatibleMode="0", "1" or "2" (a component: compiler/DESIGN.md)
 ' Bare=Yes   Address=&H100000 (UBE: a program without an operating system)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
     Dim text As String, lines() As String, i As Long, ln As String
     Dim folder As String, p As Long, first As Long, section As String
-    mInternal = "": mOutFolder = "": mCompatLine = 0
+    mInternal = "": mOutFolder = ""
     If Not SourceThere(Path) Then Load = "the project file " & Path & " was not found": Exit Function
     text = SourceText(Path)
     text = Replace(text, vbCrLf, vbLf)
@@ -351,7 +354,12 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             Fault Path, Index, "a program starts in Sub Main, not in " & Value & ": write Startup=""Sub Main"" and, in a module, " & _
                 "Sub Main with the lines " & Value & ".Show and End Sub"
         End If
-    Case "compatiblemode": If Not IsLibrary And Unquote(Value) = "2" Then mCompatLine = Index + 1
+    Case "compatiblemode": If Not IsLibrary Then OlderMode = Val(Unquote(Value))
+    Case "compatibleexe32"
+        If Not IsLibrary Then
+            OlderPath = PathFrom(Unquote(Value), Folder)
+            OlderPlace = Path & "(" & CStr(Index + 1) & ")"
+        End If
     Case "title": Title = Unquote(Value)
     Case "description": If Not IsLibrary Then Description = Unquote(Value)
     Case "resfile32"
@@ -393,8 +401,6 @@ End Function
 ' What the lines together give; First is the first module of this project file.
 Private Sub EndLines(ByVal Path As String, ByVal Folder As String, ByVal First As Long, ByVal IsLibrary As Boolean)
     Dim i As Long
-    If Component And mCompatLine > 0 Then Warning Path, mCompatLine - 1, "the component does not take over the numbers of the older one that CompatibleEXE32 names: " & _
-        "programs that were compiled for that one must be compiled again"
     If mInternal <> "" Then
         For i = First To mCount - 1
             If InStr(mInternal, "," & LCase$(mModName(i)) & ",") > 0 Then mModInternal(i) = True
@@ -416,7 +422,7 @@ End Sub
 ' The #Set lines of Module, the program's single .bas file: each counts as the line of a project file that it stands for.
 Public Sub TakeSettings(ByVal Module As SourceModule)
     Dim i As Long, folder As String
-    mInternal = "": mOutFolder = "": mCompatLine = 0
+    mInternal = "": mOutFolder = ""
     folder = FolderOf(Module.FileName)
     For i = 0 To Module.SetCount - 1
         TakeSetting Module.FileName, Module.SetLine(i) - 1, Module.SetName(i), Module.SetValue(i), Module.SetText(i), folder
@@ -484,7 +490,7 @@ End Sub
 Private Function SettingLine(ByVal Name As String) As String
     Select Case Name
     Case "icon", "title", "description", "helpfile", "name", "startup", "library", "librarycopy", "reference", "object", "resfile32", "exename32", "path32", "condcomp", _
-        "versioncomments", "versioncompanyname", "versionfiledescription", "versionlegalcopyright", "versionlegaltrademarks", "versionproductname"
+        "versioncomments", "versioncompanyname", "versionfiledescription", "versionlegalcopyright", "versionlegaltrademarks", "versionproductname", "compatibleexe32"
         SettingLine = "t" & Name
     Case "comments": SettingLine = "tversioncomments"
     Case "company", "companyname": SettingLine = "tversioncompanyname"
@@ -500,7 +506,7 @@ Private Function SettingLine(ByVal Name As String) As String
     Case "module", "class", "form", "usercontrol", "propertypage", "userdocument", "designer", "iconform": SettingLine = "-"
     Case "autoincrementver", "serversupportfiles", "compilationtype", "optimizationtype", "favorpentiumpro", "codeviewdebuginfo", "noaliasing", "boundscheck", _
         "overflowcheck", "flpointcheck", "fdivcheck", "unroundedfp", "startmode", "retained", "debugstartupoption", "command32", "helpcontextid", _
-        "compatibleexe32", "versioncompatible32", "removeunusedcontrolinfo", "usexpstyle"
+        "versioncompatible32", "removeunusedcontrolinfo", "usexpstyle"
         SettingLine = "0"
     End Select
 End Function

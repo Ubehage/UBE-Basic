@@ -466,6 +466,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         Next
         server.Bitmaps = bitmaps
         server.Describe comp, proj, FileNameOf(OutputPath)
+        If proj.OlderPath <> "" And proj.OlderMode > 0 And server.Count > 0 Then Set server = KeepOlder(server, comp, proj, FileNameOf(OutputPath))
         If server.Count = 0 And proj.OffersControls Then Say "ube: error: an ActiveX control project needs a UserControl that others see: one with Attribute VB_Exposed = True (Public)": Compile = 1: Exit Function
         If server.Count = 0 Then Say "ube: error: an ActiveX " & IIf(proj.OutOfProcess, "EXE", "DLL") & " needs a class that others see: one with Attribute VB_Exposed = True (Instancing PublicNotCreatable or MultiUse)": Compile = 1: Exit Function
         If server.Problems <> "" Then Say Left$(server.Problems, Len(server.Problems) - 1)
@@ -476,6 +477,10 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         Dim lib() As Byte, libSize As Long
         libSize = server.ToBytes(lib)
         If Not Linux Then res.AddNamed "TYPELIB", 1, 1033, lib, libSize
+        If Not Linux And proj.OutOfProcess Then
+            libSize = server.ToWireBytes(lib)
+            If libSize > 0 Then res.AddNamed "TYPELIB", 1000, 1033, lib, libSize       ' (SysProxy.WIRE_LIB)
+        End If
         If proj.OutOfProcess Then
             mainProc = FindMain(comp, diag)
             For i = 0 To comp.ModuleCount - 1
@@ -646,6 +651,35 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Else
         Say "ube: kept the intermediate files in " & work
     End If
+End Function
+
+' Describes the component again so that programs made for the older one, which the project names, find what they know (OldLibrary.cls).
+Private Function KeepOlder(ByVal Server As ComServer, ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal FileName As String) As ComServer
+    Dim reader As ComTypes, was As TypeLibrary, now_ As TypeLibrary, b() As Byte, n As Long, older As OldLibrary, w() As String, i As Long
+    Set KeepOlder = Server
+    Set reader = New ComTypes
+    Set was = reader.OlderLibrary(Proj.OlderPath)
+    If was Is Nothing Then
+        ' (VB6 writes CompatibleMode 1 into every new project; the first time there is no older component)
+        If Proj.OlderMode = 2 Then Say Proj.OlderPlace & ": warning: the older component " & Proj.OlderPath & " was not found, or has no type library: programs that were made for it may not work with this one"
+        Exit Function
+    End If
+    n = Server.ToBytes(b)
+    Set now_ = New TypeLibrary
+    If Not now_.Load(b, n) Then Exit Function
+    Set older = New OldLibrary
+    older.Compare was, now_, (Proj.OlderMode = 2)
+    If Proj.OlderMode = 2 And older.Broken <> "" Then
+        w = Split(older.Broken, vbLf)
+        For i = 0 To UBound(w) - 1
+            Say Proj.OlderPlace & ": warning: programs that were made for the older component must be compiled again if they use " & w(i)
+        Next
+    End If
+    Set KeepOlder = New ComServer
+    KeepOlder.HasMain = Server.HasMain
+    KeepOlder.Bitmaps = Server.Bitmaps
+    Set KeepOlder.Older = older
+    KeepOlder.Describe Comp, Proj, FileName
 End Function
 
 ' Reads and parses every module (the UBE build does this on several threads), adds those of the type libraries, and finds out what every name
@@ -968,7 +1002,7 @@ Private Function ParseOne(ByVal Proj As ProjectFile, ByVal i As Long, ByVal Diag
         sm.PageNames = ff.PageNames
         sm.LookNames = ff.LookNames
         sm.BoundNames = ff.BoundNames
-        If ff.IsControl And Proj.OffersControls Then
+        If (ff.IsControl And Proj.OffersControls) Or (ff.IsDocument And Proj.Component) Then
             sm.Exposed = ff.Exposed
             sm.NotCreatable = ff.NotCreatable
             If ff.Description <> "" Then sm.AddNote "", "vb_description", ff.Description
