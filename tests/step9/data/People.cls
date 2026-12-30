@@ -28,6 +28,11 @@ Private Sub Class_GetDataMember(DataMember As String, Data As Object)
     If DataMember = "Women" Then Set Data = Women Else Set Data = Men
 End Sub
 
+' (as in VB6, only the class itself sees its DataMembers)
+Public Function Names() As String
+    Names = DataMembers.Count & " " & DataMembers(2) & " " & DataMembers("Men")
+End Function
+
 Public Sub GoTo1(ByVal Number As Long)
     Men.Current = Number
     DataMemberChanged "Men"

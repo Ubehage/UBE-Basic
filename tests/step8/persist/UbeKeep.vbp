@@ -1,0 +1,11 @@
+Type=OleExe
+Class=Person; Person.cls
+Class=Plain; Plain.cls
+Class=Empty_; Empty_.cls
+Class=Source; Source.cls
+Startup="(None)"
+Name="UbeKeep"
+Description="Persistable classes for UBE tests"
+ExeName32="UbeKeep.exe"
+MajorVer=1
+MinorVer=0
