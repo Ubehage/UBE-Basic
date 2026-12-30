@@ -297,6 +297,11 @@ Public Function PackPicture(ByVal File As String) As String
     PackPicture = Le(Len(File) + 8, 4) & "lt" & vbNullChar & vbNullChar & Le(Len(File), 4) & File
 End Function
 
+' Any other bytes: their number in four bytes.
+Public Function PackBytes(ByVal Bytes As String) As String
+    PackBytes = Le(Len(Bytes), 4) & Bytes
+End Function
+
 Public Function PictureIn(ByVal Value As String) As String
     Dim s As String, p As Long
     s = Piece(Value)

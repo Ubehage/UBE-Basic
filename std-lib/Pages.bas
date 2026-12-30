@@ -2,6 +2,8 @@ Attribute VB_Name = "Pages"
 ' Property pages (compiler/DESIGN.md "Property pages"): what the program's own dialog and those of other programs (Ports.bas) both need.
 Option Explicit
 
+Public PagesPlace(0 To 3) As Long            ' where the dialog comes up when no window waits for it: over this one of another program, in pixels
+
 ' A new page of that name: one of the program's (in Runtime.ProjectClasses with "%" before the name), or a standard one; else Nothing.
 Public Function NewPage(ByVal Name As String) As PropertyPage
     Dim v As UserControl

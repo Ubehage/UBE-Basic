@@ -238,14 +238,17 @@ Public Event ToolDone()                                         ' the tool of th
 Public Event Noted(ByVal Text As String)                        ' place and size
 Public Event Said(ByVal Text As String)
 Public Event KeyAsked(ByRef KeyCode As Integer, ByVal Shift As Integer)
+Public Event SheetAsked(ByVal Class As String)                  ' the own properties of a library's or the project's control are wanted (ControlBook.PutSheet)
+Public Event LiveChanged(ByVal It As FormItem)                  ' a live control has told its values
 Public Event LetterAsked(ByVal Letter As String)                ' typed on the form: for the Properties window
 
 Public ShowsGrid As Boolean
 
 Private WithEvents mDesign As Designer
+Private WithEvents mDesk As LiveDesk       ' where the controls live that are not VB's own; Nothing: they are shown as boxes
 
 ' what is shown now
-Private mItem() As FormItem, mSign() As String, mSpot() As String, mLive() As Object, mOf() As Long, mCount As Long
+Private mItem() As FormItem, mSign() As String, mSpot() As String, mLive() As Object, mOf() As Long, mOwn() As LiveItem, mCount As Long
 Private mNext As Long                      ' numbers for the names of the live controls
 Private mPictures As Collection            ' by the value that names the piece
 Private mBase As String                    ' the lines of the form that the background was drawn for
@@ -274,7 +277,7 @@ Private mPadOf() As FormItem, mPadHot() As Long, mPads As Long, mPadsMade As Lon
 
 Private Sub UserControl_Initialize()
     Set mBars(0) = New BarPart: Set mBars(1) = New BarPart
-    ReDim mItem(0 To 31): ReDim mSign(0 To 31): ReDim mSpot(0 To 31): ReDim mLive(0 To 31): ReDim mOf(0 To 31)
+    ReDim mItem(0 To 31): ReDim mSign(0 To 31): ReDim mSpot(0 To 31): ReDim mLive(0 To 31): ReDim mOf(0 To 31): ReDim mOwn(0 To 31)
     ReDim mGripItem(0 To 7): ReDim mGripSide(0 To 7)
     Set mPictures = New Collection
     ShowsGrid = True
@@ -298,6 +301,13 @@ Public Property Set Design(ByVal NewDesign As Designer)
     Port.Visible = Not mDesign Is Nothing
     Looks
     ShowGrips
+End Property
+
+' Before Design is set.
+Public Property Set Desk(ByVal NewDesk As LiveDesk)
+    If mDesk Is NewDesk Then Exit Property
+    Set Design = Nothing
+    Set mDesk = NewDesk
 End Property
 
 ' "": the pointer. Class: what is drawn next. Keep: it stays chosen.
@@ -468,6 +478,7 @@ Private Sub PutPort()
     If mBars(0).Needed Then BarSide(0).Move 0, h - big, mBars(0).Length, big
     If mBars(1).Needed Then BarSide(1).Move w - big, 0, big, mBars(1).Length
     DrawBars
+    TellSeen
 End Sub
 
 Private Sub DrawBars()
@@ -547,6 +558,10 @@ End Sub
 Private Sub DropLive(ByVal K As Long)
     Dim c As Object, n As String
     If mLive(K) Is Nothing Then Exit Sub
+    If Not mOwn(K) Is Nothing Then
+        If mOwn(K).Id > 0 And Not mDesk Is Nothing Then mDesk.Drop mOwn(K).Id
+        Set mOwn(K) = Nothing
+    End If
     Set c = mLive(K)
     Set mLive(K) = Nothing
     n = c.Name
@@ -556,6 +571,13 @@ End Sub
 ' The lines of a control that its looks depend on.
 Private Function SignOf(ByVal It As FormItem) As String
     Dim k As Long
+    If It.OwnClass1 = "" Then
+        SignOf = It.Class & "|" & It.FullName & vbLf
+        For k = 0 To It.Count - 1
+            If It.IsOwnLine(k) Then SignOf = SignOf & It.Raw(k)
+        Next
+        Exit Function
+    End If
     SignOf = It.Class & "|" & IIf(It.Has("List") Or It.Has("Text"), "", It.Name) & vbLf
     For k = 0 To It.Count - 1
         If Shows(It.Key(k)) Then SignOf = SignOf & It.Raw(k)
@@ -578,14 +600,14 @@ End Function
 ' Makes what is shown the same as the tree: only the controls that differ are made anew.
 Private Sub Rebuild()
     Dim list As Collection, it As FormItem, n As Long, k As Long, j As Long, items() As FormItem, signs() As String, spots() As String, lives() As Object, ofs() As Long, was() As Long, taken() As Boolean, made() As Boolean
-    Dim oldNames As Collection, isMoved As Boolean
+    Dim oldNames As Collection, isMoved As Boolean, owns() As LiveItem
     DrawBack
     Set list = New Collection
     For Each it In mDesign.Tree.All()
         If Not it Is mDesign.Root Then If mDesign.Tree.LayerOf(it) < 2 Then list.Add it
     Next
     n = list.Count
-    ReDim items(0 To n): ReDim signs(0 To n): ReDim spots(0 To n): ReDim lives(0 To n): ReDim ofs(0 To n): ReDim was(0 To n): ReDim made(0 To n)
+    ReDim items(0 To n): ReDim signs(0 To n): ReDim spots(0 To n): ReDim lives(0 To n): ReDim ofs(0 To n): ReDim was(0 To n): ReDim made(0 To n): ReDim owns(0 To n)
     ReDim taken(0 To mCount)
     ' what was shown under the same name
     Set oldNames = New Collection
@@ -622,10 +644,16 @@ Private Sub Rebuild()
     For k = 0 To n - 1
         If was(k) >= 0 Then
             Set lives(k) = mLive(was(k))
+            Set owns(k) = mOwn(was(k))
+            If items(k).Live Is Nothing Then Set items(k).Live = mItem(was(k)).Live
             If mSpot(was(k)) <> spots(k) Then PutAt lives(k), items(k): made(k) = True
         Else
             made(k) = True
             If ofs(k) = -1 Then Set lives(k) = MakeLive(items(k), Sheet) Else Set lives(k) = MakeLive(items(k), lives(ofs(k)))
+            If items(k).OwnClass1 = "" Then
+                Set owns(k) = New LiveItem
+                owns(k).IsFresh = (items(k) Is mDesign.Newest)
+            End If
         End If
     Next
     ' in front or behind
@@ -638,11 +666,16 @@ Private Sub Rebuild()
             lives(k).ZOrder 0
         Next
     End If
-    If n > UBound(mItem) Then ReDim mItem(0 To n * 2): ReDim mSign(0 To n * 2): ReDim mSpot(0 To n * 2): ReDim mLive(0 To n * 2): ReDim mOf(0 To n * 2)
+    If n > UBound(mItem) Then ReDim mItem(0 To n * 2): ReDim mSign(0 To n * 2): ReDim mSpot(0 To n * 2): ReDim mLive(0 To n * 2): ReDim mOf(0 To n * 2): ReDim mOwn(0 To n * 2)
     For k = 0 To n - 1
-        Set mItem(k) = items(k): mSign(k) = signs(k): mSpot(k) = spots(k): Set mLive(k) = lives(k): mOf(k) = ofs(k)
+        Set mItem(k) = items(k): mSign(k) = signs(k): mSpot(k) = spots(k): Set mLive(k) = lives(k): mOf(k) = ofs(k): Set mOwn(k) = owns(k)
+    Next
+    ' (what is left beyond them is held by nobody)
+    For k = n To mCount - 1
+        Set mItem(k) = Nothing: Set mLive(k) = Nothing: Set mOwn(k) = Nothing
     Next
     mCount = n
+    TellLive
     If mDesign.MayFit Then
         For k = 0 To n - 1
             If made(k) Then FitOne k
@@ -881,6 +914,311 @@ Private Function LiveOf(ByVal It As FormItem) As Object
     For k = 0 To mCount - 1
         If mItem(k) Is It Then Set LiveOf = mLive(k): Exit Function
     Next
+End Function
+
+' ---------------------------------------------------------------- the controls that live in the program of LiveDesk (ide/DESIGN.md "Live controls")
+
+' Tells the desk what differs from what it knows: new controls, sizes, surroundings.
+Private Sub TellLive()
+    Dim k As Long, some As Boolean, q As PropertyBag, s As String, w As Long, h As Long
+    If mDesk Is Nothing Then Exit Sub
+    For k = 0 To mCount - 1
+        If Not mOwn(k) Is Nothing Then some = True: Exit For
+    Next
+    If Not some Then Exit Sub
+    mDesk.Want
+    For k = 0 To mCount - 1
+        If Not mOwn(k) Is Nothing Then
+            SizeOf k, w, h
+            If mOwn(k).Id = 0 Then
+                AskNew k
+            ElseIf w <> mOwn(k).Wide Or h <> mOwn(k).High Then
+                Set q = Question("size", k)
+                q.WriteProperty "w", w
+                q.WriteProperty "h", h
+                mDesk.Ask q
+                mOwn(k).Wide = w: mOwn(k).High = h
+            End If
+            If mOwn(k).Id > 0 Then
+                s = AroundOf(mItem(k))
+                If s <> mOwn(k).Around Then
+                    mOwn(k).Around = s
+                    Set q = Question("around", k)
+                    PutAround q, mItem(k)
+                    mDesk.Ask q, False
+                End If
+            End If
+        End If
+    Next
+    TellSeen
+End Sub
+
+Private Function Question(ByVal What As String, ByVal K As Long) As PropertyBag
+    Set Question = New PropertyBag
+    Question.WriteProperty "do", What
+    Question.WriteProperty "id", mOwn(K).Id
+End Function
+
+Private Sub SizeOf(ByVal K As Long, ByRef W As Long, ByRef H As Long)
+    Dim x As Double, y As Double, cw As Double, ch As Double
+    mDesign.GetPlace mItem(K), x, y, cw, ch
+    W = CLng(cw / mDot): H = CLng(ch / mDot)
+    If W < 1 Then W = 1
+    If H < 1 Then H = 1
+End Sub
+
+Private Function LookKey(ByVal K As Long) As String
+    LookKey = mSign(K) & "|" & mOwn(K).Wide & "|" & mOwn(K).High & "|" & mOwn(K).Around
+End Function
+
+' The control is made there. What it looked like the last time is shown at once.
+Private Sub AskNew(ByVal K As Long)
+    Dim q As PropertyBag, look As StdPicture, o As LiveItem, w As Long, h As Long
+    Set o = mOwn(K)
+    SizeOf K, w, h
+    o.Wide = w: o.High = h
+    o.Around = AroundOf(mItem(K))
+    o.Sign = mItem(K).Name & "|" & mSign(K)
+    If Not o.IsFresh Then Set look = mDesk.LookFor(LookKey(K))
+    If Not look Is Nothing Then PutLook K, look
+    If Not mDesk.Runs Then Exit Sub
+    If mDesk.IsBad(o.Sign) Then PutBox K: Exit Sub
+    If Not HasSheet(mItem(K).Class) Then RaiseEvent SheetAsked(mItem(K).Class)
+    o.Id = mDesk.NewId(o.Sign)
+    o.Seen = InView(K)
+    o.Watched = WatchedOf(mItem(K))
+    Set q = Question("new", K)
+    q.WriteProperty "class", mItem(K).Class
+    q.WriteProperty "name", mItem(K).Name
+    q.WriteProperty "index", CLng(mItem(K).Num("Index", -1))
+    q.WriteProperty "w", w
+    q.WriteProperty "h", h
+    q.WriteProperty "fresh", o.IsFresh
+    q.WriteProperty "seen", o.Seen
+    q.WriteProperty "watched", o.Watched
+    PutAround q, mItem(K)
+    mDesign.ReadOwn mItem(K), q
+    mDesk.Ask q
+End Sub
+
+Private Function WatchedOf(ByVal It As FormItem) As String
+    Dim k As Long, info As PropInfo
+    If Not HasSheet(It.Class) Then Exit Function
+    For k = 0 To PropCount(It.Class) - 1
+        info = PropAt(It.Class, k)
+        If info.IsOwn Then WatchedOf = WatchedOf & "|" & info.Name
+    Next
+    WatchedOf = Mid$(WatchedOf, 2)
+End Function
+
+' The code was looked at again: the controls may have other properties.
+Public Sub SheetsChanged()
+    Dim k As Long, s As String, q As PropertyBag
+    If mDesk Is Nothing Then Exit Sub
+    For k = 0 To mCount - 1
+        If Not mOwn(k) Is Nothing Then
+            If Not HasSheet(mItem(k).Class) Then RaiseEvent SheetAsked(mItem(k).Class)
+            s = WatchedOf(mItem(k))
+            If mOwn(k).Id > 0 And s <> mOwn(k).Watched Then
+                mOwn(k).Watched = s
+                Set q = Question("watch", k)
+                q.WriteProperty "watched", s
+                mDesk.Ask q
+            End If
+        End If
+    Next
+End Sub
+
+' What the box that It stands on is like: Ambient of the control.
+Private Function AroundOf(ByVal It As FormItem) As String
+    Dim b As FormItem, k As Long
+    Set b = It.Parent
+    AroundOf = b.Value("BackColor") & "|" & b.Value("ForeColor") & "|" & b.Num("ScaleMode", 1) & "|"
+    For k = 0 To b.Count - 1
+        If b.Key(k) = "font" Then AroundOf = AroundOf & b.Raw(k)
+    Next
+End Function
+
+Private Sub PutAround(ByVal Q As PropertyBag, ByVal It As FormItem)
+    Dim b As FormItem, f As StdFont, k As Long, s As String
+    Set b = It.Parent
+    Q.WriteProperty "back", ColorOf(b, "BackColor", &H8000000F)
+    Q.WriteProperty "fore", ColorOf(b, "ForeColor", &H80000012)
+    k = b.Num("ScaleMode", 1)
+    If k < 0 Or k > 7 Then k = 1
+    Q.WriteProperty "units", Choose(k + 1, "User", "Twip", "Point", "Pixel", "Character", "Inch", "Millimeter", "Centimeter")
+    Set f = New StdFont
+    s = mDesign.Shown(b, "Font")
+    f.Name = IIf(s = "", "MS Sans Serif", s)
+    f.Size = 8.25
+    If Val(b.Part("Font", "Size")) > 0 Then f.Size = Val(b.Part("Font", "Size"))
+    If b.Part("Font", "Weight") <> "" Then f.Weight = Val(b.Part("Font", "Weight"))
+    f.Italic = Val(b.Part("Font", "Italic")) <> 0
+    f.Underline = Val(b.Part("Font", "Underline")) <> 0
+    f.Strikethrough = Val(b.Part("Font", "Strikethrough")) <> 0
+    Q.WriteProperty "font", f
+End Sub
+
+Private Function ColorOf(ByVal It As FormItem, ByVal Name As String, ByVal Default As Long) As Long
+    ColorOf = Default
+    If It.Value(Name) <> "" Then ColorOf = CLng(Val(It.Value(Name)))
+End Function
+
+' Some of the control is where the user can see it now.
+Private Function InView(ByVal K As Long) As Boolean
+    Dim x As Double, y As Double, x0 As Double, y0 As Double, w As Double, h As Double
+    InnerCorner mItem(K).Parent, x0, y0
+    mDesign.GetPlace mItem(K), x, y, w, h
+    x = x0 + x / mDot: y = y0 + y / mDot
+    InView = x < ScaleWidth And y < ScaleHeight And x + w / mDot > 0 And y + h / mDot > 0
+End Function
+
+' The program makes pictures only of the controls that are in view.
+Private Sub TellSeen()
+    Dim k As Long, isIt As Boolean, q As PropertyBag
+    If mDesk Is Nothing Then Exit Sub
+    For k = 0 To mCount - 1
+        If Not mOwn(k) Is Nothing Then
+            If mOwn(k).Id > 0 Then
+                isIt = InView(k)
+                If isIt <> mOwn(k).Seen Then
+                    mOwn(k).Seen = isIt
+                    Set q = Question("view", k)
+                    q.WriteProperty "seen", isIt
+                    mDesk.Ask q, False
+                End If
+            End If
+        End If
+    Next
+End Sub
+
+Private Sub PutLook(ByVal K As Long, ByVal Look As StdPicture)
+    If mLive(K).AutoRedraw Then mLive(K).Cls: mLive(K).AutoRedraw = False
+    Set mLive(K).Picture = Look
+End Sub
+
+' The box with the name instead of the control.
+Private Sub PutBox(ByVal K As Long)
+    Set mLive(K).Picture = Nothing
+    mLive(K).AutoRedraw = True
+    mLive(K).Cls
+    DrawNamed mLive(K), mItem(K)
+End Sub
+
+Private Function PlaceOfId(ByVal Id As Long) As Long
+    PlaceOfId = -1
+    If Id < 1 Then Exit Function
+    For PlaceOfId = 0 To mCount - 1
+        If Not mOwn(PlaceOfId) Is Nothing Then If mOwn(PlaceOfId).Id = Id Then Exit Function
+    Next
+    PlaceOfId = -1
+End Function
+
+Private Function PlaceOfItem(ByVal It As FormItem) As Long
+    For PlaceOfItem = 0 To mCount - 1
+        If mItem(PlaceOfItem) Is It Then If Not mOwn(PlaceOfItem) Is Nothing Then Exit Function
+    Next
+    PlaceOfItem = -1
+End Function
+
+Private Sub mDesk_Answered(ByVal Id As Long, ByVal A As PropertyBag, ByVal Look As StdPicture)
+    Dim k As Long, what As String, w As Long, h As Long
+    On Error GoTo Fault
+    k = PlaceOfId(Id)
+    If k < 0 Then Exit Sub
+    what = A.ReadProperty("do")
+    If what = "new" And A.ReadProperty("error", 0) <> 0 Then
+        PutBox k
+        mOwn(k).Id = 0
+        mDesk.GiveUpOn Id, mOwn(k).Sign
+        RaiseEvent Said(mItem(k).FullName & ": " & A.ReadProperty("text", ""))
+        Exit Sub
+    End If
+    If Not Look Is Nothing Then
+        PutLook k, Look
+        ' (a size that was overtaken is not the one to remember)
+        If what = "new" Or what = "size" Then If CLng(Look.Width * 1440 / 2540 / mDot) = mOwn(k).Wide Then mDesk.KeepLook LookKey(k), Look
+    End If
+    If what <> "look" And what <> "size" And A.ReadProperty("error", 0) = 0 Then
+        Set mItem(k).Live = A
+        RaiseEvent LiveChanged(mItem(k))
+    End If
+    If what = "new" And mOwn(k).IsFresh Then
+        mOwn(k).IsFresh = False
+        w = A.ReadProperty("w", 0): h = A.ReadProperty("h", 0)
+        If w = mOwn(k).Wide And h = mOwn(k).High Then w = 0
+        If w > 0 Then mOwn(k).Wide = w: mOwn(k).High = h
+        mDesign.TakeBorn mItem(k), A, w * mDot, h * mDot
+        mSign(k) = SignOf(mItem(k)): mSpot(k) = SpotOf(mItem(k))
+        mOwn(k).Sign = mItem(k).Name & "|" & mSign(k)
+        If w > 0 Then PutAt mLive(k), mItem(k): ShowGrips
+    End If
+    Exit Sub
+Fault:
+    Oops "mDesk_Answered"
+End Sub
+
+Private Sub mDesk_Ready()
+    Dim k As Long
+    On Error GoTo Fault
+    For k = 0 To mCount - 1
+        If Not mOwn(k) Is Nothing Then mOwn(k).Id = 0: AskNew k
+    Next
+    Exit Sub
+Fault:
+    Oops "mDesk_Ready"
+End Sub
+
+Private Sub mDesk_Lost()
+    Dim k As Long
+    On Error GoTo Fault
+    For k = 0 To mCount - 1
+        If Not mOwn(k) Is Nothing Then mOwn(k).Id = 0
+    Next
+    Exit Sub
+Fault:
+    Oops "mDesk_Lost"
+End Sub
+
+' The live control It gets a value (Designer.OwnSet). False: it does not live.
+Public Function SetOwn(ByVal It As FormItem, ByVal Name As String, ByVal Value As Variant, ByRef Problem As String) As Boolean
+    Dim k As Long, q As PropertyBag, a As PropertyBag
+    k = PlaceOfItem(It)
+    If k < 0 Or mDesk Is Nothing Then Exit Function
+    If mOwn(k).Id = 0 Or Not mDesk.Runs Then Exit Function
+    Set q = Question("set", k)
+    q.WriteProperty "name", Name
+    q.WriteProperty "value", Value
+    Set a = mDesk.AskNow(q)
+    If a Is Nothing Then Problem = It.FullName & " does not answer": Exit Function
+    If a.ReadProperty("error", 0) <> 0 Then Problem = a.ReadProperty("text", ""): Exit Function
+    SetOwn = True
+    mDesign.WriteOwn It, a
+    KeepSign k
+End Function
+
+' Its lines are the control's own now: it is not made again for them.
+Private Sub KeepSign(ByVal K As Long)
+    mSign(K) = SignOf(mItem(K))
+    mOwn(K).Sign = mItem(K).Name & "|" & mSign(K)
+End Sub
+
+' The dialog with the property pages of It, over the window at X1 to Y2 of the screen. "" or why there is none.
+Public Function OpenPages(ByVal It As FormItem, ByVal X1 As Long, ByVal Y1 As Long, ByVal X2 As Long, ByVal Y2 As Long, ByVal Owner As LongLong) As String
+    Dim k As Long, q As PropertyBag, a As PropertyBag
+    k = PlaceOfItem(It)
+    If k >= 0 And Not mDesk Is Nothing Then If mOwn(k).Id > 0 And mDesk.Runs Then Set q = Question("pages", k)
+    If q Is Nothing Then OpenPages = It.FullName & " is not alive: its property pages cannot be shown": Exit Function
+    q.WriteProperty "owner", Owner
+    q.WriteProperty "x1", X1: q.WriteProperty "y1", Y1: q.WriteProperty "x2", X2: q.WriteProperty "y2", Y2
+    Set a = mDesk.AskPages(q)
+    If a Is Nothing Then Exit Function
+    If a.ReadProperty("error", 0) <> 0 Then OpenPages = IIf(a.ReadProperty("error") = 438, It.FullName & " has no property pages", a.ReadProperty("text", "")): Exit Function
+    k = PlaceOfItem(It)
+    If k < 0 Then Exit Function
+    mDesign.WriteOwn It, a
+    KeepSign k
+    mDesign.CommitPages
 End Function
 
 ' ---------------------------------------------------------------- where things are

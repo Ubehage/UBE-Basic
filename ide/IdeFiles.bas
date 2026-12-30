@@ -20,6 +20,7 @@ Private Declare Function OpenProcess Lib "kernel32" (ByVal Access As Long, ByVal
 Private Declare Function WaitForSingleObject Lib "kernel32" (ByVal Handle As LongPtr, ByVal Milliseconds As Long) As Long
 Private Declare Function CloseHandle Lib "kernel32" (ByVal Handle As LongPtr) As Long
 Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
+Private Declare Function AllowSetForegroundWindow Lib "user32" (ByVal dwProcessId As Long) As Long
 Private Declare Function GetWindowThreadProcessId Lib "user32" (ByVal hWnd As LongPtr, ByRef ProcessId As Long) As Long
 #End If
 
@@ -212,6 +213,50 @@ Public Function IsProcessThere(ByVal Id As Long) As Boolean
     rc = CloseHandle(h)
 End Function
 #End If
+
+' The bytes of the file of a picture, a letter for each; "": it is an empty one.
+Public Function BytesOfPicture(ByVal Picture As StdPicture) As String
+    Dim b() As Byte, k As Long, n As Long, f As String
+    If Picture.Type < 1 Then Exit Function
+    On Error GoTo None
+    f = JoinPath(StateFolder(), "picture-" & ProcessId() & ".tmp")
+    SavePicture Picture, f
+    n = ReadBytesFile(f, b)
+    BytesOfPicture = String$(n, 32)
+    For k = 1 To n: Mid$(BytesOfPicture, k, 1) = ChrW$(b(k - 1)): Next
+None:
+    On Error Resume Next
+    If f <> "" Then Kill f
+End Function
+
+' The picture of a file's bytes, a letter for each; Nothing: it cannot be read.
+Public Function PictureFrom(ByVal Bytes As String) As StdPicture
+    Dim b() As Byte, k As Long, f As String
+    ReDim b(0 To Len(Bytes))
+    For k = 1 To Len(Bytes): b(k - 1) = AscW(Mid$(Bytes, k, 1)): Next
+    On Error GoTo None
+    f = JoinPath(StateFolder(), "picture-" & ProcessId() & ".tmp")
+    WriteBytesFile f, b, Len(Bytes)
+    Set PictureFrom = LoadPicture(f)
+None:
+    On Error Resume Next
+    If f <> "" Then Kill f
+End Function
+
+' The window that the process Id opens next may come to the front, though the IDE is there now.
+Public Sub LetToFront(ByVal Id As Long)
+#If Linux = 0 Then
+    Dim rc As Long
+    rc = AllowSetForegroundWindow(Id)
+#End If
+End Sub
+
+' What a dialog of another program needs to know to stay over Window; 0: this system has no such thing.
+Public Function OwnerFor(ByVal Window As LongPtr) As LongLong
+#If Linux = 0 Then
+    OwnerFor = Window
+#End If
+End Function
 
 ' Whether the user's keys go to a window of the IDE. (Windows can keep another program's window in front while this one has a focus of its own.)
 Public Function IsInFront() As Boolean
