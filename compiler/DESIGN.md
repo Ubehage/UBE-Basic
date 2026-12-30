@@ -1187,8 +1187,18 @@ from one program to another: there it is an ordinary program, with a warning.
   and waits for its class. IDispatch goes between processes by itself; for the other interfaces `SysProxy` makes proxies and stubs from the type library
   (`CreateProxyFromTypeInfo`, `CoRegisterPSClsid`), which each program holds as a resource: number 1 is its own, from 2 on those of the EXEs that it uses.
 - **TypeName** of an object in another process: the question of `SysComTypeName` for an interface is no use there, so it is asked as member `ID_NAME`.
-- **Not yet:** ThreadPerObject and MaxNumberOfThreads (a warning).
-- **Tested** in `tests/step8/server`: the classes of `tests/step8/component` with the same client, and `Life`, which looks at when processes start and end.
+- **Objects on several threads** (`ThreadPerObject=`, `MaxNumberOfThreads=`; `ProjectFile.ServerThreads`, `win-lib/SysApart.bas`):
+  - Every module variable of the program is `PerThread` then (`Compilation.OwnPerThread`), also Static locals and the objects of predeclared classes,
+    on Linux too. The library's own variables stay shared.
+  - Each of these threads is an apartment of COM. It runs Sub Main before its first object (`SysServe.RunMain`) and has class factories of its own,
+    which stand in COM's table for all threads (IGlobalInterfaceTable). The factories that Windows knows (`FactoryFor`, Routes) only call that of the
+    thread whose turn it is, so COM carries the object and the error, and takes other calls while it waits.
+  - Threads of a pool are started when their turn comes, the program's first thread is the last of them to get an object. `CreateObject` with the name of
+    an own class (`ServeOwn`) goes the same way; `New` stays on the thread.
+  - `SysOffer` counts the connections per thread. A thread made for one object ends when it has none left; the pool ends with the program (`ApartsEnd`,
+    which takes calls meanwhile: a thread that ends may let go objects of the first one). What the module variables hold is freed while the thread still has
+    COM, objects first.
+- **Tested** in `tests/step8/threads` (objects on threads) and `tests/step8/server`: the classes of `tests/step8/component` with the same client, and `Life`, which looks at when processes start and end.
 
 ## ActiveX controls
 

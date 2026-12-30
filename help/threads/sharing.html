@@ -26,6 +26,7 @@
 <tr><td>Objects, for every thread that has a reference to the object</td><td>Module-level variables declared with <a href="../reference/perthread.html">PerThread</a></td></tr>
 <tr><td>Open files and their file numbers</td><td>The <a href="../reference/err.html">Err</a> object, and the random number sequence of <a href="../reference/rnd.html">Rnd</a></td></tr>
 </table>
+<p>In an ActiveX EXE that creates its objects on several threads, module-level and <code>Static</code> variables are also separate for each thread. See <a href="../forms/exe-threads.html#variables">Threads in an ActiveX EXE</a>.</p>
 </section>
 <section><h2 id="race">Race conditions</h2>
 <p>The statement <code>mCount = mCount + 1</code> looks like one operation, but consists of three: read the variable, add 1, and write the result. Two threads can execute these operations at the same time:</p>

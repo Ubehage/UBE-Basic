@@ -1,0 +1,14 @@
+Type=OleExe
+Class=Lane; Lane.cls
+Class=Only; Only.cls
+Class=Bad; Bad.cls
+Module=Shared; Shared.bas
+Form=Plate.frm
+Startup="Sub Main"
+Name="UbePool"
+Description="Objects on threads, for tests of UBE itself: UbePool"
+ExeName32="UbePool.exe"
+MajorVer=1
+MinorVer=0
+ThreadPerObject=0
+MaxNumberOfThreads=3

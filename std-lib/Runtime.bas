@@ -275,6 +275,8 @@ Public ComAtEnd As LongLong      ' as FilesAtEnd: the program leaves COM, once i
 Public ServeInstance As LongLong ' of a component (SysServe): where it is in memory, else 0,
 Public ServeObjects As LongLong  ' where the number of its objects is,
 Public ServeLoop As LongLong     ' of an ActiveX EXE, as FormLoop: runs the program after Main (SysOffer),
+Public ServeApart As LongLong    ' of one with several threads (SysApart): makes object number K of a class on the thread whose turn it is,
+Public ServeOwn As LongLong      ' and does so for CreateObject with the name of one of its own classes
 Public StartedMode As Long       ' and App.StartMode: 1 when it was started to give an object
 Public ServeAsk As LongLong      ' as FilesAtEnd: what others ask its objects,
 Public ServeGone As LongLong     ' and that an object with events is gone,
@@ -1654,6 +1656,12 @@ Public Sub ForeignEnd()
     If MemLong(ThreadBlock + TB_FOREIGN) <> 1 Then Exit Sub
     k = ProjectThreadEnd      ' frees what the PerThread variables hold
     ThreadBlockFree ThreadBlock
+End Sub
+
+' What the PerThread variables of this thread hold is freed before the thread ends: while it still has COM.
+Public Sub ThreadVarsDone()
+    Dim k As Long
+    k = ProjectThreadEnd
 End Sub
 
 ' After Main: an unhandled error is reported and ends the program; after a normal end the program runs on while a form

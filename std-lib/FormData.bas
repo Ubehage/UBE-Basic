@@ -60,7 +60,7 @@ Public Sub GuiStart()
     t = Win32.GetCurrentThreadId()
     If GuiThread = t Then Exit Sub
     ' (a component can show its forms on another thread once none is loaded)
-    If GuiThread <> 0 Then If ServeObjects = 0 Then RaiseNumber 5 Else If GuiStop(0, 0) = 2 Then RaiseNumber 5
+    If GuiThread <> 0 Then If ServeObjects = 0 And ServeApart = 0 Then RaiseNumber 5 Else If GuiStop(0, 0) = 2 Then RaiseNumber 5
     GuiThread = t
     MARK = "UBE" & Hex$(SysInstance())
     If Loaded Is Nothing Then Set Loaded = New Collection
@@ -498,10 +498,12 @@ End Sub
 
 ' ---------------------------------------------------------------- messages
 
-' After Main, while a form is loaded (Runtime.FormLoop). Block -1 only asks how many there are.
+' After Main, while a form is loaded (Runtime.FormLoop). Block -1 only asks how many there are, -2 the same and 1 more when this thread has
+' the forms, 0 when it has not.
 Public Function FormsRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B As LongLong) As Long
     If Block = -1 Then FormsRun = Loaded.Count: Exit Function
     If GuiThread <> Win32.GetCurrentThreadId() Then Exit Function
+    If Block = -2 Then FormsRun = Loaded.Count + 1: Exit Function
     Do While Loaded.Count > 0
         NextMessage
     Loop

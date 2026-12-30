@@ -14,13 +14,17 @@ Private Declare Function MsgWaitForMultipleObjects Lib "user32" (ByVal nCount As
 Private Const IID_TAIL As LongLong = &H46000000000000C0^
 Private Const FIRST_WAIT As LongLong = 120000       ' how long a program that Windows started for an object waits for somebody to fetch it
 
-Private Outside As LongLong                ' the connections that other programs have to objects of this one
+Private Outside As LongLong                ' the connections that other programs (and other threads of this one) have to objects of this one
 Private Served As Long                     ' 1 once there was one
+Public PerThread HeldHere As LongLong      ' those to objects of this thread
 Private Table(0 To 4) As LongLong
+Private FirstThread As Long                ' the one that waits in OfferRun
+Private Declare Function PostThreadMessageW Lib "user32" (ByVal idThread As Long, ByVal Msg As Long, ByVal wParam As LongPtr, ByVal lParam As LongPtr) As Long
 
-' Before Main: how the program was started. Registering is all that it does then.
-Public Sub OfferStart()
+' Before Main: how the program was started. Registering is all that it does then. Threads: ProjectFile.ServerThreads.
+Public Sub OfferStart(ByVal Threads As Long)
     Dim w As Variant, done As Long, one As Long
+    FirstThread = SysThreadId()
     OleStart
     ProxiesReady True
     ServeAsk = AddressOf OfferQuery
@@ -36,6 +40,7 @@ Public Sub OfferStart()
             End Select
         End If
     Next
+    If Threads <> 0 Then ApartsReady Threads
 End Sub
 
 ' After Main (Runtime.ProgramWait).
@@ -66,7 +71,14 @@ Public Function OfferRun(ByVal Block As LongLong, ByVal A As LongLong, ByVal B A
     For k = 0 To ServeCount() - 1
         If cookies(k) <> 0 Then hr = CoRevokeClassObject(cookies(k))
     Next
+    If ServeApart <> 0 Then ApartsEnd
 End Function
+
+' Something changed on another thread that may end the program: the first one shall look.
+Public Sub OfferWake()
+    Dim rc As Long
+    If SysThreadId() <> FirstThread Then rc = PostThreadMessageW(FirstThread, 0, 0, 0)
+End Sub
 
 ' Class number K can be had from now on. What ends that, 0: others cannot make objects of it.
 Private Function Offered(ByVal K As Long) As Long
@@ -87,7 +99,8 @@ Public Function OfferQuery(ByVal At As LongLong, ByVal Info As LongLong, ByVal I
     If MemLongLong(Iid) = 25 And MemLongLong(Iid + 8) = IID_TAIL Then
         Table(0) = AddressOf SideQuery: Table(1) = AddressOf EnumAddRef: Table(2) = AddressOf EnumRelease
         Table(3) = AddressOf OutsideMore: Table(4) = AddressOf OutsideLess
-        MemLongLong(Out) = SideNew(VarPtr(Table(0)), At, Info)
+        ' (COM asks on the thread of the object)
+        MemLongLong(Out) = SideNew(VarPtr(Table(0)), At, VarPtr(HeldHere))
     Else
         OfferQuery = AskMore(At, Info, Iid, Out)
     End If
@@ -96,9 +109,13 @@ End Function
 Public Function OutsideMore(ByVal This As LongLong, ByVal Kind As Long, ByVal Reserved As Long) As Long
     If (Kind And 1) = 0 Then Exit Function                                ' EXTCONN_STRONG
     Served = 1
+    AtomicAdd MemLongLong(MemLongLong(This + 24)), 1
     OutsideMore = AtomicAdd(Outside, 1)
 End Function
 
 Public Function OutsideLess(ByVal This As LongLong, ByVal Kind As Long, ByVal Reserved As Long, ByVal LastCloses As Long) As Long
-    If (Kind And 1) <> 0 Then OutsideLess = AtomicAdd(Outside, -1)
+    If (Kind And 1) = 0 Then Exit Function
+    AtomicAdd MemLongLong(MemLongLong(This + 24)), -1
+    OutsideLess = AtomicAdd(Outside, -1)
+    If OutsideLess = 0 Then OfferWake
 End Function

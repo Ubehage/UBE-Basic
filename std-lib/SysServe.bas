@@ -47,6 +47,7 @@ Private FormerCount As Long                ' (two halves), and the number of its
 Private Held As LongLong                   ' class factories alive, and their locks
 Private MainState As LongLong              ' of Sub Main: 0 not run, 1 running, 2 done
 Private MainThread As Long
+Private PerThread MainHere As Long         ' the same for this thread, in a program where each runs Sub Main (ServeApart)
 
 ' Table: "library|GUID|class|GUID|1 when it can be made, 2 SingleUse|GUID of the events|OLEMISC_ of a control|number of its bitmap;class|...".
 Public Sub ServeReady(ByVal Make As LongPtr, ByVal Start As LongPtr, ByVal Halt As LongPtr, ByVal Stand As LongPtr, ByVal Table As String)
@@ -116,28 +117,49 @@ Public Function ServeClass(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal
     For k = 0 To ClassCount - 1
         If ClassMade(k) Then
             If ClassId(2 * k) = MemLongLong(Clsid) And ClassId(2 * k + 1) = MemLongLong(Clsid + 8) Then
-                ServeClass = FactoryFor(k, Iid, Out)
+                ServeClass = FactoryFor(k, Iid, Out, IIf(ServeApart <> 0, 1, 0))
                 Exit Function
             End If
         End If
     Next
     If ServePages = 0 Then Exit Function
     k = ComCall(ServePages, -1, -1, Clsid, 0)
-    If k >= 0 Then ServeClass = FactoryFor(ClassCount + k, Iid, Out)
+    If k >= 0 Then ServeClass = FactoryFor(ClassCount + k, Iid, Out, 0)
 End Function
 
-Private Function FactoryFor(ByVal K As Long, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+Private Function FactoryFor(ByVal K As Long, ByVal Iid As LongLong, ByVal Out As LongLong, ByVal Routes As LongLong) As Long
     Dim f As LongLong
     FactoryTable(0) = AddressOf FactoryQuery: FactoryTable(1) = AddressOf EnumAddRef: FactoryTable(2) = AddressOf FactoryRelease
     FactoryTable(3) = AddressOf FactoryCreate: FactoryTable(4) = AddressOf FactoryLock
-    f = MemAlloc(24)
+    f = MemAlloc(32)
     MemLongLong(f) = VarPtr(FactoryTable(0))
     MemLongLong(f + 8) = 1
     MemLongLong(f + 16) = K
+    MemLongLong(f + 24) = Routes
     AtomicAdd Held, 1
     FactoryFor = FactoryQuery(f, Iid, Out)
     FactoryRelease f
 End Function
+
+' A class factory for class number K whose objects are made on the thread that calls it.
+Public Function ServeFactory(ByVal K As Long) As LongLong
+    Dim g As Guid
+    g.Hi = IID_TAIL
+    If ClassMade(K) Then K = FactoryFor(K, VarPtr(g), VarPtr(ServeFactory), 0)
+End Function
+
+' The number of the class that is called Name ("library.class"), -1: others cannot make objects of it.
+Public Function ServeNumber(ByVal Name As String) As Long
+    For ServeNumber = 0 To ClassCount - 1
+        If ClassMade(ServeNumber) Then If LCase$(Name) = LCase$(LibName & "." & ClassName(ServeNumber)) Then Exit Function
+    Next
+    ServeNumber = -1
+End Function
+
+' Main has run on this thread, or has begun to.
+Public Sub ServeMainRan()
+    MainHere = 2
+End Sub
 
 ' The library stays in memory for one more thing (1), or one less (-1).
 Public Sub ServeHold(ByVal More As Long)
@@ -207,7 +229,7 @@ Public Function ServeRegister(ByVal Wanted As Long, ByVal OneUser As Long) As Lo
 End Function
 
 ' ---------------------------------------------------------------- class factories
-' +0 the table, +8 its count, +16 the number of the class; behind those the numbers of the property pages.
+' +0 the table, +8 its count, +16 the number of the class; behind those the numbers of the property pages, +24 1: ServeApart makes the objects.
 
 Private FactoryTable(0 To 4) As LongLong
 
@@ -231,6 +253,7 @@ Public Function FactoryCreate(ByVal This As LongLong, ByVal Outer As LongLong, B
     If Out = 0 Then FactoryCreate = E_POINTER: Exit Function
     MemLongLong(Out) = 0
     If Outer <> 0 Then FactoryCreate = CLASS_E_NOAGGREGATION: Exit Function
+    If MemLongLong(This + 24) <> 0 Then FactoryCreate = ComCall(ServeApart, -1, MemLongLong(This + 16), Iid, Out): Exit Function
     FactoryCreate = RunMain()
     If FactoryCreate < 0 Then Exit Function
     If MemLongLong(This + 16) >= ClassCount Then FactoryCreate = ComCall(ServePages, -1, MemLongLong(This + 16) - ClassCount, Iid, Out): Exit Function
@@ -246,6 +269,13 @@ End Function
 
 ' Sub Main runs once, before the first object that others get. (It may itself ask for one.)
 Private Function RunMain() As Long
+    If ServeApart <> 0 Then
+        If MainHere <> 0 Then Exit Function
+        MainHere = 1
+        RunMain = ComCall(Maker, -1, -1, 0)
+        MainHere = IIf(RunMain < 0, 0, 2)
+        Exit Function
+    End If
     If AtomicAdd(MainState, 0) = 2 Then Exit Function
     Do Until AtomicCompareExchange(MainState, 1, 0) = 0
         If AtomicAdd(MainState, 0) = 2 Or MainThread = SysThreadId() Then Exit Function
