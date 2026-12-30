@@ -1279,6 +1279,8 @@ in `vb6-lang/23-components.md`.
 - `Command$` names a pipe, a piece of shared memory and its size. A thread reads the questions (`new`, `size`, `set`, `pages`, `around`, `drop` ...), each a `PropertyBag`, and leaves out sizes that a newer one follows. The
   main thread does them in order and answers in groups; the pictures lie in the shared memory, half of which is filled while the IDE reads the other half.
 - All controls stand on one window that nobody sees (`LiveSpot`). They are drawn into a bitmap, not read from the screen. It does not repaint while many are made or sized, which is most of the time that Windows would take.
+- `App.Path` is the project's folder there, and components are looked for in it. On Linux the window of a component has a picture of its own in the component's module: `PrintWindow` asks for it (`Embeds.PrintGuests`), so a
+  component must be made with this library or a newer one to be seen in the designer. `ProjectComponent` is 1 in a component.
 - `ProjectLive` is a constant of the library, like the other `Project...` ones: 0 in every ordinary program, so nothing of this is in them. With it, an error that nobody handled is told to the IDE instead of shown in a box.
 
 ## User documents

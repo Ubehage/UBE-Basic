@@ -610,6 +610,7 @@ Public Function PrintWindow(ByVal hWnd As LongPtr, ByVal hDC As LongPtr, ByVal n
     a.Add 0, 0, w.W, w.H
     Spoil w, a, True
     PaintNow w
+    If w.Handle <> 0 Then PrintGuests w
     If w.Handle <> 0 Then
         dc = Gdi.CreateCompatibleDC(0)
         old = Gdi.SelectObject(dc, w.Sheet)

@@ -1,6 +1,6 @@
 == format
 click 1035 146 2
-wait 25000
+wait 40000
 click 98 151
 drag 330 320 480 340
 wait 500

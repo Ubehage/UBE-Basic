@@ -141,7 +141,7 @@ They have the same designer as a form, with another class at the top of the tree
 
 ### Live controls
 
-A UserControl of the project, or of a library that it uses, runs in the designer as in VB6: it draws itself, knows its own properties, has `Ambient.UserMode = False`, and
+A UserControl of the project, or an ActiveX control that it uses (`Object=`), runs in the designer as in VB6: it draws itself, knows its own properties, has `Ambient.UserMode = False`, and
 `(Custom)` opens its property pages. Owner, 2026-12-29: "UBE should run usercontrols live on the form too. You may decide the best way to implement it. [...] it must be
 outweighed on whether it creates any significant decrease in performance."
 
@@ -164,7 +164,17 @@ the user's work. The price was measured before it was chosen (below).
 Limits: a control behind which the form should be seen shows the form's colour there, not the dots of the grid. Lines of a kind that only the control knows as an object, other than fonts and pictures, stay in the file as they
 are, but the live control is not told of them. The values of a control's own properties are blank while it is not alive, unless the file has them. A property that belongs to a page opens all pages.
 
-@@FIGURES@@
+What the process of its own costs, measured in the two virtual machines with a small control that draws a bar and a text (2026-12-30; milliseconds; "in" is the same in the IDE's process):
+
+| 100 controls | Windows: own process | in | Linux: own process | in |
+|-----|-----|-----|-----|-----|
+| placed on the form | 423 | 185 | 109 | 56 |
+| all moved, 20 steps | 1434 | 1574 | 2232 | 2119 |
+| one sized, 20 steps | 292 | 142 | 121 | 75 |
+| all sized, 20 steps, each one waited for | 3403 | 1893 | 1829 | 1259 |
+
+With 20 controls all sized once take 25 ms on Windows, in the process 9. The process starts in 50 to 220 ms and has 5 to 13 MB. While the mouse moves or sizes controls, nothing is asked of the other process: the designer moves the pictures it has, or shows more or less of them, and
+the sizes are sent when the button is let go. The new pictures of 100 controls are there about 170 ms later on Windows, 90 on Linux, and the IDE does not wait for them.
 
 ### Procedure Attributes and DataFormat
 

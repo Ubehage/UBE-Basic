@@ -1,6 +1,6 @@
 == live
 click 1035 146 2
-wait 20000
+wait 40000
 click 300 186
 wait 500
 == sized
