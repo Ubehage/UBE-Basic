@@ -274,7 +274,7 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 - When the IDE is ended by force, the program that runs, the live controls and a compile (with LLVM's tools) end with it. What they left on the disk is
   removed when the IDE starts the next time (`IdeFiles.SweepLeftovers`, `DebugPort.PortSweep`): only folders and files whose name has the number of
   a process that no longer runs, never the texts that were not saved.
-- Lines with a yes or no (Unattended, ThreadPerObject) are read as the compiler reads them (`ManifestPlan.IsYes`) and are written only when the user changes them.
+- Lines with a yes or no (Unattended, ThreadPerObject, RequireLicenseKey) are read as the compiler reads them (`ManifestPlan.IsYes`) and are written only when the user changes them.
 - Every event of the windows has a guard: an error in the IDE itself goes to `Oops`, which keeps the texts, says once what happened, and goes on.
 
 ## The stopped program and the focus
