@@ -39,6 +39,9 @@ Private mStarted As Long                  ' 1: that thread has opened the door
 Private mBusy As Long                     ' that thread: 1 while it has windows
 Private mServing As Long                  ' how many calls the home is in the middle of
 Private mInside As Long                   ' the home is in the middle of that many messages
+Private mPast As Long                     ' 1: the program's first thread has had windows, and its Main still runs
+Private mOffers As Long                   ' the threads that wait for the first one to be the home again
+Private mRinging As Long                  ' the threads that are about to ring: the home stays until they have
 Private mAsker As LongLong                ' the first thread's wish that waits for the end of the message
 Private mLent() As Long                   ' the lock numbers of the threads that wait for the home's work now
 Private mLentCount As Long
@@ -53,21 +56,27 @@ End Function
 ' Called at the start of a member when this thread is not the home: does it there. -1: this thread is to do it itself. Door 0: when there is no
 ' home, none is needed (nothing of the windows' thread can hang on it).
 Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal Door As LongLong) As Long
-    Dim r(0 To 11) As LongLong, p As LongLong, last As LongLong
+    Dim r(0 To 11) As LongLong, p As LongLong, last As LongLong, k As Long, offered As Boolean
     CarryCall = -1
     p = VarPtr(r(0))
     Do
         last = AtomicAdd(mCalls, 0)
         If last = SHUT Then
-            If Door = 0 Then Exit Function
+            If Door = 0 Then Exit Do
+            If mPast <> 0 Then If Not offered Then If Not TakesHome() Then offered = Offer()
             FindHome Door
         End If
-        If AtomicAdd(GuiBlock, 0) = ThreadBlock Then Exit Function
+        If AtomicAdd(GuiBlock, 0) = ThreadBlock Then Exit Do
         If last <> SHUT Then
             If Door <> 0 And mOwn <> 0 And mBusy = 0 Then If TakesHome() Then If AskHome(p) Then last = SHUT
         End If
-        If last <> SHUT Then If Push(p, Proc, Frame) Then Exit Do
+        If last <> SHUT Then If Push(p, Proc, Frame) Then CarryCall = 0: Exit Do
     Loop
+    If offered Then
+        k = AtomicAdd(mOffers, -1)
+        SysWakeAll VarPtr(mOffers)
+    End If
+    If CarryCall <> 0 Then Exit Function
     SysWaitWhile p + CR_DONE, 0, -1
     CarryCall = MemLong(p + CR_STATUS)
     If CarryCall = 1 Then
@@ -76,9 +85,30 @@ Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal
     End If
 End Function
 
+' There is no home, but the first thread has had windows: they come back to it if it takes them soon, which it does in DoEvents (TakeOffer). When it
+' computes or waits it does not, and they go to the library's own thread, where they live. True: it did, and expects this thread's call.
+Private Function Offer() As Boolean
+    Dim k As Long
+    k = AtomicAdd(mOffers, 1)
+    Offer = SysWaitWhile(VarPtr(mCalls), 0, 200)
+    If Not Offer Then k = AtomicAdd(mOffers, -1)
+End Function
+
+' On the first thread, in DoEvents. It stays until the calls are there: they come at once.
+Private Sub TakeOffer()
+    Dim n As Long, i As Long
+    FindHome mDoor
+    If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then Exit Sub
+    For i = 1 To 20
+        n = AtomicAdd(mOffers, 0)
+        If n = 0 Then Exit For
+        SysWaitWhile VarPtr(mOffers), n, 10
+    Next
+End Sub
+
 ' False: there is no home any more.
 Private Function Push(ByVal P As LongLong, ByVal Proc As LongLong, ByVal Frame As LongLong) As Boolean
-    Dim last As LongLong
+    Dim last As LongLong, k As Long
     MemLongLong(P + CR_PROC) = Proc
     MemLongLong(P + CR_FRAME) = Frame
     MemLongLong(P + CR_BLOCK) = ThreadBlock
@@ -86,13 +116,16 @@ Private Function Push(ByVal P As LongLong, ByVal Proc As LongLong, ByVal Frame A
 #If DebugBuild Then
     MemLong(P + CR_THREAD) = SysThreadId()
 #End If
+    ' (the home may do the call at once, before the ring, and let go: what rings must be there until then)
+    k = AtomicAdd(mRinging, 1)
     Do
         last = AtomicAdd(mCalls, 0)
-        If last = SHUT Then Exit Function
+        If last = SHUT Then Exit Do
         MemLongLong(P + CR_NEXT) = last
     Loop Until AtomicCompareExchange(mCalls, P, last) = last
     If last = NONE Then Ring
-    Push = True
+    k = AtomicAdd(mRinging, -1)
+    Push = last <> SHUT
 End Function
 
 Private Sub Ring()
@@ -116,9 +149,11 @@ Private Sub FindHome(ByVal Door As LongLong)
     If AtomicAdd(mCalls, 0) = SHUT Then
         mDoor = Door
         If TakesHome() Then
+            mPast = 1
             k = AtomicExchange(GuiBlock, ThreadBlock)
             k = ComCall(Door, -1, DOOR_OPEN, 0)
             h = AtomicExchange(mCalls, NONE)
+            If AtomicAdd(mOffers, 0) <> 0 Then SysWakeAll VarPtr(mCalls)
         Else
             mStarted = 0
             mThread = SysThreadCreate(AddressOf OwnHome, 0)
@@ -170,6 +205,10 @@ Private Function LetGo() As Boolean
     If ComCall(mDoor, -1, DOOR_COUNT, 0) > 0 Or mWaiting <> 0 Then Exit Function
     SysLockEnter mGate
     If AtomicCompareExchange(mCalls, SHUT, NONE) = NONE Then
+        Do
+            k = AtomicAdd(mRinging, 0)
+            If k <> 0 Then SysWaitWhile VarPtr(mRinging), k, 1
+        Loop Until k = 0
         k = ComCall(mDoor, -1, DOOR_CLOSE, 0)
         mOwn = 0
         was = AtomicExchange(GuiBlock, 0^)
@@ -186,6 +225,7 @@ End Sub
 ' The program's first thread is between two things that it did with windows. When it has none left it is the home no longer, so the next thread that
 ' opens one does not wait for it.
 Public Sub CarryRest()
+    If AtomicAdd(mOffers, 0) <> 0 Then If TakesHome() Then TakeOffer
     If mOwn <> 0 Or mServing <> 0 Or mInside <> 0 Or mDoor = 0 Then Exit Sub
     If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then Exit Sub
     Do
@@ -228,7 +268,7 @@ End Sub
 Private Sub DoCall(ByVal P As LongLong)
     Dim status As Long, kept(0 To 5) As LongLong
 #If DebugBuild Then
-    Dim debugged(0 To 2) As LongLong
+    Dim debugged(0 To 3) As LongLong
     DebugLend MemLongLong(P + CR_BLOCK), MemLong(P + CR_THREAD), VarPtr(debugged(0))
 #End If
     MemCopy VarPtr(kept(0)), ThreadBlock, TB_ERRBYTES                       ' (an error of what the home does itself now stays as it is)
@@ -260,7 +300,7 @@ Public Sub CarryForDebugger()
     SeeCalls
     p = mWaiting
     Do While p <> 0
-        If MemLongLong(p + CR_PROC) <> 0 Then If DebugIsQuiet(MemLongLong(p + CR_BLOCK)) Then Exit Do
+        If MemLongLong(p + CR_PROC) <> 0 Then If DebugAsks(MemLong(p + CR_THREAD)) Then Exit Do
         last = p
         p = MemLongLong(p + CR_NEXT)
     Loop
@@ -326,7 +366,10 @@ End Function
 
 ' Something changed that the home may be waiting for (HomeWaits).
 Public Sub CarryTell()
+    Dim k As Long
+    k = AtomicAdd(mRinging, 1)
     If AtomicAdd(mCalls, 0) <> SHUT Then Ring
+    k = AtomicAdd(mRinging, -1)
 End Sub
 
 Private Sub Lend(ByVal Number As Long)
@@ -360,6 +403,7 @@ Public Sub CarryEnd()
                 k = ComCall(mDoor, -1, DOOR_NEXT, IIf(ThreadsRunning(), 20, -1))
             Loop
         End If
+        mPast = 0
         ThreadsWait
         If mOwn <> 0 Then
             SysWaitWhile VarPtr(mBusy), 1, -1

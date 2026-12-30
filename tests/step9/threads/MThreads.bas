@@ -7,10 +7,15 @@ Public LoadThread As Long, EventThread As Long, OwnThread As Long, UnloadThread 
 Private mMain As Long, mPhase As Long, mGood As Long, mBad As Long, mDone As Long
 Private mFont As StdFont
 Private mMutex As New Mutex
+Private mSpend As Double         ' how long who has a lock keeps it, in seconds
+Public Holding As Boolean        ' FMain draws itself for the test "hold"
 
 Public Sub Say(ByVal Text As String)
     SyncLock Gate
+        ' (closed each time: what is there stays when the program breaks down)
+        Open "FormThreads.txt" For Append As #1
         Print #1, Text
+        Close #1
     End SyncLock
 End Sub
 
@@ -20,7 +25,7 @@ Public Sub Check(ByVal What As String, ByVal Got As Variant, ByVal Wanted As Var
             mGood = mGood + 1
         Else
             mBad = mBad + 1
-            Print #1, "WRONG " & What & ": " & Got & " and not " & Wanted
+            Say "WRONG " & What & ": " & Got & " and not " & Wanted
         End If
     End SyncLock
 End Sub
@@ -152,7 +157,7 @@ End Sub
 Public Sub HoldsLock()
     SyncLock Gate
         mPhase = 1
-        Spend 0.1
+        Spend mSpend
         FMain.Caption = "holder " & FMain.Changes
     End SyncLock
 End Sub
@@ -160,7 +165,7 @@ End Sub
 Public Sub HoldsMutex()
     mMutex.Enter
     mPhase = 1
-    Spend 0.3
+    Spend 3 * mSpend
     FMain.Caption = "mutex"
     mMutex.Leave
 End Sub
@@ -206,13 +211,80 @@ Public Sub Last()
     Do While Forms.Count > 0: Loop
     Check "a form after Main has ended", LoadThread <> mMain And TickThread = LoadThread, True
     Say "good " & mGood & ", wrong " & mBad
-    Close #1
+End Sub
+
+' ---------------------------------------------------------------- 6: FormThreads repeat: what could wait in a circle, 200 times
+
+Private Sub Rounds()
+    Dim t As Thread, u As Thread, i As Long
+    mSpend = 0.005
+    FMain.Show
+    For i = 1 To 200
+        ' Main waits for a thread whose statement needs the form and has the lock that the form's event wants
+        Set t = CallNew InLock: t.Wait
+        ' Main waits for the lock of a thread that needs the form
+        mPhase = 0
+        Set t = CallNew HoldsLock
+        Do Until mPhase = 1: Loop
+        SyncLock Gate
+            If Left$(FMain.Caption, 6) <> "holder" Then Check "round " & i & ", lock", FMain.Caption, "holder"
+        End SyncLock
+        t.Wait
+        ' the same with a Mutex, and two threads that want the form and the lock at the same time
+        mPhase = 0
+        Set t = CallNew HoldsMutex
+        Do Until mPhase = 1: Loop
+        Set u = CallNew InLock
+        mMutex.Enter
+        mMutex.Leave
+        u.Wait
+        t.Wait
+        ' a thread's modal form while Main waits, and Main's while a thread uses the form under it
+        Set t = CallNew Modal: t.Wait
+        Set t = CallNew WhileModal
+        FOther.CloseAt = 0
+        FOther.Show vbModal
+        t.Wait
+        If i Mod 50 = 0 Then Say "round " & i
+    Next
+    Unload FMain
+    Unload FOther
+End Sub
+
+' ---------------------------------------------------------------- 7: FormThreads hold: Main waits 6 seconds, and another program's window goes over the form
+
+Private Sub Hold()
+    Dim t As Thread, k As Long
+    Holding = True
+    FMain.Move 1500, 1500, 6000, 4500
+    FMain.Show
+    DoEvents
+    k = FMain.Paints
+    Set t = CallNew Sleeps
+    Shell App.Path & IIf(InStr(App.Path, "/") > 0, "/Cover", "\Cover.exe"), vbNormalNoFocus
+    t.Wait
+    Say "drawn " & (FMain.Paints - k) & " times during the wait"
+    Unload FMain
+End Sub
+
+Public Sub Sleeps()
+    Spend 3
+    FMain.Caption = "3 seconds"
+    ' the form is covered, uncovered and made larger by this thread too
+    FMain.WindowState = vbMinimized
+    FMain.WindowState = vbNormal
+    FMain.Width = 7000
+    Spend 3
 End Sub
 
 Sub Main()
     Dim t As Thread, u(1 To 6) As Thread, i As Long, n As Long, k As Long, x As Double
     Open "FormThreads.txt" For Output As #1
+    Close #1
     mMain = App.ThreadID
+    If Command$ = "repeat" Then Rounds: Say "rounds done, wrong " & mBad: Exit Sub
+    If Command$ = "hold" Then Hold: Exit Sub
+    mSpend = 0.1
     ' Main computes: the form is another thread's
     Set t = CallNew First
     Do Until mPhase = 1: Loop
@@ -222,11 +294,9 @@ Sub Main()
     FMain.Show
     Check "Load's thread", LoadThread, mMain
     Set t = CallNew Uses: t.Wait
-    Load FOther                  ' (without a form Main would stop being their thread)
     Set t = CallNew Uses2
     Do While t.Running: DoEvents: Loop
     t.Wait
-    Unload FOther
     Say "1 uses"
     For i = 1 To 6: Set u(i) = CallNew Makes: Next
     For i = 1 To 6: u(i).Wait: Next
@@ -287,6 +357,16 @@ Sub Main()
     Say "4 hammer"
     Unload FMain
     Check "Unload's thread", UnloadThread, mMain
+    ' Main has no form left, but is in DoEvents: a worker's form comes to its thread
+    For i = 1 To 20
+        Set t = CallNew OneForm
+        Do While t.Running: DoEvents: Loop
+        t.Wait
+    Next
+    Say "3 forms for Main in DoEvents"
+    ' Main has no form left and waits: a worker's form lives on another thread
+    Set t = CallNew First: t.Wait
+    Say "3 while Main waits"
     ' Main has no form left and computes
     mPhase = 0
     Set t = CallNew First
@@ -297,6 +377,13 @@ Sub Main()
     Check "Load's thread again", LoadThread, mMain
     Unload FMain
     CallNew Last
+End Sub
+
+Public Sub OneForm()
+    FOther.Show
+    Check "the form comes back to Main", LoadThread, mMain
+    FOther.Text1.Text = "x"
+    Unload FOther
 End Sub
 
 Public Sub Uses2()

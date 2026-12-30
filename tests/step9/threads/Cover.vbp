@@ -1,0 +1,4 @@
+Type=Exe
+Form=FCover.frm
+Startup="FCover"
+Name="Cover"

@@ -2344,7 +2344,7 @@ Public Function DoorOf(ByVal M As Long, ByVal Node As Long, ByRef Needs As Boole
     If Not mMod(M).IsLibrary Then Exit Function
     k = M
     Do
-        marks = mMod(k).NoteOf("", "carried")
+        marks = LCase$(mMod(k).NoteOf("", "carried"))
         If marks <> "" Then Exit Do
         If Not mMod(k).IsClass Then Exit Function
         k = mClassBase(k)

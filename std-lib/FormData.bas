@@ -723,6 +723,7 @@ End Sub
 ' A message was taken from the queue: also by DoEvents (Runtime.FormMessage; ObjDefault gives the thread's block first). Msg 0: DoEvents is done.
 Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As Long
     Dim k As Long
+    If ProjectCarried Then If Msg = 0 Then If GuiThread <> Win32.GetCurrentThreadId() Then CarryRest: Exit Function
     If GuiThread = Win32.GetCurrentThreadId() Then
         If Msg = 0 Then
             If DataProc <> 0 Then k = ComCall(DataProc, -1, 0, 3, 0)
