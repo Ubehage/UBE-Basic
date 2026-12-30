@@ -179,9 +179,11 @@ Public Sub AddText(ByVal Text As String)
     If LCase$(p(0)) <> "vb" Then If InStr(1, "|" & mTexts, "|" & Text & "|", vbTextCompare) = 0 Then mTexts = mTexts & Text & "|"
 End Sub
 
-' Text ("Library.Class") is one of them.
-Public Function HasText(ByVal Text As String) As Boolean
-    HasText = InStr(1, "|" & mTexts, "|" & Text & "|", vbTextCompare) > 0
+' The one of them that is Text but for its case, or "".
+Public Function TextLike(ByVal Text As String) As String
+    Dim k As Long
+    k = InStr(1, "|" & mTexts, "|" & Text & "|", vbTextCompare)
+    If k > 0 Then TextLike = Mid$(mTexts, k, Len(Text))
 End Function
 
 ' The controls on the program's forms: "|Library.Class|...".

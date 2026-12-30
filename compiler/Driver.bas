@@ -872,7 +872,12 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     For i = 0 To n - 1
         If Not mods(i).FormData Is Nothing Then TakeHosts Proj, mods(i)
     Next
-    If (Proj.RefCount > 0 Or Proj.HostCount > 0 Or mFar <> "" Or Not Server Is Nothing) And Diag.Count = 0 Then AddReferences Proj, mods, n, comp, Diag, Linux, Folder, ShowIn, Whole, Server
+    If (Proj.RefCount > 0 Or Proj.HostCount > 0 Or mFar <> "" Or Not Server Is Nothing) And Diag.Count = 0 Then
+        AddReferences Proj, mods, n, comp, Diag, Linux, Folder, ShowIn, Whole, Server
+    Else
+        mUsed.Folder = Folder
+        AddTexts mUsed, mods, n
+    End If
     If Diag.Count = 0 Then comp.CheckModuleNames Diag
     If Diag.Count = 0 Then comp.CollectDeclarations Diag
     If Diag.Count = 0 And Debugging Then comp.AddDeclareCalls
@@ -1186,6 +1191,18 @@ Private Sub TakeCopies(ByVal Proj As ProjectFile, ByVal Root As String, ByVal Li
     Next
 End Sub
 
+' The program's texts: Controls.Add("Library.Class", ...).
+Private Sub AddTexts(ByVal To1 As ComTypes, ByRef Mods() As SourceModule, ByVal Count As Long)
+    Dim i As Long, k As Long
+    For i = 0 To Count - 1
+        If Not Mods(i).IsLibrary Then
+            For k = 0 To Mods(i).TokCount - 1
+                If Mods(i).TokKind(k) = TK_STRING Then To1.AddText Mods(i).TokText(k)
+            Next
+        End If
+    Next
+End Sub
+
 ' Reads the type libraries of the project's Reference= lines and adds what the program uses of them to Comp as modules (ComTypes).
 ' ShowIn: a file that gets the source that was made for them.
 Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModule, ByVal Count As Long, ByVal Comp As Compilation, ByVal Diag As Diagnostics, _
@@ -1207,13 +1224,11 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
         ct.AddOwn Server
     End If
     If ct.Problems <> "" Then Say Left$(ct.Problems, Len(ct.Problems) - 1)
+    AddTexts ct, Mods, Count
     For i = 0 To Count - 1
         If Not Mods(i).IsLibrary Then
             For k = 0 To Mods(i).TokCount - 1
-                If Mods(i).TokKind(k) = TK_STRING Then
-                    ' (Controls.Add("Library.Class", ...))
-                    ct.AddText Mods(i).TokText(k)
-                ElseIf Mods(i).TokKind(k) = TK_IDENT Then
+                If Mods(i).TokKind(k) = TK_IDENT Then
                     ct.AddName Mods(i).TokText(k)
                     If k + 3 < Mods(i).TokCount Then
                         If LCase$(Mods(i).TokText(k)) = "implements" Then ct.AddImplements Mods(i).TokText(IIf(Mods(i).TokText(k + 2) = ".", k + 3, k + 1))
@@ -1246,7 +1261,7 @@ Private Function AnyControl(ByVal Late As String) As Boolean
         If Left$(p(i), 1) = ANY_CONTROL Then
             id = Mid$(p(i), 2)
             If id = "" Or mUsed Is Nothing Then AnyControl = True: Exit Function
-            If mUsed.ControlFile(id) = "" Or Not mUsed.HasText(id) Then AnyControl = True: Exit Function
+            If mUsed.ControlFile(mUsed.TextLike(id)) = "" Then AnyControl = True: Exit Function
         End If
     Next
 End Function
