@@ -1,6 +1,6 @@
 # code that is changed in break mode; the program is made with -edit
 start $prog
-patch $make $hereChanges.ube $prog -library $lib -edit e
+patch $make $here./Changes.ube $prog -library $lib -edit e
 # a module's procedure, one that the C library calls by its address, and one of a class
 change Changes.bas 46     Number = N + calls * 100
 change Changes.bas 38     Compare = Sgn(A - B) * Downwards

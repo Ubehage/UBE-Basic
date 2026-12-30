@@ -50,6 +50,7 @@ Public Property Get Font() As StdFont
     Set Font = Around().OwnFont
 End Property
 
+' The palette around the control is of screens with 256 colors: there is none.
 Public Property Get Palette() As StdPicture
     Set Palette = NoPicture()
 End Property

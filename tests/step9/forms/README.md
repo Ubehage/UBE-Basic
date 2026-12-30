@@ -26,3 +26,8 @@ caption, Enabled, the focus, Visible, Refresh and the space bar (Windows' own bu
 Hide, Unload, on Windows also SetForegroundWindow, SetActiveWindow and SetFocus of user32), and writes to `ActiveUse.txt` what Screen.ActiveForm and
 Screen.ActiveControl say in the next statement and after DoEvents, and which events came. `vb6.txt` is VB6's output, and UBE's on Windows is the same;
 `expected-linux.txt` is without the steps with user32. Start it from a console that is in front: Windows gives the focus to no other program.
+
+`gaps/Gaps.vbp` holds what VB6's type library has and is easily forgotten: Palette and PaletteMode (also as lines of a .frm and a .ctl), ContainerHwnd, `[_Default]`,
+members that only refuse, VB.Global, names of arguments, the texts of late errors, and `As New` variables passed before their first use. VB6 compiles the same source.
+`gaps/Paper.vbp` has the Palette lines of a .dob and a .pag (VB6 cannot compile a program with a document). They write `Gaps.txt` and `Paper.txt` and end by themselves; all
+lines are `ok`, in VB6 too, and the last one counts none wrong.

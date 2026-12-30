@@ -1,0 +1,90 @@
+== start
+click 1026 182 2
+wait 1000
+key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN
+key F9 F5
+wait 46000
+== edited
+key DOWN DOWN DOWN DOWN DOWN DOWN END LEFT
+type !
+wait 300
+key UP UP UP UP UP UP HOME
+key ENTER UP
+type s = s & "+"
+wait 500
+key DOWN DOWN
+wait 1200
+== next
+key F5
+wait 24000
+== immediate
+click 147 581
+wait 300
+click 300 640
+type ? Part(9), s
+key ENTER
+wait 2500
+== inplace
+click 700 470
+key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN END
+type ; "x"
+key F8
+wait 24000
+== leave
+click 700 470
+key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN END
+type  * 5
+key DOWN
+wait 800
+== back
+key ESC
+wait 1500
+== refused
+key C-HOME DOWN DOWN DOWN RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DEL
+type 4
+key F5
+wait 24000
+== without
+key A-g
+wait 2500
+== again
+click 700 470
+key C-z
+wait 800
+== cancelled
+key F5
+wait 3000
+key C-BREAK
+wait 1000
+== form
+click 97 96
+wait 1000
+click 205 183
+key DEL
+wait 1000
+== local
+key ESC
+wait 500
+click 257 96
+wait 500
+key C-HOME DOWN DOWN DOWN RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT RIGHT DEL
+type 3
+key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN END ENTER
+type t = t & "x"
+key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN END ENTER
+type dim t as string
+key DOWN
+wait 1500
+== step
+key F8
+wait 24000
+== mistake
+key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN END
+type  & zz
+key F5
+wait 24000
+== ended
+key A-r
+wait 400
+key e
+wait 2500

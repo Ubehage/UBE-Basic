@@ -276,8 +276,8 @@ Private Sub SkipHeader()
                 End If
                 If mModule.IsLibrary And UCase$(lineText) Like "ATTRIBUTE VB_EXT_KEY = ""*"", ""*""" Then
                     ' (what std-lib's class says about its properties: Compilation.Refuses)
-                    parts = Split(LCase$(lineText), """")
-                    mModule.AddNote "", parts(1), parts(3)
+                    parts = Split(lineText, """")
+                    mModule.AddNote "", LCase$(parts(1)), parts(3)
                 End If
                 If InStr(lineText, "=") > 0 Then WarnAttribute mDiag, mModule, mModule.FileLine(mLine), Trim$(Mid$(lineText, 11, InStr(lineText, "=") - 11))
             End Select

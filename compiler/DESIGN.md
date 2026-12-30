@@ -981,11 +981,15 @@ m132), in std-lib's `Late.bas`.
   text and source of the error, and VbLet without a value is 449 (446).
 - **A member used in a way it does not have** (a Get of a method, a call of a property, a Set without one): 438 for the library's classes, 450 for
   the program's, as in VB6 (vb6-lang's m184). `LF_LIBRARY` in the table says whose it is. A required argument left out stays 449 there too (VB6: 450).
+- **Names that VB6's library lets be unknown** (vb6-lang's m186): `Form`, `MDIForm`, `Control`, `VBControlExtender`, `AmbientProperties`, `Collection`,
+  `ErrObject`, `StdFont` and `StdPicture` (CodeGen.IsOpen): a member that they do not have is looked for when the program runs, else error 438. So are the hidden
+  `AddItem`, `RemoveItem` and `Clear` of every control (IsForAll). `o.[_Default]` is the default member (Compilation.FindSlotFor), `VB.Global.X` is `VB.X`.
 - **Read-only properties of forms, controls, App, Screen and Printer** (vb6-lang's m185): 383, or 382 for one that only the design sets; one that gives an
   object passes a Let on to that object. Read: 393 or 394 for what only the form file knows (`Timer.Left`, `ClientHeight`); 385 without its index.
   A std-lib class says which with `Attribute VB_Ext_KEY = "Fixed", "Name Name ..."` (382, 393) and `"Unread"` (383, 394); the first also marks it and
-  what extends it as such a class. `CodeGen.AddRefusals` puts one shared record per error (`Refusal`, without an adapter) where the use would be, so
-  a program does not grow by the number of properties. Differs from VB6 on purpose: `LinkMode` of a form and `Shortcut` of a menu can be set.
+  what extends it as such a class. `CodeGen.AddRefusals` puts one record per error and name (`Refusal`, without an adapter) where the use would be, only for the
+  names that the program calls late. Differs from VB6 on purpose: `LinkMode` of a form and `Shortcut` of a menu can be set.
+  The record of such a use holds the property's name, for VB6's message ("'hWnd' property is read-only"); CallByName gives the general text, as VB6.
   Not the same: `x.Parent = value` is 438 or 450 (13), `Forms.Count = 1` 438 (380), an argument for a property without index 382, 383 or 451 (385).
 - **A Let of an object by name** gives the member the object when its Let takes one (`LF_OBJECT`: `Image1.Picture = p`, a Variant of a class of the
   program), and else the value of its default member (`LetsObject`, `InvokeValue`). Another program's object gets the object, as from VB6.
@@ -2611,6 +2615,8 @@ version calls the form (block `dbg.over`) and then leaves through its own exit, 
 - *Where it goes on.* The IDE says how the lines moved: `-moved file`, a line for each changed file, `path<tab>from-to>new ...` (a `to` of 0: to the end of the
   file; a file that is not named has not moved). The compiler makes from it, for each statement of the old version, the statement where the new one goes on
   (`PatchMaker.StatementMap`). A changed line runs with its new text; for a deleted one the next statement counts, or the end of the procedure. Without `-moved` a changed procedure that is running asks.
+- *Paths.* A program made with `-edit` has the full paths of its modules in it, and the folder keeps them (`0/paths.txt`): however the project's path is written for the
+  patch (`./`, `/` or `\`, another folder to start from, on Windows other capitals), it is the same program (`Driver.OneSpelling`). `-texts` and `-moved` find their files in the same way (`PathKey`).
 - *When.* The procedure that stopped changes over at once. A caller is in the middle of a line: it ends that line in the old code, and its next statement
   changes over. For that its bytes in the debugger's map are set, so there is no new test in the code. Lines that were added right after the caller's line are run as well.
   The same goes for the procedures of other threads: each thread changes over its own frames, the one that takes the patch only reads them.

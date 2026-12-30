@@ -14,7 +14,7 @@ Option Explicit
 Inherits Form
 Hides NegotiateMenus
 Hides AutoRedraw BorderStyle ClipControls ControlBox CurrentX CurrentY DrawMode DrawStyle DrawWidth FillColor FillStyle Font FontBold FontItalic
-Hides FontName FontSize FontStrikethru FontTransparent FontUnderline ForeColor HasDC hDC Image KeyPreview MaxButton MDIChild MinButton PaletteMode
+Hides FontName FontSize FontStrikethru FontTransparent FontUnderline ForeColor HasDC hDC Image KeyPreview MaxButton MDIChild MinButton Palette PaletteMode
 Hides ScaleLeft ScaleMode ScaleTop ScaleX ScaleY Scale ShowInTaskbar WhatsThisButton Circle Cls Line PaintPicture Point [@Print] PrintForm PSet Refresh
 Hides TextHeight TextWidth GotFocus LostFocus KeyDown KeyPress KeyUp Paint
 

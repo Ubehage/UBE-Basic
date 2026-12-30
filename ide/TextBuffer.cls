@@ -56,6 +56,17 @@ Private mSavedAt As Long           ' mNow when it was saved; -1: that state cann
 Private mGroup As Long
 Private mDepth As Long
 Private mTyping As Boolean         ' the last step was typing: the next letter joins it
+' The text as the program that runs has it (ide/DESIGN.md "Changing code in break mode"). Keep takes it.
+Private mWas() As Long             ' of each of mPool: the line that it was there, from 1; 0: it is new
+Private mKeeps As Boolean
+Private mKeptHead As String
+Private mKept() As String          ' its lines, what hangs on them, and where the file had them
+Private mKeptNotes() As String
+Private mKeptAt() As Long
+Private mKeptCount As Long
+Private mKeptVersion As Long
+Private mNowAt() As Long           ' Match: where each of its lines is now, -1: nowhere; as of the version
+Private mMatched As Long
 
 Private Function NextLine() As String
     NextLine = ChrW$(&HFDD0)       ' (no letter of any text)
@@ -63,7 +74,7 @@ End Function
 
 Private Sub Class_Initialize()
     ReDim mNotes(0 To 63): ReDim mPlaceAt(0 To 7): ReDim mPlaceOf(0 To 7): mPlaced = -1
-    ReDim mPool(0 To 63): ReDim mEnds(0 To 63): ReDim mMarks(0 To 63): ReDim mFree(0 To 63): ReDim mAt(0 To 63)
+    ReDim mPool(0 To 63): ReDim mEnds(0 To 63): ReDim mMarks(0 To 63): ReDim mWas(0 To 63): ReDim mFree(0 To 63): ReDim mAt(0 To 63)
     ReDim mSteps(0 To 63)
     mEnd = vbCrLf
     mCount = 1
@@ -100,13 +111,14 @@ Private Function NewLine(ByVal Text As String, ByVal Ending As String) As Long
         mFreeCount = mFreeCount - 1
         NewLine = mFree(mFreeCount)
     Else
-        If mUsed > UBound(mPool) Then ReDim Preserve mPool(0 To 2 * mUsed): ReDim Preserve mEnds(0 To 2 * mUsed): ReDim Preserve mMarks(0 To 2 * mUsed): ReDim Preserve mNotes(0 To 2 * mUsed)
+        If mUsed > UBound(mPool) Then ReDim Preserve mPool(0 To 2 * mUsed): ReDim Preserve mEnds(0 To 2 * mUsed): ReDim Preserve mMarks(0 To 2 * mUsed): ReDim Preserve mNotes(0 To 2 * mUsed): ReDim Preserve mWas(0 To 2 * mUsed)
         NewLine = mUsed
         mUsed = mUsed + 1
     End If
     mPool(NewLine) = Text
     mEnds(NewLine) = Ending
     mMarks(NewLine) = 0
+    mWas(NewLine) = 0
     mNotes(NewLine) = ""
 End Function
 
@@ -121,6 +133,7 @@ End Sub
 Public Sub Take(ByVal Text As String)
     Dim a As Long, p As Long, q As Long, n As Long, ending As String, crs As Long, lfs As Long, s As String, hidden As Boolean
     mUsed = 0: mCount = 0: mFreeCount = 0
+    mKeeps = False
     mStepCount = 0: mNow = 0: mSavedAt = 0: mTyping = False
     a = 1
     n = Len(Text)
@@ -468,6 +481,10 @@ Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal
     n = UBound(rows)
     old = L2 - L1
     shift = n - old
+    If old > 0 And n = 0 And Trim$(front & Text) = "" Then
+        ' (only the lines before the last one go: that one stays what it was)
+        mMarks(mAt(L1)) = mMarks(mAt(L2)): mWas(mAt(L1)) = mWas(mAt(L2))
+    End If
     If mCount + shift > UBound(mAt) Then ReDim Preserve mAt(0 To 2 * (mCount + shift))
     For k = L1 + 1 To L2
         DropLine mAt(k)
@@ -489,8 +506,11 @@ Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal
         mAt(L1 + k) = NewLine(rows(k), mEnd)
     Next
     If n > 0 Then
-        ' a whole line put in before it pushes the line down, with its marks
-        If C1 = 0 And old = 0 And rows(n) = "" And mMarks(mAt(L1)) <> 0 Then mMarks(mAt(L1 + n)) = mMarks(mAt(L1)): mMarks(mAt(L1)) = 0
+        ' whole lines put in before it push the line down, with its marks
+        If Trim$(front) = "" And old = 0 And Trim$(rows(n)) = "" And Trim$(rear) <> "" Then
+            mMarks(mAt(L1 + n)) = mMarks(mAt(L1)): mMarks(mAt(L1)) = 0
+            mWas(mAt(L1 + n)) = mWas(mAt(L1)): mWas(mAt(L1)) = 0
+        End If
     End If
     mPool(mAt(L1)) = front & rows(0)
     If n > 0 Or old > 0 Then mEnds(mAt(L1)) = mEnd
@@ -499,6 +519,263 @@ Private Sub DoChange(ByVal L1 As Long, ByVal C1 As Long, ByVal L2 As Long, ByVal
     If HidesNotes Then PutNotes L1, n, NotesText
     mVersion = mVersion + 1
     RaiseEvent Changed(L1, old + 1, n + 1)
+End Sub
+
+' ---------------------------------------------------------------- the text that the running program has
+
+Private Function Most(ByVal A As Long, ByVal B As Long) As Long
+    If A > B Then Most = A Else Most = B
+End Function
+
+' The program has the text as it is now.
+Public Sub Keep()
+    Dim k As Long, n As Long, inFile As Long
+    Place
+    mKeeps = True
+    mKeptHead = Head: mKeptCount = mCount: mKeptVersion = mVersion: mMatched = -1
+    ReDim mKept(0 To mCount): ReDim mKeptNotes(0 To mCount): ReDim mKeptAt(0 To mCount)
+    inFile = HeadLines
+    For k = 0 To mCount - 1
+        inFile = inFile + 1
+        mWas(mAt(k)) = k + 1
+        mKept(k) = mPool(mAt(k))
+        mKeptAt(k) = inFile
+        If n < mPlaces Then If mPlaceAt(n) = k Then mKeptNotes(k) = Notes(k): inFile = inFile + mPlaceOf(n): n = n + 1
+    Next
+End Sub
+
+' It is another text than the program has.
+Public Property Get IsOther() As Boolean
+    Dim k As Long
+    If Not mKeeps Then Exit Property
+    If mVersion = mKeptVersion And Head = mKeptHead Then Exit Property
+    IsOther = True
+    If mCount <> mKeptCount Or Head <> mKeptHead Then Exit Property
+    Place
+    For k = 0 To mCount - 1
+        If mPool(mAt(k)) <> mKept(k) Then Exit Property
+        If mNotes(mAt(k)) <> "" Or mKeptNotes(k) <> "" Then If NotesHere(k) <> mKeptNotes(k) Then Exit Property
+    Next
+    IsOther = False
+End Property
+
+Private Function NotesHere(ByVal L As Long) As String
+    Dim n As Long
+    For n = 0 To mPlaces - 1
+        If mPlaceAt(n) = L Then NotesHere = Notes(L): Exit Function
+    Next
+End Function
+
+' Finds where each line of that text is now. A line that was edited is the same line; one that went and came back (Undo, or cut and pasted) is
+' found by its text.
+Private Sub Match()
+    Dim k As Long, a As Long, b As Long, isTaken() As Boolean
+    If mMatched = mVersion Then Exit Sub
+    mMatched = mVersion
+    ReDim mNowAt(0 To mKeptCount): ReDim isTaken(0 To mCount)
+    For k = 0 To mKeptCount - 1
+        mNowAt(k) = -1
+    Next
+    For k = 0 To mCount - 1
+        If mWas(mAt(k)) > 0 Then mNowAt(mWas(mAt(k)) - 1) = k: isTaken(k) = True
+    Next
+    ' between two lines that are known
+    a = -1: b = -1
+    For k = 0 To mKeptCount
+        If k = mKeptCount Then
+            MatchGap a + 1, k - 1, b + 1, mCount - 1, isTaken
+        ElseIf mNowAt(k) > b Then
+            ' (what MatchGap found lies before k)
+            If k > a + 1 And mNowAt(k) > b + 1 Then MatchGap a + 1, k - 1, b + 1, mNowAt(k) - 1, isTaken
+            a = k: b = mNowAt(k)
+        End If
+    Next
+    MatchMoved isTaken
+End Sub
+
+' The lines A1 to A2 that were there, and B1 to B2 that are new: the most of them with the same text, in the same order.
+Private Sub MatchGap(ByVal A1 As Long, ByVal A2 As Long, ByVal B1 As Long, ByVal B2 As Long, IsTaken() As Boolean)
+    Dim n As Long, m As Long, i As Long, j As Long, t() As Long
+    n = A2 - A1 + 1: m = B2 - B1 + 1
+    If n <= 0 Or m <= 0 Then Exit Sub
+    If CDbl(n) * m > 1000000 Then
+        ' (too many to compare each with each)
+        j = B1
+        For i = A1 To A2
+            If j <= B2 Then If SameLine(i, j) Then mNowAt(i) = j: IsTaken(j) = True: j = j + 1
+        Next
+        Exit Sub
+    End If
+    ReDim t(0 To n, 0 To m)
+    For i = n - 1 To 0 Step -1
+        For j = m - 1 To 0 Step -1
+            If SameLine(A1 + i, B1 + j) Then
+                t(i, j) = t(i + 1, j + 1) + 1
+            Else
+                t(i, j) = Most(t(i + 1, j), t(i, j + 1))
+            End If
+        Next
+    Next
+    i = 0: j = 0
+    Do While i < n And j < m
+        If SameLine(A1 + i, B1 + j) Then
+            mNowAt(A1 + i) = B1 + j: IsTaken(B1 + j) = True
+            i = i + 1: j = j + 1
+        ElseIf t(i + 1, j) >= t(i, j + 1) Then
+            i = i + 1
+        Else
+            j = j + 1
+        End If
+    Loop
+End Sub
+
+Private Function SameLine(ByVal Was As Long, ByVal Now As Long) As Boolean
+    Dim s As String
+    s = Trim$(mKept(Was))
+    If s <> "" Then SameLine = (s = Trim$(mPool(mAt(Now))))
+End Function
+
+' Lines that were moved to another place: from each that is nowhere, the longest row of the same lines among the new ones, two at least.
+Private Sub MatchMoved(IsTaken() As Boolean)
+    Dim i As Long, j As Long, n As Long, best As Long, at As Long, tries As Long
+    Do While i < mKeptCount
+        best = 1
+        If mNowAt(i) < 0 And Trim$(mKept(i)) <> "" And tries < 3000 Then
+            tries = tries + 1
+            at = -1
+            For j = 0 To mCount - 1
+                If Not IsTaken(j) Then
+                    If SameLine(i, j) Then
+                        n = 1
+                        Do While i + n < mKeptCount And j + n < mCount
+                            If mNowAt(i + n) >= 0 Or IsTaken(j + n) Then Exit Do
+                            If Trim$(mKept(i + n)) <> Trim$(mPool(mAt(j + n))) Then Exit Do
+                            n = n + 1
+                        Loop
+                        If n > best Then best = n: at = j
+                    End If
+                End If
+            Next
+            If at >= 0 Then
+                For n = 0 To best - 1
+                    mNowAt(i + n) = at + n: IsTaken(at + n) = True
+                Next
+            End If
+        End If
+        i = i + best
+    Loop
+End Sub
+
+' For the compiler's -moved: "from-to>new ...", as the file counts. "": every line is where it was.
+Public Function Moves() As String
+    Dim k As Long, first As Long, n As Long, inFile As Long, j As Long, at() As Long, isSame As Boolean
+    If Not mKeeps Then Exit Function
+    Match
+    Place
+    ReDim at(0 To mCount)
+    inFile = HeadLines
+    For k = 0 To mCount - 1
+        inFile = inFile + 1
+        at(k) = inFile
+        If n < mPlaces Then If mPlaceAt(n) = k Then inFile = inFile + mPlaceOf(n): n = n + 1
+    Next
+    isSame = True
+    k = 0
+    Do While k < mKeptCount
+        If mNowAt(k) < 0 Then
+            isSame = False
+            k = k + 1
+        Else
+            first = k
+            If at(mNowAt(k)) <> mKeptAt(k) Then isSame = False
+            Do
+                k = k + 1
+                If k >= mKeptCount Then Exit Do
+                If mNowAt(k) <> mNowAt(first) + k - first Then Exit Do
+                j = mKeptAt(k) - mKeptAt(first)
+                If j <> at(mNowAt(k)) - at(mNowAt(first)) Then Exit Do
+            Loop
+            Moves = Moves & mKeptAt(first) & "-" & mKeptAt(k - 1) & ">" & at(mNowAt(first)) & " "
+        End If
+    Loop
+    If isSame Then Moves = "" Else If Moves = "" Then Moves = "1-1>0 "
+End Function
+
+' The line that was line InFile of the file that the program has; when it is gone, the one after it.
+Public Function LineShown(ByVal InFile As Long) As Long
+    Dim k As Long
+    If Not mKeeps Then LineShown = LineAt(InFile): Exit Function
+    If mVersion = mKeptVersion Then LineShown = LineAt(InFile): Exit Function
+    Match
+    For k = 0 To mKeptCount - 1
+        If k = mKeptCount - 1 Then Exit For
+        If mKeptAt(k + 1) > InFile Then Exit For
+    Next
+    Do While k < mKeptCount - 1
+        If mNowAt(k) >= 0 Then Exit Do
+        k = k + 1
+    Loop
+    LineShown = mNowAt(k)
+    If LineShown < 0 Then LineShown = mCount - 1
+End Function
+
+' And back: the line of that file; 0: it is new.
+Public Function LineThere(ByVal L As Long) As Long
+    Dim k As Long
+    If Not mKeeps Then LineThere = FileLine(L): Exit Function
+    Match
+    For k = 0 To mKeptCount - 1
+        If mNowAt(k) = L Then LineThere = mKeptAt(k): Exit Function
+    Next
+End Function
+
+' The lines of the text that the program has, L from 0, and which of them line L of now was (-1: it is new).
+Public Property Get KeptCount() As Long
+    If mKeeps Then KeptCount = mKeptCount
+End Property
+
+Public Property Get KeptItem(ByVal L As Long) As String
+    KeptItem = mKept(L)
+End Property
+
+' The text that the program has is here again; one step for Undo, which brings the changes back.
+Public Sub PutKeptBack()
+    Dim a As Long, z As Long, k As Long, s As String
+    If Not IsOther Then Exit Sub
+    ' the lines at the beginning and at the end that are the same stay
+    Do While a < mCount - 1 And a < mKeptCount - 1
+        If mPool(mAt(a)) <> mKept(a) Or NotesHere(a) <> mKeptNotes(a) Then Exit Do
+        a = a + 1
+    Loop
+    Do While z < mCount - 1 - a And z < mKeptCount - 1 - a
+        If mPool(mAt(mCount - 1 - z)) <> mKept(mKeptCount - 1 - z) Or NotesHere(mCount - 1 - z) <> mKeptNotes(mKeptCount - 1 - z) Then Exit Do
+        z = z + 1
+    Loop
+    ' (hidden lines come in only with a line after them)
+    If z > 0 And mKeptNotes(mKeptCount - 1 - z) <> "" Then z = z - 1
+    For k = a To mKeptCount - 1 - z
+        s = s & mKept(k)
+        If k < mKeptCount - 1 - z Then
+            s = s & vbCrLf & mKeptNotes(k)
+            If mKeptNotes(k) <> "" And Right$(mKeptNotes(k), 1) <> vbLf Then s = s & vbCrLf
+        End If
+    Next
+    mTyping = False
+    BeginGroup
+    Change a, 0, mCount - 1 - z, Len(Item(mCount - 1 - z)), s
+    EndGroup
+    If Not IsOther Then Keep
+End Sub
+
+' For taking one edit back: Undo until as many steps are left.
+Public Property Get StepsDone() As Long
+    StepsDone = mNow
+End Property
+
+Public Sub UndoTo(ByVal Steps As Long, ByRef L As Long, ByRef C As Long)
+    Do While mNow > Steps
+        If Not Undo(L, C) Then Exit Do
+    Loop
 End Sub
 
 Public Property Get CanUndo() As Boolean
