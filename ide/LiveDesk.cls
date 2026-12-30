@@ -59,6 +59,11 @@ Public Property Get Runs() As Boolean
     If Not mLink Is Nothing Then Runs = mLink.Runs
 End Property
 
+' Why the project's own controls are not there, "" when they are.
+Public Property Get Missing() As String
+    If mLevel = 2 Then Missing = mProblem
+End Property
+
 ' There is something to wait for: the main window looks more often.
 Public Property Get Waits() As Boolean
     Waits = mOweCount > 0 Or mJob.Runs

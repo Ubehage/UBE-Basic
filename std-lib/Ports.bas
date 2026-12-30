@@ -260,6 +260,10 @@ Public Function PortInfo(ByVal This As LongLong, ByVal Out As LongLong) As Long
     If MemLongLong(Out + 8) = 0 Then PortInfo = E_OUTOFMEMORY: Exit Function
     MemCopy MemLongLong(Out + 8), StrPtr(s), LenB(s)
     MemLong(Out + 16) = c.PixelsWide: MemLong(Out + 20) = c.PixelsHigh
+    If page.HelpContextID = 0 Or App.HelpFile = "" Then Exit Function
+    s = App.HelpFile & vbNullChar
+    MemLongLong(Out + 32) = OleRoom(LenB(s))
+    If MemLongLong(Out + 32) <> 0 Then MemCopy MemLongLong(Out + 32), StrPtr(s), LenB(s): MemLong(Out + 40) = page.HelpContextID
 End Function
 
 ' The controls that are selected; none: the page lets them go.
@@ -319,7 +323,14 @@ Failed:
 End Function
 
 Public Function PortHelp(ByVal This As LongLong, ByVal Folder As LongLong) As Long
-    PortHelp = E_NOTIMPL
+    Dim page As PropertyPage
+    Set page = PageIn(This)
+    If page.HelpContextID = 0 Or App.HelpFile = "" Then PortHelp = E_NOTIMPL: Exit Function
+    On Error GoTo Failed
+    OtherWindows.ShowHelp page.Handle, App.HelpFile, page.HelpContextID
+    Exit Function
+Failed:
+    PortHelp = ComTell(0, 0)
 End Function
 
 Public Function PortKey(ByVal This As LongLong, ByVal Msg As LongLong) As Long

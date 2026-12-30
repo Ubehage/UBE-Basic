@@ -5,6 +5,7 @@ Begin VB.PropertyPage DialPage
    ClientLeft      =   0
    ClientTop       =   0
    ClientWidth     =   4500
+   HelpContextID   =   200000
    PaletteMode     =   0  'Halftone
    ScaleHeight     =   1800
    ScaleWidth      =   4500

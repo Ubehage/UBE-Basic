@@ -56,6 +56,11 @@ Public Sub PickTheme(ByVal Dark As Boolean)
     End If
 End Sub
 
+' For the dialog with property pages (std-lib/PagesDark.bas); "" in the light theme.
+Public Function PageColors() As String
+    If IsDark Then PageColors = cPaper & "|" & cInk & "|" & cEdge & "|" & cFace & "|" & cNavy
+End Function
+
 ' The strokes of an icon on a field of 18 by 18: l line, b box, f filled box, c circle, d disc, t triangle to the right (x, y1, y2),
 ' # what follows in another colour (0 the text's, 1 green, 2 blue, 3 red, 4 yellow, 5 grey).
 Public Function IconOf(ByVal Name As String) As String

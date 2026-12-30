@@ -1,0 +1,9 @@
+Type=Exe
+Module=HelpMain; HelpMain.bas
+Module=Checks; Checks.bas
+Module=DialLog; DialLog.bas
+Form=HelpForm.frm
+UserControl=Dial.ctl
+PropertyPage=DialPage.pag
+Startup="Sub Main"
+Name="HelpPages"

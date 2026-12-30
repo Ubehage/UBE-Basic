@@ -118,6 +118,7 @@ public class PageUse
         PageInfo info = new PageInfo(); info.Size = Marshal.SizeOf(info);
         Check("SetPageSite, GetPageInfo", p.SetPageSite(s) + " " + p.GetPageInfo(ref info), "0 0");
         Check("title and size", Marshal.PtrToStringUni(info.Title) + " " + info.W + "x" + info.H, "Dial 300x120");
+        Check("its help", Marshal.PtrToStringUni(info.Help) + " " + info.Topic, "Dial.chm 200000");
         Check("SetObjects", p.SetObjects(1, new[] { dial }) + " " + Notes(dial) + " " + p.IsPageDirty() + " " + s.Told, "0 Selection1 1 ");
         Rect r = new Rect(); r.L = 10; r.T = 60; r.R = 310; r.B = 180;
         Check("Activate, Show", p.Activate(f.Handle, ref r, 0) + " " + p.Show(5), "0 0");

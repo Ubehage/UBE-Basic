@@ -47,6 +47,10 @@ tips (all drawn by itself, so the keyboard stays where it is). `CodeText` splits
 cursor leaves it: keywords and known names get their case, operators their blanks. Tidying never touches texts, comments and the indentation,
 and keeps blanks that align `As` and comments.
 
+**Input methods.** `CodeBox` shows the text that is being composed in its line, underlined, and moves the rest of the line; a selection goes when the composing begins, as in a text box.
+What comes of it arrives as keys, so lists and undo work as with typed text. `KeyAscii` holds no letter above 32767 (Korean, some Chinese) and no emoji: those are taken from
+`WindowMessage` (WM_CHAR).
+
 ## Definitions, and the library
 
 Shift+F2 (VB6's "Definition", also in the editor's menu) goes to where the name at the cursor is declared, and Ctrl+Shift+F2 back ("Last Position").
@@ -182,6 +186,7 @@ the user's work. The price was measured before it was chosen (below).
   pictures by themselves. A size that a newer one has overtaken is skipped.
 - **Values.** The control writes itself with its own `WriteProperties`, and those lines go into the form's file; undo puts the old lines back and the control is made again from them. A value
   that the control refuses gives its message, and nothing changes. `CodeModel.SheetOf` tells Properties which properties there are, their kinds and lists, from the code.
+- **Property pages** open in the process of the control, in the colours of the IDE (`Theme.PageColors`). A page that the project wrote itself keeps its own.
 - **When a control fails.** An error that nobody handled, a fault, or ten seconds without an answer end the process. The shared memory says whose turn it was: that control is shown as a box until its code or
   its properties change, a second failure in the same class takes the class, and all others are started again. The status line names the control and the error. After four ends without anyone to blame no control
   is shown live until the code changes.
@@ -266,6 +271,9 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 - A file is saved to a new file beside it first, which then takes its place.
 - Every four seconds the texts that are not saved are written to a folder of the user's settings. When the IDE starts and finds some there, it asks
   whether to open them. Saving or a normal end removes them.
+- When the IDE is ended by force, the program that runs, the live controls and a compile (with LLVM's tools) end with it. What they left on the disk is
+  removed when the IDE starts the next time (`IdeFiles.SweepLeftovers`, `DebugPort.PortSweep`): only folders and files whose name has the number of
+  a process that no longer runs, never the texts that were not saved.
 - Every event of the windows has a guard: an error in the IDE itself goes to `Oops`, which keeps the texts, says once what happened, and goes on.
 
 ## The stopped program and the focus

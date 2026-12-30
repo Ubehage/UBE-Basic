@@ -224,6 +224,7 @@ Internal=LiveSpot
 Class=LiveBag; LiveBag.cls
 Internal=LiveBag
 Module=LiveView; LiveView.bas
+Module=PagesDark; PagesDark.bas
 Class=PropertyBag; PropertyBag.cls
 Class=ContainedControls; ContainedControls.cls
 Class=ParentControls; ParentControls.cls

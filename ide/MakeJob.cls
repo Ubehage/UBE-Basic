@@ -7,7 +7,7 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
-' The compiler in a process of its own: the IDE starts itself (ide/DESIGN.md "One program").
+' The compiler in a process of its own: the IDE starts itself (ide/DESIGN.md "One program"). It ends with the IDE, also when that is ended by force.
 Option Explicit
 
 Public Purpose As String           ' of its folder's name: "make"
@@ -32,7 +32,7 @@ Public Function Begin(ByVal From As Session, ByVal Project As ProjectDoc, ByVal 
     If texts <> "" Then args = args & " -texts """ & texts & """"
     exe = JoinPath(App.Path, App.EXEName)
     If PathSeparator() = "\" And LCase$(Right$(exe, 4)) <> ".exe" Then exe = exe & ".exe"
-    mProcess = PortStart(exe, args, FolderPart(Project.PlaceForCompiler), "", id)
+    mProcess = PortStart(exe, args, FolderPart(Project.PlaceForCompiler), "", id, True)
     If mProcess = 0 Then Begin = exe & " cannot be started"
     Exit Function
 Failed:
@@ -56,7 +56,7 @@ Public Function Done(ByRef Said As String, ByRef Code As Long) As Boolean
     Done = True
 End Function
 
-' The user does not want to wait.
+' The user does not want to wait. (What the compiler has started itself ends soon; its folder goes in Tidy.)
 Public Sub Cancel()
     Dim s As String, enc As Long
     If mProcess = 0 Then Exit Sub
@@ -65,7 +65,7 @@ Public Sub Cancel()
     mProcess = 0
     On Error Resume Next
     s = LoadText(JoinPath(mFolder, "log.txt"), enc)
-    If Left$(s, 5) = "work " Then mLeft = Replace(Left$(s, InStr(s & vbLf, vbLf) - 1), vbCr, ""): mLeft = Mid$(mLeft, 6)
+    mLeft = WorkOf(s)
     RemoveFolder mFolder
 End Sub
 

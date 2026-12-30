@@ -7,6 +7,7 @@ programs send keys and move the mouse, so they belong on a test machine: leave i
     ubec UbeDials.vbp UbeDials.ocx
     ubec Hosted.vbp Hosted.exe
     ubec FarPages.vbp FarPages.exe
+    ubec HelpPages.vbp HelpPages.exe
     csc -platform:x64 -r:System.Windows.Forms.dll -r:System.Drawing.dll PageUse.cs
 
 `Hosted` is compiled with `UbeDials.ocx` in this folder, and runs with it beside the program. On Linux: `-target linux`, with `UbeDials.so`.
@@ -18,7 +19,8 @@ found to a text file with its name; with `slow` after the name, `Pages`, `Hosted
 | `Pages` | the control inside the program: `ShowPropertyPages`, Apply, OK, Cancel, changing tabs, all standard pages, loading a picture, a control without pages (error 438) | 9 good, 0 wrong, on both systems |
 | `InParts` | the same inside a component: `PagesDll.vbp` made as `Pages.dll` or `PagesExe.vbp` as `Pages.exe` (after `/regserver`), on Linux `Pages.so`, beside it | 9 good, 0 wrong in `InParts.txt` |
 | `Hosted` | the control from `UbeDials` on a form, with the mouse: tabs, a color, Cancel, and that the form waits meanwhile | 6 good, 0 wrong, on both systems |
-| `PageUse` | Windows only: the pages used by .NET through IPropertyPage2, ISpecifyPropertyPages and IPerPropertyBrowsing, the "Properties" verb, and Windows' own dialog (OleCreatePropertyFrame) | 26 good, 0 wrong |
+| `PageUse` | Windows only: the pages used by .NET through IPropertyPage2, ISpecifyPropertyPages and IPerPropertyBrowsing, the "Properties" verb, and Windows' own dialog (OleCreatePropertyFrame), and the help a page names | 27 good, 0 wrong |
+| `HelpPages <help file>` | the Help button of the dialog and F1, with keys. Windows: `C:\Windows\Help\CMDLG98.CHM` has the page's topic, 200000. Linux: any file | the help comes up twice, and `HelpPages.txt` ends with "closed: True" |
 | `FarPages` | Windows only: the pages that belong to Media Player | 2 good, 0 wrong |
 
 The last tab of `Dial.ctl`, StandardDataFormat, has an empty list, as the control has no property for a data format; that page is tested in
