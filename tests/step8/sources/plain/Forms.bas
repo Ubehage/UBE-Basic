@@ -1,5 +1,6 @@
 Attribute VB_Name = "FormsMain"
-' A form in a program that has nothing else of COM: with TAP it gets a control of another library, else its text box shows the records of a class.
+' A form in a program that has nothing else of COM: with TAP it gets a control of another library (TAP = 2: whose name is known only when it runs),
+' else its text box shows the records of a class.
 Option Explicit
 Private mGood As Long, mWrong As Long
 
@@ -7,22 +8,34 @@ Private Sub Check(ByVal What As String, ByVal Found As String, ByVal Expected As
     If Found = Expected Then mGood = mGood + 1 Else mWrong = mWrong + 1: Console.WriteLine "WRONG " & What & ": " & Found & ", not " & Expected
 End Sub
 
-Private Function Added(ByVal ProgID As String) As Long
+#If TAP Then
+Private Function NoSuch() As Long
     On Error Resume Next
-    Pair.Controls.Add ProgID, "Other1"
-    Added = Err.Number
+    Pair.Controls.Add "VB.NoSuch", "Other1"
+    NoSuch = Err.Number
 End Function
+
+Private Function NewTap() As Control
+#If TAP = 2 Then
+    Set NewTap = Pair.Controls.Add(Join(Array("UbeGive", "Tap"), "."), "Tap1")
+#Else
+    Set NewTap = Pair.Controls.Add("UbeGive.Tap", "Tap1")
+#End If
+End Function
+#End If
 
 Sub Main()
     Console.Show
 #If TAP Then
     Dim c As Control
-    Check "no such control", CStr(Added("No.Such")), "711"
-    Set c = Pair.Controls.Add("UbeGive.Tap", "Tap1")
+    Check "no such control", CStr(NoSuch()), "711"
+    Set c = NewTap()
     c.Move 120, 600, 3000, 240
     c.Visible = True
     Check "its type", TypeName(c), "Tap"
     Check "its width", CStr(c.Width), "3000"
+    c.Tag = "seen"
+    Check "what it sees", CallByName(c, "Around", VbGet), "Tap1 120 seen Data sources of another program 6000 3"
     Check "how many", CStr(Pair.Controls.Count), "3"
     Set c = Nothing
     Pair.Controls.Remove "Tap1"

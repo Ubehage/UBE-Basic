@@ -34,6 +34,7 @@ Private Const LD_NAMES As Long = 32
 Private Const LF_PARAMARRAY As Long = 1
 Private Const LF_SUB As Long = 2             ' gives no value
 Private Const LF_FIELD As Long = 4           ' a Public variable
+Private Const LF_LIBRARY As Long = 8         ' a member of the library's, not of a class of the program
 
 ' What a call wants (VbCallType): a method and a Get may both be taken.
 Private Const LK_METHOD As Long = 1
@@ -290,19 +291,21 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
         d = g
         If d = 0 Then
             If IsField(R) Then RaiseNumber 438
-            RaiseNumber 450
+            NoSuchUse R
         End If
     Case LK_GET, LK_READ
         d = MemLongLong(R + LR_GET)
         If g <> 0 And (Kind And LK_METHOD) <> 0 Then d = g
-        If d = 0 Then RaiseNumber 450
+        If d = 0 Then NoSuchUse R
     Case LK_LET, LK_SET
         If (Kind And 15) = LK_SET Then
-            If VtOf(MemLongLong(Args + 8 * Count)) <> VT_OBJECT Then
-                If (Kind And LK_BYNAME) <> 0 Then RaiseNumber 13
-                RaiseNumber 424
-            End If
             d = MemLongLong(R + LR_SET)
+            If VtOf(MemLongLong(Args + 8 * Count)) <> VT_OBJECT Then
+                If (Kind And LK_BYNAME) = 0 Then RaiseNumber 424
+                If d <> 0 Then RaiseNumber 13
+                If IsField(R) Then RaiseNumber 451
+                NoSuchUse R
+            End If
         Else
             d = MemLongLong(R + LR_LET)
         End If
@@ -316,7 +319,7 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
     End Select
     If Count > MemLongLong(d + LD_PARAMS) And (MemLongLong(d + LD_FLAGS) And LF_PARAMARRAY) = 0 Then
         ' arguments after a member that takes none are for what it gives
-        If MemLongLong(d + LD_PARAMS) <> 0 Then RaiseNumber 450
+        If MemLongLong(d + LD_PARAMS) <> 0 Or Kind = (LK_METHOD Or LK_BYNAME) Then RaiseNumber 450
         If g = 0 Then g = d
         If (MemLongLong(g + LD_FLAGS) And LF_SUB) <> 0 Then RaiseNumber 450
         OnResult P, g, 0, 0, Kind, Args, Count, Names, NameCount, Out, Depth
@@ -324,6 +327,19 @@ Private Sub Invoke(ByVal P As LongLong, ByVal R As LongLong, ByVal Kind As Long,
     End If
     Run P, d, Args, Count, Names, NameCount, Kind And (LK_LET Or LK_SET), Out
 End Sub
+
+' The member R cannot be used in this way: a Get of a method, a call of a property. In VB6 its own objects answer 438, those of the program 450.
+Private Sub NoSuchUse(ByVal R As LongLong)
+    RaiseNumber IIf(OfLibrary(R), 438, 450)
+End Sub
+
+Private Function OfLibrary(ByVal R As LongLong) As Boolean
+    Dim use As Long, d As LongLong
+    For use = LR_METHOD To LR_SET Step 8
+        d = MemLongLong(R + use)
+        If d <> 0 Then OfLibrary = (MemLongLong(d + LD_FLAGS) And LF_LIBRARY) <> 0: Exit Function
+    Next
+End Function
 
 Private Function IsField(ByVal R As LongLong) As Boolean
     Dim g As LongLong
@@ -337,6 +353,7 @@ Private Sub NoStore(ByVal P As LongLong, ByVal R As LongLong, ByVal G As LongLon
     ByVal Count As Long, ByVal Names As LongLong, ByVal NameCount As Long, ByVal Out As LongLong, ByVal Depth As Long)
     Dim method As Boolean
     method = MemLongLong(R + LR_METHOD) <> 0
+    If OfLibrary(R) Then If (Kind And (LK_SET Or LK_BYNAME)) <> 0 Or (method And Count = 0) Then RaiseNumber 438
     If (Kind And 15) = LK_SET Then
         If method And MemLongLong(TableOf(P) + LT_DEFAULT) = R Then RaiseNumber 438
         If method Then RaiseNumber 450

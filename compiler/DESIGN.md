@@ -979,6 +979,8 @@ m132), in std-lib's `Late.bas`.
   argument beside named ones is error 449 (450); `o.F(1)` takes an element of an array that F gives (451); `v(2) = x` reaches the
   item's default member (438); For Each over something without items is 13, 91 or 438 (always 92); CallByName keeps the
   text and source of the error, and VbLet without a value is 449 (446).
+- **A member used in a way it does not have** (a Get of a method, a call of a property, a Set without one): 438 for the library's classes, 450 for
+  the program's, as in VB6 (vb6-lang's m184). `LF_LIBRARY` in the table says whose it is. A required argument left out stays 449 there too (VB6: 450).
 - **Not yet:** `CallNew` of a member found by name.
 - **Tested** in `tests/step8`: `LateCalls` and vb6-lang's m132 are compiled by VB6 and by UBE and differ only as named above.
   `LateUse` checks objects that come and go, errors in the middle of the arguments, With, For Each, interfaces, objects in arrays in
@@ -1260,8 +1262,9 @@ program is compiled, from the registered file or the one beside the project (the
 - **Names the control asks for:** its calls through Extender and Parent are late, and the program may have none of its own. A component holds the names that its
   code calls by name (`Driver.AsksText`, the constant after "UbeAsksByName"), and a program keeps those of its controls findable, and `Parent` (`ComTypes.HostAsks`).
   Of a control that UBE did not make, or an older compiler, those of `Driver.HostNames` that stand as text in its file. Of a component that uses CallByName with
-  a name that is not a constant, all of `HostNames`. For Controls.Add the program's texts "Library.Class" tell which files to look at. What stays
-  unknown: a ProgID that is put together at run time, and names that a control made elsewhere puts together. Those get error 438.
+  a name that is not a constant, all of `HostNames`. For Controls.Add the program's texts "Library.Class" tell which files to look at. When
+  its ProgID is not a constant, or the control's file is neither registered here nor beside the project, any control may come: all of `HostNames` stay
+  (`CodeGen.NoteProgID`, `Driver.AnyControl`). What stays unknown: names that a control made elsewhere puts together. Those get error 438.
 - **Not yet:** IOleContainer and ISimpleFrameSite. On Linux the
   text that an input method is still composing is not shown in a hosted control; the result is.
 - **Tested** in `tests/step9/hosting`.

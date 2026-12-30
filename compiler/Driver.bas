@@ -635,7 +635,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             ' (other programs may call every member of the program's objects; the designer those of its controls)
             If comp.ComLevel = 2 Or mLive Then late = late & "@|"
             ' (and its ActiveX controls ask their place on the form, and the form, by name)
-            If hosts Then late = late & asks
+            If hosts Then late = late & IIf(AnyControl(late), HostNames(), asks)
             names = late & classes
             If late = "" Or names = lateFor Then
                 If Not comp.NeedsCom Or comp.ComLevel = 2 Or mCheck Then Exit Do
@@ -1231,6 +1231,19 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
     Next
     If ShowIn <> "" Then WriteTextFile ShowIn, all
 End Sub
+
+' Controls.Add makes a control in the program that is not known here (CodeGen.NoteProgID). Late: the names called late, "name|name|".
+Private Function AnyControl(ByVal Late As String) As Boolean
+    Dim p() As String, i As Long, id As String
+    p = Split(Late, "|")
+    For i = 0 To UBound(p)
+        If Left$(p(i), 1) = ANY_CONTROL Then
+            id = Mid$(p(i), 2)
+            If id = "" Or mUsed Is Nothing Then AnyControl = True: Exit Function
+            If mUsed.ControlFile(id) = "" Or Not mUsed.HasText(id) Then AnyControl = True: Exit Function
+        End If
+    Next
+End Function
 
 ' What an ActiveX control may ask by name through Extender and Parent, when its library does not say what it asks (ComTypes.HostAsks).
 Private Function HostNames() As String

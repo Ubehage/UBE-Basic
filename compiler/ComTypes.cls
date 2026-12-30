@@ -179,6 +179,11 @@ Public Sub AddText(ByVal Text As String)
     If LCase$(p(0)) <> "vb" Then If InStr(1, "|" & mTexts, "|" & Text & "|", vbTextCompare) = 0 Then mTexts = mTexts & Text & "|"
 End Sub
 
+' Text ("Library.Class") is one of them.
+Public Function HasText(ByVal Text As String) As Boolean
+    HasText = InStr(1, "|" & mTexts, "|" & Text & "|", vbTextCompare) > 0
+End Function
+
 ' The controls on the program's forms: "|Library.Class|...".
 Public Sub AddControls(ByVal List As String)
     mFar = LCase$(List)
@@ -1062,7 +1067,7 @@ End Sub
 ' The members of the library's classes that the program must keep for that, "name|name|". Known: what any control may ask.
 ' A library that UBE made says what it asks (Driver.AsksText). In another one the names are looked for as texts of the file: who calls by name has them there.
 Public Function HostAsks(ByVal Known As String) As String
-    Dim i As Long, done As String, p() As String, s As String, id As String, place As String, ways As Variant, w As Variant
+    Dim i As Long, done As String, p() As String, s As String
     For i = 0 To mOutCount - 1
         If mOutHost(i) And mOutLib(i) >= 0 Then
             If InStr(done, "|" & mOutLib(i) & "|") = 0 Then
@@ -1074,17 +1079,24 @@ Public Function HostAsks(ByVal Known As String) As String
     ' controls that only Controls.Add names
     p = Split(mTexts, "|")
     For i = 0 To UBound(p) - 1
-        s = ""
-        id = RegistryText(p(i) & "\CLSID")
-        If id <> "" Then s = RegistryText("CLSID\" & id & "\InprocServer32")
-        If Left$(s, 1) = """" Then s = Mid$(s, 2, InStr(2, s & """", """") - 2)
-        place = Folder & PathSeparator() & Left$(p(i), InStr(p(i), ".") - 1)
-        ways = Array(s, place & ".ocx", place & ".dll", place & ".so")
-        For Each w In ways
-            If w <> "" Then
-                If FileExists(CStr(w)) Then HostAsks = HostAsks & AsksOf(CStr(w), Known): Exit For
-            End If
-        Next
+        s = ControlFile(p(i))
+        If s <> "" Then HostAsks = HostAsks & AsksOf(s, Known)
+    Next
+End Function
+
+' The file of the control ProgID that no form of the program has: as registered on this system, or beside the project. "": it is not here.
+Public Function ControlFile(ByVal ProgID As String) As String
+    Dim s As String, id As String, place As String, ways As Variant, w As Variant
+    If InStr(ProgID, ".") = 0 Then Exit Function
+    id = RegistryText(ProgID & "\CLSID")
+    If id <> "" Then s = RegistryText("CLSID\" & id & "\InprocServer32")
+    If Left$(s, 1) = """" Then s = Mid$(s, 2, InStr(2, s & """", """") - 2)
+    place = Folder & PathSeparator() & Left$(ProgID, InStr(ProgID, ".") - 1)
+    ways = Array(s, place & ".ocx", place & ".dll", place & ".so")
+    For Each w In ways
+        If w <> "" Then
+            If FileExists(CStr(w)) Then ControlFile = CStr(w): Exit Function
+        End If
     Next
 End Function
 

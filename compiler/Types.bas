@@ -23,6 +23,7 @@ Public Const ERR_LIBRARY As Long = 20001      ' the standard library lacks what 
 Public Const ND_MODULE As Long = 1
 ' The first character of a name that means std-lib's, whatever the program has of that name (Compilation.DropQualifiers).
 Public Const STD_MARK As String = "~"
+Public Const ANY_CONTROL As String = "+"                      ' among the names called late: Controls.Add gets a control that is not known (CodeGen.NoteProgID)
 Public Const ASKS_MARK As String = "UbeAsksByName"          ' in a component's file, before the names of the members it calls by name (ComTypes.AsksOf)
 Public Const PROC_MARK As String = "`"        ' the first character of a name that means a procedure, though a variable has that name too (Compilation.NamesBeside)
 Public Const COM_MARK As String = "^"         ' ^library^type: a name of a type library (compiler/DESIGN.md "References")
