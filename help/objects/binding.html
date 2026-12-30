@@ -24,7 +24,7 @@
 <section><h2 id="compare">Comparison</h2>
 <table>
 <tr><th></th><th>Early binding</th><th>Late binding</th></tr>
-<tr><td>Misspelled member name</td><td>Compiler error</td><td>Error 438 at run time</td></tr>
+<tr><td>Misspelled member name</td><td>Compiler error, except for <a href="#open">some classes</a></td><td>Error 438 at run time</td></tr>
 <tr><td>Wrong number of arguments</td><td>Compiler error</td><td>Error 450, or error 449 if an argument is missing</td></tr>
 <tr><td>Speed</td><td>As fast as a procedure call, or faster</td><td>Much slower for each call, because the name is looked up and values are passed as Variants</td></tr>
 <tr><td>Friend members</td><td>Available</td><td>Not available</td></tr>
@@ -40,6 +40,9 @@
 <li>An argument for a <code>ByVal</code> parameter is converted to the type of the parameter. A variable passed to a <code>ByRef</code> parameter must have exactly the type of the parameter; otherwise, error 13 is raised.</li>
 <li>The <a href="../objects/default-members.html">default member</a>, <code>( )</code>, <code>!</code> and <code>For Each</code> work as they do with early binding.</li>
 </ul>
+<h3 id="open">Classes with unchecked member names</h3>
+<p>For variables of the types <code>Form</code>, <code>MDIForm</code>, <code>Control</code>, <code>VBControlExtender</code>, <a href="../forms/ambientproperties.html"><code>AmbientProperties</code></a>, <a href="../reference/collection.html"><code>Collection</code></a>, <code>StdFont</code> and <code>StdPicture</code>, and for <a href="../reference/err.html"><code>Err</code></a>, the compiler uses early binding for the members of the class. As in VB6, it does not report other names: they are looked up at run time and raise error 438 if they do not exist. A misspelled name such as <code>Items.Cuont</code> of a Collection is therefore not detected until the statement is executed.</p>
+<p>The methods <code>AddItem</code>, <code>RemoveItem</code> and <code>Clear</code> are accepted for every control in the same way. If the control has no list, they raise error 438.</p>
 <h3 id="errors">Errors</h3>
 <table>
 <tr><th>Error</th><th>Cause</th></tr>

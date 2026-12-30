@@ -18,7 +18,7 @@ Private Sub target_DragOver(Source As Control, X As Single, Y As Single, _
     State As Integer)
 Private Sub target_DragDrop(Source As Control, X As Single, Y As Single)</code></pre>
 <dl>
-<dt><code>control</code></dt><dd>The control to drag. All controls except <code>Line</code>, <code>Shape</code>, <code>Timer</code> and <code>Menu</code> have these members.</dd>
+<dt><code>control</code></dt><dd>The control to drag. All controls except <code>Line</code>, <code>Shape</code>, <code>Timer</code> and <code>Menu</code> have these members. <code>Line</code> and <code>Shape</code> have the method <code>Drag</code>, but it has no effect.</dd>
 <dt><code>mode</code></dt><dd><code>vbManual</code> (0, the default): dragging is started only by <code>Drag</code>. <code>vbAutomatic</code> (1): pressing the left mouse button on the control starts dragging.</dd>
 <dt><code>picture</code></dt><dd>An icon that is displayed as the pointer during dragging. If omitted, a gray outline of the control follows the pointer.</dd>
 <dt><code>action</code></dt><dd><code>vbCancel</code> (0) cancels dragging, <code>vbBeginDrag</code> (1) starts it, <code>vbEndDrag</code> (2) drops the control. If omitted, <code>vbBeginDrag</code>.</dd>

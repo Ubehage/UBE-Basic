@@ -251,9 +251,11 @@ Public Property Get ScrollBars() As Integer
     ScrollBars = mBars
 End Property
 
-Friend Property Let ScrollBars(ByVal NewBars As Integer)
+Public Property Let ScrollBars(ByVal NewBars As Integer)
+    Ready
     If NewBars < 0 Or NewBars > 3 Then RaiseNumber 380
     mBars = NewBars
+    LayOut
 End Property
 
 Public Property Get ContinuousScroll() As Boolean
@@ -320,9 +322,19 @@ Public Property Get ViewportLeft() As Single
     ViewportLeft = Units.PlaceX(ToTwips(mAtX))
 End Property
 
+Public Property Let ViewportLeft(ByVal NewLeft As Single)
+    Ready
+    ScrollTo ToPixels(Units.TwipsX(NewLeft)), mAtY
+End Property
+
 Public Property Get ViewportTop() As Single
     Ready
     ViewportTop = Units.PlaceY(ToTwips(mAtY))
+End Property
+
+Public Property Let ViewportTop(ByVal NewTop As Single)
+    Ready
+    ScrollTo mAtX, ToPixels(Units.TwipsY(NewTop))
 End Property
 
 Public Property Get ViewportWidth() As Single

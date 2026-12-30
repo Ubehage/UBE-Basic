@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
-<header class="page-head"><h1>Form</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Form</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A window of the program, with all its members.</p>
 <!-- body -->
 <section id="overview">
@@ -28,7 +28,6 @@ Unload form</code></pre>
 <dt><code>left</code>, <code>top</code>, <code>width</code>, <code>height</code></dt><dd>The position on the screen and the size of the whole window, in <a href="../about/glossary.html#twip">twips</a>.</dd>
 <dt><code>position</code></dt><dd><code>vbBringToFront</code> (0), the default, places the form in front of the others; <code>vbSendToBack</code> (1) places it behind them.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>All features on this page work, except those listed under <a href="#missing">Not implemented</a>.</p></aside>
 </section>
 <section id="properties"><h2>Window properties</h2>
 <p>"Form file" means that the property can be set only in the form file. Code can read it, unless noted otherwise. For the errors that an assignment raises, see <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a>.</p>
@@ -74,7 +73,7 @@ Unload form</code></pre>
 <tr><td><code>DrawMode</code>, <code>DrawStyle</code>, <code>DrawWidth</code>, <code>FillStyle</code>, <code>FillColor</code></td><td>The pen and the fill for drawing. See <a href="../forms/pens-fills.html">Pen and fill properties</a>.</td></tr>
 <tr><td><code>OLEDropMode</code></td><td>Specifies whether data of other programs can be dropped on the form. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
 <tr><td><code>LinkMode</code>, <code>LinkTopic</code></td><td>Provide the values of the controls to other Windows programs. Both can be set at run time. See <a href="../forms/dde.html#source">DDE members</a>.</td></tr>
-<tr><td><code>PaletteMode</code></td><td>Stored, but has no effect. See <a href="../forms/form-constants.html">Form constants</a>.</td></tr>
+<tr><td><code>Palette</code>, <code>PaletteMode</code></td><td>Stored, but have no effect on current screens. See <a href="../forms/appearance.html#palette">Palette and PaletteMode</a>.</td></tr>
 </tbody></table>
 </section>
 <section id="methods"><h2>Methods described on other pages</h2>
@@ -110,10 +109,6 @@ Unload form</code></pre>
 <tr><td>427, 428</td><td><code>PopupMenu</code> with an object that is not a menu, or with a menu that has no items</td></tr>
 <tr><td>382, 383</td><td>Setting a property that can be set only in the form file, or a read-only property, through a variable of type <code>Form</code> or <code>Object</code>. If the type of the variable is the form module, the compiler reports <code>Can't assign to read-only property FMain.MinButton</code></td></tr>
 </tbody></table>
-<h3 id="missing">Not implemented</h3>
-<ul>
-<li>The properties <code>Palette</code> and <code>PaletteMode</code> applied only to screens with 256 colors. They are accepted in the form file and have no effect. Code cannot use <code>Palette</code>.</li>
-</ul>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program is a small notepad. The text box always fills the window, the title bar shows the number of characters, and Esc closes the window.</p>

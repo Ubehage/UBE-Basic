@@ -1,0 +1,10 @@
+[] String
+[""] String
+[" "] String
+[a] String
+[a b] String
+["a b" "" c] String
+["a	b"] String
+["a\"b" c\ "d \\"] String
+["  a  "] String
+[æø] String

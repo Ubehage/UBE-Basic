@@ -19,6 +19,9 @@ Sub Main()
     OfControls FGaps.Check1, FGaps.Label1, FGaps.Line1, FGaps.Shape1, FGaps.Timer1, FGaps
     Unknown New Collection, Err, New StdFont, LoadPicture(), FGaps.Spot1
     LateTexts FGaps
+    LateIndexes FGaps
+    ClearedForm FGaps
+    WidthOfFile
     NewOnes
     Names
     Say Good & " good, " & Wrong & " wrong"
@@ -121,6 +124,66 @@ Private Function ThingOf(T As Thing) As Long
     ThingOf = -91
     ThingOf = T.Five
 End Function
+
+Private Sub LateIndexes(ByVal F As Object)
+    Dim v As Variant, o As Object
+    On Error Resume Next
+    v = F.Caption(1)
+    Failed "Caption(1)", 385, "Must specify index when using property array"
+    F.Caption(1) = "x"
+    Failed "Caption(1) =", 385
+    F.hWnd(1) = 1
+    Failed "hWnd(1) =", 385
+    v = CallByName(F, "Caption", VbGet, 1)
+    Failed "CallByName Caption, 1", 385, "Need property array index"
+    F.Label1.Parent = 1
+    Failed "Parent =", 438
+    F.Controls = 1
+    Failed "Controls =", 438
+    v = F.TextWidth
+    Failed "TextWidth without text", 450
+    v = F.Part
+    Failed "a property of the program without its index", 449
+    v = F.Three(1)
+    Failed "a property of the program with an index too many", 451
+    F.Three(1) = 1
+    Failed "the same set", 451
+    F.Tag = ""
+    Set o = F.Label1
+    For v = 0 To F.Controls.Count - 1
+        If F.Controls(v) Is o Then Exit For
+    Next
+    F.Controls(v) = "set"
+    Failed "Controls(n) =", 0
+    Check "the default property of a control in Controls", F.Label1.Caption, "set"
+    F.Controls(v) = "here"
+End Sub
+
+' Cls and at once AutoRedraw = False: the screen shows the cleared form.
+Private Sub ClearedForm(ByVal F As VB.Form)
+    F.AutoRedraw = True
+    F.Line (3000, 1300)-(3500, 1700), vbRed, BF
+    Settle 1
+    F.Cls
+    F.AutoRedraw = False
+    Check "Cls and AutoRedraw = False", F.Point(3200, 1500) = vbRed, False
+    Settle 0.5
+    Check "and later", F.Point(3200, 1500) = vbRed, False
+End Sub
+
+Private Sub WidthOfFile()
+    Dim f As Integer, s As String
+    f = FreeFile
+    Open App.Path & "/Gaps.tmp" For Output As #f
+    VBA.Width f, 5
+    Print #f, "abc"; "def"
+    Close #f
+    Open App.Path & "/Gaps.tmp" For Input As #f
+    Line Input #f, s
+    Close #f
+    Kill App.Path & "/Gaps.tmp"
+    Check "VBA.Width", s, "abc"
+End Sub
 
 Private Sub Names()
     Check "Val", Val(String:="5x"), 5
