@@ -1,0 +1,93 @@
+== props
+click 250 330
+wait 300
+key A-p
+wait 400
+key e
+wait 1200
+== plain
+key A-m
+wait 1200
+== picked
+key A-l DOWN
+wait 300
+key A-r DOWN DOWN
+wait 300
+key A-s DOWN DOWN
+wait 500
+== rare
+key C-TAB
+wait 300
+key A-l
+wait 100
+key A-h
+wait 400
+== codebad
+key A-t
+wait 200
+type a b
+wait 200
+key ENTER
+wait 900
+== own
+key ENTER
+wait 400
+key A-t C-a
+type UTF-8
+wait 200
+key A-n
+wait 200
+key DOWN DOWN
+wait 500
+== noname
+key ENTER
+wait 900
+== none
+key ENTER
+wait 400
+key A-n UP
+wait 500
+== back
+key UP
+wait 300
+key C-TAB
+wait 500
+== again
+key ENTER
+wait 700
+key A-m
+wait 900
+== saved
+key ENTER
+wait 700
+key A-n
+wait 200
+key ENTER
+wait 900
+key F5
+wait 22000
+== after
+key A-F4
+wait 1500
+key A-v
+wait 300
+key a
+wait 1200
+key A-p
+wait 300
+key e
+wait 1000
+key A-m
+wait 1000
+== rare2
+key C-TAB
+wait 500
+== frames
+key ESC
+wait 300
+key ESC
+wait 300
+key ESC
+wait 300
+key ESC
+wait 500

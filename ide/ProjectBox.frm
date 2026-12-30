@@ -142,9 +142,9 @@ Begin VB.Form ProjectBox
          Top             =   3960
          Width           =   3600
       End
-      Begin VB.CheckBox IsStyled 
-         Caption         =   "&Modern look of the controls (UBE)"
-         Height          =   270
+      Begin VB.CommandButton LookButton 
+         Caption         =   "Look and &Manifest (UBE)..."
+         Height          =   390
          Left            =   3870
          TabIndex        =   98
          Top             =   3960
@@ -383,6 +383,8 @@ Option Explicit
 Private mTaken As Boolean
 Private mInfo(0 To 5) As String         ' the Version Information, in the order of InfoList
 Private mFilling As Boolean
+Private mPlan As ManifestPlan           ' the lines of the manifest, as they stand here
+Private mProject As ProjectDoc
 
 Private Function InfoKey(ByVal Index As Long) As String
     InfoKey = Split("VersionComments|VersionCompanyName|VersionFileDescription|VersionLegalCopyright|VersionLegalTrademarks|VersionProductName", "|")(Index)
@@ -466,7 +468,9 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     UpEach.Value = Abs(Val(Project.Setting("AutoIncrementVer")) <> 0)
     IsConsole.Value = Abs(LCase$(Project.Setting("Console")) = "yes")
     HelpText.Text = Project.Setting("HelpFile"): HelpIdText.Text = Project.Setting("HelpContextID", "0"): LibraryText.Text = Project.Setting("Library")
-    IsStyled.Value = Abs(Val(Project.Setting("VisualStyles", "1")) <> 0)
+    Set mProject = Project
+    Set mPlan = New ManifestPlan
+    mPlan.Take Project
     IsQuiet.Value = Abs(Val(Project.Setting("Unattended")) <> 0)
     For k = 0 To 5
         InfoList.AddItem Choose(k + 1, "Comments", "Company Name", "File Description", "Legal Copyright", "Legal Trademarks", "Product Name")
@@ -492,8 +496,7 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     If was <> (UpEach.Value = vbChecked) Then Project.PutSetting "AutoIncrementVer", IIf(was, "0", "1"), False
     was = LCase$(Project.Setting("Console")) = "yes"
     If was <> (IsConsole.Value = vbChecked) Then Project.PutSetting "Console", IIf(was, "No", "Yes"), False
-    was = Val(Project.Setting("VisualStyles", "1")) <> 0
-    If was <> (IsStyled.Value = vbChecked) Then Project.PutSetting "VisualStyles", IIf(was, "0", "1"), False
+    mPlan.PutInto Project
     was = Val(Project.Setting("Unattended")) <> 0
     If was <> (IsQuiet.Value = vbChecked) Then Project.PutSetting "Unattended", IIf(was, "0", "-1"), False
     Project.PutSetting "HelpFile", Trim$(HelpText.Text), True
@@ -512,6 +515,19 @@ Private Sub PickIn(ByVal List As ComboBox, ByVal Text As String)
     ' (what the file has stays to be chosen)
     List.AddItem Text
     List.ListIndex = List.NewIndex
+End Sub
+
+' (written with the rest, when this dialog is confirmed)
+Private Sub LookButton_Click()
+    Dim p As ManifestPlan
+    On Error GoTo Fault
+    Set p = mPlan.Copy()
+    p.InProcess = (TypeList.ListIndex = 2 Or TypeList.ListIndex = 3)
+    If ManifestBox.Ask(p, mProject.Name) Then Set mPlan = p
+    Unload ManifestBox
+    Exit Sub
+Fault:
+    Oops "LookButton_Click"
 End Sub
 
 Private Sub TakeIt_Click()

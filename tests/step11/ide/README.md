@@ -27,6 +27,9 @@ into the same file, what cannot be copied, what is dropped when a copy is pasted
 
 It ends with `51 good, 0 wrong`, and `Used.ube` in the folder prints `<my>ef`.
 
+`Manifests.ube` is a console program that tests the dialog Look and Manifest without its window: which lines a choice writes, changes and takes away, and what the dialog says.
+It ends with `76 good, 0 wrong`.
+
 `Drive.ube` makes a small program that works the IDE with the mouse and keys, for the tests in the virtual machines. It reads lines such as `click 100 200`,
 `type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. `demo/` is the project that the tests open.
 
@@ -65,5 +68,20 @@ looked at:
 | `run` | a box with `<my><mid>` |
 | `own` | the second way of the question, chosen |
 | `compare2` | the menu Project with "Compare with the Library..." |
+
+`manifest.txt` works the dialog Look and Manifest on either system, with `../designer/orders/Orders.ube` open:
+
+| Picture | What it must show |
+|-----|-----|
+| `props` | Project Properties with the button "Look and Manifest (UBE)..." |
+| `plain`, `picked` | the page General: the first choice of each list, then classic, administrator and "adapts to each screen", each with its explanation |
+| `rare` | the page Advanced, "Paths longer than 260 characters" checked, no text cut |
+| `codebad` | "The code page is UTF-8, Legacy or the name of a language" |
+| `own`, `noname` | a file of one's own: the rest is gray, the field and "..." are not; OK asks for the file's name |
+| `none` | "Without a manifest the program has the classic look..." |
+| `back`, `again` | the choices of `picked` as they were, also after OK |
+| `saved` | the program runs with the classic look, although it wants an administrator; the project has a changed mark |
+| `after`, `rare2` | the other theme, the same choices; `UTF-8` |
+| `frames` | the designer with classic controls |
 
 `group/Both.vbg` has a program with a thread that never rests: F5, then Ctrl+Break stops it, and the Call Stack shows both threads.

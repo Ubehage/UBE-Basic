@@ -220,6 +220,11 @@ Lock Controls; F4 for the properties; a double click for the procedure of the de
 `ProjectDoc` keeps the lines of a project as they are, as the designer does with a form's: one that did not change is written back as it was, and one that the IDE does not know stays. A new
 line goes where VB6 has it. Project Properties (`ProjectBox.frm`) has VB6's pages General and Make, with Version Information; an emptied value takes its line away.
 
+**Look and Manifest** (`ManifestBox.frm`, a button of Project Properties) is a dialog for the lines of the manifest (`compiler/DESIGN.md` "The manifest"): the look, the rights and the
+scaling on the page General, the rare ones on Advanced. `ManifestPlan` holds the lines without a window. The first choice of each list is what a program has without the line, and has no
+line; only a choice that the user changed is written, and the one that the project had gives its line back as it was. The dialog says when choices have no effect: a manifest in the `.res`
+file, a file of one's own, a DLL. Its choices are written together with the rest of Project Properties.
+
 What only UBE knows (`Console=`, `Library=` ...) stands among the other lines in a `.ube`. In a `.vbp` it goes into the section `[UBE]` at the end of the file, because VB6 refuses such
 lines elsewhere. Save As moves the lines when it changes the kind of file.
 
@@ -233,6 +238,7 @@ Behind the window:
 
 - `Session` holds the open projects (`ProjectDoc`) with their modules (`ModuleDoc`, whose text is a `TextBuffer`), and the group. A project or module
   remembers the bytes it was read from; when nothing was changed the same bytes are written.
+- A program whose manifest wants an administrator runs with the rights of the IDE when it is started from there, as in VB6 (`DebugPort.PortStart`).
 - `RunDesk` stands between the window and the debugger's engine (`debugger/Debugger.cls`): design, compiling, running and break mode, and what each
   command does in them. The window's timer lets it look at the compiler's process and at the engine; nothing waits.
 - `MakeJob` starts the IDE's own program a second time as the compiler (`-ube ...`) and reads what it says from a file; there can be several at once. `Checker` checks on a thread.
@@ -253,7 +259,7 @@ The IDE is built with the manifest that UBE gives every program: Windows, and on
 - **Message boxes** are the system's own (`MsgBox`) and the same in both themes; so is the box of a run-time error (`ErrorBox`, that has buttons of its own). The owner,
   2026-12-30: "If the system doesn't have a dark MessageBox of its own, then that is the system's fault and default."
 - **The form that is designed** has the look that its program will have, not that of the IDE: with `VisualStyles=0` in its project the designer takes the theme
-  away from each of its controls (`MakeClassic`). Project Properties has a check box for that line.
+  away from each of its controls (`MakeClassic`).
 
 ## Nothing is lost
 
