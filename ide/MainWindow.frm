@@ -770,6 +770,10 @@ Begin VB.Form MainWindow
          Caption         =   "&Lock Controls"
          Tag             =   "lock"
       End
+      Begin VB.Menu FormatTabs
+         Caption         =   "&Tab Order"
+         Tag             =   "taborder"
+      End
    End
    Begin VB.Menu MenuDebug
       Caption         =   "&Debug"
@@ -2305,6 +2309,10 @@ Private Function DoOnForm(ByVal Key As String) As Boolean
     Select Case Key
     Case "copy": CopyControls d: Exit Function
     Case "selectall": d.PickAll: Exit Function
+    Case "taborder"
+        Stage(mNow).TabOrder = Not Stage(mNow).TabOrder
+        If Stage(mNow).TabOrder Then Say "Click the controls in the order that the Tab key shall go through them. Esc ends it."
+        Exit Function
     Case "undo", "redo", "cut", "delete", "paste", "tofront", "toback", "lock"
     Case Else
         If InStr("align |size |across |down |center |", Left$(Key, InStr(Key & " ", " ")) & "|") = 0 Then DoOnForm = False: Exit Function
@@ -2399,6 +2407,7 @@ Private Sub Stage_ToolDone(Index As Integer)
     On Error GoTo Fault
     UseTool "", False
     Tools2.Choose1 ""
+    UpdateCommands
     Exit Sub
 Fault:
     Oops "Stage_ToolDone"
@@ -3902,6 +3911,7 @@ Private Sub DownDo_Click(Index As Integer): Do1 DownDo(Index).Tag: End Sub
 Private Sub CenterDo_Click(Index As Integer): Do1 CenterDo(Index).Tag: End Sub
 Private Sub OrderDo_Click(Index As Integer): Do1 OrderDo(Index).Tag: End Sub
 Private Sub FormatLock_Click(): Do1 FormatLock.Tag: End Sub
+Private Sub FormatTabs_Click(): Do1 FormatTabs.Tag: End Sub
 Private Sub StageDo_Click(Index As Integer): Do1 StageDo(Index).Tag: End Sub
 
 Private Sub Tools1_Clicked(ByVal Key As String)
@@ -3936,8 +3946,9 @@ Private Sub UpdateCommands()
     If Not mReady Or mGoing Then Exit Sub
     Enable FileDo: Enable EditDo: Enable ViewDo: Enable ProjectDo: Enable DebugDo: Enable RunDo: Enable ToolsDo: Enable WindowDo: Enable PopDo: Enable ListDo: Enable WatchDo
     Enable AlignDo: Enable SizeDo: Enable AcrossDo: Enable DownDo: Enable CenterDo: Enable OrderDo: Enable StageDo
-    FormatGrid.Enabled = CanDo("size grid"): FormatLock.Enabled = CanDo("lock")
+    FormatGrid.Enabled = CanDo("size grid"): FormatLock.Enabled = CanDo("lock"): FormatTabs.Enabled = CanDo("taborder")
     If Not PlanNow() Is Nothing Then FormatLock.Checked = PlanNow().Locked: StageDo(3).Checked = PlanNow().Locked
+    If Not PlanNow() Is Nothing Then FormatTabs.Checked = Stage(mNow).TabOrder
     If PlanNow() Is Nothing Then Tools1.Note = ""
     For Each k In Array("save", "cut", "copy", "paste", "find", "undo", "redo", "start", "break", "end", "breakpoint", "into", "over", "out", "menus")
         Tools1.SetButton CStr(k), CanDo(CStr(k))
@@ -3982,7 +3993,7 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "across equal", "down equal": If n > 2 Then CanDo = Not d.Locked
     Case "align grid", "size grid", "center across", "center down": If n > 0 Then CanDo = Not d.Locked
     Case "tofront", "toback": CanDo = n > 0
-    Case "lock": CanDo = Not d Is Nothing
+    Case "lock", "taborder": CanDo = Not d Is Nothing
     Case "menus": If isDoc Then If s = dskDesign Then If mShown(mNow).HasForm Then CanDo = (mShown(mNow).Kind <> "propertypage")
     Case "find", "findnext", "findback", "replace", "goto", "indent", "outdent", "comment", "uncomment", "insertfile", "members", "info", "params", "complete", "mark", "marknext", "markback", "markclear", _
         "definition", "breakpoint", "addproc", "notes": CanDo = isCode

@@ -78,6 +78,19 @@ Begin VB.UserControl FormBox
       Visible         =   0   'False
       Width           =   90
    End
+   Begin VB.PictureBox TabMark 
+      AutoRedraw      =   -1  'True
+      BorderStyle     =   0  'None
+      Height          =   270
+      Index           =   0
+      Left            =   0
+      ScaleMode       =   3  'Pixel
+      TabIndex        =   10
+      TabStop         =   0   'False
+      Top             =   0
+      Visible         =   0   'False
+      Width           =   330
+   End
    Begin VB.PictureBox Port 
       AutoRedraw      =   -1  'True
       BorderStyle     =   0  'None
@@ -273,6 +286,8 @@ Private mAtX As Double, mAtY As Double, mAtW As Double, mAtH As Double     ' the
 Private mFromX As Double, mFromY As Double, mFromW As Double, mFromH As Double
 Private mGripItem() As FormItem, mGripSide() As Long, mGrips As Long, mGripsMade As Long, mEdgesMade As Long
 Private mTool As String, mKeepTool As Boolean
+' The tab order view: the numbers on the controls; a click gives the next one
+Private mTabs As Boolean, mTabNext As Long, mMarkOf() As FormItem, mMarks As Long, mMarksMade As Long
 ' The menus that are open: one pad for each submenu
 Private mPadOf() As FormItem, mPadHot() As Long, mPads As Long, mPadsMade As Long
 
@@ -293,6 +308,7 @@ End Property
 Public Property Set Design(ByVal NewDesign As Designer)
     If mDesign Is NewDesign Then Exit Property
     mMode = M_NONE
+    mTabs = False
     ClearAll
     Set mDesign = NewDesign
     Set mPictures = New Collection
@@ -321,6 +337,7 @@ End Property
 ' "": the pointer. Class: what is drawn next. Keep: it stays chosen.
 Public Sub UseTool(ByVal Class As String, ByVal Keep As Boolean)
     mTool = Class: mKeepTool = Keep
+    If Class <> "" And mTabs Then mTabs = False: ShowGrips
     MousePointer = IIf(Class = "", vbDefault, vbCrosshair)
 End Sub
 
@@ -1292,7 +1309,7 @@ Private Sub ShowGrips()
     Dim k As Long, it As FormItem, first As Long, x As Double, y As Double, w As Double, h As Double, n As Long
     n = mGrips
     mGrips = 0
-    If Not mDesign Is Nothing And mMode <> M_MOVE And mMode <> M_SIZE Then
+    If Not mDesign Is Nothing And mMode <> M_MOVE And mMode <> M_SIZE And Not mTabs Then
         If mDesign.PickedCount = 0 Then
             GripsFor mDesign.Root, True
         Else
@@ -1306,6 +1323,7 @@ Private Sub ShowGrips()
     For k = mGrips + 1 To n
         Grip(k).Visible = False
     Next
+    ShowMarks
     If mDesign Is Nothing Then Exit Sub
     Set it = mDesign.Lead
     If mDesign.Tree.LayerOf(it) = 2 Then RaiseEvent Noted(""): Exit Sub
@@ -1456,6 +1474,85 @@ Private Sub Note(ByVal It As FormItem, ByVal X As Double, ByVal Y As Double, ByV
     End If
 End Sub
 
+' ---------------------------------------------------------------- the tab order
+
+Public Property Get TabOrder() As Boolean
+    TabOrder = mTabs
+End Property
+
+Public Property Let TabOrder(ByVal Yes As Boolean)
+    If mDesign Is Nothing Then Exit Property
+    If mMode <> M_NONE Then StopMode
+    ClosePads 0
+    mTabs = Yes
+    mTabNext = 0
+    ShowGrips
+    RaiseEvent ToolDone
+End Property
+
+' The numbers, each at the upper left corner of its control. Those that were clicked have the colour of what is active.
+Private Sub ShowMarks()
+    Dim list As Collection, k As Long, n As Long, it As FormItem, x As Double, y As Double, w As Double, h As Double, x0 As Double, y0 As Double, s As String
+    n = mMarks
+    mMarks = 0
+    If mTabs And Not mDesign Is Nothing Then
+        Set list = mDesign.ControlsByTab(False)
+        If mMarksMade = 0 Then ReDim mMarkOf(0 To 0)
+        If list.Count > UBound(mMarkOf) Then ReDim Preserve mMarkOf(0 To list.Count)
+        For Each it In list
+            mMarks = mMarks + 1
+            If mMarks > mMarksMade Then mMarksMade = mMarks: Load TabMark(mMarks)
+            Set mMarkOf(mMarks) = it
+            InnerCorner it.Parent, x0, y0
+            mDesign.GetPlace it, x, y, w, h
+            s = CStr(mMarks - 1)
+            With TabMark(mMarks)
+                .Font.Name = UiFace: .Font.Size = UiPoints
+                .BackColor = IIf(mMarks <= mTabNext, cNavy, cTip)
+                .ForeColor = IIf(mMarks <= mTabNext, vbWhite, cTipInk)
+                .Move x0 + CLng(x / mDot), y0 + CLng(y / mDot), .TextWidth(s) + Dp(10), .TextHeight(s) + Dp(2)
+                .Cls
+                TabMark(mMarks).Line (0, 0)-(.ScaleWidth - 1, .ScaleHeight - 1), cEdge, B
+                .CurrentX = Dp(5): .CurrentY = Dp(1)
+                TabMark(mMarks).Print s;
+                .ZOrder 0
+                .Visible = True
+            End With
+        Next
+    End If
+    For k = mMarks + 1 To n
+        TabMark(k).Visible = False
+        Set mMarkOf(k) = Nothing
+    Next
+End Sub
+
+' It gets the next number.
+Private Sub GiveTab(ByVal It As FormItem)
+    Dim list As Collection, k As Long, at As Long
+    Set list = mDesign.ControlsByTab(False)
+    For k = 1 To list.Count
+        If list(k) Is It Then at = k
+    Next
+    If at = 0 Then Exit Sub
+    If at <= mTabNext Then mTabNext = 0                   ' (clicked before: the count begins again)
+    If Not MayChange() Then Exit Sub
+    list.Remove at
+    mTabNext = mTabNext + 1
+    If mTabNext > list.Count Then list.Add It Else list.Add It, , mTabNext
+    mDesign.PutTabOrder list
+    If mTabNext > list.Count - 1 Then mTabNext = 0
+    ShowGrips
+End Sub
+
+Private Sub TabMark_MouseDown(Index As Integer, Button As Integer, Shift As Integer, X As Single, Y As Single)
+    On Error GoTo Fault
+    RaiseEvent Entered
+    If Button = 1 Then GiveTab mMarkOf(Index)
+    Exit Sub
+Fault:
+    Oops "TabMark_MouseDown"
+End Sub
+
 ' ---------------------------------------------------------------- the mouse
 
 Private Function MayChange() As Boolean
@@ -1473,6 +1570,11 @@ Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Sing
     If mTool = "" Then If MenuPressed(X, Y, Button) Then Exit Sub
     ClosePads 0
     Set hit = HitAt(X, Y)
+    If mTabs Then
+        If Button = 1 And Not hit Is Nothing Then GiveTab hit
+        If Button = 2 Then RaiseEvent MenuAsked
+        Exit Sub
+    End If
     mX = X: mY = Y: mShift = Shift
     If Button = 2 Then
         If hit Is Nothing Then Set hit = mDesign.Root
@@ -1736,7 +1838,7 @@ End Sub
 Private Sub UserControl_DblClick()
     Dim it As FormItem
     On Error GoTo Fault
-    If mDesign Is Nothing Or mTool <> "" Then Exit Sub
+    If mDesign Is Nothing Or mTool <> "" Or mTabs Then Exit Sub
     Set it = HitAt(mX, mY)
     If mMode <> M_NONE Then StopMode
     If it Is Nothing Then Exit Sub
@@ -1918,6 +2020,8 @@ Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
     Case vbKeyEscape
         If mPads > 0 Then
             ClosePads mPads - 1
+        ElseIf mTabs Then
+            TabOrder = False
         ElseIf mMode <> M_NONE Then
             StopMode
         ElseIf mTool <> "" Then
@@ -1941,7 +2045,7 @@ Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
         End If
     Case vbKeyReturn
         KeyCode = 0
-        RaiseEvent Opened(mDesign.Lead)
+        If mTabs Then TabOrder = False Else RaiseEvent Opened(mDesign.Lead)
     End Select
     Exit Sub
 Fault:

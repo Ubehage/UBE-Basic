@@ -118,7 +118,15 @@ in front of the box.
 text such as `Caption` is seen on the form at once and is one change for Undo. The same pane shows the few properties of a module or project as plain rows. Its drop-down lists are part of the pane, not
 windows of their own.
 
+The palette has VB6's 48 colours and below them 16 boxes for the user's own. A right click on one of these opens `ColorBox` ("Define Color"), as in VB6; its numbers for hue, saturation and luminance
+are those of Windows (`Hues.bas`). The own colours count for all projects (settings, `Colors`).
+
 A change makes the head longer or shorter. `ModuleDoc.HeadMoved` tells by how much, and the lines of the errors move with it until the next check.
+
+### The tab order
+
+VB6 has no view for it. "Tab Order" in the menu Format shows the `TabIndex` of each control as a number on it; clicks give the numbers 0, 1, 2 ... one after the other, each one change for Undo.
+The control clicked goes to that place and the others make room, as when `TabIndex` is typed. A click on one that has its new number already begins again at 0. Esc, Enter or a tool ends it.
 
 ### The menu editor
 
