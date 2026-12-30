@@ -19,6 +19,7 @@ Public HeadLines As Long
 Public Encoding As Long            ' ENC_ (IdeFiles)
 ' The lines "Attribute Name.VB_... = " are no lines here, as in VB6's editor: they hang on the line before them. Before Take.
 Public HidesNotes As Boolean
+Public KeepsCopyMarks As Boolean   ' the text may have Attribute Name.UBE_CopyOf (compiler/LibraryCopies.bas); such a line that comes into another text is dropped
 
 Private mPool() As String          ' the lines, in no order
 Private mEnds() As String          ' their line ends
@@ -208,24 +209,30 @@ End Function
 
 ' Finds where the file has hidden lines: after the last line of the statement that they hang on, wherever the user has broken it.
 Private Sub Place()
-    Dim k As Long, n As Long, s As String
+    Dim k As Long, n As Long, s As String, marks As Boolean
     If mPlaced = mVersion Then Exit Sub
     mPlaced = mVersion
     mPlaces = 0
     If Not HidesNotes Then Exit Sub
     For k = 0 To mCount - 1
         s = mNotes(mAt(k))
-        If s <> "" Then n = n + Len(s) - Len(Replace(s, vbLf, "")) + IIf(Right$(s, 1) = vbLf, 0, 1)
+        If s <> "" Then n = n + LinesIn(s): If KeepsCopyMarks And mVersion <> mTaken Then marks = True
         If n > 0 Then
             If k = mCount - 1 Or Not GoesOn(mPool(mAt(k))) Then
+                If marks Then n = LinesIn(Notes(k)): marks = False: If n = 0 Then GoTo Skip
                 If mPlaces > UBound(mPlaceAt) Then ReDim Preserve mPlaceAt(0 To 2 * mPlaces): ReDim Preserve mPlaceOf(0 To 2 * mPlaces)
                 mPlaceAt(mPlaces) = k: mPlaceOf(mPlaces) = n
                 mPlaces = mPlaces + 1
                 n = 0
             End If
         End If
+Skip:
     Next
 End Sub
+
+Private Function LinesIn(ByVal Text As String) As Long
+    If Text <> "" Then LinesIn = Len(Text) - Len(Replace(Text, vbLf, "")) + IIf(Right$(Text, 1) = vbLf, 0, 1)
+End Function
 
 ' The hidden lines of the statement that ends in line L, with their line ends. After a change they have the name that the member has now.
 Public Property Get Notes(ByVal L As Long) As String
@@ -239,12 +246,19 @@ Public Property Get Notes(ByVal L As Long) As String
         w = Split(s, vbLf)
         For k = 0 To UBound(w)
             nm = NoteName(w(k), p)
-            If nm <> "" And StrComp(Bare(nm), Bare(member), vbTextCompare) <> 0 Then w(k) = Left$(w(k), p - 1) & member & Mid$(w(k), p + Len(nm))
+            If nm <> "" And StrComp(Bare(nm), Bare(member), vbTextCompare) <> 0 Then
+                ' (a copy of a procedure of the library that gets another name is one of its own)
+                If IsCopyMark(w(k)) Then w(k) = NextLine() Else w(k) = Left$(w(k), p - 1) & member & Mid$(w(k), p + Len(nm))
+            End If
         Next
-        s = Join(w, vbLf)
+        s = Replace(Replace(Join(w, vbLf), NextLine() & vbLf, ""), NextLine(), "")
     End If
     Notes = s
 End Property
+
+Private Function IsCopyMark(ByVal Text As String) As Boolean
+    IsCopyMark = InStr(1, Text, ".UBE_CopyOf", vbTextCompare) > 0
+End Function
 
 Private Function Bare(ByVal Name As String) As String
     If Left$(Name, 1) = "[" Then Bare = Mid$(Name, 2, Len(Name) - 2) Else Bare = Name
@@ -294,7 +308,7 @@ Private Function Splits(ByRef Text As String, List() As String) As Boolean
     ReDim List(0 To last)
     For k = 1 To last
         If k < last And NoteName(w(k)) <> "" Then
-            List(n) = List(n) & w(k) & mEnd
+            If KeepsCopyMarks Or Not IsCopyMark(w(k)) Then List(n) = List(n) & w(k) & mEnd
         Else
             n = n + 1
             w(n) = w(k)

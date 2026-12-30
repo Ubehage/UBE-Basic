@@ -16,6 +16,14 @@ sources go through the tidying and the line check too; what it would change or o
 
 The first line makes the copies of the library for the part about projects with `Library=`; without them that part is left out, and the program says so.
 
+`Copies.ube` is a console program that tests the project's own copies of the library's procedures (ide/OwnCopies.bas) without a window: copying with the helpers, a second copy
+into the same file, what cannot be copied, what is dropped when a copy is pasted elsewhere or renamed, a newer library, taking a copy out. It leaves a project in the folder that it is given:
+
+    ubec tests/step11/ide/Copies.ube Copies.com
+    Copies.com std-lib <empty folder>
+
+It ends with `51 good, 0 wrong`, and `Used.ube` in the folder prints `<my>ef`.
+
 `Drive.ube` makes a small program that works the IDE with the mouse and keys, for the tests in the virtual machines. It reads lines such as `click 100 200`,
 `type Dim a As Long`, `key C-S-F8`, `move X Y`, `drag X1 Y1 X2 Y2`, `wheel X Y -3`, `wait 500`. `demo/` is the project that the tests open.
 
@@ -40,5 +48,19 @@ looked at:
 | `make` | (Windows) "Made ...Demo in ... s.": a program for Linux |
 | `moved`, `left` | (Linux) the window at another place; then no window. Started again, the IDE stands where it was |
 | `leave` | "Save changes to the following files?" with FMain |
+
+`copies/script.txt` works the IDE on either system with `copies/Used.ube` open, whose copy of `Left` says that it was made of another version:
+
+| Picture | What it must show |
+|-----|-----|
+| `newer` | "The library has a new version of procedures that Used has its own copy of": `Left` |
+| `compare` | both side by side, the changed line of the project's coloured |
+| `kept` | the library has the one that the copy was made of; "Keep My Copy" is gray |
+| `library` | the library's `Mid` in a tab "Strings (library)" |
+| `ask` | "Change the Standard Library": copy `Mid` into the project (with `MAXLL` and `Piece`), or copy the whole library |
+| `copied`, `changed` | `Mid` in the tab "Strings (copy)", then with a line more |
+| `run` | a box with `<my><mid>` |
+| `own` | the second way of the question, chosen |
+| `compare2` | the menu Project with "Compare with the Library..." |
 
 `group/Both.vbg` has a program with a thread that never rests: F5, then Ctrl+Break stops it, and the Call Stack shows both threads.

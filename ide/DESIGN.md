@@ -62,16 +62,27 @@ and leave the original intact. The std-lib is only editable as its own project."
 - A project that names a library of its own (`Library=`, or `-library` in its options) is checked with that library, and its names, tabs and mistakes are
   those of that library too: `CodeModel` reads the names again when the folder changes, and `ModuleDoc.FromLibrary` is the folder that a tab belongs to.
   A folder that is missing, too old or incomplete gives the compiler's message, which has no line, in a box and in the list of errors.
-- `ModuleDoc.IsLibrary`: a file below std-lib (or below the project's own library) while the open project is not std-lib's own. It is never written. The first letter typed in it calls
-  `MainWindow.MayChangeLibrary`, the one place for it, which says why nothing changes.
+- `ModuleDoc.IsLibrary`: a file below std-lib (or below the project's own library) while the open project is not std-lib's own. It is never written.
 
-**Later, not built yet:**
+## Changing the library
 
-- *Copying a changed procedure into the project.* `MayChangeLibrary` is where it will begin. Private helpers of the library's module, memory access that is
-  refused outside std-lib, and methods of classes need a design in the compiler first. Who uses the copy: "I will say only in the project's own code. If the user
-  wants to globally change something for one project, then they can make a copy of the library." (owner, 2026-12-29)
-- *Making a copy of the library for one project:* a command in the menu Project that copies std-lib into a folder of the user's choice, never over an existing one, and
-  writes the line `Library=`. The copy can then be edited in its tabs, as it is the user's own. A copy that exists already is chosen in Project Properties.
+Owner, 2026-12-29, who uses a changed procedure: "I will say only in the project's own code. If the user wants to globally change something for one project, then
+they can make a copy of the library." And: "The IDE could give a warning/message that there is a new version, and offer an easy way to compare them." What the compiler does with
+such copies is in `compiler/DESIGN.md`, "Changed copies of library procedures in a project"; `OwnCopies.bas` is what the windows need of it, without a window.
+
+- The first change in a library file calls `MainWindow.MayChangeLibrary`, the one place for it. `CopyBox` offers two ways:
+  - *Copy the procedure at the cursor into the project* (`OwnCopies.TakeCopy`): it goes into the project's file for that library file, with the same name beside the
+    project file (another name if that one is taken), and the line `LibraryCopy=`. The box says which helpers are copied with it. Where a procedure cannot be copied (a form's,
+    `Class_Initialize`, the declarations), it says why, and only the second way is left.
+  - *A copy of the whole library for this project* (`OwnLibrary`): the folder is copied beside the project, never over an existing one, and `Library=` is written. If the project has such a
+    library already, its own project is opened instead.
+- A copy file is a `ModuleDoc` with `CopyOf`. It stands under "Library Copies" in the project tree, its tab says "(copy)", and it is saved with the project without asking for a name. Its name is
+  the library's, so it cannot be changed.
+- `Attribute Name.UBE_CopyOf` is hidden like the other lines of members. `TextBuffer.KeepsCopyMarks`: pasted into any other text, or under another name, a procedure is an ordinary one, and
+  the line is left out.
+- `CodeModel` sees a copy file as a part of the library's module, as the compiler does: it lists that module's names, and "Definition" of a changed name goes to the copy.
+- When a project is opened, `LookForNewer` compares the fingerprints and offers `CompareBox` if the library's version has changed. The menu Project has it at any time ("Compare with the
+  Library"). It shows both side by side, the differing lines coloured. "Keep My Copy" writes the new fingerprint, "Use the Library's Again" takes the copy out of the file. Both can be undone in the editor.
 
 ## The designer
 

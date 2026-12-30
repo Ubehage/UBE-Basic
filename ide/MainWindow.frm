@@ -605,6 +605,11 @@ Begin VB.Form MainWindow
          Tag             =   "remove"
       End
       Begin VB.Menu ProjectDo
+         Caption         =   "Compare with the &Library..."
+         Index           =   11
+         Tag             =   "compare"
+      End
+      Begin VB.Menu ProjectDo
          Caption         =   "-"
          Index           =   9
       End
@@ -1811,7 +1816,7 @@ Private Sub ShowTabs()
         For k = 1 To mDocs(h).Count
             Set v = mDocs(h)(k)
             Set d = v.Doc
-            Tabs(h).SetTab k - 1, d.Name & IIf(d.HasForm, IIf(v.AsForm, " (Form)", " (Code)"), "") & IIf(d.IsLibrary, " (library)", ""), d.Dirty And Not d.IsLibrary
+            Tabs(h).SetTab k - 1, d.Name & IIf(d.HasForm, IIf(v.AsForm, " (Form)", " (Code)"), "") & IIf(d.IsLibrary, " (library)", IIf(d.CopyOf <> "", " (copy)", "")), d.Dirty And Not d.IsLibrary
             If d Is mShown(h) And v.AsForm = mForm(h) Then Tabs(h).Chosen = k - 1
         Next
         Tabs(h).Active = (h = mNow)
@@ -1913,6 +1918,7 @@ Private Sub GoBack()
     w = Split(mTrail(mTrail.Count), "|")
     mTrail.Remove mTrail.Count
     Set d = Work.DocAt(w(0))
+    If d Is Nothing Then Set d = LibraryOpen(w(0))
     If d Is Nothing Then Exit Sub
     ShowDoc d
     Code(mNow).GoToLine Val(w(1)), Val(w(2))
@@ -1925,6 +1931,7 @@ Private Function ProjectNow() As ProjectDoc
     If Left$(w(0), 1) = "p" And w(1) = "" And ActiveControl Is ProjectList Then If Val(Mid$(w(0), 2)) <= Work.Projects.Count Then Set ProjectNow = Work.Projects(Val(Mid$(w(0), 2))): Exit Function
     If Not mShown(mNow) Is Nothing Then
         Set ProjectNow = mShown(mNow).Project
+        If mShown(mNow).FromLibrary Then Set ProjectNow = mShown(mNow).ForProject
     End If
     If ProjectNow Is Nothing Then Set ProjectNow = Work.Startup
 End Function
@@ -1959,8 +1966,12 @@ Private Sub GoToDefinition(ByVal Doc As ModuleDoc, ByVal L As Long, ByVal C As L
     mHelp.Model.Stand Doc, L
     If mHelp.Model.DefinitionOf(chain, L, C, path, line, note) Then
         Set d = Work.DocAt(path)
-        If d Is Nothing Then Set d = LibraryDoc(path)
+        If d Is Nothing Then
+            Set d = LibraryDoc(path)
+            Set d.ForProject = IIf(Doc.FromLibrary, Doc.ForProject, Doc.Project)
+        End If
         s = d.OpenText()
+        If s = "" And Not Doc.IsLibrary Then ToCopy d, Doc.Project, line
         If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: Exit Sub
         line = d.Buffer.LineAt(line)
         If line < 0 Then line = 0
@@ -1970,13 +1981,36 @@ Private Sub GoToDefinition(ByVal Doc As ModuleDoc, ByVal L As Long, ByVal C As L
     Say note
 End Sub
 
+' D and FileLine are a procedure of the library: where Project has a changed copy of it, that is what its code calls, so they become the copy.
+Private Sub ToCopy(ByRef D As ModuleDoc, ByVal Project As ProjectDoc, ByRef FileLine As Long)
+    Dim f As String, c As ModuleDoc, kind As String, top As Long, name As String, s As String
+    If Not D.IsLibrary Or Project Is Nothing Then Exit Sub
+    f = NameInLibrary(Project, D.Path)
+    If f = "" Then Exit Sub
+    Set c = CopyDocOf(Project, f)
+    If c Is Nothing Then Exit Sub
+    If c.OpenText() <> "" Then Exit Sub
+    name = ProcedureAt(D.Buffer, D.Buffer.LineAt(FileLine), kind, top)
+    If name = "" Then Exit Sub
+    s = RowOf(CompareCopy(D.FileText(), c.FileText()), kind, name)
+    If Left$(s, 8) <> "changed " Then Exit Sub
+    FileLine = Val(Split(s, " ")(3))
+    Set D = c
+End Sub
+
+Private Function LibraryOpen(ByVal Path As String) As ModuleDoc
+    Dim d As ModuleDoc
+    For Each d In mLibrary
+        If LCase$(d.Path) = LCase$(Path) Then Set LibraryOpen = d: Exit Function
+    Next
+End Function
+
 ' A module of std-lib, to look at.
 Private Function LibraryDoc(ByVal Path As String) As ModuleDoc
     Dim d As ModuleDoc
     Path = FullPath("", Path)
-    For Each d In mLibrary
-        If LCase$(d.Path) = LCase$(Path) Then Set LibraryDoc = d: Exit Function
-    Next
+    Set LibraryDoc = LibraryOpen(Path)
+    If Not LibraryDoc Is Nothing Then Exit Function
     Set d = New ModuleDoc
     d.FromLibrary = True
     d.Path = Path
@@ -1997,11 +2031,127 @@ Private Function KindOfFile(ByVal Path As String) As String
     End Select
 End Function
 
-' The user begins to change a module of std-lib in another project: the one place that is called for it. True: the text may change.
-' (Later: the procedure is copied into the user's project; ide/DESIGN.md "The library".)
+' The user begins to change a module of the library in another project: the one place that is called for it (ide/DESIGN.md "Changing the library").
+' The change goes into a copy, so what was typed is not put in here: always False.
 Private Function MayChangeLibrary(ByVal Doc As ModuleDoc) As Boolean
-    Say Doc.Name & " belongs to the standard library and is not changed from here. Open std-lib's own project (UBECore.ube) to work on it."
+    Dim p As ProjectDoc, f As String, name As String, kind As String, top As Long, why As String, needs As String, w() As String, k As Long, n As Long, c As ModuleDoc, l As Long, own As String, folder As String, answer As Long, row As Long, took As String
+    If mAsked Then Exit Function
+    If mDesk.State <> dskDesign Then Say Doc.Name & " belongs to the standard library: a copy of it for the project can be made in design mode.": Exit Function
+    If Doc.FromLibrary Then Set p = Doc.ForProject Else Set p = Doc.Project
+    If p Is Nothing Then Set p = Work.Startup
+    f = NameInLibrary(p, Doc.Path)
+    If f = "" Then Say Doc.Path & " belongs to a library that " & p.Name & " does not use: it is not changed from here.": Exit Function
+    If mShown(mNow) Is Doc And Not mForm(mNow) Then row = Code(mNow).CaretL: name = ProcedureAt(Doc.Buffer, row, kind, top)
+    ' it is in the project already
+    Set c = CopyDocOf(p, f)
+    If Not c Is Nothing And name <> "" Then
+        If c.OpenText() = "" Then
+            l = LineOfPart(c, Doc.FileText(), kind, name)
+            If l >= 0 Then GoTo1 c, l + IIf(row > top, row - top, 0), 0: Say name & " is in the project already (" & FilePart(c.Path) & "): change it here.": Exit Function
+        End If
+    End If
+    If name = "" Then
+        why = "The cursor is in no procedure. Only procedures can be changed in a project's own copy; declarations need a copy of the library."
+    ElseIf Doc.HasForm Then
+        why = Doc.Name & " is a form of the library: only procedures of its modules and classes can be copied one by one."
+    Else
+        why = CopyRefusal(Doc.Name, name)
+        If why <> "" Then why = why & "."
+    End If
+    If why = "" Then
+        w = Split(CopyNeeds(Doc.FileText(), Doc.Name, name, kind), vbLf)
+        For k = 0 To UBound(w)
+            If w(k) <> "" And LCase$(w(k)) <> LCase$(kind & " " & name) Then
+                n = n + 1
+                If n <= 12 Then needs = needs & IIf(needs = "", "", ", ") & Mid$(w(k), InStr(w(k), " ") + 1)
+            End If
+        Next
+        If n > 12 Then needs = needs & " and " & n - 12 & " more"
+    End If
+    If LCase$(FullPath("", LibraryOf(p))) <> LCase$(FullPath("", LibraryFolder())) Then own = LibraryOf(p)
+    folder = JoinPath(FolderForNew(p), "std-lib")
+    mAsked = True
+    answer = CopyBox.Ask(name, why, needs, own, folder)
+    Unload CopyBox
+    If answer > 0 And p.Path = "" Then
+        If MsgBox("The copy stands beside the project, which has no file yet. Save the project now?", vbQuestion + vbOKCancel, IDE_NAME) <> vbOK Then answer = 0
+        If answer > 0 Then If Not SaveProject(p, False) Then answer = 0
+    End If
+    If answer = 1 Then
+        why = TakeCopy(p, f, Doc.FileText(), Doc.Name, name, kind, c, l, took)
+        If why <> "" Then
+            MsgBox why, vbExclamation, IDE_NAME
+        Else
+            Edited1
+            FillProject
+            GoTo1 c, l + IIf(row > top, row - top, 0), 0
+            Say name & " is the project's own now (" & FilePart(c.Path) & "): change it here. The library keeps its original."
+        End If
+    ElseIf answer = 2 Then
+        OwnLibrary p, Doc.Path, f, IIf(own = "", folder, ""), row
+    End If
+    mAsked = False
 End Function
+
+' Project gets a library of its own, a copy in Folder ("": it has one), and that is opened where the cursor was: line Row of the file Path, which is File in it.
+Private Sub OwnLibrary(ByVal Project As ProjectDoc, ByVal Path As String, ByVal File As String, ByVal Folder As String, ByVal Row As Long)
+    Dim s As String, missing As String, d As ModuleDoc
+    If Folder <> "" Then
+        Folder = FullPath(Project.Folder, Folder)
+        MousePointer = vbHourglass
+        s = CopyFolder(LibraryOf(Project), Folder)
+        MousePointer = vbDefault
+        If s <> "" Then MsgBox "The library was not copied: " & s, vbExclamation, IDE_NAME: Exit Sub
+        Project.PutSetting "Library", WrittenPath(Project.Folder, Folder), True
+        Path = FullPath(Folder, Replace(File, "/", PathSeparator()))
+    End If
+    s = LibraryProject(Path)
+    If s <> "" Then s = Work.OpenFile(s, missing) Else s = "There is no project file beside " & Path & "."
+    If s <> "" Then MsgBox s, vbExclamation, IDE_NAME: Exit Sub
+    TidyLives
+    Edited1
+    FillProject
+    ShowCaption
+    Set d = Work.DocAt(Path)
+    If Not d Is Nothing Then GoTo1 d, Row, 0
+    Say FilePart(Path) & " belongs to " & Project.Name & "'s own library now, and can be changed here."
+End Sub
+
+' For CompareBox.
+Public Function MayChangeCopy(ByVal Doc As ModuleDoc) As Boolean
+    MayChangeCopy = MayChange(Doc)
+End Function
+
+Public Sub CopyChanged()
+    Code(0).Draw: Code(1).Draw
+    Edited1
+    mListLate = True: mTabsLate = True
+End Sub
+
+Private Sub CompareCopies(ByVal Project As ProjectDoc, ByVal Newest As Boolean)
+    Dim d As ModuleDoc, name As String, kind As String, top As Long
+    If Not Newest Then Set d = mShown(mNow)
+    If Not d Is Nothing Then If d.CopyOf = "" Or Not d.Project Is Project Then Set d = Nothing
+    If Not d Is Nothing Then name = ProcedureAt(d.Buffer, Code(mNow).CaretL, kind, top)
+    If Not CompareBox.Look(Project, d, name) Then Say "The project has no changed copy of a procedure of the library." Else Unload CompareBox
+End Sub
+
+' A project was opened: are there copies whose original in the library is another one now?
+Private Sub LookForNewer()
+    Dim p As ProjectDoc, s As String, w() As String, k As Long, t As String
+    For Each p In Work.Projects
+        s = NewerIn(p)
+        If s <> "" Then
+            w = Split(s, vbLf)
+            t = ""
+            For k = 0 To UBound(w) - 1
+                If k < 15 Then t = t & vbCrLf & "    " & Mid$(Split(w(k), vbTab)(0), InStr(w(k), " ") + 1) & "  (" & Split(w(k), vbTab)(1) & ")"
+            Next
+            If UBound(w) > 15 Then t = t & vbCrLf & "    and " & UBound(w) - 15 & " more"
+            If MsgBox("The library has a new version of procedures that " & p.Name & " has its own copy of:" & vbCrLf & t & vbCrLf & vbCrLf & "The program goes on using your copies. Compare them now?", vbQuestion + vbYesNo, IDE_NAME) = vbYes Then CompareCopies p, True
+        End If
+    Next
+End Sub
 
 ' ---------------------------------------------------------------- the editors' events
 
@@ -3029,6 +3179,7 @@ End Sub
 ' ---------------------------------------------------------------- the Project window
 
 Private Function GroupOf(ByVal Doc As ModuleDoc) As Long
+    If Doc.CopyOf <> "" Then GroupOf = 6: Exit Function
     Select Case Doc.Kind
     Case "form": GroupOf = 0
     Case "module": GroupOf = 1
@@ -3041,8 +3192,8 @@ End Function
 
 Private Sub FillProject()
     Dim p As ProjectDoc, d As ModuleDoc, n As Long, g As Long, names() As String, icons() As String, key As String, has As Boolean, k As Long, shut As Boolean, list() As ModuleDoc, m As Long, j As Long
-    names = Split("Forms|Modules|Class Modules|User Controls|Property Pages|User Documents", "|")
-    icons = Split("form|module|class|control|page|page", "|")
+    names = Split("Forms|Modules|Class Modules|User Controls|Property Pages|User Documents|Library Copies", "|")
+    icons = Split("form|module|class|control|page|page|module", "|")
     Set mRowDoc = New Collection
     ProjectList.BeginRows
     For Each p In Work.Projects
@@ -3051,7 +3202,7 @@ Private Sub FillProject()
         shut = InStr(mClosedRows, "|" & key & "|") > 0
         ProjectList.AddRow p.Name & " (" & IIf(p.Path = "", "new", FilePart(p.Path)) & ")" & IIf(p.Dirty, " *", "") & IIf(Work.Projects.Count > 1 And p Is Work.Startup, "  - starts", ""), 0, IIf(shut, 1, 2), "project", key
         If Not shut Then
-            For g = 0 To 5
+            For g = 0 To 6
                 m = 0
                 ReDim list(0 To p.Docs.Count)
                 For Each d In p.Docs
@@ -3073,7 +3224,7 @@ Private Sub FillProject()
                     If Not shut Then
                         For k = 0 To m - 1
                             Set d = list(k)
-                            key = "d" & n & ":" & LCase$(d.Name)
+                            key = "d" & n & ":" & LCase$(d.Name) & IIf(g = 6, ":" & LCase$(d.CopyOf), "")
                             mRowDoc.Add d, key
                             ProjectList.AddRow d.Name & " (" & FilePart(d.Path) & ")" & IIf(d.Dirty, " *", ""), 2, 0, icons(g), key
                         Next
@@ -3212,6 +3363,7 @@ Private Sub PropertyList_PlainEdited(ByVal Key As String, ByVal Text As String)
     On Error GoTo Fault
     Set d = mPropDoc
     If d Is Nothing Then Exit Sub
+    If d.CopyOf <> "" Then Say "The file has the name of the library's module, " & d.Name & ".": FillProperties: Exit Sub
     If Not MayChange(d) Then FillProperties: Exit Sub
     Select Case Key
     Case "(Name)"
@@ -3429,6 +3581,7 @@ Private Sub ProjectOpened()
     StateChanged
     Say ""
     FocusHalf
+    LookForNewer
 End Sub
 
 Private Function CloseProjects() As Boolean
@@ -3471,7 +3624,7 @@ Private Sub LeaveEditors()
 End Sub
 
 Private Function FilterOf(ByVal Doc As ModuleDoc) As String
-    FilterOf = Split("Form Files|Basic Files|Class Files|User Control Files|Property Page Files|User Document Files", "|")(GroupOf(Doc)) & "|*." & EndingOf(Doc.Kind) & "|All Files|*.*"
+    FilterOf = Split("Form Files|Basic Files|Class Files|User Control Files|Property Page Files|User Document Files|Library Copies", "|")(GroupOf(Doc)) & "|*." & EndingOf(Doc.Kind) & "|All Files|*.*"
 End Function
 
 Private Function EndingOf(ByVal Kind As String) As String
@@ -3490,7 +3643,7 @@ Private Function SaveDoc(ByVal Doc As ModuleDoc, ByVal AsAnother As Boolean) As 
     LeaveEditors
     If Doc.OpenText() <> "" Then Exit Function
     If Doc.IsLibrary Then Say Doc.Name & " belongs to the standard library: it is not saved from here.": Exit Function
-    If Doc.IsNew Or AsAnother Then
+    If Doc.IsNew And Doc.CopyOf = "" Or AsAnother Then
         s = AskFile("Save " & Doc.Name & " As", True, FilterOf(Doc), IIf(Doc.IsNew, FolderForNew(Doc.Project), FolderPart(Doc.Path)), Doc.Name & "." & EndingOf(Doc.Kind))
         If s = "" Then Exit Function
     End If
@@ -3977,6 +4130,8 @@ Private Function CanDo(ByVal Key As String) As Boolean
     Case "new", "open", "addproject", "removeproject", "make", "makeother", "addform", "addmdi", "addmodule", "addclass", "addcontrol", "addpage", "adddoc", "addfile", "remove", "settings", "startup"
         CanDo = s = dskDesign And (isProject Or Key = "new" Or Key = "open")
         If CanDo And Key = "makeother" Then CanDo = Not ProjectNow().IsBare
+    Case "compare"
+        If isProject And s = dskDesign Then CanDo = (ProjectNow().Setting("LibraryCopy") <> "")
     Case "save", "saveas": CanDo = isProject
     Case "savemodule", "savemoduleas", "code": CanDo = isDoc Or Not mPropDoc Is Nothing
     Case "object"
@@ -4112,6 +4267,7 @@ Private Sub Do1(ByVal Key As String)
     Case "adddoc": AddKind "userdocument"
     Case "addfile": AddFile
     Case "remove": RemoveModule
+    Case "compare": CompareCopies ProjectNow(), False
     Case "settings"
         If ProjectBox.Ask(ProjectNow()) Then
             mListLate = True: Edited1: ShowCaption
