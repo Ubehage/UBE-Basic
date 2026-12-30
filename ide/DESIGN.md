@@ -464,8 +464,7 @@ Each is finished, tested on both systems and committed before the next. The test
 After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
 must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
 
-**Where the work stands (2026-12-30).** Stages 1 to 4 are done; 5 and 6 are not begun. Left from stage 4: the part `restart` of `tests/step11/ide/windows.txt` and `linux.txt`
-was changed (the program is ended with Run > End) and has not been run since. Known limits:
+**Where the work stands (2026-12-30).** Stages 1 to 4 are done and seen on both systems. Known limits:
 
 - A caller, or another thread, that stands at the end of a Then part may miss lines newly added there.
 - A loop with no counterpart in the new text goes on, and its Next gives error 92.
