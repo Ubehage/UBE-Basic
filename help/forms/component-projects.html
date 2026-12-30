@@ -34,6 +34,7 @@
 <li><code>Sub Main</code> is optional. In a DLL or OCX, it runs once, before the first object is created. The statement <code>End</code> is not allowed in a DLL or OCX.</li>
 <li>All threads of the calling program share the module-level variables of a DLL. Declare a variable <a href="../reference/perthread.html"><code>PerThread</code></a> if each thread needs its own.</li>
 <li>Public members can use all simple types, strings, Variants, objects, Collections, public user-defined types and arrays of these, including arrays of the classes of the component. A member that COM cannot represent, for example one with a parameter of the type Long128, is omitted, and the compiler displays a warning.</li>
+<li>Programs can store objects of a class in a <a href="../forms/propertybag.html">PropertyBag</a> if the class is <a href="../objects/persistable.html">persistable</a>.</li>
 <li>A component should display windows only when the calling program requests it.</li>
 </ul>
 </section>
