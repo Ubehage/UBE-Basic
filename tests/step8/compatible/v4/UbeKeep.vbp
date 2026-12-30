@@ -1,0 +1,13 @@
+Type=OleDll
+Class=Item; Item.cls
+Class=Crate; Crate.cls
+Class=Plain; Plain.cls
+Class=Extra; Extra.cls
+Startup="(None)"
+Name="UbeKeep"
+ExeName32="UbeKeep.dll"
+CompatibleMode="2"
+CompatibleEXE32="..\v3\UbeKeep.dll"
+MajorVer=1
+MinorVer=0
+RevisionVer=0

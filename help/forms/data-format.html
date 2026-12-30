@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/data-format.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DataFormat - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/data-format.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
+<header class="page-head"><h1>DataFormat</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Formats the values of bound controls.</p>
+<!-- body -->
+<section id="overview">
+<p>A StdDataFormat object specifies how a <a href="../forms/data-binding.html">bound control</a> displays the value of a field, and how the text that the user enters is converted back. Each bound control has one in its property <code>DataFormat</code>.</p>
+<pre class="syntax"><code>control.DataFormat.Format = pattern
+Set control.DataFormat = format</code></pre>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Type</code></td><td>Long</td><td>The kind of format; see the table below.</td></tr>
+<tr><td><code>Format</code></td><td>String</td><td>A pattern as for the <a href="../reference/format.html">Format</a> function, for example <code>"#,##0.00"</code> or <code>"Long Date"</code>. Assigning a pattern sets <code>Type</code> to 1.</td></tr>
+<tr><td><code>TrueValue</code>, <code>FalseValue</code>, <code>NullValue</code></td><td>Variant</td><td>The values that are displayed for True, False and Null if <code>Type</code> is 5, for example <code>"Yes"</code> and <code>"No"</code>. <code>NullValue</code> also applies to a pattern.</td></tr>
+<tr><td><code>FirstDayOfWeek</code>, <code>FirstWeekOfYear</code></td><td>Long</td><td>As the arguments of the Format function with these names.</td></tr>
+</tbody>
+</table>
+<h3>Type</h3>
+<table>
+<thead><tr><th>Constant</th><th>Value</th><th>Meaning</th></tr></thead>
+<tbody>
+<tr><td><code>fmtGeneral</code></td><td>0</td><td>The value without a format (default).</td></tr>
+<tr><td><code>fmtCustom</code></td><td>1</td><td>The pattern in <code>Format</code>.</td></tr>
+<tr><td><code>fmtPicture</code></td><td>2</td><td>A picture.</td></tr>
+<tr><td><code>fmtObject</code></td><td>3</td><td>An object.</td></tr>
+<tr><td><code>fmtCheckbox</code></td><td>4</td><td>The value of a check box.</td></tr>
+<tr><td><code>fmtBoolean</code></td><td>5</td><td><code>TrueValue</code>, <code>FalseValue</code> or <code>NullValue</code>.</td></tr>
+<tr><td><code>fmtBytes</code></td><td>6</td><td>Bytes.</td></tr>
+</tbody>
+</table>
+<h3>Events</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th></tr></thead>
+<tbody>
+<tr><td><code>Format(ByVal DataValue As StdDataValue)</code></td><td>A control is about to display a value. <code>DataValue.Value</code> is the value after the pattern was applied; assign a different value to display it instead.</td></tr>
+<tr><td><code>UnFormat(ByVal DataValue As StdDataValue)</code></td><td>The contents of a control are about to be stored in the field. <code>DataValue.Value</code> is the text of the control; assign the value to be stored.</td></tr>
+<tr><td><code>Changed()</code></td><td>A property of the object was changed.</td></tr>
+</tbody>
+</table>
+<p><code>DataValue.TargetObject</code> is the control.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>One object can be assigned to several controls. They then use the same format and raise the same events.</li>
+<li>A changed format takes effect when the control displays the next value.</li>
+<li>Numbers and dates that the user enters are read according to the regional settings. Text that cannot be converted is not stored: the control keeps it, and <code>DataChanged</code> remains True.</li>
+<li>If <code>NullValue</code> is entered, or the text box is empty, Null is stored.</li>
+<li>If a value cannot be displayed in the selected format, binding the control raises error 545.</li>
+<li>A <code>StdDataFormats</code> object is a collection of formats, with the members <code>Add</code>, <code>Remove</code>, <code>Clear</code>, <code>Item</code> and <code>Count</code>. The index starts at 0.</li>
+</ul>
+<h3>Form files</h3>
+<p>In a form file, the format is a block within the control:</p>
+<pre class="syntax"><code>BeginProperty DataFormat
+   Type            =   1
+   Format          =   "#,##0"
+EndProperty</code></pre>
+<h3>Differences from VB6</h3>
+<ul>
+<li>In Visual Basic 6, these classes are part of a separate library. In UBE they are built in, on Windows and Linux. A reference to that library in a project file is accepted, and so is the prefix <code>StdFormat.</code></li>
+<li>Values without a format are displayed as <a href="../reference/cstr.html">CStr</a> converts them. A Boolean field in a text box is displayed as "True" or "False".</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The record contains a discount as a fraction, 0.25. The events of the format display it as a percentage and convert the text of the user back.</p>
+<p class="file-name">FDiscount.frm</p>
+<pre data-example="main" data-file="FDiscount.frm" data-window><code>VERSION 5.00
+Begin VB.Form FDiscount
+   Caption         =   "Discount"
+   ClientHeight    =   1500
+   ClientWidth     =   3900
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.TextBox txtDiscount
+      DataField       =   "Discount"
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   1500
+   End
+   Begin VB.CommandButton cmdShow
+      Caption         =   "&amp;Show"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   1
+      Top             =   780
+      Width           =   1200
+   End
+   Begin VB.Label lblStored
+      Height          =   255
+      Left            =   1680
+      TabIndex        =   2
+      Top             =   840
+      Width           =   1980
+   End
+End
+Attribute VB_Name = "FDiscount"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Source As New Goods
+Private WithEvents Percent As StdDataFormat
+
+Private Sub Form_Load()
+    Set Percent = New StdDataFormat
+    Set txtDiscount.DataFormat = Percent
+    Set txtDiscount.DataSource = Source
+End Sub
+
+Private Sub Percent_Format(ByVal DataValue As StdDataValue)
+    DataValue.Value = 100 * DataValue.Value &amp; " %"      ' 0.25: 25 %
+End Sub
+
+Private Sub Percent_UnFormat(ByVal DataValue As StdDataValue)
+    DataValue.Value = Val(DataValue.Value) / 100        ' 25 %: 0.25
+End Sub
+
+Private Sub cmdShow_Click()
+    lblStored.Caption = "Stored: " &amp; Source.Record.Fields("Discount").Value
+End Sub</code></pre>
+<p class="file-name">Goods.cls</p>
+<pre data-example="main" data-file="Goods.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  DataSourceBehavior  = 1  'vbDataSource
+END
+Attribute VB_Name = "Goods"
+Option Explicit
+Public Record As New GoodsRecord
+
+Private Sub Class_GetDataMember(DataMember As String, Data As Object)
+    Set Data = Record
+End Sub</code></pre>
+<p class="file-name">GoodsRecord.cls</p>
+<pre data-example="main" data-file="GoodsRecord.cls"><code>Option Explicit
+Public Fields As New Collection
+
+Private Sub Class_Initialize()
+    Dim One As New GoodsField
+
+    One.Value = 0.25
+    Fields.Add One, "Discount"
+End Sub
+
+Public Property Get BOF() As Boolean
+End Property
+
+Public Property Get EOF() As Boolean
+End Property</code></pre>
+<p class="file-name">GoodsField.cls</p>
+<pre data-example="main" data-file="GoodsField.cls"><code>Option Explicit
+Public Value As Variant</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FDiscount.Show
+End Sub</code></pre>
+<p>The text box displays "25 %". Enter 30 and click Show: the label displays "Stored: 0.3".</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-binding.html">Data binding</a><a href="../forms/data-members.html">Data binding members</a><a href="../forms/databindings.html">DataBindings</a><a href="../reference/format.html">Format</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/data-binding.html">&larr; Data binding</a><a class="next" href="../forms/controls.html">Overview of controls &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

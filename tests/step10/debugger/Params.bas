@@ -1,6 +1,7 @@
 Attribute VB_Name = "ParamsMain"
 ' Parameters that have the name of a function, in the Immediate window: the function where only that can be meant, else the parameter.
 Option Explicit
+Private Right As Long
 
 Private Function Doubled(ByVal N As Long) As Long
     Doubled = N * 2
@@ -23,4 +24,13 @@ Public Sub Main()
     t(2) = "two"
     Both 1.5, "word", 4, 7
     Unused 3, Array("zero", "one"), t
+    Variables
+End Sub
+
+' variables with such names: one of the procedure, one of the module
+Private Sub Variables()
+    Dim Left As Long, Mid As Variant
+    Left = 2: Right = 1
+    Mid = Array("zero", "one")
+    Debug.Print Left("abc", Left); Right("abc", Right); Mid(Right)
 End Sub

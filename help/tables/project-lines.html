@@ -5,21 +5,29 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/project-lines.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../compiler/index.html">The compiler</a></p>
-<header class="page-head"><h1>Project file lines</h1><div class="metadata"><span class="badge ">Table</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Project file lines</h1><div class="metadata"><span class="badge ">Table</span></div></header>
 <p class="lede">All lines that a project file can contain, and their effect.</p>
 <!-- body -->
 <section id="overview">
-<p>Each line of a <a href="../compiler/project-files.html">project file</a> has the form <code>name=value</code>. The names are case-insensitive. Strings can be enclosed in quotation marks; a quotation mark within the string is written twice.</p>
+<p>Each line of a <a href="../compiler/project-files.html">project file</a> has the form <code>name=value</code>. The names are case-insensitive. Strings can be enclosed in quotation marks; a quotation mark within the string is written twice. A program in a single <code>.bas</code> file can contain most of these settings as <a href="../reference/set-directive.html">#Set</a> lines.</p>
 <h2>Source files</h2>
 <table>
 <tr><th>Line</th><th>Description</th></tr>
 <tr><td><code>Module=Prices; Prices.bas</code></td><td>Adds a standard module: its name and its file name.</td></tr>
 <tr><td><code>Class=Order; Order.cls</code></td><td>Adds a class module.</td></tr>
-<tr><td><code>Form=FMain.frm</code></td><td>Adds a form. Its name is specified in the form file. Windows only.</td></tr>
+<tr><td><code>Form=FMain.frm</code></td><td>Adds a form. Its name is specified in the form file.</td></tr>
+<tr><td><code>UserControl=Gauge.ctl</code></td><td>Adds a <a href="../forms/own-controls.html">user control</a>.</td></tr>
+<tr><td><code>PropertyPage=PGauge.pag</code></td><td>Adds a <a href="../forms/propertypage.html">property page</a>.</td></tr>
+<tr><td><code>UserDocument=DReport.dob</code></td><td>Adds a <a href="../forms/userdocument.html">user document</a>.</td></tr>
+<tr><td><code>Reference=</code></td><td>Adds a <a href="../objects/type-libraries.html">type library</a>, in the notation of VB6.</td></tr>
+<tr><td><code>Object=</code></td><td>Adds the controls of an OCX file, in the notation of VB6. The OCX must be 64-bit. See <a href="../forms/component-projects.html">Components</a>.</td></tr>
+<tr><td><code>ResFile32="Shop.res"</code></td><td>Adds the contents of a <a href="../forms/resources.html">resource file</a> to the program.</td></tr>
+<tr><td><code>LibraryCopy=Strings.bas; Strings.bas</code></td><td>Adds <a href="../compiler/changing-library.html">changed copies of library procedures</a>: the library's file and the project's file. This line does not exist in VB6.</td></tr>
 </table>
 <h2>Program settings</h2>
 <table>
 <tr><th>Line</th><th>Description</th><th>Default</th></tr>
+<tr><td><code>Type=Exe</code></td><td>The kind of project: <code>Exe</code>, or <code>OleDll</code>, <code>OleExe</code> or <code>Control</code> for a <a href="../forms/component-projects.html">component</a>. For Linux, a DLL or control becomes a <a href="../about/glossary.html#shared-library">shared library</a>, and an <code>OleExe</code> project an ordinary program.</td><td><code>Exe</code></td></tr>
 <tr><td><code>Name="Shop"</code></td><td>The name of the project. It is the <code>Source</code> of the errors that the program raises, and it can qualify a name, as in <code>Shop.PriceOf</code>.</td><td>The name of the project file</td></tr>
 <tr><td><code>Title="My shop"</code></td><td><a href="../reference/app.html">App.Title</a>, which is also the default title of message boxes.</td><td>The name of the project</td></tr>
 <tr><td><code>ExeName32="Shop.exe"</code></td><td>The name of the program file, if the command line does not specify one.</td><td>None: specify the name on the command line</td></tr>
@@ -27,8 +35,12 @@
 <tr><td><code>Console=Yes</code></td><td>Builds a console program. The only valid values are <code>Yes</code> and <code>No</code>. This line does not exist in VB6.</td><td>A windowed program</td></tr>
 <tr><td><code>Startup="Sub Main"</code></td><td>The procedure where execution starts. The only valid values are <code>"Sub Main"</code>, <code>"(None)"</code> and an empty string.</td><td><code>Main</code></td></tr>
 <tr><td><code>CondComp="DEMO = 1 : LEVEL = 3"</code></td><td><a href="../reference/conditional-const.html">Compiler constants</a> for all modules. The values must be whole numbers. The option <code>-d</code> overrides them.</td><td>None</td></tr>
-<tr><td><code>IconForm="FMain"</code></td><td>The name of a form of the project. The <code>Icon</code> of this form becomes the icon of the program file. See <a href="../compiler/project-files.html#icon">Program icon</a>.</td><td>None: Windows displays its default icon</td></tr>
+<tr><td><code>IconForm="FMain"</code></td><td>The name of a form of the project. The <code>Icon</code> of this form becomes the icon of the program file. See <a href="../compiler/project-files.html#icon">Program icon</a>.</td><td>None: the icon of UBE</td></tr>
 <tr><td><code>HelpFile="Shop.chm"</code></td><td><code>App.HelpFile</code></td><td>An empty string</td></tr>
+<tr><td><code>Description="Shop objects"</code></td><td>The description of a component in its type library.</td><td>The name of the project</td></tr>
+<tr><td><code>Library=MyLib</code></td><td>The folder of another <a href="../compiler/changing-library.html">standard library</a> for this project. This line does not exist in VB6.</td><td>The library of the compiler</td></tr>
+<tr><td><code>Bare=Yes</code></td><td>Builds a <a href="../compiler/bare-programs.html">program without an operating system</a>. This line does not exist in VB6.</td><td><code>No</code></td></tr>
+<tr><td><code>Address=&amp;H7E00</code></td><td>The address at which a <code>Bare=Yes</code> program is loaded. This line does not exist in VB6.</td><td><code>&amp;H100000</code></td></tr>
 <tr><td><code>Unattended=1</code></td><td>The program displays no message boxes and writes their text to the system log instead. For programs that run without a user.</td><td>0: message boxes are displayed</td></tr>
 </table>
 <h2 id="version">Version information</h2>
@@ -47,25 +59,22 @@
 <p>On Windows, each of these lines also adds version information to the properties of the program file. See <a href="../compiler/version-info.html">Version information</a>.</p>
 </section>
 <section id="details"><h2>Lines without effect</h2>
-<p>These lines are accepted <em>without a message</em> but are not yet supported and have no effect:</p>
 <table>
 <tr><th>Line</th><th>Result</th></tr>
-<tr><td><code>Type=</code></td><td>The compiler always builds a standard program (<code>Type=Exe</code>), even if the value is <code>OleDll</code>, <code>OleExe</code> or <code>Control</code>. See <a href="../forms/component-projects.html">DLLs, servers and OCX controls</a>.</td></tr>
-<tr><td><code>Reference=</code></td><td>The compiler does not recognize the classes and constants of the library. See <a href="../objects/type-libraries.html">Type libraries</a>.</td></tr>
-<tr><td><code>Object=</code></td><td>The compiler does not recognize the additional controls (OCX files). A form that contains one causes a compiler error, for example <code>unknown type MSComctlLib.ListView</code>.</td></tr>
-<tr><td><code>ResFile32=</code></td><td>The resources are not included in the program.</td></tr>
 <tr><td><code>AutoIncrementVer=</code></td><td>The compiler never changes the project file. Increase <code>RevisionVer</code> manually.</td></tr>
+<tr><td><code>CompatibleMode=2</code></td><td>The identifiers (GUIDs) of an earlier component are not taken over, and the compiler issues a warning. UBE derives them from the names of the project and its classes, so they do not change from build to build.</td></tr>
+<tr><td><code>ThreadPerObject=</code>, <code>MaxNumberOfThreads=</code></td><td>The objects of an ActiveX EXE are created on one thread. The compiler issues a warning for other values.</td></tr>
 </table>
 <h2>Lines that cause an error</h2>
-<p><code>UserControl=</code>, <code>PropertyPage=</code>, <code>UserDocument=</code> and <code>Designer=</code> cause a compiler error, for example "UserControl files are not supported yet".</p>
+<p><code>Designer=</code> causes the error "Designer files are not supported yet". It adds a data environment, a data report or another designer of VB6.</p>
 <h2>Other lines and syntax</h2>
 <ul>
 <li>All other lines are ignored, for example the settings that VB6 writes for its development environment and its native-code options. Misspelled names are therefore also ignored: <code>Modul=</code> does not cause a message.</li>
-<li>The project ends at the first line that starts with <code>[</code>. The lines after it are not read, so add your own lines above it.</li>
+<li id="ube">The settings end at the first line that starts with <code>[</code>. Of the sections that follow, UBE reads only <code>[UBE]</code>. The lines in it have the same effect as above the sections, and take precedence over a line with the same name there. VB6 ignores this section, so a <code>.vbp</code> file can contain lines such as <code>Console=Yes</code> in it. An unknown line in the section causes a warning.</li>
 <li>Paths use <code>\</code> as the separator and are relative to the folder of the project file. On Linux, UBE converts the separator to <code>/</code>.</li>
 </ul>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../compiler/command-line.html">Command line</a><a href="../reference/app.html">App object</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/project-files.html">Project files</a><a href="../compiler/command-line.html">Command line</a><a href="../reference/app.html">App object</a><a href="../reference/set-directive.html">#Set</a></div></section>
 <!-- /body -->
 <nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/project-files.html">&larr; Project files</a><a class="next" href="../compiler/program-kinds.html">Console and windowed programs &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>

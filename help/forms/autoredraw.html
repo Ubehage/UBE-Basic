@@ -5,18 +5,17 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/autoredraw.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
-<header class="page-head"><h1>AutoRedraw and ClipControls</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>AutoRedraw and ClipControls</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Keep a drawing when the window is covered or enlarged.</p>
 <!-- body -->
 <section id="overview">
 <p>These members determine whether a drawing is preserved when its window is covered, hidden or enlarged. They are members of forms and <a href="../forms/picturebox.html">PictureBox</a>. Controls such as <a href="../forms/label.html">labels</a> are always redrawn automatically and do not need them.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except that <code>ClipControls</code> has no effect yet. Forms are not yet implemented on Linux.</p></aside>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
 <tbody>
 <tr><td><code>AutoRedraw</code></td><td>Boolean</td><td>If True, a copy of the drawing is stored and redrawn automatically. The default is False.</td></tr>
 <tr><td><code>Image</code></td><td><a href="../forms/stdpicture.html">Picture</a></td><td>The stored drawing as a picture. Read-only.</td></tr>
-<tr><td><code>ClipControls</code></td><td>Boolean</td><td>Determines which area <code>Paint</code> redraws. The default is True. The value is stored, but has no effect yet: see <a href="#clipcontrols">ClipControls</a>.</td></tr>
+<tr><td><code>ClipControls</code></td><td>Boolean</td><td>Determines which area <code>Paint</code> redraws. The default is True. See <a href="#clipcontrols">ClipControls</a>.</td></tr>
 <tr><td><code>hDC</code></td><td>LongPtr</td><td>The Windows <a href="../about/glossary.html#handle">handle</a> of the drawing area (device context). Read-only.</td></tr>
 <tr><td><code>HasDC</code></td><td>Boolean</td><td>If True (default), the object keeps its own permanent <code>hDC</code>. It can be set only in the form file.</td></tr>
 </tbody>
@@ -39,20 +38,24 @@
 <h3>Saving a drawing</h3>
 <p><code>Image</code> returns the drawing as a picture that other parts of the program can use. <code>SavePicture Image, "chart.bmp"</code> saves it to a file. See <a href="../forms/savepicture.html">SavePicture</a>. <code>Image</code> contains only what was drawn while <code>AutoRedraw</code> was True, and the picture that is set with <code>Picture</code>. It does not contain controls. The image of a form has the size of the screen, so use a picture box for a drawing that is to be saved.</p>
 <h3 id="clipcontrols">ClipControls</h3>
-<p>In this version, <code>Paint</code> changes only the area that must be redrawn, for example the area that was uncovered or that was added when the window was enlarged. If the drawing depends on the size of the window, call <code>Refresh</code> in <code>Form_Resize</code> to redraw all of it.</p>
+<p>This property can be set only in the form file.</p>
+<ul>
+<li><strong>True</strong> (default): when the window has been enlarged, <code>Paint</code> can draw on all of it. When only a part was uncovered, drawing changes that part alone. The drawing never covers the controls.</li>
+<li><strong>False</strong>: drawing always changes only the new area. It can cover controls until they are redrawn.</li>
+</ul>
+<p>When the window becomes smaller, <code>Paint</code> does not occur. If the drawing depends on the size of the window, call <code>Refresh</code> in <code>Form_Resize</code> to redraw all of it.</p>
 <h3>hDC</h3>
 <p>Pass <code>hDC</code> to the drawing functions of the Windows API that you declare with <a href="../reference/declare.html">Declare</a>. These functions use pixels, and they draw with the properties of the object, such as <code>DrawWidth</code> and <code>FillColor</code>. If <code>AutoRedraw</code> is True, <code>hDC</code> refers to the picture in memory, so call <code>Refresh</code> after drawing. Do not store the value, because it can change. If <code>HasDC</code> is False, the value is valid for only one call.</p>
-<p>When forms are implemented on Linux, only UBE's own members will be able to use the value of <code>hDC</code>.</p>
+<p>On Linux, <code>hDC</code> is a number that only UBE's own members can use, such as <a href="../forms/stdpicture.html">Render</a>. It cannot be passed to functions of the system.</p>
 <h3>Differences from VB6</h3>
 <ul>
 <li><code>hDC</code> is a LongPtr, because handles are 64-bit values. Change the corresponding parameters in your <code>Declare</code> statements from Long to LongPtr.</li>
-<li>In VB6, <code>Paint</code> redraws the whole form if <code>ClipControls</code> is True.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program draws a random walk on a picture box: 2000 short lines, each in a random direction. The picture box has <code>AutoRedraw</code> set to True, so the drawing is preserved and can be copied.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="walk" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="walk" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FWalk.Show

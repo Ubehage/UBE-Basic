@@ -5,13 +5,12 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/focus.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
-<header class="page-head"><h1>Focus and tab order</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Focus and tab order</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Which control receives keyboard input, and the order of the Tab key.</p>
 <!-- body -->
 <section id="overview">
 <p>Keyboard input is received by one control at a time, the control that has the <b>focus</b>. A text box with the focus shows the text cursor, and a button shows a dotted frame. The user moves the focus with the mouse, the Tab key or an access key (Alt and a letter). Code moves it with <code>SetFocus</code>.</p>
 <p>A form that can be operated entirely with the keyboard is faster to use, and accessible to people who cannot use a mouse. The properties <code>TabIndex</code>, <code>TabStop</code>, <code>Default</code> and <code>Cancel</code> and the access keys make this possible.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="which"><h2>Controls that can have the focus</h2>
 <table>
@@ -68,7 +67,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program adds names to a list and can be operated entirely with the keyboard. Enter adds a name and moves the focus back to the first text box for the next name.</p>
 <p class="file-name">FGuests.frm</p>
-<pre data-example="main" data-file="FGuests.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FGuests.frm" data-window><code>VERSION 5.00
 Begin VB.Form FGuests
    Caption         =   "Guests"
    ClientHeight    =   3300

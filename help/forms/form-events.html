@@ -24,7 +24,8 @@ Private Sub Form_Terminate()</code></pre>
 <dt><code>UnloadMode</code></dt><dd>The reason why the form is being closed. See <a href="../forms/form-events.html#closing">QueryUnload and Unload</a>.</dd>
 </dl>
 <p>The prefix is always <code>Form_</code>, regardless of the name of the form: <code>Form_Load</code>, not <code>FMain_Load</code>. The parameters must be declared as shown here.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all events on this page work. The events for <a href="../forms/dde.html">DDE</a>, <code>LinkOpen</code>, <code>LinkClose</code>, <code>LinkExecute</code> and <code>LinkError</code>, are not yet implemented: a procedure <code>Form_LinkOpen</code> is accepted but never runs. Forms are not yet implemented on Linux.</p></aside>
+<aside class="callout"><strong>Partly implemented</strong><p>All events on this page work. The events for <a href="../forms/dde.html">DDE</a>, <code>LinkOpen</code>, <code>LinkClose</code>, <code>LinkExecute</code> and <code>LinkError</code>, are not implemented: a procedure <code>Form_LinkOpen</code> is accepted but never runs.</p></aside>
+<p>UBE has further events, for example for moving the window, for its menus and for touch input. See <a href="../forms/system-events.html">Events beyond VB6</a>.</p>
 </section>
 <section id="events"><h2>Events</h2>
 <table>
@@ -75,7 +76,7 @@ Private Sub Form_Terminate()</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program is a small editor that protects unsaved text. When the window is closed, it asks whether to save the text, but only if the text has changed.</p>
 <p class="file-name">FLetter.frm</p>
-<pre data-example="main" data-file="FLetter.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FLetter.frm" data-window><code>VERSION 5.00
 Begin VB.Form FLetter
    Caption         =   "Letter"
    ClientHeight    =   3300

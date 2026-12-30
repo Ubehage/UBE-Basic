@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/sendkeys.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../library/index.html">Library</a> / Program and system</p>
-<header class="page-head"><h1>SendKeys</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>SendKeys</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Sends keystrokes to the active window.</p>
 <!-- body -->
 <section id="overview">
@@ -16,7 +16,6 @@
 <dt><code>wait</code></dt><dd>If True, your program processes its own pending events before <code>SendKeys</code> returns. If omitted, <code>SendKeys</code> returns immediately.</dd>
 </dl>
 <p>Sends keystrokes to the active window as if they were typed on the keyboard.</p>
-<aside class="callout"><strong>Not yet implemented on Linux</strong><p>SendKeys works on Windows. Until UBE supports windows on Linux, a program that uses it cannot be built for Linux.</p></aside>
 <table>
 <tr><th>Code</th><th>Meaning</th><th>Example</th></tr>
 <tr><td><code>+</code></td><td>Shift with the next key</td><td><code>+{TAB}</code></td></tr>

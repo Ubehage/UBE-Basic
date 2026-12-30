@@ -5,11 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/licenses.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>Licenses</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>Licenses</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
 <p class="lede">License keys for controls that require a license.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>Third-party ActiveX controls are not yet supported.</p></aside>
+<aside class="callout"><strong>Partly implemented</strong><p>The keys can be read and stored in the collection. When the program creates a third-party control, its license key is not passed to the control yet. Controls that are created with UBE do not check a license.</p></aside>
 <p>Some commercial controls require a license key before a program can create them by name. <code>Licenses</code> is the collection of these keys. User controls that are part of your program do not require a key.</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
@@ -40,6 +40,7 @@
 <thead><tr><th>Error</th><th>Cause</th></tr></thead>
 <tbody>
 <tr><td>711</td><td>There is no control with this ProgID, or it is a user control of the program itself.</td></tr>
+<tr><td>732</td><td>The collection already contains a key for this control.</td></tr>
 <tr><td>734</td><td>The control does not require a license key.</td></tr>
 </tbody>
 </table>

@@ -27,7 +27,7 @@ Dim name^</code></pre>
 <li>A whole-number literal that is too large for a Long, such as <code>3000000000</code>, is a LongLong.</li>
 <li><a href="../reference/len.html">Len</a>, <a href="../reference/instr.html">InStr</a>, <a href="../reference/lbound-ubound.html">LBound and UBound</a>, <a href="../reference/filelen.html">FileLen</a> and other functions return a LongLong.</li>
 <li>A <a href="../reference/double.html">Double</a> is accurate to 15 digits, a LongLong to 18. A calculation that combines them returns a Double.</li>
-<li>Write spaces around the <a href="../reference/power-operator.html">exponentiation operator</a> after a variable: <code>n ^ 2</code>. In <code>n^2</code>, the <code>^</code> is read as the type character of the name, and the compiler reports an error.</li>
+<li>Directly after a number, <code>^</code> is the type character of LongLong, so write spaces around the <a href="../reference/power-operator.html">exponentiation operator</a>: <code>2 ^ -1</code> is 0.5, but <code>2^-1</code> is the LongLong 2 minus 1. After the name of a variable, spaces are not required: <code>n^2</code>.</li>
 </ul>
 <h3>Differences from VB6</h3>
 <p>VB6 does not have this type. It corresponds to LongLong in 64-bit Office, but UBE allows a LongLong to be assigned to a Long without a conversion function. Error 6 is raised only if the value does not fit.</p>

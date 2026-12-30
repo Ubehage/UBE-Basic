@@ -2,19 +2,18 @@
 <html lang="en" data-doc-path="forms/contained-controls.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>ContainedControls and ParentControls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/contained-controls.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/contained-controls.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>ContainedControls and ParentControls</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>ContainedControls and ParentControls</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">The controls inside a user control, and the controls beside it.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>User controls are not yet supported.</p></aside>
 <p><code>ContainedControls</code> and <code>ParentControls</code> are two collections of a <a href="../forms/usercontrol.html">UserControl</a>. <code>ContainedControls</code> contains the controls that a form places <strong>on</strong> the user control. <code>ParentControls</code> contains the controls of the form <strong>around</strong> it.</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>ContainedControls(index)</code>, <code>ParentControls(index)</code></td><td>Returns one item. The index starts at 0.</td></tr>
+<tr><td><code>ContainedControls(index)</code>, <code>ParentControls(index)</code></td><td>Returns one item. The index starts at 0. A wrong index raises error 381.</td></tr>
 <tr><td><code>Count</code></td><td>Long: the number of items.</td></tr>
 <tr><td><code>ParentControls.ParentControlsType</code></td><td>Integer: 1 (default) returns each control with the members that its form adds, such as <code>Name</code> and <code>Left</code>. 0 returns the controls without these members.</td></tr>
 </tbody>
@@ -41,6 +40,97 @@ Next</code></pre>
 <li>To exclude the user control itself, compare each item with <code>Extender</code>: <code>If Not One Is Extender Then</code>.</li>
 <li>If <code>ParentControlsType</code> is 0, user controls in the collection have no <code>Name</code> property.</li>
 </ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The control <code>FoldPanel</code> is a container that can be collapsed. A click on its button hides or shows all contained controls and changes the height of the panel. The two check boxes belong to the form, which handles their events.</p>
+<p class="file-name">FoldPanel.ctl</p>
+<pre data-example="main" data-file="FoldPanel.ctl" data-window><code>VERSION 5.00
+Begin VB.UserControl FoldPanel
+   AutoRedraw      =   -1  'True
+   ClientHeight    =   1800
+   ClientWidth     =   3600
+   ControlContainer=   -1  'True
+   ScaleHeight     =   1800
+   ScaleWidth      =   3600
+   Begin VB.CommandButton cmdFold
+      Caption         =   "-"
+      Height          =   300
+      Left            =   0
+      TabIndex        =   0
+      Top             =   0
+      Width           =   300
+   End
+End
+Attribute VB_Name = "FoldPanel"
+Option Explicit
+Private FullHeight As Single
+
+Private Sub cmdFold_Click()
+    Dim One As Object, Folded As Boolean
+
+    Folded = (cmdFold.Caption = "-")
+    For Each One In ContainedControls
+        One.Visible = Not Folded
+    Next
+    If Folded Then
+        FullHeight = Height
+        Height = cmdFold.Height
+        cmdFold.Caption = "+"
+    Else
+        Height = FullHeight
+        cmdFold.Caption = "-"
+    End If
+End Sub
+
+Private Sub UserControl_Resize()
+    Cls
+    Line (cmdFold.Width, 150)-(ScaleWidth, 150)
+End Sub</code></pre>
+<p class="file-name">FOptions.frm</p>
+<pre data-example="main" data-file="FOptions.frm"><code>VERSION 5.00
+Begin VB.Form FOptions
+   Caption         =   "Options"
+   ClientHeight    =   2100
+   ClientWidth     =   3600
+   StartUpPosition =   2  'CenterScreen
+   Begin Example.FoldPanel panPrint
+      Height          =   1500
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3120
+      Begin VB.CheckBox chkColor
+         Caption         =   "Print in color"
+         Height          =   300
+         Left            =   240
+         TabIndex        =   1
+         Top             =   480
+         Width           =   2400
+      End
+      Begin VB.CheckBox chkSides
+         Caption         =   "Print on both sides"
+         Height          =   300
+         Left            =   240
+         TabIndex        =   2
+         Top             =   900
+         Width           =   2400
+      End
+   End
+End
+Attribute VB_Name = "FOptions"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub chkColor_Click()
+    Caption = "Options: color " &amp; IIf(chkColor.Value = vbChecked, "on", "off")
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FOptions.Show
+End Sub</code></pre>
+<p>Click the button with the minus sign: the check boxes disappear, and the button displays a plus sign. Click it again to display them. The check boxes keep their values.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/controls-collection.html">Controls collection</a><a href="../forms/component-constants.html">Component constants</a></div></section>
 <!-- /body -->

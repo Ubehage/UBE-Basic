@@ -40,7 +40,7 @@ End Asm</code></pre>
 <ul>
 <li><code>'</code> and <code>;</code> begin a comment.</li>
 <li>The compiler reports an invalid instruction with its file and line.</li>
-<li>No run-time checks are performed. An access to an invalid address terminates the program without a message and cannot be handled by an <a href="../reference/on-error.html">error handler</a>. An overflow does not raise an error.</li>
+<li>No run-time checks are performed. An access to an invalid address terminates the program with a message and cannot be handled by an <a href="../reference/on-error.html">error handler</a>. An overflow does not raise an error.</li>
 </ul>
 <h3>Differences from VB6</h3>
 <p><code>Asm</code> does not exist in VB6. Enclose the block in <code>#If UBE Then</code> if the file must also compile in VB6.</p>

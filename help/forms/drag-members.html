@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drag-members.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>Drag members</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Drag members</h1><div class="metadata"><span class="badge library">Method</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Drag, DragMode, DragIcon, DragDrop and DragOver.</p>
 <!-- body -->
 <section id="overview">
@@ -27,7 +27,6 @@ Private Sub target_DragDrop(Source As Control, X As Single, Y As Single)</code><
 <dt><code>X</code>, <code>Y</code></dt><dd>The position of the pointer in the target, in the same unit as in <a href="../forms/mouse-events.html">MouseMove</a>.</dd>
 <dt><code>State</code></dt><dd><code>vbEnter</code> (0): the pointer has entered the target. <code>vbLeave</code> (1): it has left the target. <code>vbOver</code> (2): it is moving over the target.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="order"><h2>Order of the events</h2>
 <table>
@@ -64,7 +63,7 @@ Private Sub target_DragDrop(Source As Control, X As Single, Y As Single)</code><
 <section id="example"><h2>Example</h2>
 <p>This program is a floor plan of a restaurant. The tables are labels that can be dragged to another position. <code>MouseDown</code> stores the point at which the table was grabbed, so that the table is dropped exactly where its outline was displayed. The four tables use one event procedure, because they are a <a href="../forms/control-arrays.html">control array</a>.</p>
 <p class="file-name">FPlan.frm</p>
-<pre data-example="main" data-file="FPlan.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FPlan.frm" data-window><code>VERSION 5.00
 Begin VB.Form FPlan
    Caption         =   "Floor plan"
    ClientHeight    =   3900

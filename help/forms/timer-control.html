@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/timer-control.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>Timer control</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Timer control</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Raises an event at regular intervals.</p>
 <!-- body -->
 <section id="overview">
 <p>A Timer control raises an event at regular intervals. Use it, for example, to display a clock, to run a small animation or to check periodically whether a file exists. The control is not visible to the user.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -58,7 +57,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program is a stopwatch. The timer updates the display ten times per second, but the time itself is calculated with the <a href="../reference/timer-function.html">Timer function</a>. The display is therefore correct even if an event is delayed.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="main" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FWatch.Show

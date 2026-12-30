@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/pset-point.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
-<header class="page-head"><h1>PSet and Point</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>PSet and Point</h1><div class="metadata"><span class="badge library">Method</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Set and return the color of a pixel.</p>
 <!-- body -->
 <section id="overview">
 <p><code>PSet</code> sets the color of a point. <code>Point</code> returns the color of a point.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>[object.]PSet [Step](x, y)[, color]
 [object.]Point(x, y)</code></pre>
@@ -34,7 +33,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program lets the user draw with the mouse. <code>PSet</code> draws a round dot at the pointer while the left button is pressed. A right-click selects a color: <code>Point</code> reads it from the palette or from any other place in the drawing.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="sketch" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="sketch" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FSketch.Show

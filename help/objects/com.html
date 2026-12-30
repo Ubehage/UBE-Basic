@@ -81,7 +81,7 @@ Cup costs 5</code></pre>
 <p>UBE does not know the names of the constants that a component defines. Look up their values in its documentation and declare them:</p>
 <pre><code>Private Const FOR_APPENDING As Long = 8
 Set Stream = Disk.OpenTextFile("log.txt", FOR_APPENDING, True)</code></pre>
-<p><code>Dim d As New Dictionary</code> and the events of COM objects are not yet supported either. These features are planned together with <a href="../objects/type-libraries.html">type libraries</a>.</p>
+<p>To write <code>Dim d As New Dictionary</code>, to use the constants of the library by name and to handle its events, add the library to the project with a <code>Reference=</code> line. See <a href="../objects/type-libraries.html">Type libraries</a>.</p>
 </section>
 <section><h2 id="errors">Errors</h2>
 <table>

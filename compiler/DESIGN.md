@@ -1112,8 +1112,16 @@ only small additions.
   implemented by `^=^Foo` itself through the thunks that Implements of a foreign interface has (`^+^Foo!@`). So a call from outside becomes an
   ordinary call of the class.
 - **GUIDs** follow from names (MD5, version 3): they are the same at every build, on every PC. That of an interface comes from its members and
-  their types: it changes whenever a caller would have to be compiled again. `BinaryCompatibility` lines need nothing.
-- **What COM has no form for** (fixed-length strings, Long128, arrays of classes, Types with members of the component's own classes) is a
+  their types, and from those of the component's classes and Types that they hand over: it changes whenever a caller would have to be compiled again.
+- **An older component** (`CompatibleEXE32=` with `CompatibleMode=` 1 or 2; `OldLibrary.cls`): `Driver.KeepOlder` describes the component twice, and the
+  second time with what the older file's type library says. The GUIDs of the library, its classes, Enums and Types stay in both modes, and so
+  does that of an interface with the same members, in whatever order the source has them. One with more members begins with the older members, at their
+  places and with their numbers, and gets a new GUID. In mode 2 it also answers to the older ones: the library names them as aliases (`Foo___v0`, as
+  VB6), `SysServe` gets them in its table (`KeepFormer`), and the version goes up (1.0, 1.1). A member that is gone or has other parameters breaks the interface, and
+  with it those that hand over its objects: a new GUID, a warning that says why, version 2.0. Clients of a broken class get error 430, those of the
+  other classes go on. In mode 1 a missing file is no warning: VB6 writes that mode into every new project.
+- **Across processes** both sides must go by one description: a client takes that of the EXE itself (`SysProxy.ProxiesFrom`), not the one it was compiled with.
+- **What COM has no form for** (fixed-length strings, Long128, classes that others do not see) is a
   warning, and that member is left out.
 - **Types** with texts, Variants, objects or dynamic arrays (`RK_RICH`): the members have the same places on both sides, only what they hold
   differs. `ComTypes.WriteTurners` writes two procedures for each, `^lib^@in_T` and `^lib^@out_T`, which take the members over one by one; a call
@@ -1152,8 +1160,14 @@ only small additions.
   what came. On Windows the thread's message queue does all that. A message box takes its keys (`XEvents.BoxKeys`) whoever takes the messages while it is
   open.
 - **Modal:** a modal form and a box hold the windows of all modules of the thread (`OthersAtModal`; on Windows by asking for the thread's windows).
-- **Not yet:** arrays of classes, taking over the GUIDs of an older component (CompatibleEXE32), which is a warning.
-- **Tested** in `tests/step8/component`: a DLL with clients in UBE, VBScript, JScript, PowerShell and C#, `Loader.cs`, which loads and
+- **Arrays of classes** are SAFEARRAYs of interfaces, which know the interface's GUID (`SafeArrayCreateEx`). `ComServer.ArrayTurners` writes two procedures
+  for each class, `[@atake_Foo]` and `[@agive_Foo]`: every element goes the way of a single object, with a stand-in for one that is not the
+  component's own. A Type with such a member, or with an object, goes through its turners. A program that hands an array of objects to a late-bound member
+  has no class to name: `ArgIn` marks the Variant with `LOOSE_ARRAY`, and `Late` makes it an array of the parameter's class, or gives error 13.
+  An ActiveX EXE with such arrays holds a second description of itself, TYPELIB resource 1000 (`ComServer.ToWireBytes`), by which both sides carry the
+  calls: there they are arrays of IDispatch. By the public one Windows' marshaller clears only half of the place for a ByRef array's address in the server,
+  and 1 to 80 calls of 200 failed in each run (arrays of Long, String, Object and Variant never did). The elements still say what they are.
+- **Tested** in `tests/step8/classarrays` (arrays of classes), `tests/step8/compatible` (four generations of one component, and clients made for the first) and `tests/step8/component`: a DLL with clients in UBE, VBScript, JScript, PowerShell and C#, `Loader.cs`, which loads and
   unloads it many times and uses it on eight threads, `Loader.c`, which does the latter on Linux, `more`, a second component that uses the first, and
   `host`, a program whose forms and boxes are open together with the component's.
 
@@ -1278,6 +1292,8 @@ exists any more: each document runs in a window of the program, the same on both
   PropertyBag. After PropertyChanged the document is saved, without a question, when the user leaves it or closes the window. A file that another program made
   (VB6's own `.vbd`) counts as none and is never written over: the user is told.
 - **Menus** of a document are in its window while it is seen: the frame answers `HasMenus`, `Shortcut` and `BarShown` with the document's.
+- **In a component** a document with VB_Exposed = True is a class like others, also when it is the only one: others see its own Public members and events, not its
+  controls nor what it has from UserDocument.
 - **Tested** in `tests/step9/documents`.
 
 ## Data binding
@@ -1833,10 +1849,10 @@ std-lib's project is called UBECore (owner, 2026-12-28), and `UBECore.` before a
   parameter gets `STD_MARK` after its name, in that procedure alone (`PM_BESIDE`), and so do all its other uses. The function keeps its
   name, so nothing that knows functions by name had to change. Callers and named arguments use the name as written. The Immediate window
   decides the same way (`DebugEval.Beside`). Tested in `tests/step7/paramnames` and `tests/step10/debugger/params.txt`.
-- **Variables with the name of a function that UBE added:** `VB_FUNCTIONS` lists VB6's functions; every other public function of the library is
-  UBE's, and `CheckNames` lets the program use its name. `Compilation.AddedNames` then marks (`STD_MARK` before the name) each use where only
-  the function can be meant, by the same test as for parameters. A function added to the library that VB6 does have goes into the
-  list. Tested in `tests/step7/addednames`.
+- **Variables with the name of a function:** `KEPT_NAMES` lists the functions whose names VB6 refuses as well (words of its language); `CheckNames` lets the
+  program use every other name of the library. `Compilation.AddedNames` then marks (`STD_MARK` before the name) each use where only
+  the function can be meant, by the same test as for parameters. `Mid(s, 2, 1) =` is the statement beside a variable Mid too
+  (`CodeGen.IsMidStatement`). Tested in `tests/step7/addednames`.
 - **Type characters:** `CodeGen.CheckSuffix` compares the character of a name that is read, called or assigned to with the
   type of what it names.
 - **Tested:** `NameErr` and `SuffixErr` (step 7) hold one error per procedure; their `.txt` files are the messages.

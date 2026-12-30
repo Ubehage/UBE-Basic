@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/printer.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Screen, clipboard and printer</p>
-<header class="page-head"><h1>Printer</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Printer</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Prints text and drawings on paper.</p>
 <!-- body -->
 <section id="overview">
 <p>The <code>Printer</code> object prints text and graphics. Its drawing members are the same as those of a form. <code>EndDoc</code> ends the document and sends it to the printer. By default, <code>Printer</code> represents the default printer of the system. The guide <a href="../forms/printing.html">Printing</a> explains how to print a page.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The <code>Printer</code> object is not yet available on Linux. There, write the text to a file with <a href="../reference/print-file.html">Print #</a> instead, which the user can print with another program.</p></aside>
 <h3>Document</h3>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
@@ -89,7 +88,7 @@
 </tbody>
 </table>
 <h3>Linux</h3>
-<p>The planned implementation for Linux sends the pages to CUPS, the standard printing system. <code>DeviceName</code> is the name of the printer queue.</p>
+<p>On Linux, the pages are sent as a PDF document to CUPS, the standard printing system. <code>DeviceName</code> is the name of the printer queue, <code>DriverName</code> its make and model, and <code>Port</code> its address. <code>hDC</code> can be used only with the members of UBE.</p>
 <h3>Differences from VB6</h3>
 <ul>
 <li><code>Page</code> and <code>Copies</code> are Long, and <code>hDC</code> is a LongPtr.</li>
@@ -101,7 +100,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program prints a gift voucher with the name that the user enters. The page uses millimeters, and each line of text is centered in the frame.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="voucher" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="voucher" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FVoucher.Show

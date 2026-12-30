@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/control-arrays.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Using controls</p>
-<header class="page-head"><h1>Control arrays</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Control arrays</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Several controls that share a name and event procedures.</p>
 <!-- body -->
 <section id="overview">
@@ -28,7 +28,6 @@ array.Count</code></pre>
 <dt><code>LBound</code>, <code>UBound</code></dt><dd>The lowest and the highest index of the array.</dd>
 <dt><code>Count</code></dt><dd>The number of elements.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="file"><h2>Definition in the form file</h2>
 <p>Assign the same name and a different <code>Index</code> to each control:</p>
@@ -92,7 +91,7 @@ lblLine(3).Visible = True</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program displays the seating plan of a small theater. The form file defines only one seat; <code>Form_Load</code> creates the other 23. A click reserves a seat or cancels the reservation.</p>
 <p class="file-name">FSeats.frm</p>
-<pre data-example="main" data-file="FSeats.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FSeats.frm" data-window><code>VERSION 5.00
 Begin VB.Form FSeats
    Caption         =   "Theater"
    ClientHeight    =   3000

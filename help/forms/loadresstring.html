@@ -5,11 +5,10 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/loadresstring.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
-<header class="page-head"><h1>LoadResString</h1><div class="metadata"><span class="badge library">Function</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>LoadResString</h1><div class="metadata"><span class="badge library">Function</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Returns a string from the resources of the program.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read resource files yet.</p></aside>
 <p>Returns a string from the <a href="../forms/resources.html">resource file</a> of the program.</p>
 <h3>Syntax</h3>
 <pre class="syntax"><code>LoadResString(id)</code></pre>
@@ -34,7 +33,7 @@
 <p>A form can set the captions of its labels when it is loaded:</p>
 <pre><code>lblName.Caption = LoadResString(101)
 lblTown.Caption = LoadResString(102)</code></pre>
-<p><code>LoadResStringOld</code> is a legacy version of this function with an Integer parameter.</p>
+<p>For a complete program, see <a href="../forms/resources.html#example">Resource files</a>.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/resources.html">Resource files</a><a href="../forms/loadrespicture.html">LoadResPicture</a><a href="../forms/loadresdata.html">LoadResData</a></div></section>
 <!-- /body -->

@@ -2,14 +2,13 @@
 <html lang="en" data-doc-path="forms/usercontrol.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>UserControl - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/usercontrol.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/usercontrol.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>UserControl</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>UserControl</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">The drawing area, properties and events of a user control.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read <code>.ctl</code> files yet.</p></aside>
 <p>A UserControl is the object on which a user control is designed. It is similar to a form without a border: it contains controls, receives events and supports the drawing methods. The guide <a href="../forms/own-controls.html">User controls</a> explains how to create one. In the code of the control, the name <code>UserControl</code> refers to this object. The form or other object on which the control is placed is its container.</p>
 <h3>Lifetime events</h3>
 <table>
@@ -21,7 +20,7 @@
 <tr><td><code>Resize()</code></td><td>The size of the control was set or changed.</td></tr>
 <tr><td><code>Show()</code></td><td>The control becomes visible.</td></tr>
 <tr><td><code>Hide()</code></td><td>The control is hidden, or its form is being closed.</td></tr>
-<tr><td><code>WriteProperties(PropBag As PropertyBag)</code></td><td>The property values must be saved. This event occurs when a form is designed or built, never in the finished program.</td></tr>
+<tr><td><code>WriteProperties(PropBag As PropertyBag)</code></td><td>The property values must be saved. This event occurs in a form designer, and in a component that is hosted by another program, never for the controls of your own program.</td></tr>
 <tr><td><code>Terminate()</code></td><td>The control is destroyed.</td></tr>
 </tbody>
 </table>
@@ -75,7 +74,7 @@
 <tr><td><code>MaskPicture</code>, <code>MaskColor</code></td><td>Picture, Long</td><td>If <code>BackStyle</code> is 0: the picture that defines the shape of the control, and the color in the picture that marks the transparent area.</td></tr>
 <tr><td><code>ClipBehavior</code></td><td>Integer</td><td>The clipping of a windowless control. 0: no clipping. 1 (default): drawing is clipped to the shape of the control.</td></tr>
 <tr><td><code>HitBehavior</code></td><td>Integer</td><td>The area that responds to the mouse. 0: only the points that the event <code>HitTest</code> accepts. 1 (default): the shape of the control. 2: all painted areas.</td></tr>
-<tr><td><code>PropertyPages(index)</code></td><td>String</td><td>The names of the <a href="../forms/propertypage.html">property pages</a> of the control.</td></tr>
+<tr><td><code>PropertyPages(index)</code></td><td>String</td><td>The names of the <a href="../forms/propertypage.html">property pages</a> of the control. The index starts at 0.</td></tr>
 </tbody>
 </table>
 <h3>Design-time settings</h3>
@@ -93,7 +92,9 @@
 <tr><td><code>Windowless</code></td><td>The control has no window of its own and uses fewer resources. Its <code>hWnd</code> is 0, and all its constituent controls must be windowless.</td></tr>
 </tbody>
 </table>
-<p><code>ToolboxBitmap</code> is the picture for the toolbox of a designer, and <code>Public</code> specifies whether other programs can use the control.</p>
+<p><code>ToolboxBitmap</code> is the picture for the toolbox of a designer, and <code>Public</code> specifies whether other programs can use the control if it is part of a <a href="../forms/component-projects.html">control project</a>.</p>
+<h3>Members that the form adds</h3>
+<p>Among the members that a form adds to every user control is the method <code>ShowPropertyPages</code>, which opens the <a href="../forms/propertypage.html">property pages</a> of the control in the running program.</p>
 <h3>Members in common with forms</h3>
 <table>
 <thead><tr><th>Members</th><th>Page</th></tr></thead>
@@ -123,6 +124,116 @@
 <tr><td>398</td><td><code>Ambient</code>, <code>Extender</code> or <code>Parent</code> was used in <code>Initialize</code>.</td></tr>
 </tbody>
 </table>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This control draws a bar with a percentage. It has no constituent controls: it draws its contents with the <a href="../forms/drawing.html">drawing methods</a>, and redraws them whenever its value or its size changes. A click selects a new value and raises the event <code>Selected</code>.</p>
+<p class="file-name">PercentBar.ctl</p>
+<pre data-example="main" data-file="PercentBar.ctl" data-window><code>VERSION 5.00
+Begin VB.UserControl PercentBar
+   AutoRedraw      =   -1  'True
+   BackColor       =   &amp;H00FFFFFF&amp;
+   BorderStyle     =   1  'Fixed Single
+   ClientHeight    =   300
+   ClientWidth     =   3000
+   ScaleHeight     =   300
+   ScaleWidth      =   3000
+End
+Attribute VB_Name = "PercentBar"
+Option Explicit
+Private Percent As Double
+
+Public Event Selected(ByVal NewValue As Double)
+
+Public Property Get Value() As Double
+    Value = Percent
+End Property
+
+Public Property Let Value(ByVal NewValue As Double)
+    If NewValue &lt; 0 Or NewValue &gt; 100 Then Err.Raise 380
+    Percent = NewValue
+    PropertyChanged "Value"
+    DrawBar
+End Property
+
+Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
+    Percent = PropBag.ReadProperty("Value", 0)
+    DrawBar
+End Sub
+
+Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
+    PropBag.WriteProperty "Value", Percent, 0
+End Sub
+
+Private Sub UserControl_Resize()
+    DrawBar
+End Sub
+
+Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, _
+        X As Single, Y As Single)
+    Value = Round(100 * X / ScaleWidth)
+    RaiseEvent Selected(Percent)
+End Sub
+
+Private Sub DrawBar()
+    Dim Caption As String
+
+    Cls
+    Line (0, 0)-(ScaleWidth * Percent / 100, ScaleHeight), RGB(150, 200, 255), BF
+    Caption = Format$(Percent, "0") &amp; " %"
+    CurrentX = (ScaleWidth - TextWidth(Caption)) / 2
+    CurrentY = (ScaleHeight - TextHeight(Caption)) / 2
+    Print Caption
+End Sub</code></pre>
+<p class="file-name">FVolume.frm</p>
+<pre data-example="main" data-file="FVolume.frm"><code>VERSION 5.00
+Begin VB.Form FVolume
+   Caption         =   "Volume"
+   ClientHeight    =   1500
+   ClientWidth     =   3900
+   StartUpPosition =   2  'CenterScreen
+   Begin Example.PercentBar barVolume
+      Height          =   360
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Value           =   40
+      Width           =   3420
+   End
+   Begin VB.CommandButton cmdMute
+      Caption         =   "&amp;Mute"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   1
+      Top             =   840
+      Width           =   1200
+   End
+   Begin VB.Label lblState
+      Height          =   255
+      Left            =   1680
+      TabIndex        =   2
+      Top             =   900
+      Width           =   1980
+   End
+End
+Attribute VB_Name = "FVolume"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub barVolume_Selected(ByVal NewValue As Double)
+    lblState.Caption = "Selected: " &amp; NewValue
+End Sub
+
+Private Sub cmdMute_Click()
+    barVolume.Value = 0
+    lblState.Caption = "Muted"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FVolume.Show
+End Sub</code></pre>
+<p>The project name in this example is <code>Example</code>, so the type of the control in the form file is <code>Example.PercentBar</code>. The bar starts at 40 %. Click it to select another value, or click Mute to set it to 0.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/own-controls.html">User controls</a><a href="../forms/propertybag.html">PropertyBag</a><a href="../forms/ambientproperties.html">AmbientProperties</a><a href="../forms/contained-controls.html">ContainedControls and ParentControls</a><a href="../forms/component-constants.html">Component constants</a></div></section>
 <!-- /body -->

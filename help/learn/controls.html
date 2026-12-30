@@ -5,18 +5,17 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#learn/controls.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../learn/index.html">Learn UBE</a> / Windows and controls</p>
-<header class="page-head"><h1>Buttons, labels and text boxes</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Buttons, labels and text boxes</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Place controls on a form and handle their events.</p>
 <!-- body -->
 <section id="overview">
 <p>A label displays text, a text box accepts text from the user, and a button starts an action. These three controls are sufficient for many useful programs. In this lesson, you write a program that divides a restaurant bill between several people.</p>
 <p>This lesson requires <a href="../learn/first-form.html">Your first window</a>, which explains the project file and how to build a program with a form.</p>
 <p>Other controls, such as check boxes, lists and scroll bars, are used in the same way. <a href="../forms/controls.html">Overview of controls</a> describes the purpose of each.</p>
-<aside class="callout"><strong>Windows only</strong><p>Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="program"><h2>The program</h2>
 <p class="file-name">FShare.frm</p>
-<pre data-example="main" data-file="FShare.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FShare.frm" data-window><code>VERSION 5.00
 Begin VB.Form FShare
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Share a bill"

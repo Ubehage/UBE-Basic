@@ -107,7 +107,7 @@ Error 438: Object doesn't support this property or method</code></pre>
 </section>
 <section id="how"><h2>How it works</h2>
 <h3>Creating an object by name</h3>
-<p><a href="../reference/createobject.html">CreateObject</a> takes the name of a class, its <a href="../about/glossary.html#progid">ProgID</a>, and requests an object of that class from Windows. Windows finds the name in the <a href="../about/glossary.html#registry">registry</a> and loads the DLL or starts the program that contains the class. If the name is not registered, <a href="../tables/error-numbers.html">error 429</a> occurs. <code>Borrow</code> handles this error and displays a clear message, because the required program may not be installed on the user's computer.</p>
+<p><a href="../reference/createobject.html">CreateObject</a> takes the name of a class, its <a href="../about/glossary.html#progid">ProgID</a>, and requests an object of that class from the operating system. Windows finds the name in the <a href="../about/glossary.html#registry">registry</a> and loads the DLL or starts the program that contains the class. If the name is not registered, <a href="../tables/error-numbers.html">error 429</a> occurs. <code>Borrow</code> handles this error and displays a clear message, because the required program may not be installed on the user's computer.</p>
 <h3>Late binding</h3>
 <p>The compiler does not know the class, so the variables are declared <a href="../reference/object-type.html">As Object</a>. The name of each member is looked up when the statement is executed. A wrong name therefore causes no compiler error, but raises error 438 at run time. This is called <a href="../objects/binding.html">late binding</a>.</p>
 <h3>Dictionary and Collection compared</h3>

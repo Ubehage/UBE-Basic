@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/if.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
-<header class="page-head"><h1>If...Then...Else</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>If...Then...Else</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Executes statements depending on a condition.</p>
 <!-- body -->
 <section id="overview">
@@ -47,8 +47,6 @@ End If</code></pre>
 <p>After <a href="../reference/on-error.html">On Error Resume Next</a>, a condition that raises an error is treated as <code>False</code>. Execution continues with the next <code>ElseIf</code>, or with <code>Else</code>.</p>
 <h3>Differences from VB6</h3>
 <p>In VB6, if a condition raises an error under <code>On Error Resume Next</code>, the <code>Then</code> block is executed. UBE never executes a block whose condition raised an error.</p>
-<h3>Not yet implemented</h3>
-<p>The VB6 editor also accepts <code>EndIf</code> as one word. UBE does not support it yet; write <code>End If</code>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program prints advice for several temperatures. The last statement in the loop uses the single-line form.</p>

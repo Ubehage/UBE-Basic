@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/picture-buttons.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>Picture buttons</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Picture buttons</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Style, Picture, DownPicture, DisabledPicture and MaskColor.</p>
 <!-- body -->
 <section id="overview">
 <p>A button, check box or option button can display a picture if its <code>Style</code> is 1 (graphical). Separate pictures can be set for the pressed and the disabled state.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all members on this page work. Forms are not yet implemented on Linux.</p></aside>
 <pre class="syntax"><code>Style = 1  'Graphical
 Set button.Picture = picture
 Set button.DownPicture = picture
@@ -44,7 +43,7 @@ button.MaskColor = color</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program displays the buttons of a music player. Play is a check box with <code>Style</code> 1, so it stays pressed, and its <code>DownPicture</code> then shows the symbol for a pause. The program draws the pictures itself in a hidden <a href="../forms/picturebox.html">PictureBox</a>; <a href="../forms/loadpicture.html">LoadPicture</a> would load them from files.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="main" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FPlayer.Show

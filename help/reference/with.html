@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/with.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditions and loops</p>
-<header class="page-head"><h1>With</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>With</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Executes statements that refer to one object or record without repeating its name.</p>
 <!-- body -->
 <section id="overview">
@@ -29,8 +29,6 @@ End With</code></pre>
 <li>Using a number or a string as <code>object</code> is a compiler error.</li>
 <li>Jumping into the block from outside with <a href="../reference/goto.html">GoTo</a> is a compiler error.</li>
 </ul>
-<h3>Not yet implemented</h3>
-<p>A value of a user-defined type that is stored in a <a href="../reference/variant.html">Variant</a> cannot be used with <code>With</code>; it raises error 424. Copy it to a variable of its type first.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program sets the fields of a record and adds items to a collection. Each <code>With</code> block names its object once.</p>

@@ -23,11 +23,12 @@
 <section><h2 id="glance">Overview of the differences</h2>
 <table>
 <tr><th></th><th>Windows</th><th>Linux</th></tr>
-<tr><td><a href="../forms/index.html">Forms and controls</a></td><td>Yes, except for a few controls</td><td>Not yet implemented</td></tr>
-<tr><td><a href="../forms/drawing.html">Drawing</a>, <a href="../forms/stdpicture.html">pictures</a>, <a href="../forms/printing.html">printing</a>, <a href="../forms/clipboard.html">Clipboard</a></td><td>Yes</td><td>Not yet implemented</td></tr>
-<tr><td><a href="../reference/msgbox.html">MsgBox</a>, <a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/sendkeys.html">SendKeys</a>, <a href="../reference/appactivate.html">AppActivate</a></td><td>Yes</td><td>Not yet implemented</td></tr>
+<tr><td><a href="../forms/index.html">Forms and controls</a></td><td>Yes</td><td>Yes. The controls <a href="../forms/data.html">Data</a> and <a href="../forms/ole.html">OLE</a> raise error 429</td></tr>
+<tr><td><a href="../forms/drawing.html">Drawing</a>, <a href="../forms/stdpicture.html">pictures</a>, <a href="../forms/printing.html">printing</a>, <a href="../forms/clipboard.html">Clipboard</a></td><td>Yes</td><td>Yes</td></tr>
+<tr><td><a href="../reference/msgbox.html">MsgBox</a>, <a href="../reference/inputbox.html">InputBox</a>, <a href="../reference/sendkeys.html">SendKeys</a>, <a href="../reference/appactivate.html">AppActivate</a></td><td>Yes</td><td>Yes</td></tr>
 <tr><td><a href="../library/console.html">Console</a>, <a href="../library/files.html">files</a>, dates, numbers, strings, <a href="../objects/index.html">classes</a>, <a href="../threads/index.html">threads</a></td><td>Yes</td><td>Yes</td></tr>
-<tr><td><a href="../objects/com.html">Using COM objects</a></td><td>Yes</td><td>Not available on Linux; raises error 429</td></tr>
+<tr><td><a href="../objects/com.html">Using COM objects</a></td><td>Yes</td><td>Not available; raises error 429</td></tr>
+<tr><td>Building <a href="../forms/component-projects.html">DLLs, servers and OCX controls</a></td><td>Yes, for all programs</td><td>DLLs and controls as shared libraries, for UBE programs</td></tr>
 <tr><td><a href="../library/settings.html">Settings</a></td><td>Stored in the registry</td><td>Stored in a file in the user's home folder</td></tr>
 <tr><td><a href="../platforms/paths.html">Paths</a></td><td><code>C:\Users\Ann</code></td><td><code>/home/ann</code></td></tr>
 <tr><td><a href="../system/index.html">System calls</a></td><td><code>kernel32</code> and other DLLs</td><td><code>libc.so.6</code> and other shared libraries</td></tr>

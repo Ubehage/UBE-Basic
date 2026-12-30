@@ -96,7 +96,7 @@ System:             Windows_NT</code></pre>
 <tr><th>VB6</th><th>UBE</th></tr>
 <tr><td><code>GetWindowLong</code>, <code>SetWindowLong</code> for a window procedure or an address</td><td><code>GetWindowLongPtrA</code>, <code>SetWindowLongPtrA</code></td></tr>
 <tr><td><code>GetClassLong</code>, <code>SetClassLong</code></td><td><code>GetClassLongPtrA</code>, <code>SetClassLongPtrA</code></td></tr>
-<tr><td><code>Lib "msvbvm60"</code></td><td>Not available; use <code>VarPtr</code> and <code>CopyMemory</code></td></tr>
+<tr><td><code>Lib "msvbvm60"</code></td><td>No change. The memory functions <code>GetMem1</code> to <code>GetMem8</code>, <code>PutMem1</code> to <code>PutMem8</code> and <code>VarPtr</code> are built into UBE, also on Linux. Addresses are of type <code>LongPtr</code>. Other functions raise error 453</td></tr>
 <tr><td>Your own 32-bit DLL</td><td>Must be rebuilt as a 64-bit DLL</td></tr>
 </table>
 </section>

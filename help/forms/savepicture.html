@@ -5,11 +5,10 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/savepicture.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Pictures, fonts and resources</p>
-<header class="page-head"><h1>SavePicture</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>SavePicture</h1><div class="metadata"><span class="badge language">Statement</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Saves a picture to a file.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Pictures are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>SavePicture picture, fileName</code></pre>
 <dl>
@@ -47,7 +46,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program records a signature that the user draws with the mouse. Save writes it to the file <code>signature.bmp</code> in the current folder, and then loads the file and displays it.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="signature" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="signature" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FSign.Show
