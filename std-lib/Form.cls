@@ -910,6 +910,14 @@ Friend Sub DropControl(ByVal Box As Control)
     If Box.DockedAt <> 0 Then DockAll
 End Sub
 
+' The control at Address if it is still on the form.
+Friend Function StillOn(ByVal Address As LongLong) As Control
+    Dim c As Control
+    For Each c In mList
+        If ObjPtr(c) = Address Then Set StillOn = c: Exit Function
+    Next
+End Function
+
 ' A control goes to another form, as it is.
 Friend Sub LetGo(ByVal Box As Control)
     Dim i As Long
@@ -1883,11 +1891,17 @@ Public Sub SetFocus()
 End Sub
 
 Public Sub ZOrder(Optional Position As Variant)
-    Dim p As Long
+    Dim p As Long, n As LongLong
     Ready
     If Not IsMissing(Position) Then p = Position
     If p < 0 Or p > 1 Then RaiseNumber 5
-    Win32.SetWindowPos Handle, p, 0, 0, 0, 0, 19
+    If p = 0 And mShown Then
+        Win32.SetWindowPos Handle, 0, 0, 0, 0, 0, 3               ' SWP_NOSIZE, SWP_NOMOVE: in front it is the active one too
+        Exit Sub
+    End If
+    If p = 1 And Win32.GetActiveWindow() = Handle Then n = FormBehind(Handle)
+    Win32.SetWindowPos Handle, p, 0, 0, 0, 0, 19                  ' SWP_NOACTIVATE too
+    If n <> 0 Then Win32.SetFocus n                               ' (behind all it is not the active one, unless it is alone)
 End Sub
 
 Public Sub Refresh()

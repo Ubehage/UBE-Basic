@@ -21,3 +21,8 @@ constants, procedures, parameters, controls, members and labels, and uses the li
 `graycheck/GrayCheck.ube` reads the pixels of flat and 3D check boxes from the screen: the frame and the mark are there with each value and after a new
 caption, Enabled, the focus, Visible, Refresh and the space bar (Windows' own button shows no box for a flat grayed one). It writes `results.txt`:
 `graycheck/expected.txt`, the same on both systems. It must end by itself. `show` on the command line leaves the window open.
+
+`activeform/ActiveUse.vbp` moves the focus between two forms, an MDI form and its children in every way there is (Show, AppActivate, SetFocus, ZOrder,
+Hide, Unload, on Windows also SetForegroundWindow, SetActiveWindow and SetFocus of user32), and writes to `ActiveUse.txt` what Screen.ActiveForm and
+Screen.ActiveControl say in the next statement and after DoEvents, and which events came. `vb6.txt` is VB6's output, and UBE's on Windows is the same;
+`expected-linux.txt` is without the steps with user32. Start it from a console that is in front: Windows gives the focus to no other program.

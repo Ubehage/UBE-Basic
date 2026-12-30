@@ -1,0 +1,10 @@
+Type=Exe
+Module=ActiveMain; ActiveMain.bas
+Form=FormA.frm
+Form=FormB.frm
+Form=FormM.frm
+Form=FormC.frm
+Form=FormD.frm
+Startup="Sub Main"
+Name="ActiveUse"
+ExeName32="ActiveUse.exe"

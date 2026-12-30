@@ -49,7 +49,7 @@ Private Sub ListFonts()
     Win32.ReleaseDC 0, dc
 End Sub
 
-' The program's form that was active last, and its control with the focus; Nothing when there is none.
+' The program's form that is active or was so last, and its control with the focus; Nothing when there is none.
 Public Property Get ActiveForm() As Form
     Set ActiveForm = FormWithFocus()
 End Property

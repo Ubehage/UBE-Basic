@@ -182,9 +182,10 @@ Private Sub WaitForFocus(ByVal D As LongLong)
     Loop
 End Sub
 
-' Asks the window manager and waits a moment until it has done it, so that keys sent now go there.
+' Asks the window manager and waits a moment until it has done it, so that keys sent now go there. A window of this program has the focus after that,
+' before the messages are read: Screen.ActiveForm says so in the next statement.
 Private Sub Activate(ByVal D As LongLong, ByVal Window As LongLong)
-    Dim e(0 To 23) As LongLong, ends As LongLong, k As Long
+    Dim e(0 To 23) As LongLong, ends As LongLong, k As Long, w As WinData
     MemLong(VarPtr(e(0))) = 33                                            ' ClientMessage
     e(4) = Window: e(5) = Named(D, "_NET_ACTIVE_WINDOW"): MemLong(VarPtr(e(6))) = 32
     e(7) = 2                                                              ' (asked for by the user, as a taskbar does)
@@ -195,6 +196,11 @@ Private Sub Activate(ByVal D As LongLong, ByVal Window As LongLong)
         k = 0
         SysWaitWhile VarPtr(k), 0, 10
     Loop
+    Set w = WinOf(Window)
+    If w Is Nothing Then Exit Sub
+    If FrontOf(D) <> Window Or (w.Style And &H8000000) <> 0 Then Exit Sub
+    FocusAsked = SysMilliseconds()
+    WinPos.Activate w, False, True
 End Sub
 
 Private Function FrontOf(ByVal D As LongLong) As LongLong

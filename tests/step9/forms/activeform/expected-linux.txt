@@ -1,0 +1,33 @@
+loaded | at once -.- | then -.-
+A.Show | at once A.One | then A.One [A Activate: A.One] [A.One Got: A.One]
+B.Show | at once B.One | then B.One [A.One Lost: B.One] [A Deactivate: B.One] [B Activate: B.One] [B.One Got: B.One]
+AppActivate A | at once A.One | then A.One [B.One Lost: A.One] [B Deactivate: A.One] [A Activate: A.One] [A.One Got: A.One]
+AppActivate B | at once B.One | then B.One [A.One Lost: B.One] [A Deactivate: B.One] [B Activate: B.One] [B.One Got: B.One]
+AppActivate A | at once A.One | then A.One [B.One Lost: A.One] [B Deactivate: A.One] [A Activate: A.One] [A.One Got: A.One]
+AppActivate B | at once B.One | then B.One [A.One Lost: B.One] [A Deactivate: B.One] [B Activate: B.One] [B.One Got: B.One]
+A.SetFocus | at once A.One | then A.One [B.One Lost: A.One] [B Deactivate: A.One] [A Activate: A.One] [A.One Got: A.One]
+B.Two.SetFocus | at once B.Two | then B.Two [A.One Lost: B.Two] [A Deactivate: B.Two] [B Activate: B.Two] [B.One Got: B.Two] [B.One Lost: B.Two] [B.Two Got: B.Two]
+B.One.SetFocus | at once B.One | then B.One [B.Two Lost: B.One] [B.One Got: B.One]
+A.ZOrder | at once A.One | then A.One [B.One Lost: A.One] [B Deactivate: A.One] [A Activate: A.One] [A.One Got: A.One]
+A.Show again | at once A.One | then A.One [B.One Lost: A.One] [B Deactivate: A.One] [A Activate: A.One] [A.One Got: A.One]
+A and B | at once B.One | then B.One [A.One Lost: B.One] [A Deactivate: B.One] [B Activate: B.One] [B.One Got: B.One]
+B.ZOrder 1, active | at once A.One | then A.One [B.One Lost: A.One] [B Deactivate: A.One] [A Activate: A.One] [A.One Got: A.One]
+A.ZOrder 1, not active | at once B.One | then B.One
+B.Hide | at once A.One | then A.One [B.One Lost: A.One] [B Deactivate: A.One] [A Activate: A.One] [A.One Got: A.One]
+B.ZOrder, hidden | at once A.One | then A.One
+B.Show again | at once B.One | then B.One [A.One Lost: B.One] [A Deactivate: B.One] [B Activate: B.One] [B.One Got: B.One]
+Unload B | at once A.One | then A.One [A Activate: A.One] [A.One Got: A.One]
+M.Show, empty | at once M.Bar | then M.Bar [A.One Lost: M.Bar] [A Deactivate: M.Bar] [M Activate: M.Bar]
+C.Show | at once C.One | then C.One [C Activate: C.One] [C.One Got: C.One]
+D.Show | at once D.One | then D.One [C.One Lost: D.One] [C Deactivate: D.One] [D Activate: D.One] [D.One Got: D.One]
+C.SetFocus | at once C.One | then C.One [D.One Lost: C.One] [D Deactivate: C.One] [C Activate: C.One] [C.One Got: C.One]
+D.ZOrder | at once D.One | then D.One [C.One Lost: D.One] [C Deactivate: D.One] [D Activate: D.One] [D.One Got: D.One]
+M.Find.SetFocus | at once M.Find | then M.Find [D.One Lost: M.Find]
+AppActivate A | at once A.One | then A.One [M Deactivate: A.One] [A Activate: A.One] [A.One Got: A.One]
+AppActivate M | at once M.Find | then M.Find [A.One Lost: M.Find] [A Deactivate: M.Find] [M Activate: M.Find]
+A to C.SetFocus | at once C.One | then C.One [A.One Lost: C.One] [A Deactivate: C.One] [M Activate: C.One] [D Deactivate: C.One] [C Activate: C.One] [C.One Got: C.One]
+Unload C | at once D.One | then D.One [D Activate: D.One] [D.One Got: D.One]
+Unload D | at once M.Find | then M.Find
+Unload M | at once A.One | then A.One [A Activate: A.One] [A.One Got: A.One]
+Unload A | at once -.- | then -.-
+done

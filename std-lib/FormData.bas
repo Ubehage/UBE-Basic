@@ -44,6 +44,7 @@ Private mDpi As Long
 Private mActive As LongLong               ' the form that had Activate last: an MDI form for its children too
 Private mActiveChild As LongLong          ' the MDI child that had Activate last; it stays that while another window is active
 Private mFocus As LongLong                ' the form or control that had GotFocus last
+Private mFocusForm As LongLong            ' the form that has the focus now, or had it last; its events may still be to come (Screen.ActiveForm)
 Private mMoves() As LongLong              ' windows that got the focus since, oldest first: their events are to come
 Private mMoveCount As Long
 Private mTakenKey As Long                 ' a key that went down for the form alone: its KeyUp is nobody's
@@ -144,13 +145,9 @@ Public Function ScreenSize(ByVal Which As Long) As Double
     ScreenSize = Win32.GetSystemMetrics(Which) * 1440# / dpi
 End Function
 
-' The form that had Activate last, if it is still loaded.
+' The form that has the focus, or had it last, if it is still loaded: an MDI child, or the MDI form when a control of its own has it.
 Public Function FormWithFocus() As Form
-    If mActiveChild <> 0 Then
-        Set FormWithFocus = FormObject(mActiveChild)
-        If ObjPtr(FormWithFocus.TopForm) = mActive Then Exit Function
-    End If
-    Set FormWithFocus = FormObject(mActive)
+    Set FormWithFocus = FormObject(mFocusForm)
 End Function
 
 ' Twips to the nearest pixel, and back.
@@ -272,6 +269,19 @@ Public Function ControlAt(ByVal Address As LongLong) As Control
     MemLongLong(VarPtr(c)) = Address
     Set ControlAt = c
     MemLongLong(VarPtr(c)) = 0
+End Function
+
+' The form of the program in front of all but Window that can be the active one, 0 for none. (On Linux the window manager may have brought Window forward
+' without a word: it need not be the first here.)
+Public Function FormBehind(ByVal Window As LongLong) As LongLong
+    Dim h As LongLong, f As Form
+    h = Win32.GetWindow(Window, 0)                                ' GW_HWNDFIRST
+    Do Until h = 0
+        For Each f In Loaded
+            If f.Handle = h And h <> Window Then If Win32.IsWindowVisible(h) <> 0 And Win32.IsWindowEnabled(h) <> 0 Then FormBehind = h: Exit Function
+        Next
+        h = Win32.GetWindow(h, 2)                                 ' GW_HWNDNEXT
+    Loop
 End Function
 
 ' Before V, a UserControl with BackStyle 0, is painted: what lies under it.
@@ -647,9 +657,12 @@ End Function
 
 ' ---------------------------------------------------------------- focus and activation
 
-' A window got the focus. Its events come from the message loop, not from inside the statement that moved the focus (as VB6).
+' A window got the focus. Its events come from the message loop, not from inside the statement that moved the focus; Screen knows it at once (as VB6).
 Public Sub FocusCame(ByVal hWnd As LongLong)
-    Dim k As Long
+    Dim k As Long, v As Visual, f As Form
+    If hWnd <> -1 Then Set v = VisualOf(hWnd)
+    If Not v Is Nothing Then Set f = v.FormOf()
+    If Not f Is Nothing Then mFocusForm = ObjPtr(f.RealForm())
     If mMoveCount > UBound(mMoves) Then ReDim Preserve mMoves(0 To mMoveCount * 2)
     mMoves(mMoveCount) = hWnd
     mMoveCount = mMoveCount + 1
@@ -761,6 +774,7 @@ Public Sub ForgetFocus(ByVal Address As LongLong)
     Dim i As Long
     If mFocus = Address Then mFocus = 0
     If mActive = Address Then mActive = 0
+    If mFocusForm = Address Then mFocusForm = 0
     If mActiveChild = Address Then mActiveChild = 0
     For i = 0 To mPathCount - 1
         If mPath(i) = Address Then mPath(i) = 0
