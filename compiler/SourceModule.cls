@@ -21,8 +21,7 @@ Public SymbolName As String       ' the start of its symbols: the name, with "st
 Public IsLibrary As Boolean       ' a std-lib module: may use the low-level forms
 Public RootNode As Long
 Public OptionConsole As Long      ' the line of the module's Option Console, or 0
-Public IconPath As String         ' the file of the module's #Set ICON, as written, and its line
-Public IconLine As Long
+Public SetCount As Long           ' its #Set lines: the name as written, the value, whether that was in quotation marks, and the line
 Public CompareText As Boolean     ' Option Compare Text
 Public Explicit As Boolean        ' Option Explicit
 Public OptionBase As Long         ' Option Base 0 or 1: the lower bound when Dim/ReDim gives none
@@ -75,6 +74,10 @@ Private mCol() As Long
 Private mTokCol() As Long
 Private mMadeLine() As Long       ' the lines of the header those lines come from
 
+Private mSetName() As String
+Private mSetValue() As String
+Private mSetText() As Boolean
+Private mSetLine() As Long
 Private mNotes As String          ' of a class that others see: what its attributes tell about its members (AddNote)
 
 Private mTokKind() As Long
@@ -249,6 +252,33 @@ End Sub
 Public Property Get TokLow(ByVal i As Long) As String
     TokLow = LCase$(mTokText(i))
     If mTokBracket(i) Then TokLow = "[" & TokLow & "]"
+End Property
+
+' #Set Name = Value on line LineNo; IsText: the value was a String.
+Public Sub AddSetting(ByVal Name As String, ByVal Value As String, ByVal IsText As Boolean, ByVal LineNo As Long)
+    ReDim Preserve mSetName(0 To SetCount): ReDim Preserve mSetValue(0 To SetCount)
+    ReDim Preserve mSetText(0 To SetCount): ReDim Preserve mSetLine(0 To SetCount)
+    mSetName(SetCount) = Name
+    mSetValue(SetCount) = Value
+    mSetText(SetCount) = IsText
+    mSetLine(SetCount) = LineNo
+    SetCount = SetCount + 1
+End Sub
+
+Public Property Get SetName(ByVal i As Long) As String
+    SetName = mSetName(i)
+End Property
+
+Public Property Get SetValue(ByVal i As Long) As String
+    SetValue = mSetValue(i)
+End Property
+
+Public Property Get SetText(ByVal i As Long) As Boolean
+    SetText = mSetText(i)
+End Property
+
+Public Property Get SetLine(ByVal i As Long) As Long
+    SetLine = mSetLine(i)
 End Property
 
 Public Property Get TokCount() As Long

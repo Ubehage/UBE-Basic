@@ -531,17 +531,56 @@ Private Sub DirConst()
     mLocal.SetConst nm, k, n, s
 End Sub
 
-' #Set ICON = "file": the icon of a program of a single .bas file. The last one counts.
+' #Set name = value: a line of the project file, for a program of a single .bas file (ProjectFile.TakeSettings, which knows
+' the names). The value is Yes, No or an expression of compiler constants; a number that stands alone is kept as it is written.
 Private Sub DirSet()
-    If Not DirWord("icon") Then DirError "expected ICON after #Set: #Set ICON=""file.ico""": Exit Sub
-    If Not DirOp("=") Then DirError "expected = after #Set ICON": Exit Sub
-    If mCp >= mCapCount Then DirError "expected the name of an icon file in quotation marks after #Set ICON=": Exit Sub
-    If mCapKind(mCp) <> TK_STRING Then DirError "expected the name of an icon file in quotation marks after #Set ICON=": Exit Sub
-    mModule.IconPath = mCapText(mCp)
-    mModule.IconLine = mDirLine
+    Dim nm As String, k As Long, n As Long, s As String, raw As String, alone As Boolean
+    If mCp >= mCapCount Then DirError "expected a name after #Set, for example #Set ICON=""file.ico""": Exit Sub
+    If mCapKind(mCp) <> TK_IDENT Then DirError "expected a name after #Set, for example #Set ICON=""file.ico""": Exit Sub
+    nm = mCapText(mCp)
     mCp = mCp + 1
+    If Not DirOp("=") Then DirError "expected = after #Set " & nm: Exit Sub
+    If DirWord("yes") Then
+        s = "Yes"
+    ElseIf DirWord("no") Then
+        s = "No"
+    Else
+        If mCp >= mCapCount Then DirError "expected a value after #Set " & nm & "=": Exit Sub
+        alone = ((mCapKind(mCp) = TK_INTEGER Or mCapKind(mCp) = TK_FLOAT) And mCp = mCapCount - 1)
+        If Not DirExpr(1, k, n, s) Then Exit Sub
+        Select Case k
+        Case CK_NUMBER
+            s = CStr(n)
+            If alone Then
+                raw = RestOfLine()
+                If Left$(raw, 1) = "&" Then s = raw
+            End If
+        Case CK_BOOLEAN
+            If n <> 0 Then s = "Yes" Else s = "No"
+        Case CK_STRING
+        Case Else
+            If alone Then s = RestOfLine() Else DirError "the value of a #Set line is a String, a whole number, Yes or No": Exit Sub
+        End Select
+    End If
     DirEnd
+    If mDirFailed Then Exit Sub
+    mModule.AddSetting nm, s, (k = CK_STRING), mDirLine
 End Sub
+
+' What this # line has after its first =, without a comment (there is one token, a number).
+Private Function RestOfLine() As String
+    Dim a As Long, p As Long
+    a = mPos
+    Do While a > 1
+        If Mid$(mSrc, a - 1, 1) = vbLf Or Mid$(mSrc, a - 1, 1) = vbCr Then Exit Do
+        a = a - 1
+    Loop
+    RestOfLine = Mid$(mSrc, a, mPos - a)
+    RestOfLine = Mid$(RestOfLine, InStr(RestOfLine, "=") + 1)
+    p = InStr(RestOfLine, "'")
+    If p > 0 Then RestOfLine = Left$(RestOfLine, p - 1)
+    RestOfLine = Trim$(Replace(RestOfLine, vbTab, " "))
+End Function
 
 ' An expression of compiler constants, literals and operators, from precedence level Lv up (1 Imp,
 ' 2 Eqv, 3 Xor, 4 Or, 5 And, 6 Not, 7 comparisons, 8 &, 9 + -, 10 Mod, 11 \, 12 * /, 13 unary -,

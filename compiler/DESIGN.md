@@ -1725,6 +1725,11 @@ VM. `Dialogs` is VB6's measuring program m46 in 64 bits.
   the second when the first has ended.
 - **Version resource:** `compiler/ResFile.bas` makes it when the project has version lines, as VB6 writes it (see "Resources"). `AutoIncrementVer` is left to the IDE: a compiler that changes the project it reads would build something else
   every time.
+- **`#Set name = value`** in a program of a single `.bas` file is a line of the project file (`ProjectFile.TakeSettings`): each goes through the same
+  `TakeLine` as the lines of a file, so rules and messages are the same. `SettingLine` has the names, also the short ones (`COMPANY`, `VERSION`). As
+  `Console`, `Library` or `CondComp` must be known before the compilation starts, `Driver.ReadSettings` runs the lexer over the file once before it, with
+  the same constants, and once more when the lines themselves give constants or `Bare`; the lexer's own errors come from the real reading. Options of
+  the command line go first. Tests: `tests/step7/setlines` (a project and a `.bas` file that must give the same bytes).
 - **Unattended programs** show no box, an unhandled error's neither: the text goes to the system's log.
 - Tests: `tests/step7/AppUse`, `vb6-lang/measure/m124-app` (the same source in VB6 and UBE, in the VM: it writes to the event log).
 

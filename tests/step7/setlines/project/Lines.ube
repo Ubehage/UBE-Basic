@@ -1,0 +1,20 @@
+Type=Exe
+Module=Lines; Lines.bas
+ResFile32="..\..\..\..\bootstrap\UBE.res"
+Startup="Sub Main"
+HelpFile="Shop.chm"
+Title="My ""shop"""
+Description="Sells things"
+Name="Shop"
+CondComp="DEMO = 1 : LEVEL = 3"
+MajorVer=2
+MinorVer=5
+RevisionVer=7
+VersionComments="It's a test"
+VersionCompanyName="Green Garden"
+VersionFileDescription="Sells green things"
+VersionLegalCopyright="(c) 2026 Green Garden"
+VersionLegalTrademarks="Shop is a trademark"
+VersionProductName="The Shop"
+Unattended=-1
+Console=Yes
