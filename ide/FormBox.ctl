@@ -8,6 +8,21 @@ Begin VB.UserControl FormBox
    ScaleHeight     =   300
    ScaleMode       =   3  'Pixel
    ScaleWidth      =   400
+   Begin VB.PictureBox MenuPad 
+      AutoRedraw      =   -1  'True
+      BorderStyle     =   0  'None
+      Height          =   600
+      Index           =   0
+      Left            =   1500
+      ScaleHeight     =   40
+      ScaleMode       =   3  'Pixel
+      ScaleWidth      =   100
+      TabIndex        =   13
+      TabStop         =   0   'False
+      Top             =   600
+      Visible         =   0   'False
+      Width           =   1500
+   End
    Begin VB.PictureBox BarSide 
       AutoRedraw      =   -1  'True
       BorderStyle     =   0  'None
@@ -240,6 +255,8 @@ Private mLookX As Long, mLookY As Long     ' how far it is scrolled
 Private mBars(0 To 1) As BarPart
 
 ' the mouse
+' The form's title and menus are drawn in the system's own colours: they show what the program will show, not how the IDE looks.
+Private Const MENU_FACE As Long = &H80000004, MENU_INK As Long = &H80000007, MENU_SOFT As Long = &H80000011, MENU_EDGE As Long = &H80000010
 Private Const M_NONE As Long = 0, M_PRESS As Long = 1, M_MOVE As Long = 2, M_SIZE As Long = 3, M_RUBBER As Long = 4, M_DRAW As Long = 5
 Private mMode As Long
 Private mX As Double, mY As Double         ' where it went down, in dots
@@ -252,6 +269,8 @@ Private mAtX As Double, mAtY As Double, mAtW As Double, mAtH As Double     ' the
 Private mFromX As Double, mFromY As Double, mFromW As Double, mFromH As Double
 Private mGripItem() As FormItem, mGripSide() As Long, mGrips As Long, mGripsMade As Long, mEdgesMade As Long
 Private mTool As String, mKeepTool As Boolean
+' The menus that are open: one pad for each submenu
+Private mPadOf() As FormItem, mPadHot() As Long, mPads As Long, mPadsMade As Long
 
 Private Sub UserControl_Initialize()
     Set mBars(0) = New BarPart: Set mBars(1) = New BarPart
@@ -380,8 +399,8 @@ Private Sub DrawTitle(ByVal W As Long, ByVal T As Long)
     Port.Line (0, 0)-(Port.ScaleWidth - 1, Port.ScaleHeight - 1), cSoft, B
     If T = 0 Then Exit Sub
     small = r.Num("BorderStyle", 2) > 3
-    ink = cInk
-    Port.Line (1, 1)-(W - 2, T), cHeading, BF
+    ink = MENU_INK
+    Port.Line (1, 1)-(W - 2, T), MENU_FACE, BF
     Port.Font.Name = UI_FACE: Port.Font.Size = UI_POINTS
     x = Dp(8)
     If r.Num("ControlBox", -1) <> 0 And Not small And r.Num("BorderStyle", 2) <> 3 Then
@@ -398,9 +417,9 @@ Private Sub DrawTitle(ByVal W As Long, ByVal T As Long)
         Port.Line (n - Dp(5), y - Dp(5))-(n + Dp(5) + 1, y + Dp(5) + 1), ink: Port.Line (n + Dp(5), y - Dp(5))-(n - Dp(5) - 1, y + Dp(5) + 1), ink
         If r.Num("BorderStyle", 2) <= 2 And (r.Num("MaxButton", -1) <> 0 Or r.Num("MinButton", -1) <> 0) Then
             n = n - Dp(34)
-            Port.Line (n - Dp(5), y - Dp(5))-(n + Dp(5), y + Dp(5)), IIf(r.Num("MaxButton", -1) <> 0, ink, cThumb), B
+            Port.Line (n - Dp(5), y - Dp(5))-(n + Dp(5), y + Dp(5)), IIf(r.Num("MaxButton", -1) <> 0, ink, MENU_SOFT), B
             n = n - Dp(34)
-            Port.Line (n - Dp(5), y)-(n + Dp(5) + 1, y), IIf(r.Num("MinButton", -1) <> 0, ink, cThumb)
+            Port.Line (n - Dp(5), y)-(n + Dp(5) + 1, y), IIf(r.Num("MinButton", -1) <> 0, ink, MENU_SOFT)
         End If
         n = n - Dp(12)
     Else
@@ -419,10 +438,10 @@ End Sub
 Private Sub DrawMenus(ByVal W As Long, ByVal T As Long, ByVal M As Long)
     Dim k As Long, names() As String, x As Long
     If M = 0 Then Exit Sub
-    Port.Line (1, T + 1)-(W, T + M), cPaper, BF
+    Port.Line (1, T + 1)-(W, T + M), MENU_FACE, BF
     names = Split(MenuNames(), vbLf)
     x = Dp(8)
-    Port.ForeColor = cInk
+    Port.ForeColor = MENU_INK
     For k = 0 To UBound(names) - 1
         Port.CurrentX = x: Port.CurrentY = T + 1 + (M - Port.TextHeight("A")) \ 2
         Port.Print names(k)
@@ -820,22 +839,14 @@ End Sub
 
 ' The picture that the line Name of It names; Nothing: there is none, or it cannot be read.
 Private Function PictureOf(ByVal It As FormItem, ByVal Name As String) As StdPicture
-    Dim v As String, s As String, b() As Byte, k As Long, f As String
+    Dim v As String, s As String
     v = It.Value(Name)
     If v = "" Then Exit Function
     If HasKeyObject(mPictures, v) Then Set PictureOf = mPictures(v): Exit Function
     s = mDesign.Bin.PictureIn(v)
     If s = "" Then Exit Function
-    ReDim b(0 To Len(s))
-    For k = 1 To Len(s): b(k - 1) = AscW(Mid$(s, k, 1)): Next
-    On Error GoTo None
-    f = JoinPath(StateFolder(), "picture-" & ProcessId() & ".tmp")
-    WriteBytesFile f, b, Len(s)
-    Set PictureOf = LoadPicture(f)
-    mPictures.Add PictureOf, v
-None:
-    On Error Resume Next
-    If f <> "" Then Kill f
+    Set PictureOf = PictureFrom(s)
+    If Not PictureOf Is Nothing Then mPictures.Add PictureOf, v
 End Function
 
 Private Function HasKeyObject(ByVal List As Collection, ByVal Key As String) As Boolean
@@ -848,6 +859,7 @@ End Function
 
 Private Sub mDesign_Changed()
     On Error GoTo Fault
+    ClosePads 0
     Rebuild
     PutPort
     ShowGrips
@@ -949,6 +961,7 @@ Private Sub ShowGrips()
     Next
     If mDesign Is Nothing Then Exit Sub
     Set it = mDesign.Lead
+    If mDesign.Tree.LayerOf(it) = 2 Then RaiseEvent Noted(""): Exit Sub
     mDesign.GetPlace it, x, y, w, h
     If LCase$(it.OwnClass1) = "line" Then mDesign.GetEnds it, x, y, w, h: Note it, x, y, w - x, h - y Else Note it, x, y, w, h
 End Sub
@@ -963,6 +976,7 @@ Private Sub GripsFor(ByVal It As FormItem, ByVal Leading As Boolean)
         Next
         Exit Sub
     End If
+    If mDesign.Tree.LayerOf(It) = 2 Then Exit Sub
     InnerCorner It.Parent, x0, y0
     If LCase$(It.OwnClass1) = "line" Then
         mDesign.GetEnds It, x, y, w, h
@@ -1109,6 +1123,8 @@ Private Sub UserControl_MouseDown(Button As Integer, Shift As Integer, X As Sing
     If mDesign Is Nothing Then Exit Sub
     RaiseEvent Entered
     If mMode <> M_NONE Then StopMode: Exit Sub
+    If mTool = "" Then If MenuPressed(X, Y, Button) Then Exit Sub
+    ClosePads 0
     Set hit = HitAt(X, Y)
     mX = X: mY = Y: mShift = Shift
     If Button = 2 Then
@@ -1383,6 +1399,166 @@ Fault:
     Oops "UserControl_DblClick"
 End Sub
 
+' ---------------------------------------------------------------- the form's menus
+
+' A press on the menu bar of the form: the menu opens, as in VB6. One without a submenu shows its code.
+Private Function MenuPressed(ByVal X As Double, ByVal Y As Double, ByVal Button As Integer) As Boolean
+    Dim c As FormItem, px As Long, w As Long, s As String, was As FormItem
+    If MenuHigh() = 0 Then Exit Function
+    If Y < Port.Top + 1 + TitleHigh() Or Y >= Port.Top + 1 + TitleHigh() + MenuHigh() Or X < Port.Left Then Exit Function
+    px = Port.Left + Dp(8)
+    For Each c In mDesign.Root.Kids
+        If mDesign.Tree.LayerOf(c) = 2 And c.Num("Visible", -1) <> 0 Then
+            s = PlainCaption(c)
+            w = Port.TextWidth(s) + Dp(14)
+            If X >= px - Dp(7) And X < px + w - Dp(7) Then
+                If mPads > 0 Then Set was = mPadOf(0)
+                ClosePads 0
+                MenuPressed = True
+                MenuChosen c, px - Dp(7), Port.Top + 1 + TitleHigh() + MenuHigh(), 0, Button, was
+                Exit Function
+            End If
+            px = px + w
+        End If
+    Next
+End Function
+
+' It was pressed: Properties shows it, its submenu opens at X, Y as pad Level, or its code is shown.
+Private Sub MenuChosen(ByVal It As FormItem, ByVal X As Long, ByVal Y As Long, ByVal Level As Long, ByVal Button As Integer, ByVal Was As FormItem)
+    mDesign.Pick It
+    If Button = 2 Then RaiseEvent MenuAsked: Exit Sub
+    If It.Kids.Count = 0 Then
+        ClosePads 0
+        If mDesign.Shown(It, "Caption") <> "-" Then RaiseEvent Opened(It)
+    ElseIf Not It Is Was Then
+        OpenPad It, X, Y, Level
+    End If
+End Sub
+
+Private Function PlainCaption(ByVal It As FormItem) As String
+    PlainCaption = Replace(Replace(Replace(mDesign.Shown(It, "Caption"), "&&", vbNullChar), "&", ""), vbNullChar, "&")
+End Function
+
+Private Sub OpenPad(ByVal It As FormItem, ByVal X As Long, ByVal Y As Long, ByVal Level As Long)
+    Dim c As FormItem, w As Long, h As Long, a As Long, k As Long
+    If Level >= mPadsMade Then
+        If Level > 0 Then Load MenuPad(Level)
+        ReDim Preserve mPadOf(0 To Level): ReDim Preserve mPadHot(0 To Level)
+        mPadsMade = Level + 1
+    End If
+    Set mPadOf(Level) = It
+    mPadHot(Level) = -1
+    mPads = Level + 1
+    With MenuPad(Level)
+        .Font.Name = UI_FACE: .Font.Size = UI_POINTS
+        For Each c In It.Kids
+            a = .TextWidth(Replace(PlainCaption(c), vbTab, "    ")) + Dp(56)
+            If c.Has("Shortcut") Then a = a + .TextWidth(mDesign.Shown(c, "Shortcut")) + Dp(16)
+            If a > w Then w = a
+            h = h + ItemHigh(c)
+        Next
+        w = w + 2: h = h + Dp(4) + 2
+        If X + w > ScaleWidth Then X = ScaleWidth - w
+        If X < 0 Then X = 0
+        If Y + h > ScaleHeight Then Y = IIf(ScaleHeight > h, ScaleHeight - h, 0)
+        .Move X, Y, w, h
+        DrawPad Level
+        .ZOrder 0
+        .Visible = True
+    End With
+End Sub
+
+Private Function ItemHigh(ByVal It As FormItem) As Long
+    ItemHigh = IIf(mDesign.Shown(It, "Caption") = "-", Dp(7), Dp(22))
+End Function
+
+' As the item will look; one that is not visible at the start is shown too, in soft letters.
+Private Sub DrawPad(ByVal Level As Long)
+    Dim c As FormItem, y As Long, h As Long, k As Long, s As String, x As Long, ink As Long
+    With MenuPad(Level)
+        .BackColor = MENU_FACE
+        .Cls
+        MenuPad(Level).Line (0, 0)-(.ScaleWidth - 1, .ScaleHeight - 1), MENU_EDGE, B
+        y = 1 + Dp(2)
+        For Each c In mPadOf(Level).Kids
+            h = ItemHigh(c)
+            If k = mPadHot(Level) Then MenuPad(Level).Line (2, y)-(.ScaleWidth - 3, y + h - 1), vbHighlight, BF
+            If mDesign.Shown(c, "Caption") = "-" Then
+                MenuPad(Level).Line (Dp(6), y + h \ 2)-(.ScaleWidth - Dp(6), y + h \ 2), MENU_EDGE
+            Else
+                ink = IIf(k = mPadHot(Level), vbHighlightText, MENU_INK)
+                If c.Num("Enabled", -1) = 0 Or c.Num("Visible", -1) = 0 Then ink = MENU_SOFT
+                .ForeColor = ink
+                .CurrentX = Dp(26): .CurrentY = y + (h - .TextHeight("Ag")) \ 2
+                MenuPad(Level).Print Replace(PlainCaption(c), vbTab, "    ")
+                If c.Has("Shortcut") Then
+                    s = mDesign.Shown(c, "Shortcut")
+                    .CurrentX = .ScaleWidth - Dp(20) - .TextWidth(s): .CurrentY = y + (h - .TextHeight("Ag")) \ 2
+                    MenuPad(Level).Print s
+                End If
+                If c.Num("Checked", 0) <> 0 Then
+                    x = Dp(9)
+                    MenuPad(Level).Line (x, y + h \ 2)-(x + Dp(3), y + h \ 2 + Dp(3)), ink
+                    MenuPad(Level).Line -(x + Dp(9), y + h \ 2 - Dp(4)), ink
+                End If
+                If c.Kids.Count > 0 Then
+                    x = .ScaleWidth - Dp(13)
+                    MenuPad(Level).Line (x, y + h \ 2 - Dp(4))-(x + Dp(4), y + h \ 2), ink
+                    MenuPad(Level).Line -(x - 1, y + h \ 2 + Dp(4) + 1), ink
+                End If
+            End If
+            y = y + h
+            k = k + 1
+        Next
+    End With
+End Sub
+
+' Closes the pads from First on.
+Private Sub ClosePads(ByVal First As Long)
+    Dim k As Long
+    For k = First To mPads - 1
+        MenuPad(k).Visible = False
+        Set mPadOf(k) = Nothing
+    Next
+    If First < mPads Then mPads = First
+End Sub
+
+' The item at Y, and where it begins.
+Private Function PadItemAt(ByVal Level As Long, ByVal Y As Single, ByRef Top As Long, ByRef Which As Long) As FormItem
+    Dim c As FormItem
+    Top = 1 + Dp(2): Which = 0
+    For Each c In mPadOf(Level).Kids
+        If Y >= Top And Y < Top + ItemHigh(c) Then Set PadItemAt = c: Exit Function
+        Top = Top + ItemHigh(c): Which = Which + 1
+    Next
+    Which = -1
+End Function
+
+Private Sub MenuPad_MouseMove(Index As Integer, Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Dim t As Long, k As Long, it As FormItem
+    On Error GoTo Fault
+    If Index >= mPads Then Exit Sub
+    Set it = PadItemAt(Index, Y, t, k)
+    If k <> mPadHot(Index) Then mPadHot(Index) = k: DrawPad Index
+    Exit Sub
+Fault:
+    Oops "MenuPad_MouseMove"
+End Sub
+
+Private Sub MenuPad_MouseUp(Index As Integer, Button As Integer, Shift As Integer, X As Single, Y As Single)
+    Dim t As Long, k As Long, it As FormItem, was As FormItem
+    On Error GoTo Fault
+    If Index >= mPads Then Exit Sub
+    Set it = PadItemAt(Index, Y, t, k)
+    If it Is Nothing Then Exit Sub
+    If mPads > Index + 1 Then Set was = mPadOf(Index + 1)
+    ClosePads Index + 1
+    MenuChosen it, MenuPad(Index).Left + MenuPad(Index).Width - Dp(3), MenuPad(Index).Top + t - Dp(3), Index + 1, Button, was
+    Exit Sub
+Fault:
+    Oops "MenuPad_MouseUp"
+End Sub
+
 ' ---------------------------------------------------------------- the keys
 
 Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
@@ -1393,7 +1569,9 @@ Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
     Select Case KeyCode
     Case 0
     Case vbKeyEscape
-        If mMode <> M_NONE Then
+        If mPads > 0 Then
+            ClosePads mPads - 1
+        ElseIf mMode <> M_NONE Then
             StopMode
         ElseIf mTool <> "" Then
             UseTool "", False
@@ -1409,9 +1587,9 @@ Private Sub UserControl_KeyDown(KeyCode As Integer, Shift As Integer)
         KeyCode = 0
         If Shift = 0 Then mDesign.PickNext dx + dy < 0: Exit Sub
         sx = IIf(mDesign.ToGrid, mDesign.GridX, mDot): sy = IIf(mDesign.ToGrid, mDesign.GridY, mDot)
-        If Shift = 2 And mDesign.PickedCount > 0 And Not mDesign.Locked Then
+        If Shift = 2 And mDesign.PickedCount > 0 And Not mDesign.Locked And Not mDesign.MenuPicked Then
             If MayChange() Then mDesign.MoveBy dx * sx, dy * sy, "keys"
-        ElseIf Shift = 1 And (mDesign.PickedCount = 0 Or Not mDesign.Locked) Then
+        ElseIf Shift = 1 And (mDesign.PickedCount = 0 Or Not mDesign.Locked) And Not mDesign.MenuPicked Then
             If MayChange() Then mDesign.SizeBy dx * sx, dy * sy, "keys"
         End If
     Case vbKeyReturn

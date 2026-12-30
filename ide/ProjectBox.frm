@@ -1,237 +1,367 @@
 VERSION 5.00
-Begin VB.Form ProjectBox
+Begin VB.Form ProjectBox 
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "Project Properties"
-   ClientHeight    =   6240
+   ClientHeight    =   6480
    ClientLeft      =   45
    ClientTop       =   435
    ClientWidth     =   7500
+   KeyPreview      =   -1  'True
    MaxButton       =   0   'False
    MinButton       =   0   'False
-   ScaleHeight     =   6240
+   ScaleHeight     =   6480
    ScaleWidth      =   7500
    ShowInTaskbar   =   0   'False
    StartUpPosition =   1  'CenterOwner
-   Begin VB.Label Label1
-      Caption         =   "Project &Type:"
-      Height          =   240
-      Left            =   180
+   Begin UBEIde.TabRow Pages 
+      Height          =   390
+      Left            =   0
+      TabIndex        =   99
+      TabStop         =   0   'False
+      Top             =   0
+      Width           =   7500
+   End
+   Begin VB.Frame Page 
+      BorderStyle     =   0  'None
+      Height          =   5340
+      Index           =   0
+      Left            =   0
       TabIndex        =   0
-      Top             =   180
-      Width           =   2250
+      Top             =   480
+      Width           =   7500
+      Begin VB.Label Label1 
+         Caption         =   "Project &Type:"
+         Height          =   240
+         Left            =   180
+         TabIndex        =   1
+         Top             =   90
+         Width           =   2250
+      End
+      Begin VB.ComboBox TypeList 
+         Left            =   180
+         Style           =   2  'Dropdown List
+         TabIndex        =   2
+         Top             =   360
+         Width           =   3450
+      End
+      Begin VB.Label Label2 
+         Caption         =   "&Startup Object:"
+         Height          =   240
+         Left            =   3870
+         TabIndex        =   3
+         Top             =   90
+         Width           =   2250
+      End
+      Begin VB.ComboBox StartList 
+         Left            =   3870
+         Style           =   2  'Dropdown List
+         TabIndex        =   4
+         Top             =   360
+         Width           =   3450
+      End
+      Begin VB.Label Label3 
+         Caption         =   "Project &Name:"
+         Height          =   240
+         Left            =   180
+         TabIndex        =   5
+         Top             =   840
+         Width           =   2250
+      End
+      Begin VB.TextBox NameText 
+         Height          =   345
+         Left            =   180
+         TabIndex        =   6
+         Top             =   1110
+         Width           =   3450
+      End
+      Begin VB.Label Label4 
+         Caption         =   "Project &Help Context ID:"
+         Height          =   240
+         Left            =   3870
+         TabIndex        =   7
+         Top             =   840
+         Width           =   3000
+      End
+      Begin VB.TextBox HelpIdText 
+         Height          =   345
+         Left            =   3870
+         TabIndex        =   8
+         Top             =   1110
+         Width           =   3450
+      End
+      Begin VB.Label Label5 
+         Caption         =   "Help &File Name:"
+         Height          =   240
+         Left            =   180
+         TabIndex        =   9
+         Top             =   1590
+         Width           =   2250
+      End
+      Begin VB.TextBox HelpText 
+         Height          =   345
+         Left            =   180
+         TabIndex        =   10
+         Top             =   1860
+         Width           =   7140
+      End
+      Begin VB.Label Label6 
+         Caption         =   "Project &Description:"
+         Height          =   240
+         Left            =   180
+         TabIndex        =   11
+         Top             =   2340
+         Width           =   3000
+      End
+      Begin VB.TextBox AboutText 
+         Height          =   345
+         Left            =   180
+         TabIndex        =   12
+         Top             =   2610
+         Width           =   7140
+      End
+      Begin VB.Label Label7 
+         Caption         =   "Standard &Library (a folder with a copy of std-lib; empty: UBE's own):"
+         Height          =   240
+         Left            =   180
+         TabIndex        =   13
+         Top             =   3090
+         Width           =   7000
+      End
+      Begin VB.TextBox LibraryText 
+         Height          =   345
+         Left            =   180
+         TabIndex        =   14
+         Top             =   3360
+         Width           =   7140
+      End
+      Begin VB.CheckBox IsConsole 
+         Caption         =   "Console &Program (UBE)"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   15
+         Top             =   3960
+         Width           =   3600
+      End
+      Begin VB.CheckBox IsQuiet 
+         Caption         =   "&Unattended Execution"
+         Height          =   270
+         Left            =   180
+         TabIndex        =   16
+         Top             =   4320
+         Width           =   3600
+      End
    End
-   Begin VB.ComboBox TypeList
-      Left            =   180
-      Style           =   2  'Dropdown List
-      TabIndex        =   1
-      Top             =   450
-      Width           =   3450
-   End
-   Begin VB.Label Label2
-      Caption         =   "&Startup Object:"
-      Height          =   240
-      Left            =   3870
-      TabIndex        =   2
-      Top             =   180
-      Width           =   2250
-   End
-   Begin VB.ComboBox StartList
-      Left            =   3870
-      Style           =   2  'Dropdown List
-      TabIndex        =   3
-      Top             =   450
-      Width           =   3450
-   End
-   Begin VB.Label Label3
-      Caption         =   "Project &Name:"
-      Height          =   240
-      Left            =   180
-      TabIndex        =   4
-      Top             =   930
-      Width           =   2250
-   End
-   Begin VB.TextBox NameText
-      Height          =   345
-      Left            =   180
-      TabIndex        =   5
-      Top             =   1200
-      Width           =   3450
-   End
-   Begin VB.Label Label4
-      Caption         =   "Program File Nam&e:"
-      Height          =   240
-      Left            =   3870
-      TabIndex        =   6
-      Top             =   930
-      Width           =   2250
-   End
-   Begin VB.TextBox FileText
-      Height          =   345
-      Left            =   3870
-      TabIndex        =   7
-      Top             =   1200
-      Width           =   3450
-   End
-   Begin VB.Label Label5
-      Caption         =   "Project &Description:"
-      Height          =   240
-      Left            =   180
-      TabIndex        =   8
-      Top             =   1680
-      Width           =   3000
-   End
-   Begin VB.TextBox AboutText
-      Height          =   345
-      Left            =   180
-      TabIndex        =   9
-      Top             =   1950
-      Width           =   7140
-   End
-   Begin VB.Label Label6
-      Caption         =   "Ti&tle:"
-      Height          =   240
-      Left            =   180
-      TabIndex        =   10
-      Top             =   2430
-      Width           =   2250
-   End
-   Begin VB.TextBox TitleText
-      Height          =   345
-      Left            =   180
-      TabIndex        =   11
-      Top             =   2700
-      Width           =   3450
-   End
-   Begin VB.Label Label7
-      Caption         =   "&Icon (a form):"
-      Height          =   240
-      Left            =   3870
-      TabIndex        =   12
-      Top             =   2430
-      Width           =   2250
-   End
-   Begin VB.ComboBox IconList
-      Left            =   3870
-      Style           =   2  'Dropdown List
-      TabIndex        =   13
-      Top             =   2700
-      Width           =   3450
-   End
-   Begin VB.Label Label8
-      Caption         =   "&Command Line Arguments (while debugging):"
-      Height          =   240
-      Left            =   180
-      TabIndex        =   14
-      Top             =   3180
-      Width           =   6000
-   End
-   Begin VB.TextBox LineText
-      Height          =   345
-      Left            =   180
-      TabIndex        =   15
-      Top             =   3450
-      Width           =   7140
-   End
-   Begin VB.Label Label9
-      Caption         =   "Conditional Compilation Ar&guments (A = 1 : B = 2):"
-      Height          =   240
-      Left            =   180
-      TabIndex        =   16
-      Top             =   3930
-      Width           =   6000
-   End
-   Begin VB.TextBox CondText
-      Height          =   345
-      Left            =   180
+   Begin VB.Frame Page 
+      BorderStyle     =   0  'None
+      Height          =   5340
+      Index           =   1
+      Left            =   0
       TabIndex        =   17
-      Top             =   4200
-      Width           =   7140
-   End
-   Begin VB.Frame Frame1
-      Caption         =   "Version Number"
-      Height          =   900
-      Left            =   180
-      TabIndex        =   18
-      Top             =   4710
-      Width           =   4590
-      Begin VB.Label Label10
-         Caption         =   "&Major:"
+      Top             =   480
+      Visible         =   0   'False
+      Width           =   7500
+      Begin VB.Frame Frame1 
+         Caption         =   "Version Number"
+         Height          =   1290
+         Left            =   180
+         TabIndex        =   18
+         Top             =   60
+         Width           =   3450
+         Begin VB.Label Label8 
+            Caption         =   "&Major:"
+            Height          =   240
+            Left            =   150
+            TabIndex        =   19
+            Top             =   300
+            Width           =   1000
+         End
+         Begin VB.TextBox MajorText 
+            Height          =   345
+            Left            =   150
+            TabIndex        =   20
+            Top             =   540
+            Width           =   930
+         End
+         Begin VB.Label Label9 
+            Caption         =   "M&inor:"
+            Height          =   240
+            Left            =   1230
+            TabIndex        =   21
+            Top             =   300
+            Width           =   1000
+         End
+         Begin VB.TextBox MinorText 
+            Height          =   345
+            Left            =   1230
+            TabIndex        =   22
+            Top             =   540
+            Width           =   930
+         End
+         Begin VB.Label Label10 
+            Caption         =   "&Revision:"
+            Height          =   240
+            Left            =   2310
+            TabIndex        =   23
+            Top             =   300
+            Width           =   1000
+         End
+         Begin VB.TextBox RevText 
+            Height          =   345
+            Left            =   2310
+            TabIndex        =   24
+            Top             =   540
+            Width           =   930
+         End
+         Begin VB.CheckBox UpEach 
+            Caption         =   "A&uto Increment"
+            Height          =   270
+            Left            =   150
+            TabIndex        =   25
+            Top             =   960
+            Width           =   3000
+         End
+      End
+      Begin VB.Frame Frame2 
+         Caption         =   "Application"
+         Height          =   1290
+         Left            =   3870
+         TabIndex        =   26
+         Top             =   60
+         Width           =   3450
+         Begin VB.Label Label11 
+            Caption         =   "&Title:"
+            Height          =   240
+            Left            =   150
+            TabIndex        =   27
+            Top             =   330
+            Width           =   700
+         End
+         Begin VB.TextBox TitleText 
+            Height          =   345
+            Left            =   870
+            TabIndex        =   28
+            Top             =   270
+            Width           =   2430
+         End
+         Begin VB.Label Label12 
+            Caption         =   "Ic&on:"
+            Height          =   240
+            Left            =   150
+            TabIndex        =   29
+            Top             =   810
+            Width           =   700
+         End
+         Begin VB.ComboBox IconList 
+            Left            =   870
+            Style           =   2  'Dropdown List
+            TabIndex        =   30
+            Top             =   750
+            Width           =   2430
+         End
+      End
+      Begin VB.Frame Frame3 
+         Caption         =   "Version Information"
+         Height          =   1800
+         Left            =   180
+         TabIndex        =   31
+         Top             =   1470
+         Width           =   7140
+         Begin VB.Label Label13 
+            Caption         =   "T&ype:"
+            Height          =   240
+            Left            =   150
+            TabIndex        =   32
+            Top             =   270
+            Width           =   1500
+         End
+         Begin VB.ListBox InfoList 
+            Height          =   1230
+            IntegralHeight  =   0   'False
+            Left            =   150
+            TabIndex        =   33
+            Top             =   510
+            Width           =   2700
+         End
+         Begin VB.Label Label14 
+            Caption         =   "&Value:"
+            Height          =   240
+            Left            =   3000
+            TabIndex        =   34
+            Top             =   270
+            Width           =   1500
+         End
+         Begin VB.TextBox InfoText 
+            Height          =   1230
+            Left            =   3000
+            MultiLine       =   -1  'True
+            ScrollBars      =   2  'Vertical
+            TabIndex        =   35
+            Top             =   510
+            Width           =   3990
+         End
+      End
+      Begin VB.Label Label15 
+         Caption         =   "Program File Nam&e:"
          Height          =   240
-         Left            =   150
-         TabIndex        =   19
-         Top             =   360
-         Width           =   630
+         Left            =   180
+         TabIndex        =   36
+         Top             =   3390
+         Width           =   3000
       End
-      Begin VB.TextBox MajorText
+      Begin VB.TextBox FileText 
          Height          =   345
-         Left            =   780
-         TabIndex        =   20
-         Top             =   300
-         Width           =   660
+         Left            =   180
+         TabIndex        =   37
+         Top             =   3660
+         Width           =   7140
       End
-      Begin VB.Label Label11
-         Caption         =   "Mi&nor:"
+      Begin VB.Label Label16 
+         Caption         =   "&Command Line Arguments (while debugging):"
          Height          =   240
-         Left            =   1560
-         TabIndex        =   21
-         Top             =   360
-         Width           =   630
+         Left            =   180
+         TabIndex        =   38
+         Top             =   4080
+         Width           =   5000
       End
-      Begin VB.TextBox MinorText
+      Begin VB.TextBox LineText 
          Height          =   345
-         Left            =   2190
-         TabIndex        =   22
-         Top             =   300
-         Width           =   660
+         Left            =   180
+         TabIndex        =   39
+         Top             =   4350
+         Width           =   7140
       End
-      Begin VB.Label Label12
-         Caption         =   "&Rev:"
+      Begin VB.Label Label17 
+         Caption         =   "Conditional Compilation Ar&guments (A = 1 : B = 2):"
          Height          =   240
-         Left            =   2970
-         TabIndex        =   23
-         Top             =   360
-         Width           =   480
+         Left            =   180
+         TabIndex        =   40
+         Top             =   4740
+         Width           =   5000
       End
-      Begin VB.TextBox RevText
+      Begin VB.TextBox CondText 
          Height          =   345
-         Left            =   3450
-         TabIndex        =   24
-         Top             =   300
-         Width           =   900
+         Left            =   180
+         TabIndex        =   41
+         Top             =   4995
+         Width           =   7140
       End
    End
-   Begin VB.CheckBox UpEach
-      Caption         =   "A&uto Increment"
-      Height          =   270
-      Left            =   4950
-      TabIndex        =   25
-      Top             =   4890
-      Width           =   2400
-   End
-   Begin VB.CheckBox IsConsole
-      Caption         =   "Console &Program (UBE)"
-      Height          =   270
-      Left            =   4950
-      TabIndex        =   26
-      Top             =   5250
-      Width           =   2400
-   End
-   Begin VB.CommandButton TakeIt
+   Begin VB.CommandButton TakeIt 
       Caption         =   "OK"
       Default         =   -1  'True
       Height          =   390
       Left            =   4440
-      TabIndex        =   27
-      Top             =   5730
+      TabIndex        =   42
+      Top             =   5955
       Width           =   1380
    End
-   Begin VB.CommandButton LeaveIt
+   Begin VB.CommandButton LeaveIt 
       Cancel          =   -1  'True
       Caption         =   "Cancel"
       Height          =   390
       Left            =   5940
-      TabIndex        =   28
-      Top             =   5730
+      TabIndex        =   43
+      Top             =   5955
       Width           =   1380
    End
 End
@@ -243,6 +373,63 @@ Attribute VB_Exposed = False
 Option Explicit
 
 Private mTaken As Boolean
+Private mInfo(0 To 5) As String         ' the Version Information, in the order of InfoList
+Private mFilling As Boolean
+
+Private Function InfoKey(ByVal Index As Long) As String
+    InfoKey = Split("VersionComments|VersionCompanyName|VersionFileDescription|VersionLegalCopyright|VersionLegalTrademarks|VersionProductName", "|")(Index)
+End Function
+
+Private Sub ShowPage(ByVal Index As Long)
+    Page(Index).Visible = True
+    Page(1 - Index).Visible = False
+    Pages.Chosen = Index
+    Pages.Draw
+End Sub
+
+Private Sub Pages_Picked(ByVal Index As Long)
+    On Error GoTo Fault
+    ShowPage Index
+    Exit Sub
+Fault:
+    Oops "Pages_Picked"
+End Sub
+
+' Ctrl+Tab, as in every window with tabs.
+Private Sub Form_KeyDown(KeyCode As Integer, Shift As Integer)
+    On Error GoTo Fault
+    If KeyCode = vbKeyTab And (Shift And vbCtrlMask) <> 0 Then
+        KeyCode = 0
+        ShowPage 1 - Pages.Chosen
+        If Pages.Chosen = 0 Then TypeList.SetFocus Else MajorText.SetFocus
+    End If
+    Exit Sub
+Fault:
+    Oops "Form_KeyDown"
+End Sub
+
+Private Sub InfoList_Click()
+    On Error GoTo Fault
+    mFilling = True
+    InfoText.Text = mInfo(InfoList.ListIndex)
+    mFilling = False
+    Exit Sub
+Fault:
+    Oops "InfoList_Click"
+End Sub
+
+Private Sub InfoText_Change()
+    On Error GoTo Fault
+    If Not mFilling Then mInfo(InfoList.ListIndex) = Trim$(Replace(InfoText.Text, vbCrLf, " "))
+    Exit Sub
+Fault:
+    Oops "InfoText_Change"
+End Sub
+
+' An empty value has no line.
+Private Sub PutOrDrop(ByVal Project As ProjectDoc, ByVal Key As String, ByVal Value As String)
+    If Value = "" Then Project.RemoveSetting Key Else Project.PutSetting Key, Value, True
+End Sub
 
 ' Shows the settings and changes those that the user changes. False: nothing was changed.
 Public Function Ask(ByVal Project As ProjectDoc) As Boolean
@@ -250,6 +437,8 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     mTaken = False                            ' (a form keeps its variables when it is unloaded)
     If Project Is Nothing Then Exit Function
     Caption = Project.Name & " - " & Caption
+    Pages.CanClose = False: Pages.Count = 2: Pages.SetTab 0, "General", False: Pages.SetTab 1, "Make", False: Pages.Active = True
+    ShowPage 0
     kinds = Split("Exe|OleExe|OleDll|Control", "|")
     TypeList.AddItem "Standard EXE": TypeList.AddItem "ActiveX EXE": TypeList.AddItem "ActiveX DLL": TypeList.AddItem "ActiveX Control"
     For k = 0 To 3
@@ -267,6 +456,13 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     MajorText.Text = Project.Setting("MajorVer", "1"): MinorText.Text = Project.Setting("MinorVer", "0"): RevText.Text = Project.Setting("RevisionVer", "0")
     UpEach.Value = Abs(Val(Project.Setting("AutoIncrementVer")) <> 0)
     IsConsole.Value = Abs(LCase$(Project.Setting("Console")) = "yes")
+    HelpText.Text = Project.Setting("HelpFile"): HelpIdText.Text = Project.Setting("HelpContextID", "0"): LibraryText.Text = Project.Setting("Library")
+    IsQuiet.Value = Abs(Val(Project.Setting("Unattended")) <> 0)
+    For k = 0 To 5
+        InfoList.AddItem Choose(k + 1, "Comments", "Company Name", "File Description", "Legal Copyright", "Legal Trademarks", "Product Name")
+        mInfo(k) = Project.Setting(InfoKey(k))
+    Next
+    InfoList.ListIndex = 0
     Show vbModal, MainWindow
     If Not mTaken Then Exit Function
     Ask = True
@@ -286,6 +482,14 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     If was <> (UpEach.Value = vbChecked) Then Project.PutSetting "AutoIncrementVer", IIf(was, "0", "1"), False
     was = LCase$(Project.Setting("Console")) = "yes"
     If was <> (IsConsole.Value = vbChecked) Then Project.PutSetting "Console", IIf(was, "No", "Yes"), False
+    was = Val(Project.Setting("Unattended")) <> 0
+    If was <> (IsQuiet.Value = vbChecked) Then Project.PutSetting "Unattended", IIf(was, "0", "-1"), False
+    Project.PutSetting "HelpFile", Trim$(HelpText.Text), True
+    If Trim$(HelpIdText.Text) <> Project.Setting("HelpContextID", "0") Then Project.PutSetting "HelpContextID", CStr(Val(HelpIdText.Text)), True
+    PutOrDrop Project, "Library", Trim$(LibraryText.Text)
+    For k = 0 To 5
+        PutOrDrop Project, InfoKey(k), mInfo(k)
+    Next
 End Function
 
 Private Sub PickIn(ByVal List As ComboBox, ByVal Text As String)
