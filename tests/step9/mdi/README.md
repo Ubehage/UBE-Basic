@@ -15,7 +15,7 @@ What differs from VB6 on purpose:
 - The menu bar changes at once with the active child: the MDI form's Resize comes before the focus events (VB6: after).
 - When the program gets the focus back it goes to the active child (VB6: to a button of the toolbar).
 - `New` of the MDI form gives a second MDI window (VB6: error 91).
-- ScrollBars and StartUpPosition set late are error 451 (VB6 382); NegotiateToolbars can be read.
+- NegotiateToolbars can be read.
 - A child's Visible is its own setting while the MDI form is hidden; its WindowState is so while it is hidden itself.
 - Align of an added PictureBox is 1 at once (VB6: 0 until it is used).
 - The frame of a fixed child has the width that Windows gives it today.
