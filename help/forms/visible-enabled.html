@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/visible-enabled.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>Visible and Enabled</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Visible and Enabled</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Show or hide a control, and enable or disable it.</p>
 <!-- body -->
 <section id="overview">
@@ -15,7 +15,6 @@ object.Enabled [= boolean]</code></pre>
 <dl>
 <dt><code>object</code></dt><dd>A form or a control. For a control, both properties are <code>True</code> by default.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
@@ -37,7 +36,7 @@ object.Enabled [= boolean]</code></pre>
 <section id="example"><h2>Example</h2>
 <p>The OK button of this form is enabled only when a name has been entered. The More button shows a second field.</p>
 <p class="file-name">FNew.frm</p>
-<pre data-example="main" data-file="FNew.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FNew.frm" data-window><code>VERSION 5.00
 Begin VB.Form FNew
    BorderStyle     =   3  'Fixed Dialog
    Caption         =   "New member"

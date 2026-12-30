@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/paintpicture.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Drawing</p>
-<header class="page-head"><h1>PaintPicture</h1><div class="metadata"><span class="badge library">Method</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>PaintPicture</h1><div class="metadata"><span class="badge library">Method</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Draws a picture, optionally stretched or mirrored.</p>
 <!-- body -->
 <section id="overview">
 <p>Draws a picture or a part of it on a form, a picture box or the printer, in its original size, stretched or mirrored.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <h3>Syntax</h3>
 <pre class="syntax"><code>[object.]PaintPicture picture, x1, y1[, [width1][, [height1][, [x2][, _
     [y2][, [width2][, [height2][, opcode]]]]]]]</code></pre>
@@ -49,7 +48,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program draws a row of houses on a shore in a hidden <a href="../forms/picturebox.html">PictureBox</a>. It then paints this drawing on the form twice: in its original size, and mirrored at half the height as the reflection in a lake.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="lake" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="lake" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FLake.Show

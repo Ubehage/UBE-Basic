@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/position.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
-<header class="page-head"><h1>Position and size</h1><div class="metadata"><span class="badge library">Property</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Position and size</h1><div class="metadata"><span class="badge library">Property</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Left, Top, Width, Height, Move and Align.</p>
 <!-- body -->
 <section id="overview">
@@ -23,7 +23,6 @@ pictureBox.Align [= edge]</code></pre>
 <dt><code>width</code>, <code>height</code></dt><dd>The outer size. An argument of <code>Move</code> that is omitted leaves its property unchanged.</dd>
 <dt><code>edge</code></dt><dd>The edge of the form to which the control is attached. See <a href="#align">Align</a>.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
@@ -48,7 +47,7 @@ pictureBox.Align [= edge]</code></pre>
 </ul>
 </section>
 <section id="align"><h2>Align</h2>
-<p><code>Align</code> attaches a <a href="../forms/picturebox.html">PictureBox</a> to an edge of the form, for example as a toolbar or status bar. The control occupies the full width or height of the form and is adjusted when the window is resized. The controls <code>Data</code> and user controls, which are not yet implemented, will also have this property.</p>
+<p><code>Align</code> attaches a <a href="../forms/picturebox.html">PictureBox</a> to an edge of the form, for example as a toolbar or status bar. The control occupies the full width or height of the form and is adjusted when the window is resized. The control <a href="../forms/data.html">Data</a> and <a href="../forms/own-controls.html">user controls</a> also have this property.</p>
 <table>
 <thead><tr><th>Constant</th><th>Value</th><th>Position</th></tr></thead>
 <tbody>
@@ -67,7 +66,7 @@ pictureBox.Align [= edge]</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program displays a bar chart of the rainfall in six months. The bars are labels, and they are adjusted to the size of the window.</p>
 <p class="file-name">FRain.frm</p>
-<pre data-example="main" data-file="FRain.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FRain.frm" data-window><code>VERSION 5.00
 Begin VB.Form FRain
    Caption         =   "Rain in millimeters"
    ClientHeight    =   3000

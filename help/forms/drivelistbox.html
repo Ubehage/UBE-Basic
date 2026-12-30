@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/drivelistbox.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>DriveListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>DriveListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A list of the drives of the computer.</p>
 <!-- body -->
 <section id="overview">
 <p>A DriveListBox is a drop-down list of the drives of the computer. Combined with a <a href="../forms/dirlistbox.html">DirListBox</a> and a <a href="../forms/filelistbox.html">FileListBox</a>, it lets the user select a file.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -44,7 +43,7 @@
 <tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
 <tr><td><code>OLEDrag</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
 <tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
-<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics that F1 and What's This help open. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
 </tbody>
 </table>
 </section>
@@ -70,14 +69,12 @@ End Sub</code></pre>
 <li>There is no <code>Click</code> event and, as in VB6, there are no mouse events.</li>
 </ul>
 <h3>Linux</h3>
-<p>Forms are not yet implemented on Linux. The following behavior is planned: Linux has no drive letters. The list displays <code>/</code>, followed by the mount points of other disks and network folders. Assigning any drive letter to <code>Drive</code> selects <code>/</code>, and assigning a path selects the disk that contains it. <code>Dir1.Path = Drive1.Drive</code> works without changes. Code that extracts the first character of <code>Drive</code> obtains <code>/</code>.</p>
-<h3 id="missing">Not yet implemented</h3>
-<p><code>ShowWhatsThis</code>.</p>
+<p>Linux has no drive letters. The list displays <code>/</code>, followed by the mount points of other disks and network folders. Assigning any drive letter to <code>Drive</code> selects <code>/</code>, and assigning a path selects the disk that contains it. <code>Dir1.Path = Drive1.Drive</code> works without changes. Code that extracts the first character of <code>Drive</code> obtains <code>/</code>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program counts the folders and files in the root folder of the selected drive. If the drive contains no disk, for example an empty DVD drive, the program displays a message and selects the previous drive again.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="main" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FDrives.Show
@@ -129,7 +126,9 @@ Private Sub ShowDrive()
     Dim Root As String, Entry As String
     Dim Folders As Long, Files As Long
 
-    Root = Left$(drvAll.Drive, 1) &amp; ":\"
+    Root = drvAll.Drive                     ' for example "c: [Data]"
+    If InStr(Root, " ") &gt; 0 Then Root = Left$(Root, InStr(Root, " ") - 1)
+    If Right$(Root, 1) &lt;&gt; "/" Then Root = Root &amp; "\"
     ' GetAttr raises an error if the drive contains no disk
     If (GetAttr(Root) And vbDirectory) = 0 Then Exit Sub
     Entry = Dir$(Root &amp; "*", vbDirectory)

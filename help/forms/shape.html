@@ -5,11 +5,10 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/shape.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>Shape</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Shape</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A rectangle, circle or rounded rectangle on a form.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. Forms are not yet implemented on Linux.</p></aside>
 <p>A Shape displays a rectangle, an ellipse or a rounded rectangle on a form. It is decorative: it has no events and cannot have the focus: mouse clicks go to the form behind it. For graphics that the program calculates, use the <a href="../forms/drawing.html">drawing methods</a>.</p>
 <h3>Properties</h3>
 <table>
@@ -54,7 +53,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program displays a traffic light. A <a href="../forms/timer-control.html">Timer</a> switches to the next phase every second. The lights are three circles in front of a rounded rectangle.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="light" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="light" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FLight.Show

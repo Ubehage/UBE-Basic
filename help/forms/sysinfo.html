@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-doc-path="forms/sysinfo.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>SysInfo - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/sysinfo.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Common members of controls</p>
+<header class="page-head"><h1>SysInfo</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Events and information of the computer and the operating system.</p>
+<!-- body -->
+<section id="overview">
+<p>SysInfo reports events of the computer and the program, such as sleep mode, a change of the clipboard or a key combination that is pressed in any program. It also provides information about the power supply, the operating system and the screen. In Visual Basic 6, an ActiveX control provides a part of these members; in UBE, SysInfo is built in.</p>
+<pre class="syntax"><code>Private WithEvents name As SysInfo
+Set name = New SysInfo</code></pre>
+<p>SysInfo does not require a form. A form that contains the control <code>SysInfo</code> from Visual Basic 6 can be compiled without its OCX file.</p>
+<h3>Properties</h3>
+<table>
+<thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>ACStatus</code></td><td>Integer</td><td>0: the computer runs on battery power. 1: it is connected to a power supply. 255: unknown.</td></tr>
+<tr><td><code>BatteryStatus</code></td><td>Integer</td><td>1 high, 2 low, 4 critical, 128 no battery, 255 unknown. 8 is added while the battery is being charged.</td></tr>
+<tr><td><code>BatteryLifePercent</code></td><td>Integer</td><td>The charge of the battery in percent, or 255 if it is unknown.</td></tr>
+<tr><td><code>BatteryLifeTime</code>, <code>BatteryFullTime</code></td><td>Long</td><td>The remaining time in seconds, and the time that a full battery lasts, or -1 if it is unknown.</td></tr>
+<tr><td><code>OSPlatform</code></td><td>Integer</td><td>2 for Windows, 4 for Linux.</td></tr>
+<tr><td><code>OSVersion</code>, <code>OSBuild</code></td><td>Single, Long</td><td>The version and the build number of the system. The minor version is counted in hundredths.</td></tr>
+<tr><td><code>WorkAreaLeft</code>, <code>WorkAreaTop</code>, <code>WorkAreaWidth</code>, <code>WorkAreaHeight</code></td><td>Single</td><td>The area of the main monitor that is not covered by the taskbar, in twips.</td></tr>
+<tr><td><code>ScrollBarSize</code></td><td>Single</td><td>The width of a vertical scroll bar, in twips.</td></tr>
+</tbody>
+</table>
+<h3>Methods</h3>
+<table>
+<thead><tr><th>Method</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>AddHotKey(keyCode [, shift])</code></td><td>Boolean: requests a key combination in all programs. The event <code>HotKey</code> occurs when the user presses it. Returns False if another program uses the combination.</td></tr>
+<tr><td><code>RemoveHotKey keyCode [, shift]</code></td><td>Releases the key combination.</td></tr>
+<tr><td><code>SendData(target, id, data())</code></td><td>Boolean: sends a Byte array to a window of another program. See <a href="#data">Sending data to other programs</a>.</td></tr>
+</tbody>
+</table>
+<p>All properties are read-only.</p>
+</section>
+<section id="events"><h2>Events</h2>
+<p>The last column specifies the systems on which the event occurs.</p>
+<h3>Power, screen and settings</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th><th>System</th></tr></thead>
+<tbody>
+<tr><td><code>PowerSuspend()</code>, <code>PowerResume()</code></td><td>The computer enters sleep mode, or has resumed.</td><td>Both</td></tr>
+<tr><td><code>PowerStatusChanged()</code></td><td>The power supply or the charge of the battery has changed.</td><td>Both</td></tr>
+<tr><td><code>MonitorPower(IsOn As Boolean)</code></td><td>The screen was turned off or on.</td><td>Both</td></tr>
+<tr><td><code>DisplayChanged()</code></td><td>The size or the color depth of the screen has changed.</td><td>Both</td></tr>
+<tr><td><code>ThemeChanged()</code></td><td>The colors, the dark mode or the fonts of the desktop have changed.</td><td>Both</td></tr>
+<tr><td><code>FontsChanged()</code></td><td>Fonts were installed or removed.</td><td>Both</td></tr>
+<tr><td><code>KeyboardLayoutChanged()</code></td><td>The user selected another keyboard layout.</td><td>Both</td></tr>
+<tr><td><code>TimeChanged()</code></td><td>The clock of the computer was set.</td><td>Both</td></tr>
+<tr><td><code>SysColorsChanged()</code></td><td>The system colors have changed.</td><td>Windows</td></tr>
+<tr><td><code>SettingChanged(Item As Integer)</code></td><td>A setting of Windows has changed.</td><td>Windows</td></tr>
+<tr><td><code>LocaleChanged()</code></td><td>The formats for dates and numbers have changed.</td><td>Windows</td></tr>
+<tr><td><code>CompositorChanged()</code></td><td>The desktop effects were turned on or off.</td><td>Linux</td></tr>
+</tbody>
+</table>
+<h3>Program and user session</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th><th>System</th></tr></thead>
+<tbody>
+<tr><td><code>ClipboardChanged()</code></td><td>The contents of the <a href="../forms/clipboard.html">clipboard</a> have changed.</td><td>Both</td></tr>
+<tr><td><code>HotKey(KeyCode As Integer, Shift As Integer)</code></td><td>The user pressed a key combination that was requested with <code>AddHotKey</code>.</td><td>Both</td></tr>
+<tr><td><code>ProgramActivated()</code>, <code>ProgramDeactivated()</code></td><td>The user switches to a window of the program, or to another program.</td><td>Both</td></tr>
+<tr><td><code>SessionLocked()</code>, <code>SessionUnlocked()</code></td><td>The user locks or unlocks the computer.</td><td>Both</td></tr>
+<tr><td><code>SessionConnected(Remote As Boolean)</code>, <code>SessionDisconnected(Remote As Boolean)</code></td><td>The session of the user is connected to a screen, or disconnected from it. <code>Remote</code> is True for a remote desktop.</td><td>Both</td></tr>
+<tr><td><code>SessionEnding(Reason As Integer, Cancel As Boolean)</code></td><td>The user signs out, or the computer is shut down. This event is for programs without forms; forms receive <a href="../forms/form-events.html#closing">QueryUnload</a>.</td><td>Both</td></tr>
+<tr><td><code>NetworkChanged(IsConnected As Boolean)</code></td><td>A network connection was established or lost.</td><td>Both</td></tr>
+<tr><td><code>LowMemory()</code></td><td>The computer is short of memory.</td><td>Both</td></tr>
+</tbody>
+</table>
+<h3>Devices</h3>
+<table>
+<thead><tr><th>Event</th><th>Occurs when</th><th>System</th></tr></thead>
+<tbody>
+<tr><td><code>DeviceArrival(DeviceType As Long, DeviceID As Long, DeviceName As String, DeviceData As Long)</code></td><td>A device or a drive was connected.</td><td>Both</td></tr>
+<tr><td><code>DeviceRemoveComplete(DeviceType As Long, DeviceID As Long, DeviceName As String, DeviceData As Long)</code></td><td>A device or a drive was removed.</td><td>Both</td></tr>
+<tr><td><code>DeviceQueryRemove(DeviceType As Long, DeviceID As Long, DeviceName As String, DeviceData As Long, Cancel As Boolean)</code></td><td>The user asks to remove a device. <code>Cancel = True</code> refuses.</td><td>Windows</td></tr>
+<tr><td><code>DeviceQueryRemoveFailed</code>, <code>DeviceRemovePending</code>, with the parameters of <code>DeviceArrival</code></td><td>A device could not be removed, or is about to be removed.</td><td>Windows</td></tr>
+<tr><td><code>DeviceOtherEvent(DeviceType As Long, EventName As String, DataPointer As LongPtr)</code></td><td>Another event of a device.</td><td>Both</td></tr>
+</tbody>
+</table>
+<p>The following events of the control in Visual Basic 6 are also declared: <code>PowerQuerySuspend(Cancel As Boolean)</code>, <code>DevModeChanged()</code>, <code>QueryChangeConfig(Cancel As Boolean)</code>, <code>ConfigChanged(OldConfigNum As Long, NewConfigNum As Long)</code> and <code>ConfigChangeCancelled()</code>. Current systems rarely or never report them.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The events occur on the thread that created the object. This thread must process events: it must display forms, or call <a href="../reference/doevents.html">DoEvents</a> regularly.</li>
+<li>Keep the reference to the object in a module-level variable. When the last reference is released, the events no longer occur.</li>
+<li>The program requests a notification from the system only if it contains a procedure for the event.</li>
+</ul>
+<h3>Hot keys</h3>
+<p><code>keyCode</code> is a <a href="../forms/keyboard-events.html">key code</a>, for example <code>vbKeyF9</code>. <code>shift</code> is the sum of <code>vbShiftMask</code> (1), <code>vbCtrlMask</code> (2), <code>vbAltMask</code> (4) and <code>vbWinMask</code> (8). The combination is reserved for the program until it calls <code>RemoveHotKey</code> or terminates; other programs do not receive it. Holding the keys down raises the event once. Invalid arguments raise error 5.</p>
+</section>
+<section id="data"><h2>Sending data to other programs</h2>
+<pre class="syntax"><code>result = sysInfo.SendData(target, id, data())</code></pre>
+<dl>
+<dt><code>target</code></dt><dd>The <a href="../about/glossary.html#handle">handle</a> of a window (<code>hWnd</code>), or the title of a window as for <a href="../reference/appactivate.html">AppActivate</a>.</dd>
+<dt><code>id</code></dt><dd>LongPtr: a number of your choice that identifies the type of the data.</dd>
+<dt><code>data</code></dt><dd>A Byte array.</dd>
+</dl>
+<p>The form of the other program receives a copy of the bytes in the event <a href="../forms/system-events.html"><code>DataReceived</code></a>. <code>SendData</code> returns when this event has been handled. The result is False if there is no such window or if it does not accept data. On Windows, any program that processes the message <code>WM_COPYDATA</code> can receive the data.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays system events in a list. The key combination Ctrl+Shift+F9 raises an event even while another program is active.</p>
+<p class="file-name">FWatch.frm</p>
+<pre data-example="main" data-file="FWatch.frm" data-window><code>VERSION 5.00
+Begin VB.Form FWatch
+   Caption         =   "System events"
+   ClientHeight    =   2700
+   ClientWidth     =   4800
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.ListBox lstLog
+      Height          =   1950
+      Left            =   120
+      TabIndex        =   0
+      Top             =   120
+      Width           =   4560
+   End
+   Begin VB.CommandButton cmdCopy
+      Caption         =   "&amp;Copy the last line"
+      Height          =   375
+      Left            =   120
+      TabIndex        =   1
+      Top             =   2220
+      Width           =   1920
+   End
+End
+Attribute VB_Name = "FWatch"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private WithEvents Computer As SysInfo
+
+Private Sub Form_Load()
+    Set Computer = New SysInfo
+    Log "Work area: " &amp; Computer.WorkAreaWidth &amp; " x " &amp; _
+        Computer.WorkAreaHeight &amp; " twips"
+    If Computer.AddHotKey(vbKeyF9, vbCtrlMask + vbShiftMask) Then
+        Log "Press Ctrl+Shift+F9 in any program"
+    End If
+End Sub
+
+Private Sub Computer_HotKey(KeyCode As Integer, Shift As Integer)
+    Log "Hot key at " &amp; Time$
+End Sub
+
+Private Sub Computer_ClipboardChanged()
+    Log "The contents of the clipboard changed"
+End Sub
+
+Private Sub Computer_PowerSuspend()
+    Log "The computer enters sleep mode"
+End Sub
+
+Private Sub Computer_PowerResume()
+    Log "The computer has resumed"
+End Sub
+
+Private Sub cmdCopy_Click()
+    Clipboard.Clear
+    Clipboard.SetText lstLog.List(lstLog.ListCount - 1)
+End Sub
+
+Private Sub Log(ByVal Text As String)
+    lstLog.AddItem Text
+    lstLog.ListIndex = lstLog.NewIndex
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FWatch.Show
+End Sub</code></pre>
+<p>Copy text in any program: the list displays "The contents of the clipboard changed". Press Ctrl+Shift+F9: it displays "Hot key at" and the time. If the computer enters sleep mode, two further lines appear.</p>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/system-events.html">System events</a><a href="../forms/form-events.html">Form events</a><a href="../forms/screen.html">Screen</a><a href="../reference/app.html">App</a><a href="../forms/clipboard.html">Clipboard</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/system-events.html">&larr; Events beyond VB6</a><a class="next" href="../forms/drawing.html">Drawing on forms &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

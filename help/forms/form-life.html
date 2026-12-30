@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/form-life.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Forms</p>
-<header class="page-head"><h1>Lifetime of a form</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Lifetime of a form</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">The events of a form from Initialize to Terminate.</p>
 <!-- body -->
 <section id="overview">
@@ -18,7 +18,6 @@
 <tr><td>Unloaded</td><td><code>Unload</code>, or the user closes the window</td><td>Only the object and its variables</td></tr>
 <tr><td>Destroyed</td><td>The last reference to the object is released</td><td>Nothing</td></tr>
 </tbody></table>
-<aside class="callout"><strong>Partly implemented</strong><p>Forms are not yet implemented on Linux.</p></aside>
 </section>
 <section id="opening"><h2>Showing a form</h2>
 <p>When <code>FMain.Show</code> is executed for a new form, the following events occur in this order:</p>
@@ -57,7 +56,7 @@
 <section id="example"><h2>Example</h2>
 <p>This program logs the events of a form. The buttons of the left window show, hide and unload the form.</p>
 <p class="file-name">FLog.frm</p>
-<pre data-example="main" data-file="FLog.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FLog.frm" data-window><code>VERSION 5.00
 Begin VB.Form FLog
    Caption         =   "The life of a form"
    ClientHeight    =   4200

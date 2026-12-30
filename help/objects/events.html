@@ -131,7 +131,7 @@ End Sub</code></pre>
 <p>Event procedures run on the thread that raises the event. If the source runs on a separate <a href="../threads/starting.html">thread</a>, so do the event procedures of its listeners. Use <a href="../reference/synclock.html">SyncLock</a> to protect shared data.</p>
 </section>
 <section><h2 id="com">Events of COM objects</h2>
-<p>Handling the events of COM objects is not yet implemented. See <a href="../objects/type-libraries.html">Type libraries</a>.</p>
+<p>If the project contains a <code>Reference=</code> line for the library of the object, a <code>WithEvents</code> variable of its class receives its events as with your own classes. See <a href="../objects/type-libraries.html">Type libraries</a>.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/events.html">Lesson: Events</a><a href="../objects/event-patterns.html">Event patterns</a><a href="../reference/withevents.html">WithEvents</a><a href="../reference/raiseevent.html">RaiseEvent</a><a href="../objects/errors.html">Errors in objects</a></div></section>
 <!-- /body -->

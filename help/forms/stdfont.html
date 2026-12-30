@@ -10,7 +10,7 @@
 <!-- body -->
 <section id="overview">
 <p>The <code>Font</code> property of every form and control refers to a <code>StdFont</code>. You can also create one and assign it to several controls. The type names <code>Font</code>, <code>IFont</code> and <code>IFontDisp</code> have the same meaning as <code>StdFont</code>.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Members not yet implemented</a>. Fonts and forms are not yet implemented on Linux.</p></aside>
+<aside class="callout"><strong>Partly implemented</strong><p>All features on this page work, except those listed under <a href="#missing">Members that are not implemented</a>.</p></aside>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
 <tbody>
@@ -52,7 +52,7 @@ Heading.Size = 14</code></pre>
 <p><code>Set lblTown.Font = lblName.Font</code> has the same effect. If only one of the labels is to change, create a separate <code>StdFont</code> for it.</p>
 <h3>The FontChanged event</h3>
 <p>To handle <code>FontChanged</code>, declare the variable with <code>WithEvents</code> in a class or a form. The parameter of your event procedure must also be declared <code>ByVal</code>. See <a href="../objects/events.html">Events and event procedures</a>.</p>
-<h3 id="missing">Members not yet implemented</h3>
+<h3 id="missing">Members that are not implemented</h3>
 <p>The compiler rejects the following names.</p>
 <p><code>Clone</code> creates a copy, and <code>IsEqual</code> compares two fonts. <code>hFont</code> is the Windows handle of the font, a LongPtr; <code>AddRefHfont</code> and <code>ReleaseHfont</code> keep it valid while other code uses it, and <code>SetRatio</code> changes its scale. All of them are members of <code>IFont</code>. <code>FontEvents</code> and <code>IFontEventsDisp</code> are the names of the event interface.</p>
 </section>

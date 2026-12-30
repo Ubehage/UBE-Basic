@@ -29,10 +29,10 @@ On Error GoTo -1</code></pre>
 <li>Place <a href="../reference/exit.html">Exit Sub</a> or <code>Exit Function</code> before the label, so that the handler is not executed when no error has occurred.</li>
 <li>After <code>On Error Resume Next</code>, if a function call in an assignment raises an error, nothing is assigned: the variable keeps its previous value.</li>
 <li>If the condition of an <a href="../reference/if.html">If</a> statement or a loop raises an error under <code>On Error Resume Next</code>, it is treated as <code>False</code>, so a loop ends. If an error occurs in the test value of <a href="../reference/select-case.html">Select Case</a>, <code>Case Else</code> is executed.</li>
-<li>Two faults cannot be handled: exhausting the <a href="../about/glossary.html#stack">stack</a> through unlimited recursion, and accessing memory at an invalid address. The program terminates.</li>
+<li>Accessing memory at an invalid address cannot be handled. The program displays a message and terminates. Unlimited recursion raises error 28 (Out of stack space), which can be handled.</li>
 </ul>
 <h3>Differences from VB6</h3>
-<p>In VB6, if the condition of an <code>If</code> statement raises an error under <code>On Error Resume Next</code>, the <code>Then</code> block is executed. In UBE, it is not. The legacy form <code>On Local Error</code> is not supported.</p>
+<p>In VB6, if the condition of an <code>If</code> statement raises an error under <code>On Error Resume Next</code>, the <code>Then</code> block is executed. In UBE, it is not. The legacy form <code>On Local Error</code> has the same meaning as <code>On Error</code>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program converts strings to numbers. The function handles invalid input with an error handler; <code>Main</code> uses <code>On Error Resume Next</code> for a single statement.</p>

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en" data-doc-path="reference/set-directive.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>#Set - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#reference/set-directive.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Conditional compilation</p>
+<header class="page-head"><h1>#Set</h1><div class="metadata"><span class="badge language">Directive</span><span class="badge done">Implemented</span></div></header>
+<p class="lede">Specifies the icon, version and other settings of a program in a single file.</p>
+<!-- body -->
+<section id="overview">
+<h2>Syntax</h2>
+<pre class="syntax"><code>#Set name = value</code></pre>
+<dl>
+<dt><code>name</code></dt><dd>The setting: the name of a <a href="../tables/project-lines.html">line in a project file</a>, or one of the short names in the tables below. Names are case-insensitive.</dd>
+<dt><code>value</code></dt><dd>A string in quotation marks, a whole number, <code>Yes</code>, <code>No</code>, <code>True</code> or <code>False</code>, or an expression that consists of such values and <a href="../reference/conditional-const.html">#Const</a> constants.</dd>
+</dl>
+<p>With <code>#Set</code>, a program that consists of a single <code>.bas</code> file specifies its icon, its version and all other settings in the source code. It does not need a <a href="../compiler/project-files.html">project file</a>. <code>#Set</code> does not exist in Visual Basic 6.</p>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>A <code>#Set</code> line has the same effect as the line <code>name=value</code> in a project file. The same rules apply to the value.</li>
+<li>The lines can appear anywhere in the file, but are usually written at the top.</li>
+<li>If a setting appears several times, the last line applies.</li>
+<li>A line in a block that is excluded by <a href="../reference/conditional-if.html">#If</a> has no effect. The settings can therefore differ between Windows and Linux.</li>
+<li>File and folder names are relative to the folder of the source file. Both <code>\</code> and <code>/</code> are accepted as separators on both systems.</li>
+<li>Options on the <a href="../compiler/command-line.html">command line</a> take precedence over <code>#Set</code>: the output file, <code>-d</code>, <code>-library</code> and <code>-address</code>.</li>
+<li>In a program with a project file, <code>#Set</code> lines are ignored, and the compiler issues a warning for each. Write the settings in the project file instead.</li>
+</ul>
+</section>
+<section id="settings"><h2>Settings</h2>
+<h3>Program file</h3>
+<table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><code>EXENAME</code></td><td>The name of the program file, for example <code>"Shop.exe"</code>. The command line then needs no output name: <code>ube Shop.bas</code>. For Linux, the extension <code>.exe</code> is removed. The project line <code>ExeName32</code> is also accepted.</td></tr>
+<tr><td><code>PATH32</code></td><td>The folder for the file in <code>EXENAME</code>. It must exist.</td></tr>
+<tr><td><code>ICON</code></td><td>A file with the icon of the program: <code>.ico</code>, <code>.cur</code>, <code>.png</code>, <code>.bmp</code> or <code>.icns</code>. See <a href="#icon">Program icon</a>.</td></tr>
+<tr><td><code>CONSOLE</code></td><td><code>Yes</code> builds a <a href="../compiler/program-kinds.html">console program</a>, as <a href="../reference/option-console.html">Option Console</a> does.</td></tr>
+<tr><td><code>CONDCOMP</code></td><td><a href="../reference/conditional-const.html">Compiler constants</a>, for example <code>"DEMO = 1 : LEVEL = 3"</code>.</td></tr>
+<tr><td><code>RESFILE32</code></td><td>A <a href="../forms/resources.html">resource file</a> that is added to the program.</td></tr>
+<tr><td><code>REFERENCE</code>, <code>OBJECT</code></td><td>A <a href="../objects/type-libraries.html">type library</a> or an OCX file, in the notation of the project file.</td></tr>
+<tr><td><code>LIBRARY</code>, <code>LIBRARYCOPY</code></td><td>Another <a href="../compiler/changing-library.html">standard library</a>, or changed copies of library procedures.</td></tr>
+<tr><td><code>BARE</code>, <code>ADDRESS</code></td><td><code>Yes</code> builds a <a href="../compiler/bare-programs.html">program without an operating system</a>, which is loaded at the specified address.</td></tr>
+</table>
+<h3>Description and version</h3>
+<table>
+<tr><th>Name</th><th>Also accepted</th><th>Property of <a href="../reference/app.html">App</a></th></tr>
+<tr><td><code>TITLE</code></td><td></td><td><code>Title</code></td></tr>
+<tr><td><code>VERSION</code></td><td><code>MAJOR</code>, <code>MINOR</code>, <code>REVISION</code>; <code>MAJORVER</code>, <code>MINORVER</code>, <code>REVISIONVER</code></td><td><code>Major</code>, <code>Minor</code>, <code>Revision</code></td></tr>
+<tr><td><code>COMPANY</code></td><td><code>COMPANYNAME</code>, <code>VERSIONCOMPANYNAME</code></td><td><code>CompanyName</code></td></tr>
+<tr><td><code>PRODUCT</code></td><td><code>PRODUCTNAME</code>, <code>VERSIONPRODUCTNAME</code></td><td><code>ProductName</code></td></tr>
+<tr><td><code>FILEDESCRIPTION</code></td><td><code>VERSIONFILEDESCRIPTION</code>; <code>DESCRIPTION</code></td><td><code>FileDescription</code></td></tr>
+<tr><td><code>COPYRIGHT</code></td><td><code>LEGALCOPYRIGHT</code>, <code>VERSIONLEGALCOPYRIGHT</code></td><td><code>LegalCopyright</code></td></tr>
+<tr><td><code>TRADEMARKS</code></td><td><code>LEGALTRADEMARKS</code>, <code>VERSIONLEGALTRADEMARKS</code></td><td><code>LegalTrademarks</code></td></tr>
+<tr><td><code>COMMENTS</code></td><td><code>VERSIONCOMMENTS</code></td><td><code>Comments</code></td></tr>
+<tr><td><code>HELPFILE</code></td><td></td><td><code>HelpFile</code></td></tr>
+<tr><td><code>UNATTENDED</code></td><td></td><td><code>UnattendedApp</code></td></tr>
+</table>
+<ul>
+<li><code>VERSION</code> takes one to three numbers in quotation marks, separated by periods: <code>"2"</code>, <code>"2.5"</code> or <code>"2.5.7"</code>. Each number must be from 0 to 32767. <code>MAJOR</code>, <code>MINOR</code> and <code>REVISION</code> set one of them and take a number without quotation marks.</li>
+<li>If <code>FILEDESCRIPTION</code> is not specified, <code>DESCRIPTION</code> is used as the description of the file.</li>
+<li>On Windows, these settings are also displayed in the properties of the program file. See <a href="../compiler/version-info.html">Version information</a>.</li>
+</ul>
+<h3>Project</h3>
+<table>
+<tr><th>Name</th><th>Description</th></tr>
+<tr><td><code>NAME</code></td><td>The name of the project. The default is the name of the source file.</td></tr>
+<tr><td><code>STARTUP</code></td><td>Only <code>"Sub Main"</code>, <code>"(None)"</code> and an empty string are allowed.</td></tr>
+<tr><td><code>TYPE</code></td><td>The kind of project. Because a component requires a class module, only <code>"Exe"</code> is useful in a single file.</td></tr>
+</table>
+</section>
+<section><h2 id="icon">Program icon</h2>
+<pre class="plain"><code>#Set ICON = "Pictures\Shop.ico"</code></pre>
+<p>Windows displays the icon in Explorer and on the taskbar. An <code>.ico</code> file that contains the icon in several sizes gives the best result. A program in a single file that has no <code>ICON</code> setting has no icon of its own. If the program is built for Linux or without an operating system, the setting is ignored, because these program files cannot contain an icon.</p>
+</section>
+<section><h2 id="refused">Settings that are not allowed</h2>
+<table>
+<tr><th>Setting</th><th>Result</th></tr>
+<tr><td>An unknown name</td><td>Error: <code>there is no setting COLOR: #Set takes the names of the lines in a project file, and ICON, ...</code></td></tr>
+<tr><td><code>MODULE</code>, <code>CLASS</code>, <code>FORM</code>, <code>USERCONTROL</code>, <code>PROPERTYPAGE</code>, <code>USERDOCUMENT</code>, <code>DESIGNER</code>, <code>ICONFORM</code></td><td>Error: <code>#Set MODULE: a program with more files than this one needs a project file</code></td></tr>
+<tr><td>A value of the wrong type</td><td>Error, for example <code>COMPANY takes a text in quotation marks</code> or <code>UNATTENDED takes Yes or No</code></td></tr>
+<tr><td>A setting that only Visual Basic 6 uses, such as <code>BOUNDSCHECK</code>, <code>AUTOINCREMENTVER</code> or <code>STARTMODE</code></td><td>Warning: <code>#Set BOUNDSCHECK has no effect in UBE</code></td></tr>
+</table>
+</section>
+<section id="example"><h2>Example</h2>
+<p class="file-name">Shop.bas</p>
+<pre data-example="main"><code>Option Explicit
+
+#Const Year = "2026"
+
+#Set EXENAME = "Shop.exe"
+#Set CONSOLE = Yes
+#Set TITLE = "Shop"
+#Set VERSION = "2.5.7"
+#Set COMPANY = "Green Garden"
+#Set COPYRIGHT = "(c) " &amp; Year &amp; " " &amp; "Green Garden"
+
+Sub Main()
+    Console.Show
+    Console.WriteLine App.Title &amp; " " &amp; App.Major &amp; "." &amp; App.Minor &amp; "." &amp; App.Revision
+    Console.WriteLine App.CompanyName
+    Console.WriteLine App.LegalCopyright
+End Sub</code></pre>
+<p>The command <code>ube Shop.bas</code> builds <code>Shop.exe</code>, which writes:</p>
+<pre class="output" data-output="main"><code>Shop 2.5.7
+Green Garden
+(c) 2026 Green Garden</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/version-info.html">Version information</a><a href="../tables/project-lines.html">Project file lines</a><a href="../compiler/command-line.html">Command line</a><a href="../reference/conditional-const.html">#Const</a><a href="../reference/option-console.html">Option Console</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../reference/conditional-const.html">&larr; #Const</a><a class="next" href="../tables/compiler-constants.html">Compiler constants &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

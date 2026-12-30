@@ -30,15 +30,14 @@ Sub Main()
     For i = 1 To 3
         Console.WriteLine i
 End Sub</code></pre>
-<p>Only <code>Next i</code> is missing here, but the compiler reports two errors:</p>
-<pre class="output" data-output="first"><code>Example.bas(10): error: expected Next, found 'End'
-Example.bas(11): error: expected End sub, found the end of the line</code></pre>
-<p>The compiler found <code>End</code> where it expected <code>Next</code>. After that, it could no longer recognize <code>End Sub</code> as the end of the procedure, which causes the second message. Line 11 is the end of the file.</p>
+<p>In this program, <code>Next i</code> is missing. The compiler reports:</p>
+<pre class="output" data-output="first"><code>Example.bas(10): error: For without Next, found 'End'</code></pre>
+<p>The compiler found <code>End</code> where it expected <code>Next</code>. The error is reported at this line, although the <code>For</code> statement is in line 8.</p>
 </section>
 <section><h2 id="line">Errors on an earlier line</h2>
 <p>The line number in the message is the place where the compiler detected the error. The cause can be on an earlier line, especially if a block is not closed:</p>
 <ul>
-<li>"expected Next", "expected Loop", "expected End If" and "expected End Select": look <em>above</em> the reported line for a block that is not closed. Consistent indentation makes such a block easier to find.</li>
+<li>"For without Next", "Do without Loop", "If without End If" and "Select Case without End Select": look <em>above</em> the reported line for a block that is not closed. Consistent indentation makes such a block easier to find.</li>
 <li>"without its start", for example "End If without its start": the statement ends a block, but no block is open. Look above for a superfluous end of a block, or for an <code>If</code> statement that is complete on its own line.</li>
 </ul>
 </section>
@@ -52,7 +51,7 @@ Example.bas(11): error: expected End sub, found the end of the line</code></pre>
 <p>New messages can therefore appear after you have corrected the earlier ones.</p>
 </section>
 <section><h2 id="warning">Warnings</h2>
-<p>A warning does not stop the build. Currently there is one warning, for a variable that is not declared:</p>
+<p>A warning does not stop the build. The most common warning concerns a variable that is not declared:</p>
 <pre data-example="warning"><code>Option Console
 
 Sub Main()
@@ -76,6 +75,6 @@ ube: made Shop.exe in 2.07 s</code></pre>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/compiler-messages.html">Common compiler errors</a><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/other-tools.html">Using UBE from other tools</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/debug-builds.html">&larr; Debug builds</a><a class="next" href="../tables/compiler-messages.html">Common compiler errors &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/debugger.html">&larr; Debugger</a><a class="next" href="../tables/compiler-messages.html">Common compiler errors &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

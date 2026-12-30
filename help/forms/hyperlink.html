@@ -2,14 +2,13 @@
 <html lang="en" data-doc-path="forms/hyperlink.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Hyperlink - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/hyperlink.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/hyperlink.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>Hyperlink</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>Hyperlink</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Opens web pages and navigates between documents.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>As an alternative, open a web page by starting the browser with <a href="../reference/shell.html">Shell</a>.</p></aside>
 <p>The <code>Hyperlink</code> object opens web pages and navigates between the documents of a program. It is a property of a <a href="../forms/usercontrol.html">UserControl</a> and a <a href="../forms/userdocument.html">UserDocument</a>.</p>
 <table>
 <thead><tr><th>Method</th><th>Description</th></tr></thead>
@@ -20,7 +19,7 @@
 </tbody>
 </table>
 <dl>
-<dt><code>target</code></dt><dd>The address, for example <code>"https://example.com"</code>, the path of a file, or a UserDocument of the program.</dd>
+<dt><code>target</code></dt><dd>The address, for example <code>"https://example.com"</code>, the path of a file, or the name of a UserDocument of the program.</dd>
 <dt><code>location</code></dt><dd>A position within the page.</dd>
 <dt><code>frameName</code></dt><dd>The frame in which the target is opened, if the page has frames.</dd>
 </dl>
@@ -29,10 +28,96 @@
 <ul>
 <li><strong>On a form,</strong> <code>NavigateTo</code> passes the address to the operating system, which opens it in the associated program, usually the web browser. The method returns immediately and does not report whether the page was found.</li>
 <li><code>GoBack</code> and <code>GoForward</code> require a navigation history, which forms do not have. On a form, they raise error -2147467262.</li>
-<li><strong>In a <a href="../forms/userdocument.html">document window</a>,</strong> all three methods navigate within the same window.</li>
+<li><strong>In a <a href="../forms/userdocument.html">document window</a>,</strong> <code>NavigateTo</code> with the name of a document or a <code>.vbd</code> file displays the document in the same window. All other targets are passed to the operating system. If there is no previous or next document, <code>GoBack</code> and <code>GoForward</code> raise error -2147467262.</li>
 <li>Specify files with their full path.</li>
 <li>Always validate an address that comes from an untrusted source before you pass it to <code>NavigateTo</code>. It can start any program that is associated with a file type.</li>
 </ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The control <code>LinkLabel</code> displays an address as an underlined link, which turns red while the pointer is over it. A click opens the address.</p>
+<p class="file-name">LinkLabel.ctl</p>
+<pre data-example="main" data-file="LinkLabel.ctl" data-window><code>VERSION 5.00
+Begin VB.UserControl LinkLabel
+   AutoRedraw      =   -1  'True
+   ClientHeight    =   300
+   ClientWidth     =   3600
+   ScaleHeight     =   300
+   ScaleWidth      =   3600
+End
+Attribute VB_Name = "LinkLabel"
+Option Explicit
+Private LinkAddress As String
+
+Public Property Get Address() As String
+    Address = LinkAddress
+End Property
+
+Public Property Let Address(ByVal NewAddress As String)
+    LinkAddress = NewAddress
+    PropertyChanged "Address"
+    DrawLink vbBlue
+End Property
+
+Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
+    Address = PropBag.ReadProperty("Address", "")
+End Sub
+
+Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
+    PropBag.WriteProperty "Address", LinkAddress, ""
+End Sub
+
+Private Sub UserControl_MouseEnter()
+    DrawLink vbRed
+End Sub
+
+Private Sub UserControl_MouseLeave()
+    DrawLink vbBlue
+End Sub
+
+Private Sub UserControl_Click()
+    Hyperlink.NavigateTo LinkAddress
+End Sub
+
+Private Sub DrawLink(ByVal Color As Long)
+    Cls
+    ForeColor = Color
+    Font.Underline = True
+    Print LinkAddress
+End Sub</code></pre>
+<p class="file-name">FAbout.frm</p>
+<pre data-example="main" data-file="FAbout.frm"><code>VERSION 5.00
+Begin VB.Form FAbout
+   Caption         =   "About"
+   ClientHeight    =   1200
+   ClientWidth     =   3900
+   StartUpPosition =   2  'CenterScreen
+   Begin VB.Label lblText
+      Caption         =   "More information:"
+      Height          =   255
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3420
+   End
+   Begin Example.LinkLabel lnkSite
+      Address         =   "https://example.com"
+      Height          =   300
+      Left            =   240
+      TabIndex        =   1
+      Top             =   600
+      Width           =   3420
+   End
+End
+Attribute VB_Name = "FAbout"
+Attribute VB_PredeclaredId = True
+Option Explicit</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FAbout.Show
+End Sub</code></pre>
+<p>Click the link: the web browser opens the page. The program continues to run.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/userdocument.html">UserDocument</a><a href="../forms/usercontrol.html">UserControl</a><a href="../reference/shell.html">Shell</a></div></section>
 <!-- /body -->

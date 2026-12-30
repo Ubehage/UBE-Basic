@@ -122,7 +122,7 @@ Ring 1 from A to C</code></pre>
 <p>The same three statements solve the puzzle for any number of rings.</p>
 </section>
 <section><h2 id="forever">Infinite recursion</h2>
-<p>If the base case is missing, or the recursive step does not approach it, the procedure calls itself without end. Every active call occupies memory on the <a href="../about/glossary.html#stack">stack</a>. When the stack is full, the program terminates immediately, without a message. If a recursive program terminates unexpectedly, check its base case first. A depth of thousands of nested calls is not a problem.</p>
+<p>If the base case is missing, or the recursive step does not approach it, the procedure calls itself without end. Every active call occupies memory on the <a href="../about/glossary.html#stack">stack</a>. When the stack is full, error 28 (Out of stack space) is raised. If this happens, check the base case first. A depth of thousands of nested calls is not a problem.</p>
 </section>
 <section><h2 id="when">Choosing between a loop and recursion</h2>
 <p>Use a loop for a plain repetition. Use recursion if the data consists of smaller parts of the same kind, such as folders that contain folders, a family tree, or nested parentheses in an expression.</p>

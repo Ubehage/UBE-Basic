@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/printing.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Screen, clipboard and printer</p>
-<header class="page-head"><h1>Printing</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Printing</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Print a page, choose a printer and set the paper.</p>
 <!-- body -->
 <section id="overview">
 <p>To print, call the drawing methods of the <a href="../forms/printer.html">Printer</a> object, which are the same as those of a form, and then call <code>EndDoc</code>. This guide explains how to print a page, set margins, print several pages, and select the paper and the printer.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, everything in this guide works. The <code>Printer</code> object is not yet available on Linux.</p></aside>
 </section>
 <section id="first"><h2>The first page</h2>
 <pre><code>Printer.Print "Hello, paper"
@@ -63,7 +62,7 @@ End Sub</code></pre>
 <section id="example"><h2>Example</h2>
 <p>This program prints a table of kilometers and miles on two A4 pages. The procedure <code>DrawPage</code> draws both the preview in the window and the printed pages. It returns the number of the row with which the next page starts.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="table" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="table" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FTable.Show

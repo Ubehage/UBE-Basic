@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/clipboard.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Screen, clipboard and printer</p>
-<header class="page-head"><h1>Clipboard</h1><div class="metadata"><span class="badge library">Object</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Clipboard</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Copies and pastes text and pictures.</p>
 <!-- body -->
 <section id="overview">
-<p>The <code>Clipboard</code> object reads and changes the contents of the system clipboard, through which programs exchange copied text, pictures and files. It is a <a href="../about/glossary.html#predeclared-object">predeclared object</a> that is available in every program for Windows, including programs without forms.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work. The <code>Clipboard</code> object is not yet available on Linux.</p></aside>
+<p>The <code>Clipboard</code> object reads and changes the contents of the system clipboard, through which programs exchange copied text, pictures and files. It is a <a href="../about/glossary.html#predeclared-object">predeclared object</a> that is available in every program, including programs without forms.</p>
 <table>
 <thead><tr><th>Method</th><th>Description</th></tr></thead>
 <tbody>
@@ -46,6 +45,8 @@ Clipboard.SetText txtNote.SelText</code></pre>
 </tbody>
 </table>
 <p>If <code>format</code> is omitted, <code>GetData</code> returns the picture in the format that is available, and <code>SetData</code> uses the type of the picture. Icons are stored as bitmaps. A bitmap can be copied as <code>vbCFBitmap</code> or <code>vbCFDIB</code>, and a metafile as <code>vbCFMetafile</code> or <code>vbCFEMetafile</code>. For files, <code>GetFormat</code> reports only that there are files; their names cannot be read. For the values, see <a href="../forms/printer-constants.html">Clipboard and printer constants</a>.</p>
+<h3>Transparent pictures</h3>
+<p>A picture with transparent parts, such as a PNG file with an alpha channel, a GIF file with a transparent color or an icon, is copied in two forms: as a PNG image that preserves the transparency, and as a bitmap with a white background for programs that cannot read PNG images. <code>GetData</code> without a format, with <code>vbCFBitmap</code> or with <code>vbCFDIB</code> returns the picture with its transparency if the clipboard contains a PNG image. The result is always a bitmap, also if an icon was copied.</p>
 <h3>Errors</h3>
 <table>
 <thead><tr><th>Error</th><th>Cause</th></tr></thead>
@@ -58,7 +59,7 @@ Clipboard.SetText txtNote.SelText</code></pre>
 </table>
 <p>The clipboard is shared by all programs. Change its contents only in response to a user action.</p>
 <h3>Linux</h3>
-<p>The planned implementation for Linux differs as follows:</p>
+<p>On Linux, the following differs:</p>
 <ul>
 <li>Line endings are converted: your program always receives <code>vbCrLf</code>, and other programs receive the Linux line ending.</li>
 <li>The data remains available after the program terminates only if the desktop has a clipboard manager. Most desktops have one.</li>
@@ -69,13 +70,13 @@ Clipboard.SetText txtNote.SelText</code></pre>
 <li>All Unicode characters are preserved. VB6 replaced characters outside the Windows code page with question marks.</li>
 <li>If another program is using the clipboard, UBE waits up to one second before it raises error 521. VB6 raised the error immediately.</li>
 <li>If the clipboard contains data of another program, <code>SetText</code> and <code>SetData</code> clear it first. VB6 kept the other formats.</li>
-<li>Icons can be copied. VB6 raised error 460.</li>
+<li>The transparency of pictures is preserved, and icons can be copied. For icons, VB6 raised error 460.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program manages a shopping list. Copy list puts the list on the clipboard with one item per line, so that it can be pasted into an email or a text editor. Paste list adds each line of the text on the clipboard to the list.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="shopping" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="shopping" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FShopping.Show

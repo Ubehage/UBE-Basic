@@ -2,14 +2,13 @@
 <html lang="en" data-doc-path="forms/databindings.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>DataBindings - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/databindings.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/databindings.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>DataBindings</h1><div class="metadata"><span class="badge library">Object</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>DataBindings</h1><div class="metadata"><span class="badge library">Object</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">The connections between the properties of a control and database fields.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>The controls and objects for databases are not yet supported.</p></aside>
 <p>This page is for developers of a <a href="../forms/usercontrol.html">UserControl</a> or a class that works with a database. To display fields in standard controls, see <a href="../forms/data-binding.html">Data binding</a> and <a href="../forms/data-members.html">Data binding members</a>.</p>
 <p>A standard control such as a text box has one property that can be bound to a database field. A user control can have several. The <code>DataBindings</code> collection contains one <code>DataBinding</code> object for each of these properties, which specifies the field to which the property is bound.</p>
 <table>
@@ -22,7 +21,7 @@
 <tr><td><code>DataSource</code></td><td>Object: the source of the records.</td></tr>
 <tr><td><code>DataSourceName</code></td><td>String: the name of the data source.</td></tr>
 <tr><td><code>DataMember</code></td><td>String: the name of the set of records, if the source provides several.</td></tr>
-<tr><td><code>DataFormat</code></td><td>Object: the format in which the value is displayed, a <code>StdDataFormat</code>.</td></tr>
+<tr><td><code>DataFormat</code></td><td>Object: the format in which the value is displayed, a <a href="../forms/data-format.html">StdDataFormat</a>.</td></tr>
 <tr><td><code>DataChanged</code></td><td>Boolean: True if the value was changed and has not yet been saved.</td></tr>
 <tr><td><code>IsBindable</code></td><td>Boolean: True if the property can be bound to a field.</td></tr>
 <tr><td><code>IsDataSource</code></td><td>Boolean: True if the property is itself a data source.</td></tr>
@@ -32,15 +31,19 @@
 </section>
 <section id="details"><h2>Details</h2>
 <h3>Bindable properties</h3>
-<p>Mark the property as bindable in the control file. When its value changes, call <code>PropertyChanged</code> so that the record is saved:</p>
+<p>Mark the property as bindable in the control file with the attribute <code>VB_MemberFlags</code> in the first line of the <code>Property Get</code> procedure. The value <code>"4"</code> makes the property bindable. The value <code>"34"</code> also selects it as the property to which <code>DataField</code> and <code>DataSource</code> of the control apply. Only one property can have this value.</p>
+<pre><code>Public Property Get Title() As String
+Attribute Title.VB_MemberFlags = "4"</code></pre>
+<p>When its value changes, call <code>PropertyChanged</code> so that the record is saved:</p>
 <pre><code>Public Property Let Title(ByVal NewTitle As String)
     If CanPropertyChange("Title") Then
         lblTitle.Caption = NewTitle
         PropertyChanged "Title"
     End If
 End Property</code></pre>
-<p>The value is written to the database when the user moves to another record, not immediately.</p>
-<h3>Data source classes</h3>
+<p>In a Recordset, the value is written when the program moves to another record, not immediately.</p>
+</section>
+<section id="source"><h2>Data source classes</h2>
 <p>To make a class or user control a data source, set <code>DataSourceBehavior = 1</code> at the top of its file. It then has these members:</p>
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
@@ -50,10 +53,180 @@ End Property</code></pre>
 <tr><td><code>DataMemberChanged name</code></td><td>Reports that new records are available.</td></tr>
 </tbody>
 </table>
-<h3>Data-bound classes</h3>
+<h3>The records</h3>
+<p>The object that <code>GetDataMember</code> returns can be an ADO Recordset or an object of a class of your own. Such a class requires the following public members:</p>
+<table>
+<thead><tr><th>Member</th><th>Description</th></tr></thead>
+<tbody>
+<tr><td><code>Fields(name)</code></td><td>Returns the field with this name of the current record: an object with a property <code>Value</code> that can be read and written.</td></tr>
+<tr><td><code>BOF</code>, <code>EOF</code></td><td>Boolean: True if the current position is before the first or after the last record. The bound controls are then empty.</td></tr>
+</tbody>
+</table>
+<p>After you have changed the current record, call <code>DataMemberChanged</code> with the name of the set of records, or with <code>""</code> if the bound controls do not specify a <code>DataMember</code>. The controls then display the new record.</p>
+</section>
+<section id="bound"><h2>Data-bound classes</h2>
 <p>If <code>DataBindingBehavior</code> is 1 or 2, the class has the methods <code>PropertyChanged</code> and <code>CanPropertyChange</code>.</p>
-<h3>Requirements</h3>
-<p>On Windows, the records are provided by an ADO Recordset. ADO is part of Windows. <code>StdDataFormat</code> belongs to a library that was distributed with VB6. If the library is missing, <code>DataFormat</code> is Nothing and values are converted in the standard way. Neither library exists on Linux.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The control <code>BarBox</code> has two bindable properties. The form binds <code>Title</code> to the field <code>Name</code> and <code>Value</code> to the field <code>Residents</code>. The data source is the one from the example in <a href="../forms/data-binding.html#example">Data binding</a>.</p>
+<p class="file-name">BarBox.ctl</p>
+<pre data-example="main" data-file="BarBox.ctl" data-window><code>VERSION 5.00
+Begin VB.UserControl BarBox
+   AutoRedraw      =   -1  'True
+   ClientHeight    =   375
+   ClientWidth     =   3600
+   DataBindingBehavior=   1  'vbSimpleBound
+   ScaleHeight     =   375
+   ScaleWidth      =   3600
+End
+Attribute VB_Name = "BarBox"
+Option Explicit
+Private Shown As String, Amount As Double
+
+Public Property Get Title() As String
+Attribute Title.VB_MemberFlags = "4"
+    Title = Shown
+End Property
+
+Public Property Let Title(ByVal NewTitle As String)
+    If Not CanPropertyChange("Title") Then Exit Property
+    Shown = NewTitle
+    PropertyChanged "Title"
+    DrawBar
+End Property
+
+Public Property Get Value() As Double
+Attribute Value.VB_MemberFlags = "34"
+    Value = Amount
+End Property
+
+Public Property Let Value(ByVal NewValue As Double)
+    If Not CanPropertyChange("Value") Then Exit Property
+    Amount = NewValue
+    PropertyChanged "Value"
+    DrawBar
+End Property
+
+Private Sub DrawBar()
+    Cls
+    Line (0, 0)-(ScaleWidth * Amount / 300000, ScaleHeight), RGB(150, 200, 255), BF
+    CurrentX = 60: CurrentY = 60
+    Print Shown
+End Sub</code></pre>
+<p class="file-name">FBars.frm</p>
+<pre data-example="main" data-file="FBars.frm"><code>VERSION 5.00
+Begin VB.Form FBars
+   Caption         =   "Residents"
+   ClientHeight    =   1380
+   ClientWidth     =   4080
+   StartUpPosition =   2  'CenterScreen
+   Begin Example.BarBox barTown
+      Height          =   375
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3600
+   End
+   Begin VB.CommandButton cmdNext
+      Caption         =   "&amp;Next"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   1
+      Top             =   780
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "FBars"
+Attribute VB_PredeclaredId = True
+Option Explicit
+Private Source As New Towns
+
+Private Sub Form_Load()
+    Bind "Title", "Name"
+    Bind "Value", "Residents"
+End Sub
+
+Private Sub Bind(ByVal PropertyName As String, ByVal FieldName As String)
+    With barTown.DataBindings(PropertyName)
+        Set .DataSource = Source
+        .DataField = FieldName
+    End With
+End Sub
+
+Private Sub cmdNext_Click()
+    Source.MoveTo Source.Current + 1
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FBars.Show
+End Sub</code></pre>
+<p class="file-name">Towns.cls</p>
+<pre data-example="main" data-file="Towns.cls"><code>VERSION 1.0 CLASS
+BEGIN
+  MultiUse = -1  'True
+  DataSourceBehavior  = 1  'vbDataSource
+END
+Attribute VB_Name = "Towns"
+Option Explicit
+Private Records As New TownRecords
+
+Private Sub Class_Initialize()
+    Records.Add "Aarhus", 290598
+    Records.Add "Odense", 183763
+    Records.Add "Aalborg", 121878
+    Records.Current = 1
+End Sub
+
+Private Sub Class_GetDataMember(DataMember As String, Data As Object)
+    Set Data = Records
+End Sub
+
+Public Sub MoveTo(ByVal Number As Long)
+    If Number &lt; 1 Or Number &gt; Records.Count Then Exit Sub
+    Records.Current = Number
+    DataMemberChanged ""            ' the bound controls read the new record
+End Sub
+
+Public Property Get Current() As Long
+    Current = Records.Current
+End Property</code></pre>
+<p class="file-name">TownRecords.cls</p>
+<pre data-example="main" data-file="TownRecords.cls"><code>Option Explicit
+Private Names As New Collection, Counts As New Collection
+Public Current As Long
+
+Public Sub Add(ByVal TownName As String, ByVal Residents As Long)
+    Dim A As New TownField, B As New TownField
+
+    A.Value = TownName: Names.Add A
+    B.Value = Residents: Counts.Add B
+End Sub
+
+Public Property Get Count() As Long
+    Count = Names.Count
+End Property
+
+Public Property Get Fields(ByVal FieldName As String) As TownField
+    If FieldName = "Name" Then
+        Set Fields = Names(Current)
+    Else
+        Set Fields = Counts(Current)
+    End If
+End Property
+
+Public Property Get BOF() As Boolean
+    BOF = Current &lt; 1
+End Property
+
+Public Property Get EOF() As Boolean
+    EOF = Current &gt; Count
+End Property</code></pre>
+<p class="file-name">TownField.cls</p>
+<pre data-example="main" data-file="TownField.cls"><code>Option Explicit
+Public Value As Variant</code></pre>
+<p>The bar first displays "Aarhus". Click Next: the control displays "Odense", and the bar is shorter.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/data-binding.html">Data binding</a><a href="../forms/data-members.html">Data binding members</a><a href="../forms/data.html">Data</a><a href="../forms/usercontrol.html">UserControl</a></div></section>
 <!-- /body -->

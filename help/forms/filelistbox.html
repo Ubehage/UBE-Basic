@@ -5,12 +5,11 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/filelistbox.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Standard controls</p>
-<header class="page-head"><h1>FileListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>FileListBox</h1><div class="metadata"><span class="badge library">Control</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">A list of the files in a folder.</p>
 <!-- body -->
 <section id="overview">
 <p>A FileListBox displays the files in a folder. The files can be filtered by a pattern, such as <code>*.txt</code>, and by their attributes.</p>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
 <h3>Properties</h3>
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
@@ -53,7 +52,7 @@
 <tr><td><code>Drag</code>, <code>DragMode</code>, <code>DragIcon</code>, <code>DragDrop</code>, <code>DragOver</code></td><td>Drag the control within the program. See <a href="../forms/drag-members.html">Drag members</a>.</td></tr>
 <tr><td><code>OLEDrag</code>, <code>OLEDragMode</code>, <code>OLEDropMode</code> and the OLE drag events</td><td>Drag data to and from other programs. See <a href="../forms/ole-drag-members.html">OLE drag members</a>.</td></tr>
 <tr><td><code>Refresh</code>, <code>ZOrder</code></td><td>Redraw the control immediately, or change its position in the <a href="../about/glossary.html#z-order">z-order</a>. See <a href="../forms/refresh-zorder.html">Refresh and ZOrder</a>.</td></tr>
-<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics; they are stored, but have no effect yet. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
+<tr><td><code>ToolTipText</code>, <code>HelpContextID</code>, <code>WhatsThisHelpID</code></td><td><code>ToolTipText</code> is displayed when the pointer rests on the control. The other two are the numbers of help topics that F1 and What's This help open. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
 </tbody>
 </table>
 </section>
@@ -65,7 +64,7 @@ If Right$(Folder, 1) &lt;&gt; "\" Then Folder = Folder &amp; "\"
 FullName = Folder &amp; File1.FileName</code></pre>
 <h3>Pattern</h3>
 <ul>
-<li><code>*</code> matches any number of characters, and <code>?</code> matches one character. The comparison is case-insensitive, and will be so on Linux.</li>
+<li><code>*</code> matches any number of characters, and <code>?</code> matches one character. The comparison is case-insensitive, also on Linux.</li>
 <li>Separate several patterns with <code>;</code> and no space: <code>*.txt;*.log</code>. An empty pattern in the list, as in <code>*.txt;;*.log</code>, raises <a href="../tables/error-numbers.html">error 380</a> (Invalid property value). Assigning an empty string is ignored.</li>
 <li><code>*</code> and <code>*.*</code> match every file. <code>*.</code> matches only names without a period.</li>
 <li>Folders are never displayed.</li>
@@ -82,18 +81,16 @@ FullName = Folder &amp; File1.FileName</code></pre>
 <p><code>FileName</code> is the <a href="../about/glossary.html#default-member">default member</a>.</p>
 <h3>File attributes</h3>
 <p>A hidden file is displayed only if <code>Hidden</code> is True, and a system file only if <code>System</code> is True. <code>Normal</code> alone displays all files that are neither hidden nor system files. To display only read-only files, set <code>Normal</code> and <code>Archive</code> to False.</p>
-<p>On Linux, where forms are not yet implemented, a file will be hidden if its name begins with a period, and read-only if its owner has no write permission. There are no system files.</p>
+<p>On Linux, a file is hidden if its name begins with a period, and read-only if its owner has no write permission. There are no system files.</p>
 <h3>Updating the list</h3>
 <p>The list is not updated automatically when files are created or deleted. Call <code>Refresh</code> to read the folder again. No file is selected afterwards.</p>
 <h3>Differences from VB6</h3>
 <p>The pattern <code>*.htm</code> does not match <code>page.html</code>. It does in VB6, because Windows also compares the pattern with the short (8.3) name of the file.</p>
-<h3 id="missing">Not yet implemented</h3>
-<p><code>ShowWhatsThis</code>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program combines the three file controls with a list of patterns. It displays how many files the folder contains, and the total size of the selected files.</p>
 <p class="file-name">Main.bas</p>
-<pre data-example="main" data-window data-target="windows" data-file="Main.bas"><code>Option Explicit
+<pre data-example="main" data-window data-file="Main.bas"><code>Option Explicit
 
 Sub Main()
     FFiles.Show
@@ -149,10 +146,10 @@ Option Explicit
 
 Private Sub Form_Load()
     cboPattern.AddItem "*.*"
-    cboPattern.AddItem "*.exe;*.com"
-    cboPattern.AddItem "*.ini;*.txt;*.log"
+    cboPattern.AddItem "*.frm;*.bas"
+    cboPattern.AddItem "*.exe;*.ube"
     cboPattern.ListIndex = 0
-    dirAll.Path = Environ$("SystemRoot")
+    dirAll.Path = App.Path
 End Sub
 
 Private Sub drvAll_Change()
@@ -198,7 +195,7 @@ Private Sub ShowInfo()
     lblInfo.Caption = Folder &amp; vbCrLf &amp; filAll.ListCount &amp; " files, " &amp; _
         Count &amp; " selected (" &amp; Format$(Bytes, "#,##0") &amp; " bytes)"
 End Sub</code></pre>
-<p>The window displays the files of the Windows folder. Select the pattern <code>*.exe;*.com</code>: only the programs remain in the list. Select several files with Shift or Ctrl: the text at the bottom displays their number and their total size.</p>
+<p>The window displays the files in the folder of the program. Select the pattern <code>*.frm;*.bas</code>: only the source files remain in the list. Select several files with Shift or Ctrl: the text at the bottom displays their number and their total size.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/drivelistbox.html">DriveListBox</a><a href="../forms/dirlistbox.html">DirListBox</a><a href="../forms/listbox.html">ListBox</a><a href="../reference/dir.html">Dir</a><a href="../reference/getattr.html">GetAttr</a><a href="../examples/find-files.html">Finding files</a></div></section>
 <!-- /body -->

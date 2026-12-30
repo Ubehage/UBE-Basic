@@ -2,20 +2,19 @@
 <html lang="en" data-doc-path="forms/own-controls.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>User controls - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/own-controls.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/own-controls.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>User controls</h1><div class="metadata"><span class="badge ">Guide</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>User controls</h1><div class="metadata"><span class="badge ">Guide</span></div></header>
 <p class="lede">Create a control in UBE and use it on a form.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>The compiler does not read <code>.ctl</code> files yet. As an alternative, put the code that several forms share in a <a href="../objects/index.html">class</a> or a standard module.</p></aside>
 <p>A user control is a control that you create yourself. Create one if you need the same group of controls repeatedly, or a control that UBE does not provide. You design it on a <a href="../forms/usercontrol.html">UserControl</a>, write its code, and then place it on forms like any other control. This guide creates a small example: a label with a text box beside it.</p>
 </section>
 <section id="file"><h2>The control file</h2>
 <p>A user control is stored in a file with the extension <code>.ctl</code>. Like a form file, it contains the description of the controls, followed by the code. Add it to the project file:</p>
 <pre class="syntax"><code>UserControl=LabeledBox.ctl</code></pre>
-<p>The compiler includes the control in the program file. No additional file has to be distributed or installed on Windows or Linux.</p>
+<p>The compiler includes the control in the program file. No additional file has to be distributed or installed. The same control works on Windows and Linux.</p>
 </section>
 <section id="parts"><h2>Constituent controls</h2>
 <p>The user control in this example contains two constituent controls, a label <code>lblTitle</code> and a text box <code>txtValue</code>. They are private: a form that uses the control can access only the members that you declare as <code>Public</code>.</p>
@@ -39,7 +38,7 @@ End Property</code></pre>
 <p><code>PropertyChanged</code> reports that the property has a new value that must be saved.</p>
 </section>
 <section id="save"><h2>Saving property values</h2>
-<p>A form file stores the property values that were set at design time. A user control determines in its code which values are saved. It uses two events and a <a href="../forms/propertybag.html">PropertyBag</a> object:</p>
+<p>A form file stores the property values that were set at design time. The control reads them in the event <code>ReadProperties</code> and writes them in <code>WriteProperties</code>. Both events receive a <a href="../forms/propertybag.html">PropertyBag</a> object:</p>
 <pre><code>Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
     PropBag.WriteProperty "Title", lblTitle.Caption, "Title"
 End Sub
@@ -48,7 +47,7 @@ Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
     lblTitle.Caption = PropBag.ReadProperty("Title", "Title")
 End Sub</code></pre>
 <p>The last argument is the default value of the property. It must be the same in both procedures. For a new control without saved values, the event <code>InitProperties</code> occurs instead of <code>ReadProperties</code>.</p>
-<p>When you build a program, the compiler raises both events for every user control on its forms: it passes the values from the form file to <code>ReadProperties</code> and stores the values that <code>WriteProperties</code> writes. If <code>WriteProperties</code> does not write a property, its value is missing in the program.</p>
+<p>In a program, <code>ReadProperties</code> receives the values from the form file. <code>WriteProperties</code> occurs in a form designer when the form is saved, never in the finished program. The compiler does not run the code of a control when it builds a program.</p>
 </section>
 <section id="events"><h2>Events</h2>
 <p>Declare the event and raise it with <code>RaiseEvent</code>. The form handles it in an event procedure, as it does for the events of a button:</p>
@@ -71,6 +70,138 @@ End</code></pre>
 </section>
 <section id="surroundings"><h2>Matching the appearance of the form</h2>
 <p>A user control should have the same colors and font as the form on which it is placed. The <code>Ambient</code> object returns them, and the event <code>AmbientChanged</code> occurs when they change. See <a href="../forms/ambientproperties.html">AmbientProperties</a>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program displays two controls of the type <code>LabeledBox</code> and a label. When the user edits one of the fields, the event <code>Changed</code> occurs, and the form updates the label.</p>
+<p class="file-name">LabeledBox.ctl</p>
+<pre data-example="main" data-file="LabeledBox.ctl" data-window><code>VERSION 5.00
+Begin VB.UserControl LabeledBox
+   ClientHeight    =   315
+   ClientWidth     =   3600
+   ScaleHeight     =   315
+   ScaleWidth      =   3600
+   Begin VB.TextBox txtValue
+      Height          =   315
+      Left            =   1200
+      TabIndex        =   1
+      Top             =   0
+      Width           =   2400
+   End
+   Begin VB.Label lblTitle
+      Caption         =   "Title"
+      Height          =   255
+      Left            =   0
+      TabIndex        =   0
+      Top             =   45
+      Width           =   1140
+   End
+End
+Attribute VB_Name = "LabeledBox"
+Option Explicit
+
+Public Event Changed()
+
+Private Sub UserControl_Resize()
+    Dim Wide As Single
+
+    Wide = ScaleWidth - 1200
+    If Wide &lt; 0 Then Wide = 0
+    txtValue.Move 1200, 0, Wide, ScaleHeight
+End Sub
+
+Private Sub UserControl_ReadProperties(PropBag As PropertyBag)
+    lblTitle.Caption = PropBag.ReadProperty("Title", "Title")
+End Sub
+
+Private Sub UserControl_WriteProperties(PropBag As PropertyBag)
+    PropBag.WriteProperty "Title", lblTitle.Caption, "Title"
+End Sub
+
+Public Property Get Title() As String
+    Title = lblTitle.Caption
+End Property
+
+Public Property Let Title(ByVal NewTitle As String)
+    lblTitle.Caption = NewTitle
+    PropertyChanged "Title"
+End Property
+
+Public Property Get Text() As String
+    Text = txtValue.Text
+End Property
+
+Public Property Let Text(ByVal NewText As String)
+    txtValue.Text = NewText
+End Property
+
+Private Sub txtValue_Change()
+    RaiseEvent Changed
+End Sub</code></pre>
+<p class="file-name">FAddress.frm</p>
+<pre data-example="main" data-file="FAddress.frm"><code>VERSION 5.00
+Begin VB.Form FAddress
+   Caption         =   "Address"
+   ClientHeight    =   1800
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin Shop.LabeledBox boxName
+      Height          =   315
+      Left            =   240
+      TabIndex        =   0
+      Title           =   "Name"
+      Top             =   240
+      Width           =   3720
+   End
+   Begin Shop.LabeledBox boxTown
+      Height          =   315
+      Left            =   240
+      TabIndex        =   1
+      Title           =   "Town"
+      Top             =   660
+      Width           =   3720
+   End
+   Begin VB.Label lblPreview
+      Height          =   255
+      Left            =   240
+      TabIndex        =   2
+      Top             =   1260
+      Width           =   3720
+   End
+End
+Attribute VB_Name = "FAddress"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub Form_Load()
+    boxName.Text = "Anna Berg"
+    boxTown.Text = "Aarhus"
+End Sub
+
+Private Sub boxName_Changed()
+    ShowLabel
+End Sub
+
+Private Sub boxTown_Changed()
+    ShowLabel
+End Sub
+
+Private Sub ShowLabel()
+    lblPreview.Caption = "Label: " &amp; boxName.Text &amp; ", " &amp; boxTown.Text
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FAddress.Show
+End Sub</code></pre>
+<p class="file-name">Shop.ube</p>
+<pre data-example="main" data-file="Shop.ube"><code>Type=Exe
+Module=Main; Main.bas
+Form=FAddress.frm
+UserControl=LabeledBox.ctl
+Startup="Sub Main"
+Name="Shop"</code></pre>
+<p>Build the program with <code>ube Shop.ube</code>. The window displays the fields "Name" and "Town", and below them "Label: Anna Berg, Aarhus". Change one of the fields: the label changes with every character.</p>
 </section>
 <section id="more"><h2>Further information</h2>
 <table>

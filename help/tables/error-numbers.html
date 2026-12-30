@@ -5,7 +5,7 @@
 <nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/error-numbers.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../language/index.html">Language</a> / Errors</p>
-<header class="page-head"><h1>Error numbers</h1><div class="metadata"><span class="badge ">Table</span><span class="badge partial">Partly implemented</span></div></header>
+<header class="page-head"><h1>Error numbers</h1><div class="metadata"><span class="badge ">Table</span></div></header>
 <p class="lede">All run-time errors with their messages and common causes.</p>
 <!-- body -->
 <section id="overview">
@@ -23,7 +23,7 @@
 <tr><td>13</td><td>Type mismatch</td><td>A string that does not contain a number is used where a number is required, or a value has an unsuitable type, such as an array in a calculation.</td></tr>
 <tr><td>14</td><td>Out of string space</td><td>The requested string is too long, as in <code>String(10000000000000^, "x")</code>.</td></tr>
 <tr><td>20</td><td>Resume without error</td><td><a href="../reference/resume.html">Resume</a> was executed when no error was being handled. Often <code>Exit Sub</code> is missing before the error handler.</td></tr>
-<tr><td>28</td><td>Out of stack space</td><td>The default member of an object returns the object itself, which leads to endless evaluation. Endless recursion terminates the program instead; see <a href="#rest">below</a>.</td></tr>
+<tr><td>28</td><td>Out of stack space</td><td>A procedure calls itself endlessly or too deeply, or the default member of an object returns the object itself. See <a href="../learn/recursion.html">Recursion</a>.</td></tr>
 <tr><td>91</td><td>Object variable or With block variable not set</td><td>An object variable is <a href="../reference/empty-null-nothing.html">Nothing</a>. Often <code>Set x = New ...</code> is missing. The <a href="../reference/console.html">Console</a> also raises this error if it is used before <code>Console.Show</code>.</td></tr>
 <tr><td>92</td><td>For loop not initialized</td><td><a href="../reference/for-each.html">For Each</a> was used on a dynamic array that has not been allocated.</td></tr>
 <tr><td>93</td><td>Invalid pattern string</td><td>A <a href="../reference/like.html">Like</a> pattern contains <code>[</code> without <code>]</code>, or a range in descending order.</td></tr>
@@ -132,7 +132,7 @@
 <p>When a form, a control or one of the objects above raises an error, <code>Err.Description</code> contains the message shown here. If you pass the number to <code>Error$</code> instead, it returns a shorter message for 380, 381, 383, 387, 460, 461, 481 and 482, and "Application-defined or object-defined error" for the other numbers in these two tables.</p>
 </section>
 <section id="others"><h2>Errors that UBE does not raise</h2>
-<p>These numbers have a message for the benefit of legacy programs and objects of other programs. Some belong to features that are not yet implemented, such as resource files.</p>
+<p>These numbers have a message for the benefit of legacy programs and objects of other programs.</p>
 <table>
 <tr><th>Number</th><th>Message </th></tr>
 <tr><td>16</td><td>Expression too complex </td></tr>
@@ -170,7 +170,7 @@
 <li>A negative number comes from an object of another program, or is an error of your own that is based on <code>vbObjectError</code>. Its message is the description supplied with the error, or "Automation error".</li>
 </ul>
 <h3>Errors that cannot be handled</h3>
-<p>Two faults terminate the program immediately, without a number or a message: exhausting the <a href="../about/glossary.html#stack">stack</a> through endless recursion, and accessing memory at an invalid address, for example because of an incorrect <a href="../reference/declare.html">Declare</a> statement. Endless recursion is intended to raise error 28 (Out of stack space); this is <strong>not yet implemented</strong>.</p>
+<p>Accessing memory at an invalid address, for example because of an incorrect <a href="../reference/declare.html">Declare</a> statement, terminates the program. It writes a message such as <code>Fatal error at address 7FF6A2C41B3F (access to address 10)</code>, and the exit code is 1.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program causes some common errors and prints the number and description of each.</p>

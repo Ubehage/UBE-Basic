@@ -2,14 +2,13 @@
 <html lang="en" data-doc-path="forms/asyncread.html" data-doc-root="../">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>AsyncRead - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
 <body><a class="skip-link" href="#content">Skip to content</a>
-<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/asyncread.html" target="_top" class="search-link">Search</a></nav>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#forms/asyncread.html" target="_top" class="search-link">Search</a></nav>
 <main id="content" class="article">
 <p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../forms/index.html">Forms and controls</a> / Creating controls and components</p>
-<header class="page-head"><h1>AsyncRead</h1><div class="metadata"><span class="badge library">Method</span><span class="badge planned">Not yet implemented</span></div></header>
+<header class="page-head"><h1>AsyncRead</h1><div class="metadata"><span class="badge library">Method</span><span class="badge done">Implemented</span></div></header>
 <p class="lede">Reads a file or URL asynchronously.</p>
 <!-- body -->
 <section id="overview">
-<aside class="callout planned"><strong>Not yet implemented</strong><p>User controls are not yet supported. To read a file, use <a href="../reference/open.html">Open</a>.</p></aside>
 <p><code>AsyncRead</code> reads a file or a web address asynchronously: the program continues while the data is being read, and an event occurs when the operation is complete. It is a method of a <a href="../forms/usercontrol.html">UserControl</a> and a <a href="../forms/userdocument.html">UserDocument</a>.</p>
 <h3>Syntax</h3>
 <pre class="syntax"><code>AsyncRead target, asyncType[, [propertyName][, options]]
@@ -44,16 +43,8 @@ CancelAsyncRead [propertyName]</code></pre>
 </table>
 </section>
 <section id="details"><h2>Details</h2>
-<pre><code>Private Sub UserControl_AsyncReadComplete(AsyncProp As AsyncProperty)
-    On Error GoTo Failed
-    If AsyncProp.PropertyName = "Map" Then
-        Set picMap.Picture = AsyncProp.Value
-    End If
-    Exit Sub
-Failed:
-    lblState.Caption = "The map could not be read."
-End Sub</code></pre>
 <ul>
+<li><strong>Web addresses are read in the background.</strong> The protocols http and https are supported on both systems, and ftp on Windows only. <code>AsyncReadComplete</code> does not occur for an operation that was canceled with <code>CancelAsyncRead</code>.</li>
 <li><strong>Errors are raised when <code>Value</code> is read.</strong> Always use an error handler there.</li>
 <li><strong>Local files are read synchronously.</strong> All events occur before <code>AsyncRead</code> returns, so initialize the variables that they use before the call.</li>
 <li><code>vbAsyncTypeFile</code> returns the name of a new file in the folder for temporary files. Delete it with <a href="../reference/kill.html">Kill</a> when it is no longer needed.</li>
@@ -63,12 +54,113 @@ End Sub</code></pre>
 <thead><tr><th>Error</th><th>Cause</th></tr></thead>
 <tbody>
 <tr><td>53</td><td>The file was not found. This error is raised by <code>AsyncRead</code>.</td></tr>
+<tr><td>-2146697212</td><td>There is no connection to the server. This error and the following ones are raised when <code>Value</code> is read.</td></tr>
+<tr><td>-2146697211</td><td>The server was not found.</td></tr>
+<tr><td>-2146697210</td><td>The server has no page with this address.</td></tr>
+<tr><td>-2146697205</td><td>The server did not respond in time.</td></tr>
 <tr><td>481</td><td>The data is not a valid picture. This error is raised when <code>Value</code> is read.</td></tr>
 </tbody>
 </table>
 <h3>Differences from VB6</h3>
 <p><code>BytesRead</code> and <code>BytesMax</code> are LongLong, so the values are also correct for files larger than 2 GB.</p>
-<p><code>AsyncProperty_VB5</code> is a legacy version of the object with only the properties <code>Value</code>, <code>AsyncType</code> and <code>PropertyName</code>.</p>
+</section>
+<section id="example"><h2>Example</h2>
+<p>The control <code>Reader</code> reads a text file or a web page and displays the text. The method <code>ShowText</code> starts the operation, and the event <code>AsyncReadComplete</code> receives the data.</p>
+<p class="file-name">Reader.ctl</p>
+<pre data-example="main" data-file="Reader.ctl" data-window><code>VERSION 5.00
+Begin VB.UserControl Reader
+   ClientHeight    =   1200
+   ClientWidth     =   3600
+   ScaleHeight     =   1200
+   ScaleWidth      =   3600
+   Begin VB.Label lblText
+      Height          =   900
+      Left            =   0
+      TabIndex        =   0
+      Top             =   0
+      Width           =   3600
+   End
+   Begin VB.Label lblState
+      Height          =   255
+      Left            =   0
+      TabIndex        =   1
+      Top             =   945
+      Width           =   3600
+   End
+End
+Attribute VB_Name = "Reader"
+Option Explicit
+
+Public Sub ShowText(ByVal Target As String)
+    On Error GoTo Failed
+    lblText.Caption = ""
+    lblState.Caption = "Reading..."
+    AsyncRead Target, vbAsyncTypeByteArray, "Notes"
+    Exit Sub
+Failed:
+    lblState.Caption = Err.Description
+End Sub
+
+Private Sub UserControl_AsyncReadComplete(AsyncProp As AsyncProperty)
+    Dim Bytes() As Byte
+
+    On Error GoTo Failed
+    Bytes = AsyncProp.Value
+    lblText.Caption = StrConv(Bytes, vbUnicode)
+    lblState.Caption = AsyncProp.PropertyName &amp; ": " &amp; _
+        AsyncProp.BytesRead &amp; " bytes"
+    Exit Sub
+Failed:
+    lblState.Caption = "The text could not be read."
+End Sub</code></pre>
+<p class="file-name">FNotes.frm</p>
+<pre data-example="main" data-file="FNotes.frm"><code>VERSION 5.00
+Begin VB.Form FNotes
+   Caption         =   "Notes"
+   ClientHeight    =   2100
+   ClientWidth     =   4200
+   StartUpPosition =   2  'CenterScreen
+   Begin Example.Reader Reader1
+      Height          =   1200
+      Left            =   240
+      TabIndex        =   0
+      Top             =   240
+      Width           =   3720
+   End
+   Begin VB.CommandButton cmdRead
+      Caption         =   "&amp;Read"
+      Height          =   375
+      Left            =   240
+      TabIndex        =   1
+      Top             =   1560
+      Width           =   1200
+   End
+End
+Attribute VB_Name = "FNotes"
+Attribute VB_PredeclaredId = True
+Option Explicit
+
+Private Sub cmdRead_Click()
+    Reader1.ShowText App.Path &amp; "/notes.txt"
+End Sub
+
+Private Sub Form_Load()
+    Open App.Path &amp; "/notes.txt" For Output As #1
+    Print #1, "Water the plants."
+    Print #1, "Call the library."
+    Close #1
+End Sub
+
+Private Sub Form_Unload(Cancel As Integer)
+    Kill App.Path &amp; "/notes.txt"
+End Sub</code></pre>
+<p class="file-name">Main.bas</p>
+<pre data-example="main" data-file="Main.bas"><code>Option Explicit
+
+Sub Main()
+    FNotes.Show
+End Sub</code></pre>
+<p>Click Read: the control displays the two lines of the file and "Notes: 38 bytes".</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/usercontrol.html">UserControl</a><a href="../forms/loadpicture.html">LoadPicture</a><a href="../forms/component-constants.html">Component constants</a></div></section>
 <!-- /body -->

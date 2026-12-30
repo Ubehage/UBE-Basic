@@ -102,7 +102,6 @@ Error 424: Object required</code></pre>
 </section>
 <section><h2 id="limits">Current limitations</h2>
 <p><a href="../reference/callnew.html">CallNew</a> requires an object whose class is known when the program is built. It cannot start a method through a variable declared <code>As Object</code>.</p>
-<p>If a method is called with late binding and has an optional parameter such as <code>Optional Size As Long</code>, the parameter must be declared <code>ByVal</code>: <code>Optional ByVal Size As Long</code>. Otherwise, the program currently cannot be built. This limitation does not apply to methods that are called with early binding.</p>
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../learn/late-binding.html">Lesson: Late binding</a><a href="../reference/object-type.html">Object</a><a href="../reference/callbyname.html">CallByName</a><a href="../objects/interfaces.html">Interfaces</a><a href="../objects/com.html">Using COM objects</a></div></section>
 <!-- /body -->

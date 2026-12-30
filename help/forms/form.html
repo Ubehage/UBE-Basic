@@ -28,7 +28,7 @@ Unload form</code></pre>
 <dt><code>left</code>, <code>top</code>, <code>width</code>, <code>height</code></dt><dd>The position on the screen and the size of the whole window, in <a href="../about/glossary.html#twip">twips</a>.</dd>
 <dt><code>position</code></dt><dd><code>vbBringToFront</code> (0), the default, places the form in front of the others; <code>vbSendToBack</code> (1) places it behind them.</dd>
 </dl>
-<aside class="callout"><strong>Partly implemented</strong><p>On Windows, all features on this page work, except those listed under <a href="#missing">Not yet implemented</a>. Forms are not yet implemented on Linux.</p></aside>
+<aside class="callout"><strong>Partly implemented</strong><p>All features on this page work, except those listed under <a href="#missing">Not implemented</a>.</p></aside>
 </section>
 <section id="properties"><h2>Window properties</h2>
 <p>"Form file" means that the property can be set only in the form file. Code can read it, unless noted otherwise.</p>
@@ -108,18 +108,17 @@ Unload form</code></pre>
 <tr><td>427, 428</td><td><code>PopupMenu</code> with an object that is not a menu, or with a menu that has no items</td></tr>
 <tr><td>451</td><td>Setting a property that can be set only in the form file through a variable of type <code>Form</code> or <code>Object</code>. If the type of the variable is the form module, the compiler reports <code>FMain has no Property Let ...</code></td></tr>
 </tbody></table>
-<h3 id="missing">Not yet implemented</h3>
+<h3 id="missing">Not implemented</h3>
 <ul>
-<li>The property <code>Palette</code> and the method <code>WhatsThisMode</code>, which cause a compiler error.</li>
-<li><a href="../forms/help-members.html">Help</a>: <code>HelpContextID</code>, <code>WhatsThisHelp</code> and <code>WhatsThisButton</code> are stored, but F1 and What's This help do not work.</li>
+<li>The properties <code>Palette</code> and <code>PaletteMode</code> applied only to screens with 256 colors. They are accepted in the form file and have no effect. Code cannot use <code>Palette</code>.</li>
 <li><a href="../forms/dde.html">DDE</a>: <code>LinkMode</code> and <code>LinkTopic</code> are stored, but have no effect.</li>
-<li><code>RightToLeft</code> is stored, but has no effect. <code>NegotiateMenus</code> is accepted in the form file and ignored.</li>
+<li><code>RightToLeft</code> is stored, but has no effect.</li>
 </ul>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program is a small notepad. The text box always fills the window, the title bar shows the number of characters, and Esc closes the window.</p>
 <p class="file-name">FNotes.frm</p>
-<pre data-example="main" data-file="FNotes.frm" data-window data-target="windows"><code>VERSION 5.00
+<pre data-example="main" data-file="FNotes.frm" data-window><code>VERSION 5.00
 Begin VB.Form FNotes
    Caption         =   "Notes"
    ClientHeight    =   3600
