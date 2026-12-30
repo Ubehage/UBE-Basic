@@ -127,6 +127,7 @@ Private mServer As ComServer
 Private mFaceAt As Long                            ' where WriteFace put what it wrote
 Private mLibFile() As String                       ' the names of the libraries' files
 Private mFar As String                             ' "|library.class|...": the ActiveX controls on the program's forms
+Private mTexts As String                           ' "Library.Class|...": texts of the program that may name such controls
 Private mSkip As String                            ' IsNew: names that are not written
 Private mForward As TextBuilder                    ' WriteEvents: the procedures that hand the events of a control on
 Private mOutHost() As Boolean                      ' the class that forms and programs see of a control
@@ -173,8 +174,17 @@ Public Sub AddText(ByVal Text As String)
     Dim p() As String
     If Len(Text) > 100 Or InStr(Text, ".") = 0 Or InStr(Text, " ") > 0 Then Exit Sub
     p = Split(Text, ".")
-    If UBound(p) <= 2 And p(1) <> "" Then AddName p(1)
+    If UBound(p) > 2 Or p(0) = "" Or p(1) = "" Then Exit Sub
+    If HasHosts Then AddName p(1)
+    If LCase$(p(0)) <> "vb" Then If InStr(1, "|" & mTexts, "|" & Text & "|", vbTextCompare) = 0 Then mTexts = mTexts & Text & "|"
 End Sub
+
+' The one of them that is Text but for its case, or "".
+Public Function TextLike(ByVal Text As String) As String
+    Dim k As Long
+    k = InStr(1, "|" & mTexts, "|" & Text & "|", vbTextCompare)
+    If k > 0 Then TextLike = Mid$(mTexts, k, Len(Text))
+End Function
 
 ' The controls on the program's forms: "|Library.Class|...".
 Public Sub AddControls(ByVal List As String)
@@ -490,6 +500,7 @@ Private Function ReadLibrary(ByVal Path As String, ByVal Guid As String) As Type
     End If
     Set tl = New TypeLibrary
     If Not tl.Load(b, n) Then Exit Function
+    tl.FullName = Path
     tl.FileName = Mid$(Path, InStrRev(Path, PathSeparator()) + 1)
     If InStr(tl.FileName, "\") > 0 Then tl.FileName = Mid$(tl.FileName, InStrRev(tl.FileName, "\") + 1)
     ' (programs know a component by the name it has on Windows: OleAut.OleOpen)
@@ -1010,12 +1021,29 @@ Private Sub WriteHost(ByVal T As Long)
     End If
     Set mForward = Nothing
     all.Append "Friend Function [@about]() As String" & vbLf & "[@about] = """ & mType(T).Guid & "|" & mLibFile(mTypeLib(T)) & "|" & _
-        mLib(mTypeLib(T)).LibName & "." & mType(T).Name & """" & vbLf & "End Function" & vbLf & s
+        mLib(mTypeLib(T)).LibName & "." & mType(T).Name & LicenseOf(T) & """" & vbLf & "End Function" & vbLf & s
     s = BindablesOf(d)
     If s <> "" Then all.Append "Friend Function [@binds]() As String" & vbLf & "[@binds] = """ & s & """" & vbLf & "End Function" & vbLf
     AddOut mType(T).Name & "@", all.ToText(), T, mTypeLib(T)
     mOutHost(mOutCount - 1) = True
 End Sub
+
+' "|" and the license key that the program gives when it makes the control T; "": T needs none, or this PC has none.
+Private Function LicenseOf(ByVal T As Long) As String
+    Dim path As String, name As String, s As String, k As Long
+    If (mType(T).Flags And 4) = 0 Or mLibKind(mTypeLib(T)) = 32 Then Exit Function                        ' TYPEFLAG_FLICENSED
+    path = mLib(mTypeLib(T)).FullName
+    name = mLib(mTypeLib(T)).LibName
+    k = InStrRev(path, ".")
+    If k = 0 Then k = Len(path) + 1
+    Dim server As ComServer
+    Set server = New ComServer
+    s = server.KeyIn(Left$(path, k - 1) & ".vbl", name)
+    If s = "" Then s = RegistryText("Licenses\" & server.LicenseId(name))
+    If s = "" Then s = LicenseKeyOf("{" & mType(T).Guid & "}")
+    If s <> "" Then LicenseOf = "|" & Replace(s, """", """""") Else _
+        Problems = Problems & "ubec: warning: the license of the control " & name & "." & mType(T).Name & " was not found on this PC: the program can make it only where it has a license" & vbLf
+End Function
 
 ' The properties of interface T that can show a field of a record, the default one first: "name|name|".
 Private Function BindablesOf(ByVal T As Long) As String
@@ -1035,6 +1063,90 @@ Private Sub OneBindable(ByVal Name As String, ByVal Flags As Long, ByRef Names A
     If (Flags And 4) = 0 Or InStr(1, "|" & Names, "|" & Name & "|", vbTextCompare) > 0 Then Exit Sub
     If (Flags And &H20) <> 0 Then Names = Name & "|" & Names Else Names = Names & Name & "|"
 End Sub
+
+' ---------------------------------------------------------------- what the controls call by name in the program: through Extender and Parent, or in objects it gives them
+
+' The members of the library's classes that the program must keep for that, "name|name|". Known: what any control may ask.
+' A library that UBE made says what it asks (Driver.AsksText). In another one the names are looked for as texts of the file: who calls by name has them there.
+Public Function HostAsks(ByVal Known As String) As String
+    Dim i As Long, done As String, p() As String, s As String
+    For i = 0 To mOutCount - 1
+        If mOutHost(i) And mOutLib(i) >= 0 Then
+            If InStr(done, "|" & mOutLib(i) & "|") = 0 Then
+                done = done & "|" & mOutLib(i) & "|"
+                HostAsks = HostAsks & AsksOf(mLib(mOutLib(i)).FullName, Known)
+            End If
+        End If
+    Next
+    ' controls that only Controls.Add names
+    p = Split(mTexts, "|")
+    For i = 0 To UBound(p) - 1
+        s = ControlFile(p(i))
+        If s <> "" Then HostAsks = HostAsks & AsksOf(s, Known)
+    Next
+End Function
+
+' The file of the control ProgID that no form of the program has: as registered on this system, or beside the project. "": it is not here.
+Public Function ControlFile(ByVal ProgID As String) As String
+    Dim s As String, id As String, place As String, ways As Variant, w As Variant
+    If InStr(ProgID, ".") = 0 Then Exit Function
+    id = RegistryText(ProgID & "\CLSID")
+    If id <> "" Then s = RegistryText("CLSID\" & id & "\InprocServer32")
+    If Left$(s, 1) = """" Then s = Mid$(s, 2, InStr(2, s & """", """") - 2)
+    place = Folder & PathSeparator() & Left$(ProgID, InStr(ProgID, ".") - 1)
+    ways = Array(s, place & ".ocx", place & ".dll", place & ".so")
+    For Each w In ways
+        If w <> "" Then
+            If FileExists(CStr(w)) Then ControlFile = CStr(w): Exit Function
+        End If
+    Next
+End Function
+
+Private Function AsksOf(ByVal Path As String, ByVal Known As String) As String
+    Dim b() As Byte, n As Long, i As Long, k As Long, c As Long, w As String, mark As String, wide As Boolean
+    n = ReadBytesFile(Path, b)
+    mark = ASKS_MARK
+    i = 1
+    Do While i < n - 1
+        If b(i + 1) <> 0 Or Not IsNamePart(b(i)) Then
+            i = i + 1
+        Else
+            wide = False
+            If i > 1 Then If b(i - 1) = 0 Then wide = IsNamePart(b(i - 2))
+            k = i
+            Do While k < n - 1
+                If b(k + 1) <> 0 Or Not IsNamePart(b(k)) Then Exit Do
+                k = k + 2
+            Loop
+            If Not wide And k - i <= 40 Then
+                w = ""
+                For c = i To k - 2 Step 2
+                    w = w & Chr$(b(c))
+                Next
+                If w = mark And k < n - 1 Then
+                    ' "UbeAsksByName|name|name|", 0
+                    w = ""
+                    Do While k < n - 1
+                        c = b(k) + 256& * b(k + 1)
+                        If c = 0 Then Exit Do
+                        w = w & ChrW$(IIf(c > 32767, c - 65536, c))
+                        k = k + 2
+                    Loop
+                    AsksOf = Mid$(w, 2) & "parent|"                 ' (Carrier.ContainerName)
+                    If InStr(w, "|*|") > 0 Then AsksOf = Known
+                    Exit Function
+                End If
+                w = "|" & LCase$(w) & "|"
+                If InStr("|" & Known, w) > 0 Then If InStr("|" & AsksOf, w) = 0 Then AsksOf = AsksOf & Mid$(w, 2)
+            End If
+            i = k
+        End If
+    Loop
+End Function
+
+Private Function IsNamePart(ByVal Code As Long) As Boolean
+    IsNamePart = (Code >= 97 And Code <= 122) Or (Code >= 65 And Code <= 90) Or (Code >= 48 And Code <= 57) Or Code = 95
+End Function
 
 ' The component's own library: of every class the functions for others and a class that calls an object of others, and what ComServer wrote.
 Private Sub GenerateOwn()

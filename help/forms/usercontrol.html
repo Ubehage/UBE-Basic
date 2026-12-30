@@ -34,7 +34,7 @@
 <tr><td><code>EnterFocus()</code>, <code>ExitFocus()</code></td><td>The control or one of its constituent controls has received the <a href="../about/glossary.html#focus">focus</a>, or the focus has left all of them.</td></tr>
 <tr><td><code>GotFocus()</code>, <code>LostFocus()</code></td><td>The UserControl itself has received or lost the focus. These events occur only if it has no constituent controls that can receive the focus.</td></tr>
 <tr><td><code>AccessKeyPress(KeyAscii As Integer)</code></td><td>The user pressed an access key, or Enter or Esc if the control is the default or cancel button.</td></tr>
-<tr><td><code>HitTest(X As Single, Y As Single, HitResult As Integer)</code></td><td>The container checks whether a point belongs to a windowless control.</td></tr>
+<tr><td><code>HitTest(X As Single, Y As Single, HitResult As Integer)</code></td><td>The container checks whether a point belongs to a <a href="../forms/transparent-controls.html#hit">transparent control</a>.</td></tr>
 <tr><td><code>Paint()</code></td><td>The control must be redrawn.</td></tr>
 <tr><td><code>AsyncReadComplete</code>, <code>AsyncReadProgress</code></td><td>See <a href="../forms/asyncread.html">AsyncRead</a>.</td></tr>
 <tr><td><code>GetDataMember(DataMember As String, Data As Object)</code></td><td>The records of a data source are requested. See <a href="../forms/databindings.html">DataBindings</a>.</td></tr>
@@ -69,12 +69,12 @@
 <table>
 <thead><tr><th>Property</th><th>Type</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>BackStyle</code></td><td>Integer</td><td>0: transparent; the container is visible where nothing is drawn. 1 (default): opaque; the background is filled with <code>BackColor</code>.</td></tr>
+<tr><td><code>BackStyle</code></td><td>Integer</td><td>0: <a href="../forms/transparent-controls.html">transparent</a>; the container is visible where nothing is drawn. 1 (default): opaque; the background is filled with <code>BackColor</code>.</td></tr>
 <tr><td><code>BorderStyle</code></td><td>Integer</td><td>0 no border, 1 single border.</td></tr>
 <tr><td><code>AccessKeys</code></td><td>String</td><td>The characters that move the focus to the control when they are pressed with Alt.</td></tr>
 <tr><td><code>MaskPicture</code>, <code>MaskColor</code></td><td>Picture, Long</td><td>If <code>BackStyle</code> is 0: the picture that defines the shape of the control, and the color in the picture that marks the transparent area.</td></tr>
-<tr><td><code>ClipBehavior</code></td><td>Integer</td><td>The clipping of a windowless control. 0: no clipping. 1 (default): drawing is clipped to the shape of the control.</td></tr>
-<tr><td><code>HitBehavior</code></td><td>Integer</td><td>The area that responds to the mouse. 0: only the points that the event <code>HitTest</code> accepts. 1 (default): the shape of the control. 2: all painted areas.</td></tr>
+<tr><td><code>ClipBehavior</code></td><td>Integer</td><td>The clipping of a transparent control. 0: no clipping. 1 (default): drawing is clipped to the shape of the control.</td></tr>
+<tr><td><code>HitBehavior</code></td><td>Integer</td><td>The area of a transparent control that responds to the mouse. 0: only the points that the event <code>HitTest</code> accepts. 1 (default): the shape of the control. 2: all painted areas.</td></tr>
 <tr><td><code>PropertyPages(index)</code></td><td>String</td><td>The names of the <a href="../forms/propertypage.html">property pages</a> of the control. The index starts at 0.</td></tr>
 </tbody>
 </table>
@@ -90,7 +90,7 @@
 <tr><td><code>EditAtDesignTime</code></td><td>The control can be operated in the designer as in a running program.</td></tr>
 <tr><td><code>ForwardFocus</code></td><td>An access key moves the focus to the next control, as with a label.</td></tr>
 <tr><td><code>InvisibleAtRuntime</code></td><td>The control is visible only at design time, like a <a href="../forms/timer-control.html">Timer control</a>.</td></tr>
-<tr><td><code>Windowless</code></td><td>The control has no window of its own and uses fewer resources. Its <code>hWnd</code> is 0, and all its constituent controls must be windowless.</td></tr>
+<tr><td><code>Windowless</code></td><td>The control has no window of its own, and its <code>hWnd</code> is 0. See <a href="../forms/transparent-controls.html#windowless">Windowless controls</a>.</td></tr>
 </tbody>
 </table>
 <p><code>ToolboxBitmap</code> is the picture for the toolbox of a designer, and <code>Public</code> specifies whether other programs can use the control if it is part of a <a href="../forms/component-projects.html">control project</a>.</p>
@@ -237,8 +237,8 @@ Sub Main()
 End Sub</code></pre>
 <p>The project name in this example is <code>Example</code>, so the type of the control in the form file is <code>Example.PercentBar</code>. The bar starts at 40 %. Click it to select another value, or click Mute to set it to 0.</p>
 </section>
-<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/own-controls.html">User controls</a><a href="../forms/propertybag.html">PropertyBag</a><a href="../forms/ambientproperties.html">AmbientProperties</a><a href="../forms/contained-controls.html">ContainedControls and ParentControls</a><a href="../forms/component-constants.html">Component constants</a></div></section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../forms/own-controls.html">User controls</a><a href="../forms/transparent-controls.html">Transparent and windowless controls</a><a href="../forms/propertybag.html">PropertyBag</a><a href="../forms/ambientproperties.html">AmbientProperties</a><a href="../forms/contained-controls.html">ContainedControls and ParentControls</a><a href="../forms/component-constants.html">Component constants</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/own-controls.html">&larr; User controls</a><a class="next" href="../forms/ambientproperties.html">AmbientProperties &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../forms/own-controls.html">&larr; User controls</a><a class="next" href="../forms/transparent-controls.html">Transparent and windowless controls &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>

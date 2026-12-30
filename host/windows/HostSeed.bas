@@ -45,6 +45,7 @@ Private Declare Function WideCharToMultiByte Lib "kernel32" (ByVal CodePage As L
 Private Declare Function GetConsoleMode Lib "kernel32" (ByVal hConsoleHandle As Long, ByRef lpMode As Long) As Long
 Private Declare Function WriteConsoleW Lib "kernel32" (ByVal hConsoleOutput As Long, ByVal lpBuffer As Long, _
     ByVal nNumberOfCharsToWrite As Long, ByRef lpNumberOfCharsWritten As Long, ByVal lpReserved As Long) As Long
+Private Declare Function RtlGenRandom Lib "advapi32" Alias "SystemFunction036" (Buffer As Any, ByVal Length As Long) As Byte
 Private Declare Function RegGetValueW Lib "advapi32" (ByVal hkey As Long, ByVal lpSubKey As Long, ByVal lpValue As Long, _
     ByVal dwFlags As Long, ByVal pdwType As Long, ByVal pvData As Long, pcbData As Long) As Long
 Private Declare Function RegOpenKeyExW Lib "advapi32" (ByVal hKey As Long, ByVal lpSubKey As Long, ByVal ulOptions As Long, _
@@ -146,6 +147,20 @@ Public Function EnvVar(ByVal Name As String) As String
     buf = String$(1024, vbNullChar)
     n = GetEnvironmentVariableW(StrPtr(Name), StrPtr(buf), 1024)
     If n > 0 And n < 1024 Then EnvVar = Left$(buf, n)
+End Function
+
+' (The seed only makes the compiler, which has no controls.)
+Public Function LicenseKeyOf(ByVal Clsid As String) As String
+End Function
+
+' Count letters from a to p that nobody can foretell.
+Public Function RandomLetters(ByVal Count As Long) As String
+    Dim b() As Byte, i As Long
+    ReDim b(0 To Count - 1)
+    If RtlGenRandom(b(0), Count) = 0 Then Err.Raise 51
+    For i = 0 To Count - 1
+        RandomLetters = RandomLetters & Chr$(97 + (b(i) And 15))
+    Next
 End Function
 
 ' The default value of the key Path under HKEY_CLASSES_ROOT, "" when there is none.

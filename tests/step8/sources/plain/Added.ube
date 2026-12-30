@@ -1,0 +1,6 @@
+Type=Exe
+Module=FormsMain; Forms.bas
+Form=../Pair.frm
+Startup="Sub Main"
+Name="Added"
+CondComp="TAP = 1"

@@ -28,6 +28,7 @@ Public Problems As String                            ' warnings, one per line
 Public LibGuid As String
 Public HasMain As Boolean
 Public Older As OldLibrary                           ' what it keeps of the component that CompatibleEXE32 names, Nothing: there is none
+Public LicenseKey As String                          ' the key of its controls (compiler/DESIGN.md "License keys"), "": they need none
 Public Bitmaps As String                             ' "|module|" of each control that has a bitmap for a toolbox, resource 30000 + module
 
 Private c As Compilation
@@ -101,7 +102,7 @@ Public Sub Describe(ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal 
         If c.Module(mClass(k)).Persists Then mKeeps = True
         flags = 0
         If Not c.Module(mClass(k)).NotCreatable Then flags = 2: If c.Module(mClass(k)).GlobalNames Then flags = 11
-        If IsControl(k) Then flags = flags Or &H20                    ' TYPEFLAG_FCONTROL
+        If IsControl(k) Then flags = flags Or &H20: If LicenseKey <> "" Then flags = flags Or 4      ' TYPEFLAG_FCONTROL, TYPEFLAG_FLICENSED
         mCo(k) = mWriter.AddType(TKIND_COCLASS, ClassName(k), mClassId(k), flags, c.Module(mClass(k)).NoteOf("", "vb_description"))
     Next
     AddFields
@@ -1056,7 +1057,8 @@ Private Sub WriteServer()
         "On Error GoTo [@failed]" & vbLf & "If [@i] < 0 Then" & vbLf & "ObjAddRef [@o]" & vbLf & "MemLongLong(VarPtr([@x])) = [@o]" & vbLf & real & "Exit Function" & vbLf & "End If" & vbLf & _
         "Select Case [@i]" & vbLf & stand & "End Select" & vbLf & "MemLongLong([@out]) = ObjPtr([@x])" & vbLf & "MemLongLong(VarPtr([@x])) = 0" & vbLf & _
         "Exit Function" & vbLf & "[@failed]:" & vbLf & "[@stand] = ComTell(0, 0)" & vbLf & "End Function" & vbLf
-    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & IIf(mLooks, "LooksReady" & vbLf, "") & IIf(mKeeps, "KeptReady" & vbLf, "") & PagesText() & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
+    t = t & "Public Sub [@ready]()" & IIf(c.OutOfProcess, vbLf & "On Error GoTo [@failed]", "") & vbLf & IIf(mLooks, "LooksReady" & vbLf, "") & IIf(mKeeps, "KeptReady" & vbLf, "") & PagesText() & _
+        IIf(LicenseKey <> "", "ServeLicense """ & LicenseId(mName) & """, """ & KeyMark() & """" & vbLf, "") & "ServeReady AddressOf [@make], AddressOf [@send], AddressOf [@halt], AddressOf [@stand], """ & mName & "|" & LibGuid & "|" & table & """" & vbLf & _
         IIf(c.OutOfProcess, "OfferStart " & c.Project.ServerThreads & vbLf & "Exit Sub" & vbLf & "[@failed]:" & vbLf, "") & "End Sub" & vbLf
     If c.OutOfProcess Then AddText "(server)", t, False: Exit Sub
     ' the functions of the DLL
@@ -1112,6 +1114,39 @@ Private Function NameGuid(ByVal Name As String) As String
         Next
     Next
     NameGuid = Left$(s, 8) & "-" & Mid$(s, 9, 4) & "-3" & Mid$(s, 14, 3) & "-" & Hex$(8 + (Val("&H" & Mid$(s, 17, 1)) And 3)) & Mid$(s, 18, 3) & "-" & Right$(s, 12)
+End Function
+
+' The GUID under which the license key of the controls of the library Name is kept.
+Public Function LicenseId(ByVal Name As String) As String
+    LicenseId = NameGuid("license " & LCase$(Name))
+End Function
+
+' What the library has instead of the key (the same as Licensing.MarkOf).
+Private Function KeyMark() As String
+    Dim d(0 To 3) As Long, i As Long, k As Long
+    Digest "UBE key " & LicenseKey, d
+    For i = 0 To 3
+        For k = 0 To 3
+            KeyMark = KeyMark & Right$("0" & Hex$(ByteOf(d(i), k)), 2)
+        Next
+    Next
+End Function
+
+' The key of the library Name in the license file Path (.vbl, which regedit can add to the registry), "": it has none.
+Public Function KeyIn(ByVal Path As String, ByVal Name As String) As String
+    Dim w() As String, i As Long, k As Long
+    If Not FileExists(Path) Then Exit Function
+    w = Split(Replace(ReadTextFile(Path), vbCr, vbLf), vbLf)
+    For i = 0 To UBound(w)
+        k = InStr(1, w(i), "\Licenses\" & LicenseId(Name) & " =", vbTextCompare)
+        If k > 0 Then KeyIn = Trim$(Mid$(w(i), InStr(k, w(i), "=") + 1)): Exit Function
+    Next
+End Function
+
+' That file.
+Public Function LicenseFile(ByVal Name As String) As String
+    LicenseFile = "REGEDIT" & vbCrLf & "HKEY_CLASSES_ROOT\Licenses = Licensing: Copying the keys may be a violation of established copyrights." & vbCrLf & _
+        "HKEY_CLASSES_ROOT\Licenses\" & LicenseId(Name) & " = " & LicenseKey & vbCrLf
 End Function
 
 ' The CLSID of a class of the project that no type library tells of (with Persistable = 1).

@@ -1,0 +1,64 @@
+<html><head><title>Bare page</title>
+<hta:application id="app" border="thin" singleinstance="no" />
+<script language="VBScript">
+Dim good, bad, text, shell, turn, clicks
+good = 0: bad = 0: turn = 0
+Set shell = CreateObject("WScript.Shell")
+Sub Check(what, got, want)
+    If CStr(got) = CStr(want) Then good = good + 1: text = text & "ok " & what & vbCrLf Else bad = bad + 1: text = text & "WRONG " & what & ": [" & got & "] instead of [" & want & "]" & vbCrLf
+End Sub
+Sub window_onload
+    window.moveTo 60, 60: window.resizeTo 600, 460
+    window.setTimeout "Steps", 4000, "VBScript"
+End Sub
+Function At(x, y)
+    Dim e
+    Set e = document.elementFromPoint(x, y)
+    If e Is Nothing Then At = "none" Else At = e.id
+End Function
+Sub Steps
+    On Error Resume Next
+    Check "no window", Disc1.Handle & " " & Pad1.Handle, "0 0"
+    Check "the disc", At(60, 60), "Disc1"
+    Check "its hole", At(60, 80), "back"
+    Check "beside it", At(14, 14), "back"
+    Check "the ring", At(150, 21), "Ring1"
+    Check "in the ring", At(150, 75), "back"
+    If Err.Number <> 0 Then Check "error", Err.Description, ""
+    window.focus
+    shell.AppActivate "Bare page"
+    before.focus
+    window.setTimeout "Keys", 400, "VBScript"
+End Sub
+Sub Keys
+    Dim s
+    On Error Resume Next
+    turn = turn + 1
+    If Not document.hasFocus() Then Check "in front", turn, 0: Finish: Exit Sub
+    Select Case turn
+    Case 1: s = Pad1.Notes: Pad1.focus: s = "xy"
+    Case 2: Check "typing", Pad1.Text, "xy": Check "active", document.activeElement.id, "Pad1": s = "{TAB}"
+    Case 3: Check "Tab", document.activeElement.id, "after": Disc1.style.left = "60px": Pad1.Text = "changed"
+    Case 7: Finish: Exit Sub
+    End Select
+    If s <> "" Then shell.SendKeys s
+    window.setTimeout "Keys", 500, "VBScript"
+End Sub
+Sub Finish
+    Dim f
+    text = text & good & " good, " & bad & " wrong" & vbCrLf
+    document.getElementById("out").innerText = text
+    Set f = CreateObject("Scripting.FileSystemObject").CreateTextFile(Trim(Replace(app.commandLine, """", "")) & ".txt", True)
+    f.Write text: f.Close
+    window.setTimeout "window.close", 2500, "VBScript"
+End Sub
+</script></head>
+<body style="background:#ffffff;font:10pt Verdana;margin:0">
+<div id="back" style="position:absolute;left:0;top:0;width:560px;height:240px;background:#ffe0a0">behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind behind</div>
+<object id="Disc1" classid="clsid:6A66AA40-D9F8-370F-94C0-F14EA0157521" style="position:absolute;left:10px;top:10px" width="100" height="100"></object>
+<object id="Ring1" classid="clsid:5E3A8A12-2000-398F-8AC7-8ED5F20B6670" style="position:absolute;left:100px;top:10px" width="100" height="100"></object>
+<input id="before" size="5" style="position:absolute;left:250px;top:20px">
+<object id="Pad1" classid="clsid:A3801DA7-AEF6-3C32-8EBD-DEF9EB931A57" style="position:absolute;left:250px;top:60px" width="180" height="60"></object>
+<input id="after" size="5" style="position:absolute;left:250px;top:140px">
+<pre id="out" style="position:absolute;left:10px;top:250px">...</pre>
+</body></html>

@@ -565,6 +565,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             End If
         Next
         server.Bitmaps = bitmaps
+        If proj.Licensed And proj.OffersControls Then server.LicenseKey = LicenseKeyFor(server, proj, OutputPath, InputPath)
         server.Describe comp, proj, FileNameOf(OutputPath)
         If proj.OlderPath <> "" And proj.OlderMode > 0 And server.Count > 0 Then Set server = KeepOlder(server, comp, proj, FileNameOf(OutputPath))
         If server.Count = 0 And proj.OffersControls Then Say "ubec: error: an ActiveX control project needs a UserControl that others see: one with Attribute VB_Exposed = True (Public)": Compile = 1: Exit Function
@@ -602,6 +603,8 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     Set mComp = comp
     Dim work As String, llFiles() As String, gen As CodeGen, imports As String, late As String, files As Long
     Dim count As Long, k As Long, classes As Long, lateText As String, lateFor As String, lateDiag As Diagnostics, names As String
+    Dim asks As String, called As String, hosts As Boolean
+    If Not mUsed Is Nothing Then asks = mUsed.HostAsks(HostNames())
     work = EnvVar("TEMP")
     If work = "" Then work = EnvVar("TMPDIR")
     If work = "" And PathSeparator() = "/" Then work = "/tmp"
@@ -623,6 +626,11 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     ' the program's modules, and of std-lib what they and the start refer to, in rounds until nothing new comes up
     ' (compiler/DESIGN.md "Only what is used")
     comp.StartWants Whole Or mOwnLib
+    If comp.ComLevel < 2 And Not mCheck Then
+        For i = 0 To n - 1
+            comp.Module(i).KeepNodes                  ' (it may be made a second time, below)
+        Next
+    End If
     Set gen = New CodeGen
     If Not mOwnLib Then
         lateText = gen.GenerateEntry(comp, mainProc, diag, True)
@@ -645,21 +653,45 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             classes = 0
             For i = 0 To n - 1
                 If Not mGens(i) Is Nothing Then late = late & mGens(i).LateNames
-                If comp.ClassWanted(i) Then classes = classes + 1
+                If comp.ClassWanted(i) Then
+                    classes = classes + 1
+                    If comp.Module(i).ModuleName = "HostControl" Then hosts = True
+                End If
             Next
+            called = late
             If comp.HasPages Then late = late & comp.LookNames()
             late = late & comp.BoundNames()
             If comp.DebugBuild And comp.HasCopies Then late = late & "~*|"
             If comp.DebugBuild Then late = late & "*|"          ' the debugger may ask for every member
             ' (other programs may call every member of the program's objects; the designer those of its controls)
             If comp.ComLevel = 2 Or mLive Then late = late & "@|"
+            ' (and its ActiveX controls ask their place on the form, and the form, by name)
+            If hosts Then late = late & IIf(AnyControl(late), HostNames(), asks)
             names = late & classes
-            If late = "" Or names = lateFor Then Exit Do
+            If late = "" Or names = lateFor Then
+                If Not comp.NeedsCom Or comp.ComLevel = 2 Or mCheck Then Exit Do
+                ' something of the library that is in the program needs COM: all is made again, with it (compiler/DESIGN.md "COM")
+                comp.TakeCom
+                For i = 0 To n - 1
+                    comp.Module(i).PutBack
+                    If Not mGens(i) Is Nothing Then mGens(i).LetGo
+                    Set mGens(i) = Nothing
+                    Set mDiags(i) = New Diagnostics
+                Next
+                comp.StartWants Whole
+                Set gen = New CodeGen
+                lateText = gen.GenerateEntry(comp, mainProc, New Diagnostics, True)
+                gen.GiveWants
+                names = ""
+                hosts = False
+            End If
             lateFor = names
-            Set gen = New CodeGen
-            Set lateDiag = New Diagnostics
-            lateText = gen.GenerateLate(comp, "|" & late, lateDiag)
-            gen.GiveWants
+            If names <> "" Then
+                Set gen = New CodeGen
+                Set lateDiag = New Diagnostics
+                lateText = gen.GenerateLate(comp, "|" & late, lateDiag)
+                gen.GiveWants
+            End If
         End If
     Loop
     If mCheck Then
@@ -673,6 +705,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     End If
     If late <> "" Then
         diag.AddAll lateDiag
+        If comp.IsComponent And Not comp.OutOfProcess Then lateText = lateText & AsksText(called)
         llFiles(files) = work & PathSeparator() & "late.ll"
         WriteTextFile llFiles(files), lateText
         imports = imports & gen.Imports
@@ -771,6 +804,26 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
     End If
 End Function
 
+' The key of the project's controls: the one in the license file beside the library or the project, or beside the older component; else a new
+' one, and that file beside the library.
+Private Function LicenseKeyFor(ByVal Server As ComServer, ByVal Proj As ProjectFile, ByVal OutputPath As String, ByVal InputPath As String) As String
+    Dim there As String
+    there = WithoutEnding(OutputPath) & ".vbl"
+    LicenseKeyFor = Server.KeyIn(there, Proj.Name)
+    If LicenseKeyFor <> "" Then Exit Function
+    LicenseKeyFor = Server.KeyIn(Proj.FolderOf(InputPath) & PathSeparator() & FileNameOf(there), Proj.Name)
+    If LicenseKeyFor = "" And Proj.OlderPath <> "" Then LicenseKeyFor = Server.KeyIn(WithoutEnding(Proj.OlderPath) & ".vbl", Proj.Name)
+    If LicenseKeyFor = "" Then LicenseKeyFor = RandomLetters(32)
+    If mCheck Then Exit Function
+    Server.LicenseKey = LicenseKeyFor
+    WriteTextFile there, Server.LicenseFile(Proj.Name)
+End Function
+
+Private Function WithoutEnding(ByVal Path As String) As String
+    WithoutEnding = Path
+    If InStrRev(Path, ".") > InStrRev(Replace(Path, "/", "\"), "\") Then WithoutEnding = Left$(Path, InStrRev(Path, ".") - 1)
+End Function
+
 ' Describes the component again so that programs made for the older one, which the project names, find what they know (OldLibrary.cls).
 Private Function KeepOlder(ByVal Server As ComServer, ByVal Comp As Compilation, ByVal Proj As ProjectFile, ByVal FileName As String) As ComServer
     Dim reader As ComTypes, was As TypeLibrary, now_ As TypeLibrary, b() As Byte, n As Long, older As OldLibrary, w() As String, i As Long
@@ -796,6 +849,7 @@ Private Function KeepOlder(ByVal Server As ComServer, ByVal Comp As Compilation,
     Set KeepOlder = New ComServer
     KeepOlder.HasMain = Server.HasMain
     KeepOlder.Bitmaps = Server.Bitmaps
+    KeepOlder.LicenseKey = Server.LicenseKey
     Set KeepOlder.Older = older
     KeepOlder.Describe Comp, Proj, FileName
 End Function
@@ -862,7 +916,12 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     For i = 0 To n - 1
         If Not mods(i).FormData Is Nothing Then TakeHosts Proj, mods(i)
     Next
-    If (Proj.RefCount > 0 Or Proj.HostCount > 0 Or mFar <> "" Or Not Server Is Nothing) And Diag.Count = 0 Then AddReferences Proj, mods, n, comp, Diag, Linux, Folder, ShowIn, Whole, Server
+    If (Proj.RefCount > 0 Or Proj.HostCount > 0 Or mFar <> "" Or Not Server Is Nothing) And Diag.Count = 0 Then
+        AddReferences Proj, mods, n, comp, Diag, Linux, Folder, ShowIn, Whole, Server
+    Else
+        mUsed.Folder = Folder
+        AddTexts mUsed, mods, n
+    End If
     If Diag.Count = 0 Then comp.CheckModuleNames Diag
     If Diag.Count = 0 Then comp.CollectDeclarations Diag
     If Diag.Count = 0 And Debugging Then comp.AddDeclareCalls
@@ -1176,6 +1235,18 @@ Private Sub TakeCopies(ByVal Proj As ProjectFile, ByVal Root As String, ByVal Li
     Next
 End Sub
 
+' The program's texts: Controls.Add("Library.Class", ...).
+Private Sub AddTexts(ByVal To1 As ComTypes, ByRef Mods() As SourceModule, ByVal Count As Long)
+    Dim i As Long, k As Long
+    For i = 0 To Count - 1
+        If Not Mods(i).IsLibrary Then
+            For k = 0 To Mods(i).TokCount - 1
+                If Mods(i).TokKind(k) = TK_STRING Then To1.AddText Mods(i).TokText(k)
+            Next
+        End If
+    Next
+End Sub
+
 ' Reads the type libraries of the project's Reference= lines and adds what the program uses of them to Comp as modules (ComTypes).
 ' ShowIn: a file that gets the source that was made for them.
 Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModule, ByVal Count As Long, ByVal Comp As Compilation, ByVal Diag As Diagnostics, _
@@ -1197,13 +1268,11 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
         ct.AddOwn Server
     End If
     If ct.Problems <> "" Then Say Left$(ct.Problems, Len(ct.Problems) - 1)
+    AddTexts ct, Mods, Count
     For i = 0 To Count - 1
         If Not Mods(i).IsLibrary Then
             For k = 0 To Mods(i).TokCount - 1
-                If Mods(i).TokKind(k) = TK_STRING Then
-                    ' (Controls.Add("Library.Class", ...))
-                    If ct.HasHosts Then ct.AddText Mods(i).TokText(k)
-                ElseIf Mods(i).TokKind(k) = TK_IDENT Then
+                If Mods(i).TokKind(k) = TK_IDENT Then
                     ct.AddName Mods(i).TokText(k)
                     If k + 3 < Mods(i).TokCount Then
                         If LCase$(Mods(i).TokText(k)) = "implements" Then ct.AddImplements Mods(i).TokText(IIf(Mods(i).TokText(k + 2) = ".", k + 3, k + 1))
@@ -1212,7 +1281,9 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
             Next
         End If
     Next
+    ct.Problems = ""
     ct.Generate
+    If ct.Problems <> "" And Server Is Nothing Then Say Left$(ct.Problems, Len(ct.Problems) - 1)
     Set mUsed = ct
     For i = 0 To ct.Count - 1
         Set sm = ct.NewModule(i)
@@ -1225,6 +1296,43 @@ Private Sub AddReferences(ByVal Proj As ProjectFile, ByRef Mods() As SourceModul
     Next
     If ShowIn <> "" Then WriteTextFile ShowIn, all
 End Sub
+
+' Controls.Add makes a control in the program that is not known here (CodeGen.NoteProgID). Late: the names called late, "name|name|".
+Private Function AnyControl(ByVal Late As String) As Boolean
+    Dim p() As String, i As Long, id As String
+    p = Split(Late, "|")
+    For i = 0 To UBound(p)
+        If Left$(p(i), 1) = ANY_CONTROL Then
+            id = Mid$(p(i), 2)
+            If id = "" Or mUsed Is Nothing Then AnyControl = True: Exit Function
+            If mUsed.ControlFile(mUsed.TextLike(id)) = "" Then AnyControl = True: Exit Function
+        End If
+    Next
+End Function
+
+' What an ActiveX control may ask by name through Extender and Parent, when its library does not say what it asks (ComTypes.HostAsks).
+Private Function HostNames() As String
+    HostNames = "name|parent|container|object|left|top|width|height|visible|enabled|index|tag|tooltiptext|tabindex|tabstop|helpcontextid|" & _
+        "whatsthishelpid|default|cancel|align|causesvalidation|move|setfocus|zorder|dragmode|dragicon|drag|" & _
+        "controls|count|item|hwnd|hdc|caption|icon|activecontrol|windowstate|mousepointer|backcolor|forecolor|font|refresh|show|hide|" & _
+        "scalemode|scaleleft|scaletop|scalewidth|scaleheight|scalex|scaley|"
+End Function
+
+' What the component's own code calls by name, for the programs that use it (ComTypes.AsksOf): a constant in late.ll that the linker keeps.
+Private Function AsksText(ByVal Names As String) As String
+    Dim p() As String, i As Long, s As String, list As String
+    p = Split(Names, "|")
+    s = "|"
+    For i = 0 To UBound(p) - 1
+        If p(i) <> "" And (p(i) = "*" Or InStr(p(i), STD_MARK) = 0) Then If InStr(s, "|" & p(i) & "|") = 0 Then s = s & p(i) & "|"
+    Next
+    s = ASKS_MARK & s
+    For i = 1 To Len(s)
+        list = list & "i16 " & AscW(Mid$(s, i, 1)) & ", "
+    Next
+    AsksText = "@ube.asks = constant [" & (Len(s) + 1) & " x i16] [" & list & "i16 0], align 2" & vbLf & _
+        "@llvm.used = appending global [1 x ptr] [ptr @ube.asks], section ""llvm.metadata""" & vbLf
+End Function
 
 ' The Object= lines of the form Form, and the ActiveX controls on it.
 Private Sub TakeHosts(ByVal Proj As ProjectFile, ByVal Form As SourceModule)

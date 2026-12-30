@@ -35,7 +35,8 @@ Public Sub Item(ByVal i As Long, R() As Long)
     For k = 0 To 3: R(k) = mR(i * 4 + k): Next
 End Sub
 
-Private Sub Append(ByVal X1 As Long, ByVal Y1 As Long, ByVal X2 As Long, ByVal Y2 As Long)
+' (for one that overlaps nothing that is there)
+Public Sub Append(ByVal X1 As Long, ByVal Y1 As Long, ByVal X2 As Long, ByVal Y2 As Long)
     Dim k As Long
     If X1 >= X2 Or Y1 >= Y2 Then Exit Sub
     k = mCount * 4
@@ -92,6 +93,13 @@ Public Sub Keep(ByVal X1 As Long, ByVal Y1 As Long, ByVal X2 As Long, ByVal Y2 A
     Next
     mCount = n
 End Sub
+
+Public Function Has(ByVal X As Long, ByVal Y As Long) As Boolean
+    Dim k As Long
+    For k = 0 To mCount * 4 - 1 Step 4
+        If X >= mR(k) Then If Y >= mR(k + 1) Then If X < mR(k + 2) Then If Y < mR(k + 3) Then Has = True: Exit Function
+    Next
+End Function
 
 Public Sub KeepList(ByVal Other As RectList)
     Dim was As RectList, a(0 To 3) As Long, b(0 To 3) As Long, i As Long, j As Long

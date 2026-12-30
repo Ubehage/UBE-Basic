@@ -1,0 +1,5 @@
+Type=Exe
+Module=TwiceMain; Twice.bas
+Form=Rack.frm
+Startup="Sub Main"
+Name="Twice"

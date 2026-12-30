@@ -135,6 +135,25 @@ Public Sub EndProcess(ByVal ExitCode As Long)
     CExit ExitCode
 End Sub
 
+' The license key of the control with that CLSID, as the control itself gives it: only Windows has such.
+Public Function LicenseKeyOf(ByVal Clsid As String) As String
+End Function
+
+' Count letters from a to p that nobody can foretell.
+Public Function RandomLetters(ByVal Count As Long) As String
+    Dim p() As Byte, b() As Byte, fd As Long, i As Long, n As LongLong
+    Utf8Z "/dev/urandom", p
+    fd = COpen(VarPtr(p(0)), O_RDONLY, 0)
+    If fd < 0 Then Err.Raise 53
+    ReDim b(0 To Count - 1)
+    n = CRead(fd, VarPtr(b(0)), Count)
+    fd = CClose(fd)
+    If n <> Count Then Err.Raise 51
+    For i = 0 To Count - 1
+        RandomLetters = RandomLetters & Chr$(97 + (b(i) And 15))
+    Next
+End Function
+
 ' Linux has no registry.
 Public Function RegistryText(ByVal Path As String) As String
 End Function

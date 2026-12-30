@@ -229,6 +229,7 @@ End Function
 ' The component File ("name.dll", as on Windows, is name.so here): beside the program, whatever the case of the letters, else where the
 ' system keeps its libraries. 0: there is none.
 Public Function OleOpen(ByVal File As String) As LongLong
+    If [@Others](0) Then Exit Function
     Dim folder As String, nm As String, list As LongLong, attr As Long, k As Long, found As String, share As LongLong
     If InStr(File, "/") > 0 Then Exit Function
     Select Case LCase$(Right$(File, 4))
@@ -286,7 +287,11 @@ Public Function OleComputer() As String
     If gethostname(VarPtr(b(0)), 255) = 0 Then OleComputer = Utf16Of(VarPtr(b(0)))
 End Function
 
-Public Function SysLicense(ByVal Class As String, ByRef Key As String) As Boolean
+Public Function OleFactory(ByVal Clsid As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
+    OleFactory = NOT_KNOWN
+End Function
+
+Public Function OleLicense(ByVal Id As String) As String
 End Function
 
 ' ---------------------------------------------------------------- errors
@@ -436,6 +441,10 @@ Public Sub OleShare(ByVal Place As LongLong)
 End Sub
 
 ' ---------------------------------------------------------------- what an ActiveX control on a form needs: there are only those that UBE makes
+
+' Whether a drawing context of one module can be used by another (ActiveX controls without a window): here each has its own, and they share pixels.
+Public Function OleDcShared() As Boolean
+End Function
 
 Public Sub OleWindows()
 End Sub

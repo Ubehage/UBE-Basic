@@ -43,6 +43,17 @@ Private Function FarControl(ByVal ProgID As String) As Control
     Set FarControl = c
 End Function
 
+' For Licenses.Add: the program was compiled with the control's license key.
+Public Function KeyIsInProgram(ByVal ProgID As String) As Boolean
+    Dim c As Control, h As HostControl
+    Set c = OwnControl("@" & LCase$(ProgID))
+    If c Is Nothing Then Set c = FarControl(ProgID)
+    If c Is Nothing Then Exit Function
+    If Not TypeOf c Is HostControl Then Exit Function
+    Set h = c
+    KeyIsInProgram = h.HasKey()
+End Function
+
 Private Function OwnControl(ByVal Name As String) As Control
     ObjFromProgram Name, VarPtr(OwnControl)
 End Function

@@ -225,7 +225,7 @@ Private mSeenSlot() As Boolean
 Private mSeenModule() As Boolean
 Private mSeenClass() As Boolean
 Private mSeenNamed() As Boolean
-Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4, WANT_NAMED As Long = 5
+Private Const WANT_PROC As Long = 1, WANT_CLASS As Long = 2, WANT_MODULE As Long = 3, WANT_SLOT As Long = 4, WANT_NAMED As Long = 5, WANT_COM As Long = 6
 
 ' ================================================================ what is used (compiler/DESIGN.md "Only what is used")
 
@@ -2744,6 +2744,7 @@ Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args A
     written = Name
     Name = LCase$(Name)
     NoteLate IIfS(Name = "", ".", Name)
+    If Name = "add" And Args <> 0 Then If m.NextNode(Args) <> 0 Then NoteProgID m.A(Args)
     ' (the name with the mark finds the project's copy where the class has one, else the same member: WriteLateTable)
     If c.HasCopies Then If c.CopiedName(Name) Then If FromProgram() Then mark = STD_MARK: NoteLate Name & mark
     list = LateArgs(Args, n, names, nn)
@@ -2767,10 +2768,26 @@ Private Function GenLate(ByVal Obj As String, ByVal Name As String, ByVal Args A
     mFixBack = fixSaved
 End Function
 
+' Controls.Add gets the ProgID Node: when it is not known here, any ActiveX control may come and call what it likes by name (Driver.HostNames).
+' (Of a constant one the Driver looks whether its file tells what it asks: ComTypes.HostAsks.)
+Private Sub NoteProgID(ByVal Node As Long)
+    Dim v As String, ty As Long, k As Long
+    If Node = 0 Then Exit Sub
+    If Not ConstValue(m, Whole(Node), v, ty, 0) Then v = ""
+    v = LCase$(v)
+    If Left$(v, 3) = "vb." Then Exit Sub
+    If v <> "" Then
+        k = c.FindClass(Mid$(v, InStr(v, ".") + 1), mIdx)
+        If k >= 0 Then If c.IsControlClass(k) Or c.InnerOf(k) >= 0 Then Exit Sub          ' the program's own
+    End If
+    NoteLate ANY_CONTROL & v
+End Sub
+
 ' The program calls CallByName: with a text as the name only that member can be meant.
 Private Sub NoteByName(ByVal Node As Long)
     Node = Whole(Node)
     If m.Kind(Node) = ND_STR Then NoteLate IIfS(m.Text(Node) = "", ".", LCase$(m.Text(Node))) Else NoteLate "*"
+    If m.Kind(Node) = ND_STR Then If LCase$(m.Text(Node)) = "add" Then NoteLate ANY_CONTROL
     If c.HasCopies Then
         If m.Kind(Node) <> ND_STR Then
             NoteLate STD_MARK & "*"
@@ -2963,6 +2980,7 @@ Private Function LateUse(ByVal K As Long, ByVal j As Long) As String
     Else
         flags = 4
     End If
+    If m.IsLibrary Then flags = flags Or 8
     mStrCount = mStrCount + 1
     If n > 0 Then mConsts.AppendLine "@late.p." & mStrCount & " = internal constant [" & n & " x ptr] [" & list & "], align 8"
     LateUse = "@late.u." & mStrCount
@@ -5386,6 +5404,10 @@ Private Function GenCondition(ByVal Node As Long) As String
     GenCondition = t
 End Function
 
+Private Function IsForeignTest(ByVal Node As Long) As Boolean
+    If m.Kind(Node) = ND_INDEX Then IsForeignTest = (LCase$(m.Text(m.A(Node))) = "objforeign")
+End Function
+
 Private Sub GenIf(ByVal Node As Long)
     Dim cond As String, lThen As String, lElse As String, lEnd As String, hasElse As Boolean, k As Long, lastLine As String
     If m.IsLibrary And m.Kind(m.A(Node)) = ND_INDEX Then
@@ -5396,6 +5418,12 @@ Private Sub GenIf(ByVal Node As Long)
             If c.EventHandled(m.Text(m.A(k)), m.Text(m.A(m.NextNode(k)))) Then GenBlock m.B(Node) Else GenBlock m.C(Node)
             Exit Sub
         End If
+    End If
+    If m.IsLibrary And c.ComLevel = 0 Then
+        ' (no object is of another program: neither is what would only be done with one)
+        k = m.A(Node)
+        If IsForeignTest(k) Then GenBlock m.C(Node): Exit Sub
+        If m.Kind(k) = ND_UNARY Then If LCase$(m.Text(k)) = "not" And IsForeignTest(m.A(k)) Then GenBlock m.B(Node): Exit Sub
     End If
     lThen = NewLabel(): lElse = NewLabel(): lEnd = NewLabel()
     hasElse = (m.C(Node) <> 0)
@@ -6685,6 +6713,7 @@ Private Function GenCall(ByVal Pi As Long, ByVal Args As Long, ByVal Node As Lon
     If ValueNode <> 0 Then extra = 1
     If Not MatchArgs(pm, pn, Args, extra, Node, ex, seq, pnode, n) Then Exit Function
     If pm.IsLibrary Then If pm.Text(pn) = "CallByName" Or pm.Text(pn) = "CallCopyByName" Then NoteByName ex(2)
+    If pm.IsLibrary Then If pm.ModuleName = "ControlList" And pm.Text(pn) = "Add" Then NoteProgID ex(1)
     If isDecl Then GenCall = GenDeclCall(Pi, pm, pn, CalleeRef, ex, seq, pnode, n, Node, ResTy, ResTemp): Exit Function
     For i = 1 To n
         ex(i) = WithoutByVal(pm, pnode(i), ex(i))
@@ -9240,6 +9269,7 @@ Private Function MemberTarget(ByVal Member As Long, ByVal P As String, ByVal K A
     nm = m.Text(Member)
     j = c.FindSlotFor(K, nm, Kind, Privileged())
     If j >= 0 Then If c.SlotFriend(K, j) And Not Privileged() Then j = -1
+    If j >= 0 Then If Not c.SlotSeen(K, j, mIdx) Then j = -1              ' (a Function of std-lib's class must not hide a control's own Property)
     If j < 0 And Kind = PK_PLAIN And WantValue Then
         j = c.FindSlotFor(K, nm, PK_GET, Privileged())
         If j >= 0 Then Kind = PK_GET
@@ -12495,6 +12525,9 @@ Private Function EvalIndex(ByVal Node As Long, ByRef Ty As Long, ByRef TempSlot 
             If Not m.FormData Is Nothing Then Ty = TY_LONGLONG: EvalIndex = PtrToInt(FrxConst(Val(m.Text(m.A(m.B(Node)))))): Exit Function
         Case "objforeign"
             If m.IsLibrary Then EvalIndex = EvalForeign(Node, Ty): Exit Function
+        Case "@others"
+            ' std-lib: this procedure gets objects of other programs
+            If m.IsLibrary Then NeedCom: Ty = TY_BOOLEAN: EvalIndex = "0": Exit Function
         Case "comcall"
             If m.IsLibrary Then EvalIndex = EvalComCall(Node, Ty): Exit Function
         End Select
@@ -13497,6 +13530,7 @@ Private Function EvalComCall(ByVal Node As Long, ByRef Ty As Long) As String
         v = Eval(m.A(a), t, ts)
         If mProcFailed Then Exit Function
         If k = 1 And v = "-1" Then fn = obj
+        If k = 1 And v = "0" And m.ModuleName <> "SysCom" Then NeedCom        ' (an object is asked for an interface: it may be the program's own)
         If k < 2 Or Not (t = TY_SINGLE Or t = TY_DOUBLE Or t = TY_DATE) Then v = Convert(v, t, TY_LONGLONG, Node): t = TY_LONGLONG
         If mProcFailed Then Exit Function
         If k = 0 Then
@@ -13516,6 +13550,11 @@ Private Function EvalComCall(ByVal Node As Long, ByRef Ty As Long) As String
     Loop
     EvalComCall = NewTmp(): Emit EvalComCall & " = call i32 " & fn & "(" & args & ")"
 End Function
+
+' What is made needs COM (compiler/DESIGN.md "COM", what a program pays).
+Private Sub NeedCom()
+    If c.ComLevel < 2 Then Want WANT_COM, mIdx
+End Sub
 
 ' AtomicAdd(Target, Value), AtomicExchange(Target, Value), AtomicCompareExchange(Target, New, Comparand)
 Private Function EvalAtomic(ByVal Node As Long, ByVal Name As String, ByRef Ty As Long) As String

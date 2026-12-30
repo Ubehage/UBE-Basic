@@ -5,6 +5,8 @@ Attribute VB_Name = "Variants"
 ' type has the type info of its elements or of itself at +16 (VariantArrays.bas).
 Option Explicit
 
+Public HostTypeName As LongLong          ' Hosts.TypeNameOf, once the program has an ActiveX control that the compiler did not know
+
 Private Const VT_EMPTY As Long = 0
 Private Const VT_NULL As Long = 1
 Private Const VT_INTEGER As Long = 2
@@ -591,7 +593,6 @@ Public Function VarTypeNumber(ByVal V As LongLong) As Long
     VarFree VarPtr(t)
 End Function
 
-' TypeName: an object gives the name of its class.
 ' Out (which holds nothing) gets the default value of the object of another program in V. False when it gives none.
 Private Function ForeignDefault(ByVal V As LongLong, ByVal Out As LongLong) As Boolean
     On Error GoTo Failed
@@ -600,6 +601,7 @@ Private Function ForeignDefault(ByVal V As LongLong, ByVal Out As LongLong) As B
 Failed:
 End Function
 
+' TypeName: an object gives the name of its class.
 Public Function VarTypeText(ByVal V As LongLong) As String
     Dim p As LongLong, n As LongLong
     If VtOf(V) = VT_OBJECT Then
@@ -610,6 +612,7 @@ Public Function VarTypeText(ByVal V As LongLong) As String
         If ObjForeign(p) Then VarTypeText = SysComTypeName(p): Exit Function
         p = p - MemLongLong(MemLongLong(p) - 8)
         VarTypeText = StrTake(StrCopy(MemLongLong(MemLongLong(MemLongLong(p) - 16))))
+        If HostTypeName <> 0 Then If VarTypeText = "HostControl" Then VarTypeText = "": n = ComCall(HostTypeName, -1, p, VarPtr(VarTypeText))
         Exit Function
     End If
     If VtOf(V) >= VT_ARRAY Then
