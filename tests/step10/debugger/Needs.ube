@@ -1,0 +1,5 @@
+Type=Exe
+Module=NeedsMain; Needs.bas
+Startup="Sub Main"
+Name="Needs"
+Console=Yes

@@ -29,9 +29,9 @@ Private Sub menu_Click()</code></pre>
 <tr><td><code>Checked</code></td><td><code>False</code></td><td><code>True</code>: a check mark is displayed before the text.</td></tr>
 <tr><td><code>Enabled</code></td><td><code>True</code></td><td><code>False</code>: the item is dimmed and cannot be selected. <code>Enabled</code> is the default member.</td></tr>
 <tr><td><code>Visible</code></td><td><code>True</code></td><td><code>False</code>: the item is not displayed. If no item of the menu bar is visible, the form has no menu bar.</td></tr>
-<tr><td><code>Shortcut</code></td><td>0</td><td>The shortcut key, which selects the item without opening the menu.</td></tr>
+<tr><td><code>Shortcut</code></td><td>0</td><td>The shortcut key, which selects the item without opening the menu. Can be set at run time, unlike in VB6.</td></tr>
 <tr><td><code>WindowList</code></td><td><code>False</code></td><td><code>True</code>: the item lists the child forms of an <a href="../forms/mdiform.html#menus">MDI form</a>. Can be set only in the form file.</td></tr>
-<tr><td><code>NegotiatePosition</code></td><td>0</td><td>The position of the item when an <a href="../forms/ole.html">OLE</a> object displays its own menu on the form. Can be set only in the form file, and code cannot read it.</td></tr>
+<tr><td><code>NegotiatePosition</code></td><td>0</td><td>The position of the item when an <a href="../forms/ole.html">OLE</a> object displays its own menu on the form. Can be set only in the form file, and code cannot read it (error 393).</td></tr>
 <tr><td><code>HelpContextID</code></td><td>0</td><td>The number of the help topic for the item. See <a href="../forms/help-members.html">Help members</a>.</td></tr>
 <tr><td><code>Name</code>, <code>Tag</code>, <code>Parent</code>, <code>Index</code></td><td></td><td>As for controls. <code>Parent</code> is the form.</td></tr>
 </tbody></table>

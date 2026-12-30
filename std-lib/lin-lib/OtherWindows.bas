@@ -31,6 +31,10 @@ Failed:
     Err.Raise number, , text
 End Sub
 
+' (The window manager gives the focus back to the window that waited.)
+Public Sub HandBack(ByVal hWnd As LongLong)
+End Sub
+
 ' The window that AppActivate would find by this title, 0 for none.
 Public Function WindowNamed(ByVal Title As String) As LongLong
     Dim list As WindowList, d As LongLong

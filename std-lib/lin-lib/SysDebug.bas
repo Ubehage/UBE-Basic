@@ -14,6 +14,14 @@ Private Declare Function getpid Lib "libc.so.6" () As Long
 Private Declare Function usleep Lib "libc.so.6" (ByVal Microseconds As Long) As Long
 Private Declare Function ErrnoAt Lib "libc.so.6" Alias "__errno_location" () As LongPtr
 
+#If EditBuild Then
+Private Declare Function mprotect Lib "libc.so.6" (ByVal Address As LongPtr, ByVal Length As LongPtr, ByVal Prot As Long) As Long
+Private Declare Function CPwrite Lib "libc.so.6" Alias "pwrite" (ByVal Fd As Long, ByVal Buffer As LongPtr, ByVal Bytes As LongPtr, ByVal Offset As LongPtr) As LongPtr
+Private Declare Function dlopen Lib "libc.so.6" (ByVal Path As LongPtr, ByVal Flags As Long) As LongPtr
+Private Declare Function dlsym Lib "libc.so.6" (ByVal Handle As LongPtr, ByVal Name As LongPtr) As LongPtr
+Private Declare Function dlclose Lib "libc.so.6" (ByVal Handle As LongPtr) As Long
+#End If
+
 Private Const AF_UNIX As Long = 1
 Private Const SOCK_STREAM_CLOEXEC As Long = &H80001
 Private Const MSG_NOSIGNAL As Long = &H4000
@@ -84,6 +92,52 @@ End Function
 ' The program stops: the debugger may take the focus from it (here every program may).
 Public Sub SysDebugYield()
 End Sub
+
+#If EditBuild Then
+' Loads a library with changed procedures: its handle, and in Table the address of its UbePatch. 0: it cannot be loaded.
+Public Function SysDebugLoad(ByVal File As String, ByRef Table As LongLong) As LongLong
+    Dim h As LongLong, n(0 To 1) As LongLong, p As LongLong, size As LongLong
+    p = Utf8Of(File, size)
+    h = dlopen(p, 2)                                    ' RTLD_NOW
+    MemFree p
+    If h = 0 Then Exit Function
+    n(0) = &H6863746150656255^                          ' "UbePatch"
+    Table = dlsym(h, VarPtr(n(0)))
+    If Table = 0 Then SysDebugUnload h Else SysDebugLoad = h
+End Function
+
+Public Sub SysDebugUnload(ByVal Handle As LongLong)
+    Dim rc As Long
+    rc = dlclose(Handle)
+End Sub
+
+' Bytes of the program's code are written over with the Count bytes at From. (Where /proc may not be written the pages are made writable;
+' a system that forbids both keeps its code.)
+Public Function SysDebugWrite(ByVal At As LongLong, ByVal From As LongLong, ByVal Count As LongLong) As Boolean
+    Dim fd As Long, n(0 To 1) As LongLong, name As String, p As LongLong, size As LongLong
+    name = "/proc/self/mem"
+    p = Utf8Of(name, size)
+    fd = COpen(p, O_RDWR_CLOEXEC, 0)
+    MemFree p
+    If fd >= 0 Then
+        SysDebugWrite = (CPwrite(fd, From, Count, At) = Count)
+        fd = CClose(fd)
+        If SysDebugWrite Then Exit Function
+    End If
+    p = At And Not 4095^
+    size = At + Count - p
+    If mprotect(p, size, 7) <> 0 Then Exit Function
+    If Count = 8 Then
+        MemLongLong(At) = MemLongLong(From)
+    ElseIf Count = 2 Then
+        MemInteger(At) = MemInteger(From)
+    Else
+        MemCopy At, From, Count
+    End If
+    fd = mprotect(p, size, 5)
+    SysDebugWrite = True
+End Function
+#End If
 
 ' A short wait of a thread while another one is stopped.
 Public Sub SysDebugWait()

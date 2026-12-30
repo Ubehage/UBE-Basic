@@ -30,7 +30,7 @@
 <tr><td><code>ScaleMode</code>, <code>Scale</code> and the other scale members, <code>CurrentX</code>, <code>CurrentY</code></td><td><a href="../forms/scale.html">Scale members</a></td></tr>
 <tr><td><code>DrawWidth</code>, <code>DrawStyle</code>, <code>DrawMode</code>, <code>FillStyle</code>, <code>FillColor</code></td><td><a href="../forms/pens-fills.html">Pen and fill properties</a></td></tr>
 <tr><td><code>Font</code> and the other font properties, <code>ForeColor</code></td><td><a href="../forms/font-properties.html">Font properties</a>, <a href="../forms/appearance.html">Colors and borders</a></td></tr>
-<tr><td><code>hDC</code></td><td><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a></td></tr>
+<tr><td><code>hDC</code></td><td><a href="../forms/autoredraw.html">AutoRedraw and ClipControls</a>. Read-only.</td></tr>
 </tbody>
 </table>
 <h3>Page setup</h3>
@@ -60,7 +60,7 @@
 <tr><td><code>TrackDefault</code></td><td>Boolean</td><td>If True (default), <code>Printer</code> changes to the new default printer when the user selects another one, but not while a document is open. Setting <code>Printer</code> to an item of <code>Printers</code> sets it to False.</td></tr>
 </tbody>
 </table>
-<p>All of these except <code>TrackDefault</code> are read-only.</p>
+<p>All of these except <code>TrackDefault</code> are read-only. An assignment through an <code>Object</code> variable raises error 383, or 382 for <code>FontCount</code>.</p>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>

@@ -1,0 +1,214 @@
+# procedures that are changed while they run; the program is made with -edit
+break Running 37
+start $prog
+# locals: the current line, a new variable, one that is taken out, one more line
+change Running.bas 32     Dim s As String, o As Counted, added As String, v As Variant
+change Running.bas 35     ' (gone)
+change Running.bas 37     Debug.Print "one, changed"; Alive; added; "."
+insert Running.bas 38     added = added & "new": Debug.Print "added "; added; o.Name
+patch $make $hereRunning.ube $prog -library $lib -edit e
+stack
+locals
+do added = "from outside "
+over
+over
+over
+locals
+clear Running 37
+# a loop in a loop: one more line in it, and once more in the next round
+break Running 46
+go
+over
+into
+remove Running.bas 38
+change Running.bas 45         total = total + i * j * 1000
+insert Running.bas 45         Debug.Print "j"; j
+patch $make $hereRunning.ube $prog -library $lib -edit e
+over
+over
+over
+value total
+change Running.bas 46         total = total + i * j
+patch $make $hereRunning.ube $prog -library $lib -edit e
+clear Running 46
+break Running 49
+go
+change Running.bas 48         Debug.Print "i now"; i; total: total = 0
+patch $make $hereRunning.ube $prog -library $lib -edit e
+stack
+clear Running 49
+# a loop with a Variant, and its line changed
+break Running 51
+go
+change Running.bas 50     For v = 1 To 5 Step 0.5
+change Running.bas 51         Debug.Print "variant "; v
+patch $make $hereRunning.ube $prog -library $lib -edit e
+go
+go
+clear Running 51
+# the loop around the line is gone: the Next that is new gives error 92
+remove Running.bas 45
+break Running 58
+go
+change Running.bas 56     For k = 1 To 3: a(k) = "b"
+patch $make $hereRunning.ube $prog -library $lib -edit e
+over
+over
+over
+clear Running 58
+# For Each over a Collection, then over an array
+break Running 61
+go
+change Running.bas 61         o.Name = o.Name & "x": Debug.Print "changed "; o.Name
+insert Running.bas 60     k = 0
+patch $make $hereRunning.ube $prog -library $lib -edit e
+over
+clear Running 61
+break Running 65
+go
+change Running.bas 65         k = k + 1: Debug.Print "changed "; x; k
+patch $make $hereRunning.ube $prog -library $lib -edit e
+go
+clear Running 65
+# With: a line in it, its first line (asks), and its first line before it runs
+break Running 74
+go
+change Running.bas 74         .Name = .Name & "!": Debug.Print "changed "; .Name
+insert Running.bas 72     Debug.Print "not now"
+patch $make $hereRunning.ube $prog -library $lib -edit e
+change Running.bas 73     With o
+patch $make $hereRunning.ube $prog -library $lib -edit e
+change Running.bas 73     With New Counted
+over
+over
+remove Running.bas 72
+patch $make $hereRunning.ube $prog -library $lib -edit e
+over
+clear Running 74
+change Running.bas 76     With New Counted
+patch $make $hereRunning.ube $prog -library $lib -edit e
+over
+over
+value .Name
+clear Running 76
+# a handler: its lines, more statements before the error, and Resume Next
+break Running 90
+go
+insert Running.bas 85     Debug.Print "a new line"
+change Running.bas 91     Debug.Print "changed error"; Err.Number; Erl
+patch $make $hereRunning.ube $prog -library $lib -edit e
+over
+over
+over
+over
+clear Running 90
+break Running 91
+go
+# the handler is gone while it runs (asks), and the line of the error too (asks)
+change Running.bas 84     On Error GoTo Other
+insert Running.bas 90 Other:
+patch $make $hereRunning.ube $prog -library $lib -edit e
+remove Running.bas 90
+change Running.bas 84     On Error GoTo Wrong
+remove Running.bas 88
+patch $make $hereRunning.ube $prog -library $lib -edit e
+insert Running.bas 88     Err.Raise 1000, , "raised"
+patch $make $hereRunning.ube $prog -library $lib -edit e
+clear Running 91
+# GoSub: one more before the place, and the one that it comes back to is gone (asks)
+break Running 103
+go
+remove Running.bas 85
+insert Running.bas 97     n = 100: GoSub First
+change Running.bas 96     Dim n As Integer
+patch $make $hereRunning.ube $prog -library $lib -edit e
+change Running.bas 96     Dim n As Long
+change Running.bas 103     n = n + 5
+patch $make $hereRunning.ube $prog -library $lib -edit e
+over
+over
+stack
+clear Running 102
+clear Running 103
+break Running 106
+go
+value n
+change Running.bas 99     ' (no GoSub: asks)
+patch $make $hereRunning.ube $prog -library $lib -edit e
+change Running.bas 99     GoSub Second
+change Running.bas 106     n = n * 2
+patch $make $hereRunning.ube $prog -library $lib -edit e
+clear Running 106
+over
+over
+over
+over
+over
+over
+# a procedure that runs four times
+break Running 116
+go
+stack
+remove Running.bas 97
+change Running.bas 115     Deep = s & "|" & N: Debug.Print "leaves"; N; o.Name; " "; more
+insert Running.bas 114     s = s & "+": more = more & N
+change Running.bas 111     Dim s As String, more As String, o As Counted
+patch $make $hereRunning.ube $prog -library $lib -edit e
+stack
+frame 2
+locals
+do more = "from the third"
+frame 0
+clear Running 116
+# the current line is deleted: what is after it. At the end of an If's part that is after the End If
+break Running 122
+go
+remove Running.bas 122
+patch $make $hereRunning.ube $prog -library $lib -edit e
+stack
+clear Running 122
+break Running 127
+over
+go
+remove Running.bas 127
+patch $make $hereRunning.ube $prog -library $lib -edit e
+stack
+clear Running 127
+over
+# one that is in the middle of a line comes to the new lines after it
+break Running 140
+go
+stack
+insert Running.bas 148         Debug.Print "first in else"
+insert Running.bas 147         Debug.Print "not this"
+patch $make $hereRunning.ube $prog -library $lib -edit e
+go
+insert Running.bas 153         Debug.Print "first in the loop"
+patch $make $hereRunning.ube $prog -library $lib -edit e
+go
+go
+insert Running.bas 161     Debug.Print "first in the handler"
+patch $make $hereRunning.ube $prog -library $lib -edit e
+stack
+clear Running 140
+# a large variable, and one more of them; and the procedure that called, in the middle of its line
+break Running 136
+go
+change Running.bas 133     Dim b As Big, c As Big
+change Running.bas 136     c = b: c.N(1) = 100: Large = 1 \ (c.N(1) - 100)
+change Running.bas 28     Debug.Print "over, and changed"; Alive; more: more = "."
+insert Running.bas 28     Dim more As String: more = "more"
+patch $make $hereRunning.ube $prog -library $lib -edit e
+clear Running 136
+stack
+# an error in the new version, mended; Stop, and the rest of its line
+go
+change Running.bas 137     c = b: c.N(1) = 100: Stop: Large = 1
+patch $make $hereRunning.ube $prog -library $lib -edit e
+stack
+next 137
+go
+change Running.bas 137     c = b: c.N(1) = 100: Stop: Large = c.N(1) + c.N(5) + Len(c.Text)
+patch $make $hereRunning.ube $prog -library $lib -edit e
+go
+end

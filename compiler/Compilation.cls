@@ -42,10 +42,18 @@ Public HasPages As Boolean             ' LookForCom: property pages can be opene
 Public DebugBytes As Long             ' the size of the debugger's map
 Private mDebugAt() As Long            ' and where the lines of each module start in it
 Public DebugBuild As Boolean           ' the option -debug: Debug.Print writes and Debug.Assert looks
+Public Edits As Boolean                ' the option -edit: its code can be changed while it runs (compiler/DESIGN.md "Changing code in break mode")
+Public Places As String                ' for that: "|number of the module:place:bytes|..." in the debugger's map
+Public Moved As String                 ' (the option -moved: lines "source file<tab>from-to>new ...") and how the lines moved since, "|number of the module=from-to>new ...|..."
+Public ThreadFrees As String           ' ",procedure,...": those that free the PerThread variables of the modules in the program (CodeGen),
+Public HadThreadFrees As String        ' and in a program that is changed those that it has
 Public ConsoleProgram As Boolean
 Public DefaultsTakeArgs As Boolean      ' a class of the program has a default member with parameters
 Public Project As ProjectFile
 Private mLooks As Boolean               ' LookForCom: the program names a font or a picture
+Private Const NEW_ABILITIES As String = "it uses COM now, and was made without it|it uses COM now, and was made without it|it gives fonts or pictures to other programs now, and was made without that|" & _
+    "it creates objects by name now, and was made without that|it opens property pages now, and was made without them|it locks objects now, and was made without that|" & _
+    "it starts threads now, and was made for one"      ' FitTo: one reason for each of Abilities
 Private mHasCom As Boolean              ' it has classes and constants of type libraries (compiler/DESIGN.md "References")
 
 Private mMod() As SourceModule
@@ -2223,7 +2231,7 @@ End Sub
 
 ' Where the lines of each module of the program are in the debugger's map (compiler/DESIGN.md "The debugger").
 Public Sub PlaceDebug()
-    Dim i As Long
+    Dim i As Long, k As Long, all As String
     ReDim mDebugAt(0 To mModCount)
     For i = 0 To mProcCount - 1
         ' (a Declare that gives an object: what its hidden procedure gives is Set)
@@ -2232,6 +2240,7 @@ Public Sub PlaceDebug()
         End If
     Next
     DebugBytes = 16
+    Places = "|"
     For i = 0 To mModCount - 1
         If Debugged(i) Then
             mDebugAt(i) = DebugBytes
@@ -2239,8 +2248,14 @@ Public Sub PlaceDebug()
             If mMod(i).CodeLines > 0 Then DebugBytes = mDebugAt(i) + mMod(i).CodeLines
             If mMod(i).IsLibrary Then DebugBytes = mDebugAt(i) + mMod(i).TokLine(mMod(i).TokCount - 1) - mMod(i).CopyAt + 1
             DebugBytes = DebugBytes + 2
+            Places = Places & i & ":" & mDebugAt(i) & ":" & (DebugBytes - mDebugAt(i)) & "|"
+            If Moved <> "" And Not mMod(i).IsLibrary Then
+                k = InStr(vbLf & Moved, vbLf & mMod(i).FileName & vbTab)
+                If k = 0 Then all = all & i & "=1-0>1|" Else all = all & i & "=" & Mid$(Moved, k + Len(mMod(i).FileName) + 1, InStr(k, Moved, vbLf) - k - Len(mMod(i).FileName) - 1) & "|"
+            End If
         End If
     Next
+    Moved = "|" & all
 End Sub
 
 Public Function DebugAt(ByVal M As Long) As Long
@@ -2297,6 +2312,8 @@ Public Sub LookForCom()
             Loop
         End If
     Next
+    ' (a Declare As Any may be added while the program runs)
+    If Edits And level = 0 Then level = 1
     ' (on Linux a Declare gets no objects of others: only UBE's components have them)
     If TargetLinux And Not (mHasCom Or IsComponent Or CreatesByName) Then level = 0
     ComLevel = level
@@ -2308,6 +2325,33 @@ Public Sub TakeCom()
     ComLevel = 2
     LooksAtStart = mLooks
 End Sub
+
+' What the program is made for, all of it: a patch must fit the program that runs (-edit).
+Public Property Get Abilities() As String
+    Abilities = ComLevel & "|" & IIf(ComAtStart, 1, 0) & "|" & IIf(LooksAtStart, 1, 0) & "|" & IIf(CreatesByName, 1, 0) & "|" & IIf(HasPages, 1, 0) & "|" & _
+        IIf(HasLocks, 1, 0) & "|" & IIf(HasThreads, 1, 0) & "|" & ThreadFrees
+End Property
+
+' The code is made for the program that runs, whose Abilities are Had: also when the changed code no longer needs one of them. The result: what
+' the changed code needs and the program does not have.
+Public Function FitTo(ByVal Had As String) As String
+    Dim h() As String, now() As String, k As Long
+    h = Split(Had, "|")
+    now = Split(Abilities, "|")
+    If UBound(h) <> UBound(now) Then FitTo = "its folder is of another compiler": Exit Function
+    HadThreadFrees = h(7)
+    For k = 6 To 0 Step -1
+        If Val(now(k)) > Val(h(k)) Then FitTo = Split(NEW_ABILITIES, "|")(k)
+    Next
+    If FitTo <> "" Then Exit Function
+    ComLevel = Val(h(0))
+    ComAtStart = (h(1) = "1")
+    LooksAtStart = (h(2) = "1")
+    CreatesByName = (h(3) = "1")
+    HasPages = (h(4) = "1")
+    HasLocks = (h(5) = "1")
+    HasThreads = (h(6) = "1")
+End Function
 
 Private Function MayGiveObject(ByVal Ty As Long) As Boolean
     If IsArrayType(Ty) Then Ty = ElemType(Ty)

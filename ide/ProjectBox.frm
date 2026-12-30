@@ -155,8 +155,16 @@ Begin VB.Form ProjectBox
          Height          =   270
          Left            =   180
          TabIndex        =   16
-         Top             =   4320
+         Top             =   4380
          Width           =   3600
+      End
+      Begin VB.CheckBox IsLicensed 
+         Caption         =   "&Require License Key"
+         Height          =   270
+         Left            =   3870
+         TabIndex        =   99
+         Top             =   4380
+         Width           =   3450
       End
       Begin VB.Frame ThreadFrame 
          Caption         =   "Threading Model"
@@ -446,18 +454,19 @@ Fault:
     Oops "Pages_Picked"
 End Sub
 
-' The threads belong to an ActiveX EXE; the lines of other projects are kept as they are.
-Private Sub ShowThreads()
+' The threads belong to an ActiveX EXE, the license key to ActiveX controls; the lines of other projects are kept as they are.
+Private Sub ShowForType()
     Dim on1 As Boolean
     on1 = (TypeList.ListIndex = 1)
     ThreadWay(0).Enabled = on1: ThreadWay(1).Enabled = on1
     ThreadText.Enabled = on1 And ThreadWay(1).Value
     ThreadLabel.Enabled = ThreadText.Enabled
+    IsLicensed.Enabled = (TypeList.ListIndex = 3)
 End Sub
 
 Private Sub TypeList_Click()
     On Error GoTo Fault
-    ShowThreads
+    ShowForType
     Exit Sub
 Fault:
     Oops "TypeList_Click"
@@ -465,7 +474,7 @@ End Sub
 
 Private Sub ThreadWay_Click(Index As Integer)
     On Error GoTo Fault
-    ShowThreads
+    ShowForType
     Exit Sub
 Fault:
     Oops "ThreadWay_Click"
@@ -540,7 +549,8 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
     IsQuiet.Value = Abs(mPlan.IsYes(Project.Setting("Unattended")))
     ThreadWay(IIf(mPlan.IsYes(Project.Setting("ThreadPerObject")), 0, 1)).Value = True
     ThreadText.Text = Project.Setting("MaxNumberOfThreads", "1")
-    ShowThreads
+    IsLicensed.Value = Abs(mPlan.IsYes(Project.Setting("RequireLicenseKey")))
+    ShowForType
     For k = 0 To 5
         InfoList.AddItem Choose(k + 1, "Comments", "Company Name", "File Description", "Legal Copyright", "Legal Trademarks", "Product Name")
         mInfo(k) = Project.Setting(InfoKey(k))
@@ -574,6 +584,10 @@ Public Function Ask(ByVal Project As ProjectDoc) As Boolean
         k = 1
         If Val(ThreadText.Text) > 1 Then If Val(ThreadText.Text) < 32767 Then k = Val(ThreadText.Text) Else k = 32767
         If ThreadWay(1).Value And k <> Val(Project.Setting("MaxNumberOfThreads", "1")) Then Project.PutSetting "MaxNumberOfThreads", CStr(k), False
+    End If
+    If TypeList.ListIndex = 3 Then
+        was = mPlan.IsYes(Project.Setting("RequireLicenseKey"))
+        If was <> (IsLicensed.Value = vbChecked) Then Project.PutSetting "RequireLicenseKey", IIf(was, "0", "-1"), False
     End If
     Project.PutSetting "HelpFile", Trim$(HelpText.Text), True
     If Trim$(HelpIdText.Text) <> Project.Setting("HelpContextID", "0") Then Project.PutSetting "HelpContextID", CStr(Val(HelpIdText.Text)), True

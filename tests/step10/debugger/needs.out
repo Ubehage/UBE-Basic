@@ -1,0 +1,23 @@
+> break NeedsMain 7
+> start $prog
+  [breakpoint] NeedsMain.Main, line 7
+> change Needs.bas 7         Dim L As New BindingCollection: Debug.Print "now"; L.Count; k
+> patch $make $hereNeeds.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: it uses COM now, and was made without it
+> change Needs.bas 7         Dim c As New Collection: SyncLock c: Debug.Print "locked"; k: End SyncLock
+> patch $make $hereNeeds.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: it locks objects now, and was made without that
+> change Needs.bas 7         Debug.Print CreateObject("Scripting.Dictionary").Count
+> patch $make $hereNeeds.ube $prog -library $lib -edit e
+  ubec: the running program cannot be changed: it uses COM now, and was made without it
+> change Needs.bas 3 Private Declare Sub CopyMem Lib "kernel32" Alias "RtlMoveMemory" (ByRef D As Any, ByRef S As Any, ByVal N As LongPtr)
+> change Needs.bas 7         CopyMem a, k, 4: Debug.Print "copied"; a; k
+> patch $make $hereNeeds.ube $prog -library $lib -edit e
+  changed
+> go
+  Debug.Print: copied 1  1 
+  [breakpoint] NeedsMain.Main, line 7
+> go
+  Debug.Print: copied 2  2 
+  [ended] exit code 0
+> end

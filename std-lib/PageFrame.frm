@@ -214,7 +214,7 @@ End Sub
 ' (Windows gives the focus to the window that waits only if it can take it at that moment; else to another program)
 Private Sub Form_Unload(Cancel As Integer)
     Dim rc As Long
-    If ProjectLive <> 0 Then If mWaiting <> 0 Then rc = Win32.EnableWindow(mWaiting, 1)
+    If ProjectLive <> 0 Then If mWaiting <> 0 Then rc = Win32.EnableWindow(mWaiting, 1): OtherWindows.HandBack mWaiting
 End Sub
 
 Private Sub cmdOK_Click()

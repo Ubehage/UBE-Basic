@@ -61,14 +61,14 @@
 <tr><td>429</td><td>ActiveX component can't create object</td><td><a href="../reference/createobject.html">CreateObject</a> or <a href="../reference/getobject.html">GetObject</a> cannot find the class. On Linux, this applies to every class that is not defined in the program.</td></tr>
 <tr><td>430</td><td>Class does not support Automation or does not support expected interface</td><td>An object of another program does not support the requested interface.</td></tr>
 <tr><td>432</td><td>File name or class name not found during Automation operation</td><td><a href="../reference/getobject.html">GetObject</a> cannot find the file or object.</td></tr>
-<tr><td>438</td><td>Object doesn't support this property or method</td><td>The object has no member with this name. For a variable of type <a href="../reference/object-type.html">Object</a>, the compiler cannot check member names.</td></tr>
+<tr><td>438</td><td>Object doesn't support this property or method</td><td>The object has no member with this name, or an object of the standard library was used in a way that the member does not support, for example an assignment to <code>Count</code> of a Collection. For a variable of type <a href="../reference/object-type.html">Object</a>, the compiler cannot check member names.</td></tr>
 <tr><td>445</td><td>Object doesn't support this action</td><td>An object of another program does not support the operation.</td></tr>
 <tr><td>446</td><td>Object doesn't support named arguments</td><td>The member does not accept <a href="../reference/named-arguments.html">named arguments</a>.</td></tr>
 <tr><td>447</td><td>Object doesn't support current locale setting</td><td>An object of another program does not support the current <a href="../about/glossary.html#regional-settings">regional settings</a>.</td></tr>
 <tr><td>448</td><td>Named argument not found</td><td>In a call through an <code>Object</code> variable, a <a href="../reference/named-arguments.html">named argument</a> does not match any parameter of the member.</td></tr>
 <tr><td>449</td><td>Argument not optional</td><td>In a call through an <code>Object</code> variable, a required argument was omitted.</td></tr>
-<tr><td>450</td><td>Wrong number of arguments or invalid property assignment</td><td>In a call through an <code>Object</code> variable, too many or too few arguments were passed.</td></tr>
-<tr><td>451</td><td>Property let procedure not defined and property get procedure did not return an object</td><td>Through an <code>Object</code> variable, a value was assigned to a read-only property, or arguments were passed to a property that does not accept them.</td></tr>
+<tr><td>450</td><td>Wrong number of arguments or invalid property assignment</td><td>In a call through an <code>Object</code> variable, too many or too few arguments were passed, or the member of a class in the program was used in the wrong way, for example a method was read as a property with <a href="../reference/callbyname.html">CallByName</a>.</td></tr>
+<tr><td>451</td><td>Property let procedure not defined and property get procedure did not return an object</td><td>Through an <code>Object</code> variable, a value was assigned to a property that has no <code>Property Let</code> in a class of the program, or arguments were passed to a property that does not accept them.</td></tr>
 <tr><td>452</td><td>Invalid ordinal</td><td>The alias in a <a href="../reference/declare.html">Declare</a> statement, such as <code>"#0"</code>, contains a number outside the range 1 to 65535.</td></tr>
 <tr><td>453</td><td>Specified DLL function not found</td><td>The library in a <a href="../reference/declare.html">Declare</a> statement does not contain a function with this name. The name is case-sensitive. The names of many Windows functions end with <code>A</code> or <code>W</code>.</td></tr>
 <tr><td>457</td><td>This key is already associated with an element of this collection</td><td>A <a href="../reference/collection.html">Collection</a> already has an item with this key. </td></tr>
@@ -93,9 +93,14 @@
 <tr><td>366</td><td>No MDI Form available to load</td><td>A form with <code>MDIChild</code> set to <code>True</code> was loaded, but the project contains no <a href="../forms/mdiform.html">MDI form</a>.</td></tr>
 <tr><td>380</td><td>Invalid property value</td><td>The value assigned to a property is not valid, or a size is negative.</td></tr>
 <tr><td>381</td><td>Invalid property array index</td><td>The index passed to a property such as <code>Selected</code> of a <a href="../forms/listbox.html">ListBox</a> does not match any item.</td></tr>
-<tr><td>383</td><td>'name' property is read-only</td><td>The property cannot be set for this control, for example the <code>Height</code> of a <a href="../forms/combobox.html">ComboBox</a>, or a <code>Text</code> that is not in the list of a ComboBox with <code>Style</code> 2.</td></tr>
+<tr><td>382</td><td>Set not supported at runtime</td><td>The property can be set only in the designer, for example <code>MultiLine</code> of a <a href="../forms/textbox.html">TextBox</a>. See <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a>.</td></tr>
+<tr><td>383</td><td>Set not supported (read-only property)</td><td>The property returns the state of the object and cannot be set, for example <code>hWnd</code> or <code>ListCount</code>. See <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a>.</td></tr>
+<tr><td>383</td><td>'name' property is read-only</td><td><code>Height</code> of a <a href="../forms/combobox.html">ComboBox</a> was set, or its <code>Text</code> was set to a string that is not in the list although <code>Style</code> is 2.</td></tr>
 <tr><td>384</td><td>A form can't be moved or sized while minimized or maximized</td><td>The position or size of a form was changed while the form was minimized or maximized.</td></tr>
+<tr><td>385</td><td>Need property array index</td><td>A property such as <code>List</code> or <code>ItemData</code> of a <a href="../forms/listbox.html">ListBox</a> was used without an index through an <code>Object</code> variable.</td></tr>
 <tr><td>387</td><td>'name' property can't be set on this control</td><td>For example, <code>Checked</code> was set for a title on the menu bar.</td></tr>
+<tr><td>393</td><td>Get not supported at runtime</td><td>The property exists only in the form file, for example <code>Left</code> of a <a href="../forms/timer-control.html">Timer</a>. See <a href="../tables/readonly-properties.html#unreadable">Properties that cannot be read</a>.</td></tr>
+<tr><td>394</td><td>Get not supported (write-only property)</td><td><code>ClientHeight</code>, <code>ClientLeft</code>, <code>ClientTop</code> or <code>ClientWidth</code> of a form was read. Use <code>ScaleWidth</code> and <code>ScaleHeight</code>.</td></tr>
 <tr><td>395</td><td>Cannot use separator bar as menu name for this control</td><td>The caption <code>-</code> was assigned to a title on the menu bar or to a menu that contains items.</td></tr>
 <tr><td>400</td><td>Form already displayed; can't show modally</td><td><code>Show vbModal</code> was called for a form that is already visible.</td></tr>
 <tr><td>401</td><td>Can't show non-modal form when modal form is displayed</td><td>A modal form is open and must be closed first.</td></tr>
@@ -133,7 +138,7 @@
 <tr><td>676</td><td>Requested data was not supplied to the DataObject during the OLESetData event.</td><td>The source of a drag operation offered a format, but its <code>OLESetData</code> procedure did not supply the data.</td></tr>
 </table>
 <h3>Messages from the Error$ function</h3>
-<p>When a form, a control or one of the objects above raises an error, <code>Err.Description</code> contains the message shown here. If you pass the number to <code>Error$</code> instead, it returns a shorter message for 380, 381, 383, 387, 460, 461, 481 and 482, and "Application-defined or object-defined error" for the other numbers in these two tables.</p>
+<p>When a form, a control or one of the objects above raises an error, <code>Err.Description</code> contains the message shown here. If you pass the number to <code>Error$</code> instead, it returns the same message for 382, 385, 393 and 394, a shorter message for 380, 381, 383, 387, 460, 461, 481 and 482, and "Application-defined or object-defined error" for the other numbers in these two tables.</p>
 </section>
 <section id="dde"><h2>DDE links</h2>
 <p>These errors are raised by the <a href="../forms/dde.html#errors">DDE members</a>, which describe the causes in detail.</p>
@@ -164,10 +169,6 @@
 <tr><td>321</td><td>Invalid file format </td></tr>
 <tr><td>322</td><td>Can't create necessary temporary file </td></tr>
 <tr><td>325</td><td>Invalid format in resource file </td></tr>
-<tr><td>382</td><td>Set not supported at runtime </td></tr>
-<tr><td>385</td><td>Need property array index </td></tr>
-<tr><td>393</td><td>Get not supported at runtime </td></tr>
-<tr><td>394</td><td>Get not supported (write-only property) </td></tr>
 <tr><td>422</td><td>Property not found </td></tr>
 <tr><td>423</td><td>Property or method not found </td></tr>
 <tr><td>440</td><td>Automation error </td></tr>

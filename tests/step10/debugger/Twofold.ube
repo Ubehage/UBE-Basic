@@ -1,0 +1,5 @@
+Type=Exe
+Module=TwoMain; Twofold.bas
+Startup="Sub Main"
+Name="Twofold"
+Console=Yes

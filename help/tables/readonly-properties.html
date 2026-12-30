@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en" data-doc-path="tables/readonly-properties.html" data-doc-root="../">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Properties that cannot be set at run time - UBE help</title><link rel="stylesheet" href="../assets/css/help.css"><script src="../assets/js/words.js" defer></script><script src="../assets/js/article.js" defer></script></head>
+<body><a class="skip-link" href="#content">Skip to content</a>
+<nav class="page-nav" aria-label="Help navigation"><a href="#overview" aria-current="location">Overview</a><a href="#details">Details</a><a href="#example">Example</a><a href="../about/contents.html" class="global">Contents</a><a href="../reference/index.html">Index</a><a href="../index.html#tables/readonly-properties.html" target="_top" class="search-link">Search</a></nav>
+<main id="content" class="article">
+<p class="breadcrumbs"><a href="../about/contents.html">Contents</a> / <a href="../tables/index.html">Tables</a></p>
+<header class="page-head"><h1>Properties that cannot be set at run time</h1><div class="metadata"><span class="badge ">Table</span></div></header>
+<p class="lede">Properties that can be set only in the designer, or only be read, with the errors that an attempt raises.</p>
+<!-- body -->
+<section id="overview">
+<p>Some properties of forms, controls and the objects <code>App</code>, <code>Screen</code> and <code>Printer</code> can be read at run time but not set, and a few cannot be read either. The tables on this page list them with the error that an attempt raises.</p>
+<p>If the compiler knows the type of the object, it reports the mistake when the program is built:</p>
+<pre class="plain"><code>Can't assign to read-only property TextBox.MultiLine</code></pre>
+<p>The errors in the tables are raised at run time, where the property is <a href="../objects/binding.html">looked up by its name</a>: through a variable of type <code>Object</code>, <code>Form</code> or <code>Control</code>, through a Variant, and with <a href="../reference/callbyname.html">CallByName</a>. The numbers are the same as in VB6.</p>
+</section>
+<section id="design"><h2>Properties set in the designer (error 382)</h2>
+<p>The values of these properties are fixed when the program is built. Set them in the designer of the IDE or in the <a href="../forms/form-files.html">form file</a>. An assignment at run time raises error 382 (Set not supported at runtime).</p>
+<table>
+<thead><tr><th>Object</th><th>Properties</th></tr></thead>
+<tbody>
+<tr><td>All controls</td><td><code>Name</code>, <code>Index</code></td></tr>
+<tr><td><a href="../forms/checkbox.html">CheckBox</a>, <a href="../forms/commandbutton.html">CommandButton</a>, <a href="../forms/optionbutton.html">OptionButton</a></td><td><code>Style</code></td></tr>
+<tr><td><a href="../forms/combobox.html">ComboBox</a></td><td><code>IntegralHeight</code>, <code>Sorted</code>, <code>Style</code></td></tr>
+<tr><td><a href="../forms/listbox.html">ListBox</a></td><td><code>IntegralHeight</code>, <code>MultiSelect</code>, <code>Sorted</code>, <code>Style</code></td></tr>
+<tr><td><a href="../forms/filelistbox.html">FileListBox</a></td><td><code>MultiSelect</code></td></tr>
+<tr><td><a href="../forms/textbox.html">TextBox</a></td><td><code>HideSelection</code>, <code>MultiLine</code>, <code>ScrollBars</code></td></tr>
+<tr><td><a href="../forms/picturebox.html">PictureBox</a></td><td><code>HasDC</code></td></tr>
+<tr><td><a href="../forms/menu.html">Menu</a></td><td><code>WindowList</code></td></tr>
+<tr><td><a href="../forms/form.html">Form</a></td><td><code>ControlBox</code>, <code>HasDC</code>, <code>MaxButton</code>, <code>MDIChild</code>, <code>MinButton</code>, <code>Moveable</code>, <code>Name</code>, <code>ShowInTaskbar</code>, <code>StartUpPosition</code>, <code>WhatsThisButton</code>, <code>WhatsThisHelp</code></td></tr>
+<tr><td><a href="../forms/mdiform.html">MDIForm</a></td><td><code>Moveable</code>, <code>Name</code>, <code>ScrollBars</code>, <code>StartUpPosition</code>, <code>WhatsThisHelp</code></td></tr>
+</tbody>
+</table>
+<p>The following properties also raise error 382, although their values come from the system, the project or the running program:</p>
+<table>
+<thead><tr><th>Object</th><th>Properties</th></tr></thead>
+<tbody>
+<tr><td><a href="../reference/app.html">App</a></td><td><code>EXEName</code>, <code>LogMode</code>, <code>LogPath</code>, <code>Path</code>, <code>PrevInstance</code>, <code>RetainedProject</code>, <code>StartMode</code>, <code>ThreadID</code>, <code>UnattendedApp</code></td></tr>
+<tr><td><a href="../forms/screen.html">Screen</a></td><td><code>ActiveControl</code>, <code>ActiveForm</code>, <code>FontCount</code>, <code>Height</code>, <code>Width</code></td></tr>
+<tr><td><a href="../forms/printer.html">Printer</a></td><td><code>FontCount</code></td></tr>
+</tbody>
+</table>
+</section>
+<section id="readonly"><h2>Read-only properties (error 383)</h2>
+<p>These properties return the state of the object. An assignment raises error 383 (Set not supported (read-only property)).</p>
+<table>
+<thead><tr><th>Object</th><th>Properties</th></tr></thead>
+<tbody>
+<tr><td>Forms, and all controls with a window</td><td><code>hWnd</code></td></tr>
+<tr><td>ComboBox</td><td><code>Height</code>, <code>ListCount</code>, <code>NewIndex</code></td></tr>
+<tr><td>ListBox</td><td><code>ListCount</code>, <code>NewIndex</code>, <code>SelCount</code></td></tr>
+<tr><td><a href="../forms/dirlistbox.html">DirListBox</a>, FileListBox</td><td><code>ListCount</code></td></tr>
+<tr><td><a href="../forms/drivelistbox.html">DriveListBox</a></td><td><code>Height</code>, <code>ListCount</code></td></tr>
+<tr><td>Form</td><td><code>Count</code>, <code>hDC</code>, <code>Image</code></td></tr>
+<tr><td>MDIForm</td><td><code>Count</code>, <code>NegotiateToolbars</code>, <code>ScaleHeight</code>, <code>ScaleWidth</code></td></tr>
+<tr><td>PictureBox</td><td><code>hDC</code>, <code>Image</code></td></tr>
+<tr><td><a href="../forms/data.html">Data</a></td><td><code>EditMode</code></td></tr>
+<tr><td><a href="../forms/ole.html">OLE</a></td><td><code>LpOleObject</code>, <code>ObjectAcceptFormatsCount</code>, <code>ObjectGetFormatsCount</code>, <code>ObjectVerbsCount</code>, <code>OLEType</code>, <code>PasteOK</code></td></tr>
+<tr><td>App</td><td><code>Comments</code>, <code>CompanyName</code>, <code>FileDescription</code>, <code>hInstance</code>, <code>LegalCopyright</code>, <code>LegalTrademarks</code>, <code>Major</code>, <code>Minor</code>, <code>NonModalAllowed</code>, <code>ProcessorCount</code>, <code>ProductName</code>, <code>Revision</code></td></tr>
+<tr><td>Screen</td><td><code>TwipsPerPixelX</code>, <code>TwipsPerPixelY</code></td></tr>
+<tr><td>Printer</td><td><code>DeviceName</code>, <code>DriverName</code>, <code>hDC</code>, <code>Page</code>, <code>Port</code>, <code>TwipsPerPixelX</code>, <code>TwipsPerPixelY</code></td></tr>
+</tbody>
+</table>
+</section>
+<section id="unreadable"><h2>Properties that cannot be read (errors 393 and 394)</h2>
+<p>These properties exist only in the form file. A program can neither read nor set them. The compiler reports, for example, <code>Timer has no Property Get Left</code> or <code>FMain has no member ClientHeight</code>. The messages are "Get not supported at runtime" (393) and "Get not supported (write-only property)" (394).</p>
+<table>
+<thead><tr><th>Object</th><th>Properties</th><th>Error when read</th><th>Error when set</th></tr></thead>
+<tbody>
+<tr><td><a href="../forms/timer-control.html">Timer</a></td><td><code>Left</code>, <code>Top</code></td><td>393</td><td>382</td></tr>
+<tr><td>Data, PictureBox</td><td><code>Negotiate</code></td><td>393</td><td>382</td></tr>
+<tr><td>Menu</td><td><code>NegotiatePosition</code></td><td>393</td><td>382</td></tr>
+<tr><td>Form</td><td><code>NegotiateMenus</code></td><td>393</td><td>382</td></tr>
+<tr><td>Form, MDIForm</td><td><code>ClientHeight</code>, <code>ClientLeft</code>, <code>ClientTop</code>, <code>ClientWidth</code></td><td>394</td><td>383</td></tr>
+</tbody>
+</table>
+</section>
+<section id="index"><h2>Properties that require an index (error 385)</h2>
+<p>If one of these properties is used without an index, error 385 (Need property array index) is raised. The compiler reports <code>the argument Index of ItemData is missing</code>.</p>
+<ul>
+<li>ComboBox, ListBox and the file controls: <code>List</code>, <code>ItemData</code>, <code>Selected</code></li>
+<li>Screen and Printer: <code>Fonts</code></li>
+<li>OLE: <code>ObjectAcceptFormats</code>, <code>ObjectGetFormats</code>, <code>ObjectVerbFlags</code>, <code>ObjectVerbs</code></li>
+</ul>
+</section>
+<section id="details"><h2>Details</h2>
+<ul>
+<li>The new value is converted first. If it does not have the type of the property, error 13 (Type mismatch) is raised, not 382 or 383.</li>
+<li>If a read-only property returns an object, an assignment without <code>Set</code> applies to the <a href="../objects/default-members.html">default member</a> of this object: <code>o.Font = "Arial"</code> sets <code>o.Font.Name</code>.</li>
+<li><code>Set</code> with a read-only property that returns an object raises error 383: <code>Image</code>, <code>Parent</code>, and <code>ActiveControl</code>, <code>ActiveForm</code> and <code>Controls</code> of a form. For <code>ActiveControl</code> and <code>ActiveForm</code> of <code>Screen</code>, the error is 382.</li>
+<li>A property of a class in your program that has no <code>Property Let</code> raises error 451 instead. See <a href="../objects/binding.html#errors">Early and late binding</a>.</li>
+<li>In UBE, <code>LinkMode</code> of a form and <code>Shortcut</code> of a menu item can be set at run time. In VB6, both raise error 382.</li>
+</ul>
+</section>
+<section id="example"><h2>Example</h2>
+<p>This program tries to set several properties of <a href="../reference/app.html">App</a> by their names.</p>
+<p class="file-name">Main.bas</p>
+<pre data-example="main"><code>Option Console
+Option Explicit
+
+Sub Main()
+    Dim Info As Object
+
+    Console.Show
+    Try App, "Title", "Stock list"
+    Try App, "Path", "C:\Data"
+    Try App, "Major", 2
+    Try App, "Major", "two"
+    Try App, "Owner", "Ann"
+
+    On Error Resume Next
+    Set Info = App
+    Info.EXEName = "stock"
+    Console.WriteLine "EXEName: " &amp; Err.Number
+End Sub
+
+Sub Try(ByVal Target As Object, Member As String, _
+        ByVal Value As Variant)
+    On Error Resume Next
+    CallByName Target, Member, VbLet, Value
+    Select Case Err.Number
+    Case 0: Console.WriteLine Member &amp; " is set"
+    Case 382, 383: Console.WriteLine Member &amp; " cannot be set: " &amp; _
+        Err.Number &amp; ", " &amp; Err.Description
+    Case Else: Console.WriteLine Member &amp; ": " &amp; _
+        Err.Number &amp; ", " &amp; Err.Description
+    End Select
+End Sub</code></pre>
+<h3>Output</h3>
+<pre class="output" data-output="main"><code>Title is set
+Path cannot be set: 382, Set not supported at runtime
+Major cannot be set: 383, Set not supported (read-only property)
+Major: 13, Type mismatch
+Owner: 438, Object doesn't support this property or method
+EXEName: 382</code></pre>
+</section>
+<section id="see-also"><h2>See also</h2><div class="related"><a href="../tables/error-numbers.html">Error numbers</a><a href="../objects/binding.html">Early and late binding</a><a href="../reference/callbyname.html">CallByName</a><a href="../forms/form-files.html">Form files and form classes</a></div></section>
+<!-- /body -->
+<nav class="article-nav" aria-label="Previous and next page"><a href="../tables/colors.html">&larr; Colors</a><a class="next" href="../tables/limits.html">Limits &rarr;</a></nav>
+<footer class="article-footer">UBE help</footer>
+</main></body></html>

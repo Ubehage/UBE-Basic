@@ -1,0 +1,58 @@
+# code that is changed in break mode; the program is made with -edit
+start $prog
+patch $make $hereChanges.ube $prog -library $lib -edit e
+# a module's procedure, one that the C library calls by its address, and one of a class
+change Changes.bas 46     Number = N + calls * 100
+change Changes.bas 38     Compare = Sgn(A - B) * Downwards
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+change ChangeMe.cls 20     Half = N * 1000
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+# strings, a large frame, functions of the library that the procedure did not use
+change Changes.bas 53     Longer = Longer & big(N) & UCase$(mText) & "-" & Len(mText) & "-"
+change Changes.bas 52     Longer = "longer "
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+# again, and back to what it was
+change Changes.bas 46     Number = -calls
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+change Changes.bas 46     Number = N + calls
+change Changes.bas 38     Compare = Sgn(A - B) * Upwards
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+# an error in the changed line, and mended
+change Changes.bas 46     Number = N + 1 \ (calls - calls)
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+stack
+value calls
+value N
+change Changes.bas 46     Number = N + 7
+patch $make $hereChanges.ube $prog -library $lib -edit e
+next 47
+go
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+# what needs a new start
+change Changes.bas 16 Private mList(1 To 4) As Long
+patch $make $hereChanges.ube $prog -library $lib -edit e
+change Changes.bas 16 Private mList(1 To 3) As Long
+change Changes.bas 22     order = Address(AddressOf Compare) + 0
+patch $make $hereChanges.ube $prog -library $lib -edit e
+change Changes.bas 22     order = Address(AddressOf Compare)
+change Changes.bas 41 Function Number(ByVal N As Integer) As Long
+patch $make $hereChanges.ube $prog -library $lib -edit e
+change Changes.bas 41 Function Number(ByVal N As Long) As Long
+change ChangeMe.cls 12 Private mAsked As Double
+patch $make $hereChanges.ube $prog -library $lib -edit e
+change ChangeMe.cls 12 Private mAsked As Long
+change Changes.bas 46     Number = N + 
+patch $make $hereChanges.ube $prog -library $lib -edit e
+change Changes.bas 46     Number = Len(StrReverse(CStr(N)))
+patch $make $hereChanges.ube $prog -library $lib -edit e
+change Changes.bas 46     Number = -N
+patch $make $hereChanges.ube $prog -library $lib -edit e
+go
+end

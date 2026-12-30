@@ -99,6 +99,13 @@ Private Function WindowFound(ByVal hWnd As LongPtr, ByVal At As LongPtr) As Long
     WindowFound = 1
 End Function
 
+' Another program's window gets the focus when this program closes the one that has it. (Windows gives it to the owner by itself, but not
+' once the help of HtmlHelp was open: that leaves hidden windows in this process.)
+Public Sub HandBack(ByVal hWnd As LongLong)
+    Dim rc As Long
+    If ProcessOf(GetForegroundWindow()) = GetCurrentProcessId() Then rc = SetForegroundWindow(hWnd)
+End Sub
+
 Private Function TitleOf(ByVal hWnd As LongLong) As String
     Dim n As LongLong, s As LongLong
     n = GetWindowTextLengthW(hWnd)

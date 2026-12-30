@@ -2543,6 +2543,74 @@ goes on. While an expression is worked out nothing stops in the other processes 
 **What it does not do yet:** `If`, `For` and `Do` on a line of the Immediate window; `Printer` there; `New` of a referenced component's class; a Declare with a ParamArray; an ActiveX EXE that is
 not beside the program, and other programs it starts, are not followed.
 
+### Changing code in break mode
+
+(The plan with all its stages is in `ide/DESIGN.md`; this is what is built.) `-edit folder` makes a debug build whose code can be changed while it is
+stopped. Nothing of it is in a normal build, nor in one with only `-debug`: both are byte for byte what they were. `-patch addresses`, with the same command
+line, compiles the changed sources and makes a library with only the procedures that differ; the debugger has the program load it.
+
+**The folder.** `0/` keeps the LLVM text of every module of the program, its resources, the linker's map (`program.map`) and what is free of the
+debugger's map (`places.txt`). `n/` is the same for patch n, with `patch.dll` or `patch.so`. The addresses, with a comma between, say where the program lies
+(`dbg.program`) and each patch that it took (`UbePatch`); their number tells which texts are the newest.
+
+**In the program** (only with `-edit`):
+
+- The procedures of its own modules and all module variables, std-lib's too, are visible outside their object file. So LLVM may not assume what a variable
+  holds, and all are in the map.
+- Each of its procedures begins with two bytes that do nothing and has 16 free bytes before it (LLVM's `patchable-function`).
+- Equal procedures are not folded into one (`/opt:noicf`; `ld.lld` does not do it).
+- The debugger's map is 4 MB larger than the lines need. (It is shared memory: what is not used costs nothing.)
+- The table of each procedure says where its lines are in the map, and that of a module lists its procedures.
+
+**What has changed** (`compiler/PatchMaker.bas`). The texts are compared, definition by definition: all that decides what the program does is in them, so nothing
+can be overlooked. Two definitions are the same when they differ only in running numbers (`%t17`, `@str.4`), each kind moved by the same amount, and what a
+numbered constant holds is the same; and in the place of a line in the map (CodeGen marks it with `;@`). A procedure of the project's own that differs goes
+into the patch. **Any other difference is refused with its reason** (exit code 4): a class's table, a procedure of the library, a resource. The debugger's
+tables tell what the code does not show: a variable, a Type or a procedure that is in both must be declared alike, and a class must have the same variables.
+
+**What is new** (a procedure, variable, constant, Static, Type or Declare; a procedure of std-lib that the program did not have) needs no check: only new code knows
+it. It goes into the patch when something refers to it, and later patches find it there by its address. A variable that was taken out and is there again is a new one.
+
+**The patch** has the changed and new procedures, their tables for the debugger, and the constants and private helpers they use. All else is written as its
+address, a number, so it may lie anywhere. A private helper is not used by address, but by a table: LLVM may have given it other parameters. Only functions of the
+system that the program did not call are imported.
+
+**Lines.** A procedure whose code is as before goes on looking at the same bytes of the debugger's map, whatever its lines are now. The patch has its new table,
+and `DebugTalk` writes that over the old one, with a list of where each statement's byte is. A changed procedure gets bytes that nobody used: the
+patch takes them from the free part of the map. The tables of the changed modules are written over the old ones too, so the Immediate window knows the new names.
+The answer to `patch` tells the debugger where the program stands now, and for each line of these modules where its bytes are; breakpoints are set there.
+
+**In the program, at a stop** (`DebugTalk.Patched`): it loads the library, asks for each old procedure that is on a thread's call stack whether it can go on in the new
+version (below), and only when all can, writes the jump into the free bytes, then the two bytes at the entry in one write. Whoever has the address of a procedure, AddressOf, an event or a class, gets
+the new version. A second change leads from the same first entry to the newest one. The commands of the conversation are `base` (where `dbg.program` is) and `patch file`.
+
+**A procedure that is running** goes on in its new version, with its variables. The patch has two versions of its code: the usual one, and a *form*, a function
+`form(table, old frame, result)`, which uses the variables of the old frame where they lie and starts at a given statement, as Set Next Statement does. The old
+version calls the form (block `dbg.over`) and then leaves through its own exit, which releases what is in the frame.
+
+- *Where it goes on.* The IDE says how the lines moved: `-moved file`, a line for each changed file, `path<tab>from-to>new ...` (a `to` of 0: to the end of the
+  file; a file that is not named has not moved). The compiler makes from it, for each statement of the old version, the statement where the new one goes on
+  (`PatchMaker.StatementMap`). A changed line runs with its new text; for a deleted one the next statement counts, or the end of the procedure. Without `-moved` a changed procedure that is running asks.
+- *When.* The procedure that stopped changes over at once. A caller is in the middle of a line: it ends that line in the old code, and its next statement
+  changes over. For that its bytes in the debugger's map are set, so there is no new test in the code. Lines that were added right after the caller's line are run as well.
+  The same goes for the procedures of other threads: each thread changes over its own frames, the one that takes the patch only reads them.
+- *Variables* are matched by name. A new one starts at zero, one that was taken out is released when the procedure ends. The frame is as large as the old version made it, so new
+  variables lie in the form's own frame, to which the old one points (`+64`; the variables begin at `+72`).
+- *Hidden variables* (`DebugKeep`): the limit, step and "started" mark of For, the place in a For Each, the object of With, the lock of SyncLock, the active handler and the statement of its error,
+  the returns of GoSub. With `-edit` they are in the frame too, after the named ones. The form takes them from the matching block of the old version. A loop
+  around the current line that has no counterpart goes on; its Next gives error 92, as after a GoTo into a loop.
+- *Several changes* while it runs: each form has a frame of its own that points to the one before; `DebugVars` finds a variable in all of them.
+- *Refused with its reason*: a variable, parameter or result of another type; other parameters; a With or SyncLock around the current line that was changed, taken
+  out or added; a handler or the place of a GoSub that is active and is no longer there.
+- *A known limit:* a procedure of another thread or a caller that stands at the end of the Then part of an If does not run lines that were added at the end of that part.
+
+**What the program was made for** (`Compilation.Abilities`, kept in `0/abilities.txt`): COM, objects made by name, property pages, locks, threads, and the PerThread
+variables that a thread releases when it ends. A patch is made for the same (`FitTo`), also when the changed code no longer needs one of them; so a program whose code was made
+twice for COM gets a patch that is made once. When the changed code needs one that the program does not have, it is refused with that reason. A build with
+`-edit` for Windows always expects that a variable may hold an object of another program (`ComLevel` 1), so that a Declare `As Any` can be added.
+
+**Not yet**: a new variable in a class, a new module. They are refused.
+
 ## The standard library
 
 Everything above the building blocks is UBE code in `../std-lib/` (the project UBECore): string memory, concatenation,
