@@ -33,9 +33,9 @@ Left -> error 438 (Object doesn't support this property or method)
 hWnd -> error 438 (Object doesn't support this property or method)
 TabIndex -> error 438 (Object doesn't support this property or method)
 Shortcut -> Long 14
-NegotiatePosition -> error 393 (Get not supported at runtime)
-WindowList = True -> error 382 (Set not supported at runtime)
-Name =  -> error 382 (Set not supported at runtime)
+NegotiatePosition -> error 393 ('NegotiatePosition' property cannot be read at run time)
+WindowList = True -> error 382 ('WindowList' property cannot be set at run time)
+Name =  -> error 382 ('Name' property cannot be set at run time)
 SetFocus -> error 438 (Object doesn't support this property or method)
 Tag -> String "t" (len 1)
 HelpContextID -> Long 70000
