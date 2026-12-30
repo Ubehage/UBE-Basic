@@ -13,7 +13,7 @@
 <table>
 <thead><tr><th>Member</th><th>Description</th></tr></thead>
 <tbody>
-<tr><td><code>GetData(format)</code></td><td>Returns the data in this format: a <code>String</code> for text, a <a href="../forms/stdpicture.html">StdPicture</a> for a picture, and a <code>Byte</code> array for a format that another program has registered.</td></tr>
+<tr><td><code>GetData(format)</code></td><td>Returns the data in this format: a <code>String</code> for text, a <a href="../forms/stdpicture.html">StdPicture</a> for a picture (with its transparency, as on the <a href="../forms/clipboard.html#details">Clipboard</a>), and a <code>Byte</code> array for a format that another program has registered.</td></tr>
 <tr><td><code>GetFormat(format)</code></td><td>Boolean: returns True if the data is available in this format.</td></tr>
 <tr><td><code>SetData [value] [, format]</code></td><td>Adds data. If <code>format</code> is omitted, it is determined by the type of <code>value</code>. If <code>value</code> is omitted, <code>OLESetData</code> occurs when the data is requested. Available only in the source of the operation.</td></tr>
 <tr><td><code>Clear</code></td><td>Removes all data. Available only in the source of the operation.</td></tr>

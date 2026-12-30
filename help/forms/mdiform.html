@@ -51,7 +51,7 @@ mdiForm.Arrange arrangement</code></pre>
 <li>Loading a child form also loads the MDI form. If <code>AutoShowChildren</code> is <code>True</code>, both are shown when <code>Form_Load</code> of the child form has returned, without a call of <code>Show</code>.</li>
 <li><code>Left</code> and <code>Top</code> of a child form are relative to the area for the child forms.</li>
 <li>Windows positions each new child form below and to the right of the previous one. If its border is resizable, Windows also determines its size, and <code>ClientWidth</code> and <code>ClientHeight</code> in the form file are ignored. A child form with a fixed border has the size from the form file.</li>
-<li>When a child form is maximized, it fills the area for the child forms, its buttons appear in the menu bar, and the title bar displays <code>MDI form - [child form]</code>. If another child form becomes active, it is maximized instead. In the current version, the menu bar then displays the icon and the buttons twice if the program has no menus.</li>
+<li>When a child form is maximized, it fills the area for the child forms, its buttons appear in the menu bar, and the title bar displays <code>MDI form - [child form]</code>. If another child form becomes active, it is maximized instead.</li>
 <li>A minimized child form remains as a small title bar at the bottom of the MDI form.</li>
 <li><code>SetFocus</code>, <code>Show</code> and <code>ZOrder</code> make a visible child form the active one. <code>Activate</code> and <code>Deactivate</code> occur when the active child form changes.</li>
 <li>The property <code>MDIChild</code> can be read at run time, but not set.</li>

@@ -141,7 +141,11 @@ Attribute VB_PredeclaredId = True
 Option Explicit
 
 Private Sub Form_Load()
-    dirAll.Path = "C:\"            ' on Linux: the root folder /
+    #If Linux Then
+        dirAll.Path = "/"
+    #Else
+        dirAll.Path = "C:\"
+    #End If
     ShowPaths
 End Sub
 
