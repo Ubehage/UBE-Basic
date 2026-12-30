@@ -104,6 +104,13 @@ Private mFlags() As Long
 Private mTypeId() As Long
 Private mTypeText() As String     ' a type name the parser does not know (a class), resolved later
 Private mNodeCount As Long
+Private mKeeping As Boolean       ' KeepNodes: changes are noted, so that PutBack can undo them:
+Private mKeptCount As Long        ' how many nodes there were then,
+Private mWasField() As Long       ' and of each change the field, the node and what was there
+Private mWasNode() As Long
+Private mWasNumber() As Long
+Private mWasText() As String
+Private mWasCount As Long
 Private mDefType(0 To 25) As Long ' the type that DefInt A-Z and its kin give a first letter; 0: none
 
 Private Sub Class_Initialize()
@@ -353,8 +360,62 @@ Public Function NewNode(ByVal Kind As Long, ByVal LineNo As Long) As Long
     mNodeCount = mNodeCount + 1
 End Function
 
+' From here on what changes in the nodes is noted: making the code changes them (default members that are put in, elements of control arrays).
+Public Sub KeepNodes()
+    mKeeping = True
+    mKeptCount = mNodeCount
+    mWasCount = 0
+End Sub
+
+Private Sub NoteWas(ByVal Field As Long, ByVal Node As Long, ByVal Number As Long, ByVal Was As String)
+    If Node >= mKeptCount Then Exit Sub          ' (a node made since then goes away)
+    If mWasCount = 0 Then ReDim mWasField(0 To 63): ReDim mWasNode(0 To 63): ReDim mWasNumber(0 To 63): ReDim mWasText(0 To 63)
+    If mWasCount > UBound(mWasField) Then
+        ReDim Preserve mWasField(0 To mWasCount * 2): ReDim Preserve mWasNode(0 To mWasCount * 2)
+        ReDim Preserve mWasNumber(0 To mWasCount * 2): ReDim Preserve mWasText(0 To mWasCount * 2)
+    End If
+    mWasField(mWasCount) = Field
+    mWasNode(mWasCount) = Node
+    mWasNumber(mWasCount) = Number
+    mWasText(mWasCount) = Was
+    mWasCount = mWasCount + 1
+End Sub
+
+' The nodes are again as they were at KeepNodes, and later changes are not noted.
+Public Sub PutBack()
+    Dim k As Long, i As Long
+    If Not mKeeping Then Exit Sub
+    mKeeping = False
+    For k = mWasCount - 1 To 0 Step -1
+        i = mWasNode(k)
+        Select Case mWasField(k)
+        Case 0: mKind(i) = mWasNumber(k)
+        Case 1: mA(i) = mWasNumber(k)
+        Case 2: mB(i) = mWasNumber(k)
+        Case 3: mC(i) = mWasNumber(k)
+        Case 4: mD(i) = mWasNumber(k)
+        Case 5: mFieldE(i) = mWasNumber(k)
+        Case 6: mNext(i) = mWasNumber(k)
+        Case 7: mFlags(i) = mWasNumber(k)
+        Case 8: mTypeId(i) = mWasNumber(k)
+        Case 10: mText(i) = mWasText(k)
+        Case 11: mText2(i) = mWasText(k)
+        Case 12: mText3(i) = mWasText(k)
+        Case 13: mTypeText(i) = mWasText(k)
+        End Select
+    Next
+    For i = mKeptCount To mNodeCount - 1
+        mA(i) = 0: mB(i) = 0: mC(i) = 0: mD(i) = 0: mFieldE(i) = 0: mNext(i) = 0: mFlags(i) = 0: mTypeId(i) = 0
+        mText(i) = "": mText2(i) = "": mText3(i) = "": mTypeText(i) = ""
+    Next
+    mNodeCount = mKeptCount
+    mWasCount = 0
+    Erase mWasField, mWasNode, mWasNumber, mWasText
+End Sub
+
 ' Node i, a member of something, becomes a plain name.
 Public Sub MakeName(ByVal i As Long)
+    If mKeeping Then NoteWas 0, i, mKind(i), "": NoteWas 1, i, mA(i), ""
     mKind(i) = ND_NAME
     mA(i) = 0
 End Sub
@@ -367,6 +428,7 @@ End Sub
 
 ' Node i, an assignment, becomes a Set.
 Public Sub MakeSet(ByVal i As Long)
+    If mKeeping Then NoteWas 0, i, mKind(i), ""
     mKind(i) = ND_SET
 End Sub
 
@@ -375,6 +437,7 @@ Public Sub MakeOfMe(ByVal i As Long)
     Dim x As Long
     x = NewNode(ND_NAME, NodeLine(i))
     Text(x) = "Me"
+    If mKeeping Then NoteWas 0, i, mKind(i), "": NoteWas 1, i, mA(i), ""
     mKind(i) = ND_MEMBER
     mA(i) = x
 End Sub
@@ -400,6 +463,7 @@ Public Property Get Text(ByVal i As Long) As String
     Text = mText(i)
 End Property
 Public Property Let Text(ByVal i As Long, ByVal Value As String)
+    If mKeeping Then NoteWas 10, i, 0, mText(i)
     mText(i) = Value
 End Property
 
@@ -407,6 +471,7 @@ Public Property Get Text2(ByVal i As Long) As String
     Text2 = mText2(i)
 End Property
 Public Property Let Text2(ByVal i As Long, ByVal Value As String)
+    If mKeeping Then NoteWas 11, i, 0, mText2(i)
     mText2(i) = Value
 End Property
 
@@ -414,6 +479,7 @@ Public Property Get Text3(ByVal i As Long) As String
     Text3 = mText3(i)
 End Property
 Public Property Let Text3(ByVal i As Long, ByVal Value As String)
+    If mKeeping Then NoteWas 12, i, 0, mText3(i)
     mText3(i) = Value
 End Property
 
@@ -421,6 +487,7 @@ Public Property Get A(ByVal i As Long) As Long
     A = mA(i)
 End Property
 Public Property Let A(ByVal i As Long, ByVal Value As Long)
+    If mKeeping Then NoteWas 1, i, mA(i), ""
     mA(i) = Value
 End Property
 
@@ -428,6 +495,7 @@ Public Property Get B(ByVal i As Long) As Long
     B = mB(i)
 End Property
 Public Property Let B(ByVal i As Long, ByVal Value As Long)
+    If mKeeping Then NoteWas 2, i, mB(i), ""
     mB(i) = Value
 End Property
 
@@ -435,6 +503,7 @@ Public Property Get C(ByVal i As Long) As Long
     C = mC(i)
 End Property
 Public Property Let C(ByVal i As Long, ByVal Value As Long)
+    If mKeeping Then NoteWas 3, i, mC(i), ""
     mC(i) = Value
 End Property
 
@@ -442,6 +511,7 @@ Public Property Get D(ByVal i As Long) As Long
     D = mD(i)
 End Property
 Public Property Let D(ByVal i As Long, ByVal Value As Long)
+    If mKeeping Then NoteWas 4, i, mD(i), ""
     mD(i) = Value
 End Property
 
@@ -449,6 +519,7 @@ Public Property Get E(ByVal i As Long) As Long
     E = mFieldE(i)
 End Property
 Public Property Let E(ByVal i As Long, ByVal Value As Long)
+    If mKeeping Then NoteWas 5, i, mFieldE(i), ""
     mFieldE(i) = Value
 End Property
 
@@ -456,6 +527,7 @@ Public Property Get NextNode(ByVal i As Long) As Long
     NextNode = mNext(i)
 End Property
 Public Property Let NextNode(ByVal i As Long, ByVal Value As Long)
+    If mKeeping Then NoteWas 6, i, mNext(i), ""
     mNext(i) = Value
 End Property
 
@@ -463,6 +535,7 @@ Public Property Get Flags(ByVal i As Long) As Long
     Flags = mFlags(i)
 End Property
 Public Property Let Flags(ByVal i As Long, ByVal Value As Long)
+    If mKeeping Then NoteWas 7, i, mFlags(i), ""
     mFlags(i) = Value
 End Property
 
@@ -470,6 +543,7 @@ Public Property Get TypeId(ByVal i As Long) As Long
     TypeId = mTypeId(i)
 End Property
 Public Property Let TypeId(ByVal i As Long, ByVal Value As Long)
+    If mKeeping Then NoteWas 8, i, mTypeId(i), ""
     mTypeId(i) = Value
 End Property
 
@@ -477,6 +551,7 @@ Public Property Get TypeText(ByVal i As Long) As String
     TypeText = mTypeText(i)
 End Property
 Public Property Let TypeText(ByVal i As Long, ByVal Value As String)
+    If mKeeping Then NoteWas 13, i, 0, mTypeText(i)
     mTypeText(i) = Value
 End Property
 
