@@ -21,7 +21,7 @@
 <tr><td>383</td><td>'hWnd' property is read-only</td><td>Set not supported (read-only property)</td></tr>
 <tr><td>393</td><td>'Left' property cannot be read at run time</td><td>Get not supported at runtime</td></tr>
 <tr><td>394</td><td>'ClientLeft' property is write-only</td><td>Get not supported (write-only property)</td></tr>
-<tr><td>385</td><td>Need property array index</td><td>Need property array index</td></tr>
+<tr><td>385</td><td>Must specify index when using property array</td><td>Need property array index</td></tr>
 </tbody>
 </table>
 </section>
@@ -47,8 +47,8 @@
 <thead><tr><th>Object</th><th>Properties</th></tr></thead>
 <tbody>
 <tr><td><a href="../reference/app.html">App</a></td><td><code>EXEName</code>, <code>LogMode</code>, <code>LogPath</code>, <code>Path</code>, <code>PrevInstance</code>, <code>RetainedProject</code>, <code>StartMode</code>, <code>ThreadID</code>, <code>UnattendedApp</code></td></tr>
-<tr><td><a href="../forms/screen.html">Screen</a></td><td><code>ActiveControl</code>, <code>ActiveForm</code>, <code>FontCount</code>, <code>Height</code>, <code>Width</code></td></tr>
-<tr><td><a href="../forms/printer.html">Printer</a></td><td><code>FontCount</code></td></tr>
+<tr><td><a href="../forms/screen.html">Screen</a></td><td><code>ActiveControl</code>, <code>ActiveForm</code>, <code>FontCount</code>, <code>Fonts</code>, <code>Height</code>, <code>Width</code></td></tr>
+<tr><td><a href="../forms/printer.html">Printer</a></td><td><code>FontCount</code>, <code>Fonts</code></td></tr>
 </tbody>
 </table>
 </section>
@@ -86,19 +86,34 @@
 </tbody>
 </table>
 </section>
-<section id="index"><h2>Properties that require an index (error 385)</h2>
+<section id="index"><h2>Index missing or not allowed (error 385)</h2>
 <p>If one of these properties is used without an index, error 385 is raised. The compiler reports <code>the argument Index of ItemData is missing</code>.</p>
 <ul>
 <li>ComboBox, ListBox and the file controls: <code>List</code>, <code>ItemData</code>, <code>Selected</code></li>
 <li>Screen and Printer: <code>Fonts</code></li>
 <li>OLE: <code>ObjectAcceptFormats</code>, <code>ObjectGetFormats</code>, <code>ObjectVerbFlags</code>, <code>ObjectVerbs</code></li>
 </ul>
+<p>Error 385 is also raised if an index is passed to a property that has none, for example <code>o.Caption(1)</code> or <code>o.hWnd(1) = 0</code>. If the property returns an object, the index is passed to the <a href="../objects/default-members.html">default member</a> of this object instead: <code>o.Controls(1)</code> returns a control. A picture has no default member that accepts an index, so that <code>o.Icon(1)</code> raises error 385.</p>
+<p>The following objects raise other errors:</p>
+<table>
+<thead><tr><th>Statement</th><th>Error</th></tr></thead>
+<tbody>
+<tr><td><code>o.Text1(1)</code>, where <code>Text1</code> is not a <a href="../forms/control-arrays.html">control array</a><br><code>o.Controls(1, 2)</code></td><td>344, Must specify index for object array</td></tr>
+<tr><td><code>Forms.Count = 1</code>, <code>o.Controls.Count = 1</code></td><td>380, Invalid property value</td></tr>
+<tr><td><code>Forms.Count(1)</code>, <code>o.Icon.Type(1)</code></td><td>450, Wrong number of arguments or invalid property assignment</td></tr>
+<tr><td><code>Err.LastDllError = 1</code></td><td>450</td></tr>
+<tr><td><code>o.Font.Name(1) = "Arial"</code></td><td>451. When the property is read, the index is ignored</td></tr>
+</tbody>
+</table>
 </section>
 <section id="details"><h2>Details</h2>
 <ul>
 <li>The new value is converted first. If it does not have the type of the property, error 13 (Type mismatch) is raised, not 382 or 383.</li>
 <li>If a read-only property returns an object, an assignment without <code>Set</code> applies to the <a href="../objects/default-members.html">default member</a> of this object: <code>o.Font = "Arial"</code> sets <code>o.Font.Name</code>.</li>
 <li><code>Set</code> with a read-only property that returns an object raises error 383: <code>Image</code>, <code>Parent</code>, and <code>ActiveControl</code>, <code>ActiveForm</code> and <code>Controls</code> of a form. For <code>ActiveControl</code> and <code>ActiveForm</code> of <code>Screen</code>, the error is 382.</li>
+<li><code>Set</code> with an object that is not a picture raises error 481 (Invalid picture) for <code>Picture</code>, <code>Icon</code>, <code>MouseIcon</code>, <code>Palette</code> and the other properties for pictures.</li>
+<li>A method that returns no value, such as <code>Refresh</code> or <code>Move</code>, raises error 438 if its value is used: <code>x = o.Refresh</code>.</li>
+<li>If a method of a form or control lacks a required argument, as in <code>o.TextWidth</code>, error 450 is raised. For a member of a class in your program, the error is 449.</li>
 <li>A property of a class in your program that has no <code>Property Let</code> raises error 451 instead. See <a href="../objects/binding.html#errors">Early and late binding</a>.</li>
 <li>In UBE, <code>LinkMode</code> of a form and <code>Shortcut</code> of a menu item can be set at run time. In VB6, both raise error 382.</li>
 </ul>

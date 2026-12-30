@@ -63,6 +63,7 @@ Attribute Item.VB_UserMemId = 0
 End Property
 
 Public Property Get Count() As Long
+Attribute Count.VB_Ext_KEY = "Let", "450"
     Count = All.Count
 End Property
 

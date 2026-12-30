@@ -25,7 +25,7 @@
 <table>
 <tr><th></th><th>Early binding</th><th>Late binding</th></tr>
 <tr><td>Misspelled member name</td><td>Compiler error, except for <a href="#open">some classes</a></td><td>Error 438 at run time</td></tr>
-<tr><td>Wrong number of arguments</td><td>Compiler error</td><td>Error 450, or error 449 if an argument is missing</td></tr>
+<tr><td>Wrong number of arguments</td><td>Compiler error</td><td>Error 449, 450 or 451. See <a href="#errors">Errors</a></td></tr>
 <tr><td>Speed</td><td>As fast as a procedure call, or faster</td><td>Much slower for each call, because the name is looked up and values are passed as Variants</td></tr>
 <tr><td>Friend members</td><td>Available</td><td>Not available</td></tr>
 <tr><td>Class of the object</td><td>Must be known when the program is built</td><td>Any class, including classes of other programs</td></tr>
@@ -50,12 +50,13 @@
 <tr><td>424</td><td>The Variant does not contain an object</td></tr>
 <tr><td>438</td><td>The object has no such member. For an object of the standard library, such as a <a href="../reference/collection.html">Collection</a>, also: the member cannot be used in this way</td></tr>
 <tr><td>448</td><td>The member has no parameter with the specified name</td></tr>
-<tr><td>449</td><td>A required argument is missing</td></tr>
-<tr><td>450</td><td>Wrong number of arguments. For an object of a class in the program, also: the member cannot be used in this way, for example because a value is assigned to a method</td></tr>
-<tr><td>451</td><td>The class in the program has no <code>Property Let</code> or <code>Property Set</code> for the property</td></tr>
+<tr><td>449</td><td>A required argument of a member of a class in the program is missing</td></tr>
+<tr><td>450</td><td>There are too many arguments, or a required argument of a member of the standard library is missing, for example the text of <code>TextWidth</code>. For an object of a class in the program, also: the member cannot be used in this way, for example because a value is assigned to a method</td></tr>
+<tr><td>451</td><td>The class in the program has no <code>Property Let</code> for the property, or an index was passed to a property that has none and does not return an object</td></tr>
 <tr><td>382, 383</td><td>The property of a form, a control, <code>App</code>, <code>Screen</code> or <code>Printer</code> cannot be set at run time. See <a href="../tables/readonly-properties.html">Properties that cannot be set at run time</a></td></tr>
 <tr><td>393, 394</td><td>The property of a form or control exists only in the form file</td></tr>
-<tr><td>385</td><td>A property such as <code>List</code> of a <a href="../forms/listbox.html">ListBox</a> was used without an index</td></tr>
+<tr><td>385</td><td>A property such as <code>List</code> of a <a href="../forms/listbox.html">ListBox</a> was used without an index, or a property such as <code>Caption</code> with one. See <a href="../tables/readonly-properties.html#index">Index missing or not allowed</a></td></tr>
+<tr><td>344</td><td>An index was used with a control that is not in a <a href="../forms/control-arrays.html">control array</a>, or two with <code>Controls</code></td></tr>
 <tr><td>13</td><td>An argument has the wrong type</td></tr>
 </table>
 </section>

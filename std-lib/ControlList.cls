@@ -23,6 +23,7 @@ End Function
 
 Public Property Get Item(ByVal Index As Variant) As Object
 Attribute Item.VB_UserMemId = 0
+Attribute Item.VB_Ext_KEY = "Index", "344"
     Dim f As Form, i As Long
     Set f = Owner()
     If VarType(Index) = vbString Then
@@ -37,6 +38,8 @@ Attribute Item.VB_UserMemId = 0
 End Property
 
 Public Property Get Count() As Long
+Attribute Count.VB_Ext_KEY = "Index", "450"
+Attribute Count.VB_Ext_KEY = "Let", "380"
     Count = Owner().Items.Count
 End Property
 
