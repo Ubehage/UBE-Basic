@@ -69,7 +69,7 @@ End Sub</code></pre>
 <li>There is no <code>Click</code> event and, as in VB6, there are no mouse events.</li>
 </ul>
 <h3>Linux</h3>
-<p>Forms are not yet implemented on Linux. The following behavior is planned: Linux has no drive letters. The list displays <code>/</code>, followed by the mount points of other disks and network folders. Assigning any drive letter to <code>Drive</code> selects <code>/</code>, and assigning a path selects the disk that contains it. <code>Dir1.Path = Drive1.Drive</code> works without changes. Code that extracts the first character of <code>Drive</code> obtains <code>/</code>.</p>
+<p>Linux has no drive letters. The list displays <code>/</code>, followed by the mount points of other disks and network folders. Assigning any drive letter to <code>Drive</code> selects <code>/</code>, and assigning a path selects the disk that contains it. <code>Dir1.Path = Drive1.Drive</code> works without changes. Code that extracts the first character of <code>Drive</code> obtains <code>/</code>.</p>
 </section>
 <section id="example"><h2>Example</h2>
 <p>This program counts the folders and files in the root folder of the selected drive. If the drive contains no disk, for example an empty DVD drive, the program displays a message and selects the previous drive again.</p>

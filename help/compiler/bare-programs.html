@@ -21,7 +21,7 @@ ube Start.bas Start.bin -bare -address 0x7E00    a raw file</code></pre>
 <aside class="callout"><strong>Testing</strong><p>Test bare programs in a virtual machine. An error in a program that controls the hardware can make a computer unusable or destroy data.</p></aside>
 </section>
 <section><h2 id="uefi">UEFI programs</h2>
-<p><code>Main</code> receives the two arguments that the firmware passes to every UEFI program: the handle of the program and the address of the system table. Its result is the status that is returned to the firmware; 0 means success. Main can also have fewer parameters, and it can be a Sub.</p>
+<p><code>Main</code> receives the two arguments that the firmware passes to every UEFI program: the handle of the program and the address of the system table. Its result is the status that is returned to the firmware; 0 means success. <code>Main</code> can also have fewer parameters, and it can be a Sub.</p>
 <p class="file-name">Hello.bas</p>
 <pre data-example="uefi" data-flags="-bare" data-window><code>Option Explicit
 
