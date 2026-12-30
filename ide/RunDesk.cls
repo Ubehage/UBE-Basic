@@ -223,6 +223,8 @@ Private Function Waits(ByVal How As String, ByVal Doc As ModuleDoc, ByVal Line A
             If s <> "" Then moved = moved & d.PlaceForCompiler & vbTab & s & vbLf
         End If
     Next
+    ' (also when no line has moved it must be said: the compiler cannot know it, and refuses a procedure that is running)
+    If moved = "" Then moved = vbLf
     mThen = How: Set mThenDoc = Doc: mThenLine = Line: mThenText = Text
     mBegan = Timer
     problem = mJob.Begin(Work, mProject, mFile, PathSeparator() = "/", "-edit """ & mEdit & """ -patch " & mBug.PatchBases(), , moved)

@@ -24,6 +24,12 @@ click 300 640
 type ? Part(9), s
 key ENTER
 wait 2500
+== inplace
+click 700 470
+key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN DOWN END
+type ; "x"
+key F8
+wait 24000
 == leave
 click 700 470
 key C-HOME DOWN DOWN DOWN DOWN DOWN DOWN DOWN END

@@ -63,6 +63,7 @@ looked at:
 | `edited` | a line 13 more and `">!"` in Part; the yellow line is Debug.Print, 14 now, with its red point |
 | `next` | after "Compiling the changes" the program stops in the second round, `s` is `"<1><2>!+"` |
 | `immediate` | `? Part(9), s` gives `<9>!` |
+| `inplace` | the running line itself changed: `list 2 <1><2>!+x` in the Immediate window, line 15 is the next |
 | `leave`, `back` | "This change needs a restart: the declaration of s has changed."; after Cancel line 8 is as it was |
 | `refused` | "The program cannot go on with the changed code: the declaration of mList has changed." with three buttons |
 | `without`, `again` | the third round, line 4 as the program has it; after one Undo `1 To 4` is back |
