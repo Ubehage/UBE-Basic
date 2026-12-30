@@ -60,6 +60,7 @@ Private mInCount As Long
 Private mCheck As Boolean
 Private mQuiet As Boolean
 Private mSaid As String
+Private mLive As Boolean              ' the program shows its controls to the IDE's designer (std-lib's Lives.bas)
 Private mBare As Boolean              ' the program that is made has no operating system
 Private mLog As String                ' the file for the messages, "": the console
 Private mMostWorkers As Long          ' 0: MAX_WORKERS
@@ -92,6 +93,8 @@ Public Sub RunCommand(ByVal Line As String)
             whole = True        ' (for work on std-lib: all of it is made, so that its errors show)
         ElseIf LCase$(a) = "-check" Then
             mCheck = True       ' (only the errors)
+        ElseIf LCase$(a) = "-live" Then
+            mLive = True        ' (from the IDE: instead of the program, its controls for the designer)
         ElseIf LCase$(a) = "-texts" Then
             ' (from the IDE: modules that are not saved. Each line: the module's path, a tab, the file with its text)
             i = i + 1
@@ -363,6 +366,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         If msg <> "" Then Say ResFault(InputPath, proj, msg): Compile = 1: Exit Function
     End If
     If proj.Name = "" Then proj.Name = BaseName(InputPath)
+    If mLive Then proj.Component = False: proj.OutOfProcess = False: proj.OffersControls = False: proj.Console = False: proj.Bare = False
     If OutputPath = "" Then
         OutputPath = proj.ExeName
         If OutputPath = "" And Not mCheck Then
@@ -452,7 +456,7 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
         If ReportErrors(diag) Then Compile = 1: Exit Function
     End If
     Dim mainProc As Long, server As ComServer
-    mainProc = FindMain(comp, diag)
+    If mLive Then mainProc = comp.NeedRuntime("Lives", "LiveMain") Else mainProc = FindMain(comp, diag)
     If ReportErrors(diag) Then Compile = 1: Exit Function
     If proj.Component Then
         ' what others see of it, and the program again with the modules for that (compiler/DESIGN.md "Components")
@@ -544,7 +548,8 @@ Private Function Compile(ByVal InputPath As String, ByRef OutputPath As String, 
             late = late & comp.BoundNames()
             If comp.DebugBuild And comp.HasCopies Then late = late & "~*|"
             If comp.DebugBuild Then late = late & "*|"          ' the debugger may ask for every member
-            If comp.ComLevel = 2 Then late = late & "@|"        ' other programs may call every member of the program's objects
+            ' (other programs may call every member of the program's objects; the designer those of its controls)
+            If comp.ComLevel = 2 Or mLive Then late = late & "@|"
             names = late & classes
             If late = "" Or names = lateFor Then Exit Do
             lateFor = names
@@ -661,6 +666,7 @@ Private Function ReadProgram(ByVal Proj As ProjectFile, ByVal Diag As Diagnostic
     comp.ConsoleProgram = Proj.Console
     comp.DebugBuild = Debugging
     comp.IsComponent = Proj.Component
+    comp.IsLive = mLive
     comp.OutOfProcess = Proj.OutOfProcess
     comp.Bare = mBare
     comp.Efi = mBare And Not Linux

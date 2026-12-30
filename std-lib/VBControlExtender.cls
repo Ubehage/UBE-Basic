@@ -204,18 +204,33 @@ Friend Sub SettleInside()
     c.OpenData
     If Handle = 0 Then Exit Sub
     c.SizeFirst
-    If Handle = 0 Or Not OwnShown Or c.InvisibleAtRuntime Then Exit Sub
+    If Handle = 0 Or Not OwnShown Or IsUnseen(c) Then Exit Sub
     Win32.ShowWindow Handle, 8
     If FormObject(FormAddress).WasShown Then Appear
 End Sub
 
+' InvisibleAtRuntime. (In the IDE's designer it is seen.)
+Private Function IsUnseen(ByVal C As UserControl) As Boolean
+    If C.InvisibleAtRuntime Then IsUnseen = FormObject(FormAddress).Told(-709, True)
+End Function
+
 ' Opens the control's property pages in a dialog: a tab for each, OK, Cancel, Apply. Error 438: it has none.
 Public Sub ShowPropertyPages()
-    Dim o As PageOpener
     Ready
+    PagesOver TopWindowOf(Handle)
+End Sub
+
+' The same over the window Owner (0: Pages.PagesPlace says where).
+Friend Sub PagesOver(ByVal Owner As LongLong)
+    Dim o As PageOpener
     ObjFromProgram "%", VarPtr(o)
     If o Is Nothing Then RaiseNumber 438
-    If Not o.OpenPages(mInside, TopWindowOf(Handle)) Then RaiseNumber 438
+    If Not o.OpenPages(mInside, Owner) Then RaiseNumber 438
+End Sub
+
+' What it writes of itself into the form's file, for the IDE (Lives.bas).
+Friend Sub WriteInto(ByVal Bag As LiveBag)
+    mInside.RaiseWrite Bag
 End Sub
 
 ' ---- it is an ActiveX control: the UserControl is what the container holds, and has the form that this one is on (Carrier.cls)
@@ -280,7 +295,7 @@ End Sub
 
 Friend Sub Appear()
     If mTold Or mInside Is Nothing Or Not OwnShown Then Exit Sub
-    If mInside.InvisibleAtRuntime Then Exit Sub
+    If IsUnseen(mInside) Then Exit Sub
     mInside.TellControls
     Win32.PostMessageW Handle, 32770, 0, 0         ' WM_APP + 2
 End Sub

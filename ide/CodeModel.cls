@@ -593,6 +593,95 @@ Private Sub ModuleMembers(ByVal Cm As Long, ByVal OnlyPublic As Boolean)
     Next
 End Sub
 
+' The own properties of the control Class (Project1.Meter) for the Properties window, as ControlBook.PutSheet takes them. Source: the text of its file, when it
+' is one of the project. Those that can be read and written while the form is drawn, without arguments, and not hidden.
+Public Function SheetOf(ByVal Class As String, ByVal Source As String) As String
+    Dim ty As Long, cm As Long, j As Long, nm As String, p As Long, m As SourceModule, n As Long, s As String, v As String, page As String, flags As Long, rows As String, k As Long
+    If c Is Nothing Then Exit Function
+    ty = TypeNamed(Class)
+    If Not c.IsClassType(ty) Then Exit Function
+    cm = ty - TY_CLASS
+    For j = 0 To c.ClassSlotCount(cm) - 1
+        If c.SlotKind(cm, j) = PK_GET And Not c.SlotFriend(cm, j) And c.SlotSeen(cm, j, FromM) Then
+            nm = c.SlotName(cm, j)
+            k = c.FindSlot(cm, nm, PK_LET)
+            If k < 0 Then k = c.FindSlot(cm, nm, PK_SET)
+            p = c.SlotProc(cm, j)
+            n = 0
+            If k >= 0 And p >= 0 Then
+                If c.Module(c.ProcModule(p)).IsLibrary = c.Module(cm).IsLibrary Then Set m = c.Module(c.ProcModule(p)): n = c.ProcNode(p)
+            ElseIf p < 0 Then
+                k = c.SlotField(cm, j)
+                If k >= 0 Then Set m = c.Module(cm): n = c.FieldNode(cm, k)
+            End If
+            If n <> 0 Then If p >= 0 Then If m.A(n) <> 0 Then n = 0
+            If n <> 0 Then
+                flags = Val("&H" & NoteIn(Source, m, nm, "VB_MemberFlags") & "&")
+                s = KindFor(m, n)
+                If s <> "" And (flags And &H440) = 0 Then
+                    v = NoteIn(Source, m, nm, "VB_ProcData.VB_Invoke_Property")
+                    page = Left$(v, InStr(v & ";", ";") - 1): v = Mid$(v, Len(page) + 2)
+                    rows = rows & nm & vbTab & s & vbTab & page & vbTab & v & vbTab & Replace(NoteIn(Source, m, nm, "VB_Description"), vbTab, " ") & vbLf
+                End If
+            End If
+        End If
+    Next
+    SheetOf = rows
+End Function
+
+Private Function NoteIn(ByVal Source As String, ByVal M As SourceModule, ByVal Member As String, ByVal Name As String) As String
+    Dim p As Long, w As String
+    If Source = "" Then NoteIn = M.NoteOf(Member, LCase$(Name)): Exit Function
+    w = "Attribute " & Member & "." & Name & " = """
+    p = InStr(1, Source, vbLf & w, vbTextCompare)
+    If p = 0 Then
+        ' (a Public variable, and a property without a Get at the front)
+        Select Case Name
+        Case "VB_ProcData.VB_Invoke_Property": NoteIn = NoteIn(Source, M, Member, "VB_VarProcData"): If NoteIn = "" Then NoteIn = NoteIn(Source, M, Member, "VB_ProcData.VB_Invoke_PropertyPut")
+        Case "VB_ProcData.VB_Invoke_PropertyPut": NoteIn = NoteIn(Source, M, Member, "VB_ProcData.VB_Invoke_PropertyPutRef")
+        Case "VB_Description", "VB_MemberFlags": NoteIn = NoteIn(Source, M, Member, "VB_Var" & Mid$(Name, 4))
+        End Select
+        Exit Function
+    End If
+    p = p + 1 + Len(w)
+    w = Mid$(Source, p, InStr(p, Source & vbLf, vbLf) - p)
+    w = Left$(w, InStrRev(w, """") - 1)
+    NoteIn = Replace(w, """""", """")
+End Function
+
+' "kind Tab values" for a property of the type that node N says; "": it is not for the Properties window.
+Private Function KindFor(ByVal M As SourceModule, ByVal N As Long) As String
+    Dim ty As Long, w As String, e As Long, amb As Boolean, em As SourceModule, k As Long, s As String, v As String, amount As Long
+    ty = M.TypeId(N)
+    w = LCase$(M.TypeText(N))
+    w = Mid$(w, InStrRev(w, ".") + 1)
+    Select Case ty
+    Case TY_BOOLEAN: KindFor = ControlBook.PK_FLAG & vbTab
+    Case TY_STRING, TY_VARIANT, TY_DATE: KindFor = ControlBook.PK_TEXT & vbTab
+    Case TY_BYTE, TY_INTEGER, TY_LONGLONG: KindFor = ControlBook.PK_NUMBER & vbTab
+    Case TY_SINGLE, TY_DOUBLE, TY_CURRENCY: KindFor = ControlBook.PK_SIZE & vbTab
+    Case TY_LONG
+        If w = "ole_color" Then KindFor = ControlBook.PK_COLOR & vbTab: Exit Function
+        KindFor = ControlBook.PK_NUMBER & vbTab
+        If w = "" Or w = "long" Then Exit Function
+        e = c.FindEnum(w, c.IndexOfModule(M), amb)
+        If e < 0 Then Exit Function
+        Set em = c.Module(c.EnumModule(e))
+        k = em.A(c.EnumNode(e))
+        Do While k <> 0
+            If c.ConstValue(em, k, v, amount, 0) Then s = s & "|" & v & " - " & em.Text(k)
+            k = em.NextNode(k)
+        Loop
+        If s <> "" Then KindFor = ControlBook.PK_CHOICE & vbTab & Mid$(s, 2)
+    Case Else
+        If Not c.IsClassType(ty) Then Exit Function
+        Select Case LCase$(c.Module(ty - TY_CLASS).ModuleName)
+        Case "stdfont": KindFor = ControlBook.PK_FONT & vbTab
+        Case "stdpicture": KindFor = ControlBook.PK_PICTURE & vbTab
+        End Select
+    End Select
+End Function
+
 ' Everything that can begin a name here (Ctrl+Space).
 Public Function AllNames(ByRef Items() As String, ByRef Kinds() As Long) As Long
     Dim k As Long, i As Long, m As SourceModule, w() As String

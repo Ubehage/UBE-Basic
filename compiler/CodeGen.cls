@@ -12049,6 +12049,7 @@ Private Function ProjectValue(ByVal Name As String, ByRef Ty As Long) As String
     Case "projectminor": ProjectValue = CStr(c.Project.Minor): Exit Function
     Case "projectrevision": ProjectValue = CStr(c.Project.Revision): Exit Function
     Case "projectunattended": ProjectValue = IIfS(c.Project.Unattended, "1", "0"): Exit Function
+    Case "projectlive": ProjectValue = IIfS(c.IsLive, "1", "0"): Exit Function
     Case "projectconsole": ProjectValue = IIfS(c.ConsoleProgram, "1", "0"): Exit Function
     Case "projectthreadbytes": ProjectValue = CStr(c.ThreadBytes): Exit Function
     Case "projectclasses"

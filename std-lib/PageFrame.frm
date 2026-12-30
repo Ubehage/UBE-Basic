@@ -125,6 +125,7 @@ Private Sub PutOver(ByVal Owner As LongLong)
         Win32.SetWindowLongPtrW Handle, -8, Owner                         ' GWLP_HWNDPARENT
         Win32.GetWindowRect Owner, VarPtr(r(0))
     End If
+    If Owner = 0 Then r(0) = PagesPlace(0): r(1) = PagesPlace(1): r(2) = PagesPlace(2): r(3) = PagesPlace(3)
     If r(2) = r(0) Then r(0) = 0: r(1) = 0: r(2) = Win32.GetSystemMetrics(0): r(3) = Win32.GetSystemMetrics(1)
     x = (r(0) + r(2) - w) \ 2: y = (r(1) + r(3) - h) \ 2
     If x + w > Win32.GetSystemMetrics(0) Then x = Win32.GetSystemMetrics(0) - w
@@ -198,6 +199,7 @@ End Sub
 Private Sub cmdApply_Click()
     Dim b As PageBox
     ApplyAll
+    If ProjectLive <> 0 Then If LiveApplied <> 0 Then ObjDefault LiveApplied, 0, 0
     Set b = mBoxes(mNow)
     If Not cmdApply.Enabled And b.CanFocus() Then b.Enter False
 End Sub

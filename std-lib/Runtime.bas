@@ -1332,6 +1332,10 @@ Public Function ErrorText(ByVal Number As Long) As String
     MemCopy MemLongLong(VarPtr(ErrorText)), start, at - start
 End Function
 
+' Lives.LastWords, in a program that shows its controls to the IDE's designer: it tells the IDE instead of showing a box.
+Public LiveLast As LongLong
+Public LiveApplied As LongLong              ' and Lives.PagesApplied: Apply of a dialog of property pages
+
 ' The program's last word on an error nobody handled: "Run-time error 5: ..." to standard error, or
 ' VB6's box in a program without one (owner, 2026-12-26).
 ' Stop (compiler/DESIGN.md "Stop"): the message VB6 shows in a compiled program; the caller then ends
@@ -1350,6 +1354,7 @@ End Sub
 
 ' A program made for unattended use shows no box: its text goes to the log, as MsgBox's.
 Public Sub ShowError(ByVal LineText As String, ByVal BoxText As String)
+    If ProjectLive <> 0 Then If LiveLast <> 0 Then ObjDefault LiveLast, StrPtr(LineText), 0: Exit Sub
     If ProjectUnattended <> 0 Then
         If Not SysHasStdErr() Then LogLastWords BoxText: Exit Sub
     End If
@@ -1513,6 +1518,7 @@ End Sub
 ' Where the thread goes on after a fault.
 Public Sub FaultEnd()
     If ConsoleAtExit <> 0 Then ObjDefault ConsoleAtExit, 0, 0
+    If ProjectLive <> 0 Then If LiveLast <> 0 Then ObjDefault LiveLast, FaultRoom + 264, 0: SysAbandon
     SysShowFault FaultRoom, FaultLength, FaultRoom + 264
     SysAbandon
 End Sub
