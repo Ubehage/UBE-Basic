@@ -1,0 +1,6 @@
+Type=Exe
+Form=Dots.frm
+Module=DotsMain; DotsMain.bas
+Startup="Sub Main"
+ExeName32="Dots.exe"
+Name="DotsTest"

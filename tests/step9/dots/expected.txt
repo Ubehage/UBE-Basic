@@ -1,0 +1,18 @@
+file made through ..: here.txt
+a name that is not there, and ..: here.txt
+two: <root>/dots1/two
+in it: <root>/dots1/two/three
+..: <root>/dots1
+in it: <root>/dots1/two
+above it: <root>
+two/./three: <root>/dots1/two/three
+../..: <root>/dots1
+// and / at the end: <root>/dots1/two
+file list: <root>/dots1 here.txt
+ChDir ..: <root>/dots1/two
+ChDir ./../..: <root>
+renamed: there.txt
+killed: 
+above the root: /
+removed: 
+end
