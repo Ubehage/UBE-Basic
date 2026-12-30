@@ -9,7 +9,7 @@
 <p class="lede">Stop a program at a statement and examine its variables.</p>
 <!-- body -->
 <section id="overview">
-<p>A debugger suspends a program at a statement of your choice and lets you examine and change its variables. The <a href="../learn/install.html#ide">IDE</a> contains the debugger, with breakpoints and windows for the variables. This page describes the second way to use it, without a window: a script, which is a text file with one command per line, controls it. The program <code>DebugScript</code> executes the script and writes the results to the console. It works in the same way on Windows and Linux.</p>
+<p>A debugger suspends a program at a statement of your choice and lets you examine and change its variables. The <a href="../learn/install.html#ide">IDE</a> contains the debugger, with breakpoints and windows for the variables. There, you can also <a href="../compiler/change-code.html">change the code of the stopped program</a>. This page describes the second way to use it, without a window: a script, which is a text file with one command per line, controls it. The program <code>DebugScript</code> executes the script and writes the results to the console. It works in the same way on Windows and Linux.</p>
 <p><code>DebugScript</code> is included as source code. Build it once, in the folder of UBE:</p>
 <pre class="plain"><code>ubec debugger/DebugScript.ube DebugScript.exe</code></pre>
 <p>The program that you want to examine must be a <a href="../compiler/debug-builds.html">debug build</a>:</p>
@@ -148,6 +148,6 @@ Total: 10.5
 </section>
 <section id="see-also"><h2>See also</h2><div class="related"><a href="../compiler/ide.html">IDE</a><a href="../learn/debugging.html">Lesson: Debugging</a><a href="../compiler/debug-builds.html">Debug builds</a><a href="../reference/debug.html">Debug object</a></div></section>
 <!-- /body -->
-<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/ide.html">&larr; IDE</a><a class="next" href="../compiler/messages.html">Compiler errors and warnings &rarr;</a></nav>
+<nav class="article-nav" aria-label="Previous and next page"><a href="../compiler/change-code.html">&larr; Changing code in break mode</a><a class="next" href="../compiler/messages.html">Compiler errors and warnings &rarr;</a></nav>
 <footer class="article-footer">UBE help</footer>
 </main></body></html>
