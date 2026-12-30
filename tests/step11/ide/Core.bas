@@ -170,7 +170,7 @@ Private Sub Restarts()
     Asks "module", "Dim A As Long, _/    B As Long", "Dim A As Long, _/    B As Byte", 1, "", "the declaration of B has changed"
     Asks "module", "Const A = 1/Declare Sub S Lib ""x"" (ByVal A As Long)", "Const A = 2/Declare Sub S Lib ""x"" (ByVal A As Integer)", 1, "", ""
     Asks "class", "Dim A As Long", "Dim B As Long/Dim A As Long", 0, "", ""
-    Asks "class", "Dim A As Long", "Private WithEvents B As Bell/Dim A As Long", 0, "", "a WithEvents variable is new, and there may be objects without it: b"
+    Asks "class", "Dim A As Long", "Private WithEvents B As Bell/Dim A As Long", 0, "", "a WithEvents variable is new, and there may be objects without it: B"
     Asks "class", "Dim A As Long", "Dim A As Long ' the first", 0, "", ""
     Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Integer/End Type", 1, "", "the Type T has changed"
     Asks "module", "Type T/    X As Long/End Type", "Type T/    X As Long  ' how far/End Type", 1, "", ""

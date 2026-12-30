@@ -26,6 +26,8 @@ go
 # what others see of the DLL needs a new start
 change part/Adder.cls 19 Public Property Get Sum() As Double
 patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+change part/Adder.cls 19 Public Sub Extra(): End Sub: Public Property Get Sum() As Long
+patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
 do k = 8
 go
 end

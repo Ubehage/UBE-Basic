@@ -38,6 +38,9 @@
 > change part/Adder.cls 19 Public Property Get Sum() As Double
 > patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
   ubec: the running program cannot be changed: what other programs see of it, or its resources, have changed
+> change part/Adder.cls 19 Public Sub Extra(): End Sub: Public Property Get Sum() As Long
+> patchof part/Adder.cls $make $herepart/DebugPart.ube part.x -library $lib -edit ep
+  ubec: the running program cannot be changed: the Public members of Adder have changed, and other programs see it
 > do k = 8
 > go
   [ended] exit code 0
