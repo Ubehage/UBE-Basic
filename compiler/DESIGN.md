@@ -479,6 +479,8 @@ GetCommandLineW cut as VB6 cuts it. On Linux, `main` passes argc and argv to `Ru
 and the text is made again from argv: the arguments joined with single spaces, one that is empty or
 holds a space, tab or `"` quoted the Windows way, so splitting it gives the same pieces on both systems.
 Tested with quotes, tabs, backslashes, an empty argument and non-ASCII text (`tests/step3/CmdLine.bas`).
+`tests/step7/commandline`: `Starter` starts `Shown` with 33 command lines (blanks and tabs before and after, quotes, a quoted path, nothing at all); VB6's Shown writes the same
+(`expected.txt`). Trailing blanks stay, those after the program's name go, a tab is no blank. On Linux `linux.sh` and `expected-linux.txt`.
 
 ## Enums and constant expressions
 
@@ -993,7 +995,7 @@ m132), in std-lib's `Late.bas`.
   names that the program calls late. Differs from VB6 on purpose: `LinkMode` of a form and `Shortcut` of a menu can be set.
   The record of such a use holds the property's name, for VB6's message ("'hWnd' property is read-only"); CallByName gives the general text, as VB6.
   Not the same: `Forms.Count = 1` is 438 (380), `Err.LastDllError = 1` 438 (450), `Controls(1, 2)` 450 (344), `Text1(1)` of a control that is in no array
-  385 (344), an index for a property of Forms, Controls or a picture 451 (450), `x.Icon(1) = 1` 438 (385), `x.Index(1)` 343 (385).
+  385 (344), `Forms.Item = 1` 438 (450), an index for a property of Forms, Controls or a picture 451 (450), `x.Icon(1) = 1` 438 (385), `x.Index(1)` 343 (385).
 - **A Let of an object by name** gives the member the object when its Let takes one (`LF_OBJECT`: `Image1.Picture = p`, a Variant of a class of the
   program), and else the value of its default member (`LetsObject`, `InvokeValue`). Another program's object gets the object, as from VB6.
 - **Not yet:** `CallNew` of a member found by name.
