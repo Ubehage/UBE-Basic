@@ -28,6 +28,7 @@ Private Declare Function pthread_detach Lib "libc.so.6" (ByVal Thread As LongPtr
 Private Declare Function pthread_tryjoin_np Lib "libc.so.6" (ByVal Thread As LongPtr, ByVal ResultOut As LongPtr) As Long
 Private Declare Function sched_yield Lib "libc.so.6" () As Long
 Private Const THEMES As Long = 1                   ' the handle of "uxtheme" (no address)
+Public ThemeEntry As LongLong                       ' Styles.SetWindowTheme, from the first window on: a program without windows has nothing of the looks
 Private Declare Function dlopen Lib "libc.so.6" (ByVal File As LongPtr, ByVal Mode As Long) As LongPtr
 Private Declare Function dlsym Lib "libc.so.6" (ByVal Handle As LongPtr, ByVal Symbol As LongPtr) As LongPtr
 Private Declare Function dladdr Lib "libc.so.6" (ByVal Address As LongPtr, ByVal Info As LongPtr) As Long
@@ -342,7 +343,7 @@ Public Function SysProcAddress(ByVal Handle As LongLong, ByVal Name As String, B
     If Ordinal <> 0 Then Exit Function
     If ProjectStyled <> 0 Then
         If Handle = THEMES Then
-            If Name = "SetWindowTheme" Then SysProcAddress = AddressOf Styles.SetWindowTheme
+            If Name = "SetWindowTheme" Then SysProcAddress = ThemeEntry
             Exit Function
         End If
     End If
