@@ -10,8 +10,8 @@
 <!-- body -->
 <section id="overview">
 <p>A <a href="../about/glossary.html#debug-build">debug build</a> includes the statements that help you find errors in a program: <a href="../reference/debug.html">Debug.Print</a> writes a message, and <code>Debug.Assert</code> stops the program if a condition is False. Because neither has an effect in a normal build, you can leave them in the source code. Use the option <code>-debug</code> to create a debug build:</p>
-<pre class="plain"><code>ube Shop.ube Shop.exe -debug      debug build
-ube Shop.ube Shop.exe             normal build</code></pre>
+<pre class="plain"><code>ubec Shop.ube Shop.exe -debug      debug build
+ubec Shop.ube Shop.exe             normal build</code></pre>
 <table>
 <tr><th></th><th>Normal build</th><th>With <code>-debug</code></th></tr>
 <tr><td><code>Debug.Print</code></td><td>Writes nothing. Its arguments are still evaluated.</td><td>Writes the text</td></tr>

@@ -43,7 +43,7 @@ Name="Shop"
 ExeName32="Shop.exe"
 Console=Yes</code></pre>
 <p>To build the program, specify the project file instead of a source file. The compiler reads all modules and creates one program from them:</p>
-<pre class="plain"><code>ube Shop.ube</code></pre>
+<pre class="plain"><code>ubec Shop.ube</code></pre>
 <p class="file-name">Output</p>
 <pre class="output" data-output="shop"><code>Lamp:  250
 Chair: 600.63
@@ -56,7 +56,7 @@ Chair: 600.63
 <tr><td><code>Module=Money; Money.bas</code></td><td>The name of a module and its file</td></tr>
 <tr><td><code>Startup="Sub Main"</code></td><td>Execution starts at <code>Main</code></td></tr>
 <tr><td><code>Name="Shop"</code></td><td>The name of the project</td></tr>
-<tr><td><code>ExeName32="Shop.exe"</code></td><td>The name of the program file. You can specify a different name on the command line: <code>ube Shop.ube Test.exe</code></td></tr>
+<tr><td><code>ExeName32="Shop.exe"</code></td><td>The name of the program file. You can specify a different name on the command line: <code>ubec Shop.ube Test.exe</code></td></tr>
 <tr><td><code>Console=Yes</code></td><td>The program is a console program. In a project, this line replaces <code>Option Console</code>, which is not allowed in the modules.</td></tr>
 </table>
 <p>Only one module contains a procedure <code>Main</code>. When you add a module, add a <code>Module=</code> line for it, because the compiler reads only the files that are listed in the project file. <a href="../compiler/project-files.html">Project files</a> describes all settings and the use of project files from Visual Basic 6.</p>

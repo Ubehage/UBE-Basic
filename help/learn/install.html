@@ -17,7 +17,7 @@
 <p>Copy the UBE folder to any location, for example <code>C:\UBE</code> on Windows or <code>UBE</code> in your home folder on Linux. These two subfolders are required to build programs:</p>
 <table>
 <tr><th>Folder</th><th>Contents</th></tr>
-<tr><td><code>builds</code></td><td>The compiler: <code>ube.com</code> for Windows and <code>ube</code> for Linux. <code>ube.exe</code> is the same compiler for use by other programs; you do not need it for this course.</td></tr>
+<tr><td><code>builds</code></td><td>The compiler: <code>ubec.com</code> for Windows and <code>ubec</code> for Linux. <code>ubec.exe</code> is the same compiler for use by other programs; you do not need it for this course.</td></tr>
 <tr><td><code>std-lib</code></td><td>The standard library: the source code of the built-in functions and objects, which the compiler adds to your programs.</td></tr>
 </table>
 <p>The compiler searches for <code>std-lib</code> in its own folder and then in the parent folder. If you move UBE, move the whole folder.</p>
@@ -35,10 +35,10 @@
 <pre class="plain"><code>sudo apt install clang lld</code></pre>
 <p>Other distributions provide the same packages under the same or similar names. UBE requires the commands <code>clang</code> and <code>ld.lld</code>. The programs that it builds require version 2.34 or later of the GNU C library, which distributions from about 2021 or later include.</p>
 <p>If you copied the compiler from another computer, the file may lack the permission to be executed. Set it with this command:</p>
-<pre class="plain"><code>chmod +x ~/UBE/builds/ube</code></pre>
+<pre class="plain"><code>chmod +x ~/UBE/builds/ubec</code></pre>
 </section>
 <section><h2 id="path">3. Add UBE to the PATH</h2>
-<p>The lessons start the compiler with the command <code>ube</code>. The terminal finds a command by searching the folders that are listed in the <a href="../about/glossary.html#environment-variable">environment variable</a> <code>PATH</code>. Add the <code>builds</code> folder to this list.</p>
+<p>The lessons start the compiler with the command <code>ubec</code>. The terminal finds a command by searching the folders that are listed in the <a href="../about/glossary.html#environment-variable">environment variable</a> <code>PATH</code>. Add the <code>builds</code> folder to this list.</p>
 <p><strong>Windows:</strong></p>
 <ol>
 <li>Open the Start menu, type <code>environment variables</code> and choose the entry for your account.</li>
@@ -48,19 +48,19 @@
 </ol>
 <p><strong>Linux:</strong> add this line to the file <code>.bashrc</code> in your home folder, and then open a new terminal:</p>
 <pre class="plain"><code>export PATH="$PATH:$HOME/UBE/builds"</code></pre>
-<aside class="callout"><strong>Without changing the PATH</strong><p>You can also start the compiler with its full path: <code>C:\UBE\builds\ube</code> on Windows, <code>~/UBE/builds/ube</code> on Linux.</p></aside>
+<aside class="callout"><strong>Without changing the PATH</strong><p>You can also start the compiler with its full path: <code>C:\UBE\builds\ubec</code> on Windows, <code>~/UBE/builds/ubec</code> on Linux.</p></aside>
 </section>
 <section><h2 id="check">4. Verify the installation</h2>
 <p>Enter this command in the terminal:</p>
-<pre class="plain"><code>ube</code></pre>
+<pre class="plain"><code>ubec</code></pre>
 <p>The compiler prints a line that describes its command-line arguments:</p>
-<pre class="plain"><code>usage: ube &lt;project.ube | project.vbp | module.bas&gt; [output] [-target ...</code></pre>
+<pre class="plain"><code>usage: ubec &lt;project.ube | project.vbp | module.bas&gt; [output] [-target ...</code></pre>
 <p>This shows that the terminal finds the compiler. The compiler uses LLVM only when it builds a program, so the <a href="../learn/first-program.html">next lesson</a> tests the installation of LLVM.</p>
 </section>
 <section><h2 id="wrong">Troubleshooting</h2>
 <table>
 <tr><th>Message</th><th>Cause and solution</th></tr>
-<tr><td>The terminal does not recognize the command <code>ube</code></td><td>The <code>builds</code> folder is not in the <code>PATH</code>, or the terminal was opened before you changed it. Open a new terminal, or use the full path.</td></tr>
+<tr><td>The terminal does not recognize the command <code>ubec</code></td><td>The <code>builds</code> folder is not in the <code>PATH</code>, or the terminal was opened before you changed it. Open a new terminal, or use the full path.</td></tr>
 <tr><td><code>std-lib was not found next to the compiler or one folder up</code></td><td>The compiler was copied without the standard library. Copy the whole UBE folder.</td></tr>
 <tr><td><code>could not start: clang ...</code>, or a message about <code>llvm-lib</code>, <code>lld-link</code> or <code>ld.lld</code></td><td>LLVM is not installed, or it is in a folder that UBE does not search. Repeat step 2.</td></tr>
 </table>
