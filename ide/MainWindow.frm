@@ -1332,7 +1332,7 @@ Public Sub UseLooks()
     Immediate.UseFont OptFace, OptPoints
     Immediate.TabSize = OptTab
     Immediate.Looks
-    ProjectList.Draw: PropertyList.Draw: ErrorList.Draw: LocalList.Draw: WatchList.Draw: CallList.Draw
+    ProjectList.Draw: PropertyList.Looks: ErrorList.Draw: LocalList.Draw: WatchList.Draw: CallList.Draw
     Tools1.Draw
     Status.Font.Name = UiFace: Status.Font.Size = UiPoints
     DrawStatus

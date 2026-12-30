@@ -2,6 +2,7 @@ Attribute VB_Name = "Drive"
 ' Works the mouse and the keyboard as a person would, from a script: a test tool that knows nothing about the IDE.
 '   click X Y [2] [right]    drag X1 Y1 X2 Y2    move X Y    wheel X Y Notches    wait Milliseconds
 '   type Text                key C-S-F8 or HOME, ENTER, A-f ... several in one line
+'   not Text                 (Windows) from here on the script ends before a key if the window in front has this in its title
 Option Explicit
 
 #If Linux Then
@@ -21,7 +22,10 @@ Private Declare Sub mouse_event Lib "user32" (ByVal Flags As Long, ByVal DX As L
 Private Declare Sub keybd_event Lib "user32" (ByVal Key As Byte, ByVal Scan As Byte, ByVal Flags As Long, ByVal Extra As LongPtr)
 Private Declare Function VkKeyScanW Lib "user32" (ByVal Letter As Integer) As Integer
 Private Declare Sub Sleep Lib "kernel32" (ByVal Milliseconds As Long)
+Private Declare Function GetForegroundWindow Lib "user32" () As LongPtr
+Private Declare Function GetWindowTextW Lib "user32" (ByVal hWnd As LongPtr, ByVal Text As LongPtr, ByVal Room As Long) As Long
 #End If
+Private mNot As String
 
 Private Const K_SHIFT As Long = 1
 Private Const K_CTRL As Long = 2
@@ -41,7 +45,9 @@ Public Sub Main()
         Line Input #f, s
         If Trim$(s) <> "" And Left$(s, 1) <> "#" Then
             w = Split(s & "     ", " ")
+            If w(0) = "type" Or w(0) = "key" Then If InFront() Then Console.WriteLine "STOPPED: " & mNot & " is in front": Exit Sub
             Select Case w(0)
+            Case "not": mNot = Trim$(Mid$(s, 5))
             Case "click"
                 At Val(w(1)), Val(w(2))
                 For k = 1 To IIf(w(3) = "2", 2, 1)
@@ -85,6 +91,17 @@ Private Sub Rest(ByVal Milliseconds As Long)
     Sleep Milliseconds
 #End If
 End Sub
+
+' Whether the window that must not get the keys is the one in front.
+Private Function InFront() As Boolean
+#If Not Linux Then
+    Dim t As String, n As Long
+    If mNot = "" Then Exit Function
+    t = Space$(300)
+    n = GetWindowTextW(GetForegroundWindow(), StrPtr(t), 300)
+    InFront = InStr(1, Left$(t, n), mNot, vbTextCompare) > 0
+#End If
+End Function
 
 Private Sub At(ByVal X As Long, ByVal Y As Long)
 #If Linux Then

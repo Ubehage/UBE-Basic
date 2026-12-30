@@ -143,7 +143,7 @@ Begin VB.Form ProjectBox
          Width           =   3600
       End
       Begin VB.CheckBox IsStyled 
-         Caption         =   "Visual Styles of &Windows (UBE)"
+         Caption         =   "&Modern look of the controls (UBE)"
          Height          =   270
          Left            =   3870
          TabIndex        =   98

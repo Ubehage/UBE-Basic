@@ -330,6 +330,12 @@ Private Sub Arrange()
     Rows.Move 0, t, ScaleWidth, h
 End Sub
 
+' With other colours or another font.
+Public Sub Looks()
+    Draw
+    Rows.Draw
+End Sub
+
 Public Sub Draw()
     Dim x As Long, y As Long, k As Long, s As String, it As FormItem, t As Long, f As Long, w() As String, line1 As String, a As Long, info As PropInfo
     t = TitleHigh(): f = FieldHigh()
