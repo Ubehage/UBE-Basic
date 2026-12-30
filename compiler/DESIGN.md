@@ -1217,14 +1217,50 @@ from one program to another: there it is an ordinary program, with a warning.
     COM, objects first.
 - **Tested** in `tests/step8/threads` (objects on threads) and `tests/step8/server`: the classes of `tests/step8/component` with the same client, and `Life`, which looks at when processes start and end.
 
-## Plan: every thread can use forms and the application's objects
+## Forms and threads
 
-**A plan; only a trial of it was built** (2026-12-30). The owner's decision of that day: "Every thread is able to load and control application-objects,
+The owner's decision (2026-12-30): "Every thread is able to load and control application-objects,
 including forms and the App-object." So error 5 for forms on a second thread goes away in every kind of project, `App` is one object for the whole program, and
 MDI stays allowed. VB6's limits (Microsoft's "Apartment-Model Threading in Visual Basic": `App` for each thread, no MDI, no drag between threads) are not wanted.
 
 A window of Windows belongs to the thread that made it: only that thread gets its messages. So a use from another thread must be carried to that thread. The
 question is which thread that is.
+
+**Stage 1 is built** (`std-lib/Carry.bas`; ordinary programs), with most of stage 2; the rest is a plan.
+
+### How it is built
+
+- **`Carry`** carries calls to the thread that has the windows, *the home*. It knows nothing of forms: it knows the home by one procedure, **the door**, `Door(What, Milliseconds)`, called by
+  its address. `FormData.FormDoor` is the one of std-lib's forms; another kind of windows brings its own.
+
+  | `What` | The door |
+  |---|---|
+  | `DOOR_OPEN` | this thread is the home from now on: prepare the windows |
+  | `DOOR_COUNT` | how many windows there are |
+  | `DOOR_RING` | on any thread: the home is to call `CarryServe` soon, in whatever loop it is (a message to the hidden window; for GTK `g_main_context_invoke` or the like) |
+  | `DOOR_WAIT` | wait until it rings or something is to be drawn, and draw it; nothing else |
+  | `DOOR_NEXT` | handle the next message, waiting for it |
+  | `DOOR_CLOSE` | this thread is the home no longer |
+
+- **Which members are carried** a class says itself, and what extends it says the same: `Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"` and `"Carried", "names"`. All Public members count and
+  the others that are named (in a module only those named); `-` means none, `?` that no window is needed for them (`StdFont`). `Class_Terminate` always counts, and never makes a home.
+  `Compilation.DoorOf` reads this, `CodeGen.CarryAway` writes the check and the call of `Carry.CarryCall`.
+- **`Compilation.Carries`** says whether a program has it: a second thread, and not a component, `ThreadPerObject` or `-live`. In std-lib `If ProjectCarried Then` is decided while compiling and the
+  other part is not made. So a program without a second thread is the same byte for byte.
+- **What other code of the home calls:** `CarryServe` when it rings; `CarryInside 1` and `-1` around a message; `CarryRest` where the program is between two statements (the home without a window lets go);
+  `CarryWait` instead of `SysWaitWhile`.
+- **The two choices** are each in one place: `Carry.TakesHome` (who gets the home) and `Carry.CarryWait` (what comes through during a wait).
+- **The library's own window thread** ends before the program does: its things of X are freed then, and freeing them under it crashed.
+- **In a debug build** the home has the call stack of who waits while it works for that thread (`DebugTalk.DebugLend`): an event that a worker caused stands above the worker's procedures, and
+  a step into the statement goes into the event. At a stop the home does only what the Immediate window asks (`CarryForDebugger`). **Written, not tested with the debugger.**
+
+### What remains, and how to go on
+
+- **Stage 1:** the debugger's script for it (a breakpoint in `Text1_Change` caused by a worker, `stack`, `into`, `? Form1.Caption` at a stop of a worker). The whole regression and a new seed from VB6
+  were not run since.
+- **Stage 2:** what `CarryWait`, the lent locks, repainting and modal forms do is built and in `tests/step9/threads`; the 200 repeats and the window dragged over during a wait are not.
+- **When Main is in a loop with DoEvents and a worker closes the last form and opens one,** the forms may move to the library's thread in between, as no form was left.
+- The lost server and the 2 GDI handles belong to stage 4 and are not explained yet.
 
 ### The three ways
 

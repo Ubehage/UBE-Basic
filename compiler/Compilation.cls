@@ -2326,6 +2326,37 @@ Public Sub TakeCom()
     LooksAtStart = mLooks
 End Sub
 
+' Uses of windows by other threads than theirs are carried (std-lib's Carry). Not yet where windows belong to more than one thread: components and
+' programs whose module variables each thread has for itself.
+Public Property Get Carries() As Boolean
+    Carries = HasThreads And Not (IsLive Or IsComponent Or OwnPerThread Or Bare)
+End Property
+
+' Whether procedure Node of library module M is one of those: the door of the windows it belongs to ("module.procedure"), else "". Its class says it, or
+' one that this extends: Attribute VB_Ext_KEY = "CarriedBy", "module.procedure" and "Carried", with the names of members that count though they are not Public
+' (in a module: of all that count), "-" for none, "?" when no window is needed for them. Needs: nothing can be done before some thread has the windows.
+Public Function DoorOf(ByVal M As Long, ByVal Node As Long, ByRef Needs As Boolean) As String
+    Dim k As Long, marks As String, name As String
+    If Not mMod(M).IsLibrary Then Exit Function
+    k = M
+    Do
+        marks = mMod(k).NoteOf("", "carried")
+        If marks <> "" Then Exit Do
+        If Not mMod(k).IsClass Then Exit Function
+        k = mClassBase(k)
+        If k < 0 Then Exit Function
+    Loop
+    If marks = "-" Then Exit Function
+    name = LCase$(mMod(M).Text(Node))
+    Needs = InStr(marks, "?") = 0
+    If mMod(M).IsClass And name = "class_terminate" Then
+        Needs = False
+    ElseIf InStr(" " & marks & " ", " " & name & " ") = 0 Then
+        If Not mMod(M).IsClass Or (mMod(M).Flags(Node) And PF_PUBLIC) = 0 Then Exit Function
+    End If
+    DoorOf = mMod(k).NoteOf("", "carriedby")
+End Function
+
 ' What the program is made for, all of it: a patch must fit the program that runs (-edit).
 Public Property Get Abilities() As String
     Abilities = ComLevel & "|" & IIf(ComAtStart, 1, 0) & "|" & IIf(LooksAtStart, 1, 0) & "|" & IIf(CreatesByName, 1, 0) & "|" & IIf(HasPages, 1, 0) & "|" & _

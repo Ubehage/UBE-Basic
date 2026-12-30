@@ -8,6 +8,8 @@ Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = True
 Attribute VB_Exposed = False
 Attribute VB_Ext_KEY = "Fixed", "ActiveControl ActiveForm FontCount Height Width"
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "All"
 ' The primary screen and what is active on it (vb6-lang/24-app-and-globals.md "Screen object").
 Option Explicit
 

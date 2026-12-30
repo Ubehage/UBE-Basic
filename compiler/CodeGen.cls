@@ -2112,14 +2112,69 @@ Private Sub GenProcBody(ByVal Node As Long, ByVal sym As String, ByVal linkage A
     If Not m.IsLibrary And Not c.Bare Then
         If LCase$(m.Text(Node)) = "class_terminate" Then enter = StackCheck() Else If CallsOut(bodyText) Then enter = StackCheck()
     End If
+    Dim away As String, carrier As String
+    If m.IsLibrary Then If c.Carries Then CarryAway Node, sym, s, away, carrier
     mOut.AppendLine "define " & linkage & "i32 " & SymRef(sym) & "(" & s & ") #" & at & plain & " {"
     mOut.AppendLine "entry:"
     mOut.Append mAlloca.ToText()
+    mOut.Append away
     mOut.Append heapText
     mOut.Append mInit.ToText()
     mOut.AppendLine enter
     mOut.Append bodyText
     mOut.AppendLine "}"
+    mOut.Append carrier
+End Sub
+
+' A member of a window's class (Compilation.DoorOf) that is called on another thread than the windows' (std-lib's Runtime.GuiBlock). Away: at its start, the
+' arguments are put into a frame and Carry.CarryCall has Carrier called on that thread, which calls the member with them. S: its parameters.
+Private Sub CarryAway(ByVal Node As Long, ByVal Sym As String, ByVal S As String, ByRef Away As String, ByRef Carrier As String)
+    Dim p() As String, i As Long, n As Long, ty As String, frame As String, args As String, door As String, needs As Boolean
+    Dim w As TextBuilder, t As TextBuilder, home As String
+    door = c.DoorOf(mIdx, Node, needs)
+    If door = "" Then Exit Sub
+    p = Split(S, ", ")
+    n = UBound(p)
+    Set w = New TextBuilder
+    Set t = New TextBuilder
+    t.AppendLine "define internal i32 " & SymRef(Sym & ".carry") & "(i64 %tbi, i64 %fi) #0 {"
+    t.AppendLine "  %tb = inttoptr i64 %tbi to ptr"
+    t.AppendLine "  %f = inttoptr i64 %fi to ptr"
+    args = "ptr %tb"
+    For i = 1 To n
+        frame = frame & IIfS(i > 1, ", ", "") & Left$(p(i), InStr(p(i), " ") - 1)
+    Next
+    frame = "{ " & frame & " }"
+    w.AppendLine "  %cq.f = alloca " & frame & ", align 16"
+    w.AppendLine "  %cq.r = alloca i32, align 4"
+    w.AppendLine "  %cq.g = load atomic i64, ptr " & ModuleVarRef(c.FindVarQualified(c.FindModule("Runtime", -1), "GuiBlock", mIdx)) & " monotonic, align 8"
+    w.AppendLine "  %cq.t = ptrtoint ptr %tb to i64"
+    w.AppendLine "  %cq.e = icmp eq i64 %cq.g, %cq.t"
+    w.AppendLine "  br i1 %cq.e, label %cq.here, label %cq.away, !prof !{!""branch_weights"", i32 1000, i32 1}"
+    w.AppendLine "cq.away:"
+    For i = 1 To n
+        ty = Left$(p(i), InStr(p(i), " ") - 1)
+        w.AppendLine "  %cq.a" & i & " = getelementptr inbounds " & frame & ", ptr %cq.f, i32 0, i32 " & (i - 1)
+        w.AppendLine "  store " & p(i) & ", ptr %cq.a" & i
+        t.AppendLine "  %a" & i & " = getelementptr inbounds " & frame & ", ptr %f, i32 0, i32 " & (i - 1)
+        t.AppendLine "  %v" & i & " = load " & ty & ", ptr %a" & i
+        args = args & ", " & ty & " %v" & i
+    Next
+    home = "0"
+    If needs Then home = "ptrtoint (ptr " & ThunkOf(c.NeedRuntime(Split(door, ".")(0), Split(door, ".")(1))) & " to i64)"
+    w.AppendLine "  %cq.fi = ptrtoint ptr %cq.f to i64"
+    w.AppendLine "  %cq.s = call i32 " & ProcRef(c.NeedRuntime("Carry", "CarryCall")) & "(ptr %tb, i64 ptrtoint (ptr " & SymRef(Sym & ".carry") & " to i64), i64 %cq.fi, i64 " & _
+        home & ", ptr %cq.r)"
+    w.AppendLine "  %cq.v = load i32, ptr %cq.r, align 4"
+    w.AppendLine "  %cq.h = icmp eq i32 %cq.v, -1"
+    w.AppendLine "  br i1 %cq.h, label %cq.here, label %cq.done"
+    w.AppendLine "cq.done:"
+    w.AppendLine "  ret i32 %cq.v"
+    w.AppendLine "cq.here:"
+    t.AppendLine "  %r = call i32 " & SymRef(Sym) & "(" & args & ")"
+    t.AppendLine "  ret i32 %r"
+    t.AppendLine "}"
+    Away = w.ToText(): Carrier = t.ToText()
 End Sub
 
 ' ================================================================ the debugger (compiler/DESIGN.md "The debugger")
@@ -5503,6 +5558,10 @@ Private Sub GenIf(ByVal Node As Long)
             If c.EventHandled(m.Text(m.A(k)), m.Text(m.A(m.NextNode(k)))) Then GenBlock m.B(Node) Else GenBlock m.C(Node)
             Exit Sub
         End If
+    End If
+    If m.IsLibrary Then
+        ' (as well: what only programs with windows and threads need)
+        If m.Kind(m.A(Node)) = ND_NAME Then If LCase$(m.Text(m.A(Node))) = "projectcarried" Then GenBlock IIf(c.Carries, m.B(Node), m.C(Node)): Exit Sub
     End If
     If m.IsLibrary And c.ComLevel = 0 Then
         ' (no object is of another program: neither is what would only be done with one)

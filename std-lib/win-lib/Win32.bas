@@ -45,6 +45,9 @@ Private Declare Function GetPointerPenInfo Lib "user32" (ByVal pointerId As Long
 Public Declare Function PeekMessageW Lib "user32" (ByVal lpMsg As LongPtr, ByVal hWnd As LongPtr, ByVal wMsgFilterMin As Long, _
     ByVal wMsgFilterMax As Long, ByVal wRemoveMsg As Long) As Long
 Public Declare Function WaitMessage Lib "user32" () As Long
+Public Declare Sub PostQuitMessage Lib "user32" (ByVal nExitCode As Long)
+Public Declare Function MsgWaitForMultipleObjects Lib "user32" (ByVal nCount As Long, ByVal pHandles As LongPtr, ByVal bWaitAll As Long, _
+    ByVal dwMilliseconds As Long, ByVal dwWakeMask As Long) As Long
 Public Declare Function TranslateMessage Lib "user32" (ByVal lpMsg As LongPtr) As Long
 Public Declare Function DispatchMessageW Lib "user32" (ByVal lpMsg As LongPtr) As LongPtr
 Public Declare Function SetFocus Lib "user32" (ByVal hWnd As LongPtr) As LongPtr

@@ -1,0 +1,371 @@
+Attribute VB_Name = "Carry"
+' Windows belong to the thread that made them. What another thread does with a form, a control or Screen is carried to that thread, the
+' home of the windows, and the other one waits (compiler/DESIGN.md "Forms and threads"). The compiler writes the calls of CarryCall into
+' the members that need it, and only into programs with a second thread (ProjectCarried).
+'
+' The home is known by one procedure, its door: Door(What, Milliseconds), called through its address. It can be that of any kind of
+' windows (FormData.FormDoor is the one of std-lib's own forms).
+Option Explicit
+
+Public Const DOOR_OPEN As Long = 0        ' this thread is the home from now on
+Public Const DOOR_COUNT As Long = 1       ' how many windows there are; 0: the thread may stop being the home
+Public Const DOOR_RING As Long = 2        ' on any thread: the home is to call CarryServe soon, in whatever loop it is
+Public Const DOOR_WAIT As Long = 3        ' waits until it rings, something is to be drawn (which it does) or Milliseconds are over (-1: no limit)
+Public Const DOOR_NEXT As Long = 4        ' handles the next message of any kind; waits for it as long as that
+Public Const DOOR_CLOSE As Long = 5       ' this thread is the home no longer
+
+' A call, on the stack of the thread that waits for it.
+Private Const CR_NEXT As Long = 0         ' LongLong: the one that came before it
+Private Const CR_PROC As Long = 8         ' LongLong: Proc(block, frame) calls the member. 0: the program's first thread wants to be the home
+Private Const CR_FRAME As Long = 16       ' LongLong: the member's arguments
+Private Const CR_DONE As Long = 24        ' Long: 1 when it is done
+Private Const CR_STATUS As Long = 28      ' Long: what the member returned
+Private Const CR_BLOCK As Long = 32       ' LongLong: the thread block of who waits
+Private Const CR_ERR As Long = 40         ' the member's error (TB_ERRBYTES)
+Private Const CR_THREAD As Long = 88      ' Long: the number of who waits, for the debugger
+
+Private Const TB_ERRBYTES As Long = 48   ' the program's Err is there in the thread block (Runtime)
+
+Private Const SHUT As LongLong = 0        ' in mCalls: no thread is the home
+Private Const NONE As LongLong = 1        ' in mCalls: no call waits
+
+Private mGate As LongLong                 ' held while the home changes
+Private mCalls As LongLong                ' the newest call that the home has not seen yet; the others hang on it
+Private mWaiting As LongLong              ' the calls that it has seen, the oldest first
+Private mDoor As LongLong
+Private mOwn As LongLong                  ' the thread block of the library's own thread, when that is the home
+Private mThread As LongLong               ' that thread's handle
+Private mStarted As Long                  ' 1: that thread has opened the door
+Private mBusy As Long                     ' that thread: 1 while it has windows
+Private mServing As Long                  ' how many calls the home is in the middle of
+Private mInside As Long                   ' the home is in the middle of that many messages
+Private mAsker As LongLong                ' the first thread's wish that waits for the end of the message
+Private mLent() As Long                   ' the lock numbers of the threads that wait for the home's work now
+Private mLentCount As Long
+Private mLentRoom As Long
+
+' Which thread is the home when none is: here, and only here (owner's choice). The program's first thread when it is that which uses the first
+' window, as in VB6; else a thread of the library's own, so the windows live while the program computes.
+Private Function TakesHome() As Boolean
+    TakesHome = (MemLong(ThreadBlock + TB_COM) And 2) <> 0
+End Function
+
+' Called at the start of a member when this thread is not the home: does it there. -1: this thread is to do it itself. Door 0: when there is no
+' home, none is needed (nothing of the windows' thread can hang on it).
+Public Function CarryCall(ByVal Proc As LongLong, ByVal Frame As LongLong, ByVal Door As LongLong) As Long
+    Dim r(0 To 11) As LongLong, p As LongLong, last As LongLong
+    CarryCall = -1
+    p = VarPtr(r(0))
+    Do
+        last = AtomicAdd(mCalls, 0)
+        If last = SHUT Then
+            If Door = 0 Then Exit Function
+            FindHome Door
+        End If
+        If AtomicAdd(GuiBlock, 0) = ThreadBlock Then Exit Function
+        If last <> SHUT Then
+            If Door <> 0 And mOwn <> 0 And mBusy = 0 Then If TakesHome() Then If AskHome(p) Then last = SHUT
+        End If
+        If last <> SHUT Then If Push(p, Proc, Frame) Then Exit Do
+    Loop
+    SysWaitWhile p + CR_DONE, 0, -1
+    CarryCall = MemLong(p + CR_STATUS)
+    If CarryCall = 1 Then
+        ErrClear
+        MemCopy ThreadBlock, p + CR_ERR, TB_ERRBYTES
+    End If
+End Function
+
+' False: there is no home any more.
+Private Function Push(ByVal P As LongLong, ByVal Proc As LongLong, ByVal Frame As LongLong) As Boolean
+    Dim last As LongLong
+    MemLongLong(P + CR_PROC) = Proc
+    MemLongLong(P + CR_FRAME) = Frame
+    MemLongLong(P + CR_BLOCK) = ThreadBlock
+    MemLong(P + CR_DONE) = 0
+#If DebugBuild Then
+    MemLong(P + CR_THREAD) = SysThreadId()
+#End If
+    Do
+        last = AtomicAdd(mCalls, 0)
+        If last = SHUT Then Exit Function
+        MemLongLong(P + CR_NEXT) = last
+    Loop Until AtomicCompareExchange(mCalls, P, last) = last
+    If last = NONE Then Ring
+    Push = True
+End Function
+
+Private Sub Ring()
+    Dim k As Long
+    k = ComCall(mDoor, -1, DOOR_RING, 0)
+End Sub
+
+' The first thread wants to be the home, or the program ends, and the library's own one has no windows: True when that let go. It is gone then.
+Private Function AskHome(ByVal P As LongLong) As Boolean
+    If Not Push(P, 0, 0) Then AskHome = True: Exit Function
+    SysWaitWhile P + CR_DONE, 0, -1
+    If MemLong(P + CR_STATUS) = 0 Then Exit Function
+    SysThreadWait mThread
+    SysThreadClose mThread
+    AskHome = True
+End Function
+
+Private Sub FindHome(ByVal Door As LongLong)
+    Dim k As Long, h As LongLong
+    SysLockEnter mGate
+    If AtomicAdd(mCalls, 0) = SHUT Then
+        mDoor = Door
+        If TakesHome() Then
+            k = AtomicExchange(GuiBlock, ThreadBlock)
+            k = ComCall(Door, -1, DOOR_OPEN, 0)
+            h = AtomicExchange(mCalls, NONE)
+        Else
+            mStarted = 0
+            mThread = SysThreadCreate(AddressOf OwnHome, 0)
+            If mThread = 0 Then SysLockLeave mGate: RaiseNumber 7
+            SysWaitWhile VarPtr(mStarted), 0, -1
+        End If
+    End If
+    SysLockLeave mGate
+End Sub
+
+' The library's own thread for the windows. It stays when the last window is closed, for the next one, and ends with the program or when the
+' first thread wants to be the home.
+Private Function OwnHome(ByVal Nothing_ As LongLong) As Long
+    Dim k As Long, was As LongLong
+    SysThreadReady
+    MemLong(ThreadBlock + TB_COM) = 2                                       ' (windows need COM's way of the first thread)
+    mOwn = ThreadBlock
+    was = AtomicExchange(GuiBlock, ThreadBlock)
+    k = ComCall(mDoor, -1, DOOR_OPEN, 0)
+    was = AtomicExchange(mCalls, NONE)
+    k = AtomicExchange(mStarted, 1)
+    SysWakeAll VarPtr(mStarted)
+    Do
+        k = ComCall(mDoor, -1, DOOR_NEXT, -1)
+        SeeBusy
+        If mAsker <> 0 Then
+            was = mAsker
+            mAsker = 0
+            If LetGo() Then
+                Done was, 1
+                Exit Do
+            End If
+            Done was, 0
+        End If
+    Loop
+    SysThreadLeave
+End Function
+
+Private Sub SeeBusy()
+    Dim n As Long
+    If mOwn = 0 Then Exit Sub
+    n = IIf(ComCall(mDoor, -1, DOOR_COUNT, 0) > 0, 1, 0)
+    If AtomicExchange(mBusy, n) <> n And n = 0 Then SysWakeAll VarPtr(mBusy)
+End Sub
+
+' This thread is the home no longer, if it has no window and nobody waits for it.
+Private Function LetGo() As Boolean
+    Dim k As Long, was As LongLong
+    If ComCall(mDoor, -1, DOOR_COUNT, 0) > 0 Or mWaiting <> 0 Then Exit Function
+    SysLockEnter mGate
+    If AtomicCompareExchange(mCalls, SHUT, NONE) = NONE Then
+        k = ComCall(mDoor, -1, DOOR_CLOSE, 0)
+        mOwn = 0
+        was = AtomicExchange(GuiBlock, 0^)
+        LetGo = True
+    End If
+    SysLockLeave mGate
+End Function
+
+' The home begins (1) or ends (-1) a message.
+Public Sub CarryInside(ByVal Way As Long)
+    mInside = mInside + Way
+End Sub
+
+' The program's first thread is between two things that it did with windows. When it has none left it is the home no longer, so the next thread that
+' opens one does not wait for it.
+Public Sub CarryRest()
+    If mOwn <> 0 Or mServing <> 0 Or mInside <> 0 Or mDoor = 0 Then Exit Sub
+    If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then Exit Sub
+    Do
+        CarryServe
+        If ComCall(mDoor, -1, DOOR_COUNT, 0) > 0 Then Exit Do
+    Loop Until LetGo()
+End Sub
+
+' A window is made on this thread, which must be the home (its last window went in the middle of the same statement, and with it the home).
+Public Sub CarryClaim(ByVal Door As LongLong)
+    If AtomicAdd(mCalls, 0) = SHUT Then FindHome Door
+End Sub
+
+Private Sub Done(ByVal P As LongLong, ByVal Status As Long)
+    Dim k As Long
+    MemLong(P + CR_STATUS) = Status
+    ' (after this P may be gone; the wake uses only its address)
+    k = AtomicExchange(MemLong(P + CR_DONE), 1)
+    SysWakeAll P + CR_DONE
+End Sub
+
+' On the home: does what other threads wait for. It may be called in the middle of such a call, by the loop of a modal form for example.
+Public Sub CarryServe()
+    Dim p As LongLong
+    If AtomicAdd(mCalls, 0) = NONE And mWaiting = 0 Then Exit Sub
+    Do
+        SeeCalls
+        p = mWaiting
+        If p = 0 Then Exit Do
+        mWaiting = MemLongLong(p + CR_NEXT)
+        If MemLongLong(p + CR_PROC) = 0 Then
+            If mServing = 0 And mAsker = 0 And mOwn <> 0 Then mAsker = p Else Done p, 0
+        Else
+            If mWaiting <> 0 Then Ring                                      ' (this one may run a loop of its own)
+            DoCall p
+        End If
+    Loop
+End Sub
+
+Private Sub DoCall(ByVal P As LongLong)
+    Dim status As Long, kept(0 To 5) As LongLong
+#If DebugBuild Then
+    Dim debugged(0 To 2) As LongLong
+    DebugLend MemLongLong(P + CR_BLOCK), MemLong(P + CR_THREAD), VarPtr(debugged(0))
+#End If
+    MemCopy VarPtr(kept(0)), ThreadBlock, TB_ERRBYTES                       ' (an error of what the home does itself now stays as it is)
+    NoError
+    mServing = mServing + 1
+    Lend MemLong(MemLongLong(P + CR_BLOCK) + TB_LOCKER)
+    status = ComCall(MemLongLong(P + CR_PROC), -1, ThreadBlock, MemLongLong(P + CR_FRAME))
+    mLentCount = mLentCount - 1
+    mServing = mServing - 1
+    If status = 1 Then
+        MemCopy P + CR_ERR, ThreadBlock, TB_ERRBYTES
+    Else
+        ErrClear
+    End If
+    MemCopy ThreadBlock, VarPtr(kept(0)), TB_ERRBYTES
+#If DebugBuild Then
+    DebugTakeBack VarPtr(debugged(0))
+#End If
+    SeeBusy
+    Done P, status
+End Sub
+
+#If DebugBuild Then
+' The program is stopped, and so is the home: it does only what the debugger wants to know through another thread.
+Public Sub CarryForDebugger()
+    Dim p As LongLong, last As LongLong
+    If AtomicAdd(GuiBlock, 0) <> ThreadBlock Then Exit Sub
+    If AtomicAdd(mCalls, 0) = SHUT Then Exit Sub
+    SeeCalls
+    p = mWaiting
+    Do While p <> 0
+        If MemLongLong(p + CR_PROC) <> 0 Then If DebugIsQuiet(MemLongLong(p + CR_BLOCK)) Then Exit Do
+        last = p
+        p = MemLongLong(p + CR_NEXT)
+    Loop
+    If p <> 0 Then
+        If last = 0 Then mWaiting = MemLongLong(p + CR_NEXT) Else MemLongLong(last + CR_NEXT) = MemLongLong(p + CR_NEXT)
+        DoCall p
+    End If
+    If mWaiting <> 0 Then Ring
+End Sub
+#End If
+
+' Takes the calls that came in over to those that wait.
+Private Sub SeeCalls()
+    Dim p As LongLong, n As LongLong, first As LongLong
+    p = AtomicExchange(mCalls, NONE)
+    Do While p <> NONE
+        n = MemLongLong(p + CR_NEXT)
+        MemLongLong(p + CR_NEXT) = first
+        first = p
+        p = n
+    Loop
+    If mWaiting = 0 Then
+        mWaiting = first
+    ElseIf first <> 0 Then
+        p = mWaiting
+        Do While MemLongLong(p + CR_NEXT) <> 0
+            p = MemLongLong(p + CR_NEXT)
+        Loop
+        MemLongLong(p + CR_NEXT) = first
+    End If
+End Sub
+
+' What the block says of an error belongs to somebody else now: it is not freed.
+Private Sub NoError()
+    Dim i As Long
+    For i = 0 To TB_ERRBYTES - 8 Step 8
+        MemLongLong(ThreadBlock + i) = 0
+    Next
+End Sub
+
+' ---------------------------------------------------------------- waiting
+
+' SysWaitWhile for the home, which draws its windows and works for others meanwhile. Clicks, keys and timers stay in the queue: here, and only here
+' (owner's choice; with DOOR_NEXT they would come through).
+Public Function CarryWait(ByVal Address As LongLong, ByVal Value As Long, ByVal Milliseconds As Long) As Boolean
+    Dim last As LongLong, remain As Long, k As Long
+    remain = -1
+    If Milliseconds > 0 Then last = SysMilliseconds() + Milliseconds
+    k = AtomicAdd(HomeWaits, 1)
+    Do
+        If AtomicAdd(MemLong(Address), 0) <> Value Then CarryWait = True: Exit Do
+        CarryServe
+        If AtomicAdd(MemLong(Address), 0) <> Value Then CarryWait = True: Exit Do
+        If Milliseconds >= 0 Then
+            If Milliseconds > 0 Then remain = last - SysMilliseconds()
+            If Milliseconds = 0 Or remain <= 0 Then Exit Do
+        End If
+        k = ComCall(mDoor, -1, DOOR_WAIT, remain)
+    Loop
+    k = AtomicAdd(HomeWaits, -1)
+    CarryRest
+End Function
+
+' Something changed that the home may be waiting for (HomeWaits).
+Public Sub CarryTell()
+    If AtomicAdd(mCalls, 0) <> SHUT Then Ring
+End Sub
+
+Private Sub Lend(ByVal Number As Long)
+    If mLentCount = mLentRoom Then
+        mLentRoom = mLentRoom * 2 + 8
+        ReDim Preserve mLent(0 To mLentRoom - 1)
+    End If
+    mLent(mLentCount) = Number
+    mLentCount = mLentCount + 1
+End Sub
+
+' The lock of thread Number counts as this one's: that thread waits for what the home does now, so nobody else could ever open it.
+Public Function CarryLent(ByVal Number As Long) As Boolean
+    Dim i As Long
+    If Number = 0 Then Exit Function
+    If ThreadBlock <> GuiBlock Then Exit Function
+    For i = 0 To mLentCount - 1
+        If mLent(i) = Number Then CarryLent = True: Exit Function
+    Next
+End Function
+
+' ---------------------------------------------------------------- the end
+
+' After Main: until no thread runs and no window is open. The library's own thread ends too, before what it uses goes.
+Public Sub CarryEnd()
+    Dim k As Long, r(0 To 11) As LongLong
+    Do
+        If AtomicAdd(GuiBlock, 0) = ThreadBlock Then
+            ' (a thread tells before it is quite gone, so it is also asked now and then)
+            Do While ThreadsRunning() Or ComCall(mDoor, -1, DOOR_COUNT, 0) > 0
+                k = ComCall(mDoor, -1, DOOR_NEXT, IIf(ThreadsRunning(), 20, -1))
+            Loop
+        End If
+        ThreadsWait
+        If mOwn <> 0 Then
+            SysWaitWhile VarPtr(mBusy), 1, -1
+            If Not ThreadsRunning() Then If AskHome(VarPtr(r(0))) Then Exit Do
+        ElseIf Not ThreadsRunning() Then
+            Exit Do
+        End If
+    Loop
+End Sub

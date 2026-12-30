@@ -8,6 +8,7 @@ Private MARK As String                    ' the property of a window that holds 
 Public Const FORM_CLASS As String = "UBE.Form"
 Public Const PLAIN_CLASS As String = "UBE.FormNoDC"     ' HasDC False
 Private Const MAIN_CLASS As String = "UBE.Main"
+Private Const RING As Long = 32775        ' WM_APP + 7, to the hidden window
 
 Public GuiThread As Long                  ' the thread that has the forms, 0 before the first one
 Private mClosing As LongPtr               ' the one of a thread that no longer has the forms
@@ -63,6 +64,12 @@ Public Sub GuiStart()
     Dim t As Long
     t = Win32.GetCurrentThreadId()
     If GuiThread = t Then Exit Sub
+    If ProjectCarried Then
+        If GuiBlock <> ThreadBlock Then
+            CarryClaim AddressOf FormDoor
+            If GuiThread = t Then Exit Sub
+        End If
+    End If
     ' (a component can show its forms on another thread once none is loaded)
     If GuiThread <> 0 Then If ServeObjects = 0 And ServeApart = 0 Then RaiseNumber 5 Else If GuiStop(0, 0) = 2 Then RaiseNumber 5
     GuiThread = t
@@ -98,6 +105,38 @@ Public Function GuiStop(ByVal A As LongLong, ByVal B As LongLong) As Long
     GuiThread = 0
 End Function
 
+' The door of these windows, where other threads' uses of them come in (Carry). RING is a message to the hidden window.
+Public Function FormDoor(ByVal What As Long, ByVal Milliseconds As Long) As Long
+    Dim msg(0 To 5) As LongLong
+    Select Case What
+    Case DOOR_OPEN: GuiStart
+    Case DOOR_COUNT: FormDoor = Loaded.Count + Carried
+    Case DOOR_RING: Win32.PostMessageW MainWindow, RING, 0, 0
+    Case DOOR_WAIT
+        ' (the ring last: what comes after it was looked for ends the wait)
+        If Win32.PeekMessageW(VarPtr(msg(0)), 0, 15, 15, 1) <> 0 Then            ' WM_PAINT
+            If MemLong(VarPtr(msg(1))) = 18 Then                                 ' (WM_QUIT comes whatever is asked for: it is for the program's loop)
+                Win32.PostQuitMessage MemLong(VarPtr(msg(2)))
+                SysWaitWhile VarPtr(msg(1)), 18, 10
+            Else
+                Win32.DispatchMessageW VarPtr(msg(0))
+            End If
+        ElseIf Win32.PeekMessageW(VarPtr(msg(0)), MainWindow, RING, RING, 1) = 0 Then
+            If Milliseconds < 0 Or Milliseconds > 1000 Then Milliseconds = 1000
+            Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H68          ' QS_POSTMESSAGE, QS_PAINT, QS_SENDMESSAGE
+        End If
+    Case DOOR_NEXT
+        If Milliseconds < 0 Then
+            NextMessage
+        ElseIf Win32.PeekMessageW(VarPtr(msg(0)), 0, 0, 0, 1) <> 0 Then
+            MessageTaken 0, VarPtr(msg(0))
+        Else
+            Win32.MsgWaitForMultipleObjects 0, 0, 0, Milliseconds, &H4FF         ' QS_ALLINPUT
+        End If
+    Case DOOR_CLOSE: GuiStop 0, 0
+    End Select
+End Function
+
 ' What a window without an icon of its own shows: the program's icon, else the system's.
 Public Function ProgramIcon() As LongLong
     ProgramIcon = Win32.LoadIconW(SysInstance(), 1)
@@ -108,7 +147,7 @@ Private Sub MakeClass(ByVal Name As String, ByVal Style As Long, ByVal Cursor As
     Dim wc(0 To 9) As LongLong            ' WNDCLASSEXW
     MemLong(VarPtr(wc(0))) = 80
     MemLong(VarPtr(wc(0)) + 4) = Style
-    wc(1) = AddressOf WindowProc
+    If ProjectCarried Then wc(1) = AddressOf CountedProc Else wc(1) = AddressOf WindowProc
     wc(3) = SysInstance()
     wc(4) = ProgramIcon()
     wc(5) = Win32.LoadCursorW(0, Cursor)
@@ -555,6 +594,13 @@ End Sub
 
 ' ---------------------------------------------------------------- their windows
 
+' WindowProc where other threads use the windows (Carry.CarryInside).
+Public Function CountedProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
+    CarryInside 1
+    CountedProc = WindowProc(hWnd, Msg, W, L)
+    CarryInside -1
+End Function
+
 ' Every window of a form and of a control, and the hidden one.
 Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As LongPtr, ByVal L As LongPtr) As LongPtr
     Dim v As Visual, native As LongLong, r As LongLong, dark As Boolean
@@ -562,6 +608,7 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
         If MessageTold(hWnd, Msg, W, L, r) Then WindowProc = r: Exit Function
     End If
     If Msg = 32769 Then FocusMoves: Exit Function            ' WM_APP + 1: see FocusCame
+    If ProjectCarried Then If Msg = RING Then If hWnd = MainWindow Then CarryServe: Exit Function
     If CarryProc <> 0 And (Msg = 7 Or Msg = 8) Then If Win32.CallWindowProcW(CarryProc, hWnd, Msg, W, L) <> 0 Then Exit Function
     If DragProc <> 0 Then
         If hWnd = MainWindow Or Msg = 513 Or Msg = 515 Then If Win32.CallWindowProcW(DragProc, hWnd, Msg, W, L) <> 0 Then Exit Function
@@ -679,6 +726,7 @@ Public Function MessageTaken(ByVal Block As LongLong, ByVal Msg As LongLong) As 
     If GuiThread = Win32.GetCurrentThreadId() Then
         If Msg = 0 Then
             If DataProc <> 0 Then k = ComCall(DataProc, -1, 0, 3, 0)
+            If ProjectCarried Then CarryRest
             Exit Function
         End If
         If Not KeyDone(Msg) Then
