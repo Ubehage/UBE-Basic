@@ -65,7 +65,11 @@ Friend Sub WindowMade()
         0, 0, 0, 0, Handle, 0, SysInstance(), VarPtr(c(0)))        ' WS_EX_CLIENTEDGE; WS_CHILD, WS_VISIBLE, WS_CLIP..., MDIS_ALLCHILDSTYLES, WS_HSCROLL, WS_VSCROLL
     If mClient = 0 Then RaiseNumber 7
     MarkWindow mClient, ObjPtr(Me)
-    mClientProc = Win32.SetWindowLongPtrW(mClient, -4, AddressOf WindowProc)
+    If ProjectCarried Then
+        mClientProc = Win32.SetWindowLongPtrW(mClient, -4, AddressOf CountedProc)
+    Else
+        mClientProc = Win32.SetWindowLongPtrW(mClient, -4, AddressOf WindowProc)
+    End If
 End Sub
 
 Friend Sub CloseWindow(ByVal Window As LongLong)

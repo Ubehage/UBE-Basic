@@ -567,6 +567,22 @@ Public Sub WaitForMessage()
     If wait <> 0 Then WaitForX wait
 End Sub
 
+' The same for at most Milliseconds. Not All: messages, keys and clicks that are there already, and timers, do not count.
+Public Sub WaitForNew(ByVal Milliseconds As Long, ByVal All As Boolean)
+    Dim wait As Long
+    If Dpy = 0 Then Exit Sub
+    If All Then
+        wait = HowLong()
+        If wait < 0 Or wait > Milliseconds Then wait = Milliseconds
+    Else
+        ShowDrawn
+        mShownAt = SysMilliseconds()
+        If PaintsWait Then Exit Sub
+        wait = Milliseconds
+    End If
+    If wait <> 0 Then WaitForX wait
+End Sub
+
 ' How many milliseconds nothing is to be done unless something comes in, -1: for ever.
 Private Function HowLong() As Long
     Dim i As Long, wait As LongLong, now As LongLong, n As LongLong

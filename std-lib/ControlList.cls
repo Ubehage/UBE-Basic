@@ -7,6 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "All"
 ' The Controls of a form: by number from 0 or by name; a control array by its name. Controls can come and go in it.
 Option Explicit
 

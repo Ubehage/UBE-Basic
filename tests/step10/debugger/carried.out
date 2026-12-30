@@ -1,0 +1,80 @@
+> break Carried 19
+> in Carried Work
+> start $prog
+  [breakpoint] Carried.Work, line 19
+> stack
+  Carried | Work | 19
+> ? number; FCarried.Text1.Text; FCarried.Caption
+  =  0 Carried
+> over
+  [step] Carried.Work, line 20
+> stack
+  Carried | Work | 20
+> ? number; FCarried.Text1.Text; FCarried.Label1.Caption; FCarried.Changes
+  =  5 label 0 
+> do FCarried.Label1.Caption = "by hand"
+> ? FCarried.Label1.Caption
+  = by hand
+> over
+  [step] Carried.Work, line 21
+> ? FCarried.Text1.Text; FCarried.Label1.Caption; FCarried.Changes
+  = oneone 1 
+> over
+  [step] Carried.Work, line 22
+> into
+  [step] FCarried.Text1_Change, line 35
+> stack
+  FCarried | Text1_Change | 35
+  Carried | Work | 22
+> in FCarried Text1_Change
+> over
+  [step] FCarried.Text1_Change, line 37
+> over
+  [step] FCarried.Text1_Change, line 38
+> ? now_; Label1.Caption; Changes
+  = twoone 1 
+> frame 1
+> in Carried Work
+> ? number
+  =  6 
+> frame 0
+> out
+  [step] Carried.Work, line 23
+> stack
+  Carried | Work | 23
+> break FCarried 38
+> do FCarried.Text1.Text = "typed"
+  [breakpoint] FCarried.Text1_Change, line 38
+  (held up)
+> stack
+  FCarried | Text1_Change | 38
+  Carried | Work | 23
+> in FCarried Text1_Change
+> ? now_; Label1.Caption
+  = typedtwo
+> over
+  [step] FCarried.Text1_Change, line 39
+> stack
+  FCarried | Text1_Change | 39
+  Carried | Work | 23
+> go
+  (the held up statement is finished; it stands at Carried.Work, line 23)
+> in Carried Work
+> ? number; FCarried.Label1.Caption; FCarried.Changes
+  =  6 typed 3 
+> clearall
+> over
+  [step] Carried.Work, line 24
+> runto Carried 25
+  [cursor] Carried.Work, line 25
+> into
+  [step] FCarried.Twice, line 42
+> stack
+  FCarried | Twice | 42
+  Carried | Work | 25
+> out
+  [step] Carried.Work, line 26
+> go
+  Debug.Print: twice 14 
+  Debug.Print: changes3
+  [ended] exit code 0

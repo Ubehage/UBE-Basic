@@ -7,7 +7,7 @@ Attribute VB_Name = "ObjectLocks"
 Option Explicit
 
 Private Const OBJ_LOCK As Long = 36        ' in an object: Long, the number of its lock record, 0 for none
-Private Const TB_LOCKER As Long = 60       ' in the thread block: Long, the thread's number as an owner of locks, 0 until it locks one
+Public Const TB_LOCKER As Long = 60       ' in the thread block: Long, the thread's number as an owner of locks, 0 until it locks one
 
 ' A record. It takes a cache line of its own, so locks that are near each other do not slow each other down.
 Private Const LK_GATE As Long = 0          ' Long: 0 free, 1 held, 2 held and there may be threads waiting
@@ -98,6 +98,13 @@ Public Function ObjLockEnter(ByVal P As LongLong, ByVal Milliseconds As Long) As
         ObjLockEnter = True
         Exit Function
     End If
+    If ProjectCarried Then
+        If CarryLent(MemLong(r + LK_OWNER)) Then
+            MemLongLong(r + LK_DEPTH) = MemLongLong(r + LK_DEPTH) + 1
+            ObjLockEnter = True
+            Exit Function
+        End If
+    End If
     If AtomicCompareExchange(MemLong(r + LK_GATE), 1, 0) <> 0 Then
         If Milliseconds = 0 Then Exit Function
         If Milliseconds > 0 Then last = SysMilliseconds() + Milliseconds
@@ -112,7 +119,15 @@ Public Function ObjLockEnter(ByVal P As LongLong, ByVal Milliseconds As Long) As
                     remain = last - SysMilliseconds()
                     If remain <= 0 Then Exit Function
                 End If
-                If SysWaitWhile(r + LK_GATE, 2, remain) Then i = 0
+                If ProjectCarried Then
+                    If ThreadBlock = GuiBlock Then
+                        If CarryWait(r + LK_GATE, 2, remain) Then i = 0
+                    ElseIf SysWaitWhile(r + LK_GATE, 2, remain) Then
+                        i = 0
+                    End If
+                Else
+                    If SysWaitWhile(r + LK_GATE, 2, remain) Then i = 0
+                End If
             Loop
         End If
     End If
@@ -127,15 +142,28 @@ Public Function ObjLockLeave(ByVal P As LongLong) As Boolean
     If ObjForeign(P) Then Exit Function           ' its ObjLockEnter failed
     n = MemLong(P - MemLongLong(MemLongLong(P) - 8) + OBJ_LOCK)
     mine = MemLong(ThreadBlock + TB_LOCKER)
-    If n = 0 Or mine = 0 Then Exit Function
-    r = RecordOf(n)
-    If MemLong(r + LK_OWNER) <> mine Then Exit Function
+    If ProjectCarried Then
+        If n = 0 Then Exit Function
+        r = RecordOf(n)
+        If mine = 0 Or MemLong(r + LK_OWNER) <> mine Then If Not CarryLent(MemLong(r + LK_OWNER)) Then Exit Function
+    Else
+        If n = 0 Or mine = 0 Then Exit Function
+        r = RecordOf(n)
+        If MemLong(r + LK_OWNER) <> mine Then Exit Function
+    End If
     ObjLockLeave = True
     depth = MemLongLong(r + LK_DEPTH) - 1
     MemLongLong(r + LK_DEPTH) = depth
     If depth > 0 Then Exit Function
     MemLong(r + LK_OWNER) = 0
-    If AtomicExchange(MemLong(r + LK_GATE), 0) = 2 Then SysWakeOne r + LK_GATE
+    If ProjectCarried Then
+        If AtomicExchange(MemLong(r + LK_GATE), 0) = 2 Then
+            SysWakeOne r + LK_GATE
+            If AtomicAdd(HomeWaits, 0) <> 0 Then CarryTell
+        End If
+    Else
+        If AtomicExchange(MemLong(r + LK_GATE), 0) = 2 Then SysWakeOne r + LK_GATE
+    End If
 End Function
 
 ' ---- what the compiler calls for SyncLock ... End SyncLock (CodeGen.GenSyncLock)

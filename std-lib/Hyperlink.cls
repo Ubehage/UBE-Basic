@@ -7,6 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "?"
 ' UserControl.Hyperlink (vb6-lang/23-components.md "Hyperlink"). A form keeps no history to go back or forward in; the window of a
 ' UserDocument does (DocumentFrame.frm).
 Option Explicit

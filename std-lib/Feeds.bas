@@ -9,6 +9,8 @@ Private Const E_NOINTERFACE As Long = &H80004002
 
 Private mKept() As LongLong       ' the Feeds of ADO Recordsets, by address: controls that show the same one share it
 Private mKeptCount As Long
+Private mMarks() As Variant       ' where each stood when it was shown last (its Bookmark): only in a program with threads
+Private mMarkRoom As Long
 Private mSinkTable(0 To 6) As LongLong
 
 ' ---------------------------------------------------------------- what controls and forms tell
@@ -208,6 +210,7 @@ End Function
 
 Private Sub Keep(ByVal At As LongLong)
     If mKeptCount = 0 Then ReDim mKept(0 To 7) Else If mKeptCount > UBound(mKept) Then ReDim Preserve mKept(0 To 2 * mKeptCount)
+    If ProjectCarried Then BeforeCall = AddressOf CatchUpAll
     mKept(mKeptCount) = At
     mKeptCount = mKeptCount + 1
 End Sub
@@ -215,10 +218,79 @@ End Sub
 Public Sub Forget(ByVal At As LongLong)
     Dim i As Long, k As Long
     For i = 0 To mKeptCount - 1
+        If ProjectCarried Then
+            If mKept(i) <> At And k < i Then MarkRoom: mMarks(k) = mMarks(i)
+        End If
         If mKept(i) <> At Then mKept(k) = mKept(i): k = k + 1
     Next
     mKeptCount = k
 End Sub
+
+' ---- records that another thread moves. ADO tells the windows' thread of it by a message, so after the move: what a control had changed is then written where the
+' records stood before.
+
+Private Sub MarkRoom()
+    If mKeptCount <= mMarkRoom Then Exit Sub
+    mMarkRoom = UBound(mKept) + 1
+    ReDim Preserve mMarks(0 To mMarkRoom - 1)
+End Sub
+
+' (Carry.BeforeCall) A thread sets or reads controls: those that show records show the ones of now first.
+Public Function CatchUpAll() As Long
+    Dim i As Long, f As Feed
+    On Error GoTo Done
+    For i = mKeptCount - 1 To 0 Step -1
+        If i < mKeptCount Then Set f = FeedAt(mKept(i)): f.CatchUp: Set f = Nothing
+    Next
+Done:
+End Function
+
+Private Function MarkIn(ByVal RS As Object) As Variant
+    On Error Resume Next
+    MarkIn = RS.Bookmark
+    If Err.Number <> 0 Then MarkIn = Empty
+End Function
+
+' The records of the Feed at At are shown where they stand now.
+Public Sub MarkNow(ByVal At As LongLong, ByVal RS As Object)
+    Dim i As Long, v As Variant
+    For i = 0 To mKeptCount - 1
+        If mKept(i) = At Then Exit For
+    Next
+    If i = mKeptCount Then Exit Sub
+    v = MarkIn(RS)
+    MarkRoom
+    mMarks(i) = v
+End Sub
+
+' They do not stand there any more.
+Public Function HasLeft(ByVal At As LongLong, ByVal RS As Object) As Boolean
+    Dim i As Long, v As Variant
+    For i = 0 To mKeptCount - 1
+        If mKept(i) = At Then Exit For
+    Next
+    If i = mKeptCount Then Exit Function
+    MarkRoom
+    v = MarkIn(RS)
+    If VarType(v) = VarType(mMarks(i)) Then If IsEmpty(v) Then Exit Function Else If IsArray(v) Then Exit Function Else If v = mMarks(i) Then Exit Function
+    HasLeft = True
+End Function
+
+' Others that still stand there, Nothing: these records have no such way.
+Public Function StandIn(ByVal At As LongLong, ByVal RS As Object) As Object
+    Dim i As Long
+    For i = 0 To mKeptCount - 1
+        If mKept(i) = At Then Exit For
+    Next
+    If i = mKeptCount Then Exit Function
+    If IsEmpty(mMarks(i)) Then Exit Function
+    On Error GoTo None
+    Set StandIn = RS.Clone
+    StandIn.Bookmark = mMarks(i)
+    Exit Function
+None:
+    Set StandIn = Nothing
+End Function
 
 ' ---------------------------------------------------------------- what an ADO Recordset tells (its RecordsetEvents)
 ' The object that it calls: +0 the table, +8 the count, +16 the Feed (0: over), +24 the connection point, +32 its cookie.
@@ -276,6 +348,12 @@ Public Function FeInvoke(ByVal This As LongLong, ByVal Id As Long, ByVal Iid As 
     Set f = FeedAt(MemLongLong(This + 16))
     a = MemLongLong(Params)
     On Error GoTo Failed
+    If ProjectCarried Then
+        ' (a message of what another thread did: it is seen by where the records stand)
+        If ByMessage Then
+            If Id = 15 Or Id = 16 Then f.CatchUp: Exit Function
+        End If
+    End If
     Select Case Id
     Case 15                                        ' WillMove
         If Not f.Leaving() Then MemLong(MemLongLong(a + 24 + 8)) = 4                      ' adStatusCancel

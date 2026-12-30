@@ -62,7 +62,11 @@ End Sub
 
 Private Function TakePart(ByVal hWnd As LongLong) As LongLong
     MarkWindow hWnd, ObjPtr(Me)
-    TakePart = Win32.SetWindowLongPtrW(hWnd, -4, AddressOf WindowProc)
+    If ProjectCarried Then
+        TakePart = Win32.SetWindowLongPtrW(hWnd, -4, AddressOf CountedProc)
+    Else
+        TakePart = Win32.SetWindowLongPtrW(hWnd, -4, AddressOf WindowProc)
+    End If
 End Function
 
 Private Sub RowsAgain()

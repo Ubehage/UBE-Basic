@@ -374,7 +374,11 @@ Friend Sub MakeWindow(ByVal Class As String, ByVal Style As Long, ByVal ExStyle 
     Handle = h
     MarkWindow h, ObjPtr(Me)
     If Own Then Exit Sub
-    NativeProc = Win32.SetWindowLongPtrW(h, -4, AddressOf WindowProc)
+    If ProjectCarried Then
+        NativeProc = Win32.SetWindowLongPtrW(h, -4, AddressOf CountedProc)
+    Else
+        NativeProc = Win32.SetWindowLongPtrW(h, -4, AddressOf WindowProc)
+    End If
     Win32.SendMessageW h, 48, OwnFont.Handle(), 0                                ' WM_SETFONT
 End Sub
 

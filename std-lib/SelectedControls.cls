@@ -7,6 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = False
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "All"
 ' The controls that a property page is about (vb6-lang/23-components.md "PropertyPage, SelectedControls"), by number from 0.
 Option Explicit
 

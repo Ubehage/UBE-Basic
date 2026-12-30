@@ -80,6 +80,14 @@ End Sub
 Public Function RsQuery(ByVal This As LongLong, ByVal Iid As LongLong, ByVal Out As LongLong) As Long
     Dim lo As LongLong, hi As LongLong
     lo = MemLongLong(Iid): hi = MemLongLong(Iid + 8)
+    If ProjectCarried Then
+        If hi = TAIL And (lo = 3 Or lo = &H18 Or lo = &H19) Then
+            ' (IMarshal and the like: it goes to another thread itself, not DAO's object)
+            MemLongLong(Out) = 0
+            RsQuery = &H80004002
+            Exit Function
+        End If
+    End If
     If (hi = TAIL And (lo = 0 Or lo = &H20400)) Or (hi = RS_HI And (lo = RS_LO Or lo = &H001000000000000A^) And SetOf(This).Whole) Then
         MemLongLong(Out) = This
         ObjAddRef MemLongLong(This + 8)

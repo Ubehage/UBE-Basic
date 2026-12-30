@@ -7,6 +7,8 @@ Attribute VB_GlobalNameSpace = False
 Attribute VB_Creatable = True
 Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = False
+Attribute VB_Ext_KEY = "CarriedBy", "FormData.FormDoor"
+Attribute VB_Ext_KEY = "Carried", "?"
 ' How a bound control shows the value of its field, and how what it holds becomes that value again (vb6-lang/23-components.md "DataFormat"): the
 ' class of VB6's component MSSTDFMT.DLL. Controls may share one. A change is seen when the next record is shown, as in VB6.
 Option Explicit

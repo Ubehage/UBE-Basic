@@ -270,6 +270,8 @@ Public FormLoop As LongLong      ' as FilesAtEnd: runs the program after Main, w
 Public MakeInside As LongLong    ' as FilesAtEnd: loads the form of the control whose address is its first argument (ObjInside)
 Public FormMessage As LongLong   ' what DoEvents gives each message to, once there are forms
 Public SessionOver As Boolean    ' the system ended the session (or a signal the program) and the forms are unloaded: see BoxOver
+Public GuiBlock As LongLong       ' the thread block of the home of the windows, 0 while there is none (Carry)
+Public HomeWaits As Long          ' not 0: the home waits for another thread, a lock or the like
 Public VisibleForms As Long
 Public ComAtEnd As LongLong      ' as FilesAtEnd: the program leaves COM, once it used it
 Public ServeInstance As LongLong ' of a component (SysServe): where it is in memory, else 0,
@@ -1677,7 +1679,7 @@ Public Sub ProgramWait(ByVal Status As Long)
         ElseIf FormLoop <> 0 Then
             ObjDefault FormLoop, 0, 0
         End If
-        ThreadsWaitAll
+        If ProjectCarried Then CarryEnd Else ThreadsWaitAll
     End If
 End Sub
 
@@ -1776,6 +1778,9 @@ End Sub
 ' Milliseconds ran out first; -1 waits as long as it takes.
 Public Function ThreadRecWait(ByVal Rec As LongLong, ByVal Milliseconds As Long) As Boolean
     If Milliseconds < -1 Then RaiseNumber 5
+    If ProjectCarried Then
+        If ThreadBlock = GuiBlock Then If Not CarryWait(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
+    End If
     If Not SysWaitWhile(Rec + TR_STATE, 0, Milliseconds) Then Exit Function
     ThreadRecWait = True
     If MemLong(Rec + TR_NUMBER) <> 0 Then
@@ -1881,9 +1886,15 @@ Public Sub ThreadExit(ByVal Status As Long, ByVal Block As LongLong)
     Else
         SysWakeAll rec + TR_STATE
     End If
+    If ProjectCarried Then CarryTell
     SysTlsSet 0
     SysThreadLeave
     ThreadBlockFree ThreadBlock
+End Sub
+
+' (for Carry.CarryEnd)
+Public Sub ThreadsWait()
+    ThreadsWaitAll
 End Sub
 
 ' Waits until every thread the program started has ended, also threads started meanwhile.
