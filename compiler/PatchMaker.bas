@@ -177,7 +177,7 @@ Public Function MakePatch(ByVal Names As String, ByVal Places As String, ByVal M
     For k = 0 To mSpotCount - 1
         If mWhy = "" Then
             was = AddressOfName(mSpots(k), False)
-            If was = 0 Then mWhy = Reason(mSpots(k)): Exit For
+            If was = 0 Then mWhy = Reason(mSpots(k), -1): Exit For
             s = "null"
             If mSpotTo(k) <> "" Then
                 mIsData = True
@@ -459,7 +459,7 @@ Private Sub Look(ByVal D As Long)
     End If
     If Not SameDef(o, D) Then
         If InStr(s, ".$ev.") > 0 Or Right$(s, 7) = ".$hooks" Then If LookPointers(o, D) Then Exit Sub
-        If Not (IsProc(D) And IsProc(o)) Then mWhy = Reason(s): Exit Sub
+        If Not (IsProc(D) And IsProc(o)) Then mWhy = Reason(s, mDefs(D).File): Exit Sub
         Take D
         Take FindDef("dbg.p." & s, mDefs(D).File, 1)
     ElseIf IsProc(D) Then
@@ -523,7 +523,7 @@ Private Function Tail(ByVal S As String) As String
 End Function
 
 ' Why a difference in the definition Name of the text needs a new start.
-Private Function Reason(ByVal Name As String) As String
+Private Function Reason(ByVal Name As String, ByVal F As Long) As String
     Dim p As Long
     p = InStr(Name, ".$")
     If Name = "UbeTypeLibrary" Then
@@ -539,8 +539,23 @@ Private Function Reason(ByVal Name As String) As String
     ElseIf Left$(Name, 4) = "udt." Or Left$(Name, 5) = "udtn." Then
         Reason = "the Type " & PlainName(Mid$(Name, InStr(Name, ".") + 1)) & " has changed"
     Else
-        Reason = PlainName(Name) & " has changed"
+        Reason = Written(Name, F) & " has changed"
     End If
+End Function
+
+' The name behind the last point of a symbol, as text F's module writes it (Compilation.EditSymbol has it in small letters).
+Private Function Written(ByVal Name As String, ByVal F As Long) As String
+    Dim at() As Long, past() As Long, key() As String, shown() As String, d As Long, k As Long, turn As Long
+    Written = PlainName(Mid$(Name, InStrRev(Name, ".") + 1))
+    If F < 0 Or InStr(Name, ".") < 2 Then Exit Function
+    For turn = 0 To 1
+        d = FindDef("dbg.m." & Left$(Name, InStr(Name, ".") - 1) & IIf(turn = 0, ".p", ".v"), F, 1)
+        If d >= 0 Then
+            For k = 0 To Records(d, IIf(turn = 0, PROC_ENTRY, TABLE_ENTRY), at, past, key, shown) - 1
+                If LCase$(shown(k)) = Written Then Written = shown(k): Exit Function
+            Next
+        End If
+    Next
 End Function
 
 Private Function SameTable(ByVal D As Long, ByVal Part As String) As Boolean
@@ -953,7 +968,7 @@ Private Sub WriteOver(ByVal O As Long, ByVal D As Long)
     Dim n As Long, w As String, hands As String, sites As String, names As Variant, cells(0 To 1) As String, side As Long, rec As String, blocks() As Long, why As String, plain As String
     f = mDefs(D).File
     s = mDefs(D).Name
-    plain = PlainName(Mid$(s, InStrRev(s, ".") + 1))
+    plain = Written(s, f)
     If mFiles(f).Moves = "" Then mDefs(D).WhyNot = plain & " is running": Exit Sub
     ReadMoves mFiles(f).Moves, moves
     If ParamsOf(O) <> ParamsOf(D) Then mDefs(D).WhyNot = "the parameters of " & plain & " have changed, and it is running": Exit Sub

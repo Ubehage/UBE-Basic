@@ -486,13 +486,22 @@ Each is finished, tested on both systems and committed before the next. The test
 After stage 3 it is known whether the hard part holds: it does, on both systems (`tests/step10/debugger/running.txt`, `running-lanes.txt`). For stage 4 the editor
 must keep, from one patch to the next, how the lines of each file moved, and give it with `-moved` (`compiler/DESIGN.md`); without it a running procedure asks.
 
-**Where the work stands (2026-12-30).** Stages 1 to 4 are done and seen on both systems; of stage 5 the classes, forms and threads. Known limits:
+**Where the work stands (2026-12-30).** Stages 1 to 5 are done and seen on both systems. What they take: in classes and forms new and removed variables
+(objects that exist get the new ones with their first value), Public and Private members and handlers of events; changes while several threads run; and
+the DLL and control projects of the group, each with the changes of its own (above, "The components of the group"). What still asks for a restart, because
+objects, programs or threads that exist would be wrong: another type of a variable, a WithEvents variable that is new or gone, other events of a class,
+another Implements or other members of a class that is implemented, the design of a form, a new module, a changed Type, PerThread variables, and what other
+programs see of a component. Known limits:
 
 - A caller, or another thread, that stands at the end of a Then part may miss lines newly added there.
 - A loop with no counterpart in the new text goes on, and its Next gives error 92.
 - A line in the Immediate window makes the patch only when it names a procedure of the project; otherwise it runs the code as it was.
 - On Windows a form first shown after going on from break mode can open behind the IDE.
 - The Run menu says "Start" in break mode, where VB6 says "Continue".
+- The designer shows a control of the group alive only after its project was made; F5 does not need that.
+- An ActiveX EXE of the group is not run with it: it must be made before, as in VB6 where it runs in a program of its own.
+- When the IDE is ended by force, `<Name>.debug.*` stays in the project folders until the next F5 writes over it; the folders in the temporary folder are
+  removed by the next start of the IDE or the debugger.
 
 ### Recommendation
 
