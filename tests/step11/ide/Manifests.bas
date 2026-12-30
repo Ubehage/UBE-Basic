@@ -77,7 +77,9 @@ Public Sub Main()
     ' rights and screens; the first choice has no line
     Check "Type=Exe", "ExecutionLevel=2,DpiAwareness=3", "Type=Exe/ExecutionLevel=requireAdministrator/DpiAwareness=perMonitorV2"
     Check "Type=Exe/ExecutionLevel=REQUIREADMINISTRATOR", "ExecutionLevel=1", "Type=Exe/ExecutionLevel=highestAvailable"
-    Check "Type=Exe/ExecutionLevel=requireAdministrator/DpiAwareness=system", "ExecutionLevel=0,DpiAwareness=0", "Type=Exe"
+    Check "Type=Exe/ExecutionLevel=requireAdministrator/DpiAwareness=unaware", "ExecutionLevel=0,DpiAwareness=0", "Type=Exe"
+    Check "Type=Exe/DpiAwareness=system", "DpiAwareness=0", "Type=Exe/DpiAwareness=system"
+    Check "Type=Exe", "DpiAwareness=1", "Type=Exe/DpiAwareness=unaware"
     Check "Type=Exe/ExecutionLevel=other", "", "Type=Exe/ExecutionLevel=other"
     Check "Type=Exe/ExecutionLevel=other", "ExecutionLevel=0,ExecutionLevel=3", "Type=Exe/ExecutionLevel=other"
     ' the rare ones

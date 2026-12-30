@@ -325,8 +325,8 @@ Private Sub Tell()
     Case Else: Note(1).Caption = "UBE does not know this value."
     End Select
     Select Case DpiList.ListIndex
-    Case 0: Note(2).Caption = "Every form has the right size, with texts that are a little blurred."
-    Case 1: Note(2).Caption = "Forms get their size when the program starts. On a screen with another scale Windows enlarges them."
+    Case 0: Note(2).Caption = "Forms get their size when the program starts. On a screen with another scale Windows enlarges them."
+    Case 1: Note(2).Caption = "Every form has the right size, with texts that are a little blurred."
     Case 2, 3: Note(2).Caption = "Windows enlarges nothing. UBE's forms do not change their size yet when they are moved to a screen with another scale."
     Case Else: Note(2).Caption = "UBE does not know this value."
     End Select

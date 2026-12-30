@@ -98,7 +98,8 @@ Public Function Choices(ByVal Key As String) As String()
         s = "=Those of the user who starts it|highestAvailable=The highest that this user can have|requireAdministrator=Always those of an administrator"
         If Not KnowsLevel(was) Then s = s & "|" & was & "=" & was
     Case "DpiAwareness"
-        s = "=Windows enlarges its windows|system=It is sharp on the main screen|perMonitor=It adapts to each screen|perMonitorV2=It adapts to each screen, title bars and dialogs too (Windows 10)"
+        s = "=It is sharp on the main screen|unaware=Windows enlarges its windows|perMonitor=It adapts to each screen|perMonitorV2=It adapts to each screen, title bars and dialogs too (Windows 10)"
+        ' (`system` is what a program with forms does without the line too: FormData.ScreenDpi)
         If InStr("||unaware|system|permonitor|permonitorv2|", "|" & LCase$(was) & "|") = 0 Then s = s & "|" & was & "=" & was
     Case "Manifest"
         s = "=Made from these settings|none=None|=A file of your own:"
