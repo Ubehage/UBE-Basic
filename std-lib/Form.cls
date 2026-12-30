@@ -449,8 +449,16 @@ Friend Function FormExStyles() As Long
     If mBorder = 3 Then s = s Or 1                                ' WS_EX_DLGMODALFRAME
     If mBorder >= 4 Then s = s Or 128                             ' WS_EX_TOOLWINDOW
     If mAskButton And Not mMin And Not mMax Then s = s Or 1024    ' WS_EX_CONTEXTHELP
+    If OwnRight Then s = s Or &H3000                              ' WS_EX_RIGHT, WS_EX_RTLREADING
     FormExStyles = s
 End Function
+
+Friend Sub SideTurned()
+    If Handle = 0 Then Exit Sub
+    Win32.SetWindowLongPtrW Handle, -20, ExStyles()
+    If Not mMenus Is Nothing Then mMenus.Fill
+    Win32.SetWindowPos Handle, 0, 0, 0, 0, 0, 55                   ' SWP_FRAMECHANGED and nothing else
+End Sub
 
 Private Sub MakeWindow()
     Dim r(0 To 3) As Long, s As Long, ex As Long, h As LongLong, x As Long, y As Long, w As Long, high As Long, kind As String

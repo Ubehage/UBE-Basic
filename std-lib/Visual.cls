@@ -891,9 +891,17 @@ End Property
 
 Public Property Let RightToLeft(ByVal NewSide As Boolean)
     Ready
-    mRight = NewSide
+    If mRight <> NewSide Then mRight = NewSide: SideTurned
     Tell 5
 End Property
+
+Friend Property Get OwnRight() As Boolean
+    OwnRight = mRight
+End Property
+
+' RightToLeft changed.
+Friend Sub SideTurned()
+End Sub
 
 Public Property Get Font() As StdFont
     Ready

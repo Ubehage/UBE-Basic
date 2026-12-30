@@ -33,6 +33,14 @@ Friend Sub CopyFrom(ByVal Other As Control)
     mCaption = o.Caption: mBorder = o.BorderStyle: mClip = o.ClipControls
 End Sub
 
+Friend Property Get SideStyles() As Long
+    SideStyles = &H2000
+End Property
+
+Friend Property Get SideKind() As Long
+    SideKind = &H200
+End Property
+
 Friend Sub Build()
     MakeNative Win32.ButtonClass(), 7& Or IIf(mClip, &H2000000, 0) Or IIf(OwnAppearance = 0, &H8000&, 0), 0, mCaption       ' WS_CLIPCHILDREN, BS_GROUPBOX, BS_FLAT
 End Sub
@@ -80,7 +88,33 @@ Friend Sub BoxGone(ByVal Address As LongLong)
 End Sub
 
 Friend Sub PaintFace(ByVal Dc As LongLong)
-    If mBorder = 1 Then Win32.CallWindowProcW NativeProc, Handle, 792, Dc, 4                 ' WM_PRINTCLIENT: PRF_CLIENT
+    If mBorder <> 1 Then Exit Sub
+    If StylesOn(Handle) Then DrawBox Dc Else Win32.CallWindowProcW NativeProc, Handle, 792, Dc, 4  ' WM_PRINTCLIENT: PRF_CLIENT
+End Sub
+
+' With today's look Windows ignores the ForeColor and the BackColor.
+Private Sub DrawBox(ByVal Dc As LongLong)
+    Dim r(0 To 3) As Long, t(0 To 3) As Long, size As LongLong, old As LongLong, flags As Long, w As Long
+    Win32.GetClientRect Handle, VarPtr(r(0))
+    old = Win32.SelectObject(Dc, OwnFont.Handle())
+    Win32.GetTextExtentPoint32W Dc, StrPtr("X"), 1, VarPtr(size)
+    flags = &H20                                                                            ' DT_SINGLELINE
+    If (Win32.SendMessageW(Handle, 297, 0, 0) And 2) <> 0 Then flags = flags Or &H100000     ' WM_QUERYUISTATE: UISF_HIDEACCEL; DT_HIDEPREFIX
+    If OwnRight Then flags = flags Or &H20000                                                ' DT_RTLREADING
+    If mCaption <> "" Then Win32.DrawTextW Dc, StrPtr(mCaption), Len(mCaption), VarPtr(t(0)), flags Or 1024
+    w = t(2)
+    If w > r(2) - 18 Then w = r(2) - 18
+    If OwnRight Then t(0) = r(2) - 9 - w Else t(0) = 9
+    t(2) = t(0) + w: t(1) = 0: t(3) = size \ 4294967296^
+    r(1) = t(3) \ 2
+    If mCaption = "" Then t(2) = t(0)
+    StyledBox Handle, Dc, IIf(IsOn, 1, 2), VarPtr(r(0)), VarPtr(t(0)), RealColor(OwnBack)
+    If mCaption <> "" Then
+        Win32.SetBkMode Dc, 1
+        Win32.SetTextColor Dc, IIf(IsOn, RealColor(OwnFore), DimText(RealColor(OwnFore), RealColor(OwnBack)))
+        Win32.DrawTextW Dc, StrPtr(mCaption), Len(mCaption), VarPtr(t(0)), flags
+    End If
+    Win32.SelectObject Dc, old
 End Sub
 
 Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As LongPtr, ByRef Result As LongPtr) As Boolean

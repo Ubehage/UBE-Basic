@@ -53,6 +53,10 @@ Friend Sub LooksChanged()
     Redraw
 End Sub
 
+Friend Sub SideTurned()
+    If Not IsRaw Then LooksChanged
+End Sub
+
 ' It is drawn again at once.
 Public Sub Refresh()
     Dim v As Visual
@@ -91,7 +95,9 @@ Friend Sub DrawBorder(ByVal Dc As LongLong, R() As Long, ByVal Border As Long)
     Dim brush As LongLong, e As Long
     e = EdgeOf(Border)
     If e = 0 Then Exit Sub
-    If e = 2 Then
+    If e = 2 And StylesOn(FormOf().Handle) Then
+        StyledLines Dc, R, RealColor(OwnBack), False
+    ElseIf e = 2 Then
         Win32.DrawEdge Dc, VarPtr(R(0)), 10, 15                      ' EDGE_SUNKEN, BF_RECT
     Else
         brush = Win32.CreateSolidBrush(Win32.GetSysColor(6))         ' COLOR_WINDOWFRAME

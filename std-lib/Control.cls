@@ -333,12 +333,40 @@ Friend Sub MakeNative(ByVal Class As String, ByVal Style As Long, ByVal ExStyle 
     MakeWindow Class, Style, ExStyle, Text, False
 End Sub
 
+' What RightToLeft adds to the window's extended style and to its style: WS_EX_RIGHT &H1000, WS_EX_RTLREADING &H2000, WS_EX_LEFTSCROLLBAR &H4000;
+' BS_RIGHT &H200.
+Friend Property Get SideStyles() As Long
+End Property
+
+Friend Property Get SideKind() As Long
+End Property
+
+Friend Function SideNow() As Long
+    If OwnRight Then SideNow = SideStyles()
+End Function
+
+Friend Sub SideTurned()
+    TurnWindow
+End Sub
+
+Friend Sub TurnWindow()
+    Dim bits As LongLong
+    bits = SideStyles()
+    If Handle = 0 Or bits = 0 Then Exit Sub
+    Win32.SetWindowLongPtrW Handle, -20, (Win32.GetWindowLongPtrW(Handle, -20) And Not bits) Or SideNow()
+    bits = SideKind()
+    If bits <> 0 Then Win32.SetWindowLongPtrW Handle, -16, (Win32.GetWindowLongPtrW(Handle, -16) And Not bits) Or IIf(OwnRight, bits, 0^)
+    Win32.SetWindowPos Handle, 0, 0, 0, 0, 0, 55                                 ' SWP_FRAMECHANGED and nothing else
+    Win32.InvalidateRect Handle, 0, 1
+End Sub
+
 ' Own: a window that only UBE knows how to draw.
 Friend Sub MakeWindow(ByVal Class As String, ByVal Style As Long, ByVal ExStyle As Long, ByVal Text As String, ByVal Own As Boolean)
     Dim h As LongLong
     If mShown Then Style = Style Or &H10000000                                   ' WS_VISIBLE
     If Not IsOn Then Style = Style Or &H8000000                                  ' WS_DISABLED
-    h = Win32.CreateWindowExW(ExStyle, StrPtr(Class), StrPtr(Text), Style Or &H44000000, ToPixels(mX), ToPixels(mY), ToPixels(mW), ToPixels(mH), _
+    If OwnRight Then Style = Style Or SideKind()
+    h = Win32.CreateWindowExW(ExStyle Or SideNow(), StrPtr(Class), StrPtr(Text), Style Or &H44000000, ToPixels(mX), ToPixels(mY), ToPixels(mW), ToPixels(mH), _
         VisualAt(mBox).Handle, 0, SysInstance(), 0)                               ' WS_CHILD, WS_CLIPSIBLINGS
     If h = 0 Then RaiseNumber 7
     Handle = h
@@ -504,6 +532,11 @@ End Sub
 ' Windows asks for its picture (WM_DRAWITEM), or that of an Item of a list in the rectangle at Place.
 Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Long, ByVal Place As LongLong)
 End Sub
+
+' The same for a button with today's look, of which Windows would ignore the ForeColor: False when Windows shall draw it. State: 1 pressed,
+' 4 disabled, 16 it has the focus, 64 the mouse is on it, 512 the keyboard is used (CDIS_...).
+Friend Function DrawInstead(ByVal Dc As LongLong, ByVal State As Long) As Boolean
+End Function
 
 ' The colors of its text for Windows, and the brush for the rest (WM_CTLCOLOR...).
 Friend Function Colors(ByVal Dc As LongLong) As LongLong

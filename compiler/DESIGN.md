@@ -1580,6 +1580,33 @@ The list and the state are in `vb6-lang/26-system-events.md`; the test is `tests
   what they are told, as they run inside libX11; `TellComposition` tells it after the event. The text and its end may come in either order.
   `EditState.Compose` puts the text into the text box, others show it in a small window (`InputMethods.ShowBox`).
 
+### The look of the controls
+
+A project has VB6's classic look unless it says `VisualStyles=1` (`#Set VisualStyles = Yes` in a single `.bas` file), or its `.res` file has a manifest that asks for
+common controls 6, as VB6 programs do it. A manifest in the `.res` file decides alone. The test is `tests/step9/styles`.
+
+- **The compiler** (`ResFile.AddManifest`) adds the manifest, with number 1 to a program and 2 to a library; that is only the dependency on common controls 6. The library reads
+  `ProjectStyled`, so a project without it has none of the code.
+- **`Styles.bas`** in `win-lib` draws what the library draws itself, with Windows' own parts (uxtheme). `StylesOn(hWnd)` asks the window: a component in a program without
+  common controls 6, the user's setting, and `SetWindowTheme hWnd, "", ""` all give the classic drawings.
+- **What VB6 programs with a manifest do wrong and UBE does not:** the ForeColor and BackColor of a CheckBox, OptionButton (`Button.DrawMarked`, in place of Windows'
+  drawing by NM_CUSTOMDRAW) and Frame (`Frame.DrawBox`); graphical buttons (`Button.DrawFace`; one with a BackColor of its own is flat with a thin line), lists with check boxes and
+  the Data control look like the others; sunken edges are a thin line (`FormData.WindowProc`, WM_NCPAINT); on a dark BackColor lines and disabled texts are made from the control's
+  own colours.
+- **Property pages and dialogs of the library** take Segoe UI 9 then (`FormData.StyleFonts`). The fonts of the program's own forms stay as the project says.
+- **Linux:** the setting has no effect yet.
+
+### RightToLeft
+
+It works with every system language, where VB6 has it only on a Hebrew or Arabic Windows (elsewhere it reads False). What is mirrored is VB6's choice there, measured
+in m180; the test is `tests/step9/righttoleft`.
+
+- **By Windows' styles:** each class names what it adds to the extended style (`Control.SideStyles`: WS_EX_RIGHT, WS_EX_RTLREADING, WS_EX_LEFTSCROLLBAR) and to the
+  style (`SideKind`: BS_RIGHT). `MakeWindow` puts them on (a text box gets them just after: made with them it has no bar below), `SideTurned` changes them in a window that exists; VB6 makes the window again, which loses what is selected.
+- **By the library:** Label, graphical buttons and lists with check boxes are drawn with DT_RTLREADING; `ScrollBar` counts from the other end.
+- **Menus:** `MenuRow` puts the items of the bar in from the last to the first, all at the right (MFT_RIGHTJUSTIFY); the rows of a popup have MFT_RIGHTORDER.
+- **Not at all:** PictureBox, VScrollBar, what Print writes, and where controls stand.
+
 ### UserControls
 
 What they do is in `vb6-lang/23-components.md`; the tests are `tests/step9/usercontrol` and the measuring projects m80 to m83 and m158 to m160.

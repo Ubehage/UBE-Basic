@@ -72,24 +72,34 @@ End Sub
 ' ---------------------------------------------------------------- Style 1
 
 Friend Sub DrawFace(ByVal Dc As LongLong, ByVal State As Long, ByVal Item As Long, ByVal Place As LongLong)
-    Dim r(0 To 3) As Long, b(0 To 3) As Long, i As Long, brush As LongLong
+    Dim r(0 To 3) As Long, b(0 To 3) As Long, i As Long, brush As LongLong, left As Long
     If Item < 0 Then Exit Sub
     MemCopy VarPtr(r(0)), Place, 16
-    b(0) = r(0): b(1) = r(1): b(2) = r(0) + BOX_WIDE: b(3) = r(3)
+    left = r(0)                                                                            ' of the box
+    If OwnRight Then left = r(2) - BOX_WIDE
+    b(0) = left: b(1) = r(1): b(2) = left + BOX_WIDE: b(3) = r(3)
     Win32.FillRect Dc, VarPtr(b(0)), BackBrush()
-    b(0) = r(0) + 2: b(1) = r(1) + (r(3) - r(1) - 11) \ 2: b(2) = b(0) + 11: b(3) = b(1) + 11
+    If StylesOn(Handle) Then
+        i = StyledMark(Handle, Dc, 3)
+        If i > r(3) - r(1) Then i = r(3) - r(1)
+        b(0) = left + 1: b(1) = r(1) + (r(3) - r(1) - i) \ 2: b(2) = b(0) + i: b(3) = b(1) + i
+        DrawStyled Handle, Dc, "Button", 3, IIf((State And 1) <> 0, 5, 1) + IIf(IsOn, 0, 3), VarPtr(b(0))
+        State = State And Not 1
+    Else
+    b(0) = left + 2: b(1) = r(1) + (r(3) - r(1) - 11) \ 2: b(2) = b(0) + 11: b(3) = b(1) + 11
     Fill Dc, b, Win32.GetSysColor(IIf(IsOn, 5, 15))                                        ' COLOR_WINDOW, COLOR_BTNFACE
     brush = Win32.CreateSolidBrush(Win32.GetSysColor(16))                                  ' COLOR_BTNSHADOW
     Win32.FrameRect Dc, VarPtr(b(0)), brush
     Win32.DeleteObject brush
+    End If
     If (State And 1) <> 0 Then
         For i = 2 To 8
-            b(0) = r(0) + 2 + i: b(2) = b(0) + 1
+            b(0) = left + 2 + i: b(2) = b(0) + 1
             b(1) = r(1) + (r(3) - r(1) - 11) \ 2 + IIf(i < 5, i + 2, 10 - i): b(3) = b(1) + 3
             Fill Dc, b, IIf(IsOn, Win32.GetSysColor(8), Win32.GetSysColor(16))             ' COLOR_WINDOWTEXT
         Next
     End If
-    r(0) = r(0) + BOX_WIDE
+    If OwnRight Then r(2) = left Else r(0) = r(0) + BOX_WIDE
     DrawItem Dc, r, r(0) + 1, ItemText(Item), Item = Current(), True
     If (State And 16) <> 0 And Item = Current() Then DrawFocus Dc, r
 End Sub
@@ -123,6 +133,7 @@ Friend Function OnMessage(ByVal Msg As Long, ByRef W As LongPtr, ByVal L As Long
         If i < 0 Then Exit Function
         was = Current()
         x = PlaceIn(L, 0)
+        If OwnRight Then x = ClientWide() - 1 - x
         If ColumnsNow > 0 Then x = x Mod (ClientWide() \ ColumnsNow)
         If i <> was Then MakeCurrent i: CurrentMoved was
         ' (a double click is one change)

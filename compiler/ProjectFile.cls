@@ -50,6 +50,7 @@ Private mCopyPlace() As String
 Public OlderPath As String       ' CompatibleEXE32=: the older component whose numbers this one keeps, "": there is none,
 Public OlderPlace As String      ' the line that names it: "file(line)",
 Public OlderMode As Long         ' and CompatibleMode=: 1 its library's and classes', 2 so that programs made for it go on running
+Public VisualStyles As Boolean   ' VisualStyles=1: the controls have the look of today's Windows (Driver, ResFile)
 Public Bare As Boolean           ' Bare=Yes: a program without an operating system, as the option -bare,
 Public Address As String         ' and Address=: the one it is made for, as the option -address
 Public Warnings As String        ' the same for warnings
@@ -248,6 +249,7 @@ End Sub
 ' LibraryCopy=Strings.bas; Strings.bas (UBE: the library's file, and the project's with changed procedures of it)
 ' CompatibleEXE32="old.dll"   CompatibleMode="0", "1" or "2" (a component: compiler/DESIGN.md)
 ' Bare=Yes   Address=&H100000 (UBE: a program without an operating system)
+' VisualStyles=1 (UBE: Windows' controls with its present look, and not the classic one)
 ' Internal=Mod1,Mod2 (UBE: modules whose public names only std-lib sees). Other lines (VB6's own) are
 ' skipped.
 Public Function Load(ByVal Path As String, ByVal IsLibrary As Boolean) As String
@@ -337,6 +339,7 @@ Private Function TakeLine(ByVal Path As String, ByVal Index As Long, ByVal Name 
             Console = (LCase$(Unquote(Value)) = "yes")
             If Not Console And LCase$(Unquote(Value)) <> "no" Then Fault Path, Index, "Console takes Yes (a console program) or No (a windowed one), not " & Unquote(Value)
         End If
+    Case "visualstyles": If Not IsLibrary Then VisualStyles = (Val(Value) <> 0)
     Case "bare"
         If Not IsLibrary Then
             Bare = (LCase$(Unquote(Value)) = "yes")
@@ -501,7 +504,7 @@ Private Function SettingLine(ByVal Name As String) As String
     Case "exename": SettingLine = "texename32"
     Case "majorver", "minorver", "revisionver", "maxnumberofthreads", "compatiblemode": SettingLine = "n" & Name
     Case "major", "minor", "revision": SettingLine = "n" & Name & "ver"
-    Case "unattended", "threadperobject": SettingLine = "y" & Name
+    Case "unattended", "threadperobject", "visualstyles": SettingLine = "y" & Name
     Case "version", "console", "bare", "address", "type": SettingLine = "a" & Name
     Case "module", "class", "form", "usercontrol", "propertypage", "userdocument", "designer", "iconform": SettingLine = "-"
     Case "autoincrementver", "serversupportfiles", "compilationtype", "optimizationtype", "favorpentiumpro", "codeviewdebuginfo", "noaliasing", "boundscheck", _

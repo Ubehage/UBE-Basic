@@ -77,7 +77,7 @@ Public Sub Fill()
     Empty1
     For i = 0 To mCount - 1
         Set c = ControlAt(mList(i))
-        If c.OwnShown Then PutItem c, n, True: n = n + 1
+        If c.OwnShown Then PutItem c, IIf(IsTurned(c), 0, n), True: n = n + 1
     Next
 End Sub
 
@@ -93,12 +93,17 @@ Public Sub Change(ByVal Item As Menu)
     If mForm <> 0 Then FormObject(mForm).FreeBar
     For i = 0 To mCount - 1
         If mList(i) = ObjPtr(Item) Then
-            If Item.OwnShown Then PutItem Item, n, False
+            If Item.OwnShown Then PutItem Item, IIf(IsTurned(Item), Seen - 1 - n, n), False
             Exit Sub
         End If
         If ControlAt(mList(i)).OwnShown Then n = n + 1
     Next
 End Sub
+
+' A bar with RightToLeft has its items the other way round: the first one is outermost, at the right.
+Private Function IsTurned(ByVal Item As Control) As Boolean
+    If mForm <> 0 Then IsTurned = FormObject(Item.FormAddress).OwnRight
+End Function
 
 Private Sub PutItem(ByVal Item As Menu, ByVal Place As Long, ByVal IsNew As Boolean)
     Dim d(0 To 9) As LongLong, p As LongLong, s As String                 ' MENUITEMINFOW
@@ -106,6 +111,10 @@ Private Sub PutItem(ByVal Item As Menu, ByVal Place As Long, ByVal IsNew As Bool
     MemLong(p) = 80
     MemLong(p + 4) = &H147                                                ' MIIM_STATE, ID, SUBMENU, STRING, FTYPE
     If Item.IsBar Then MemLong(p + 8) = &H800                             ' MFT_SEPARATOR
+    If FormObject(Item.FormAddress).OwnRight Then
+        MemLong(p + 8) = MemLong(p + 8) Or &H2000                         ' MFT_RIGHTORDER
+        If mForm <> 0 Then MemLong(p + 8) = MemLong(p + 8) Or &H4000      ' MFT_RIGHTJUSTIFY
+    End If
     MemLong(p + 12) = IIf(Item.IsOn And Not Item.IsBar, 0, 3) Or IIf(Item.IsChecked, 8, 0)      ' MFS_GRAYED, MFS_CHECKED
     MemLong(p + 16) = Item.Id
     If Not Item.Row Is Nothing Then d(3) = Item.Row.Handle

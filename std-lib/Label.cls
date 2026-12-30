@@ -85,6 +85,7 @@ End Sub
 Private Function TextFlags() As Long
     TextFlags = Choose(mAlign + 1, 0, 2, 1) Or 16                    ' DT_LEFT, DT_RIGHT, DT_CENTER; DT_WORDBREAK
     If Not mAccess Then TextFlags = TextFlags Or 2048                ' DT_NOPREFIX
+    If OwnRight Then TextFlags = TextFlags Or &H20000                ' DT_RTLREADING
 End Function
 
 ' What the border takes of the width and of the height, both sides together.
@@ -123,7 +124,7 @@ Friend Sub Draw(ByVal Dc As LongLong)
     If mCaption = "" Then Exit Sub
     old = Win32.SelectObject(Dc, OwnFont.Handle())
     Win32.SetBkMode Dc, 1                                            ' TRANSPARENT
-    If IsOn Then Win32.SetTextColor Dc, RealColor(OwnFore) Else Win32.SetTextColor Dc, Win32.GetSysColor(17)     ' COLOR_GRAYTEXT
+    If IsOn Then Win32.SetTextColor Dc, RealColor(OwnFore) Else Win32.SetTextColor Dc, DimText(RealColor(OwnFore), RealColor(OwnBack))
     Win32.DrawTextW Dc, StrPtr(mCaption), Len(mCaption), VarPtr(r(0)), TextFlags()
     old = Win32.SelectObject(Dc, old)
 End Sub

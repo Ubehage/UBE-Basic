@@ -124,6 +124,19 @@ Public Function ScreenDpi() As Long
     ScreenDpi = mDpi
 End Function
 
+' A form of the library's own, with today's look: Windows' own font for its texts, and labels as high as that needs.
+Public Sub StyleFonts(ByVal F As Form)
+    Dim c As Control
+    If ProjectStyled = 0 Then Exit Sub
+    If Not StylesOn(0) Then Exit Sub
+    F.Ready
+    F.OwnFont.Name = "Segoe UI": F.OwnFont.Size = 9
+    For Each c In F.Items
+        c.OwnFont.Name = "Segoe UI": c.OwnFont.Size = 9
+        If TypeOf c Is Label Then If c.TwipsHeight < 240 Then c.PutSize c.TwipsLeft, c.TwipsTop - 30, c.TwipsWidth, 240
+    Next
+End Sub
+
 ' The primary screen's width (0) or height (1) in twips.
 Public Function ScreenSize(ByVal Which As Long) As Double
     Dim dpi As Long
@@ -423,6 +436,16 @@ Public Function WindowProc(ByVal hWnd As LongPtr, ByVal Msg As Long, ByVal W As 
         Exit Function
     End If
     If hWnd <> v.Handle Then native = v.PartProc(hWnd)
+    If ProjectStyled <> 0 Then
+        ' WM_NCPAINT: today's look has no sunken edges; the windows of Windows' own controls know that themselves
+        If Msg = 133 And (native <> 0 Or v.NativeProc = 0) Then
+            If (Win32.GetWindowLongPtrW(hWnd, -20) And 512) <> 0 And (Win32.GetWindowLongPtrW(hWnd, -16) And &H40C00000) = &H40000000 And StylesOn(hWnd) Then
+                If native = 0 Then WindowProc = Win32.DefWindowProcW(hWnd, Msg, W, L) Else WindowProc = Win32.CallWindowProcW(native, hWnd, Msg, W, L)
+                StyledFrame hWnd, RealColor(v.OwnBack)
+                Exit Function
+            End If
+        End If
+    End If
     If native <> 0 Then
         If v.PartMessage(hWnd, Msg, W, L, r) Then WindowProc = r: Exit Function
     Else
@@ -778,7 +801,7 @@ End Sub
 ' WM_CTLCOLOREDIT, WM_CTLCOLORLISTBOX, WM_CTLCOLORSCROLLBAR, WM_CTLCOLORSTATIC, WM_CONTEXTMENU, the mouse.
 Public Function ForBoard(ByVal Msg As Long) As Boolean
     Select Case Msg
-    Case 32, 43, 123, 273, 276, 277, 307, 308, 311, 312, 512 To 526, 533, 673, 675: ForBoard = True
+    Case 32, 43, 78, 123, 273, 276, 277, 307, 308, 311, 312, 512 To 526, 533, 673, 675: ForBoard = True
     End Select
 End Function
 

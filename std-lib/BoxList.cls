@@ -38,6 +38,10 @@ Friend Sub ResetBox()
 End Sub
 
 ' Draws: UBE draws the items, that are as high as the text and 2 pixels more, or Least.
+Friend Property Get SideStyles() As Long
+    SideStyles = &H7000
+End Property
+
 Friend Sub MakeBox(ByVal Style As Long, ByVal Draws As Boolean)
     Dim ex As Long
     Style = Style Or &H10081                                                               ' WS_TABSTOP, LBS_NOTIFY, LBS_USETABSTOPS
@@ -46,6 +50,7 @@ Friend Sub MakeBox(ByVal Style As Long, ByVal Draws As Boolean)
     If mMulti = 2 Then Style = Style Or &H800                                              ' LBS_EXTENDEDSEL
     If Draws Then Style = Style Or &H50: mRowHigh = 1                                      ' LBS_OWNERDRAWFIXED, LBS_HASSTRINGS
     If OwnAppearance = 1 Then ex = 512 Else Style = Style Or &H800000                      ' WS_EX_CLIENTEDGE, WS_BORDER (a FileListBox has both)
+    If ex <> 0 And StylesOn(0) Then Style = Style And Not &H800000                         ' (one line is enough with today's look)
     MakeNative Win32.ListClass(), Style, ex, ""
     RowsAgain
     PlaceChanged
@@ -102,6 +107,11 @@ Private Function WholeRows() As Long
     If n > 0 Then WholeRows = edge + n * mRowHigh
 End Function
 
+Friend Sub SideTurned()
+    TurnWindow
+    ColumnsAgain                                                                           ' (its bar goes to the other end)
+End Sub
+
 Friend Sub ColumnsAgain()
     Dim r(0 To 3) As Long
     If mColumns = 0 Or Handle = 0 Then Exit Sub
@@ -111,7 +121,7 @@ End Sub
 
 Friend Sub AppearanceChanged()
     If Handle = 0 Then Exit Sub
-    Win32.SetWindowLongPtrW Handle, -20, IIf(OwnAppearance = 1, 512, 0)
+    Win32.SetWindowLongPtrW Handle, -20, IIf(OwnAppearance = 1, 512, 0) Or SideNow()
     Win32.SetWindowLongPtrW Handle, -16, (Win32.GetWindowLongPtrW(Handle, -16) And Not &H800000) Or IIf(OwnAppearance = 1, 0, &H800000)
     Win32.SetWindowPos Handle, 0, 0, 0, 0, 0, 55                                           ' SWP_FRAMECHANGED and nothing else
 End Sub
@@ -127,6 +137,7 @@ Friend Function ItemAt(ByVal L As LongLong) As Long
     If h <= 0 Then Exit Function
     i = TopNow() + y \ h
     If mColumns > 0 Then
+        If OwnRight Then x = r(2) - 1 - x
         If y \ h >= r(3) \ h Or r(2) < mColumns Then Exit Function
         i = i + (x \ (r(2) \ mColumns)) * (r(3) \ h)
     End If

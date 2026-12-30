@@ -28,10 +28,18 @@ Friend Sub CopyFrom(ByVal Other As Control)
     If o.Value Then TurnOn
 End Sub
 
+Friend Property Get SideKind() As Long
+    If OwnStyle = 0 Then SideKind = &H200
+End Property
+
 Friend Sub Build()
     MakeButton 4& Or IIf(mSide = 1, 32, 0) Or IIf(OwnAppearance = 0, &H8000&, 0)            ' BS_RADIOBUTTON, BS_LEFTTEXT, BS_FLAT
     ShowValue
 End Sub
+
+Friend Function DrawInstead(ByVal Dc As LongLong, ByVal State As Long) As Boolean
+    DrawInstead = DrawMarked(Dc, State, 2, -CLng(mValue), mSide)
+End Function
 
 Friend Property Get IsSet() As Boolean
     IsSet = mValue
