@@ -85,6 +85,7 @@ End Sub
 Private Function TextFlags() As Long
     TextFlags = Choose(mAlign + 1, 0, 2, 1) Or 16                    ' DT_LEFT, DT_RIGHT, DT_CENTER; DT_WORDBREAK
     If Not mAccess Then TextFlags = TextFlags Or 2048                ' DT_NOPREFIX
+    If OwnRight Then TextFlags = TextFlags Or &H20000                ' DT_RTLREADING
 End Function
 
 ' What the border takes of the width and of the height, both sides together.

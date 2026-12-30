@@ -1568,6 +1568,17 @@ The list and the state are in `vb6-lang/26-system-events.md`; the test is `tests
   what they are told, as they run inside libX11; `TellComposition` tells it after the event. The text and its end may come in either order.
   `EditState.Compose` puts the text into the text box, others show it in a small window (`InputMethods.ShowBox`).
 
+### RightToLeft
+
+It works with every system language, where VB6 has it only on a Hebrew or Arabic Windows (elsewhere it reads False). What is mirrored is VB6's choice there, measured
+in m180; the test is `tests/step9/righttoleft`.
+
+- **By Windows' styles:** each class names what it adds to the extended style (`Control.SideStyles`: WS_EX_RIGHT, WS_EX_RTLREADING, WS_EX_LEFTSCROLLBAR) and to the
+  style (`SideKind`: BS_RIGHT). `MakeWindow` puts them on (a text box gets them just after: made with them it has no bar below), `SideTurned` changes them in a window that exists; VB6 makes the window again, which loses what is selected.
+- **By the library:** Label, graphical buttons and lists with check boxes are drawn with DT_RTLREADING; `ScrollBar` counts from the other end.
+- **Menus:** `MenuRow` puts the items of the bar in from the last to the first, all at the right (MFT_RIGHTJUSTIFY); the rows of a popup have MFT_RIGHTORDER.
+- **Not at all:** PictureBox, VScrollBar, what Print writes, and where controls stand.
+
 ### UserControls
 
 What they do is in `vb6-lang/23-components.md`; the tests are `tests/step9/usercontrol` and the measuring projects m80 to m83 and m158 to m160.
